@@ -8,7 +8,6 @@ import {
   groupWidgetNotes,
   pickWidgetNote,
   useWidgetNotesList,
-  useWidgetWhatsNew,
 } from './useWidgetWhatsNew';
 
 const mockNotes = vi.hoisted(() => ({ list: [] as unknown[] }));
@@ -106,25 +105,6 @@ describe('dismissWidgetWhatsNew', () => {
   });
 });
 
-describe('useWidgetWhatsNew dismiss', () => {
-  beforeEach(() => localStorage.clear());
-
-  it('hides every live note for the widget at once, not one at a time', () => {
-    const today = new Date().toISOString().slice(0, 10);
-    mockNotes.list = [
-      note('cal-a', 'calendar', today),
-      note('cal-b', 'calendar', today),
-      note('clock-a', 'clock', today),
-    ];
-    const { result } = renderHook(() => useWidgetWhatsNew('calendar'));
-    expect(result.current.note).not.toBeNull();
-    act(() => result.current.dismiss());
-    expect(result.current.note).toBeNull();
-    const clock = renderHook(() => useWidgetWhatsNew('clock'));
-    expect(clock.result.current.note?.id).toBe('clock-a');
-  });
-});
-
 describe('useWidgetNotesList', () => {
   beforeEach(() => localStorage.clear());
 
@@ -153,8 +133,6 @@ describe('useWidgetNotesList', () => {
     act(() => result.current.markSeen());
     expect(result.current.hasUnseen).toBe(false);
     expect(result.current.groups).toHaveLength(2);
-    const pill = renderHook(() => useWidgetWhatsNew('dice'));
-    expect(pill.result.current.note).toBeNull();
   });
 });
 

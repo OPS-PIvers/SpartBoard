@@ -1,6 +1,3 @@
-// Client copy of functions/src/miniAppGrading.ts for Try as student; tests/utils/miniAppGradingParity.test.ts keeps them identical.
-
-// Local mirrors of the root types.ts shapes; functions cannot import root code.
 export type MiniAppQuestionType =
   'mc' | 'multi' | 'tf' | 'numeric' | 'short' | 'order' | 'other';
 
@@ -90,7 +87,6 @@ const isPrivateKey = (key: string): boolean => {
 const isEmailLike = (value: unknown): boolean =>
   typeof value === 'string' && EMAIL_VALUE.test(value);
 
-/** D11: drops name- and email-keyed fields and email-like strings at any depth. */
 export function stripPrivateFields(value: unknown, depth = 0): unknown {
   if (depth > 20) return null;
   if (isEmailLike(value)) return null;
@@ -110,7 +106,6 @@ export function stripPrivateFields(value: unknown, depth = 0): unknown {
   return value;
 }
 
-/** Validates an app's `SpartBoard.submit` result (D3). Throws MiniAppResultError. */
 export function parseMiniAppResult(raw: unknown): ParsedResult {
   if (!isRecord(raw)) return fail('The result must be an object.');
   if (jsonBytes(raw) > MAX_RESULT_BYTES)
@@ -158,7 +153,6 @@ export function parseMiniAppResult(raw: unknown): ParsedResult {
   return parsed;
 }
 
-/** Reads a stored manifest, dropping malformed questions. */
 export function readManifest(raw: unknown): ManifestQuestion[] {
   if (!isRecord(raw) || !Array.isArray(raw.questions)) return [];
   const out: ManifestQuestion[] = [];
@@ -179,7 +173,6 @@ export function readManifest(raw: unknown): ManifestQuestion[] {
   return out;
 }
 
-/** Reads a stored answer key into id -> entry. */
 export function readAnswerKey(raw: unknown): Map<string, AnswerKeyEntry> {
   const out = new Map<string, AnswerKeyEntry>();
   if (!isRecord(raw) || !isRecord(raw.questions)) return out;
@@ -219,7 +212,6 @@ const scalarList = (value: unknown): string[] | null => {
   return out.every((v): v is string => v !== null) ? out : null;
 };
 
-/** True when the key can grade this question type on the server. */
 export function keyGrades(
   type: MiniAppQuestionType,
   key: AnswerKeyEntry | undefined
@@ -232,7 +224,6 @@ export function keyGrades(
   return scalar(key.correct) !== null;
 }
 
-/** D7: exact-match grading for one answer against its key. */
 export function gradeAnswer(
   type: MiniAppQuestionType,
   key: AnswerKeyEntry,
@@ -286,10 +277,6 @@ export function gradeAnswer(
   }
 }
 
-/**
- * D7: server-grades keyed questions, falls back to the app's `correct` for the rest,
- * and to the app's own score when nothing is gradable.
- */
 export function gradeMiniAppResult(
   result: ParsedResult,
   manifest: ManifestQuestion[],
@@ -384,7 +371,6 @@ const leaksAnswer = (html: string, value: string): boolean =>
     'i'
   ).test(html);
 
-/** D12 static check for an app that collects results; each problem is one short sentence. */
 export function checkMiniAppSource(
   html: string,
   rawManifest: unknown,
@@ -419,4 +405,17 @@ export function checkMiniAppSource(
       problems.push(`The app shows the answer to ${id} in its code.`);
   }
   return [...new Set(problems)];
+}
+
+export function miniAppSubmitCheck(html: string): {
+  len: number;
+  submits: boolean;
+} {
+  return {
+    len: html.length,
+    submits:
+      /SPART_MINIAPP_(RESULT|SUBMIT)\b/.test(html) ||
+      (/SpartBoard/.test(html) &&
+        /\bsubmit\s*['"]?\s*\]?\s*\(|\{[^}]*\bsubmit\b[^}]*\}\s*=/.test(html)),
+  };
 }

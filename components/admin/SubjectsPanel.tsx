@@ -1,4 +1,4 @@
-// Admin card for `admin_settings/subjects`: the content areas teachers pick in their profile.
+import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, { useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
@@ -6,7 +6,6 @@ import {
   Archive,
   ArchiveRestore,
   Library,
-  Loader2,
   Lock,
   Pencil,
   Plus,
@@ -19,6 +18,8 @@ import {
   type Subject,
 } from '@/config/subjects';
 import { useSubjects } from '@/hooks/useSubjects';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const inputClass =
   'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
@@ -87,7 +88,7 @@ export const SubjectsPanel: React.FC = () => {
 
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           Loading…
         </div>
       ) : (
@@ -143,23 +144,23 @@ export const SubjectsPanel: React.FC = () => {
                       </div>
                     )}
                   </div>
-                  <button
+                  <IconButton
+                    icon={<Pencil className="w-4 h-4" />}
+                    label={`Rename ${subject.label}`}
+                    variant="muted"
+                    size="sm"
+                    shape="tight"
                     {...tourFieldAttr(
                       'admin.subjects.rename',
                       'admin',
                       subject.id
                     )}
-                    type="button"
                     onClick={() => {
                       setEditingId(subject.id);
                       setEditLabel(subject.label);
                     }}
                     disabled={saving || editing}
-                    aria-label={`Rename ${subject.label}`}
-                    className="p-1.5 rounded-sm text-slate-500 hover:bg-slate-100 disabled:opacity-40"
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </button>
+                  />
                   <button
                     {...tourFieldAttr(
                       'admin.subjects.archive',
@@ -209,15 +210,15 @@ export const SubjectsPanel: React.FC = () => {
               onChange={(e) => setNewLabel(e.target.value)}
               className={`${inputClass} flex-1`}
             />
-            <button
+            <Button
               {...tourAttr('admin.subjects.add')}
               type="submit"
               disabled={saving || !newLabel.trim()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-brand-blue-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
             >
               <Plus className="w-4 h-4" />
               Add
-            </button>
+            </Button>
           </form>
 
           {error && (

@@ -1,31 +1,12 @@
-/**
- * QuizAssignmentImportModeModal — picker shown to a teacher who pastes a
- * shared-assignment URL. Lets them choose whether to:
- *
- *  - Sync — join a synchronized group with the share's other peers. Edits
- *    any peer makes to the source quiz publish to the canonical doc and
- *    surface as a "Sync available" pill on every other peer's library
- *    card. Use for PLC work where teachers want to keep their copies in
- *    lockstep.
- *
- *  - Make a copy — frozen one-time snapshot, identical to legacy import
- *    behavior. Use when the teacher wants to fork the quiz and edit
- *    independently of the originator.
- *
- * Only shown when the share doc carries a `syncGroupId` — legacy shares
- * pass straight through to "copy" without a picker. Built on the shared
- * `Modal` primitive (matches QuizAssignmentImportSetupModal).
- */
-
 import React from 'react';
 import { Cloud, Copy, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import type { SharedAssignmentImportMode } from '@/hooks/useQuizAssignments';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { IconButton } from '@/components/common/IconButton';
 
 interface QuizAssignmentImportModeModalProps {
-  /** Title of the shared quiz, displayed under the modal header. */
   quizTitle: string;
-  /** Optional originator name. Empty/missing renders without attribution. */
   originatorName?: string;
   onPick: (mode: SharedAssignmentImportMode) => void;
   onClose: () => void;
@@ -63,9 +44,7 @@ const ModeOption: React.FC<ModeOptionProps> = ({
           <div className="flex items-center gap-2">
             <h3 className="font-bold text-slate-900 text-sm">{title}</h3>
             {recommended && (
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                Recommended for PLCs
-              </span>
+              <StatusBadge tone="success">Recommended for PLCs</StatusBadge>
             )}
           </div>
           <p className="mt-1 text-xs text-slate-600 leading-relaxed">{body}</p>
@@ -101,15 +80,15 @@ export const QuizAssignmentImportModeModal: React.FC<
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label="Close"
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0"
             onClick={onClose}
-            aria-label="Close"
-            // no-tour-anchor: choose-how-to-import prompt that only appears for a shared assignment link
-            className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
       }
     >

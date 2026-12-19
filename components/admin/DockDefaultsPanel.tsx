@@ -5,8 +5,9 @@ import {
   canonicalBuildingId,
   canonicalizeBuildingKeyedRecord,
 } from '@/config/buildings';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { Layout } from 'lucide-react';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface DockDefaultsPanelProps {
   config: { dockDefaults: Record<string, boolean> };
@@ -18,7 +19,6 @@ export const DockDefaultsPanel: React.FC<DockDefaultsPanelProps> = ({
   onChange,
 }) => {
   const buildings = useAdminBuildings();
-  // useAdminBuildings() can return a legacy long-form id; key dockDefaults off the canonical id.
   const dockDefaults = useMemo(
     () => canonicalizeBuildingKeyedRecord(config.dockDefaults ?? {}),
     [config.dockDefaults]
@@ -36,31 +36,30 @@ export const DockDefaultsPanel: React.FC<DockDefaultsPanelProps> = ({
     <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-4 mb-6">
       <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
         <Layout className="w-4 h-4 text-brand-blue-primary" />
-        <h4 className="text-xs font-bold text-slate-800 uppercase tracking-widest">
+        <SectionLabel as="h4" size="xs" tone="ink" space="none">
           Dock Defaults
-        </h4>
+        </SectionLabel>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {buildings.map((building) => (
-          <div
+          <SettingsRow
             key={building.id}
-            className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100"
-          >
-            <span className="text-xs font-medium text-slate-700">
-              {building.name}
-            </span>
-            <Toggle
-              anchor={tourFieldAttr(
+            className="p-2 rounded-lg bg-slate-50 border border-slate-100"
+            labelClassName="text-xs font-medium text-slate-700"
+            label={building.name}
+            ariaLabel={`Dock on ${building.name} by default`}
+            toggle={{
+              checked: !!dockDefaults[canonicalBuildingId(building.id)],
+              onChange: () => handleToggle(building.id),
+              size: 'md',
+              anchor: tourFieldAttr(
                 'admin.dock-defaults.building',
                 'admin',
                 building.id
-              )}
-              checked={!!dockDefaults[canonicalBuildingId(building.id)]}
-              onChange={() => handleToggle(building.id)}
-              label={`Dock on ${building.name} by default`}
-            />
-          </div>
+              ),
+            }}
+          />
         ))}
       </div>
     </div>

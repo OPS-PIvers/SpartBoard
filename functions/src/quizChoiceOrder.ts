@@ -1,5 +1,3 @@
-// Mirrors keepsOptionOrder, rowsFromQuestion and inEditorOrder in utils/quizChoiceRows.ts; utils/quizKeepOptionOrder.test.ts keeps them in step.
-
 export interface ChoiceOrderFields {
   type?: string;
   correctAnswer?: string;
@@ -8,11 +6,9 @@ export interface ChoiceOrderFields {
   keepOptionOrder?: unknown;
 }
 
-/** True when an MC or choose-all question keeps its editor order even with shuffling on. */
 export const keepsOptionOrder = (q: ChoiceOrderFields): boolean =>
   q.keepOptionOrder === true && (q.type === 'MC' || q.type === 'MA');
 
-/** Option texts in the order the editor shows them. */
 export function editorOrderTexts(q: ChoiceOrderFields): string[] {
   const right =
     q.type === 'MA'
@@ -31,7 +27,6 @@ export function editorOrderTexts(q: ChoiceOrderFields): string[] {
   return valid ? (order as number[]).map((i) => rows[i]) : rows;
 }
 
-/** `options` rearranged into the question's editor order; unmatched ones go last. */
 export function inEditorOrder<T extends string>(
   q: ChoiceOrderFields,
   options: readonly T[]

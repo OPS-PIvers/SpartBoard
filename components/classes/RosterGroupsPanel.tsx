@@ -1,4 +1,5 @@
-// Groups tab of Edit Class: a group list, then one page per group with its students and accommodations.
+import { TextField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
 import React, { useContext, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -17,7 +18,7 @@ import {
 import { SplitClassFooter } from './SplitClassFooter';
 import { StandingAccommodationRules } from './StandingAccommodationRules';
 import { DialogContext } from '@/context/DialogContextValue';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { ROW_BUTTON, lastFirst, sortByLastName } from './rosterGroupsShared';
 import {
   GroupReminderSection,
@@ -32,8 +33,8 @@ import {
   groupTint,
 } from '@/utils/groupReminders';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
 
-/** Group reminders flag: symbol and schedule on each group, per-step gates. */
 export interface GroupRemindersOptions {
   rosterName: string;
   emailAlertsEnabled: boolean;
@@ -54,7 +55,6 @@ export interface RosterGroupsPanelProps {
   reminders?: GroupRemindersOptions;
 }
 
-/** Joiners get the group's settings; leavers lose them unless another of their groups gives the same. */
 const withMembership = (
   cur: Record<string, StudentOverride>,
   groups: RosterGroup[],
@@ -88,7 +88,6 @@ const withMembership = (
   );
 };
 
-/** Asks first when leaving would take settings off a student, since a setting they were given on their own looks the same as the group's. */
 const useConfirmedMembership = () => {
   const { t } = useTranslation();
   const dialog = useContext(DialogContext);
@@ -146,7 +145,6 @@ export const RosterGroupsPanel: React.FC<RosterGroupsPanelProps> = (props) => {
       id: crypto.randomUUID(),
       name: '',
       studentIds: [],
-      // Hidden from board widgets until the teacher turns it on, so a support group's name stays private.
       ...(showsWidgets(reminders) ? { inGroupMaker: false } : {}),
       ...(reminders ? { symbol: defaultGroupSymbol() } : {}),
     };
@@ -199,14 +197,16 @@ export const RosterGroupsPanel: React.FC<RosterGroupsPanelProps> = (props) => {
               })}
             </p>
             <p className="text-sm text-slate-500 max-w-sm">{intro}</p>
-            <button
+            <Button
               onClick={addGroup}
               {...tourAttr('roster-groups.new')}
-              className="mt-1 flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-white bg-brand-blue-primary rounded-lg hover:bg-brand-blue-dark transition-colors"
+              type="button"
+              textCase="sentence"
+              className="mt-1"
             >
               <Plus size={16} aria-hidden="true" />
               {t('sidebar.classes.addGroup', { defaultValue: 'New Group' })}
-            </button>
+            </Button>
           </div>
         ) : (
           <>
@@ -267,7 +267,6 @@ export const RosterGroupsPanel: React.FC<RosterGroupsPanelProps> = (props) => {
   );
 };
 
-/** Without Group reminders the Widgets switch always shows; with it, the Additional settings gate decides. */
 const showsWidgets = (reminders?: GroupRemindersOptions) =>
   !reminders || reminders.steps.settings;
 
@@ -359,7 +358,6 @@ const GroupRow: React.FC<{
   const hasAcc = accommodations.length > 0;
   const hasSchedule = !!r?.enabled && r.days.length > 0;
 
-  // Below md the columns stack under the name, so each value carries its own label.
   const cell = (label: string, value: string, on: boolean) => (
     <span className="order-3 col-span-2 md:col-span-1 flex gap-2 min-w-0">
       <span className="md:hidden w-32 shrink-0 text-slate-500">{label}</span>
@@ -410,7 +408,6 @@ const useColumnLabels = () => {
   };
 };
 
-/** Column widths shared by the table header and each group row. */
 const tableGrid = (reminders?: GroupRemindersOptions) =>
   [
     'minmax(0,1.3fr)',
@@ -422,7 +419,6 @@ const tableGrid = (reminders?: GroupRemindersOptions) =>
     .filter(Boolean)
     .join(' ');
 
-/** One titled block of the group page. */
 const Section: React.FC<{
   title: string;
   detail?: string;
@@ -516,15 +512,15 @@ const GroupPage: React.FC<
           first
         >
           <div className="flex flex-wrap items-center gap-2">
-            <input
+            <TextField
               value={group.name}
               autoFocus={autoFocusName}
               aria-label={t('sidebar.classes.groupNameLabel', {
                 defaultValue: 'Group name',
               })}
-              onChange={(e) => onPatch({ name: e.target.value })}
-              {...tourAttr('roster-groups.name')}
-              className="flex-1 min-w-48 px-3 py-2 text-sm font-bold rounded-lg border border-slate-300 focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 outline-hidden"
+              onChange={(v) => onPatch({ name: v })}
+              anchor={tourAttr('roster-groups.name')}
+              className="flex-1 min-w-48 font-bold"
             />
             <button
               onClick={onDelete}
@@ -560,25 +556,30 @@ const GroupPage: React.FC<
               defaultValue: 'Widgets',
             })}
           >
-            <div className="flex items-center justify-between gap-4 min-h-9">
-              <span className="flex flex-col">
-                <span className="text-sm font-semibold text-slate-800">
-                  {showLabel}
-                </span>
-                <span className="text-sm text-slate-500">
-                  {t('sidebar.classes.showInWidgetsHint', {
-                    defaultValue:
-                      'Students can see the group name on the board.',
-                  })}
-                </span>
-              </span>
-              <Toggle
-                checked={group.inGroupMaker !== false}
-                onChange={(on) => onPatch({ inGroupMaker: on })}
-                label={showLabel}
-                anchor={tourAttr('roster-groups.show-in-widgets')}
-              />
-            </div>
+            <SettingsRow
+              className="min-h-9"
+              labelClassName="flex flex-col text-sm"
+              label={
+                <>
+                  <span className="font-semibold text-slate-800">
+                    {showLabel}
+                  </span>
+                  <span className="text-slate-500">
+                    {t('sidebar.classes.showInWidgetsHint', {
+                      defaultValue:
+                        'Students can see the group name on the board.',
+                    })}
+                  </span>
+                </>
+              }
+              ariaLabel={showLabel}
+              toggle={{
+                checked: group.inGroupMaker !== false,
+                onChange: (on) => onPatch({ inGroupMaker: on }),
+                size: 'md',
+                anchor: tourAttr('roster-groups.show-in-widgets'),
+              }}
+            />
           </Section>
         )}
         <Section
@@ -628,13 +629,15 @@ const GroupPage: React.FC<
         )}
       </div>
       <div className="flex justify-center px-3 py-3 border-t border-slate-200">
-        <button
+        <Button
           onClick={onClose}
           {...tourAttr('roster-groups.done')}
-          className="min-w-32 px-5 py-2 text-sm font-bold text-white bg-brand-blue-primary rounded-lg hover:bg-brand-blue-dark transition-colors"
+          type="button"
+          textCase="sentence"
+          className="min-w-32"
         >
           {t('common.done', { defaultValue: 'Done' })}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -705,17 +708,19 @@ const MemberChecklist: React.FC<{
         </p>
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-3 gap-y-px">
-          {shown.map((s) => (
+          {shown.map((s, index) => (
             <li key={s.id} className="border-b border-slate-200">
               <label
                 className={`flex items-center gap-2.5 min-h-10 px-2 text-sm cursor-pointer hover:bg-slate-50 ${chosen.has(s.id) ? 'bg-brand-blue-lighter/60 font-semibold text-brand-blue-dark' : 'text-slate-700'}`}
               >
-                {/* no-tour-anchor: one checkbox per student, generated */}
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={chosen.has(s.id)}
                   onChange={() => toggle(s.id)}
-                  className="h-4 w-4 shrink-0 rounded-sm accent-brand-blue-primary"
+                  anchor={tourFieldAttr(
+                    'roster-groups.student',
+                    'roster-groups',
+                    `row-${index + 1}`
+                  )}
                 />
                 <span className="min-w-0 break-words">{lastFirst(s)}</span>
               </label>

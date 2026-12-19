@@ -1,6 +1,3 @@
-// Shares and tours hardening (Claude Security batch R2): share hosts, admin edits, re-created ids, tour links, tour snapshots and PIN-open sessions.
-// Requires a running Firestore emulator: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

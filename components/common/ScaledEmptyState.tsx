@@ -1,5 +1,6 @@
 import React from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { pieceMarker } from '@/utils/pieceMarker';
 
 interface ScaledEmptyStateProps {
   icon: LucideIcon;
@@ -10,31 +11,12 @@ interface ScaledEmptyStateProps {
   iconClassName?: string;
   titleClassName?: string;
   subtitleClassName?: string;
-  /** Override the default `min(48px, 15cqmin)` icon size — for empty states
-   * scoped to a sub-panel container rather than the full widget, where the
-   * default cqmin coefficient (tuned for whole-widget scope) would resolve
-   * larger than intended. */
   iconSize?: string;
-  /** Override the default `min(12px, 3cqmin)` subtitle size, e.g. for projector-legible text. */
   subtitleSize?: string;
-  /** Override the default `min(14px, 4cqmin)` title size. */
   titleSize?: string;
-  /** Drawn in the icon's box instead of `icon`, e.g. Sparty. */
   art?: React.ReactNode;
 }
 
-/**
- * A container-query-scaled empty state for widgets.
- *
- * All sizing uses `cqmin` (the smaller of container width/height)
- * so the content automatically scales when the widget is resized.
- *
- * Override `iconClassName`, `titleClassName`, or `subtitleClassName` to theme
- * per widget background (defaults are slate tones for dark widgets).
- *
- * Usage:
- *   <ScaledEmptyState icon={Clock} title="No Schedule" subtitle="Flip to add items." />
- */
 export const ScaledEmptyState: React.FC<ScaledEmptyStateProps> = ({
   icon: Icon,
   title,
@@ -51,6 +33,7 @@ export const ScaledEmptyState: React.FC<ScaledEmptyStateProps> = ({
 }) => {
   return (
     <div
+      {...pieceMarker('ScaledEmptyState', { title, subtitle })}
       className={`flex flex-col items-center justify-center h-full w-full text-center select-none ${className}`}
       style={{ gap: '2cqmin', padding: '4cqmin' }}
     >

@@ -290,7 +290,6 @@ describe('buildNotJoined', () => {
       ['Ben Lee', true],
       ['Cy Lee', false],
     ]);
-    // A scan writes Ben's response under his uid, so he leaves the list.
     expect(
       run([response({ studentUid: 'uid-b', status: 'completed' })])
     ).toEqual([

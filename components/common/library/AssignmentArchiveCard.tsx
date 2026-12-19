@@ -1,28 +1,10 @@
-/**
- * AssignmentArchiveCard — one card per assignment in the In Progress /
- * Archive tabs.
- *
- * Generalizes `QuizAssignmentArchive`'s row rendering: status badge,
- * title + subtitle, optional meta line, primary action button, and an
- * overflow menu (MoreHorizontal) surfacing secondary actions.
- *
- * Two visual modes:
- *   - `'active'`: full-colour styling for live/paused assignments.
- *   - `'archive'`: muted styling for ended assignments.
- *
- * The primitive is status-agnostic — the consumer resolves the
- * assignment's status into an `AssignmentStatusBadge` (label + tone +
- * optional dot) and passes it in. Tone → colour mapping follows the
- * shared `LibraryBadgeTone` convention.
- */
-
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { libraryMenuProps } from './libraryMenuProps';
 import type { AssignmentArchiveCardProps, LibraryBadgeTone } from './types';
-
-/* ─── Tone → styling ──────────────────────────────────────────────────────── */
+import { StatusBadge } from '../StatusBadge';
 
 interface ToneStyles {
   badgeBg: string;
@@ -64,8 +46,6 @@ const TONE_STYLES: Record<LibraryBadgeTone, ToneStyles> = {
   },
 };
 
-/* ─── Main component ──────────────────────────────────────────────────────── */
-
 export function AssignmentArchiveCard<TAssignment>({
   mode,
   status,
@@ -84,9 +64,6 @@ export function AssignmentArchiveCard<TAssignment>({
 
   const PrimaryIcon = primaryAction?.icon;
 
-  // Slim list-row styling: hairline-separated rows with a hover surface
-  // instead of stacked bordered cards. Archive rows are muted (opacity-70)
-  // and recover full opacity on hover so actions stay easy to read.
   const cardClass = isArchive
     ? 'opacity-70 hover:opacity-100'
     : 'hover:bg-white/60';
@@ -184,7 +161,7 @@ export function AssignmentArchiveCard<TAssignment>({
             className="relative shrink-0"
             style={{ minWidth: 'min(96px, 23cqmin)' }}
           >
-            <button
+            <Button
               type="button"
               onClick={primaryAction.onClick}
               disabled={primaryAction.disabled}
@@ -201,7 +178,9 @@ export function AssignmentArchiveCard<TAssignment>({
                       tourRowKey
                     )
                   : {}))}
-              className="flex w-full items-center justify-center bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-lg transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+              textCase="sentence"
+              size="sm"
+              fullWidth
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 paddingInline: 'min(10px, 2.4cqmin)',
@@ -234,15 +213,18 @@ export function AssignmentArchiveCard<TAssignment>({
                       `${primaryAction.badgeCount} item${primaryAction.badgeCount === 1 ? '' : 's'} need attention`}
                   </span>
                 )}
-            </button>
+            </Button>
             {typeof primaryAction.badgeCount === 'number' &&
               primaryAction.badgeCount > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white shadow-xs ring-1 ring-white"
+                <StatusBadge
+                  tone="danger"
+                  solid
+                  count
+                  aria-hidden
+                  className="pointer-events-none absolute -right-1.5 -top-1.5 shadow-xs ring-1 ring-white"
                 >
                   {primaryAction.badgeCount}
-                </span>
+                </StatusBadge>
               )}
           </div>
         )}

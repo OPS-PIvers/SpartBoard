@@ -12,7 +12,6 @@ import {
   PutItemsField,
   ThenItemsField,
 } from './settingsFields';
-import { MaterialsLinkField } from './redesign/MaterialsLinkField';
 
 const renderNeedItems = (ctx: CustomRenderCtx) =>
   React.createElement(NeedItemsField, { ctx });
@@ -20,8 +19,6 @@ const renderDoItems = (ctx: CustomRenderCtx) =>
   React.createElement(DoItemsField, { ctx });
 const renderPutItems = (ctx: CustomRenderCtx) =>
   React.createElement(PutItemsField, { ctx });
-const renderMaterialsLink = (ctx: CustomRenderCtx) =>
-  React.createElement(MaterialsLinkField, { ctx });
 const renderThenItems = (ctx: CustomRenderCtx) =>
   React.createElement(ThenItemsField, { ctx });
 const renderSections = (ctx: CustomRenderCtx) =>
@@ -38,7 +35,6 @@ export default defineSettings<NeedDoPutThenConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: tileListEditor
         {
           key: 'needItems',
           type: 'custom',
@@ -48,16 +44,6 @@ export default defineSettings<NeedDoPutThenConfig>({
           searchTerms: ['whatYouNeed'],
           render: renderNeedItems,
         },
-        // Redesign: the Need column can follow a Materials widget.
-        {
-          key: 'needItems',
-          type: 'custom',
-          label: 'materialsLink',
-          visibleWhen: redesignOn,
-          savesDefault: () => false,
-          render: renderMaterialsLink,
-        },
-        // schema-gap: textListEditor
         {
           key: 'doItems',
           type: 'custom',
@@ -67,7 +53,6 @@ export default defineSettings<NeedDoPutThenConfig>({
           searchTerms: ['whatYouDo'],
           render: renderDoItems,
         },
-        // schema-gap: tileListEditor
         {
           key: 'putItems',
           type: 'custom',
@@ -77,7 +62,6 @@ export default defineSettings<NeedDoPutThenConfig>({
           searchTerms: ['whereItGoes'],
           render: renderPutItems,
         },
-        // schema-gap: tileListEditor
         {
           key: 'thenItems',
           type: 'custom',
@@ -92,7 +76,6 @@ export default defineSettings<NeedDoPutThenConfig>({
     {
       id: 'behavior',
       fields: [
-        // Own button saves these; keyed apart from the Materials row for a distinct tour anchor.
         {
           key: 'doItems',
           type: 'custom',

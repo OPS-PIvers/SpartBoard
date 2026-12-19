@@ -1,16 +1,10 @@
-// Local paper level at or above this share reads as white.
 const WHITE_POINT = 0.9;
-// The darkest local ink is stretched toward black, but never from a point lighter than this.
 const MAX_BLACK_POINT = 0.75;
-// Ink darker than this is already readable; clipping it to black keeps a printed box line from muting nearby pencil.
 const MIN_BLACK_POINT = 0.45;
-// Mild curve that deepens grey pencil without moving white paper or stroke edges much.
 const INK_GAMMA = 1.3;
 
-// Long edge cap so a large scan can't stall the page or exhaust canvas memory.
 const MAX_EDGE = 2400;
 
-// Cells whose brightest pixel is below this share of the page's paper level count as filled, not paper.
 const MIN_PAPER_SHARE = 0.6;
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -79,7 +73,6 @@ function sampler(grid: Float32Array, gw: number, gh: number, cell: number) {
   };
 }
 
-/** Fills cells not marked valid with the mean of valid neighbours, growing inward. */
 function inpaint(
   grids: Float32Array[],
   valid: boolean[],
@@ -120,7 +113,6 @@ function inpaint(
   }
 }
 
-/** Whitens uneven paper and stretches ink to full contrast in place, without thickening strokes. */
 export function enhanceScanContrast(
   data: Uint8ClampedArray,
   width: number,
@@ -134,7 +126,6 @@ export function enhanceScanContrast(
   const gw = Math.ceil(width / cell);
   const gh = Math.ceil(height / cell);
 
-  // Brightest value per cell and channel.
   const grids = [0, 1, 2].map(() => new Float32Array(gw * gh));
   for (let y = 0; y < height; y++) {
     const row = ((y / cell) | 0) * gw;
@@ -146,7 +137,6 @@ export function enhanceScanContrast(
       }
     }
   }
-  // A cell far darker than the page's paper is a filled or shaded area, so its paper level comes from neighbours.
   const cellLum = grids[0].map(
     (r, i) => 0.299 * r + 0.587 * grids[1][i] + 0.114 * grids[2][i]
   );
@@ -155,7 +145,6 @@ export function enhanceScanContrast(
   const valid = Array.from(cellLum, (v) => v >= pagePaper * MIN_PAPER_SHARE);
   inpaint(grids, valid, gw, gh);
 
-  // Paper level per channel, spread past wide strokes, then smoothed.
   const paper = grids.map((grid) => {
     const spread = rankFilter(grid, gw, gh, 2, Math.max);
     for (let i = 0; i < spread.length; i++) spread[i] = Math.max(spread[i], 1);
@@ -180,7 +169,6 @@ export function enhanceScanContrast(
     }
   }
 
-  // Black point: darkest nearby ink, capped so blank paper noise is never stretched into marks.
   const ink = rankFilter(inkGrid, gw, gh, 2, Math.min);
   for (let i = 0; i < ink.length; i++)
     ink[i] = Math.min(Math.max(ink[i], MIN_BLACK_POINT), MAX_BLACK_POINT);
@@ -194,7 +182,6 @@ export function enhanceScanContrast(
       const r = clamp01((norm[p * 3] - k) / span) ** INK_GAMMA;
       const g = clamp01((norm[p * 3 + 1] - k) / span) ** INK_GAMMA;
       const b = clamp01((norm[p * 3 + 2] - k) / span) ** INK_GAMMA;
-      // Near-white pixels lose any paper tint; ink keeps its colour.
       const lum = 0.299 * r + 0.587 * g + 0.114 * b;
       const keep = 1 - clamp01((lum - 0.7) / 0.3);
       data[p * 4] = Math.round((lum + (r - lum) * keep) * 255);
@@ -204,7 +191,6 @@ export function enhanceScanContrast(
   }
 }
 
-/** Loads an image URL and returns an object URL of its contrast-enhanced copy, or null if the browser can't. */
 export async function enhancedScanUrl(src: string): Promise<string | null> {
   try {
     const img = new Image();
@@ -225,7 +211,6 @@ export async function enhancedScanUrl(src: string): Promise<string | null> {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(img, 0, 0, width, height);
-    // Let the spinner paint before the synchronous pass.
     await new Promise((resolve) => setTimeout(resolve, 0));
     const pixels = ctx.getImageData(0, 0, width, height);
     enhanceScanContrast(pixels.data, width, height);

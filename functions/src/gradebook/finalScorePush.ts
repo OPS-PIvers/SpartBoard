@@ -1,4 +1,3 @@
-// AB-389: every LMS grade push sends the gradebook final score, computed here from the grade index, marks and class settings.
 import type * as admin from '../firebaseAdmin';
 import {
   GRADEBOOK_SESSION_COLLECTIONS,
@@ -27,7 +26,6 @@ import type { IndexRow } from './types';
 
 type Firestore = admin.firestore.Firestore;
 
-/** The push callables' session kinds; `va` is the Video Activity session. */
 export type PushSessionKind = 'quiz' | 'va';
 
 export const pushGradebookKind = (
@@ -37,13 +35,9 @@ export const pushGradebookKind = (
 export interface FinalScorePushInput {
   kind: PushSessionKind;
   sessionId: string;
-  /** The session's teacher; only their rows, marks and column count. */
   ownerUid: string;
-  /** The LMS scale (Classroom's frozen total); null uses Schoology's rule from the column. */
   maxPoints: number | null;
-  /** Session doc, already read by the caller, for the removed-class filter. */
   session: Record<string, unknown> | undefined;
-  /** The gradebook pushes one class: only these students, as its grid shows them. */
   scopeUids?: readonly string[] | null;
   now?: number;
 }
@@ -51,12 +45,10 @@ export interface FinalScorePushInput {
 export interface FinalScorePushResult {
   plan: GradebookPushPlan;
   maxPoints: number | null;
-  /** Students with work in this session, for checking a client's Missing list. */
   studentUids: string[];
 }
 
 export interface FinalScorePushDeps {
-  /** Rebuilds the session's rows first so a grade saved a moment ago is pushed. */
   refresh: (
     db: Firestore,
     kind: 'quiz' | 'video-activity',
@@ -68,7 +60,6 @@ const defaultDeps: FinalScorePushDeps = {
   refresh: (db, kind, sessionId) => recomputeSession(db, kind, sessionId),
 };
 
-/** Each student's final score for one session, as the gradebook shows it, turned into an LMS push plan. */
 export async function finalScorePushPlan(
   db: Firestore,
   input: FinalScorePushInput,
@@ -79,7 +70,6 @@ export async function finalScorePushPlan(
   try {
     await deps.refresh(db, kind, input.sessionId);
   } catch (err) {
-    // A failed refresh still pushes what the gradebook already shows.
     console.warn(
       `[finalScorePush] refresh failed session=${input.sessionId}:`,
       err instanceof Error ? err.message : String(err)
@@ -88,7 +78,6 @@ export async function finalScorePushPlan(
   const keepClass = sessionClassPredicate(input.session);
   const scope = input.scopeUids ? new Set(input.scopeUids) : null;
   const inScope = (uid: string): boolean => !scope || scope.has(uid);
-  // Students whose work sits in a class taken off the assignment; their marks stay out too.
   const removedUids = new Set<string>();
   const rows = (await rowsForSession(db, input.sessionId).get()).docs
     .map((d) => d.data() as IndexRow)
@@ -142,7 +131,6 @@ export async function finalScorePushPlan(
     return p;
   };
 
-  // A row with no max (nothing answered yet) borrows the column's max so a valued flag can score it, as the grid does.
   const columnMax = rows.reduce<number | null>(
     (m, r) =>
       r.max !== null && r.max > 0 && (m === null || r.max > m) ? r.max : m,
@@ -173,7 +161,6 @@ export async function finalScorePushPlan(
       }),
     });
   }
-  // A student with no work but a teacher mark (an override or a flag) still has a final score in the grid.
   for (const [uid, mark] of marks) {
     if (
       rowUids.has(uid) ||
@@ -212,7 +199,6 @@ export async function finalScorePushPlan(
   };
 }
 
-/** Reads the session a push targets; null when it is missing or belongs to someone else. */
 export async function readOwnedPushSession(
   db: Firestore,
   kind: PushSessionKind,
@@ -229,7 +215,6 @@ export async function readOwnedPushSession(
   return data;
 }
 
-/** The request asks the server to build the grades from final scores. */
 export function wantsFinalScores(data: unknown): data is {
   source: 'final-scores';
   sessionId: string;
@@ -246,7 +231,6 @@ export function wantsFinalScores(data: unknown): data is {
 export const parsePushKind = (raw: unknown): PushSessionKind =>
   raw === 'va' ? 'va' : 'quiz';
 
-/** The class list a gradebook push is limited to; absent means every student. */
 export function parseScopeUids(data: unknown): string[] | null {
   const raw = ((data ?? {}) as Record<string, unknown>).scopeUids;
   if (!Array.isArray(raw)) return null;

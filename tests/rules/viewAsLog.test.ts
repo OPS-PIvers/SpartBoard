@@ -1,7 +1,3 @@
-// Rules for the View as log (docs/plans/shipped/ADMIN_VIEW_AS.md D16): view-as entries are
-// super-admin reads only, and nobody but the server or a view-as tab writes them.
-// Requires the emulator; run via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -26,7 +22,6 @@ import {
   where,
 } from 'firebase/firestore';
 
-// Mirrors VIEW_AS_LOG_ACTIONS in types/viewAs.ts (this config has no @/ alias).
 const VIEW_AS_LOG_ACTIONS = [
   'view_as_start',
   'view_as_student',

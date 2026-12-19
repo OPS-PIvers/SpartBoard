@@ -27,7 +27,6 @@ import {
 const queueRef = (fingerprint: string) =>
   doc(db, TOUR_ANCHOR_QUEUE_COLLECTION, fingerprint);
 
-/** Queues a saved recording's untagged clicks, then writes one batch doc for the routine trigger. */
 export async function enqueueUnmappedAnchors(
   setId: string,
   entries: readonly UnmappedQueueEntry[]
@@ -37,7 +36,6 @@ export async function enqueueUnmappedAnchors(
     const refs = entries.map((e) => queueRef(e.fingerprint));
     const snaps = await Promise.all(refs.map((ref) => tx.get(ref)));
     entries.forEach((entry, i) => {
-      // Status and firstSeenAt only on create, so a PR-open or rebound item is never reopened.
       const created = !snaps[i].exists();
       tx.set(
         refs[i],
@@ -61,7 +59,6 @@ export async function enqueueUnmappedAnchors(
   });
 }
 
-/** Drops deleted steps from their queue items; best effort, a missing item is skipped. */
 export async function removeQueueOccurrences(
   removed: ReadonlyArray<TourAnchorOccurrence & { fingerprint: string }>
 ): Promise<void> {
@@ -85,7 +82,6 @@ export async function removeQueueOccurrences(
       logError('anchorQueue.removeOccurrences', r.reason);
 }
 
-/** Removes a needs-human item from the queue; a later recording of the same click queues it afresh. */
 export async function dismissQueueItem(
   item: Pick<TourAnchorQueueItem, 'fingerprint' | 'status'>
 ): Promise<void> {
@@ -105,7 +101,6 @@ export interface RebindDeps {
   ) => Promise<void>;
 }
 
-/** Writes the mapped anchor into every affected building-set step, then marks the item rebound; 0 means nothing was left to rebind. */
 export async function rebindQueueItem(
   item: TourAnchorQueueItem,
   { load, save }: RebindDeps
@@ -124,14 +119,12 @@ export async function rebindQueueItem(
     if (!set) continue;
     const next = rebindSteps(set, item.fingerprint, stepIds, anchorRef);
     if (next.count === 0) continue;
-    // Guarded like a Studio save, so an edit made elsewhere is never overwritten.
     await save(
       { ...next.set, updatedAt: Math.max(Date.now(), set.updatedAt + 1) },
       { expectedUpdatedAt: set.updatedAt }
     );
     count += next.count;
   }
-  // Every step was deleted or rebound elsewhere: prune the stale places instead of claiming a rebind.
   if (count === 0) {
     await removeQueueOccurrences(
       item.occurrences.map((o) => ({ ...o, fingerprint: item.fingerprint }))
@@ -154,7 +147,6 @@ export interface TourAnchorQueueState {
   error: boolean;
 }
 
-/** Live queue for Tour Health; admins only. */
 export function useTourAnchorQueue(): TourAnchorQueueState {
   const [state, setState] = useState<TourAnchorQueueState>({
     items: [],

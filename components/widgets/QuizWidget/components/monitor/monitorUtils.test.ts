@@ -9,6 +9,7 @@ import {
   studentFlags,
   proficiencyBand,
   isClaimedPaperRow,
+  monitorAttemptCount,
 } from './monitorUtils';
 import { buildDistribution } from '@/utils/answerDistribution';
 
@@ -203,6 +204,40 @@ describe('buildDistribution', () => {
     expect(dist.rows[0]).toEqual({ label: '3/4', count: 2, isCorrect: true });
     expect(dist.rows[1]).toEqual({ label: '1/4', count: 1, isCorrect: false });
   });
+
+  it('leaves out a paper answer that is not read yet', () => {
+    const fib: QuizQuestion = { ...q, type: 'FIB', incorrectAnswers: [] };
+    const unread = response({
+      paperBatchId: 'b1',
+      answers: [
+        {
+          questionId: 'q1',
+          answer: '',
+          answeredAt: 1,
+          paperTranscript: 'pending',
+          paperScanId: 'scan1',
+        },
+      ],
+    });
+    const dist = buildDistribution(fib, [...responses, unread], grade);
+    expect(dist.totalAnswered).toBe(3);
+    expect(dist.rows.map((r) => r.label)).toEqual(['3/4', '1/4']);
+  });
+
+  it('keeps a typed answer even if it carries a stale paper state', () => {
+    const fib: QuizQuestion = { ...q, type: 'FIB', incorrectAnswers: [] };
+    const typed = response({
+      answers: [
+        {
+          questionId: 'q1',
+          answer: '3/4',
+          answeredAt: 1,
+          paperTranscript: 'pending',
+        },
+      ],
+    });
+    expect(buildDistribution(fib, [typed], grade).totalAnswered).toBe(1);
+  });
 });
 
 describe('joinCodesAllowedForBuildings', () => {
@@ -244,5 +279,18 @@ describe('isClaimedPaperRow', () => {
     expect(
       isClaimedPaperRow('uid-1', { paperWrittenBatchId: 'b1', studentUid: 'x' })
     ).toBe(false);
+  });
+});
+
+describe('monitorAttemptCount', () => {
+  it('counts a retake in progress as an attempt', () => {
+    expect(
+      monitorAttemptCount({ status: 'joined', completedAttempts: 1 })
+    ).toBe(2);
+    expect(
+      monitorAttemptCount({ status: 'completed', completedAttempts: 2 })
+    ).toBe(2);
+    expect(monitorAttemptCount({ status: 'completed' })).toBe(1);
+    expect(monitorAttemptCount({ status: 'in-progress' })).toBe(1);
   });
 });

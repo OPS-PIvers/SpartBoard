@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { toProgressDoc } from './progressWrite';
 import { flashcardAssignmentId } from '@/utils/publicPagePaths';
 import {
   AlertTriangle,
@@ -13,11 +14,10 @@ import {
   Hand,
   Info,
   Layers3,
-  Loader2,
   Lock,
   PauseCircle,
 } from 'lucide-react';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { useTranslation } from 'react-i18next';
 import { db, functions } from '@/config/firebase';
@@ -48,6 +48,7 @@ import {
   sanitizeFlashcardStudyState,
 } from './adapters';
 import { FlashcardCheckResults } from './FlashcardCheckResults';
+import { learningReturnHref } from '@/config/professionalLearning';
 import { TabStrikeWarning } from '@/components/common/TabWarningModal';
 import { StudentOfflineBanner } from '@/components/common/StudentOfflineBanner';
 import {
@@ -60,7 +61,10 @@ import {
 } from './checkAttempt';
 import { QuizTimeLimitClock } from '@/components/quiz/QuizTimeLimitClock';
 import { PageProtectionGuards } from '@/components/common/PageProtectionGuards';
-import { effectivePageProtections } from '@/utils/pageProtections';
+import {
+  effectivePageProtections,
+  resultsRequireSchoolProfile,
+} from '@/utils/pageProtections';
 import {
   resolveTabStrikeRules,
   useTabStrikePolicy,
@@ -73,6 +77,7 @@ import {
   type FlashcardCheckSubmission,
 } from './FlashcardPlayer';
 import { useSpeakWordFixes } from '@/hooks/useSpeakWordFixes';
+import { remainingAttempts } from '@/utils/studentAttempts';
 import {
   deriveFlashcardStudentView,
   initialProgressListen,
@@ -85,11 +90,11 @@ import {
   submitReducer,
   type Loadable,
 } from './flashcardStudentView';
+import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const PROGRESS_SUBCOLLECTION = 'progress';
-// A forced submit that failed waits this long before trying again.
 const FORCED_RETRY_MS = 5000;
-// setTimeout overflows past ~24.8 days, so a far-off boundary re-arms instead.
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
 const isSession = (value: unknown): value is Omit<FlashcardSession, 'id'> => {
@@ -125,6 +130,92 @@ const PageMessage: React.FC<{
   </div>
 );
 
+export const FlashcardCheckBar: React.FC<{
+  deadline: number | null;
+  handOn: boolean;
+  handRaised: boolean;
+  onToggleHand: () => void;
+}> = ({ deadline, handOn, handRaised, onToggleHand }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 py-2">
+      {deadline !== null && <QuizTimeLimitClock deadline={deadline} light />}
+      {handOn && (
+        // no-tour-anchor: student page; live tours run in the teacher app
+        <button
+          type="button"
+          onClick={onToggleHand}
+          aria-pressed={handRaised}
+          className={`ml-auto inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-bold transition-colors ${
+            handRaised
+              ? 'border-brand-red-primary bg-brand-red-primary text-white'
+              : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          <Hand aria-hidden="true" className="h-4 w-4" />
+          {t(
+            handRaised
+              ? 'flashcards.assignment.handRaised'
+              : 'flashcards.assignment.raiseHand'
+          )}
+        </button>
+      )}
+    </div>
+  );
+};
+
+export const FlashcardAssignmentFrame: React.FC<{
+  title: string;
+  isCheck: boolean;
+  banner: string | null;
+  moduleHref?: string | null;
+  children: React.ReactNode;
+}> = ({ title, isCheck, banner, moduleHref, children }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="flex h-screen h-dvh flex-col overflow-hidden bg-slate-100">
+      <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-3 shadow-xs sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center gap-3">
+          <a
+            href={moduleHref ?? '/my-assignments'}
+            aria-label={
+              moduleHref
+                ? t('quizStudent.common.backToModule')
+                : t('flashcards.assignment.back')
+            }
+            className="rounded-full bg-slate-100 p-3 text-slate-700 transition hover:bg-slate-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-300"
+          >
+            <ArrowLeft aria-hidden="true" className="h-5 w-5" />
+          </a>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+            <Layers3 aria-hidden="true" className="h-5 w-5" />
+          </span>
+          <h1 className="min-w-0 truncate text-lg font-black text-slate-900 sm:text-xl">
+            {title}
+          </h1>
+          <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
+            {t(
+              isCheck
+                ? 'flashcards.assignment.check'
+                : 'flashcards.assignment.study'
+            )}
+          </span>
+        </div>
+      </header>
+      {banner && (
+        <div
+          role="status"
+          className="flex shrink-0 items-center justify-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm font-bold text-amber-900"
+        >
+          <Info aria-hidden="true" className="h-4 w-4 shrink-0" />
+          {banner}
+        </div>
+      )}
+      <main className="min-h-0 flex-1">{children}</main>
+    </div>
+  );
+};
+
 const createTrackedAdapter = (
   session: FlashcardSession,
   studentUid: string,
@@ -144,10 +235,12 @@ const createTrackedAdapter = (
           PROGRESS_SUBCOLLECTION,
           studentUid
         ),
-        { ...payload, ...staffResponseFields(staff) },
+        {
+          ...toProgressDoc(payload),
+          ...staffResponseFields(staff),
+        },
         { merge: true }
       ),
-    // Flashcards-mode Checks grade from mastery, so only the server may move it.
     rate:
       session.kind === 'check' && session.checkMode === 'flashcards'
         ? (ratings) =>
@@ -163,13 +256,10 @@ export const TrackedPlayer: React.FC<{
   progress: FlashcardProgress | null;
   studentUid: string;
   classId: string;
-  /** The student's period is shut: cover the player and hold progress writes. */
   paused?: boolean;
-  /** Bumps each time a teacher reset deletes this student's progress doc. */
+  pausedAlone?: boolean;
   resetCount: number;
-  /** A Staff-audience joiner, named on their progress doc. */
   staff?: StaffIdentity;
-  /** The student's accommodations, already limited to Checks with rules. */
   override?: StudentOverride;
 }> = ({
   session,
@@ -177,6 +267,7 @@ export const TrackedPlayer: React.FC<{
   studentUid,
   classId,
   paused = false,
+  pausedAlone = false,
   resetCount,
   staff,
   override,
@@ -192,13 +283,11 @@ export const TrackedPlayer: React.FC<{
       staff
     ),
     resetCount,
-    // This attempt's start, until the stamped one arrives.
     startedAt: Math.round(getServerNow()),
   }));
   const { adapter } = tracked;
   useEffect(() => {
     if (tracked.resetCount === resetCount) return;
-    // Drop the old adapter's unsaved work so it can't recreate the deleted doc.
     tracked.adapter.discard();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- re-seeds after the progress snapshot shows a teacher reset
     setTracked({
@@ -217,7 +306,6 @@ export const TrackedPlayer: React.FC<{
   }, [adapter, paused]);
 
   const inFlightRef = useRef(false);
-  // Set once the server took the submission, until the snapshot swaps this page out.
   const submittedRef = useRef(false);
   const [forced, setForced] = useState<'time' | 'tab' | null>(null);
   const forcedTriedAtRef = useRef(0);
@@ -250,11 +338,12 @@ export const TrackedPlayer: React.FC<{
     }
   };
 
-  // Check rules: time limit, tab warnings, page protections and raise hand.
   const options = isCheck ? checkOptionsOf(session) : null;
   const multiplier = override?.timeMultiplier;
-  const timeLimited = checkDeadline(options, 0, multiplier) !== null;
-  const stampedStart = progress?.attemptStartedAt;
+  const timeLimited = checkDeadline(options, 0) !== null;
+  const rawStart = progress?.attemptStartedAt;
+  const stampedStart =
+    typeof rawStart === 'number' ? rawStart : rawStart?.toMillis();
   const deadline = checkDeadline(
     options,
     stampedStart ?? tracked.startedAt,
@@ -262,17 +351,14 @@ export const TrackedPlayer: React.FC<{
   );
   useEffect(() => {
     if (!timeLimited || paused || stampedStart !== undefined) return;
-    void adapter.writeAttemptFields({ attemptStartedAt: tracked.startedAt });
-  }, [adapter, timeLimited, paused, stampedStart, tracked.startedAt]);
+    void adapter.writeAttemptFields({ attemptStartedAt: 'server' });
+  }, [adapter, timeLimited, paused, stampedStart]);
 
-  // Copies the card subset onto progress so the teacher's counts use it.
   const subsetKey = override?.questionIds?.join('\n') ?? null;
   const stampedKey = progress?.cardSubset?.join('\n') ?? null;
-  // Only onto an existing doc, and once per subset, so opening the page or a refused write doesn't loop.
   const hasProgress = progress !== null;
   const subsetTriedRef = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    // A teacher reset deletes the doc; the next one gets the subset again.
     if (!hasProgress) subsetTriedRef.current = undefined;
     if (paused || !hasProgress || subsetKey === stampedKey) return;
     if (subsetTriedRef.current === subsetKey) return;
@@ -283,7 +369,6 @@ export const TrackedPlayer: React.FC<{
   }, [adapter, paused, hasProgress, subsetKey, stampedKey]);
 
   const submitForced = (by: 'time' | 'tab') => {
-    // The tab the attempt moved to submits it; this stale copy must not.
     if (isHandedOff()) return;
     const now = Date.now();
     if (now - forcedTriedAtRef.current < FORCED_RETRY_MS) return;
@@ -301,7 +386,6 @@ export const TrackedPlayer: React.FC<{
     return () => window.clearInterval(id);
   }, [deadline, paused]);
 
-  // A forced submit that failed (offline, say) keeps trying.
   const onForcedRetry = useEffectEvent(() => {
     if (forced) submitForced(forced);
   });
@@ -316,14 +400,11 @@ export const TrackedPlayer: React.FC<{
   const protections = options
     ? effectivePageProtections(options, override)
     : null;
-  // Warning counts and auto-submit rules shared with every student app.
   const tabPolicy = useTabStrikePolicy({
     rules: resolveTabStrikeRules({ settings: options, override }),
     warn: true,
     serverCount: progress?.tabSwitchWarnings ?? 0,
-    // A teacher reset starts the count over.
     resetKey: resetCount,
-    // The warning shows at once; the count saves behind it, even offline.
     countStrike: (current) => {
       const next = current + 1;
       adapter
@@ -340,13 +421,24 @@ export const TrackedPlayer: React.FC<{
     enabled: tabOn && !paused && forced === null,
     sessionActive: session.status === 'active',
     ready: true,
-    serverExits: undefined,
+    serverExits: progress?.tabExits,
     attempt: progress?.completedAttempts ?? 0,
     getPosition: () => ({}),
-    saveExits: undefined,
+    saveExits: (tabExits) =>
+      hasProgress
+        ? updateDoc(
+            doc(
+              db,
+              'flashcard_sessions',
+              session.id,
+              PROGRESS_SUBCOLLECTION,
+              studentUid
+            ),
+            { tabExits }
+          )
+        : adapter.writeTabExits(tabExits),
     fullscreenRequired: protections?.fullscreen === true,
   });
-  // A teacher reset starts the attempt over.
   const [seenReset, setSeenReset] = useState(resetCount);
   if (seenReset !== resetCount) {
     setSeenReset(resetCount);
@@ -412,31 +504,12 @@ export const TrackedPlayer: React.FC<{
     <div className="relative flex h-full flex-col">
       <StudentOfflineBanner />
       {(deadline !== null || handOn) && (
-        <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 py-2">
-          {deadline !== null && (
-            <QuizTimeLimitClock deadline={deadline} light />
-          )}
-          {handOn && (
-            // no-tour-anchor: student page; live tours run in the teacher app
-            <button
-              type="button"
-              onClick={toggleHand}
-              aria-pressed={handRaised}
-              className={`ml-auto inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-bold transition-colors ${
-                handRaised
-                  ? 'border-brand-red-primary bg-brand-red-primary text-white'
-                  : 'border-slate-300 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <Hand aria-hidden="true" className="h-4 w-4" />
-              {t(
-                handRaised
-                  ? 'flashcards.assignment.handRaised'
-                  : 'flashcards.assignment.raiseHand'
-              )}
-            </button>
-          )}
-        </div>
+        <FlashcardCheckBar
+          deadline={deadline}
+          handOn={handOn}
+          handRaised={handRaised}
+          onToggleHand={toggleHand}
+        />
       )}
       <div className="min-h-0 flex-1">{player}</div>
       {protections && (
@@ -472,7 +545,9 @@ export const TrackedPlayer: React.FC<{
             className="mb-4 h-12 w-12 text-white/80"
           />
           <h2 className="mb-2 text-2xl font-black text-white">
-            {t('flashcards.assignment.periodPausedTitle')}
+            {pausedAlone
+              ? t('glStudent.pausedOverlay.aloneTitle')
+              : t('flashcards.assignment.periodPausedTitle')}
           </h2>
           <p className="max-w-sm text-sm text-slate-200">
             {t('flashcards.assignment.periodPausedBody')}
@@ -529,7 +604,6 @@ const resolveClassId = (
   '';
 
 export const FlashcardAssignmentPage: React.FC<{
-  /** A Staff-audience link: the signed-in staff member, in place of a student. */
   staff?: StaffIdentity;
 }> = ({ staff }) => {
   const { t } = useTranslation();
@@ -565,14 +639,16 @@ export const FlashcardAssignmentPage: React.FC<{
       contentDoc: FC_CONTENT_DOC,
       uid: pseudonymUid,
     });
-  // The seat reducer below owns entering; the gate gives the clock and the open check.
-  const { now: periodNow, canEnter } = usePeriodGate({
+  const {
+    now: periodNow,
+    canEnter,
+    reason: gateReason,
+  } = usePeriodGate({
     session: rawSession,
     periodKeys,
     uid: pseudonymUid,
   });
   const [seat, dispatchSeat] = useReducer(seatReducer, initialSeat);
-  // Seat the student in their period once the session and pointer are known.
   const seatStarted = useRef(false);
   const readyToSeat =
     perPeriod && !!pseudonymUid && pointer !== undefined && !pointer?.excluded;
@@ -586,7 +662,6 @@ export const FlashcardAssignmentPage: React.FC<{
         dispatchSeat({ type: 'seatFailed' });
       });
   }, [readyToSeat, rawSession, classIds, takeSeat]);
-  // Once the player has shown, a later close pauses it in place rather than swapping screens.
   if (shouldEnter(seat, canEnter, contentPending)) {
     dispatchSeat({ type: 'entered' });
   }
@@ -630,7 +705,9 @@ export const FlashcardAssignmentPage: React.FC<{
         dispatchListen({
           type: 'snapshot',
           value: snapshot.exists()
-            ? (snapshot.data() as FlashcardProgress)
+            ? (snapshot.data({
+                serverTimestamps: 'estimate',
+              }) as FlashcardProgress)
             : null,
           first,
         });
@@ -664,7 +741,6 @@ export const FlashcardAssignmentPage: React.FC<{
     canEnter,
   });
 
-  // Re-render at the next open or close so the screen changes on time.
   const boundary =
     'session' in view
       ? nextWindowBoundary(view.session, view.effectiveWindow, now)
@@ -713,20 +789,16 @@ export const FlashcardAssignmentPage: React.FC<{
 
   if (view.kind === 'loading') {
     return (
-      <div className="flex h-screen h-dvh items-center justify-center bg-slate-100 text-slate-700">
-        <Loader2
-          aria-hidden="true"
-          className="mr-2 h-5 w-5 animate-spin text-rose-600"
-        />
-        <span className="font-bold">{t('flashcards.assignment.loading')}</span>
-      </div>
+      <PageLoader
+        label={t('flashcards.assignment.loading')}
+        className="bg-slate-100"
+      />
     );
   }
 
   if (view.kind === 'excluded') return <AssignmentExcludedNotice />;
 
   const override = checkOverrideOf(view.session, pointer?.override);
-  // Only this student's cards, for the player, the forced submission and the review.
   const session = withCardSubset(view.session, override);
   const { progress } = view;
   const isCheck = session.kind === 'check';
@@ -751,6 +823,18 @@ export const FlashcardAssignmentPage: React.FC<{
           session={session}
           progress={view.progress}
           progressDocPath={`flashcard_sessions/${session.id}/${PROGRESS_SUBCOLLECTION}/${pseudonymUid}`}
+          schoolProfile={resultsRequireSchoolProfile(
+            checkOptionsOf(session) ?? {},
+            override
+          )}
+          attemptsLeft={
+            view.open && canTryAgain(session, view.progress)
+              ? remainingAttempts(
+                  session.rules?.attemptLimit ?? null,
+                  view.progress.completedAttempts ?? 1
+                )
+              : null
+          }
           onTryAgain={
             view.open && canTryAgain(session, view.progress)
               ? async () => {
@@ -792,10 +876,7 @@ export const FlashcardAssignmentPage: React.FC<{
       body =
         view.step === 'waiting' ? (
           <div className="flex h-full items-center justify-center text-slate-700">
-            <Loader2
-              aria-hidden="true"
-              className="mr-2 h-5 w-5 animate-spin text-rose-600"
-            />
+            <Spinner size="md" className="mr-2 text-rose-600" />
             <span className="font-bold">
               {t('flashcards.assignment.loading')}
             </span>
@@ -839,6 +920,7 @@ export const FlashcardAssignmentPage: React.FC<{
             periodKeys[0] ?? resolveClassId(session, pointer ?? null, classIds)
           }
           paused={view.paused}
+          pausedAlone={gateReason === 'student-paused'}
           resetCount={listen.resetCount}
           staff={staff}
           override={override}
@@ -848,41 +930,13 @@ export const FlashcardAssignmentPage: React.FC<{
   }
 
   return (
-    <div className="flex h-screen h-dvh flex-col overflow-hidden bg-slate-100">
-      <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-3 shadow-xs sm:px-6">
-        <div className="mx-auto flex max-w-6xl items-center gap-3">
-          <a
-            href="/my-assignments"
-            aria-label={t('flashcards.assignment.back')}
-            className="rounded-full bg-slate-100 p-3 text-slate-700 transition hover:bg-slate-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-300"
-          >
-            <ArrowLeft aria-hidden="true" className="h-5 w-5" />
-          </a>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
-            <Layers3 aria-hidden="true" className="h-5 w-5" />
-          </span>
-          <h1 className="min-w-0 truncate text-lg font-black text-slate-900 sm:text-xl">
-            {session.title}
-          </h1>
-          <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
-            {t(
-              isCheck
-                ? 'flashcards.assignment.check'
-                : 'flashcards.assignment.study'
-            )}
-          </span>
-        </div>
-      </header>
-      {banner && (
-        <div
-          role="status"
-          className="flex shrink-0 items-center justify-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm font-bold text-amber-900"
-        >
-          <Info aria-hidden="true" className="h-4 w-4 shrink-0" />
-          {banner}
-        </div>
-      )}
-      <main className="min-h-0 flex-1">{body}</main>
-    </div>
+    <FlashcardAssignmentFrame
+      title={session.title}
+      isCheck={isCheck}
+      banner={banner}
+      moduleHref={learningReturnHref(session)}
+    >
+      {body}
+    </FlashcardAssignmentFrame>
   );
 };

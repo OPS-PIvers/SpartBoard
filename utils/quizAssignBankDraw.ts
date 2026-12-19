@@ -23,16 +23,12 @@ import { multiAnswerCorrectOptions } from '@/utils/quizMultiAnswer';
 export interface QuizAssignContent {
   questions: QuizQuestion[];
   stimuli?: QuizStimulus[];
-  /** Drive file the assignment grades against (the frozen copy for bank draws). */
   driveFileId: string;
-  /** Set only for bank-draw quizzes. */
   resolvedDriveFileId?: string;
   bankSlots?: QuizSessionBankSlot[];
-  /** A copy of a fixed quiz as assigned, so a later edit can't re-score it. */
   frozenDriveFileId?: string;
 }
 
-/** Bank slots resolve to their pools and freeze into a Drive copy, as the Quiz widget's assign does. */
 export async function resolveQuizAssignContent(
   data: QuizData,
   driveFileId: string,
@@ -50,7 +46,6 @@ export async function resolveQuizAssignContent(
       try {
         frozenDriveFileId = await deps.saveDriveSnapshot(data);
       } catch (err) {
-        // Assigning still works; it grades against the live quiz.
         logError('resolveQuizAssignContent.freeze', err, { quizId: data.id });
       }
     }
@@ -81,7 +76,6 @@ export async function resolveQuizAssignContent(
   };
 }
 
-/** The fields every grader reads as the answer key; points stay with the slot. */
 const ANSWER_KEY_FIELDS = [
   'correctAnswer',
   'incorrectAnswers',
@@ -100,7 +94,6 @@ const norm = (s: string): string =>
 const sortedNorm = (items: readonly string[]): string =>
   JSON.stringify(items.map(norm).sort());
 
-/** What the student saw as choices; a key edit that changes these can't regrade old answers. */
 function presentedChoices(q: QuizQuestion): string | null {
   const wrong = q.incorrectAnswers ?? [];
   switch (q.type) {
@@ -133,7 +126,6 @@ function presentedChoices(q: QuizQuestion): string | null {
   }
 }
 
-/** Copies the key fields onto the frozen question, dropping ones the current question no longer has. */
 function withKeyFrom(
   frozen: QuizQuestion,
   current: QuizQuestion
@@ -146,7 +138,16 @@ function withKeyFrom(
   return out;
 }
 
-/** Lays the library quiz's and banks' current answer keys over a bank-draw assignment's frozen copy. */
+function withPointsOf(
+  frozen: QuizQuestion,
+  current: QuizQuestion
+): QuizQuestion {
+  const { points: _old, ...rest } = frozen;
+  return current.points === undefined
+    ? rest
+    : { ...rest, points: current.points };
+}
+
 export function applyCurrentAnswerKeys(
   frozen: QuizData,
   library: Pick<QuizData, 'questions' | 'bankSlots' | 'order'>,
@@ -154,19 +155,22 @@ export function applyCurrentAnswerKeys(
   opts: KeyFixOptions = {}
 ): QuizData {
   const current = new Map<string, QuizQuestion>();
+  const fixedIds = new Set<string>();
   let allBanksLoaded = true;
   const questionsById = new Map(
     (library.questions ?? []).map((q) => [q.id, q])
   );
   const slotsById = new Map(randomBankSlots(library).map((s) => [s.id, s]));
-  // First in quiz order wins on a shared id, as resolveQuizAssignment does at assign.
   for (const entry of quizOrder({
     ...library,
     questions: library.questions ?? [],
   })) {
     if (entry.kind === 'question') {
       const q = questionsById.get(entry.id);
-      if (q && !current.has(q.id)) current.set(q.id, q);
+      if (q && !current.has(q.id)) {
+        current.set(q.id, q);
+        fixedIds.add(q.id);
+      }
       continue;
     }
     const slot = slotsById.get(entry.id);
@@ -176,7 +180,6 @@ export function applyCurrentAnswerKeys(
       allBanksLoaded = false;
       continue;
     }
-    // Only the questions this slot could deal, so a shared id maps to the slot that dealt it.
     for (const q of eligibleBankQuestions(
       bank,
       slot.targetFilter,
@@ -189,22 +192,24 @@ export function applyCurrentAnswerKeys(
   const questions = (frozen.questions ?? []).map((q) => {
     const now = current.get(q.id);
     if (!now || now.type !== q.type) return q;
-    // Frozen at assign only: a reworded question is a different question, so its new key can't grade old answers.
     if (opts.sameTextOnly && norm(now.text) !== norm(q.text)) return q;
+    const withPoints =
+      fixedIds.has(q.id) && now.points !== q.points ? withPointsOf(q, now) : q;
     const shape = presentedChoices(q);
-    if (shape === null || shape !== presentedChoices(now)) return q;
+    if (shape === null || shape !== presentedChoices(now)) {
+      if (withPoints !== q) changed = true;
+      return withPoints;
+    }
     changed = true;
-    return withKeyFrom(q, now);
+    return withKeyFrom(withPoints, now);
   });
   const out = changed ? { ...frozen, questions } : frozen;
   if (allBanksLoaded) keyedWithAllBanks.add(out);
   return out;
 }
 
-/** sameTextOnly: skip key fixes on reworded questions (assignments frozen at assign, not bank draws). */
 export type KeyFixOptions = { sameTextOnly?: boolean };
 
-/** Bank draws keep their old key-fix rule; only assignments frozen at assign need the same text. */
 export function keyFixOptionsFor(
   assignment:
     | Pick<QuizAssignmentSettings, 'resolvedDriveFileId' | 'frozenDriveFileId'>
@@ -219,12 +224,10 @@ export function keyFixOptionsFor(
 
 const keyedWithAllBanks = new WeakSet<QuizData>();
 
-/** True when every bank in the quiz loaded, so this key may replace the server's copy. */
 export function hasEveryCurrentAnswerKey(quiz: QuizData): boolean {
   return keyedWithAllBanks.has(quiz);
 }
 
-/** Loads the library quiz and its banks and applies their keys; on failure grades with the frozen copy. */
 export async function withCurrentAnswerKeys(
   frozen: QuizData,
   libraryDriveFileId: string,
@@ -252,7 +255,6 @@ export async function withCurrentAnswerKeys(
   }
 }
 
-/** The Drive copy an assignment grades against, when it has one (bank draw or frozen at assign). */
 export function assignmentFrozenFileId(
   assignment:
     | Pick<QuizAssignmentSettings, 'resolvedDriveFileId' | 'frozenDriveFileId'>
@@ -262,7 +264,6 @@ export function assignmentFrozenFileId(
   return assignment?.resolvedDriveFileId ?? assignment?.frozenDriveFileId;
 }
 
-/** The frozen copy a paper import or reprint reads; bank-draw hybrids keep the library quiz. */
 export function paperFrozenFileId(
   assignment:
     | Pick<QuizAssignmentSettings, 'resolvedDriveFileId' | 'frozenDriveFileId'>
@@ -274,7 +275,6 @@ export function paperFrozenFileId(
     : assignment?.frozenDriveFileId;
 }
 
-/** Loads the frozen copy for a paper import or reprint, falling back to the library quiz when it can't load; `usedLibrary` says the frozen copy was expected but missed. */
 export async function loadPaperQuizWithFallback(
   frozenDriveFileId: string | undefined,
   loadFrozen: () => Promise<QuizData | null>,
@@ -292,7 +292,6 @@ export async function loadPaperQuizWithFallback(
   return { quiz: await loadLive(), usedLibrary: true };
 }
 
-/** Assignments of this quiz that still grade against the live quiz, so an edit re-scores them. */
 export function unfrozenAssignmentCount(
   quizId: string,
   assignments: readonly Pick<
@@ -305,7 +304,6 @@ export function unfrozenAssignmentCount(
   ).length;
 }
 
-/** Loads the quiz an assignment grades against: its frozen copy with current keys, or the library quiz. */
 export async function loadAssignmentAnswerKeyQuiz(
   libraryDriveFileId: string,
   frozenDriveFileId: string | undefined,

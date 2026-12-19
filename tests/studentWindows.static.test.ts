@@ -4,11 +4,9 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// One path for a student's own Opens and Closes: one resolver in every student app, one pointer sync in every lifecycle.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path: string) => readFileSync(resolve(repoRoot, path), 'utf8');
 
-// Every student app resolves the student's window through the shared resolver or hook.
 const STUDENT_APPS: Record<string, RegExp> = {
   'components/quiz/QuizStudentApp.tsx': /\bresolveEffectiveWindow\(/,
   'components/flashcards/flashcardStudentView.ts': /\bresolveEffectiveWindow\(/,
@@ -44,7 +42,6 @@ describe('per-student windows stay on one path', () => {
       .filter((f) => f !== 'hooks/useAssignmentClassActions.ts');
     const offenders = files.filter((f) => {
       const src = read(f);
-      // A lifecycle that implements the sync, not one that only types or forwards it.
       const implements_ = /onWindowCleared(:\s*\(|\s*\()[^)]*\)\s*(=>|\{)/.test(
         src
       );

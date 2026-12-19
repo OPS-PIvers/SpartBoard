@@ -60,7 +60,6 @@ describe('LibraryGrid', () => {
       />
     );
 
-    // With sortable auto-disabled, cards render without a drag handle.
     expect(
       screen.queryByRole('button', { name: /drag to reorder/i })
     ).not.toBeInTheDocument();
@@ -82,9 +81,6 @@ describe('LibraryGrid', () => {
       name: /clear search to reorder/i,
     });
     expect(handles.length).toBeGreaterThan(0);
-    // The sortable wrapper reflects the lock via aria-disabled. The whole card
-    // is the drag activator (not a native <button>), so we assert the aria
-    // contract rather than the form-control disabled attribute.
     expect(handles[0]).toHaveAttribute('aria-disabled', 'true');
   });
 
@@ -103,11 +99,9 @@ describe('LibraryGrid', () => {
     const handles = screen.getAllByRole('button', { name: /drag to reorder/i });
     expect(handles).toHaveLength(3);
 
-    // First handle should be reachable via keyboard.
     handles[0].focus();
     expect(handles[0]).toHaveFocus();
 
-    // Activate the keyboard drag sensor (space begins drag), move down, drop.
     act(() => {
       fireEvent.keyDown(handles[0], { key: ' ', code: 'Space' });
     });
@@ -118,11 +112,6 @@ describe('LibraryGrid', () => {
       fireEvent.keyDown(handles[0], { key: ' ', code: 'Space' });
     });
 
-    // We assert the integration path plumbed through — the exact dnd-kit
-    // keyboard coordination is exercised in dnd-kit's own test suite; for
-    // us it's enough to verify the handle is a focusable element with the
-    // button role participating in the DndContext. (Some jsdom environments
-    // don't fully simulate the keyboard sensor's internal layout math.)
     expect(handles[0]).toHaveAttribute('role', 'button');
     expect(handles[0]).toHaveAttribute('tabindex', '0');
   });

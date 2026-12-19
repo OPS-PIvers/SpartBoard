@@ -1,17 +1,38 @@
-// Content for the dev-only Gradebook demo seed (devGradebookDemo.ts).
-
 export const PREFIX = 'gbdemo-';
+
+export type DemoName = [string, string];
+
+export const demoEmail = ([first, last]: DemoName): string =>
+  `${first}.${last}@gradebook-demo.invalid`.toLowerCase();
+
+export interface DemoAccommodation {
+  timeMultiplier?: 1.5 | 2;
+  readAloud?: boolean;
+  speechToText?: boolean;
+}
 
 export interface DemoClass {
   slug: string;
   title: string;
-  names: [string, string][];
+  size: number;
+  names: DemoName[];
+  teams: { name: string; members: DemoName[] }[];
+  accommodations: [DemoName, DemoAccommodation][];
 }
 
-export const CLASSES: DemoClass[] = [
+const NAMED_CLASSES: DemoClass[] = [
+  {
+    slug: `${PREFIX}science-p1`,
+    title: 'Science 8 Period 1',
+    size: 24,
+    names: [],
+    teams: [],
+    accommodations: [],
+  },
   {
     slug: `${PREFIX}science-p2`,
     title: 'Science 8 Period 2',
+    size: 28,
     names: [
       ['Sofia', 'Aguilar'],
       ['Liam', 'Bennett'],
@@ -28,10 +49,44 @@ export const CLASSES: DemoClass[] = [
       ['Kalia', 'Moua'],
       ['Priya', 'Nair'],
     ],
+    teams: [
+      {
+        name: 'Lab group A',
+        members: [
+          ['Sofia', 'Aguilar'],
+          ['Owen', 'Dahl'],
+          ['Isabella', 'Gomez'],
+          ['Ava', 'Kowalski'],
+        ],
+      },
+      {
+        name: 'Lab group B',
+        members: [
+          ['Liam', 'Bennett'],
+          ['Maya', 'Ellison'],
+          ['Ethan', 'Hansen'],
+          ['Kalia', 'Moua'],
+        ],
+      },
+      {
+        name: 'Intervention',
+        members: [
+          ['Yusuf', 'Farah'],
+          ['Noah', 'Johnson'],
+          ['Elias', 'Lindqvist'],
+        ],
+      },
+    ],
+    accommodations: [
+      [['Yusuf', 'Farah'], { timeMultiplier: 1.5 }],
+      [['Noah', 'Johnson'], { timeMultiplier: 2, readAloud: true }],
+      [['Kalia', 'Moua'], { speechToText: true }],
+    ],
   },
   {
     slug: `${PREFIX}science-p5`,
     title: 'Science 8 Period 5',
+    size: 20,
     names: [
       ['Mateo', 'Ortiz'],
       ['Harper', 'Quinn'],
@@ -46,11 +101,246 @@ export const CLASSES: DemoClass[] = [
       ['Marcus', 'Young'],
       ['Fatima', 'Zahid'],
     ],
+    teams: [
+      {
+        name: 'Table 1',
+        members: [
+          ['Mateo', 'Ortiz'],
+          ['Zoe', 'Sandoval'],
+          ['Dmitri', 'Volkov'],
+        ],
+      },
+      {
+        name: 'Table 2',
+        members: [
+          ['Harper', 'Quinn'],
+          ['Caleb', 'Thao'],
+          ['Samuel', 'Xiong'],
+        ],
+      },
+    ],
+    accommodations: [
+      [['Jonah', 'Reyes'], { timeMultiplier: 1.5 }],
+      [['Marcus', 'Young'], { readAloud: true }],
+    ],
+  },
+  {
+    slug: `${PREFIX}science-p3`,
+    title: 'Science 8 Period 3',
+    size: 34,
+    names: [],
+    teams: [],
+    accommodations: [],
+  },
+  {
+    slug: `${PREFIX}science-p6`,
+    title: 'Science 8 Period 6',
+    size: 31,
+    names: [],
+    teams: [],
+    accommodations: [],
   },
 ];
 
-export const demoEmail = ([first, last]: [string, string]): string =>
-  `${first}.${last}@gradebook-demo.invalid`.toLowerCase();
+const FIRST_NAMES = [
+  'Aaliyah',
+  'Abdi',
+  'Adrian',
+  'Alejandro',
+  'Amara',
+  'Anders',
+  'Anika',
+  'Arjun',
+  'Aubrey',
+  'Bao',
+  'Beatriz',
+  'Brooks',
+  'Camila',
+  'Carter',
+  'Cora',
+  'Dalia',
+  'Declan',
+  'Delilah',
+  'Diego',
+  'Eli',
+  'Emeka',
+  'Esme',
+  'Evelyn',
+  'Ezra',
+  'Farhan',
+  'Finn',
+  'Gabriel',
+  'Gemma',
+  'Hailey',
+  'Hamza',
+  'Hana',
+  'Henry',
+  'Hudson',
+  'Ingrid',
+  'Isaiah',
+  'Ivy',
+  'Jada',
+  'Jasper',
+  'Jia',
+  'Josiah',
+  'Juniper',
+  'Kai',
+  'Keira',
+  'Khadija',
+  'Leo',
+  'Lila',
+  'Lucas',
+  'Luna',
+  'Malik',
+  'Mariam',
+  'Mason',
+  'Mei',
+  'Miles',
+  'Mira',
+  'Nadia',
+  'Nico',
+  'Olivia',
+  'Omar',
+  'Paige',
+  'Paolo',
+  'Quinn',
+  'Rahul',
+  'Rosa',
+  'Ruby',
+  'Sage',
+  'Santiago',
+  'Sienna',
+  'Silas',
+  'Tariq',
+  'Tessa',
+  'Theo',
+  'Uma',
+  'Valentina',
+  'Vivian',
+  'Wesley',
+  'Willa',
+  'Xavier',
+  'Yara',
+  'Zain',
+  'Zara',
+];
+
+const LAST_NAMES = [
+  'Abdullahi',
+  'Andersen',
+  'Arnold',
+  'Baker',
+  'Becker',
+  'Bjork',
+  'Brooks',
+  'Carlson',
+  'Castillo',
+  'Cha',
+  'Christensen',
+  'Cruz',
+  'Diaz',
+  'Dougherty',
+  'Erickson',
+  'Evans',
+  'Flores',
+  'Fischer',
+  'Garcia',
+  'Gustafson',
+  'Haddad',
+  'Her',
+  'Hoang',
+  'Holm',
+  'Jama',
+  'Jensen',
+  'Kaur',
+  'Keller',
+  'Kim',
+  'Lane',
+  'Larson',
+  'Lee',
+  'Lopez',
+  'Lor',
+  'Martinez',
+  'Meyer',
+  'Mohamed',
+  'Morales',
+  'Nelson',
+  'Nguyen',
+  'Novak',
+  'Olson',
+  'Osei',
+  'Park',
+  'Patel',
+  'Pham',
+  'Peterson',
+  'Ramirez',
+  'Rasmussen',
+  'Rivera',
+  'Rossi',
+  'Schmidt',
+  'Shah',
+  'Sorensen',
+  'Swanson',
+  'Tran',
+  'Vang',
+  'Vasquez',
+  'Walker',
+  'Warsame',
+  'Weber',
+  'Wright',
+  'Yusuf',
+  'Zimmerman',
+];
+
+function fillClasses(classes: DemoClass[]): DemoClass[] {
+  const used = new Set(classes.flatMap((c) => c.names.map(demoEmail)));
+  let seed = 0x2f6b9a3d;
+  const next = (n: number): number => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return (seed >>> 11) % n;
+  };
+  return classes
+    .map((cls) => {
+      const names = [...cls.names];
+      const lastUsed = new Set(names.map((n) => n[1]));
+      while (names.length < cls.size) {
+        const name: DemoName = [
+          FIRST_NAMES[next(FIRST_NAMES.length)],
+          LAST_NAMES[next(LAST_NAMES.length)],
+        ];
+        if (used.has(demoEmail(name)) || lastUsed.has(name[1])) {
+          if (lastUsed.size < LAST_NAMES.length) continue;
+          if (used.has(demoEmail(name))) continue;
+        }
+        used.add(demoEmail(name));
+        lastUsed.add(name[1]);
+        names.push(name);
+      }
+      const teams =
+        cls.teams.length > 0
+          ? cls.teams
+          : [0, 1, 2].map((t) => ({
+              name: `Table ${t + 1}`,
+              members: names.filter((_, i) => i % 6 === t),
+            }));
+      const accommodations: [DemoName, DemoAccommodation][] =
+        cls.accommodations.length > 0
+          ? cls.accommodations
+          : [
+              [names[3], { timeMultiplier: 1.5 }],
+              [names[8], { timeMultiplier: 2, readAloud: true }],
+              [names[14], { speechToText: true }],
+              [names[19], { readAloud: true }],
+            ];
+      return { ...cls, names, teams, accommodations };
+    })
+    .sort((a, b) => a.slug.localeCompare(b.slug));
+}
+
+export const CLASSES: DemoClass[] = fillClasses(NAMED_CLASSES);
+
+export const MOCK_STUDENT_EMAIL = 'sstudent25@orono.k12.mn.us';
+export const MOCK_STUDENT_NAME: DemoName = ['sstudent25', 'Test'];
 
 export interface DemoTarget {
   id: string;
@@ -80,14 +370,19 @@ export const tag = (code: string): DemoTarget => {
   return { ...t };
 };
 
-/** [text, correct answer, wrong answers, target code] */
 export type DemoQuestion = [string, string, string[], string];
 
 export interface DemoAssignment {
   key: string;
-  kind: 'quiz' | 'video-activity' | 'guided-learning';
+  kind:
+    | 'quiz'
+    | 'video-activity'
+    | 'guided-learning'
+    | 'flashcards'
+    | 'mini-app'
+    | 'writing'
+    | 'activity-wall';
   title: string;
-  /** Due date in days from today. */
   due: number;
   category: 'achievement' | 'practice';
   counts?: boolean;
@@ -99,6 +394,8 @@ export interface DemoAssignment {
   attemptPolicy?: 'latest' | 'highest' | 'average';
   unpublished?: boolean;
   freeResponse?: { text: string; points: number; target: string };
+  live?: 'active' | 'paused' | 'scheduled';
+  opens?: number;
 }
 
 export const ASSIGNMENTS: DemoAssignment[] = [
@@ -173,6 +470,32 @@ export const ASSIGNMENTS: DemoAssignment[] = [
     category: 'practice',
     columnTargets: ['LT1'],
     steps: 6,
+    questions: [
+      [
+        'Which unit fits the length of a pencil?',
+        'Centimeters',
+        ['Liters', 'Grams', 'Degrees'],
+        'LT1',
+      ],
+      [
+        'One kilometer equals how many meters?',
+        '1,000',
+        ['100', '10', '10,000'],
+        'LT1',
+      ],
+      [
+        'Which tool measures the volume of a liquid?',
+        'Graduated cylinder',
+        ['Balance', 'Ruler', 'Thermometer'],
+        'LT1',
+      ],
+      [
+        'What is the base unit of mass?',
+        'Gram',
+        ['Meter', 'Liter', 'Second'],
+        'LT1',
+      ],
+    ],
   },
   {
     key: 'a03',
@@ -268,6 +591,32 @@ export const ASSIGNMENTS: DemoAssignment[] = [
     category: 'practice',
     columnTargets: ['LT3'],
     steps: 8,
+    questions: [
+      [
+        'Which state of matter keeps its own shape?',
+        'Solid',
+        ['Liquid', 'Gas', 'Plasma'],
+        'LT3',
+      ],
+      [
+        'In which state do particles move fastest?',
+        'Gas',
+        ['Solid', 'Liquid', 'Crystal'],
+        'LT3',
+      ],
+      [
+        'Melting turns a solid into a:',
+        'Liquid',
+        ['Gas', 'Solid', 'Plasma'],
+        'LT3',
+      ],
+      [
+        'Which state spreads out to fill its whole container?',
+        'Gas',
+        ['Solid', 'Liquid', 'Ice'],
+        'LT3',
+      ],
+    ],
   },
   {
     key: 'a06',
@@ -402,6 +751,26 @@ export const ASSIGNMENTS: DemoAssignment[] = [
     category: 'practice',
     columnTargets: ['LT5'],
     steps: 7,
+    questions: [
+      [
+        'Elements in the same column share:',
+        'Similar properties',
+        ['The same mass', 'The same color', 'The same name'],
+        'LT5',
+      ],
+      [
+        'What does the atomic number count?',
+        'Protons',
+        ['Neutrons', 'Isotopes', 'Molecules'],
+        'LT5',
+      ],
+      [
+        'Where are most metals on the table?',
+        'Left side',
+        ['Right side', 'Top row only', 'Bottom row only'],
+        'LT5',
+      ],
+    ],
   },
   {
     key: 'a09',
@@ -568,6 +937,7 @@ export const ASSIGNMENTS: DemoAssignment[] = [
     category: 'practice',
     points: 1,
     unpublished: true,
+    live: 'active',
     questions: [
       [
         'Raising temperature usually makes a reaction:',
@@ -605,14 +975,237 @@ export const ASSIGNMENTS: DemoAssignment[] = [
       ],
     ],
   },
-];
-
-export const FR_ANSWERS = [
-  'Toasting is a chemical change because the bread turns brown and smells different, so a new substance formed.',
-  'It is chemical. You cannot un-toast bread and the color change shows a reaction.',
-  'Chemical change because heat makes the sugars react and it turns brown.',
-  'I think physical because it just gets hot and hard.',
-  'Chemical, the bread changes color and gives off a smell which are signs of a new substance.',
+  {
+    key: 'a13',
+    kind: 'quiz',
+    title: 'Balancing Equations Practice',
+    due: 3,
+    category: 'practice',
+    points: 1,
+    unpublished: true,
+    live: 'paused',
+    questions: [
+      [
+        'A balanced equation has the same number of each:',
+        'Atom on both sides',
+        [
+          'Molecule on both sides',
+          'Color on both sides',
+          'Phase on both sides',
+        ],
+        'LT7',
+      ],
+      [
+        'To balance an equation you change the:',
+        'Coefficients',
+        ['Subscripts', 'Elements', 'Arrow'],
+        'LT7',
+      ],
+      [
+        'H2 + O2 makes H2O. The balanced coefficients are:',
+        '2, 1, 2',
+        ['1, 1, 1', '1, 2, 1', '2, 2, 1'],
+        'LT7',
+      ],
+      [
+        'Balancing an equation shows:',
+        'Conservation of mass',
+        ['A phase change', 'Density', 'Reaction rate'],
+        'LT7',
+      ],
+      [
+        'The substances on the left of the arrow are the:',
+        'Reactants',
+        ['Products', 'Catalysts', 'Solutions'],
+        'LT6',
+      ],
+    ],
+  },
+  {
+    key: 'a14',
+    kind: 'quiz',
+    title: 'Unit 2 Pretest',
+    due: 7,
+    opens: 3,
+    category: 'practice',
+    counts: false,
+    points: 1,
+    unpublished: true,
+    live: 'scheduled',
+    questions: [
+      [
+        'Energy that is stored is called:',
+        'Potential energy',
+        ['Kinetic energy', 'Thermal energy', 'Sound energy'],
+        'LT4',
+      ],
+      [
+        'A moving bike has:',
+        'Kinetic energy',
+        ['Only potential energy', 'No energy', 'Chemical energy only'],
+        'LT4',
+      ],
+      [
+        'Heat moves from:',
+        'Warmer objects to cooler ones',
+        ['Cooler objects to warmer ones', 'Only liquids to solids', 'Nowhere'],
+        'LT3',
+      ],
+    ],
+  },
+  {
+    key: 'a15',
+    kind: 'flashcards',
+    title: 'States of Matter Vocabulary',
+    due: -12,
+    category: 'practice',
+    columnTargets: ['LT3'],
+    questions: [
+      ['Solid', 'Matter with a fixed shape and volume', [], 'LT3'],
+      [
+        'Liquid',
+        'Matter with a fixed volume that takes the shape of its container',
+        [],
+        'LT3',
+      ],
+      ['Gas', 'Matter that fills its whole container', [], 'LT3'],
+      ['Melting', 'A solid changing into a liquid', [], 'LT4'],
+      ['Evaporation', 'A liquid changing into a gas', [], 'LT4'],
+      ['Condensation', 'A gas changing into a liquid', [], 'LT4'],
+      ['Freezing', 'A liquid changing into a solid', [], 'LT4'],
+      ['Particle', 'A tiny piece of matter that is always moving', [], 'LT3'],
+    ],
+  },
+  {
+    key: 'a16',
+    kind: 'flashcards',
+    title: 'Chemical Change Vocabulary',
+    due: 3,
+    category: 'practice',
+    columnTargets: ['LT6'],
+    live: 'active',
+    questions: [
+      ['Chemical change', 'A change that makes a new substance', [], 'LT6'],
+      [
+        'Physical change',
+        'A change in form that makes no new substance',
+        [],
+        'LT6',
+      ],
+      ['Precipitate', 'A solid that forms when two liquids mix', [], 'LT6'],
+      ['Reactant', 'A substance you start with in a reaction', [], 'LT7'],
+      ['Product', 'A substance a reaction makes', [], 'LT7'],
+      ['Conservation of mass', 'Mass stays the same in a reaction', [], 'LT7'],
+    ],
+  },
+  {
+    key: 'a17',
+    kind: 'mini-app',
+    title: 'Density Lab Practice',
+    due: -6,
+    category: 'practice',
+    columnTargets: ['LT2'],
+    questions: [
+      [
+        'A block has a mass of 20 g and a volume of 10 mL. What is its density?',
+        '2 g/mL',
+        ['0.5 g/mL', '30 g/mL', '200 g/mL'],
+        'LT2',
+      ],
+      [
+        'Which object floats in water?',
+        'One with a density below 1 g/mL',
+        [
+          'One with a density above 1 g/mL',
+          'Any heavy object',
+          'Any object made of metal',
+        ],
+        'LT2',
+      ],
+      [
+        'Cutting a block in half changes its density to:',
+        'The same density',
+        ['Half the density', 'Twice the density', 'Zero'],
+        'LT2',
+      ],
+      [
+        'Which tool measures mass?',
+        'Balance',
+        ['Graduated cylinder', 'Ruler', 'Thermometer'],
+        'LT1',
+      ],
+    ],
+  },
+  {
+    key: 'a18',
+    kind: 'mini-app',
+    title: 'Phase Change Sort',
+    due: 2,
+    category: 'practice',
+    columnTargets: ['LT4'],
+    live: 'active',
+    questions: [
+      [
+        'Ice turning into water is:',
+        'Melting',
+        ['Freezing', 'Condensation', 'Evaporation'],
+        'LT4',
+      ],
+      [
+        'Dew forming on grass is:',
+        'Condensation',
+        ['Melting', 'Evaporation', 'Freezing'],
+        'LT4',
+      ],
+      [
+        'When a liquid boils, its particles:',
+        'Gain energy and spread apart',
+        ['Lose energy', 'Stop moving', 'Get smaller'],
+        'LT3',
+      ],
+    ],
+  },
+  {
+    key: 'a19',
+    kind: 'writing',
+    title: 'Lab Report: The Density Mystery',
+    due: -4,
+    category: 'achievement',
+    columnTargets: ['LT2'],
+    freeResponse: {
+      text: 'Write a lab report on how you identified the mystery liquid. Use your density data as evidence.',
+      points: 10,
+      target: 'LT2',
+    },
+  },
+  {
+    key: 'a20',
+    kind: 'writing',
+    title: 'Explain a Phase Change',
+    due: 4,
+    category: 'practice',
+    columnTargets: ['LT4'],
+    live: 'active',
+    freeResponse: {
+      text: 'Pick one phase change you have seen at home. Explain what happens to the particles and the energy.',
+      points: 8,
+      target: 'LT4',
+    },
+  },
+  {
+    key: 'a21',
+    kind: 'activity-wall',
+    title: 'Where Do You See Density?',
+    due: 5,
+    category: 'practice',
+    counts: false,
+    live: 'active',
+    freeResponse: {
+      text: 'Post one place you see density at work outside of school.',
+      points: 1,
+      target: 'LT2',
+    },
+  },
 ];
 
 export type WorkState = 'none' | 'progress' | 'late' | 'done';
@@ -628,7 +1221,6 @@ export interface DemoMark {
   comment?: [string, boolean];
 }
 
-// `want` picks a student whose work is in that state, starting at index `s`.
 export const MARKS: Record<string, DemoMark[]> = {
   [`${PREFIX}science-p2`]: [
     {

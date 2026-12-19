@@ -1,5 +1,7 @@
+import { Button } from '@/components/common/Button';
+import { TextAreaField } from '@/components/common/TextField';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, X, GripVertical, Trash2, AlertTriangle } from 'lucide-react';
+import { X, GripVertical, Trash2, AlertTriangle } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -33,11 +35,13 @@ import { Z_INDEX } from '@/config/zIndex';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import { tourAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface Props {
   onClose: () => void;
   onGenerated: (set: GuidedLearningSet) => void;
-  /** Where uploaded images go; matches the set they will join. */
   mediaHome: GuidedLearningMediaHome;
 }
 
@@ -52,7 +56,7 @@ interface GeneratorImage {
 }
 
 const MAX_IMAGES = 10;
-const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB (matches HotspotImageSettings)
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 interface SortableImageRowProps {
   image: GeneratorImage;
@@ -161,22 +165,19 @@ const SortableImageRow: React.FC<SortableImageRowProps> = ({
             />
           </button>
         </div>
-        <textarea
+        <TextAreaField
           value={image.caption}
-          onChange={(e) => onCaptionChange(image.id, e.target.value)}
-          {...tourAttr('gl-ai.image-notes')}
+          onChange={(v) => onCaptionChange(image.id, v)}
+          anchor={tourAttr('gl-ai.image-notes')}
           placeholder="Optional notes for this image…"
           rows={2}
           disabled={disabled}
-          className="w-full bg-white border border-slate-200 rounded-md text-slate-700 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden resize-none disabled:opacity-50"
           style={{
             padding: 'min(6px, 1.5cqmin) min(8px, 2cqmin)',
-            // Editable text a teacher types into, not display text — floor
-            // it at 10px instead of letting cqmin shrink it unbounded on a
-            // narrowed widget.
             fontSize:
               'calc(clamp(10px, 4cqmin, 11px) * var(--widget-text-scale, 1))',
           }}
+          resize="none"
         />
       </div>
     </div>
@@ -199,7 +200,6 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
   const [fileContext, setFileContext] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
-  // Focus starts inside so Ctrl+V reaches this dialog's image picker.
   useEffect(() => {
     overlayRef.current?.focus();
   }, []);
@@ -290,7 +290,6 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
 
   const handleDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
-      // The image picker already took a drop on it.
       if (e.defaultPrevented) return;
       e.preventDefault();
       const files = Array.from(e.dataTransfer.files).filter((f) =>
@@ -325,8 +324,6 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
   const handleGenerate = async () => {
     if (images.length === 0 || outward.locked) return;
     if (outward.active && !(await outward.confirm('Generate with AI'))) return;
-    // Snapshot the image order at kickoff so a late reorder or remove can't
-    // desync the `imageIndex` values Gemini sees from the final `imageUrls`.
     const snapshot = images;
     setGenerating(true);
     setError('');
@@ -392,16 +389,20 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         >
           Draft with AI
         </h4>
-        <button
+        <IconButton
+          icon={
+            <X
+              style={{
+                width: 'min(20px, 5cqmin)',
+                height: 'min(20px, 5cqmin)',
+              }}
+            />
+          }
+          label="Close generator"
+          size="sm"
           onClick={onClose}
-          className="p-1.5 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"
           {...tourAttr('modal.close')}
-          aria-label="Close generator"
-        >
-          <X
-            style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
-          />
-        </button>
+        />
       </div>
 
       <div
@@ -441,8 +442,8 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
               fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
             }}
           >
-            <Loader2
-              className="animate-spin"
+            <Spinner
+              size="ml"
               style={{
                 width: 'min(14px, 4.5cqmin)',
                 height: 'min(14px, 4.5cqmin)',
@@ -455,15 +456,16 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         {images.length > 0 && (
           <div className="flex flex-col" style={{ gap: 'min(8px, 2cqmin)' }}>
             <div className="flex items-center justify-between">
-              <label
-                className="font-bold uppercase tracking-widest text-slate-500"
+              <SectionLabel
+                size="inherit"
+                block={false}
                 style={{
                   fontSize:
                     'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {images.length} image{images.length === 1 ? '' : 's'}
-              </label>
+              </SectionLabel>
             </div>
             <DndContext
               sensors={sensors}
@@ -495,27 +497,28 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         )}
 
         <div>
-          <label
-            className="block font-bold uppercase tracking-widest text-slate-500"
+          <SectionLabel
+            size="inherit"
+            space="none"
             style={{
               fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
               marginBottom: 'min(4px, 1cqmin)',
             }}
           >
             Additional instructions (optional)
-          </label>
-          <textarea
+          </SectionLabel>
+          <TextAreaField
             value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
+            onChange={setPrompt}
             rows={3}
-            {...tourAttr('gl-ai.prompt')}
+            anchor={tourAttr('gl-ai.prompt')}
             placeholder="e.g. Focus on vocabulary, include 3 questions, make it for 5th grade…"
-            className="w-full bg-white border border-slate-200 rounded-lg text-slate-800 resize-none focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/20 placeholder:text-slate-400"
             style={{
               padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
               fontSize:
                 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
             }}
+            resize="none"
           />
         </div>
 
@@ -546,12 +549,15 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         className="flex justify-center"
         style={{ marginTop: 'min(16px, 3.5cqmin)' }}
       >
-        <button
+        <Button
           {...tourAttr('gl-ai.generate')}
           onClick={handleGenerate}
           disabled={images.length === 0 || busy || outward.locked}
           title={outward.lockedTitle}
-          className="bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold shadow-xs transition-colors flex items-center justify-center"
+          type="button"
+          textCase="sentence"
+          size="sm"
+          shape="xl"
           style={{
             padding: 'min(8px, 2cqmin) min(20px, 5cqmin)',
             fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
@@ -560,19 +566,19 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         >
           {generating ? (
             <>
-              <Loader2
+              <Spinner
+                size="ml"
                 style={{
                   width: 'min(16px, 4.5cqmin)',
                   height: 'min(16px, 4.5cqmin)',
                 }}
-                className="animate-spin"
               />
               Generating…
             </>
           ) : (
             'Draft with AI'
           )}
-        </button>
+        </Button>
       </div>
     </div>
   );

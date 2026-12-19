@@ -1,6 +1,7 @@
 import React from 'react';
 import { Plus, Minus, RotateCcw } from 'lucide-react';
 import { WidgetData, ScoreboardConfig, ScoreboardTeam } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteScoreboardControlProps {
   widget: WidgetData;
@@ -14,7 +15,6 @@ export const RemoteScoreboardControl: React.FC<
 > = ({ widget, updateWidget }) => {
   const config = widget.config as ScoreboardConfig;
 
-  // An empty list is a quiz-built scoreboard whose student teams stay off the saved board; seeding A/B would overwrite them.
   const teams: ScoreboardTeam[] = Array.isArray(config.teams)
     ? config.teams
     : [
@@ -46,9 +46,9 @@ export const RemoteScoreboardControl: React.FC<
 
   return (
     <div className="flex flex-col items-center gap-4 p-4 h-full justify-center">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="div" size="xs" tone="onDark" space="none">
         Scoreboard
-      </div>
+      </SectionLabel>
 
       <div className="w-full flex flex-col gap-3">
         {teams.map((team) => (
@@ -64,9 +64,16 @@ export const RemoteScoreboardControl: React.FC<
 
             {/* Team Name + Score */}
             <div className="flex-1 min-w-0">
-              <div className="text-white/70 text-xs font-bold truncate uppercase tracking-wide">
+              <SectionLabel
+                as="div"
+                size="xs"
+                tracking="wide"
+                tone="onDarkMid"
+                space="none"
+                className="truncate"
+              >
                 {team.name}
-              </div>
+              </SectionLabel>
               <div
                 className="text-white font-black tabular-nums"
                 style={{ fontSize: '2.5rem', lineHeight: 1 }}

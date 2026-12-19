@@ -1,8 +1,5 @@
-// Server copies of utils/pronunciation/audio.ts and ctcDecode.ts for voice references; tests/pronunciation/lookupParity.test.ts keeps them equal.
-
 export const MODEL_SAMPLE_RATE = 16000;
 
-/** 16 kHz mono 16-bit PCM from a RIFF WAV (Cloud TTS LINEAR16), or null for any other layout. */
 export function parseLinear16Wav(bytes: Uint8Array): Float32Array | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const tag = (at: number) =>
@@ -81,7 +78,6 @@ export function normalizeForWav2Vec2(audio: Float32Array): Float32Array {
   return out;
 }
 
-/** Greedy CTC symbols (argmax per frame, repeats collapsed, pad dropped), as greedyCtcDecode's tokens. */
 export function greedyCtcSymbols(
   logits: Float32Array,
   frameCount: number,

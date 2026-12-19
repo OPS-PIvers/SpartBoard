@@ -4,13 +4,10 @@ import { db, auth } from '@/config/firebase';
 import { useStudentAuthBootstrap } from '@/hooks/useStudentAuthBootstrap';
 import { NextUpSession } from '@/types';
 import { useDialog } from '@/context/useDialog';
-import {
-  ListOrdered,
-  UserPlus,
-  CheckCircle2,
-  Loader2,
-  AlertCircle,
-} from 'lucide-react';
+import { ListOrdered, UserPlus, CheckCircle2, AlertCircle } from 'lucide-react';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const SESSIONS_COLLECTION = 'nextup_sessions';
 const ENTRIES_SUBCOLLECTION = 'entries';
@@ -47,7 +44,6 @@ export const NextUpStudentApp: React.FC = () => {
         if (snap.exists()) {
           const data = snap.data() as NextUpSession;
 
-          // Expiry check
           const createdDate = new Date(data.createdAt).toDateString();
           const today = new Date().toDateString();
 
@@ -82,10 +78,10 @@ export const NextUpStudentApp: React.FC = () => {
         widgetId,
         ENTRIES_SUBCOLLECTION
       );
-      // One entry per device sign-in; the rules key it by uid.
       await setDoc(doc(entriesRef, auth.currentUser.uid), {
         name: name.trim(),
         joinedAt: Date.now(),
+        ...(session?.orgId ? { orgId: session.orgId } : {}),
       });
       setSubmitted(true);
     } catch (err) {
@@ -99,7 +95,6 @@ export const NextUpStudentApp: React.FC = () => {
     }
   };
 
-  // A session snapshot after a failed sign-in still wins, as before.
   const shownError =
     error ??
     (authFailed && !session
@@ -108,12 +103,10 @@ export const NextUpStudentApp: React.FC = () => {
 
   if (!authInitialized || (loading && !shownError)) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
-        <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
-        <p className="text-slate-500 mt-4 font-medium">
-          {!authInitialized ? 'Initializing...' : 'Connecting to queue...'}
-        </p>
-      </div>
+      <PageLoader
+        label={!authInitialized ? 'Initializing...' : 'Connecting to queue...'}
+        className="bg-slate-50 p-6"
+      />
     );
   }
 
@@ -179,9 +172,14 @@ export const NextUpStudentApp: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="text-xxs font-black text-slate-400 uppercase tracking-widest ml-1 mb-2 block">
+                <SectionLabel
+                  weight="black"
+                  tone="faint"
+                  space="md"
+                  className="ml-1"
+                >
                   Enter your name
-                </label>
+                </SectionLabel>
                 <input
                   type="text"
                   value={name}
@@ -200,7 +198,7 @@ export const NextUpStudentApp: React.FC = () => {
                 className="w-full py-5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-black text-lg rounded-2xl flex items-center justify-center gap-3 transition-all shadow-lg active:scale-95 shadow-blue-200"
               >
                 {submitting ? (
-                  <Loader2 className="w-6 h-6 animate-spin" />
+                  <Spinner size="ml" />
                 ) : (
                   <>
                     GET IN LINE <UserPlus className="w-6 h-6" />

@@ -33,18 +33,14 @@ export interface UploadStudentAudioButtonProps {
   responseKey: string;
   questionId: string;
   questionNumber: number;
-  /** "Last, First"; names the Drive file. */
   studentName: string;
   addToast: (message: string, type?: Toast['type']) => void;
-  /** The response's attempt count and the session state when the button rendered. */
   expect: TeacherAudioExpect;
-  /** `link` sits in a student report line; `button` sits in the grader. */
   variant?: 'link' | 'button';
   style?: React.CSSProperties;
   iconStyle?: React.CSSProperties;
 }
 
-/** Renders the button for one student and question, or nothing when the upload doesn't apply. */
 export type RenderUploadAudio = (args: {
   responseKey: string;
   questionId: string;
@@ -63,7 +59,6 @@ function driveFileName(name: string, questionNumber: number, ext: string) {
   return `${safe || 'Student'} - Q${questionNumber} - uploaded.${ext}`;
 }
 
-/** Uploads an audio file to the teacher's Drive and records it as the student's newest attempt. */
 export const UploadStudentAudioButton: React.FC<
   UploadStudentAudioButtonProps
 > = ({
@@ -137,7 +132,6 @@ export const UploadStudentAudioButton: React.FC<
       addToast('Audio uploaded.', 'success');
     } catch (err) {
       console.error('[UploadStudentAudioButton] upload failed', err);
-      // A file the response never points at would sit unseen in Drive.
       if (driveFileId) {
         const orphan = driveFileId;
         void driveService.deleteFile(orphan).catch(() => undefined);

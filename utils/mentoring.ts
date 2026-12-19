@@ -1,5 +1,3 @@
-// Pure helpers for mentoring programs: parsing, task status and summaries (TEAMS_REDESIGN T29 to T34).
-
 import type {
   MentoringCheckIn,
   MentoringDocLink,
@@ -22,7 +20,6 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-/** The URL when it is an https link, else null. */
 export function httpsUrl(v: unknown): string | null {
   if (typeof v !== 'string') return null;
   const t = v.trim();
@@ -166,13 +163,11 @@ export function parseMentoringSubmission(
   };
 }
 
-/** Local midnight that ends the due day. */
 export function dueDeadline(dueDate: string): number {
   const [y, m, d] = dueDate.split('-').map(Number);
   return new Date(y, (m ?? 1) - 1, (d ?? 1) + 1).getTime();
 }
 
-/** 'YYYY-MM-DD' for a local timestamp. */
 export function toDateKey(ms: number): string {
   const d = new Date(ms);
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -190,7 +185,6 @@ type StatusWorkspace = Pick<
   'taskStatus' | 'mentorUid' | 'menteeUid'
 >;
 
-/** Who must hand in this task for the pair. */
 export function requiredSubmitters(
   task: Pick<MentoringTask, 'submitter'>,
   ws: Pick<MentoringWorkspace, 'mentorUid' | 'menteeUid'>
@@ -199,7 +193,6 @@ export function requiredSubmitters(
   return [task.submitter === 'mentor' ? ws.mentorUid : ws.menteeUid];
 }
 
-/** When `uid` handed in this task, or null. */
 export function submittedAtBy(
   task: Pick<MentoringTask, 'id'>,
   ws: Pick<MentoringWorkspace, 'taskStatus'>,
@@ -222,7 +215,6 @@ function statusFor(
   return now >= deadline ? { kind: 'late' } : { kind: 'notStarted' };
 }
 
-/** The pair's status: submitted once everyone required has, late by the last of them. */
 export function pairTaskStatus(
   task: StatusTask,
   ws: StatusWorkspace,
@@ -235,7 +227,6 @@ export function pairTaskStatus(
   );
 }
 
-/** One partner's own status, judged by their own submit time. */
 export function partnerTaskStatus(
   task: StatusTask,
   ws: StatusWorkspace,
@@ -276,7 +267,6 @@ export function sortTasksByDue(
   );
 }
 
-/** Hero default (T6): a pair's earliest unsubmitted task; facilitators get the next one due. */
 export function nextRequiredTask(
   tasks: readonly MentoringTask[],
   now: number,
@@ -296,7 +286,6 @@ export function nextRequiredTask(
   );
 }
 
-/** Whether `uid` still owes this task: they hand it in and have not yet. */
 export function owesTask(
   task: Pick<MentoringTask, 'id' | 'submitter'>,
   ws: Pick<MentoringWorkspace, 'mentorUid' | 'menteeUid' | 'taskStatus'>,
@@ -305,7 +294,6 @@ export function owesTask(
   return canSubmitTask(task, ws, uid) && submittedAtBy(task, ws, uid) === null;
 }
 
-/** Whether `uid` hands in this task for their pair. */
 export function canSubmitTask(
   task: Pick<MentoringTask, 'submitter'>,
   workspace: Pick<MentoringWorkspace, 'mentorUid' | 'menteeUid'>,
@@ -341,7 +329,6 @@ export function pairNames(
   };
 }
 
-/** Active members tagged with a mentor role, by role. */
 export function mentoringRoster(
   plc: Plc
 ): Record<PlcMentorRole, { uid: string; name: string }[]> {
@@ -364,7 +351,6 @@ const DRIVE_EDIT_PATH: Record<string, string> = {
   'application/vnd.google-apps.spreadsheet': 'spreadsheets',
 };
 
-/** An https link to a picked Drive file. */
 export function driveFileUrl(file: { id: string; mimeType: string }): string {
   const kind = DRIVE_EDIT_PATH[file.mimeType];
   return kind
@@ -372,12 +358,10 @@ export function driveFileUrl(file: { id: string; mimeType: string }): string {
     : `https://drive.google.com/file/d/${file.id}/view`;
 }
 
-/** Each partner hands in their own submission doc per task. */
 export function submissionIdFor(taskId: string, uid: string): string {
   return `${taskId}_${uid}`;
 }
 
-/** Deterministic id so a pair has one workspace. */
 export function workspaceIdFor(mentorUid: string, menteeUid: string): string {
   return `${mentorUid}_${menteeUid}`;
 }

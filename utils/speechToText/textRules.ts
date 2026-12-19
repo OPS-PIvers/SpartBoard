@@ -1,19 +1,14 @@
-/** What a finished phrase turns into. */
 export type DictatedPhrase =
   { kind: 'text'; text: string } | { kind: 'undo' } | { kind: 'empty' };
 
 export interface TextRuleOptions {
-  /** Everything before the caret. */
   textBefore: string;
-  /** App language code, such as `en` or `es`. */
   language: string;
-  /** The engine punctuates on its own, so spoken punctuation stays as words. */
   punctuates: boolean;
 }
 
 type SpokenMark = readonly [pattern: string, mark: string];
 
-// Longest phrases first so "punto y coma" wins over "punto".
 const SPOKEN_MARKS: Readonly<Record<string, readonly SpokenMark[]>> = {
   en: [
     ['new paragraph', '\n\n'],
@@ -64,7 +59,6 @@ const UNDO_COMMANDS: Readonly<Record<string, readonly string[]>> = {
   ru: ['отменить', 'отмени это'],
 };
 
-// "The class period", "the colon", "un punto", "en coma": after these words a mark name is a word.
 const PERIOD_AS_WORD_AFTER = [
   'a',
   'an',
@@ -167,7 +161,6 @@ function tidySpacing(text: string): string {
     .replace(/^ +| +$/g, '');
 }
 
-/** True when the next letter starts a sentence. */
 export function startsSentence(textBefore: string): boolean {
   const before = textBefore.replace(/[ \t\u00a0]+$/, '');
   if (before === '') return true;
@@ -197,7 +190,6 @@ function needsLeadingSpace(textBefore: string, text: string): boolean {
   if (textBefore === '') return false;
   if (/^[\s.,?!;:)\]}…]/.test(text)) return false;
   if (/[\s([{¿¡“‘]$/.test(textBefore)) return false;
-  // A straight quote opens when it follows a space or starts the text.
   if (/(?:^|[\s([{])["']$/.test(textBefore)) return false;
   return true;
 }
@@ -211,7 +203,6 @@ function isUndoCommand(phrase: string, language: string): boolean {
   return (UNDO_COMMANDS[language] ?? []).includes(said);
 }
 
-/** Turn a raw finished phrase into text ready to insert at the caret. */
 export function applyTextRules(
   raw: string,
   options: TextRuleOptions

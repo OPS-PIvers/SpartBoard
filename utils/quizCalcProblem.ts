@@ -1,4 +1,5 @@
-// Editor and assign checks for a random-number question's formula.
+import type { QuizQuestion } from '@/types';
+import { withModificationLevel } from '@/utils/quizModificationLevels';
 import {
   calcModifiedNeedsAnswer,
   calcModifiedValue,
@@ -7,7 +8,6 @@ import {
   type CalcSpec,
 } from '@/utils/quizCalculated';
 
-/** Why a random-number formula can't grade yet, as a lowercase phrase; null when it can. */
 export function calcFormulaProblem(calc: CalcSpec): string | null {
   if (!calc.formula.trim()) return 'add a formula';
   let names: string[];
@@ -27,7 +27,6 @@ export function calcFormulaProblem(calc: CalcSpec): string | null {
     : null;
 }
 
-/** Why the modified version can't grade yet, as a lowercase phrase; null when it can or isn't needed. */
 export function calcModifiedProblem(
   calc: CalcSpec,
   modifiedText: string | undefined,
@@ -38,4 +37,26 @@ export function calcModifiedProblem(
   return calcModifiedValue(calc) === null
     ? "the modified answer isn't a number"
     : null;
+}
+
+export function calcLevel2Problem(
+  q: Pick<
+    QuizQuestion,
+    'text' | 'calc' | 'modifiedText' | 'modifiedLevel2' | 'modifiedPromptAudio'
+  >
+): string | null {
+  const level2 = q.modifiedLevel2;
+  if (!q.calc || !level2 || (!level2.text?.trim() && !level2.promptAudio))
+    return null;
+  const levelled = withModificationLevel(q, 2);
+  if (!levelled.calc) return null;
+  const problem = calcModifiedProblem(
+    levelled.calc,
+    levelled.modifiedText,
+    q.text
+  );
+  if (!problem) return null;
+  return problem === 'add the modified answer'
+    ? 'add the Level 2 answer'
+    : "the Level 2 answer isn't a number";
 }

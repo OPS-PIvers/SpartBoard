@@ -102,8 +102,8 @@ describe('buildRevealedRubrics', () => {
 
   it('gives each student only the version they were graded on', () => {
     const all = buildRevealedRubrics(quiz);
-    const base = revealedRubricsFor(all, false);
-    const mod = revealedRubricsFor(all, true);
+    const base = revealedRubricsFor(all, 0);
+    const mod = revealedRubricsFor(all, 1);
     expect(base?.modified.rubric.id).toBe('modified');
     expect(mod?.modified.rubric.id).toBe('modified-alt');
     expect(mod?.hidden.rubric.id).toBe('hidden');

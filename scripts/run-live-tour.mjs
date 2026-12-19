@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Plays a live tour on the dummy-backend board and reports each step (LIVE_TOUR_ONE_SHOT.md D7, D12).
-// Usage: node scripts/run-live-tour.mjs <tour.json> [--base http://localhost:56320] [--out dir]
-//        [--upload <upload_url> --ticket <ticket>] [--flags id,id]
-// <tour.json> is what get_live_tour returned. Start the server first: vite-verify, or pnpm run dev:verify.
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -51,7 +47,6 @@ mkdirSync(out, { recursive: true });
 const STEP_MS = 30_000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// LIVE_TOUR_CHROMIUM wins; else Playwright's expected build, the machine's Chrome, then any installed Chromium.
 async function launchBrowser() {
   const forced = process.env.LIVE_TOUR_CHROMIUM;
   if (forced) return chromium.launch({ executablePath: forced });
@@ -79,7 +74,6 @@ const browser = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
 page.on('pageerror', (err) => errors.push(err.message));
-// Any file chooser a step opens (Add media) gets the bundled sample image.
 const sampleImage = fileURLToPath(
   new URL('./live-tour-assets/sample-image.png', import.meta.url)
 );
@@ -88,7 +82,6 @@ page.on('filechooser', (chooser) =>
 );
 
 await page.goto(base);
-// Extra preview flags to play the tour with, for flagged features.
 const flags = Object.fromEntries(
   ['live-tour-editing-v2', ...(flag('flags')?.split(',') ?? [])]
     .filter(Boolean)
@@ -113,7 +106,6 @@ try {
   await browser.close();
   process.exit(2);
 }
-// The dummy backend must never be a real project.
 const project = await page.evaluate(() => window.__liveTourRun.project);
 if (project !== 'dummy') {
   console.error(
@@ -139,7 +131,6 @@ const results = view.steps.map((step, index) => {
   const status = r?.status ?? 'not reached';
   let picture;
   if (r?.picture) {
-    // The editor's crop: WebP where the browser can encode it, else PNG.
     const ext = /^data:image\/(\w+);/.exec(r.picture)?.[1] ?? 'png';
     picture = `step-${String(index + 1).padStart(2, '0')}-${step.id}.${ext}`;
     writeFileSync(
@@ -178,7 +169,6 @@ if (upload) {
       h: r.h,
     }));
   report.upload = { saved: [], skipped: [] };
-  // Up to 8 pictures and about 6 MB per request, well under the function's body limit.
   const batches = [];
   for (const p of pictures) {
     const last = batches.at(-1);
@@ -196,7 +186,6 @@ if (upload) {
         body: JSON.stringify({ ticket, pictures: batch }),
       });
     } catch (err) {
-      // Behind a proxy, Node needs NODE_USE_ENV_PROXY=1 and NODE_EXTRA_CA_CERTS (AUTHORING.md).
       report.upload.error = `${upload} unreachable: ${err.cause?.message ?? err.message}`;
       break;
     }

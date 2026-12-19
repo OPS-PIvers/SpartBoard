@@ -1,14 +1,3 @@
-/**
- * SchoologyLinkNudge — the dashboard entry point for Schoology linking (the
- * second of the two surfaces; the first is SidebarClasses). A teacher can't link
- * from inside the Schoology iframe (no SpartBoard auth there), so this gentle,
- * dismissible banner surfaces unlinked seen sections where the teacher IS signed
- * in — the dashboard — and opens the shared LinkSchoologyModal.
- *
- * Dismissal is per-section (the dismissed context_ids are remembered), so it
- * stays quiet about sections you've waved off but reappears when a genuinely NEW
- * Schoology section shows up.
- */
 import React, { useMemo, useState } from 'react';
 import { GraduationCap, X } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
@@ -17,10 +6,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { useSchoologySeenSections } from '@/hooks/useSchoologySeenSections';
 import { LinkSchoologyModal } from './LinkSchoologyModal';
 
-// Scoped PER-UID: dismissed section ids are keyed by Schoology context_id, which
-// can collide across teachers who co-teach a section. On a shared classroom
-// browser an unscoped key would let one teacher's dismissals hide a co-taught
-// section's nudge for the next teacher. Mirrors useRosters' per-uid localStorage.
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 const dismissStorageKey = (uid: string | null | undefined): string =>
   `spart_schoology_nudge_dismissed_${uid ?? 'anon'}`;
 
@@ -58,7 +44,6 @@ export const SchoologyLinkNudge: React.FC = () => {
   );
   const [modalOpen, setModalOpen] = useState(false);
 
-  // Sections seen but neither linked (mirrored on a roster) nor dismissed.
   const pending = useMemo(() => {
     const dismissedSet = new Set(dismissed);
     return seenSections.filter(
@@ -81,8 +66,6 @@ export const SchoologyLinkNudge: React.FC = () => {
   return (
     <>
       {pending.length > 0 && !modalOpen && (
-        // Offset above the DriveDisconnectBanner (also fixed bottom-4 right-4 at
-        // z-system-banner) so the two never stack on the same spot when both show.
         <div className="fixed bottom-24 right-4 z-system-banner animate-in slide-in-from-bottom-2 duration-300">
           <div className="bg-white rounded-xl shadow-xl border border-brand-blue-primary/20 p-3 flex items-center gap-3 max-w-[300px]">
             <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-brand-blue-lighter text-brand-blue-primary shrink-0">
@@ -94,13 +77,15 @@ export const SchoologyLinkNudge: React.FC = () => {
                   ? '1 Schoology section to link'
                   : `${pending.length} Schoology sections to link`}
               </p>
-              <button
-                {...tourAttr('schoology-nudge.review')}
+              <TextLinkButton
                 onClick={() => setModalOpen(true)}
-                className="mt-2 text-xs font-bold text-brand-blue-primary hover:underline"
+                anchor={tourAttr('schoology-nudge.review')}
+                tone="brand"
+                underline
+                className="mt-2"
               >
                 Review &amp; link
-              </button>
+              </TextLinkButton>
             </div>
             <button
               {...tourAttr('schoology-nudge.dismiss')}

@@ -1,8 +1,3 @@
-/**
- * Converts an in-progress review to and from the compact `pendingReview`
- * shape stored on the batch (plan Q26). Pure; the crops live elsewhere.
- */
-
 import type {
   PaperBatch,
   PaperPendingReview,
@@ -39,6 +34,8 @@ const compactSheet = (sheet: AssembledSheet): PaperPendingSheet => ({
     choice: a.choice,
     ...(a.marked?.length ? { marked: a.marked } : {}),
     ...(a.doubt ? { doubt: a.doubt } : {}),
+    ...(a.reviewed !== undefined ? { reviewed: a.reviewed } : {}),
+    ...(a.reason ? { reason: a.reason } : {}),
   })),
   pagesSeen: sheet.pagesSeen,
   missingPages: sheet.missingPages,
@@ -46,7 +43,6 @@ const compactSheet = (sheet: AssembledSheet): PaperPendingSheet => ({
   flags: sheet.flags,
 });
 
-// Fills and crop rectangles only mean something while the scan is in memory.
 const expandSheet = (sheet: PaperPendingSheet): AssembledSheet => ({
   seat: sheet.seat,
   kind: sheet.kind,
@@ -56,6 +52,8 @@ const expandSheet = (sheet: PaperPendingSheet): AssembledSheet => ({
     choice: a.choice,
     ...(a.marked?.length ? { marked: a.marked } : {}),
     ...(a.doubt ? { doubt: a.doubt } : {}),
+    ...(a.reviewed !== undefined ? { reviewed: a.reviewed } : {}),
+    ...(a.reason ? { reason: a.reason } : {}),
     fills: [],
     crop: NO_CROP,
     scanIndex: -1,
@@ -104,7 +102,6 @@ export function fromPendingReview(review: PaperPendingReview): ReviewState {
   };
 }
 
-/** Targets already on the quiz, keyed by question id, as the review's starting point. */
 export function targetsFromQuiz(
   quiz: QuizData
 ): Record<string, QuestionTargetTag[]> {
@@ -119,7 +116,6 @@ const sameTags = (a: QuestionTargetTag[], b: QuestionTargetTag[]) =>
   a.length === b.length &&
   a.every((t, i) => t.id === b[i]?.id && t.label === b[i]?.label);
 
-/** Write review-time tags onto the quiz (plan Q27); returns the same object when nothing changed. */
 export function applyTargetsToQuiz(
   quiz: QuizData,
   targets: Readonly<Record<string, QuestionTargetTag[]>>,
@@ -138,14 +134,12 @@ export function applyTargetsToQuiz(
   return changed ? { ...quiz, questions, updatedAt: now } : quiz;
 }
 
-/** Bubble rows the sheet printed: grouped questions print several, so `questionCount` can be lower. */
 function printedRowCount(batch: PaperBatch): number {
   if (!batch.pageMaps?.length) return batch.questionCount;
   const rows = batch.pageMaps.flatMap(mcItemsOf).map((i) => i.sheetRow + 1);
   return Math.max(batch.questionCount, ...rows);
 }
 
-/** A shape check so a stale review never meets a reprinted batch. */
 export function pendingReviewMatches(
   batch: PaperBatch,
   review: PaperPendingReview

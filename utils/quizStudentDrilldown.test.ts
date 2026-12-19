@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { QuizQuestion, QuizResponse } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import {
   computeStudentDrilldown,
   showsMissedKey,
@@ -45,7 +46,7 @@ describe('computeStudentDrilldown', () => {
   it('shows an extra answer only when the pick feature is on', () => {
     const r = {
       ...response({ q1: 'Paris' }),
-      _notChosen: ['q1'],
+      [NOT_CHOSEN]: ['q1'],
     } as unknown as QuizResponse;
     const questions = [q('q1', 'FIB', 'Paris')];
     const off = computeStudentDrilldown(questions, r).lines[0];
@@ -68,7 +69,6 @@ describe('computeStudentDrilldown', () => {
       [1, 'incorrect', 'Rome'],
       [2, 'correct', 'Blue'],
     ]);
-    // The key rides on every auto-graded line; the screen shows it only when missed.
     expect(d.lines[0].correctAnswerText).toBe('Paris');
     expect(d.lines[1].correctAnswerText).toBe('blue');
     expect(d.lines.map(showsMissedKey)).toEqual([true, false]);
@@ -133,6 +133,14 @@ describe('computeStudentDrilldown', () => {
       correctAnswerText: null,
     });
     expect(ungraded.provisional).toBe(true);
+
+    const spaced = computeStudentDrilldown(
+      [written],
+      response({ w: 'Here is my response.&nbsp; Done &amp; dusted' })
+    );
+    expect(spaced.lines[0].answerText).toBe(
+      'Here is my response.  Done & dusted'
+    );
 
     const graded = computeStudentDrilldown(
       [written],
@@ -231,7 +239,6 @@ describe('computeStudentDrilldown — print data', () => {
     ).toEqual(['A', 'C']);
     expect(line.answerText).toBe('a; B');
     expect(line.correctAnswerText).toBe('A; C');
-    // 1/2 right − 1/2 wrong = 0.
     expect([line.mark, line.pointsEarned]).toEqual(['incorrect', 0]);
   });
 
@@ -380,5 +387,39 @@ describe('computeStudentDrilldown numbering', () => {
 
   it('keeps quiz order and numbers for everyone else', () => {
     expect(ids(response({}))).toEqual(['1:a', '2:b', '3:c', '4:d', '5:e']);
+  });
+});
+
+describe('computeStudentDrilldown modification levels', () => {
+  const question = q('q1', 'MC', 'A', {
+    modifiedText: 'Level 1 words',
+    modifiedLevel2: { text: 'Level 2 words' },
+  });
+  const modified = {
+    sessionMode: 'student',
+    overridesByStudentUid: {
+      s1: { modifiedQuestions: true, modificationLevel: 2 as const },
+    },
+  };
+  const textFor = (extra: Partial<QuizResponse>, source = modified) =>
+    computeStudentDrilldown(
+      [question],
+      response({ q1: 'A' }, extra),
+      undefined,
+      {
+        modified: source,
+      }
+    ).lines[0].text;
+
+  it('shows the wording of the level saved on the response', () => {
+    expect(textFor({ modificationLevel: 1 })).toBe('Level 1 words');
+    expect(textFor({})).toBe('Level 2 words');
+    expect(textFor({ modificationLevel: 0 })).toBe('Question q1');
+  });
+
+  it('shows the class wording when the pace hides modified wording', () => {
+    expect(
+      textFor({ modificationLevel: 2 }, { ...modified, sessionMode: 'teacher' })
+    ).toBe('Question q1');
   });
 });

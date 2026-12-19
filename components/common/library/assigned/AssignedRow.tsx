@@ -20,6 +20,7 @@ import { AssignedChip } from './AssignedChip';
 import { publishChipOptions, statusChipOptions } from './assignedChips';
 import { useAssignedRowSelect } from './assignedBulkContext';
 import { AssignedFocusClassContext } from './assignedFilterContext';
+import { useCountsWhenShown } from './assignedCounts';
 import {
   namesByClassKey,
   hasWholeClasses,
@@ -28,57 +29,46 @@ import {
   unplacedGroups,
   type PickedStudents,
 } from '@/utils/assignedStudents';
-import { PickedNames } from '../PickedStudentNames';
+import { PANEL_GRID } from './assignedGrid';
+import { StudentNameList } from '@/components/common/StudentNameList';
 import type { PeriodAccess } from '@/types';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 export interface AssignedRowProps {
   title: string;
-  /** From `deriveAssignedStatus`; any assignment kind. */
   status: AssignedStatus;
   nowMs: number;
-  /** The next-step button; `choose-class` rows show none, since the expanded row lists each class. */
   mainLabel: string | null;
   onMain: () => void;
   mainBadgeCount?: number;
   mainBadgeAriaLabel?: string;
-  /** Replaces the derived grey text, e.g. for paper quizzes. */
   detail?: string;
-  /** Colours the main button as this action; defaults to the derived one. */
   mainTone?: MainKind;
-  /** False hides the per-class actions, e.g. for a paper quiz. */
   classControls?: boolean;
-  /** False drops per-class turned-in counts, for kinds whose responses carry no class. */
   classCounts?: boolean;
-  /** False where the kind has no pause, or for a view-only share. */
   canPause?: boolean;
-  /** A null key acts on the whole single-line assignment (D15). */
   onClassAction: (kind: ClassActionKind, classKey: string | null) => void;
-  /** Opens Results from the expanded row. */
   onResults?: () => void;
-  /** Today's bell time for a Ready class, e.g. "9:55 to 10:40". */
   bellLabel?: (c: AssignedClass) => string | null;
-  /** Shown under the classes: how it closes, the assigned date and join code. */
   footer?: string[];
-  /** Extra inline items after the grey text (sync pill, skipped marker). */
   meta?: React.ReactNode;
   menuActions: LibraryMenuAction[];
   busy?: boolean;
   tourIndex: number;
   tourWidgetType: string;
-  /** The Assignments hub marks the row its detail pane shows. */
   selected?: boolean;
-  /** Clicking the row also picks it, as in the hub. */
   onSelect?: () => void;
-  /** Tour anchor for the title when it picks the row. */
   selectAnchor?: TourAnchorAttrs;
-  /** Drops turned-in counts the caller can't place in a class. */
   hideCounts?: boolean;
-  /** A run that went to picked students names them under each class. */
   picked?: PickedStudents | null;
-  /** The run's classes, to place each picked student. */
   periodAccess?: Record<string, Pick<PeriodAccess, 'rosterId'>>;
-  /** Students scheduled for later on a closed run, always shown under the row. */
-  held?: React.ReactNode;
+  held?: ((anchor: TourAnchorAttrs) => React.ReactNode) | null;
+  heldIn?: (classKey: string) => {
+    count: (anchor: TourAnchorAttrs) => React.ReactNode;
+    names: readonly string[];
+  } | null;
+  heldCount?: number;
+  heldElsewhere?: React.ReactNode;
 }
 
 type MainKind = AssignedStatus['action']['kind'];
@@ -89,9 +79,7 @@ const AMBER = `bg-amber-50 text-amber-800 ${RING} ring-amber-200 hover:bg-amber-
 const OUTLINE_BLUE = `bg-white text-brand-blue-primary ${RING} ring-brand-blue-light/40 hover:bg-brand-blue-lighter`;
 const SOLID_BLUE = `bg-brand-blue-primary text-white ${RING} ring-brand-blue-primary hover:bg-brand-blue-dark`;
 const RED = `bg-red-50 text-brand-red-primary ${RING} ring-red-200 hover:bg-red-100`;
-// Monitor and Results both show the class's work, so they share a look.
 const MONITOR = `bg-brand-blue-lighter text-brand-blue-primary ${RING} ring-brand-blue-light/30 hover:bg-brand-blue-lighter/60`;
-// Publish is the one solid button, so it never reads as the amber Paused word.
 const TINT: Record<Tint, string> = {
   open: GREEN,
   resume: GREEN,
@@ -111,7 +99,6 @@ const WORD: Record<AccessBadge['tone'], string> = {
   scheduled: 'text-slate-600',
   neutral: 'text-slate-500',
 };
-// A closed chip reads slate-600 so it still looks tappable.
 const CHIP_WORD: Record<AccessBadge['tone'], string> = {
   ...WORD,
   neutral: 'text-slate-600',
@@ -133,10 +120,7 @@ const BTN_STYLE: React.CSSProperties = {
 const GREY_TEXT: React.CSSProperties = {
   fontSize: 'calc(min(12.5px, 3.6cqmin) * var(--widget-text-scale, 1))',
 };
-// Title, status word and grey text share the first three tracks in the row and in its panel.
 const ROW_GRID = `grid items-center grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.4fr)_var(--asg-btn)_var(--asg-ic)_var(--asg-ic)] [@container(max-width:600px)]:grid-cols-[minmax(0,1fr)_var(--asg-btn)_var(--asg-ic)_var(--asg-ic)]`;
-const PANEL_GRID = `grid items-center grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.4fr)_calc(var(--asg-btn)+2*var(--asg-ic)+2*var(--asg-gap))] [@container(max-width:600px)]:grid-cols-[minmax(0,1fr)_calc(var(--asg-btn)+2*var(--asg-ic)+2*var(--asg-gap))]`;
-// The status word and grey text are two cells when wide and one wrapped line when narrow.
 const STATUS_CELLS = `contents [@container(max-width:600px)]:col-span-full [@container(max-width:600px)]:row-start-2 [@container(max-width:600px)]:flex [@container(max-width:600px)]:flex-wrap [@container(max-width:600px)]:items-center`;
 
 const StatusWord: React.FC<{ badge: AccessBadge }> = ({ badge }) => {
@@ -171,7 +155,6 @@ const StatusWord: React.FC<{ badge: AccessBadge }> = ({ badge }) => {
 
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
-/** One assignment on the Assigned tab: title, status word, grey text and the next step. */
 export const AssignedRow: React.FC<AssignedRowProps> = ({
   title,
   status,
@@ -201,20 +184,38 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
   picked = null,
   periodAccess,
   held,
+  heldIn,
+  heldCount = 0,
+  heldElsewhere,
 }) => {
   const [expanded, setExpanded] = useState(false);
   const namesBy = picked ? namesByClassKey(picked, periodAccess) : {};
   const unplaced = picked ? unplacedGroups(picked, periodAccess) : [];
+  const heldFor = (key: string) => heldIn?.(key) ?? null;
+  const classNames = (key: string): string[] => {
+    const left = [...(heldFor(key)?.names ?? [])];
+    return (namesBy[key] ?? []).filter((n) => {
+      const i = left.indexOf(n);
+      if (i < 0) return true;
+      left.splice(i, 1);
+      return false;
+    });
+  };
   const select = useAssignedRowSelect();
   const focusLabel = useContext(AssignedFocusClassContext);
   const rowKey = `row-${tourIndex + 1}`;
   const done = status.bucket === 'done';
-  const counts = classCounts && !hideCounts;
-  // A class filter makes the row describe that class.
   const focus =
     focusLabel && !status.singleLine
       ? status.classes.find((c) => c.label === focusLabel)
       : undefined;
+  const wantsCounts = classCounts && !hideCounts;
+  useCountsWhenShown(
+    status.id,
+    wantsCounts && (expanded || !!focus),
+    status.countsKnown
+  );
+  const counts = wantsCounts && status.countsKnown;
   const badge = focus ? classBadge(focus) : accessBadge(status);
   const grey = focus
     ? classDetailText(focus, nowMs, bellLabel?.(focus) ?? null, counts)
@@ -234,19 +235,16 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
         : focus.status === 'closed'
           ? null
           : 'open';
-  // A closed class keeps the assignment's own next step: Grade, Publish or nothing.
   const hostMain =
     !focus ||
     (focus.status === 'closed' &&
       ['grade', 'publish'].includes(status.action.kind));
-  // Expanding the row already lists each class with its Open button.
   const chooseClass = status.action.kind === 'choose-class' && !mainTone;
   const label = focusKind
     ? CLASS_ACTION_LABEL[focusKind]
     : hostMain && !chooseClass
       ? mainLabel
       : null;
-  // The main button already opens Results, so the panel doesn't repeat it.
   const mainIsResults =
     !focusKind && !!label && !mainTone && status.action.kind === 'results';
   const tint: Tint = focusKind ?? mainTone ?? status.action.kind;
@@ -272,7 +270,6 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
   };
   const statusOptions = focus || select ? [] : statusChipOptions(chipInputs);
   const showStatusChip = statusOptions.some((x) => !x.selected);
-  // Items stay in the ⋯ menu wherever their chip isn't shown, e.g. under a class filter.
   const kebab = menuActions.filter(
     (m) =>
       !(m.chip === 'status' && showStatusChip) &&
@@ -281,7 +278,6 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
   const publishChip = select
     ? null
     : publishChipOptions(menuActions, rowKey, tourWidgetType);
-  // The publish chip says it, so the grey text doesn't repeat it.
   const greyText = publishChip
     ? grey
         ?.split(' · ')
@@ -359,7 +355,7 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
               <StatusWord badge={badge} />
             )}
             <div
-              className="flex min-w-0 flex-wrap items-center text-slate-500 tabular-nums"
+              className="flex min-w-0 flex-wrap items-center text-slate-500 tabular-nums [&>*+*]:before:mr-[min(8px,2cqmin)] [&>*+*]:before:content-['·']"
               style={{
                 ...GREY_TEXT,
                 columnGap: 'min(8px, 2cqmin)',
@@ -393,8 +389,21 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                 </div>
               )}
               {greyText && <span className="min-w-0">{greyText}</span>}
-              {picked && !hasWholeClasses(picked) && (
-                <span>{studentCountLabel(picked.count)}</span>
+              {picked &&
+                !hasWholeClasses(picked) &&
+                !(held && heldCount === picked.count) && (
+                  <span>{studentCountLabel(picked.count)}</span>
+                )}
+              {held && (
+                <span className="inline-flex min-w-0" onClick={stop}>
+                  {held(
+                    tourFieldAttr(
+                      'library-shell.assigned-held-toggle',
+                      tourWidgetType,
+                      rowKey
+                    )
+                  )}
+                </span>
               )}
               {meta}
             </div>
@@ -425,12 +434,15 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                     )}
                 </button>
                 {!focusKind && mainBadgeCount != null && mainBadgeCount > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white ring-1 ring-white"
+                  <StatusBadge
+                    tone="danger"
+                    solid
+                    count
+                    aria-hidden
+                    className="pointer-events-none absolute -right-1.5 -top-1.5 ring-1 ring-white"
                   >
                     {mainBadgeCount}
-                  </span>
+                  </StatusBadge>
                 )}
               </>
             )}
@@ -479,20 +491,6 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
           </div>
         </div>
       </div>
-
-      {held && (
-        <div
-          style={{
-            marginTop: 'min(6px, 1.4cqmin)',
-            paddingLeft: select ? 'calc(var(--asg-ic) + var(--asg-gap))' : 0,
-            paddingRight:
-              'calc(var(--asg-btn) + 2 * var(--asg-ic) + 2 * var(--asg-gap))',
-          }}
-          className="[@container(max-width:600px)]:!pr-0"
-        >
-          {held}
-        </div>
-      )}
 
       {open && (
         <div
@@ -545,10 +543,21 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                 >
                   <StatusWord badge={classBadge(c)} />
                   <div
-                    className="min-w-0 text-slate-500 tabular-nums"
-                    style={GREY_TEXT}
+                    className="flex min-w-0 flex-wrap items-center text-slate-500 tabular-nums [&>*+*]:before:mr-[min(8px,2cqmin)] [&>*+*]:before:content-['·']"
+                    style={{ ...GREY_TEXT, columnGap: 'min(8px, 2cqmin)' }}
                   >
-                    {text}
+                    {text && <span>{text}</span>}
+                    {heldFor(c.key)?.count && (
+                      <span className="inline-flex min-w-0">
+                        {heldFor(c.key)?.count?.(
+                          tourFieldAttr(
+                            'library-shell.assigned-held-toggle',
+                            tourWidgetType,
+                            `${rowKey}-class-${ci + 1}`
+                          )
+                        )}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div
@@ -575,16 +584,28 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                     </button>
                   ))}
                 </div>
-                {(namesBy[c.key]?.length ?? 0) > 0 && (
-                  <PickedNames
-                    names={namesBy[c.key]}
+                {classNames(c.key).length > 0 && (
+                  <StudentNameList
+                    names={classNames(c.key)}
+                    aria-label={c.label || undefined}
                     className="col-span-full"
-                    style={{ ...GREY_TEXT, paddingLeft: 'min(14px, 3.2cqmin)' }}
+                    style={{
+                      ...GREY_TEXT,
+                      marginLeft: 'min(14px, 3.2cqmin)',
+                    }}
                   />
                 )}
               </div>
             );
           })}
+          {heldElsewhere && (
+            <div
+              className="border-b border-slate-200/70"
+              style={{ padding: 'min(7px, 1.6cqmin) 0' }}
+            >
+              {heldElsewhere}
+            </div>
+          )}
           {picked && (unplaced.length > 0 || picked.unnamed > 0) && (
             <div
               className="flex flex-col border-b border-slate-200/70"
@@ -606,7 +627,11 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                   >
                     {g.label}
                   </div>
-                  <PickedNames names={g.names} />
+                  <StudentNameList
+                    names={g.names}
+                    aria-label={g.label}
+                    style={GREY_TEXT}
+                  />
                 </div>
               ))}
               {picked.unnamed > 0 && (

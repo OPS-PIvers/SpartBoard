@@ -3,6 +3,9 @@ import { Plus, X } from 'lucide-react';
 import type { SeatingChartRules } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
+import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 interface SeatingRulesModalProps {
   widgetId: string;
@@ -12,9 +15,6 @@ interface SeatingRulesModalProps {
   rules: SeatingChartRules;
   onChange: (rules: SeatingChartRules) => void;
 }
-
-const selectClass =
-  'flex-1 min-w-0 p-1.5 text-sm border border-slate-200 bg-white rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden text-slate-700';
 
 export const SeatingRulesModal: React.FC<SeatingRulesModalProps> = ({
   widgetId,
@@ -83,57 +83,58 @@ export const SeatingRulesModal: React.FC<SeatingRulesModalProps> = ({
                   <span className="min-w-0">
                     {labelById.get(p.a)} and {labelById.get(p.b)}
                   </span>
-                  <button
-                    type="button"
+                  <IconButton
+                    icon={<X className="w-4 h-4" />}
+                    label={`Remove ${labelById.get(p.a)} and ${labelById.get(p.b)}`}
+                    size="xs"
+                    shape="rounded"
                     {...tourAttr(
                       'seating.rules-remove-pair',
                       widgetId,
                       'seating-chart'
                     )}
                     onClick={() => removePair(i)}
-                    className="p-1 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                    aria-label={`Remove ${labelById.get(p.a)} and ${labelById.get(p.b)}`}
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  />
                 </li>
               ))}
             </ul>
           )}
           <div className="flex items-center gap-2">
-            <select
+            <Select
               aria-label="First student"
-              {...tourAttr('seating.rules-first', widgetId, 'seating-chart')}
+              anchor={tourAttr(
+                'seating.rules-first',
+                widgetId,
+                'seating-chart'
+              )}
+              className="flex-1"
               value={first}
-              onChange={(e) => {
-                setFirst(e.target.value);
-                if (e.target.value === second) setSecond('');
+              onChange={(id) => {
+                setFirst(id);
+                if (id === second) setSecond('');
               }}
-              className={selectClass}
-            >
-              <option value="">Student</option>
-              {students.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-            <select
+              options={[
+                { value: '', label: 'Student' },
+                ...students.map((s) => ({ value: s.id, label: s.label })),
+              ]}
+            />
+            <Select
               aria-label="Second student"
-              {...tourAttr('seating.rules-second', widgetId, 'seating-chart')}
+              anchor={tourAttr(
+                'seating.rules-second',
+                widgetId,
+                'seating-chart'
+              )}
+              className="flex-1"
               value={second}
-              onChange={(e) => setSecond(e.target.value)}
-              className={selectClass}
-            >
-              <option value="">Student</option>
-              {students
-                .filter((s) => s.id !== first)
-                .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label}
-                  </option>
-                ))}
-            </select>
+              onChange={setSecond}
+              options={[
+                { value: '', label: 'Student' },
+                ...students
+                  .filter((s) => s.id !== first)
+                  .map((s) => ({ value: s.id, label: s.label })),
+              ]}
+            />
             <button
               type="button"
               {...tourAttr('seating.rules-add-pair', widgetId, 'seating-chart')}
@@ -155,16 +156,14 @@ export const SeatingRulesModal: React.FC<SeatingRulesModalProps> = ({
                 key={s.id}
                 className="flex items-center gap-2 py-0.5 text-sm text-slate-700 cursor-pointer min-w-0"
               >
-                <input
-                  type="checkbox"
-                  {...tourAttr(
+                <Checkbox
+                  anchor={tourAttr(
                     'seating.rules-front-seat',
                     widgetId,
                     'seating-chart'
                   )}
                   checked={front.has(s.id)}
                   onChange={() => toggleFront(s.id)}
-                  className="accent-indigo-600"
                 />
                 <span className="truncate" title={s.label}>
                   {s.label}

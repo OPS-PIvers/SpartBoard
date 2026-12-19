@@ -1,4 +1,3 @@
-// onCall wrappers for the Support staff run controls (CASELOAD_REDESIGN.md C7 to C11); the logic and gates are in run.ts.
 import {
   onCall,
   HttpsError,
@@ -10,15 +9,24 @@ import {
   CLASSLINK_CLIENT_ID,
   CLASSLINK_CLIENT_SECRET,
   CLASSLINK_TENANT_URL,
+  GOOGLE_OAUTH_CLIENT_ID,
+  GOOGLE_OAUTH_CLIENT_SECRET,
+  GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
   STUDENT_PSEUDONYM_HMAC_SECRET,
 } from '../secrets';
-import { ALLOWED_ORIGINS, computeStudentUid } from '../classlinkShared';
+import {
+  ALLOWED_ORIGINS,
+  computeStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
+} from '../classlinkShared';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import { classLive } from './classLive';
 import { frozenQuizQuestions } from './caseloadCallables';
+import { liveRosterRow } from './rosterRow';
 import {
   handlePaperCopy,
   handleRunAction,
+  handleSavePaperCopyBatch,
   handleRunLive,
   type RunCaller,
   type RunDeps,
@@ -41,7 +49,6 @@ const OPTIONS = {
   invoker: 'public' as const,
 };
 
-/** Verified district staff; the flags and the grant are checked in run.ts on every call. */
 async function callerOf(
   db: admin.firestore.Firestore,
   request: CallableRequest
@@ -66,7 +73,6 @@ async function callerOf(
 function depsFor(
   db: admin.firestore.Firestore,
   caller: RunCaller,
-  // A write refuses on a ClassLink outage instead of reading it as "no grant".
   throwOnOutage: boolean
 ): RunDeps {
   const secret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
@@ -75,7 +81,8 @@ function depsFor(
   return {
     now: Date.now(),
     classLive: classLive(db, { throwOnOutage }),
-    studentUid: (sid) => computeStudentUid(sid, secret),
+    studentUid: (sid) =>
+      computeStudentUid(sid, secret, DEFAULT_CLASSLINK_ORG_ID),
     featureOn: async (featureId) => {
       const { isGlobalFeatureGranted } = await import('../featureGrant');
       return isGlobalFeatureGranted(db, featureId, caller.email, caller.uid);
@@ -119,7 +126,6 @@ export const caseloadAddTimeV1 = onCall(OPTIONS, async (request) => {
   return act(request, 'add-time');
 });
 
-/** C25: lets a held student begin this quiz. */
 export const caseloadStartAttemptV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request);
   return act(request, 'start');
@@ -132,7 +138,6 @@ const HOLD_OPTIONS = {
   invoker: 'public' as const,
 };
 
-/** Verified staff for the two callables a classroom teacher also uses. */
 function staffCaller(request: CallableRequest): { uid: string; email: string } {
   const token = request.auth?.token;
   if (!request.auth || !token?.email)
@@ -142,7 +147,6 @@ function staffCaller(request: CallableRequest): { uid: string; email: string } {
   return { uid: request.auth.uid, email: token.email.trim().toLowerCase() };
 }
 
-/** C25: switches "Takes tests with Support staff" for one student in one Class. */
 export const setCaseloadStartHoldV1 = onCall(
   { ...HOLD_OPTIONS, secrets: SECRETS },
   async (request) => {
@@ -160,7 +164,6 @@ export const setCaseloadStartHoldV1 = onCall(
   }
 );
 
-/** C25: the teacher's own Start for one student on their own quiz. */
 export const startHeldStudentV1 = onCall(HOLD_OPTIONS, async (request) => {
   await assertViewAsAllowed(request);
   const db = admin.firestore();
@@ -173,7 +176,6 @@ export const startHeldStudentV1 = onCall(HOLD_OPTIONS, async (request) => {
   });
 });
 
-/** C25: a held student asks whether they still wait; the caller is the student. */
 export const checkStartHoldV1 = onCall(
   { ...HOLD_OPTIONS, maxInstances: 20 },
   async (request) => {
@@ -189,7 +191,6 @@ export const checkStartHoldV1 = onCall(
       request.data,
       Date.now(),
       async (teacherUid) => {
-        // A lookup error throws so the student retries; only a missing account counts as "can't start".
         const user = await admin
           .auth()
           .getUser(teacherUid)
@@ -212,7 +213,6 @@ export const checkStartHoldV1 = onCall(
   }
 );
 
-/** Pause holds the one student's attempt; `paused: false` resumes it. */
 export const caseloadPauseAttemptV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request);
   const paused = (request.data as { paused?: unknown } | null)?.paused;
@@ -220,7 +220,6 @@ export const caseloadPauseAttemptV1 = onCall(OPTIONS, async (request) => {
 });
 
 export const getCaseloadLiveV1 = onCall(
-  // Polled every few seconds while a student's work is open.
   { ...OPTIONS, maxInstances: 40 },
   async (request) => {
     await assertViewAsAllowed(request, { read: true });
@@ -230,6 +229,11 @@ export const getCaseloadLiveV1 = onCall(
       ...depsFor(db, caller, false),
       quizQuestions: (teacherUid, sessionId, session) =>
         frozenQuizQuestions(db, teacherUid, sessionId, session),
+      sessionContent: async (ref, session) => {
+        const { withQuizSessionContent } =
+          await import('../quizSessionContent');
+        return withQuizSessionContent(ref, session);
+      },
       scorer: async (kind, sessionId) => {
         const { loadSessionContext } = await import('../gradebook/gradeIndex');
         const ctx = await loadSessionContext(db, kind, sessionId).catch(
@@ -241,16 +245,63 @@ export const getCaseloadLiveV1 = onCall(
   }
 );
 
-// Printing a paper copy writes a record entry, so read-only View as can't call it.
-export const getCaseloadPaperCopyV1 = onCall(OPTIONS, async (request) => {
-  await assertViewAsAllowed(request);
+const PAPER_OPTIONS = {
+  ...OPTIONS,
+  secrets: [
+    ...SECRETS,
+    GOOGLE_OAUTH_CLIENT_ID,
+    GOOGLE_OAUTH_CLIENT_SECRET,
+    GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
+  ],
+};
+
+export const getCaseloadPaperCopyV1 = onCall(PAPER_OPTIONS, async (request) => {
+  await assertViewAsAllowed(request, { read: true });
   const db = admin.firestore();
   const caller = await callerOf(db, request);
   return handlePaperCopy(db, caller, request.data, {
-    ...depsFor(db, caller, true),
+    ...depsFor(db, caller, false),
+    rosterRow: liveRosterRow(db),
     sessionContent: async (ref, session) => {
       const { withQuizSessionContent } = await import('../quizSessionContent');
       return withQuizSessionContent(ref, session);
     },
   });
 });
+
+export const getCaseloadNowV1 = onCall(
+  { ...OPTIONS, maxInstances: 40 },
+  async (request) => {
+    await assertViewAsAllowed(request, { read: true });
+    const db = admin.firestore();
+    const caller = await callerOf(db, request);
+    const deps = depsFor(db, caller, false);
+    if (!(await deps.featureOn(SUPPORT_STAFF_FEATURE_ID)))
+      throw new HttpsError('permission-denied', 'Caseload is not on.');
+    const { buildCaseloadNow, parseNowInput } = await import('./now');
+    return buildCaseloadNow(
+      db,
+      caller.email,
+      deps,
+      parseNowInput(request.data)
+    );
+  }
+);
+
+export const saveCaseloadPaperCopyV1 = onCall(
+  PAPER_OPTIONS,
+  async (request) => {
+    await assertViewAsAllowed(request);
+    const db = admin.firestore();
+    const caller = await callerOf(db, request);
+    return handleSavePaperCopyBatch(db, caller, request.data, {
+      ...depsFor(db, caller, true),
+      rosterRow: liveRosterRow(db),
+      sessionContent: async (ref, session) => {
+        const { withQuizSessionContent } =
+          await import('../quizSessionContent');
+        return withQuizSessionContent(ref, session);
+      },
+    });
+  }
+);

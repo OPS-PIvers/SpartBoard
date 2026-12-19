@@ -1,4 +1,3 @@
-// Caseload callables (SUPPORT_STAFF.md slice 2): signed-in district staff with the flag read their attached students' work.
 import {
   onCall,
   HttpsError,
@@ -12,9 +11,13 @@ import {
   CLASSLINK_TENANT_URL,
   STUDENT_PSEUDONYM_HMAC_SECRET,
 } from '../secrets';
-import { ALLOWED_ORIGINS, computeStudentUid } from '../classlinkShared';
+import {
+  ALLOWED_ORIGINS,
+  computeStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
+} from '../classlinkShared';
 import { assertViewAsAllowed } from '../viewAsGuard';
-import { assertSupportStaffFeature } from './grants';
+import { assertSupportStaffFeature, hasSupportStaffCaseload } from './grants';
 import { classLive } from './classLive';
 import {
   buildCaseload,
@@ -36,7 +39,6 @@ const SECRETS = [
   STUDENT_PSEUDONYM_HMAC_SECRET,
 ];
 
-/** Verified district staff with the `support-staff` flag; returns the lowercased email. */
 async function assertCaller(
   db: admin.firestore.Firestore,
   request: CallableRequest
@@ -59,7 +61,6 @@ function hmacSecret(): string {
   return secret;
 }
 
-/** Names from ClassLink at read time (mock-class students from their email); never stored. */
 async function loadNames(ids: string[]): Promise<Map<string, CaseloadStudent>> {
   const out = new Map<string, CaseloadStudent>();
   const classlinkIds: string[] = [];
@@ -99,8 +100,27 @@ async function teacherName(uid: string): Promise<string> {
   }
 }
 
-/** The quiz as frozen at assign time: PLC copy, then the frozen Drive file, then the session's own copy with its key. */
 export async function frozenQuizQuestions(
+  db: admin.firestore.Firestore,
+  teacherUid: string,
+  sessionId: string,
+  session: Doc
+): Promise<unknown[] | null> {
+  const questions = await readFrozenQuizQuestions(
+    db,
+    teacherUid,
+    sessionId,
+    session
+  );
+  if (session.extraPickScoring !== true || !questions) return questions;
+  return questions.map((q) =>
+    (q as Doc | null)?.type === 'MA'
+      ? { ...(q as Doc), extraPickScoring: true }
+      : q
+  );
+}
+
+async function readFrozenQuizQuestions(
   db: admin.firestore.Firestore,
   teacherUid: string,
   sessionId: string,
@@ -176,14 +196,32 @@ export const getCaseloadV1 = onCall(
     return buildCaseload(db, email, {
       now: Date.now(),
       classLive: classLive(db),
-      studentUid: (sid) => computeStudentUid(sid, secret),
+      studentUid: (sid) =>
+        computeStudentUid(sid, secret, DEFAULT_CLASSLINK_ORG_ID),
       names: loadNames,
       teacherName,
     });
   }
 );
 
-/** The gradebook's per-kind scorer, or null for work it doesn't score. */
+export const getSupportStaffStatusV1 = onCall(
+  {
+    memory: '256MiB',
+    timeoutSeconds: 30,
+    maxInstances: 20,
+    cors: ALLOWED_ORIGINS,
+    invoker: 'public',
+  },
+  async (request) => {
+    await assertViewAsAllowed(request, { read: true });
+    const db = admin.firestore();
+    const email = await assertCaller(db, request);
+    return {
+      hasCaseload: await hasSupportStaffCaseload(db, email, Date.now()),
+    };
+  }
+);
+
 async function sessionScorer(
   db: admin.firestore.Firestore,
   kind: CaseloadKind,
@@ -213,7 +251,8 @@ export const getCaseloadStudentV1 = onCall(
     return buildCaseloadStudent(db, email, parseStudentInput(request.data), {
       now: Date.now(),
       classLive: classLive(db),
-      studentUid: (sid) => computeStudentUid(sid, secret),
+      studentUid: (sid) =>
+        computeStudentUid(sid, secret, DEFAULT_CLASSLINK_ORG_ID),
       teacherName,
       scorer: (kind, sessionId) => sessionScorer(db, kind, sessionId),
     });
@@ -239,9 +278,15 @@ export const getCaseloadWorkV1 = onCall(
     const result = await buildCaseloadWork(db, email, input, {
       now,
       classLive: classLive(db),
-      studentUid: (sid) => computeStudentUid(sid, secret),
+      studentUid: (sid) =>
+        computeStudentUid(sid, secret, DEFAULT_CLASSLINK_ORG_ID),
       quizQuestions: (teacherUid, sessionId, session) =>
         frozenQuizQuestions(db, teacherUid, sessionId, session),
+      sessionContent: async (ref, session) => {
+        const { withQuizSessionContent } =
+          await import('../quizSessionContent');
+        return withQuizSessionContent(ref, session);
+      },
       scorer: (kind, sessionId) => sessionScorer(db, kind, sessionId),
     });
     const opening = (request.data as { opening?: unknown } | null)?.opening;

@@ -1,1 +1,0 @@
-claude/backlog-ab-446-20261201 (AB-446: drop the projects_widget compat read)

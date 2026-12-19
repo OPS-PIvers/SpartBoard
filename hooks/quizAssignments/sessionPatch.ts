@@ -1,11 +1,16 @@
 import { deleteField } from 'firebase/firestore';
+import type { QuizScoreVisibility } from '@/types';
 import { clampQuizTimeLimitMinutes } from '@/utils/quizTimeLimit';
 import { isFocusLevel } from '@/utils/pageProtections';
-import type { QuizResponse, QuizSessionOptions } from '@/types';
+import {
+  RESULTS_PROTECTION_DEFAULTS,
+  type QuizResponse,
+  type QuizSessionOptions,
+  type ResultsProtection,
+} from '@/types';
 
 export const HAND_RAISE_GATE_TIMEOUT_MS = 5000;
 
-/** True while a signed-in teacher's profile, org membership or permissions are still loading. */
 export function isHandRaiseGatePending(
   ctx:
     | {
@@ -30,14 +35,14 @@ type SessionGates = {
   scoreOnSubmitOn: boolean;
   stimulusQuotesOn: boolean;
   pageProtectionsOn: boolean;
-  /** False for a Quiz assessment: game extras are written off. */
+  previousAnswersOn?: boolean;
   reviewGame: boolean;
 };
 
-/** Options mirrored onto the session doc; a `gate` limits writing only, since a clear always moves toward off. */
 const MIRRORED_OPTIONS: ReadonlyArray<{
   key: keyof QuizSessionOptions;
-  gate?: 'stimulusQuotesOn' | 'scoreOnSubmitOn' | 'reviewGame';
+  gate?:
+    'stimulusQuotesOn' | 'scoreOnSubmitOn' | 'previousAnswersOn' | 'reviewGame';
 }> = [
   { key: 'tabWarningsEnabled' },
   { key: 'tabWarningThreshold' },
@@ -59,13 +64,14 @@ const MIRRORED_OPTIONS: ReadonlyArray<{
   { key: 'readAloudAll' },
   { key: 'showScoreOnSubmit', gate: 'scoreOnSubmitOn' },
   { key: 'showRightWrongOnSubmit', gate: 'scoreOnSubmitOn' },
+  { key: 'showPreviousAnswers', gate: 'previousAnswersOn' },
+  { key: 'showPreviousVerdicts', gate: 'previousAnswersOn' },
+  { key: 'allowPreviousAnswerCopy', gate: 'previousAnswersOn' },
 ];
 
-/** Flatten session-option toggles onto the session doc's mirror fields. */
 export function sessionOptionsToSessionPatch(
   o: QuizSessionOptions,
   gates: SessionGates,
-  /** Edit path: a key present with no value clears the session field. */
   clearRemoved = false
 ): Record<string, unknown> {
   const patch: Record<string, unknown> = {};
@@ -77,7 +83,6 @@ export function sessionOptionsToSessionPatch(
   }
   if (gates.pageProtectionsOn) {
     if (o.blockCopyPaste !== undefined) patch.blockPrint = o.blockCopyPaste;
-    // Turning "Require fullscreen" off sends the key as undefined.
     if ('focusLevel' in o)
       patch.focusLevel = isFocusLevel(o.focusLevel)
         ? o.focusLevel
@@ -102,14 +107,105 @@ export function sessionOptionsToSessionPatch(
     )
       patch.blockPrint = deleteField();
   }
-  // `handRaiseEnabled` is deliberately NOT mirrored: it is resolved against the
-  // admin gate at create time only, so a later patch (e.g. a PLC sync) can't
-  // switch raise hand on inside a force-off building. Running sessions keep
-  // the value they were created with.
   return patch;
 }
 
-/** True when a response holds a handwritten paper answer the worker or an edit can rewrite. */
+export function previousAnswersSessionFields(
+  on: boolean,
+  o: Pick<
+    QuizSessionOptions,
+    'showPreviousAnswers' | 'showPreviousVerdicts' | 'allowPreviousAnswerCopy'
+  >,
+  attemptLimit: number | null | undefined
+): {
+  showPreviousAnswers?: true;
+  showPreviousVerdicts?: true;
+  allowPreviousAnswerCopy?: true;
+} {
+  if (!on || attemptLimit === 1 || o.showPreviousAnswers !== true) return {};
+  return {
+    showPreviousAnswers: true,
+    ...(o.showPreviousVerdicts === true ? { showPreviousVerdicts: true } : {}),
+    ...(o.allowPreviousAnswerCopy === true
+      ? { allowPreviousAnswerCopy: true }
+      : {}),
+  };
+}
+
+export function submitResultsProtection(
+  o: Pick<
+    QuizSessionOptions,
+    'showScoreOnSubmit' | 'showRightWrongOnSubmit' | 'resultsProtection'
+  >
+): ResultsProtection | null {
+  if (o.showScoreOnSubmit !== true || o.showRightWrongOnSubmit !== true)
+    return null;
+  return o.resultsProtection ?? RESULTS_PROTECTION_DEFAULTS;
+}
+
+export function submitProtectionField(
+  o: Parameters<typeof submitResultsProtection>[0]
+): { protection?: ResultsProtection } {
+  const protection = submitResultsProtection(o);
+  return protection ? { protection } : {};
+}
+
+export function submitProtectionEdit(
+  row:
+    | {
+        sessionOptions?: QuizSessionOptions;
+        scoreVisibility?: QuizScoreVisibility;
+      }
+    | undefined,
+  edits: Partial<Record<keyof QuizSessionOptions, unknown>> | undefined,
+  on: boolean
+): ResultsProtection | ReturnType<typeof deleteField> | undefined {
+  if (!on || !row || !edits) return undefined;
+  const touched = (
+    [
+      'showScoreOnSubmit',
+      'showRightWrongOnSubmit',
+      'resultsProtection',
+    ] as const
+  ).some((k) => k in edits);
+  if (!touched) return undefined;
+  const pick = <K extends keyof QuizSessionOptions>(k: K) =>
+    (k in edits ? edits[k] : row.sessionOptions?.[k]) as QuizSessionOptions[K];
+  const next = submitResultsProtection({
+    showScoreOnSubmit: pick('showScoreOnSubmit'),
+    showRightWrongOnSubmit: pick('showRightWrongOnSubmit'),
+    resultsProtection: pick('resultsProtection'),
+  });
+  if (next) return next;
+  const published = (row.scoreVisibility ?? 'none') !== 'none';
+  return published ? undefined : deleteField();
+}
+
+export function publishSubmitLevelWrites(
+  visibility: QuizScoreVisibility,
+  protection: ResultsProtection | undefined,
+  apply: boolean
+): { session: Record<string, unknown>; assignment: Record<string, unknown> } {
+  if (!apply) return { session: {}, assignment: {} };
+  const score = visibility !== 'none';
+  const perQuestion =
+    visibility === 'score-and-responses' ||
+    visibility === 'score-responses-and-answers';
+  return {
+    session: {
+      showScoreOnSubmit: score,
+      showRightWrongOnSubmit: perQuestion,
+    },
+    assignment: {
+      'sessionOptions.showScoreOnSubmit': score,
+      'sessionOptions.showRightWrongOnSubmit': perQuestion,
+      ...(score
+        ? { 'sessionOptions.resultsProtection': protection ?? null }
+        : {}),
+    },
+  };
+}
+
 export function hasPaperWrittenAnswer(data: QuizResponse): boolean {
   return (
     Array.isArray(data.answers) &&
@@ -117,7 +213,6 @@ export function hasPaperWrittenAnswer(data: QuizResponse): boolean {
   );
 }
 
-/** Handwritten paper answers still waiting on a transcript across a set of responses. */
 export function countPendingPaperTranscripts(
   responses: QuizResponse[]
 ): number {

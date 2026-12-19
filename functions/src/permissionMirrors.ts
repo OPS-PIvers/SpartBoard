@@ -28,13 +28,11 @@ export const betaEmails = (
   ];
 };
 
-/** Admin-only config keys per doc that only functions read; scripts/backfill-permission-mirrors.mjs repeats this list. */
 export const PRIVATE_CONFIG_KEYS: Readonly<Record<string, readonly string[]>> =
   {
     lunchCount: ['submissionUrl', 'schumannSheetId', 'intermediateSheetId'],
   };
 
-/** Beta and excluded emails and private config stripped: the mirror every signed-in caller may read. */
 export const publicView = (d: Record<string, unknown>, id?: string) => {
   const rest: Record<string, unknown> = { ...d, betaUsers: [] };
   delete rest.excludedUsers;
@@ -51,14 +49,13 @@ const canonical = (v: unknown): unknown => {
   if (Array.isArray(v)) return v.map(canonical);
   if (v && typeof v === 'object' && !(v instanceof Date))
     return Object.fromEntries(
-      Object.keys(v as Record<string, unknown>)
+      Object.keys(v)
         .sort()
         .map((k) => [k, canonical((v as Record<string, unknown>)[k])])
     );
   return v;
 };
 
-/** True when both docs exist and differ in nothing but `betaUsers`. */
 export const sameExceptBeta = (
   a: Record<string, unknown> | undefined,
   b: Record<string, unknown> | undefined
@@ -72,7 +69,6 @@ export const sameExceptBeta = (
   return strip(a) === strip(b);
 };
 
-/** Re-reads the live source so stale/reordered events cannot overwrite newer state. */
 export async function sync(
   kind: Kind,
   id: string,
@@ -86,10 +82,8 @@ export async function sync(
   const pub = db.collection(PUBLIC[kind]).doc(id);
   if (live) await pub.set(publicView(live, id));
   else await pub.delete();
-  // Each person's grant doc holds their own beta grants and their own exclusions.
   const FV = FieldValue;
   const updates = new Map<string, Record<string, unknown>>();
-  // A Beta-list-only write (a teacher opting in or out) touches only the emails that moved, not the whole list.
   const listOnly =
     sameExceptBeta(before, after) &&
     betaEmails(before).join() !== betaEmails(after).join();

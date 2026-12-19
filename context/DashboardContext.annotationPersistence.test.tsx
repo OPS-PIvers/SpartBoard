@@ -5,12 +5,6 @@ import { DashboardProvider } from './DashboardContext';
 import { useDashboard } from './useDashboard';
 import { Dashboard, WidgetData } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors tests/DashboardContext_removeWidgets.test.tsx)
-// ---------------------------------------------------------------------------
-
-// Stable singleton — a fresh object per render churns identity-sensitive deps
-// and pins `loading` true, which would trap the auto-save effect.
 const authMock = {
   user: {
     uid: 'test-user',
@@ -44,14 +38,11 @@ vi.mock('@/hooks/useGoogleDrive', () => ({
 
 type SnapshotCb = (dashboards: Dashboard[], hasPendingWrites: boolean) => void;
 let capturedSnapshotCb: SnapshotCb | null = null;
-// Replayed on every re-subscribe, mirroring real Firestore — otherwise the
-// load effect's re-subscriptions leave `loading` stuck true.
 let latestSnapshot: Dashboard[] | null = null;
 
 const mockSaveDashboard =
   vi.fn<(d: unknown, baseline?: unknown) => Promise<number>>();
 
-// Stable singleton for the same reason as authMock above.
 const firestoreMock = {
   saveDashboard: mockSaveDashboard,
   saveDashboards: vi.fn().mockResolvedValue(undefined),
@@ -141,11 +132,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
-// Annotation persistence + session-scoped undo
-// ---------------------------------------------------------------------------
-
 import type { DrawableObject, TextObject } from '@/types';
 import { mergeDashboardForSave } from '@/utils/dashboardSaveMerge';
 import type { SaveBaseline } from '@/utils/dashboardSaveMerge';
@@ -225,7 +211,6 @@ const board = (
   annotationOverlay: { objects, updatedAt: 1000 },
 });
 
-/** A widget measuring exactly `bytes` once serialized (padding is 1 byte/char). */
 const widgetSizedTo = (bytes: number): WidgetData => {
   const make = (len: number): WidgetData => ({
     id: 'w-fat',
@@ -272,9 +257,6 @@ describe('DashboardContext annotation persistence', () => {
     mockSaveDashboard.mockResolvedValue(Date.now());
   });
 
-  // Regression: serializeDashboard hashed only widgets/background/name/
-  // libraryOrder/settings, so an ink-only change never marked the board dirty
-  // — it never autosaved and never armed the beforeunload flush.
   it('REGRESSION: an ink-only change autosaves the drawn objects', async () => {
     const get = await mount([]);
     mockSaveDashboard.mockClear();
@@ -288,8 +270,6 @@ describe('DashboardContext annotation persistence', () => {
     expect(saved.annotationOverlay?.objects.map((o) => o.id)).toEqual(['ink']);
   });
 
-  // Regression: both merge branches took annotationOverlay straight from the
-  // server doc, so any incoming snapshot erased ink that had not saved yet.
   it('REGRESSION: an incoming snapshot does not drop unsaved ink', async () => {
     const get = await mount([]);
     act(() => {
@@ -304,8 +284,6 @@ describe('DashboardContext annotation persistence', () => {
     expect(get().objects.map((o) => o.id)).toEqual(['unsaved']);
   });
 
-  // Ink is stored in the canvas it was authored on so a projector scales it
-  // instead of clipping it.
   it('stamps the authoring canvas size on the first stroke', async () => {
     const get = await mount([]);
     act(() => {
@@ -323,9 +301,6 @@ describe('DashboardContext annotation persistence', () => {
     expect(saved.annotationOverlay?.canvasHeight).toBe(expected.height);
   });
 
-  // The overlay renders the canvas; measuring `window` again at write time
-  // could stamp a rect the stroke was never drawn into, and the first stroke
-  // would jump on pen-up.
   it('stamps the canvas the overlay reported, not one re-derived from window', async () => {
     const get = await mount([]);
     act(() => get().reportAnnotationCanvasSize({ width: 640, height: 480 }));
@@ -340,13 +315,7 @@ describe('DashboardContext annotation persistence', () => {
     expect(saved.annotationOverlay?.canvasHeight).toBe(480);
   });
 
-  // Regression: the soft-limit check compared ink + widget bytes against the
-  // ink-only 300 KB limit, so the very first stroke on a widget-heavy board
-  // told the teacher their annotations were getting large.
   it('REGRESSION: the first stroke on a widget-heavy board raises no size warning', async () => {
-    // Widgets sized just under the ink-only soft limit, so one stroke pushes
-    // ink + widgets across it while the ink itself is 8 KB — nowhere near
-    // "the annotation layer is getting large".
     const get = await mount(
       [],
       [widgetSizedTo(ANNOTATION_SOFT_LIMIT_BYTES - 3000)]
@@ -402,7 +371,6 @@ describe('DashboardContext annotation persistence', () => {
     expect(get().objects.map((o) => o.id)).toEqual(['old', 'a']);
     act(() => get().undoAnnotation());
     expect(get().objects.map((o) => o.id)).toEqual(['old']);
-    // Pre-session ink is untouchable by undo.
     act(() => get().undoAnnotation());
     expect(get().objects.map((o) => o.id)).toEqual(['old']);
   });
@@ -430,7 +398,6 @@ describe('DashboardContext annotation persistence', () => {
     expect(added).toBe(false);
     expect(get().objects).toEqual([]);
     expect(get().toasts.some((t) => t.type === 'error')).toBe(true);
-    // Normal ink still works.
     act(() => {
       get().addAnnotationObject(rect('ok'));
     });
@@ -462,7 +429,6 @@ describe('DashboardContext annotation persistence', () => {
     act(() => get().updateAnnotationObject(bloated));
     expect((get().objects[0] as TextObject).content).toBe('short');
     expect(get().toasts.some((t) => t.type === 'error')).toBe(true);
-    // Shrinking or moving an object is never refused.
     act(() => get().updateAnnotationObject({ ...small, x: 50 }));
     expect((get().objects[0] as TextObject).x).toBe(50);
   });
@@ -475,8 +441,6 @@ describe('DashboardContext annotation persistence', () => {
     });
     act(() => get().undoAnnotation());
     expect(get().canRedoAnnotation).toBe(true);
-    // A collaborator fills the board (remote snapshot, so the redo stack
-    // survives) so re-adding 'a' would exceed the cap.
     const filler: TextObject = {
       id: 'filler',
       kind: 'text',
@@ -521,9 +485,6 @@ describe('DashboardContext annotation persistence', () => {
     ).toEqual(['X', 'Y', 'Z']);
   });
 
-  // Regression: the snapshot merge kept local ink but still advanced the
-  // dashboardFields baseline to the server overlay, so the next transactional
-  // save read the kept ink as unchanged and wrote the server's copy back.
   it('REGRESSION: kept-local ink is still changed-locally in the next save baseline', async () => {
     const get = await mount([]);
     act(() => {
@@ -550,8 +511,6 @@ describe('DashboardContext annotation persistence', () => {
       SaveBaseline | undefined,
     ];
     expect(baseline).toBeDefined();
-    // The baseline must not have advanced to the server overlay the merge
-    // just declined to adopt wholesale.
     const baselineInk = JSON.parse(
       (baseline as SaveBaseline).dashboardFields.annotationOverlay ?? 'null'
     ) as { objects?: DrawableObject[] } | null;

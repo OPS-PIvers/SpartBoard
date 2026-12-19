@@ -1,8 +1,3 @@
-/**
- * Small presentation helpers shared by the substitute portal screens.
- * Display-only — no Firestore, no auth, no React.
- */
-
 const ACCENT_PALETTE = [
   'bg-brand-blue-primary',
   'bg-emerald-600',
@@ -14,7 +9,6 @@ const ACCENT_PALETTE = [
   'bg-pink-500',
 ];
 
-/** Stable per-share accent color so the same teacher card stays the same hue. */
 export function teacherCardAccent(seed: string): string {
   let hash = 0;
   for (let i = 0; i < seed.length; i++) {
@@ -25,7 +19,6 @@ export function teacherCardAccent(seed: string): string {
   );
 }
 
-/** Up-to-2-character initials from a display name or email. */
 export function teacherInitials(name: string): string {
   if (!name) return '?';
   const cleaned = name.replace(/[<>]/g, '').trim();
@@ -39,7 +32,6 @@ export function teacherInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-/** Human-readable "Expires in 3h" / "Expires tomorrow, 8:00 AM" string. */
 export function formatExpiresAt(ts: number, now = Date.now()): string {
   const ms = ts - now;
   if (ms <= 0) return 'Expired';

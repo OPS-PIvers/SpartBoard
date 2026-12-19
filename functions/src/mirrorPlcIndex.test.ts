@@ -1,24 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// mirrorPlcIndex.ts has four module-level side effects that must be mocked
-// before the import so Vitest's transform can resolve them:
-//
-//   1. `import { onDocumentWritten } from 'firebase-functions/v2/firestore'`
-//      — not installed in the test node_modules; must be intercepted.
-//   2. `import * as logger from 'firebase-functions/logger'`
-//      — likewise absent; replace with no-op stubs.
-//   3. `import * as admin from './firebaseAdmin'`
-//      — guard `admin.apps.length` so the initializeApp() in functionsInit
-//        no-ops instead of attempting a real connection.
-//   4. `import './functionsInit'`
-//      — functionsInit calls `setGlobalOptions` (firebase-functions/v2) and
-//        `admin.initializeApp()`. Both are mocked via (1) and (3) above, but
-//        the `setGlobalOptions` import also needs a firebase-functions/v2 stub.
-//
-// This mirrors the approach used by `gcPlcOrphans.test.ts` and
-// `detachPlcSyncLinkage.test.ts`, which test sibling modules with the same
-// module-level bootstrap pattern.
-
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: vi.fn(),
@@ -28,13 +9,10 @@ vi.mock('./firebaseAdmin', () => ({
   }),
 }));
 
-// `functionsInit` calls `setGlobalOptions` at import time.
 vi.mock('firebase-functions/v2', () => ({
   setGlobalOptions: vi.fn(),
 }));
 
-// The trigger factory — returns the handler directly so the module can be
-// imported without registering a real Firestore trigger.
 vi.mock('firebase-functions/v2/firestore', () => ({
   onDocumentWritten: vi.fn((_opts: unknown, handler: unknown) => handler),
 }));
@@ -80,7 +58,6 @@ describe('buildPlcIndexMirror — slim, PII-free discovery mirror', () => {
       memberUids: ['u1', 'u2'],
       memberCount: 2,
     });
-    // Explicit: the mirror must never carry email / displayName / members map.
     const asRecord = mirror as unknown as Record<string, unknown>;
     expect(asRecord).not.toHaveProperty('memberEmails');
     expect(asRecord).not.toHaveProperty('members');
@@ -136,8 +113,6 @@ describe('discoveryOrgId — anti-forgery gate on the discovery mirror', () => {
   });
 
   it('drops a forged orgId to null when the lead is NOT a member of that org', () => {
-    // A raw write set orgId:'orono' but the lead has no orono membership doc —
-    // the PLC must not surface in orono's discovery directory.
     expect(discoveryOrgId('orono', false)).toBeNull();
   });
 
@@ -146,11 +121,6 @@ describe('discoveryOrgId — anti-forgery gate on the discovery mirror', () => {
     expect(discoveryOrgId(null, true)).toBeNull();
   });
 });
-
-// ---------------------------------------------------------------------------
-// mirrorPlcIndex handler: the org guard reads the lead's email from Firebase
-// Auth, never from the client-written members map, and needs a staff doc.
-// ---------------------------------------------------------------------------
 
 interface HandlerOpts {
   memberDocs: Record<string, Record<string, unknown>>;

@@ -35,9 +35,6 @@ function parseArgs(argv) {
   const args = { emails: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    // Takes the value immediately following `flag`. Rejects a missing value
-    // or one that looks like another flag so misuse crashes with a clear
-    // message instead of silently consuming the next flag as a value.
     const requireValue = (flag) => {
       const v = argv[++i];
       if (v === undefined || v.startsWith('--')) {

@@ -98,7 +98,10 @@
       "backgrounds": "Backgrounds",
       "assignments": "Assignments",
       "gradebook": "Gradebook",
+      "library": "Library",
+      "analysis": "Analysis",
       "caseload": "Caseload",
+      "professionalLearning": "Professional Learning",
       "studentSupports": "Student supports",
       "classes": "My Classes",
       "plcs": "My Teams",
@@ -156,6 +159,7 @@
       "namesOnePerLine": "Names (One per line)",
       "firstNames": "First Names",
       "lastNames": "Last Names",
+      "photo": "Photo",
       "quizPin": "Quiz PIN",
       "addLastName": "+ Last Name",
       "hideLastName": "− Last Name",
@@ -1259,6 +1263,7 @@
       "editConnection": "Edit connection",
       "resetScores": "Reset Scores",
       "addTeam": "Add Team",
+      "removeTeam": "Remove team",
       "layout": "Layout",
       "cards": "Cards",
       "rows": "List",
@@ -1266,7 +1271,8 @@
       "groupName": "Group {{count}}",
       "importedGroups": "Imported {{count}} groups!",
       "generateGroupsFirst": "Randomizer needs to have generated groups first.",
-      "teamName": "Team {{letter}}",
+      "teamName": "Team {{count}}",
+      "teamLetterName": "Team {{letter}}",
       "scoresReset": "All scores reset to 0",
       "addRandomizerFirst": "Add a Randomizer widget first",
       "importGroups": "Import Groups",
@@ -1294,6 +1300,10 @@
       "membersTitle": "Members from the class group",
       "sortByScore": "Sort by score",
       "pointButtons": "Point buttons",
+      "quickAmounts": "Quick amounts",
+      "quickAmountsHelp": "Tap a team's score to use these.",
+      "addQuickAmount": "Add amount",
+      "quickAmount": "Amount",
       "pointPreset": {
         "1": "+1",
         "1-2-3": "+1, +2, +3",
@@ -1951,10 +1961,6 @@
       "dokAlignment": "DOK alignment"
     },
     "need-do-put-then": {
-      "materialsLink": "Materials",
-      "useMaterials": "Use the Materials widget",
-      "materialsFrom": "Materials come from {{title}}",
-      "editConnection": "Edit connection",
       "needItems": "What you need",
       "doItems": "What you do",
       "putItems": "Where it goes",
@@ -2038,7 +2044,22 @@
       "dice5": "5 dice",
       "dice6": "6 dice",
       "diceColor": "Die color",
-      "dotColor": "Pip color"
+      "dotColor": "Pip color",
+      "mode": "Mode",
+      "modeDice": "Dice",
+      "modeCoin": "Coin",
+      "modeSpinner": "Spinner",
+      "modeNumber": "Number",
+      "sides": "Sides on each die",
+      "sides4": "4 sides",
+      "sides6": "6 sides",
+      "sides8": "8 sides",
+      "sides10": "10 sides",
+      "sides12": "12 sides",
+      "sides20": "20 sides",
+      "numberMin": "Lowest number",
+      "numberMax": "Highest number",
+      "showTally": "Show tally"
     },
     "sound": {
       "syncExpectations": "Sync with Expectations",
@@ -2335,7 +2356,8 @@
       "rosterGroupsOff": "Class groups are switched off for your school right now.",
       "rowStyle": "Task style",
       "rowCards": "Cards",
-      "rowLines": "Lines"
+      "rowLines": "Lines",
+      "wrapRows": "Wrap long tasks"
     },
     "weather": {
       "weatherMode": "Weather mode",
@@ -2915,7 +2937,17 @@
       "addPoints_one": "Add {{count}} point",
       "addPoints_other": "Add {{count}} points",
       "removePoints_one": "Remove {{count}} point",
-      "removePoints_other": "Remove {{count}} points"
+      "removePoints_other": "Remove {{count}} points",
+      "holdForAmount": "Hold to enter an amount",
+      "addSign": "Add",
+      "removeSign": "Remove",
+      "clearAmount": "Clear",
+      "deleteDigit": "Delete last digit",
+      "moreAmounts": "More amounts",
+      "scoreMoreAmounts": "{{score}} points. More amounts",
+      "customAmount": "Custom",
+      "teamName": "Team name",
+      "renameTeam": "Rename team"
     },
     "sound": {
       "tooLoud": "Too loud",
@@ -2932,6 +2964,38 @@
       "alertCount_other": "{{count}} Too loud alerts",
       "listenedFor": "Listened for {{time}}",
       "targetIs": "Target: {{level}}"
+    },
+    "dice": {
+      "roll": "Roll",
+      "flip": "Flip",
+      "spin": "Spin",
+      "pick": "Pick",
+      "heads": "Heads",
+      "tails": "Tails",
+      "headsMark": "H",
+      "tailsMark": "T",
+      "total": "Total {{total}}",
+      "section": "Section {{n}}",
+      "spinning": "Spinning",
+      "countDice": "Dice",
+      "countCoins": "Coins",
+      "countSections": "Sections",
+      "countNumbers": "Numbers",
+      "removeDie": "Remove a die",
+      "addDie": "Add a die",
+      "removeCoin": "Remove a coin",
+      "addCoin": "Add a coin",
+      "removeSection": "Remove a section",
+      "addSection": "Add a section",
+      "removeNumber": "Remove a number",
+      "addNumber": "Add a number",
+      "tally_rolls_one": "{{count}} roll",
+      "tally_rolls_other": "{{count}} rolls",
+      "tally_flips_one": "{{count}} flip",
+      "tally_flips_other": "{{count}} flips",
+      "tally_spins_one": "{{count}} spin",
+      "tally_spins_other": "{{count}} spins",
+      "clearTally": "Clear tally"
     }
   },
   "boardBreadcrumb": {
@@ -3008,10 +3072,10 @@
       "setDefault": "Set as default in this folder",
       "pin": "Pin",
       "unpin": "Unpin",
-      "move": "Move to…",
+      "move": "Move to",
       "color": "Set color",
-      "share": "Share…",
-      "saveAsTemplate": "Save as Template…",
+      "share": "Share",
+      "saveAsTemplate": "Save as template",
       "delete": "Delete"
     }
   },
@@ -3070,7 +3134,7 @@
   },
   "collectionMenu": {
     "share": "Share folder",
-    "saveAsTemplate": "Save as Template…",
+    "saveAsTemplate": "Save as template",
     "stopSharing": "Stop sharing",
     "stopSharingConfirm": "Stop sharing this folder? Synced teachers keep their own copy. View-only teachers lose it.",
     "leaveShared": "Leave shared folder",
@@ -3169,7 +3233,7 @@
       "colStudent": "Student",
       "colQuestion": "Question",
       "colTeacher": "Teacher",
-      "colTakes": "Attempts",
+      "colCount": "Items",
       "colStatus": "Status",
       "colArchived": "Last activity",
       "selectAll": "Select every deletable response",
@@ -3434,7 +3498,8 @@
       "guidedLearning": "Guided Learning",
       "miniApp": "Mini App",
       "flashcards": "Flashcards",
-      "writing": "Writing"
+      "writing": "Writing",
+      "activityWall": "Activity Wall"
     },
     "flashcardKind": {
       "check": "Check",
@@ -3479,8 +3544,6 @@
       "manualStatus": "PIN/manual — no SSO status",
       "manualCount": "{{count}} manual",
       "unresolvedStudent": "Student",
-      "modified": "modified",
-      "modifiedWithCount": "modified ({{selected}} of {{total}} Qs)",
       "removedStatus": "Removed — work retained",
       "edit": "Edit",
       "closeNow": "Close now",
@@ -3555,6 +3618,15 @@
     "submitted": "Time's up. Your answers were submitted."
   },
   "quizStudent": {
+    "password": {
+      "title": "Enter the password",
+      "intro": "Ask your teacher for the password.",
+      "label": "Password",
+      "submit": "Continue",
+      "wrong": "Incorrect password. Please try again.",
+      "wait": "Too many wrong passwords. Try again in {{count}} minutes.",
+      "failed": "Couldn't check the password. Try again."
+    },
     "startHold": {
       "title": "Waiting for your teacher to start your quiz.",
       "body": "Keep this tab open."
@@ -3563,13 +3635,16 @@
       "loading": "Loading…",
       "loadingQuestions": "Loading questions",
       "lostConnection": "Lost connection to the quiz. Please refresh.",
+      "drawRefused": "You no longer have access to this quiz. Ask your teacher for help.",
       "loadingQuiz": "Loading your quiz…",
       "joinedAs": "Joined as PIN",
       "waitingForTeacher": "Waiting for teacher…",
       "quizComplete": "Quiz complete!",
       "responseSubmitted": "Response submitted. Your teacher will grade this.",
       "backToAssignments": "Back to my assignments",
-      "pin": "PIN"
+      "backToModule": "Back to module",
+      "pin": "PIN",
+      "continueModule": "Continue"
     },
     "join": {
       "joining": "Joining quiz…",
@@ -3622,7 +3697,9 @@
       "next": "NEXT",
       "nextQuestion": "NEXT QUESTION",
       "submitAnswer": "Submit Answer",
-      "submitResponse": "Submit Response"
+      "submitResponse": "Submit Response",
+      "questionOf": "Question {{n}} of {{total}}",
+      "nextQuestionLabel": "Go to the next question"
     },
     "unlock": {
       "reopenedTitle": "Your teacher reopened your quiz",
@@ -3747,7 +3824,7 @@
     "tryAgain": "Try again",
     "recordingSavingTitle": "Your recording is still saving",
     "recordingSavingBody": "Wait a few seconds. Then select Submit again.",
-    "recordingSlowBody": "If you submit now, your teacher might not get your recording.",
+    "recordingSlowBody": "If you submit now, keep this page open until your recording saves.",
     "recordingFailedTitle": "A recording wasn't saved",
     "recordingFailedBody_one": "Question {{numbers}} has no saved recording. Go back and record it again.",
     "recordingFailedBody_other": "Questions {{numbers}} have no saved recordings. Go back and record them again.",
@@ -3813,6 +3890,10 @@
     "submit": "SUBMIT QUIZ"
   },
   "quizStimulusTabs": {
+    "calculatorGraphing": "Graphing",
+    "calculatorScientific": "Scientific",
+    "calculatorFourFunction": "Four function",
+    "calculatorType": "Calculator type",
     "sources": "Sources",
     "calculator": "Calculator",
     "numbered": "Tab {{n}}"
@@ -3831,6 +3912,9 @@
     "stop": "Stop",
     "speed": "Speed {{rate}}",
     "autoRead": "Auto-read",
+    "volume": "Volume",
+    "mute": "Mute",
+    "unmute": "Unmute",
     "loadError": "Couldn't load audio. Tap to try again.",
     "unavailable": "Read-aloud isn't available right now.",
     "preparing": "Preparing read-aloud…",
@@ -4092,7 +4176,26 @@
       "comments": "Teacher comments"
     },
     "grading": {
-      "title": "Grade Free Response",
+      "title": "Grade responses",
+      "scan": {
+        "heading": "Scanned sheet",
+        "pageN": "Page {{number}}",
+        "alt": "Scanned sheet, page {{number}}",
+        "loading": "Loading scanned page",
+        "unavailable": "Page {{number}} could not load."
+      },
+      "bubbles": {
+        "heading": "Answer verification",
+        "letter": "Question {{label}}: {{letter}}",
+        "letterKey": "Question {{label}}: {{letter}}, correct answer",
+        "pickedRight": "Question {{label}}: {{letter}}, picked, correct",
+        "pickedWrong": "Question {{label}}: {{letter}}, picked, incorrect",
+        "blankLabel": "Question {{label}}: blank",
+        "blank": "Blank",
+        "saving": "Saving",
+        "failed": "This answer could not save. Try again.",
+        "hint": "Select a bubble to change the student's answer."
+      },
       "close": "Close",
       "student": "Student",
       "questionLabel": "Question",
@@ -4225,10 +4328,6 @@
         "emptyAnnotations": "Can't save annotations: the student didn't answer this question."
       },
       "undoExcuse": "Undo excuse",
-      "autoScore": "Auto score: {{points}} / {{max}}",
-      "resetToAuto": "Reset to auto",
-      "fullCredit": "Full credit",
-      "noCredit": "No credit",
       "attachRubric": "Attach rubric",
       "emptyQuestions": {
         "title": "No Free Response questions in this quiz",
@@ -4271,6 +4370,8 @@
       "noAnswersOnQuestion": "No answers on this question yet.",
       "collapseList": "Hide student list",
       "expandList": "Show student list",
+      "collapseScore": "Hide grading panel",
+      "expandScore": "Show grading panel",
       "gradedCount": "{{graded}}/{{total}} graded",
       "gradedCountLabel": "{{graded}} of {{total}} graded",
       "paper": {
@@ -4399,7 +4500,7 @@
       "dictated": "Dictated"
     },
     "results": {
-      "gradeButton": "Grade Free Response"
+      "gradeButton": "Grade responses"
     },
     "playback": {
       "label": "Your recorded answer",
@@ -5282,8 +5383,7 @@
       "timeUpTitle": "Time's up",
       "tabSubmitTitle": "You left the page too many times",
       "submittingAnswers": "Submitting your answers…",
-      "forcedTab": "You left the page too many times. Your assignment has been submitted. Ask your teacher if you think this was a mistake.",
-      "tryAgainError": "Couldn't start a new attempt. Try again."
+      "forcedTab": "You left the page too many times. Your assignment has been submitted. Ask your teacher if you think this was a mistake."
     },
     "speak": {
       "player": {
@@ -5546,7 +5646,14 @@
   },
   "studentAssignment": {
     "excludedTitle": "This assignment is not for you",
-    "excludedBody": "Your teacher did not assign this to you. Check with them if you think this is a mistake."
+    "excludedBody": "Your teacher did not assign this to you. Check with them if you think this is a mistake.",
+    "attemptsLeft_one": "You have {{count}} attempt left.",
+    "attemptsLeft_other": "You have {{count}} attempts left.",
+    "attemptsUnlimited": "You have unlimited attempts.",
+    "newAttempt": "New attempt",
+    "tryAgainFailed": "Couldn't start a new attempt. Try again.",
+    "absentTitle": "You're marked absent today",
+    "absentBody": "Your teacher can let you in. This page opens on its own."
   },
   "shareWithSub": {
     "title": "Share with a sub",
@@ -5588,8 +5695,8 @@
   },
   "subShare": {
     "menu": {
-      "share": "Share with a sub…",
-      "update": "Update sub share…",
+      "share": "Share with a sub",
+      "update": "Update sub share",
       "sharedUntil": "Shared with a sub until {{date}}"
     },
     "panel": {
@@ -5737,9 +5844,6 @@
     "showMeLive": "Show me live",
     "openGuides": "Open guides",
     "liveHint": "Want to try it on your own board? The tour points at each button as you go.",
-    "offer": "Take a 1-minute tour of {{widget}}?",
-    "offerStart": "Start",
-    "offerNoThanks": "No thanks",
     "showMe": "Show me",
     "autoPlaying": "Playing each step for you",
     "yourTurn": "Your turn: click the highlighted spot",
@@ -6079,6 +6183,7 @@
     },
     "pausedOverlay": {
       "title": "Paused for your class",
+      "aloneTitle": "Stopped for now",
       "body": "Keep this tab open to keep your answers."
     }
   },
@@ -6182,9 +6287,6 @@
     "recordFromHere": "Record from here"
   },
   "widgetWhatsNew": {
-    "label": "What's new",
-    "dismiss": "Dismiss",
-    "gotIt": "Got it",
     "listTitle": "Widget updates",
     "more": "{{count}} more",
     "showLess": "Show less"
@@ -6682,6 +6784,91 @@
       "label": "Takes tests with Support staff",
       "hint": "This student's quizzes in this class wait until an adult starts them.",
       "title": "Start shows an adult was there when the quiz began. It does not show the adult stayed."
+    }
+  },
+  "quizPreviousAnswers": {
+    "label": "Show responses from previous attempts",
+    "hint": "Students can show their response from the last attempt on each question.",
+    "marksLabel": "Include correct or incorrect marks",
+    "marksHint": "Students can see if their response to this question was right or wrong when viewing previous attempts. Typed answers show a score once graded.",
+    "copyLabel": "Let students copy their previous responses",
+    "copyHint": "Students can copy their last response even when copy and paste is blocked.",
+    "show": "Show past attempts",
+    "hide": "Hide past attempts",
+    "heading": "Your last answer",
+    "copy": "Copy to my answer"
+  },
+  "highlightNotes": {
+    "yellow": "Yellow highlight",
+    "green": "Green highlight",
+    "pink": "Pink highlight",
+    "blue": "Blue highlight",
+    "note": "Note",
+    "notePlaceholder": "Type a note",
+    "notePlaceholderSearch": "Type a note or search comments",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteHighlight": "Delete highlight",
+    "close": "Close"
+  },
+  "quizHighlights": {
+    "tools": "Stimulus tools"
+  },
+  "staffCopy": {
+    "quizStudent": {
+      "common": {
+        "responseSubmitted": "Response submitted.",
+        "drawRefused": "You no longer have access to this quiz."
+      },
+      "closed": {
+        "submitFailed": "Couldn't submit. Check your connection and try again."
+      },
+      "password": {
+        "intro": "Ask the module's author for the password."
+      },
+      "results": {
+        "submitted": "Your answers have been submitted.",
+        "lockedBody": "Your results are locked. You left the results page too many times.",
+        "scoreOnly": "Your score is ready. Detailed responses aren't shared for this part."
+      },
+      "written": {
+        "notGradedByTeacher": "Not graded yet.",
+        "teacherComment": "Comment"
+      }
+    },
+    "flashcards": {
+      "settings": {
+        "lockedNote": "These options are set for this part.",
+        "studyLockedNote": "These options are set for this part."
+      },
+      "speak": {
+        "player": {
+          "lockedSettings": "These options are set for this part."
+        },
+        "unavailable": {
+          "tellTeacher": "This device can't record."
+        }
+      },
+      "write": {
+        "flagged": "Flagged for review"
+      },
+      "check": {
+        "flagged_one": "{{count}} answer flagged for review",
+        "flagged_other": "{{count}} answers flagged for review",
+        "readyFlashcards": "Every card has reached the goal. Submit to finish this part."
+      },
+      "assignment": {
+        "unavailableBody": "Check the link and try again.",
+        "closedBanner": "This Part closed on {{date}}. You can keep studying. Your progress no longer counts.",
+        "endedBanner": "This Part has ended. You can keep studying. Your progress no longer counts.",
+        "checkClosedBody": "It can't be submitted anymore.",
+        "resultsHidden": "Results aren't shown for this part.",
+        "forcedTab": "You left the page too many times. Your work has been submitted."
+      }
+    },
+    "studentTab": {
+      "body": "The module's author can see this.",
+      "strikes": "You left the page too many times. Your work has been submitted."
     }
   }
 }

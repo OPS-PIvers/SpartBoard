@@ -1,5 +1,4 @@
 import type { GlobalFeature } from '@/types';
-// Org-wide rollout switches kept in `admin_settings/*`, paired with their flag on the Previews tab.
 import {
   PAPER_ANSWER_SHEETS_SETTINGS_DOC,
   normalizePaperAnswerSheetsSettings,
@@ -47,6 +46,7 @@ import {
 import {
   FOCUS_SESSIONS_SETTINGS_DOC,
   normalizeFocusLiveSiteSettings,
+  normalizeFocusStudentDevicesSettings,
 } from '@/config/focusSessions';
 import {
   VERIFIED_CLASSES_FILL_SETTINGS_DOC,
@@ -62,20 +62,15 @@ export interface RolloutSwitch {
   docId: string;
   title: string;
   description: string;
-  /** The access flag this switch is ANDed with; both show on one Previews row. */
   feature?: GlobalFeature;
-  /** The boolean field this switch writes; defaults to `enabled`. */
   field?: string;
-  /** Rules let only super admins write this doc. */
   superAdminOnly?: boolean;
   normalize: (raw: unknown) => { enabled: boolean };
 }
 
-/** Unique per switch, since two switches can share one doc. */
 export const rolloutSwitchKey = (sw: RolloutSwitch): string =>
   sw.field ? `${sw.docId}.${sw.field}` : sw.docId;
 
-/** One row per switch; a new `config/*Settings.ts` normalizer belongs here too. */
 export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
   {
     docId: PAPER_ANSWER_SHEETS_SETTINGS_DOC,
@@ -133,7 +128,7 @@ export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
     docId: GRADEBOOK_INDEX_SETTINGS_DOC,
     feature: 'gradebook',
     title: 'Gradebook score index',
-    description: 'Collect every score for the gradebook.',
+    description: 'Collect every score for the gradebook and Analysis.',
     normalize: normalizeGradebookIndexSettings,
   },
   {
@@ -164,6 +159,15 @@ export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
       'During a focus session, the roster shows the site each student is on.',
     superAdminOnly: true,
     normalize: normalizeFocusLiveSiteSettings,
+  },
+  {
+    docId: FOCUS_SESSIONS_SETTINGS_DOC,
+    field: 'studentDevices',
+    title: 'Focus sessions on student devices',
+    description:
+      "Student devices follow a teacher's Focus session. When this is off, Focus doesn't redirect or lock student devices.",
+    superAdminOnly: true,
+    normalize: normalizeFocusStudentDevicesSettings,
   },
   {
     docId: VERIFIED_CLASSES_FILL_SETTINGS_DOC,

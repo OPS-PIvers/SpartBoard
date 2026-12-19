@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { X } from 'lucide-react';
@@ -24,6 +25,9 @@ import {
 import { StandardsTree } from './StandardsTree';
 import { TargetChips } from './TargetChips';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
+import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 const ALL_SUBJECTS = 'all';
 const ALL_GRADES_CHOICE = 'all';
@@ -50,7 +54,6 @@ const writeLastSource = (key: string) => {
   }
 };
 
-// "Grades 9-12" for a contiguous run, otherwise "Grades 6, 8".
 const gradesLabel = (grades: string[]): string => {
   const idx = grades
     .map((g) => ALL_GRADES.indexOf(g))
@@ -65,17 +68,12 @@ const gradesLabel = (grades: string[]): string => {
 
 export interface TargetPickerProps {
   open: boolean;
-  /** Tags already on the question(s); pre-checked. */
   initial: QuestionTargetTag[];
-  /** `add` merges into existing tags; `replace` overwrites (bulk only). */
   onApply: (tags: QuestionTargetTag[], mode: 'add' | 'replace') => void;
   onClose: () => void;
   title?: string;
-  /** Offer a Replace action alongside Add (bulk tagging). */
   allowReplace?: boolean;
-  /** Preselect a single grade instead of the profile's grades. */
   defaultGrade?: string;
-  /** Standards only, benchmarks only (for linking standards to a learning target). */
   benchmarksOnly?: boolean;
 }
 
@@ -101,7 +99,6 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
   const { byId: subjectById } = useSubjects();
 
   const [query, setQuery] = useState('');
-  // Profile-seeded filters; changes last for this open only.
   const [gradeChoice, setGradeChoice] = useState<string>(() => {
     if (defaultGrade) return defaultGrade;
     if (profileGrades.length > 1) return MY_GRADES_CHOICE;
@@ -121,7 +118,6 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
     () => new Map(benchmarks.map((b) => [b.id, b])),
     [benchmarks]
   );
-  // Open on the teacher's only catalog subject; otherwise show every content area.
   const defaultSubject = useMemo(() => {
     const taught = subjectsTaught.filter((s) => catalogSubjects.includes(s));
     return taught.length === 1 ? taught[0] : ALL_SUBJECTS;
@@ -137,7 +133,6 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
     [gradeChoice, profileGrades]
   );
   const targetSources = benchmarksOnly ? [] : sources;
-  // A remembered PLC the teacher has since left falls back to Standards.
   const activeTargetSource = targetSources.find(
     (s) => sourceKey(s) === sourceChoice
   );
@@ -183,12 +178,10 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
       key={tag.id}
       className="flex items-start gap-2 px-2 py-1.5 rounded-sm hover:bg-slate-100 cursor-pointer"
     >
-      <input
-        // no-tour-anchor: one checkbox per target row, generated from the catalog
-        type="checkbox"
-        className="mt-1 accent-brand-blue-primary"
+      <Checkbox
         checked={selected.has(tag.id)}
         onChange={() => toggle(tag)}
+        className="mt-1"
       />
       <span className="min-w-0 flex-1 line-clamp-2 text-sm text-slate-800">
         {tag.code && (
@@ -204,9 +197,6 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
   const empty = (text: string) => (
     <p className="px-2 py-1 text-xs text-slate-500">{text}</p>
   );
-
-  const SELECT_CLASS =
-    'text-sm rounded-lg border border-slate-300 px-2 py-1.5 bg-white text-slate-700 focus:border-brand-blue-primary focus:outline-hidden';
 
   const targetRows = (source: LearningTargetSource) => {
     const rows = (source.list?.targets ?? [])
@@ -229,15 +219,15 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
       <div className="flex h-full min-h-0 flex-col">
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
           <h4 className="text-sm font-bold text-slate-900">{title}</h4>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="w-4 h-4" />}
+            label="Close"
+            variant="muted"
+            size="xs"
+            shape="tight"
             onClick={onClose}
-            aria-label="Close"
             {...tourAttr('target-picker.close')}
-            className="p-1 rounded-sm text-slate-500 hover:bg-slate-100"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          />
         </div>
 
         <div className="px-4 py-3 border-b border-slate-200 space-y-2">
@@ -252,15 +242,15 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
               autoFocus
             />
             {targetSources.length > 0 && (
-              <select
+              <Select
                 value={activeTargetSource ? sourceChoice : STANDARDS_SOURCE}
-                onChange={(e) => {
-                  setSourceChoice(e.target.value);
-                  writeLastSource(e.target.value);
+                onChange={(value) => {
+                  setSourceChoice(value);
+                  writeLastSource(value);
                 }}
                 aria-label="Source"
-                {...tourAttr('target-picker.source')}
-                className={`${SELECT_CLASS} max-w-40`}
+                anchor={tourAttr('target-picker.source')}
+                className="w-auto max-w-40"
               >
                 <option value={STANDARDS_SOURCE}>Standards</option>
                 {targetSources.map((s) => (
@@ -268,14 +258,14 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
                     {s.kind === 'personal' ? 'My targets' : `${s.name} targets`}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
-            <select
+            <Select
               value={gradeChoice}
-              onChange={(e) => setGradeChoice(e.target.value)}
+              onChange={(value) => setGradeChoice(value)}
               aria-label="Grade"
-              {...tourAttr('target-picker.grade')}
-              className={SELECT_CLASS}
+              anchor={tourAttr('target-picker.grade')}
+              className="w-auto"
             >
               <option value={ALL_GRADES_CHOICE}>All grades</option>
               {profileGrades.length > 1 && (
@@ -288,14 +278,14 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
                   Grade {g}
                 </option>
               ))}
-            </select>
+            </Select>
             {catalogSubjects.length > 0 && (
-              <select
+              <Select
                 value={subject}
-                onChange={(e) => setSubjectChoice(e.target.value)}
+                onChange={(value) => setSubjectChoice(value)}
                 aria-label="Content area"
-                {...tourAttr('target-picker.subject')}
-                className={SELECT_CLASS}
+                anchor={tourAttr('target-picker.subject')}
+                className="w-auto"
               >
                 <option value={ALL_SUBJECTS}>All content areas</option>
                 {catalogSubjects.map((id) => (
@@ -303,7 +293,7 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
                     {subjectLabel(id)}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </div>
           {selectedList.length > 0 && (
@@ -343,34 +333,36 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
         </div>
 
         <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-slate-200">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             {...tourAttr('target-picker.cancel')}
-            className="px-3 py-1.5 text-sm font-semibold rounded-lg text-slate-700 hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
           >
             Cancel
-          </button>
+          </Button>
           {allowReplace && (
-            <button
+            <Button
               type="button"
               onClick={() => onApply(selectedList, 'replace')}
               {...tourAttr('target-picker.replace')}
-              className="px-3 py-1.5 text-sm font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100"
+              variant="quiet"
+              textCase="sentence"
             >
               Replace tags
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
             onClick={() =>
               onApply(selectedList, allowReplace ? 'add' : 'replace')
             }
             {...tourAttr('target-picker.apply')}
-            className="px-3 py-1.5 text-sm font-semibold rounded-lg bg-brand-blue-primary text-white hover:bg-brand-blue-dark"
+            textCase="sentence"
           >
             {allowReplace ? 'Add tags' : 'Apply'}
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

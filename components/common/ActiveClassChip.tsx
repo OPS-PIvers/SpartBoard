@@ -9,36 +9,20 @@ import {
 import { useDashboard } from '@/context/useDashboard';
 import { SelectClassButton } from '@/components/common/SelectClassButton';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
-/**
- * Optional pool selection (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D8/D16).
- * A host passes this only when the rollout switch and the `roster-groups`
- * permission are both on; without it the chip is the class switcher it has
- * always been.
- */
 export interface ActiveClassChipGroupSelection {
-  /** `null` selects the whole class. */
   selectedGroupId: string | null;
   onSelectGroup: (groupId: string | null) => void;
 }
 
 interface ActiveClassChipProps {
   className?: string;
-  /**
-   * When true, render the trigger as a compact button matching the
-   * Shuffle/Rotate-style header buttons used in the Stations widget
-   * (white shell, slate border, brand-blue icon/label, smaller height).
-   * Default keeps the original pill visual used by Random / SeatingChart /
-   * LunchCount.
-   */
   compact?: boolean;
   groupSelection?: ActiveClassChipGroupSelection;
   anchor?: TourAnchorAttrs;
-  /** The widget's own class. */
   rosterId: string | null;
-  /** Saves a new class; with none set the chip shows "Select class". */
   onSelectRoster: (rosterId: string) => void;
-  /** Anchor for the "Select class" button the chip shows with no class. */
   selectAnchor?: TourAnchorAttrs;
 }
 
@@ -57,8 +41,6 @@ export const ActiveClassChip: React.FC<ActiveClassChipProps> = ({
   const selectRoster = onSelectRoster;
   const activeRoster = rosters.find((r) => r.id === rosterId);
 
-  // A group the teacher can only have named privately ("Modified Assessments")
-  // must never reach the front face, so the chip shows its size instead.
   const selectedGroupId = groupSelection?.selectedGroupId ?? null;
   const selectedGroupSize =
     selectedGroupId && activeRoster
@@ -131,14 +113,18 @@ export const ActiveClassChip: React.FC<ActiveClassChipProps> = ({
           style={iconSizeStyle}
         />
       )}
-      <span
-        className={`font-black uppercase text-brand-blue-primary truncate min-w-0 ${
-          compact ? 'tracking-widest' : 'tracking-wider'
-        }`}
+      <SectionLabel
+        as="span"
+        size="inherit"
+        weight="black"
+        tone="brand"
+        tracking={compact ? 'widest' : 'wider'}
+        block={false}
+        className="truncate min-w-0"
         style={labelFontStyle}
       >
         {faceLabel}
-      </span>
+      </SectionLabel>
       {interactive && (
         <ChevronDown
           className="text-brand-blue-primary shrink-0 opacity-70"
@@ -203,7 +189,6 @@ export const ActiveClassChip: React.FC<ActiveClassChipProps> = ({
       onChange={(next) => {
         const [nextId, groupId = null] = next.split(GROUP_SEP);
         if (nextId !== rosterId) selectRoster(nextId);
-        // A group id belongs to one roster, so switching class drops it.
         groupSelection?.onSelectGroup(groupId);
       }}
       className={`${chipClass} ${interactiveHoverClass} ${className ?? ''}`.trim()}

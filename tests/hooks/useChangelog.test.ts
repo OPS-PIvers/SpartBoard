@@ -130,7 +130,6 @@ describe('useChangelog', () => {
                 },
                 {
                   type: 'fix' as const,
-                  // No subtitle — theme-less Fixes section.
                   items: [{ text: 'Flat fix bullet' }],
                 },
               ],
@@ -285,12 +284,9 @@ describe('useChangelog', () => {
       });
       const { result } = renderHook(() => useChangelog());
       await waitFor(() => expect(result.current.loading).toBe(false));
-      // First entry: one section survives.
       expect(result.current.entries[0].overview).toHaveLength(1);
       expect(result.current.entries[0].overview?.[0].subtitle).toBe('Keep me');
-      // Second entry: all sections dropped → overview becomes undefined.
       expect(result.current.entries[1].overview).toBeUndefined();
-      // Two warns for the dropped sections in the second entry.
       expect(warnSpy).toHaveBeenCalledWith(
         expect.stringContaining('"2026.07.01" has an empty overview section')
       );

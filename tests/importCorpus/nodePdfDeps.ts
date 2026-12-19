@@ -1,4 +1,3 @@
-// pdf.js in Node for the private corpus run; the browser wiring lives in pdfBrowserDeps.ts.
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import type {

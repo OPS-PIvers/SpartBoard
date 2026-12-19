@@ -15,13 +15,11 @@ interface Props {
   steps: GuidedLearningPublicStep[];
   currentIdx: number;
   doneIds: ReadonlySet<string>;
-  /** Group headings by slide when the set has more than one. */
   showSlides: boolean;
   canJump: (index: number) => boolean;
   onJump: (index: number) => void;
 }
 
-/** The "N / M" footer button and the step list it opens. */
 export const StepOutline: React.FC<Props> = ({
   steps,
   currentIdx,
@@ -42,7 +40,6 @@ export const StepOutline: React.FC<Props> = ({
     if (refocus) buttonRef.current?.focus();
   };
 
-  // Outside clicks close the list; focus moves to the current step on open.
   useEffect(() => {
     if (!open) return;
     listRef.current

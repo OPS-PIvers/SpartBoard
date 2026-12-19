@@ -1,4 +1,3 @@
-// search_standards: the MN standards SpartBoard holds, filtered by subject and grade so a result stays a few hundred tokens.
 import type * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -30,7 +29,6 @@ interface Row {
   searchText: string;
 }
 
-// The catalog changes only on a re-seed, so each subject is read once per instance per hour.
 const cache = new Map<string, { at: number; rows: Row[] }>();
 
 const toRow = (snap: admin.firestore.DocumentSnapshot): Row => {
@@ -55,14 +53,12 @@ async function subjectRows(db: admin.firestore.Firestore, subject: string) {
     .where('subject', '==', subject)
     .get();
   const rows = snap.docs.map(toRow);
-  // An empty subject isn't cached, so a seed shows up on the next search.
   if (rows.length > 0) cache.set(subject, { at: Date.now(), rows });
   return rows;
 }
 
 const gradeNum = (g: string) => (g.toUpperCase() === 'K' ? 0 : Number(g));
 
-/** True when `grade` ('7', 'K' or a band like '9-12') covers the asked grade. */
 export function gradeCovers(grade: string, asked: string): boolean {
   const band = /^(K|\d{1,2})-(\d{1,2})$/i.exec(grade);
   if (!band) return grade.toUpperCase() === asked.toUpperCase();
@@ -75,7 +71,6 @@ export const notLoadedNote = (subject: string) =>
 
 const looksLikeCode = (q: string) => /\d+(?:\.\w+){2,}/.test(q);
 
-/** Codes shared by two sets come back with the full id, which the save tools need. */
 function present(rows: Row[], all: Row[]) {
   return rows.map((r) => {
     const shared = all.filter((o) => o.code === r.code).length > 1;

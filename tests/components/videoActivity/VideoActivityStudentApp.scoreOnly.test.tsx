@@ -1,4 +1,3 @@
-// Score-only publish: a response the publish kept right/wrong off shows only the published score.
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';

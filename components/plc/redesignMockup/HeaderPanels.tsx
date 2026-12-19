@@ -1,63 +1,51 @@
-// Team gear menu, What's new / My items drawer and Members popover (T8, T10).
-
 import React from 'react';
 import { LayoutTemplate, Settings, Users2, X } from 'lucide-react';
 import { PlcActivityRow } from '@/components/plc/activity/PlcActivityFeed';
 import { splitSinceYouWereHere } from '@/components/plc/activity/activityDescriptions';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { initials } from '@/components/plc/home/avatarInitials';
 import { ACTIVITY, LAST_SEEN, type MockTeam } from './fixtures';
 import {
   ActionItem,
-  EYEBROW,
-  MENU_ITEM,
-  MENU_PANEL,
+  POPOVER_PANEL,
   META,
   RowList,
   StatusLabel,
   TextLink,
 } from './ui';
+import { IconButton } from '@/components/common/IconButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const GearMenu: React.FC<{
   isLead: boolean;
   onMembers: () => void;
   onLayout: () => void;
 }> = ({ isLead, onMembers, onLayout }) => (
-  <div
-    role="menu"
+  <MenuPanel
     aria-label="Team menu"
-    className={`absolute right-14 top-full z-popover mt-1 w-48 text-slate-700 ${MENU_PANEL}`}
+    className="absolute right-14 top-full z-popover mt-1 w-48"
   >
-    <button // no-tour-anchor: dev-only redesign mockup, never on the board
-      type="button"
-      role="menuitem"
-      className={MENU_ITEM}
-      onClick={onMembers}
-    >
-      <Users2 className="h-3.5 w-3.5" aria-hidden="true" />
-      Members
-    </button>
-    <button
+    <MenuRow
       // no-tour-anchor: dev-only redesign mockup, never on the board
-      type="button"
-      role="menuitem"
-      className={MENU_ITEM}
-    >
-      <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-      Settings
-    </button>
+      icon={Users2}
+      label="Members"
+      onClick={onMembers}
+    />
+    <MenuRow
+      // no-tour-anchor: dev-only redesign mockup, never on the board
+      icon={Settings}
+      label="Settings"
+    />
     {isLead && (
-      <button // no-tour-anchor: dev-only redesign mockup, never on the board
-        type="button"
-        role="menuitem"
-        className={MENU_ITEM}
+      <MenuRow
+        // no-tour-anchor: dev-only redesign mockup, never on the board
+        icon={LayoutTemplate}
+        label="Edit layout"
         onClick={onLayout}
-      >
-        <LayoutTemplate className="h-3.5 w-3.5" aria-hidden="true" />
-        Edit layout
-      </button>
+      />
     )}
-  </div>
+  </MenuPanel>
 );
 
 export const MembersPopover: React.FC<{
@@ -67,7 +55,7 @@ export const MembersPopover: React.FC<{
   <div
     role="dialog"
     aria-label="Members"
-    className={`absolute left-4 top-full z-popover mt-1 w-80 px-4 md:left-6 ${MENU_PANEL}`}
+    className={`absolute left-4 top-full z-popover mt-1 w-80 px-4 md:left-6 ${POPOVER_PANEL}`}
   >
     <div className="flex items-center py-2">
       <span className="text-sm font-bold text-slate-800">
@@ -138,20 +126,20 @@ export const TeamDrawer: React.FC<{
           ]}
         />
         <span className="flex-1" />
-        <button // no-tour-anchor: dev-only redesign mockup, never on the board
-          type="button"
+        <IconButton
+          icon={<X className="h-5 w-5" aria-hidden="true" />}
+          label="Close"
+          size="xs"
           onClick={onClose}
-          aria-label="Close"
-          className="rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-100"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
+        />
       </div>
       <div className="flex-1 overflow-y-auto px-2 pb-8">
         {tab === 'whatsnew' ? (
           <>
             <div className="flex items-center px-3 pb-1 pt-4">
-              <h3 className={EYEBROW}>Since you were here Oct 2</h3>
+              <SectionLabel as="h3" size="xs" space="none">
+                Since you were here Oct 2
+              </SectionLabel>
               <span className="flex-1" />
               <TextLink quiet>Mark all seen</TextLink>
             </div>
@@ -160,7 +148,14 @@ export const TeamDrawer: React.FC<{
                 <PlcActivityRow key={event.id} event={event} selfUid="me" />
               ))}
             </ul>
-            <h3 className={`${EYEBROW} px-3 pb-1 pt-5`}>Earlier</h3>
+            <SectionLabel
+              as="h3"
+              size="xs"
+              space="none"
+              className="px-3 pb-1 pt-5"
+            >
+              Earlier
+            </SectionLabel>
             <ul className="space-y-0.5 opacity-75">
               {older.map((event) => (
                 <PlcActivityRow key={event.id} event={event} selfUid="me" />

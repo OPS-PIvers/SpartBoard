@@ -1,23 +1,7 @@
-/**
- * PlcRouteHost — the `/plc...` route entry point (PRD §2.1, Decision 0.3).
- *
- * Mounted by `App.tsx`'s teacher shell (inside DashboardProvider, so the PLC
- * section bodies that read `useDashboard` keep working). It:
- *
- *   1. Reads the parsed `{ plcId, section, meetingId, assessmentId }` from the pathname.
- *   2. Subscribes ONCE to the user's live PLC list via `usePlcs()`.
- *   3. For `/plc` (no plcId) → renders the PLC index hub (your PLCs directory).
- *   4. For `/plc/:plcId...` → resolves the live `Plc`, mounts `PlcProvider`
- *      (T3) with the resolved plc + activeSection, and renders `PlcDashboard`.
- *
- * Closing the dashboard navigates back to `/` (or the prior history entry).
- * Section changes inside `PlcDashboard` push history themselves; this host only
- * owns the plcId-level resolution + the index hub.
- */
-
+import { Button } from '@/components/common/Button';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Users2, ArrowLeft } from 'lucide-react';
+import { Users2, ArrowLeft } from 'lucide-react';
 
 import { usePlcs } from '@/hooks/usePlcs';
 import { useAuth } from '@/context/useAuth';
@@ -26,9 +10,9 @@ import { PlcDashboard } from './PlcDashboard';
 import { PlcIndexHub } from './PlcIndexHub';
 import { spaNavigate, type ParsedPlcPath } from '@/utils/plcPath';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcRouteHostProps {
-  /** Parsed pathname — the single source of truth for which PLC + section. */
   parsed: ParsedPlcPath;
 }
 
@@ -44,8 +28,6 @@ export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
   const { t } = useTranslation();
   const { user } = useAuth();
   const userEmail = user?.email ?? null;
-  // The PLC list listener must be active while any /plc route is mounted so a
-  // feature toggle / removal by another member is reflected immediately.
   const { plcs, loading } = usePlcs({ enabled: true });
 
   const { plcId, section, meetingId, assessmentId, docId } = parsed;
@@ -57,7 +39,6 @@ export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
 
   const goHome = () => spaNavigate('/');
 
-  // --- Index hub: /plc (no plcId) ---
   if (!plcId) {
     return (
       <PlcIndexHub
@@ -70,13 +51,13 @@ export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
     );
   }
 
-  // --- Loading the list (can't yet tell if the PLC exists) ---
   if (loading && !activePlc) {
     return (
       <FullScreenSurface>
-        <Loader2
-          className="w-10 h-10 text-brand-blue-primary animate-spin"
-          aria-label={t('plcRoute.groupLoading', {
+        <Spinner
+          size="xl"
+          tone="brand"
+          label={t('plcRoute.groupLoading', {
             defaultValue: 'Loading team…',
           })}
         />
@@ -84,7 +65,6 @@ export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
     );
   }
 
-  // --- Resolved + not found (bad/stale deep link, or no longer a member) ---
   if (!activePlc) {
     return (
       <FullScreenSurface>
@@ -103,25 +83,24 @@ export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
                 "This PLC doesn't exist or you're no longer a member of it.",
             })}
           </p>
-          <button
+          <Button
             {...tourAttr('plc-dashboard.home')}
             type="button"
             onClick={goHome}
-            className="mt-6 inline-flex items-center gap-2 px-4 py-2 bg-brand-blue-primary text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-brand-blue-dark shadow-xs transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+            size="sm"
+            shape="xl"
+            className="mt-6"
           >
             <ArrowLeft className="w-4 h-4" />
             {t('plcRoute.backToBoard', {
               defaultValue: 'Back to my board',
             })}
-          </button>
+          </Button>
         </div>
       </FullScreenSurface>
     );
   }
 
-  // --- Resolved: mount the provider + dashboard ---
-  // `key={plcId}` remounts the dashboard (and the provider's listeners) when
-  // navigating between PLCs, matching the per-PLC provider contract (T3 note 1).
   return (
     <PlcProvider
       key={plcId}

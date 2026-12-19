@@ -1,4 +1,3 @@
-// The student's focus session as the extension keeps it (docs/plans/CHROME_EXTENSION.md F3, F5, F10).
 import {
   FOCUS_LEVELS,
   FOCUS_MAX_SITES,
@@ -10,22 +9,16 @@ import {
 import { matchFocusUrl, normalizeFocusSites } from '@/utils/focus/allowlist';
 import { profileFromEmail } from '@/components/tours/web/extensionProtocol';
 
-/** `chrome.storage.session` key; extension pages read it, content scripts can't. */
 export const FOCUS_STATE_KEY = 'focus';
-/** Set when a session this device held was cleared; absent after a restart until the first check. */
 export const FOCUS_ENDED_KEY = 'focusEnded';
 
 export interface FocusLocalState {
   session: FocusActiveSession;
-  /** Server clock minus this device's clock at the last check (F6: the server decides). */
   offsetMs: number;
-  /** The last status sent with `focusReportV1`, and when (device clock). */
   reported: FocusReportedStatus | null;
   reportedAt: number;
   reportedHost: string | null;
-  /** Blocked navigations this session (Redirect and Lock; Monitor never blocks). Resets on restart; the server keeps the max. */
   blockedTries: number;
-  /** `blockedTries` as last reported; absent in state saved before FS7. */
   reportedTries?: number;
 }
 
@@ -35,7 +28,6 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> =>
 const finite = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v);
 
-/** Validates `focusStatusV1`'s reply; anything malformed reads as no reply. */
 export function parseStatusReply(raw: unknown): FocusStatusReply | null {
   if (!isPlainObject(raw) || !finite(raw.serverNow)) return null;
   if (raw.session === null) return { session: null, serverNow: raw.serverNow };
@@ -68,26 +60,21 @@ export function parseStatusReply(raw: unknown): FocusStatusReply | null {
   };
 }
 
-/** A district Google profile; staff and students share the domain, so only the server's roster lookup tells them apart (F3). */
 export const isDistrictEmail = (email: string | undefined) =>
   profileFromEmail(email) === 'staff';
 
-/** Milliseconds left on the server's clock, never below 0. */
 export const msLeft = (state: FocusLocalState, deviceNow: number) =>
   Math.max(0, state.session.endsAt - (deviceNow + state.offsetMs));
 
-/** Whole minutes left, rounded up, so the last minute shows 1 rather than 0. */
 export const minutesLeft = (state: FocusLocalState, deviceNow: number) =>
   Math.ceil(msLeft(state, deviceNow) / 60_000);
 
-/** True while the session holds this student: not released and time remains. */
 export const isEnforcing = (
   state: FocusLocalState | null | undefined,
   deviceNow: number
 ): boolean =>
   !!state && !state.session.released && msLeft(state, deviceNow) > 0;
 
-/** The toolbar badge (F10): minutes left while a session holds the student, else nothing. */
 export const badgeText = (
   state: FocusLocalState | null | undefined,
   deviceNow: number
@@ -96,15 +83,8 @@ export const badgeText = (
     ? `${minutesLeft(state, deviceNow)}m`
     : '';
 
-/** Browser schemes that only show browser or ChromeOS screens (and Chrome's load-error page), never a site of the student's choosing. */
 const BROWSER_SCHEMES = new Set(['chrome:', 'chrome-search:', 'chrome-error:']);
 
-/**
- * Whether Redirect or Lock blocks a top-level page: a web page off the allowlist, or any other page that can show one
- * (data:, file:, view-source:, another extension's page). Our own pages and browser screens pass, and about:blank only
- * in a tab another page opened (`opened`), since anything can be written into a blank tab;
- * blob: and filesystem: pages follow the site that made them. `ownPages` is `chrome.runtime.getURL('')`.
- */
 export function isBlockedTopLevel(
   url: string,
   sites: FocusActiveSession['sites'],
@@ -139,7 +119,6 @@ export function isBlockedTopLevel(
   return true;
 }
 
-/** On task unless the top-level page is blocked (see isBlockedTopLevel), or Lock's window left fullscreen (F2). */
 export function statusFor(
   url: string | undefined,
   session: FocusActiveSession,
@@ -155,7 +134,6 @@ export function statusFor(
     : 'on-task';
 }
 
-/** The page's domain for F4's live-site view, only while that switch is on. */
 export function liveHostFor(
   url: string | undefined,
   session: FocusActiveSession
@@ -171,6 +149,5 @@ export function liveHostFor(
   }
 }
 
-/** The address a site button opens. */
 export const siteUrl = (site: { host: string; path: string }) =>
   `https://${site.host}${site.path}`;

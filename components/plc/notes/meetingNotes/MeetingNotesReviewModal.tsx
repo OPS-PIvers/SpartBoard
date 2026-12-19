@@ -1,4 +1,4 @@
-// Review a drafted set of meeting notes: confirm owners, then Insert, Replace, Regenerate or Dismiss (MR-D19, MR-D23).
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/common/Modal';
@@ -7,6 +7,8 @@ import type { PlcMember, PlcRecordingDraft } from '@/types';
 import type { MeetingNotesApplyMode } from '@/utils/plcMeetingNotes';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Select } from '@/components/common/Select';
 type Action = MeetingNotesApplyMode | 'regenerate' | 'dismiss';
 
 interface MeetingNotesReviewModalProps {
@@ -22,9 +24,6 @@ interface MeetingNotesReviewModalProps {
   onDismiss: () => Promise<void>;
   onClose: () => void;
 }
-
-const secondary =
-  'px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors';
 
 export const MeetingNotesReviewModal: React.FC<
   MeetingNotesReviewModalProps
@@ -69,52 +68,57 @@ export const MeetingNotesReviewModal: React.FC<
 
   const footer = (
     <div className="flex w-full items-center gap-2">
-      <button
+      <Button
         {...tourAttr('plc-notes.review-insert')}
         type="button"
         disabled={busy !== null}
         onClick={() => void run('insert', () => onApply('insert', owners))}
-        className="px-3 py-1.5 rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xs font-bold disabled:opacity-50 transition-colors"
+        textCase="sentence"
+        size="sm"
       >
         {t('plcDashboard.notes.meetingNotes.insert', {
           defaultValue: 'Insert',
         })}
-      </button>
-      <button
+      </Button>
+      <Button
         {...tourAttr('plc-notes.review-replace')}
         type="button"
         disabled={busy !== null}
         onClick={() => void run('replace', () => onApply('replace', owners))}
-        className={secondary}
+        variant="outline"
+        textCase="sentence"
+        size="sm"
       >
         {t('plcDashboard.notes.meetingNotes.replace', {
           defaultValue: 'Replace',
         })}
-      </button>
+      </Button>
       {canRegenerate && (
-        <button
+        <Button
           {...tourAttr('plc-notes.review-regenerate')}
           type="button"
           disabled={busy !== null}
           onClick={() => void run('regenerate', onRegenerate)}
-          className={secondary}
+          variant="outline"
+          textCase="sentence"
+          size="sm"
         >
           {t('plcDashboard.notes.meetingNotes.regenerate', {
             defaultValue: 'Regenerate',
           })}
-        </button>
+        </Button>
       )}
-      <button
-        {...tourAttr('plc-notes.review-dismiss')}
-        type="button"
+      <TextLinkButton
         disabled={busy !== null}
         onClick={() => void run('dismiss', onDismiss)}
-        className="ml-auto text-xs font-bold text-slate-500 hover:text-slate-700 disabled:opacity-50"
+        anchor={tourAttr('plc-notes.review-dismiss')}
+        tone="quiet"
+        className="ml-auto"
       >
         {t('plcDashboard.notes.meetingNotes.dismiss', {
           defaultValue: 'Dismiss',
         })}
-      </button>
+      </TextLinkButton>
     </div>
   );
 
@@ -149,19 +153,24 @@ export const MeetingNotesReviewModal: React.FC<
                 <span className="flex-1 text-sm text-slate-700">
                   {item.text}
                 </span>
-                <select
-                  {...tourFieldAttr('plc-notes.review-owner', 'plc', item.id)}
+                <Select
+                  anchor={tourFieldAttr(
+                    'plc-notes.review-owner',
+                    'plc',
+                    item.id
+                  )}
                   value={owners[item.id] ?? ''}
-                  onChange={(e) =>
+                  onChange={(value) =>
                     setOwners((o) => ({
                       ...o,
-                      [item.id]: e.target.value || null,
+                      [item.id]: value || null,
                     }))
                   }
                   aria-label={t('plcDashboard.notes.actionItems.assignee', {
                     defaultValue: 'Assignee',
                   })}
-                  className="shrink-0 min-w-36 rounded-md border border-slate-200 bg-white px-1.5 py-1 text-xs text-slate-600 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                  size="xs"
+                  className="w-auto shrink-0 min-w-36"
                 >
                   <option value="">
                     {t('plcDashboard.notes.actionItems.unassigned', {
@@ -173,7 +182,7 @@ export const MeetingNotesReviewModal: React.FC<
                       {m.displayName || m.email}
                     </option>
                   ))}
-                </select>
+                </Select>
               </li>
             ))}
           </ul>

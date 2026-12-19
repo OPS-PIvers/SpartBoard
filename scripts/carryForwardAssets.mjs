@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Keeps recent builds' assets live across a deploy so open tabs never hit the stale-chunk reload.
 import {
   existsSync,
   mkdirSync,
@@ -114,7 +113,6 @@ async function fetchAsset(siteUrl, urlDir, name, assetsDir) {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   const type = res.headers.get('content-type') ?? '';
-  // Firebase's SPA rewrite answers a missing file with index.html, not a 404.
   if (!res.ok || type.includes('text/html')) return false;
   writeFileSync(
     path.join(assetsDir, name),
@@ -161,7 +159,6 @@ async function main() {
   const queue = toFetch.filter((e) => isSafeAssetName(assetLocation(e).name));
   const worker = async () => {
     for (let name = queue.shift(); name; name = queue.shift()) {
-      // One retry, so a dropped connection under load doesn't strand an asset.
       let ok = false;
       for (let attempt = 0; attempt < 2 && !ok; attempt++) {
         const loc = assetLocation(name);

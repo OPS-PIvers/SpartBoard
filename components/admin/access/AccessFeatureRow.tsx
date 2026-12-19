@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { ChevronDown, Globe, Save, Shield, Users } from 'lucide-react';
 import type {
@@ -43,6 +44,8 @@ import {
   type InputSignSetting,
   type InputSignSettings,
 } from '@/utils/inputSignalSettings';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const LEVELS: { level: AccessLevel; label: string; Icon: typeof Shield }[] = [
   { level: 'admin', label: 'Admin', Icon: Shield },
@@ -79,7 +82,6 @@ export const Chip: React.FC<{
   </span>
 );
 
-/** Summary chips for a collapsed row: targeting, testers, limits. */
 const permissionChips = (
   featureId: GlobalFeature,
   permission: GlobalFeaturePermission,
@@ -131,7 +133,6 @@ export const AccessLevelPicker: React.FC<{
   onChange: (level: AccessLevel) => void;
   label: string;
   anchorKey?: string;
-  /** Show words and taller buttons inside a narrow row container (the stacked phone row). */
   narrowLabels?: boolean;
 }> = ({ value, onChange, label, anchorKey, narrowLabels = false }) => (
   <div
@@ -171,7 +172,6 @@ export const AccessLevelPicker: React.FC<{
   </div>
 );
 
-/** Public previews: the share of teachers who get it, fixed per teacher as it rises. */
 export const RolloutPicker: React.FC<{
   featureId: GlobalFeature;
   value: number | undefined;
@@ -183,9 +183,9 @@ export const RolloutPicker: React.FC<{
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-3 flex-wrap">
-        <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+        <SectionLabel as="span" size="xs" block={false}>
           Rollout
-        </span>
+        </SectionLabel>
         <div
           {...tourFieldAttr('admin.access.rollout', 'admin', featureId)}
           role="radiogroup"
@@ -243,13 +243,12 @@ export const DailyLimitEditor: React.FC<{
     (permission.config?.[limitKey] as number) ??
     extra?.defaultValue ??
     defaultDailyLimit(featureId);
-  // Raw text while editing so the field can be emptied; null shows the stored value.
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <div className="flex items-center gap-3 flex-wrap">
-      <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+      <SectionLabel as="span" size="xs" block={false}>
         {extra?.title ?? 'Daily limit'}
-      </span>
+      </SectionLabel>
       <Toggle
         checked={enabled}
         onChange={(checked) =>
@@ -313,36 +312,32 @@ export const ModelTierEditor: React.FC<{
     DEFAULT_MODEL_TIER;
   return (
     <div className="flex items-center gap-3 flex-wrap">
-      <label
-        htmlFor={`${featureId}-model-tier`}
-        className="text-xs font-bold text-slate-500 uppercase tracking-widest"
-      >
+      <SectionLabel size="xs" block={false} htmlFor={`${featureId}-model-tier`}>
         Model
-      </label>
-      <select
+      </SectionLabel>
+      <Select
         id={`${featureId}-model-tier`}
-        {...tourFieldAttr('admin.features.model-tier', 'admin', featureId)}
+        anchor={tourFieldAttr('admin.features.model-tier', 'admin', featureId)}
         value={tier}
-        onChange={(e) =>
+        onChange={(next) =>
           onUpdate({
             config: {
               ...permission.config,
-              modelTier: e.target.value,
+              modelTier: next,
             },
           })
         }
-        className="px-2 py-1 border border-slate-200 rounded-lg text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+        className="w-auto"
       >
         <option value="standard">Standard</option>
         <option value="advanced">Advanced</option>
-      </select>
+      </Select>
     </div>
   );
 };
 
 const MONTHLY_CAP_MAX = 1_000_000;
 
-/** A district-wide monthly limit and this month's use, e.g. minutes of AI transcription. */
 export const MonthlyCapEditor: React.FC<{
   featureId: GlobalFeature;
   permission: GlobalFeaturePermission;
@@ -354,14 +349,13 @@ export const MonthlyCapEditor: React.FC<{
   const stored = Math.round(
     (typeof saved === 'number' ? saved : cap.defaultValue) / cap.perUnit
   );
-  // Raw text while editing so the field can be emptied; null shows the stored value.
   const [draft, setDraft] = useState<string | null>(null);
   const used = usage ? Math.round(usage[cap.usageField] / cap.perUnit) : null;
   return (
     <div className="flex items-center gap-3 flex-wrap">
-      <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+      <SectionLabel as="span" size="xs" block={false}>
         Monthly limit
-      </span>
+      </SectionLabel>
       <input
         type="number"
         min={0}
@@ -401,7 +395,6 @@ export const MonthlyCapEditor: React.FC<{
   );
 };
 
-/** Exact words or Smart, for the Gemini 3.5 Transcribe model. */
 export const TranscribeModeEditor: React.FC<{
   featureId: GlobalFeature;
   permission: GlobalFeaturePermission;
@@ -413,29 +406,34 @@ export const TranscribeModeEditor: React.FC<{
       : 'verbatim';
   return (
     <div className="flex items-center gap-3 flex-wrap">
-      <label
+      <SectionLabel
+        size="xs"
+        block={false}
         htmlFor={`${featureId}-transcribe-mode`}
-        className="text-xs font-bold text-slate-500 uppercase tracking-widest"
       >
         Transcription mode
-      </label>
-      <select
+      </SectionLabel>
+      <Select
         id={`${featureId}-transcribe-mode`}
-        {...tourFieldAttr('admin.features.transcribe-mode', 'admin', featureId)}
+        anchor={tourFieldAttr(
+          'admin.features.transcribe-mode',
+          'admin',
+          featureId
+        )}
         value={mode}
-        onChange={(e) =>
+        onChange={(next) =>
           onUpdate({
             config: {
               ...permission.config,
-              [SPEECH_ROW_KEYS.transcribeMode]: e.target.value,
+              [SPEECH_ROW_KEYS.transcribeMode]: next,
             },
           })
         }
-        className="px-2 py-1 border border-slate-200 rounded-lg text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+        className="w-auto"
       >
         <option value="verbatim">Exact words</option>
         <option value="smart">Smart</option>
-      </select>
+      </Select>
       <span className="text-xs text-slate-500">
         Only used with the Gemini 3.5 Transcribe model. Smart adds punctuation
         but also fixes grammar and drops repeated words.
@@ -446,13 +444,11 @@ export const TranscribeModeEditor: React.FC<{
 
 const SIGN_GROUPS = [...new Set(INPUT_SIGNS.map((s) => s.group))];
 
-/** One switch and one "Could also be" line per unusual-input sign; off hides it from teachers but keeps recording. */
 export const InputSignsEditor: React.FC<{
   permission: GlobalFeaturePermission;
   onUpdate: (updates: Partial<GlobalFeaturePermission>) => void;
 }> = ({ permission, onUpdate }) => {
   const settings = readInputSignSettings([permission]);
-  // Raw text while a box is being edited, so it can be emptied and retyped.
   const [drafts, setDrafts] = useState<Partial<Record<InputSignId, string>>>(
     {}
   );
@@ -467,15 +463,15 @@ export const InputSignsEditor: React.FC<{
   };
   return (
     <div className="space-y-3">
-      <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+      <SectionLabel as="p" size="xs" space="none">
         Signs
-      </p>
+      </SectionLabel>
 
       {SIGN_GROUPS.map((group) => (
         <div key={group} className="divide-y divide-slate-200">
-          <p className="pb-1 text-xxs font-bold text-slate-500 uppercase tracking-wider">
+          <SectionLabel as="p" tracking="wider" space="none" className="pb-1">
             {group}
-          </p>
+          </SectionLabel>
           {INPUT_SIGNS.filter((s) => s.group === group).map(({ id, label }) => {
             const s = settings[id] ?? {};
             const causes =
@@ -505,18 +501,17 @@ export const InputSignsEditor: React.FC<{
                   {label}
                 </span>
                 {causes !== null && (
-                  <input
-                    type="text"
+                  <TextField
                     maxLength={OTHER_CAUSES_MAX}
                     aria-label={`${label}: could also be`}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.features.input-sign-text',
                       'admin',
                       id
                     )}
                     value={drafts[id] ?? s.otherCauses ?? causes}
-                    onChange={(e) => {
-                      const text = e.target.value;
+                    onChange={(v) => {
+                      const text = v;
                       setDrafts((d) => ({ ...d, [id]: text }));
                       const trimmed = text.trim();
                       update(id, {
@@ -534,7 +529,7 @@ export const InputSignsEditor: React.FC<{
                     title={
                       'The "Could also be" line teachers see under this sign'
                     }
-                    className="min-w-48 flex-1 px-2 py-1 border border-slate-200 rounded-lg text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                    className="min-w-48 flex-1"
                   />
                 )}
               </div>
@@ -546,7 +541,6 @@ export const InputSignsEditor: React.FC<{
   );
 };
 
-/** The row's always-visible part: one line when wide, stacked when narrow (phones). */
 const AccessRowHeader: React.FC<{
   featureId: GlobalFeature;
   label: string;
@@ -600,15 +594,15 @@ const AccessRowHeader: React.FC<{
         aria-hidden
       />
     </button>
-    {/* Narrow: the switch sits on the name line, like iOS Settings. */}
+    {/* DOM order is the wide visual order; narrow puts the switch on the name line, like iOS Settings. */}
+    <span className="order-4 flex items-center gap-3 empty:hidden @2xl:order-2">
+      {lead}
+    </span>
     <span className="order-2 @2xl:order-3 flex shrink-0">{toggle}</span>
-    <div className="order-3 basis-full flex flex-wrap items-center gap-x-3 gap-y-2 pl-11 @2xl:contents">
-      <span className="flex items-center gap-3 empty:hidden @2xl:order-2">
-        {lead}
-      </span>
-      <span className="flex @2xl:order-4">{picker}</span>
-      <span className="flex ml-auto @2xl:ml-0 @2xl:order-5">{save}</span>
-    </div>
+    <span aria-hidden className="order-3 basis-full -mb-2 h-0 @2xl:hidden" />
+    <span aria-hidden className="order-3 w-8 h-0 shrink-0 @2xl:hidden" />
+    <span className="order-5 flex @2xl:order-4">{picker}</span>
+    <span className="order-6 flex ml-auto @2xl:ml-0 @2xl:order-5">{save}</span>
   </div>
 );
 
@@ -621,23 +615,15 @@ interface AccessFeatureRowProps {
   onUpdate: (updates: Partial<GlobalFeaturePermission>) => void;
   onSave: () => void;
   showMessage: (type: 'success' | 'error', text: string) => void;
-  /** Rendered before the enabled toggle, e.g. a district switch. */
   lead?: React.ReactNode;
-  /** Extra chips after the permission chips. */
   extraChips?: React.ReactNode[];
-  /** A line under the name, e.g. who it is live for. */
   status?: React.ReactNode;
-  /** Extra expanded content. */
   children?: React.ReactNode;
-  /** Shorter name shown on the row, e.g. inside a group. */
   displayLabel?: string;
-  /** Start expanded, e.g. when a search matched a nested row. */
   defaultExpanded?: boolean;
-  /** Previews only: the Beta level can let teachers add themselves, and Public can roll out by percent. */
   allowOptIn?: boolean;
 }
 
-/** One collapsed line per feature; expands for targeting and limits (plan D8). */
 export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
   featureId,
   permission,
@@ -738,9 +724,9 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
           />
           {allowOptIn && permission.accessLevel === 'beta' && (
             <div className="flex items-center gap-3">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+              <SectionLabel as="span" size="xs" block={false}>
                 Let teachers opt in
-              </span>
+              </SectionLabel>
               <Toggle
                 checked={permission.userOptIn === true}
                 onChange={(userOptIn) => onUpdate({ userOptIn })}

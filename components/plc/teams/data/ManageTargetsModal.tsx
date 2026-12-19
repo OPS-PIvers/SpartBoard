@@ -1,4 +1,3 @@
-// "Manage targets" (T17): the team's learning targets and cutoffs on today's list doc, plus each question's tag.
 
 import { plainPromptText } from '@/utils/promptMath';
 import React, { useMemo, useState } from 'react';
@@ -17,19 +16,19 @@ import {
 import { DataTable } from '@/components/plc/redesignMockup/charts/DataTable';
 import {
   INPUT,
-  MenuSelect,
   META,
   SectionHead,
   TextLink,
 } from '@/components/plc/redesignMockup/ui';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const COMPACT_QUESTIONS = 7;
 
 export interface TagQuestion {
   questionId: string;
   text: string;
-  /** Target id the question is tagged with, from the assessment's aggregate. */
   targetId: string | null;
 }
 
@@ -41,7 +40,6 @@ export interface TagQuestionSet {
 
 export interface ManageTargetsModalProps {
   list: LearningTargetList | null;
-  /** Newest first. */
   questionSets: TagQuestionSet[];
   onSave: (list: LearningTargetList) => Promise<void>;
   onClose: () => void;
@@ -249,9 +247,9 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-200 pt-5">
-        <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="span" size="xs" block={false}>
           {t('plcDataOverview.cutoffs', { defaultValue: 'Cutoffs' })}
-        </span>
+        </SectionLabel>
         {(
           [
             [
@@ -301,8 +299,8 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
               defaultValue: 'Tag questions',
             })}
           >
-            <MenuSelect
-              label={t('plcDataOverview.col.assessment', {
+            <Select
+              aria-label={t('plcDataOverview.col.assessment', {
                 defaultValue: 'Assessment',
               })}
               value={setId}
@@ -315,6 +313,8 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
                 value: s.assessmentId,
                 label: s.title,
               }))}
+              look="quiet"
+              size="sm"
             />
             <span className={META}>
               {t('plcDataOverview.taggedCount', {

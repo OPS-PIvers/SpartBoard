@@ -1,5 +1,3 @@
-// Screen 3: the lead's team layout editor (T2, T3, T5, T6).
-
 import React, { useState } from 'react';
 import {
   ArrowDown,
@@ -22,7 +20,9 @@ import { Toggle } from '@/components/common/Toggle';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ASSESSMENTS, LEARNING_TARGETS } from './fixtures';
-import { EYEBROW, INPUT, META, TextLink } from './ui';
+import { INPUT, META, TextLink } from './ui';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 interface PageRow {
   id: string;
@@ -65,7 +65,6 @@ function move<T>(list: T[], i: number, d: number): T[] {
   return next;
 }
 
-/** Up/down plus a switch: one editable row, shared by the layout editor and admin defaults. */
 export const OrderRow: React.FC<{
   label: string;
   icon?: LucideIcon;
@@ -194,19 +193,20 @@ export const LayoutEditorModal: React.FC<{ onClose: () => void }> = ({
         <div className="mb-2 flex shrink-0 items-center gap-3 p-6 pb-0">
           <h3 className="text-lg font-black text-slate-800">Team layout</h3>
           <span className={META}>Everyone on the team sees this layout.</span>
-          <button // no-tour-anchor: dev-only redesign mockup, never on the board
-            type="button"
+          <IconButton
+            icon={<X size={20} />}
+            label="Close"
+            size="xs"
+            className="ml-auto"
             onClick={onClose}
-            className="ml-auto rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-100"
-            aria-label="Close"
-          >
-            <X size={20} />
-          </button>
+          />
         </div>
       }
       footer={footer}
     >
-      <h4 className={`${EYEBROW} mt-2`}>Pages</h4>
+      <SectionLabel as="h4" size="xs" space="none" className="mt-2">
+        Pages
+      </SectionLabel>
       <ul className="divide-y divide-slate-100">
         {pages.map((p, i) => (
           <OrderRow
@@ -219,10 +219,16 @@ export const LayoutEditorModal: React.FC<{ onClose: () => void }> = ({
             lockedOn={p.id === landing}
             note={
               p.id === landing && (
-                <span className="inline-flex items-center gap-1 text-xxs font-bold uppercase tracking-wider text-brand-blue-primary">
+                <SectionLabel
+                  as="span"
+                  tracking="wider"
+                  tone="brand"
+                  block={false}
+                  className="inline-flex items-center gap-1"
+                >
                   <Home className="h-3 w-3" aria-hidden="true" />
                   Landing page
-                </span>
+                </SectionLabel>
               )
             }
             onMove={(d) => setPages((l) => move(l, i, d))}
@@ -234,10 +240,10 @@ export const LayoutEditorModal: React.FC<{ onClose: () => void }> = ({
       </ul>
       <label className="mt-3 flex items-center gap-3 text-sm text-slate-700">
         <span className="w-28 shrink-0 font-semibold">Landing page</span>
-        <select // no-tour-anchor: dev-only redesign mockup, never on the board
+        <Select // no-tour-anchor: dev-only redesign mockup, never on the board
           value={landing}
-          onChange={(e) => setLanding(e.target.value)}
-          className={`${INPUT} py-1.5`}
+          onChange={(value) => setLanding(value)}
+          className="w-auto"
         >
           {pages
             .filter((p) => p.on)
@@ -246,11 +252,13 @@ export const LayoutEditorModal: React.FC<{ onClose: () => void }> = ({
                 {p.label}
               </option>
             ))}
-        </select>
+        </Select>
       </label>
 
       <div className="mt-6 border-t border-slate-200 pt-5">
-        <h4 className={`${EYEBROW} mb-3`}>First thing the team sees</h4>
+        <SectionLabel as="h4" size="xs" space="lg">
+          First thing the team sees
+        </SectionLabel>
         <SegmentedControl
           role="radiogroup"
           ariaLabel="First thing the team sees"
@@ -314,7 +322,9 @@ export const LayoutEditorModal: React.FC<{ onClose: () => void }> = ({
       </div>
 
       <div className="mt-6 border-t border-slate-200 pt-5">
-        <h4 className={EYEBROW}>Landing page cards</h4>
+        <SectionLabel as="h4" size="xs" space="none">
+          Landing page cards
+        </SectionLabel>
         <ul className="divide-y divide-slate-100">
           {cards.map((c, i) => {
             const blocked = !!c.needsUpdates && !updatesOn;

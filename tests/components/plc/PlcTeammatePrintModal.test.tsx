@@ -1,9 +1,3 @@
-// PlcTeammatePrintModal — the teammate picker, the "what would print" preview
-// and the print itself (docs/plans/shipped/PLC_DELEGATED_PAPER_PRINTING.md §6).
-//
-// What matters here is that the browser sends SELECTIONS and prints the seat
-// map it is handed back (D16): it never plans a batch of its own.
-
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -12,7 +6,6 @@ import type { PaperPrintJob } from '@/utils/paperSheetPrint';
 import { driveImageUrl } from '@/utils/quizStimuli';
 import type { TeammatePrintContext } from '@/hooks/usePlcTeammatePrintContext';
 
-/** Features the signed-in teacher has; empty means handwritten boxes are off. */
 const features = new Set<string>();
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ canAccessFeature: (id: string) => features.has(id) }),
@@ -21,7 +14,8 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     i18n: { language: 'en' },
     t: (_k: string, o?: Record<string, unknown>) => {
-      let template = (o?.defaultValue as string) ?? _k;
+      const plural = o?.count === 1 ? 'defaultValue_one' : 'defaultValue_other';
+      let template = (o?.[plural] ?? o?.defaultValue ?? _k) as string;
       if (o) {
         for (const [key, value] of Object.entries(o)) {
           template = template.replace(
@@ -35,12 +29,7 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-/**
- * Sheet stimuli reach a teammate only through the link-shared URL, so the
- * resolver is driven here by which URLs an <img> agrees to load.
- */
 let loadableUrls = new Set<string>();
-/** URLs whose <img> neither loads nor errors, so the resolver stays in flight. */
 let pendingUrls = new Set<string>();
 const getDriveFileAsBlob = vi.fn(() => Promise.resolve(null));
 vi.mock('@/hooks/useGoogleDrive', () => ({
@@ -231,7 +220,6 @@ describe('PlcTeammatePrintModal', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Period 1' }));
     expect(screen.getByText('2 sheets')).toBeInTheDocument();
 
-    // A class with no names available still prints its full count (D19).
     fireEvent.click(screen.getByRole('checkbox', { name: 'Period 4' }));
     expect(screen.getByText('5 sheets')).toBeInTheDocument();
 
@@ -288,7 +276,6 @@ describe('PlcTeammatePrintModal', () => {
     expect(
       screen.getByText(/goes into Bob Teacher’s library/)
     ).toBeInTheDocument();
-    // It is an explanation, not a refusal: the unnamed-stack banner still shows.
     expect(screen.getByText(/print without student names/)).toBeInTheDocument();
   });
 
@@ -321,7 +308,6 @@ describe('PlcTeammatePrintModal', () => {
     open();
     pick('Bob Teacher');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Period 1' }));
-    // Two students plus the two spares the modal defaults to.
     expect(screen.getByText('4 sheets')).toBeInTheDocument();
 
     fireEvent.click(
@@ -514,7 +500,6 @@ describe('PlcTeammatePrintModal — printing', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
     await waitFor(() => expect(print).toHaveBeenCalled());
     const paper = print.mock.calls[0][0].testPaper ?? '';
-    // The shared story prints once as Resource A; the note prints with question 1.
     expect(paper.match(/A shared story/g)).toHaveLength(1);
     expect(paper).toContain('A short note');
     expect(paper.match(/Use Resource A\./g)).toHaveLength(2);
@@ -585,7 +570,6 @@ describe('PlcTeammatePrintModal — printing', () => {
       })
     );
     pick('Bob Teacher');
-    // Spares alone are a printable stack, so the button is live.
     expect(screen.getByRole('button', { name: /^Print$/ })).toBeEnabled();
   });
 
@@ -632,24 +616,36 @@ describe('PlcTeammatePrintModal — printing', () => {
       loadableUrls.add(driveImageUrl('drive-shared'));
       open(withStimuli(shared, priv), 'Amelia Ruiz');
       pick('Bob Teacher');
-      const banner = await screen.findByText(/aren’t shared with the PLC/);
+      const banner = await screen.findByText(/shared with the PLC/);
       expect(banner).toHaveTextContent("Amelia's map");
-      expect(banner).toHaveTextContent('Ask Amelia Ruiz to share them');
-      // The one the owner did share is not named as a problem.
+      expect(banner).toHaveTextContent(
+        "This picture isn’t shared with the PLC: “Amelia's map”. It won’t print. Ask Amelia Ruiz to share it"
+      );
       expect(banner).not.toHaveTextContent('Unit 3 graph');
 
       fireEvent.click(screen.getByRole('checkbox', { name: 'Period 1' }));
       fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
       await waitFor(() => expect(print).toHaveBeenCalled());
-      // The sheet still prints; the image the teammate cannot open is left out.
       expect(print.mock.calls[0][0].sheetStimuli).toEqual([shared]);
+    });
+
+    it('uses the plural wording when several are unshared', async () => {
+      open(
+        withStimuli(priv, { ...priv, id: 'stim-two', label: 'Second map' }),
+        'Amelia Ruiz'
+      );
+      pick('Bob Teacher');
+      const banner = await screen.findByText(/shared with the PLC/);
+      expect(banner).toHaveTextContent(
+        "These pictures aren’t shared with the PLC: “Amelia's map”, “Second map”. They won’t print. Ask Amelia Ruiz to share them"
+      );
     });
 
     it('falls back to naming nobody when the sharer is unknown', async () => {
       open(withStimuli(priv));
       pick('Bob Teacher');
       expect(
-        await screen.findByText(/Whoever added them can share them/)
+        await screen.findByText(/Whoever added it can share it/)
       ).toBeInTheDocument();
     });
 
@@ -658,7 +654,6 @@ describe('PlcTeammatePrintModal — printing', () => {
       open(withStimuli(shared));
       pick('Bob Teacher');
       fireEvent.click(screen.getByRole('checkbox', { name: 'Period 1' }));
-      // Printing now would leave the image out with nothing said about it.
       expect(screen.getByRole('button', { name: /^Print$/ })).toBeDisabled();
       expect(print).not.toHaveBeenCalled();
     });
@@ -719,9 +714,54 @@ describe('PlcTeammatePrintModal — printing', () => {
       });
     });
 
+    it('names an unlabeled unshared answer box image by its question number', async () => {
+      features.add('paper-handwritten-responses');
+      open(
+        makeContext({
+          quiz: {
+            id: 'their-quiz',
+            title: 'Unit 3 CFA',
+            questions: [
+              { id: 'q-a' },
+              {
+                id: 'q-b',
+                paperBoxStyle: 'image',
+                paperBoxImage: {
+                  id: 'img-b',
+                  source: 'image',
+                  driveFileId: 'drive-nope',
+                },
+              },
+            ],
+          },
+        })
+      );
+      pick('Bob Teacher');
+      const banner = await screen.findByText(/shared with the PLC/);
+      expect(banner).toHaveTextContent(
+        'This picture isn’t shared with the PLC: Question 2.'
+      );
+    });
+
+    it('drops the name list when no unshared image can be named', async () => {
+      open(
+        withStimuli(
+          { ...priv, label: '' },
+          { ...priv, id: 'stim-two', label: '' }
+        ),
+        'Amelia Ruiz'
+      );
+      pick('Bob Teacher');
+      const banner = await screen.findByText(/shared with the PLC/);
+      expect(banner).toHaveTextContent(
+        'Some pictures aren’t shared with the PLC. They won’t print. Ask Amelia Ruiz to share them'
+      );
+      expect(banner).not.toHaveTextContent(':');
+    });
+
     it('says nothing when the quiz has no sheet images at all', async () => {
       await printBobsPeriod1();
-      expect(screen.queryByText(/aren’t shared with the PLC/)).toBeNull();
+      expect(screen.queryByText(/shared with the PLC/)).toBeNull();
       expect(print.mock.calls[0][0]).not.toHaveProperty('sheetStimuli');
     });
   });

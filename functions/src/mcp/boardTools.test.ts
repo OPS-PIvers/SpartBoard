@@ -1,11 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { ToolContext } from './activity';
 import { registerBoardTools } from './boardTools';
+import { loadWidgetSchemas } from './widgetConfigValidator';
 import {
   inUseNote,
+  fillSlimMiniApps,
   summarizeSettings,
   zoneOf,
   IN_USE_WINDOW_MS,
@@ -415,6 +417,10 @@ describe('get_board_guide', () => {
 });
 
 describe('board helpers', () => {
+  beforeAll(async () => {
+    await loadWidgetSchemas();
+  });
+
   it('summarizes settings without student or class state', () => {
     expect(
       summarizeSettings('random', {
@@ -467,5 +473,81 @@ describe('board helpers', () => {
     expect(
       inUseNote({ updatedAt: t - 1000, claudeEditedAt: t - 1000 }, t)
     ).toBeNull();
+  });
+});
+
+describe('fillSlimMiniApps', () => {
+  const widget = (id: string, activeApp: Data | null): Data => ({
+    id,
+    type: 'miniApp',
+    config: { activeApp },
+  });
+  const lib = (): Record<string, Data> => ({
+    'users/u1/miniapps/m1': {
+      title: 'Sorter',
+      html: '<p>hi</p>',
+      htmlFile: { url: 'https://x/y.html' },
+    },
+    'users/u1/miniapps/m2': { title: 'File', html: '', htmlFile: { url: 'u' } },
+  });
+  const run = async (widgets: Data[], db: unknown = fakeDb(lib()).db) =>
+    (await fillSlimMiniApps(ctxFor(db), widgets)).map(
+      (w) => (w.config as Data).activeApp as Data | null
+    );
+
+  it('fills html and htmlFile for a slim activeApp', async () => {
+    const [app] = await run([widget('a', { id: 'm1', title: 'Sorter' })]);
+    expect(app).toMatchObject({
+      id: 'm1',
+      html: '<p>hi</p>',
+      htmlFile: { url: 'https://x/y.html' },
+    });
+  });
+
+  it('fills htmlFile when the library doc has no html', async () => {
+    const [app] = await run([widget('a', { id: 'm2' })]);
+    expect(app).toEqual({ id: 'm2', html: '', htmlFile: { url: 'u' } });
+  });
+
+  it('leaves html empty when the library doc is missing', async () => {
+    expect(await run([widget('a', { id: 'gone' })])).toEqual([
+      { id: 'gone', html: '' },
+    ]);
+  });
+
+  it('keeps inline apps and other widgets as they are', async () => {
+    const inline = { id: 'm1', html: '<b>old</b>' };
+    expect(await run([widget('a', inline), widget('b', null)])).toEqual([
+      inline,
+      null,
+    ]);
+  });
+
+  it('reads each id once and never reads a slash or .. id', async () => {
+    const fake = fakeDb(lib());
+    const getAll = vi.fn(fake.db.getAll);
+    const db = { ...fake.db, getAll };
+    await run(
+      [
+        widget('a', { id: 'm1' }),
+        widget('b', { id: 'm1' }),
+        widget('c', { id: 'x/y' }),
+        widget('d', { id: '..' }),
+      ],
+      db
+    );
+    const refs = getAll.mock.calls[0] as { path: string }[];
+    expect(refs.map((r) => r.path)).toEqual(['users/u1/miniapps/m1']);
+  });
+
+  it('returns the widgets unchanged when the read fails', async () => {
+    const fake = fakeDb(lib());
+    const db = {
+      ...fake.db,
+      getAll: () => Promise.reject(new Error('down')),
+    };
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await run([widget('a', { id: 'm1' })], db)).toEqual([{ id: 'm1' }]);
+    err.mockRestore();
   });
 });

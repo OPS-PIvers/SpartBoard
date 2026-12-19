@@ -75,7 +75,6 @@ vi.mock('@/hooks/useTabAwayTracker', () => ({
   },
 }));
 
-// M17 C3/F2 — the student's own pointer doc; null for an untargeted assignment.
 vi.mock('@/hooks/useStudentAssignmentPointer', () => ({
   useStudentAssignmentPointer: () => hookState.pointer,
 }));
@@ -239,6 +238,42 @@ describe('QuizStudentApp — teacher reopen vs unlock', () => {
     expect(
       await screen.findByText('Your teacher reopened your quiz')
     ).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(mockCompleteQuiz).not.toHaveBeenCalled();
+  });
+
+  it('an attempt unlocked after the close time keeps working', async () => {
+    const closeAt = Date.now() - 60_000;
+    hookState.session = buildSession({ closeAt });
+    hookState.myResponse = buildResponse({
+      unlocked: true,
+      unlockedAt: closeAt + 30_000,
+    });
+    render(<QuizStudentApp />);
+    expect(await screen.findByText('Attempt Unlocked')).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(mockCompleteQuiz).not.toHaveBeenCalled();
+  });
+
+  it('an attempt unlocked before the close time still submits at the close', async () => {
+    const closeAt = Date.now() - 1000;
+    hookState.session = buildSession({ closeAt });
+    hookState.myResponse = buildResponse({
+      unlocked: true,
+      unlockedAt: closeAt - 60_000,
+    });
+    render(<QuizStudentApp />);
+    await waitFor(() => expect(mockCompleteQuiz).toHaveBeenCalled());
+  });
+
+  it('a Let in pass past the close keeps the attempt open', async () => {
+    const closeAt = Date.now() - 60_000;
+    hookState.session = buildSession({
+      closeAt,
+      studentAccess: { 'sso-uid-1': Date.now() + 30 * 60_000 },
+    });
+    hookState.myResponse = buildResponse();
+    render(<QuizStudentApp />);
     await new Promise((r) => setTimeout(r, 50));
     expect(mockCompleteQuiz).not.toHaveBeenCalled();
   });

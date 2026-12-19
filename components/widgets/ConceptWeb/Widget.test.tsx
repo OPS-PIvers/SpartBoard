@@ -13,7 +13,6 @@ vi.mock('@/context/dashboardCanvasStore');
 
 const CONTAINER_SIZE = 1000;
 
-// jsdom drops movementX/movementY from PointerEventInit, so override them directly.
 const dispatchPointerMoveWithMovement = (
   el: HTMLElement,
   pointerId: number,
@@ -110,7 +109,6 @@ describe('ConceptWebWidget — node bounds clamping', () => {
     nodeEl.releasePointerCapture = vi.fn();
 
     fireEvent.pointerDown(nodeEl, { pointerId: 1 });
-    // Raw target (100, 100) would be past the edge for a 15%-wide/tall node.
     dispatchPointerMoveWithMovement(nodeEl, 1, 600, 600);
     fireEvent.pointerUp(nodeEl, { pointerId: 1 });
 
@@ -121,7 +119,6 @@ describe('ConceptWebWidget — node bounds clamping', () => {
     const savedNode = savedConfig.nodes.find((n) => n.id === 'node-1');
     if (!savedNode) throw new Error('node-1 missing from saved config');
 
-    // Unclamped this would be (100, 100) — invisible past the container edge.
     expect(savedNode.x).toBe(85);
     expect(savedNode.y).toBe(85);
   });
@@ -140,7 +137,6 @@ describe('ConceptWebWidget — node bounds clamping', () => {
     resizeHandle.releasePointerCapture = vi.fn();
 
     fireEvent.pointerDown(resizeHandle, { pointerId: 1 });
-    // Raw target width/height (65) would push the right/bottom edge to 105%.
     dispatchPointerMoveWithMovement(resizeHandle, 1, 600, 600);
     fireEvent.pointerUp(resizeHandle, { pointerId: 1 });
 
@@ -151,7 +147,6 @@ describe('ConceptWebWidget — node bounds clamping', () => {
     const savedNode = savedConfig.nodes.find((n) => n.id === 'node-1');
     if (!savedNode) throw new Error('node-1 missing from saved config');
 
-    // Node anchors at x=40/y=40 — width/height must stop at exactly 60.
     expect(savedNode.width).toBe(60);
     expect(savedNode.height).toBe(60);
   });
@@ -159,8 +154,6 @@ describe('ConceptWebWidget — node bounds clamping', () => {
   it('heals a node persisted out of bounds so it renders inside the container', () => {
     const widgetData = createWidgetData({
       nodes: [
-        // Persisted before this clamp existed — unrecoverable via drag alone
-        // since the container is overflow-hidden and the node can't be grabbed.
         { id: 'node-1', text: 'Idea', x: 150, y: -20, width: 15, height: 15 },
       ],
     });
@@ -197,9 +190,6 @@ describe('ConceptWebWidget — node bounds clamping', () => {
   it('does not collapse a healed out-of-bounds node to the size floor on the first resize touch', () => {
     const widgetData = createWidgetData({
       nodes: [
-        // Raw x=150 is out of bounds; the node renders healed at x=85. maxW
-        // must be computed from the healed x, not the raw one, or it goes
-        // negative and Math.min forces the node straight to the 5% floor.
         { id: 'node-1', text: 'Idea', x: 150, y: -20, width: 15, height: 15 },
       ],
     });
@@ -211,7 +201,6 @@ describe('ConceptWebWidget — node bounds clamping', () => {
     resizeHandle.releasePointerCapture = vi.fn();
 
     fireEvent.pointerDown(resizeHandle, { pointerId: 1 });
-    // A tiny nudge should barely change the size, not collapse it to 5.
     dispatchPointerMoveWithMovement(resizeHandle, 1, 1, 1);
     fireEvent.pointerUp(resizeHandle, { pointerId: 1 });
 

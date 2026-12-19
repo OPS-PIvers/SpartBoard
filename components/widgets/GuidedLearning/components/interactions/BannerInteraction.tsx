@@ -8,9 +8,7 @@ import { renderStepText } from '../../utils/richText';
 export const BannerInteraction: React.FC<{
   step: GuidedLearningPublicStep;
   onClose?: () => void;
-  /** Edge the banner sits on; the stage flips it to keep the target clear. */
   position?: 'top' | 'bottom';
-  /** Studio inline editor shown in place of the label and text. */
   editor?: React.ReactNode;
 }> = ({ step, onClose, position = 'top', editor }) => {
   const { t } = useTranslation();

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Ear, RotateCcw } from 'lucide-react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
@@ -7,6 +8,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { isCalibrating } from './noiseTarget';
 import { connectedScoreboardIds } from './scoreboardAward';
+import { Select } from '@/components/common/Select';
 
 const translate = (ctx: CustomRenderCtx, leaf: string) =>
   ctx.t(`widgetSettings.sound.${leaf}`);
@@ -26,11 +28,14 @@ export const SoundCalibrateField: React.FC<{ ctx: CustomRenderCtx }> = ({
       aria-describedby={ctx.describedBy}
       className="flex items-center gap-2"
     >
-      <button
+      <Button
         type="button"
         disabled={listening}
         onClick={() => ctx.updateConfig({ calibrateRequest: Date.now() })}
-        className="flex items-center gap-2 min-h-11 rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-200 disabled:opacity-60"
+        variant="secondary"
+        textCase="sentence"
+        size="sm"
+        className="min-h-11"
         {...tourAttr(
           'widget-settings.sound.calibrate',
           ctx.widget.id,
@@ -39,9 +44,9 @@ export const SoundCalibrateField: React.FC<{ ctx: CustomRenderCtx }> = ({
       >
         <Ear className="h-4 w-4" aria-hidden="true" />
         {translate(ctx, listening ? 'calibrateListening' : 'calibrate')}
-      </button>
+      </Button>
       {(calibrated || listening) && (
-        <button
+        <Button
           type="button"
           onClick={() =>
             ctx.updateConfig({
@@ -49,7 +54,10 @@ export const SoundCalibrateField: React.FC<{ ctx: CustomRenderCtx }> = ({
               calibratedAt: config.calibrateRequest ?? 0,
             })
           }
-          className="flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+          variant="quiet"
+          textCase="sentence"
+          size="sm"
+          className="min-h-11"
           {...tourAttr(
             'widget-settings.sound.reset-calibration',
             ctx.widget.id,
@@ -58,7 +66,7 @@ export const SoundCalibrateField: React.FC<{ ctx: CustomRenderCtx }> = ({
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           {translate(ctx, 'resetCalibration')}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -70,7 +78,6 @@ export const SoundGoalTeamField: React.FC<{ ctx: CustomRenderCtx }> = ({
   const { activeDashboard } = useDashboard();
   const connectionsOn = useConnectionsEnabled();
   const widgets = activeDashboard?.widgets ?? [];
-  // A connected Scoreboard is the only one offered; otherwise every Scoreboard on the board.
   const connected = connectionsOn
     ? connectedScoreboardIds(
         activeDashboard?.connections,
@@ -87,7 +94,6 @@ export const SoundGoalTeamField: React.FC<{ ctx: CustomRenderCtx }> = ({
       Array.isArray(config.teams)
     );
   });
-  // One option per team per Scoreboard, numbered when there is more than one.
   const options = scoreboards.flatMap((w, index) =>
     ((w.config as ScoreboardConfig).teams ?? []).map((team) => ({
       value: `${w.id}|${team.id}`,
@@ -102,7 +108,6 @@ export const SoundGoalTeamField: React.FC<{ ctx: CustomRenderCtx }> = ({
     !!config.quietGoalScoreboardId &&
     connected.length > 0 &&
     !connected.includes(config.quietGoalScoreboardId);
-  // Older picks saved only the team, and picks on a no-longer-connected Scoreboard, show on the first Scoreboard that has the team.
   const value =
     options.find((o) => o.value === stored)?.value ??
     (config.quietGoalTeamId && (!config.quietGoalScoreboardId || stalePick)
@@ -112,31 +117,28 @@ export const SoundGoalTeamField: React.FC<{ ctx: CustomRenderCtx }> = ({
     '';
 
   return (
-    <select
+    <Select
       id={ctx.id}
+      size="sm"
       aria-labelledby={ctx.labelId}
       aria-describedby={ctx.describedBy}
       value={value}
-      onChange={(e) => {
-        const [scoreboardId, teamId] = e.target.value.split('|');
+      onChange={(next) => {
+        const [scoreboardId, teamId] = next.split('|');
         ctx.updateConfig({
           quietGoalScoreboardId: teamId ? scoreboardId : null,
           quietGoalTeamId: teamId || null,
         });
       }}
-      className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 appearance-none cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
-      {...tourAttr(
+      anchor={tourAttr(
         'widget-settings.sound.goal-team',
         ctx.widget.id,
         ctx.widget.type
       )}
-    >
-      <option value="">{translate(ctx, 'goalTeamNone')}</option>
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+      options={[
+        { value: '', label: translate(ctx, 'goalTeamNone') },
+        ...options,
+      ]}
+    />
   );
 };

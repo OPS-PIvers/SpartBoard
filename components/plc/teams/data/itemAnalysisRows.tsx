@@ -1,4 +1,3 @@
-// Item-analysis bar rows like the mock kit's, but question and answer text wrap instead of truncating.
 
 import { plainPromptText } from '@/utils/promptMath';
 import type { TFunction } from 'i18next';
@@ -6,6 +5,7 @@ import { RotateCcw } from 'lucide-react';
 import type { ItemAnalysisQuestion } from '@/utils/plcDataOverview';
 import type { BarRow } from '@/components/plc/redesignMockup/charts/BarRows';
 import { ANSWER_BG } from '@/components/plc/redesignMockup/charts/chartTokens';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const ITEM_COLUMNS =
   'grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,15rem)]';
@@ -60,10 +60,10 @@ export function buildItemRows(
           </span>
           <span className="min-w-0 wrap-break-word">{plainPromptText(q.text)}</span>
           {q.reteach && (
-            <span className="inline-flex shrink-0 items-center gap-1 pt-0.5 text-xxs font-bold uppercase tracking-wider text-brand-red-primary">
+            <SectionLabel as="span" tracking="wider" tone="brandRed" block={false} className="inline-flex shrink-0 items-center gap-1 pt-0.5">
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               {t('plcDataOverview.reteach', { defaultValue: 'Reteach' })}
-            </span>
+            </SectionLabel>
           )}
         </span>
       ),

@@ -23,16 +23,12 @@ import { followLeaderId } from '@/utils/connectionEngine';
 import { usesLegacyToggles } from '@/utils/legacyConnections';
 import { hasConnectionTab } from '@/components/connections/connectionSummary';
 import { LaunchLinkedWidgetButton } from '@/components/connections/LaunchLinkedWidgetButton';
-
-// ---------------------------------------------------------------------------
-// Shared play/pause overlay button
-// ---------------------------------------------------------------------------
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlayButtonProps {
   isPlayerReady: boolean;
   isPlaying: boolean;
   onClick: () => void;
-  /** Size of the button as a CSS dimension string, e.g. "30%" or "min(56px, 18cqmin)" */
   size?: string;
   tourProps?: Record<string, string>;
 }
@@ -45,7 +41,6 @@ const PlayButton: React.FC<PlayButtonProps> = ({
   tourProps,
 }) => {
   const handleClick = (e: React.MouseEvent) => {
-    // Stop bubbling so a parent overlay with the same onClick doesn't fire twice.
     e.stopPropagation();
     onClick();
   };
@@ -86,23 +81,10 @@ const PlayButton: React.FC<PlayButtonProps> = ({
   );
 };
 
-// ---------------------------------------------------------------------------
-// MusicWidget — front face
-// ---------------------------------------------------------------------------
-
-/**
- * Top-level dispatch: personal-Spotify mode mounts the dedicated SDK player
- * (with its own hooks); curated mode mounts the original station-based
- * widget. Splitting them this way keeps both branches' hooks unconditional.
- */
 export const MusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const { canAccessFeature, profileLoaded } = useAuth();
   const storedSource =
     (widget.config as MusicConfig | undefined)?.source ?? 'curated';
-  // During the profile-load window, trust the stored source — users with
-  // access see no flicker, and the rare lost-access case briefly shows
-  // personal before being swapped to curated. We only "downgrade" to
-  // curated when profileLoaded is true AND the gate explicitly denies.
   const gateDenied = profileLoaded && !canAccessFeature('personal-spotify');
   const effectiveSource: MusicSource =
     !gateDenied && storedSource === 'personal' ? 'personal' : 'curated';
@@ -134,9 +116,7 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const [isPlayerReady, setIsPlayerReady] = useState(false);
   const playerRef = useRef<YTPlayer | null>(null);
 
-  // Nexus connection: watch Time Tool running state
   const widgets = activeDashboard?.widgets ?? [];
-  // A Follow names the Timer; otherwise the old toggle applies unless this widget was migrated.
   const connectionsOn = useConnectionsEnabled();
   const useLegacy = usesLegacyToggles(connectionsOn, config);
   const leaderId = connectionsOn
@@ -162,7 +142,6 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     : null;
   const isSpotify = spotifyEmbedUrl !== null;
 
-  // YouTube player init / teardown
   useEffect(() => {
     if (!youtubeId) return;
 
@@ -204,7 +183,6 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     };
   }, [youtubeId, widget.id]);
 
-  // Nexus sync: play/pause with Time Tool
   useEffect(() => {
     if (!syncWithTimer || !youtubeId || !isPlayerReady) return;
     if (typeof playerRef.current?.playVideo !== 'function') return;
@@ -246,7 +224,6 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       });
       return;
     }
-    // Rides the add's undo entry, so one undo removes the Timer.
     updateWidget(
       widget.id,
       { config: { syncWithTimeTool: true, linkedTimerId: timerId } },
@@ -265,8 +242,6 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       playerRef.current.playVideo();
     }
   };
-
-  // ---------- empty / unsupported states ----------
 
   if (!activeStation) {
     return (
@@ -318,7 +293,6 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     );
   }
 
-  // Hidden YouTube player mount point (shared across all layouts)
   const hiddenPlayer = (
     <div className="absolute top-0 left-0 w-px h-px overflow-hidden opacity-0 pointer-events-none">
       <div id={`yt-player-${widget.id}`} />
@@ -327,7 +301,6 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
   const isTransparent = bgColor === 'transparent';
 
-  // ---------- YouTube layouts (Consolidated to ensure DOM stability) ----------
   return (
     <WidgetLayout
       padding="p-0"
@@ -544,8 +517,13 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                         height: 'min(5px, 4cqh)',
                       }}
                     />
-                    <span
-                      className="font-black uppercase tracking-widest opacity-40"
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      weight="black"
+                      tone="inherit"
+                      block={false}
+                      className="opacity-40"
                       style={{
                         color: textColor,
                         fontSize:
@@ -553,7 +531,7 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       }}
                     >
                       {isPlaying ? 'Now Playing' : 'Paused'}
-                    </span>
+                    </SectionLabel>
                   </div>
                 )}
               </div>
@@ -738,8 +716,13 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                         height: 'min(6px, 8cqh)',
                       }}
                     />
-                    <span
-                      className="font-black uppercase tracking-widest opacity-40"
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      weight="black"
+                      tone="inherit"
+                      block={false}
+                      className="opacity-40"
                       style={{
                         color: textColor,
                         fontSize:
@@ -747,7 +730,7 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       }}
                     >
                       {isPlaying ? 'Now Playing' : 'Paused'}
-                    </span>
+                    </SectionLabel>
                   </div>
                 )}
               </div>

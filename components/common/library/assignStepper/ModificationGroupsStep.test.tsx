@@ -54,7 +54,6 @@ describe('ModificationGroupsStep class groups', () => {
     fireEvent.click(group);
     expect(latest[0].studentKeys).toHaveLength(2);
     expect(group).toHaveAttribute('aria-pressed', 'true');
-    // Picking exactly one group names it on the menu button.
     expect(
       screen.getByRole('button', { name: 'Reading group A', expanded: true })
     ).toBeInTheDocument();

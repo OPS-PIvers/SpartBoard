@@ -1,5 +1,3 @@
-// Help Center sets never show in the Guided Learning library; admins move sets there from the kebab.
-
 import React from 'react';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
@@ -114,7 +112,6 @@ const renderManager = (
     <AuthContext.Provider
       value={
         {
-          // The Guided Learning AI switch defaults to admins only.
           canAccessFeature: (id: string) =>
             id === 'gemini-functions' ||
             (id === 'guided-learning-ai' && isAdmin),

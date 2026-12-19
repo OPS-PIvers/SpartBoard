@@ -1,20 +1,12 @@
-/**
- * Tests for the Schoology → ClassLink launch-time identity bridge.
- *
- * The bridge is what makes M17 per-student targeting/overrides reach a
- * Schoology-launched student: without it their uid is namespaced off the LTI
- * `sub` and never matches the ClassLink-keyed pointer doc. The invariants worth
- * pinning are (a) a match mints the SAME uid as ClassLink SSO, (b) a miss NEVER
- * throws — the student must still be able to take the assignment, and (c) the
- * sticky doc keeps a student's identity stable across a OneRoster blip.
- */
-
 /* eslint-disable @typescript-eslint/require-await -- the Firestore doubles
    mirror the async Admin-SDK surface without awaiting anything. */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { computeStudentUid } from '../classlinkShared';
+import {
+  computeStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
+} from '../classlinkShared';
 import { classroomAddonNet } from '../classroomAddonAuth';
 import { resolveClasslinkIdentity } from './classlinkBridge';
 
@@ -25,7 +17,6 @@ const CREDS = {
   clientSecret: 'cl-secret',
 };
 
-// ── Minimal Firestore doc-store standing in for the Admin SDK ───────────────
 const store = new Map<string, Record<string, unknown>>();
 
 const db = {
@@ -84,8 +75,6 @@ function input(overrides: Record<string, unknown> = {}) {
   };
 }
 
-// Wrapped so the spy's element type is inferred (a bare `ReturnType<typeof
-// vi.spyOn>` widens to `any` and trips no-unsafe-call on `.mockRejectedValue`).
 const spyOnFetchStudents = () =>
   vi.spyOn(classroomAddonNet, 'fetchClassStudents');
 let fetchSpy: ReturnType<typeof spyOnFetchStudents>;
@@ -102,7 +91,7 @@ describe('resolveClasslinkIdentity — live match', () => {
     linkSection();
     const result = await resolveClasslinkIdentity(db, input());
     expect(result).toEqual({
-      uid: computeStudentUid('sid-alice', HMAC),
+      uid: computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID),
       classlinkClassId: 'class-7',
       live: true,
     });
@@ -114,14 +103,20 @@ describe('resolveClasslinkIdentity — live match', () => {
       db,
       input({ email: 'BOB@SCHOOL.EDU' })
     );
-    expect(result?.uid).toBe(computeStudentUid('sid-bob', HMAC));
+    expect(result?.uid).toBe(
+      computeStudentUid('sid-bob', HMAC, DEFAULT_CLASSLINK_ORG_ID)
+    );
   });
 
   it('records the sticky mapping keyed by the sub-derived uid', async () => {
     linkSection();
     await resolveClasslinkIdentity(db, input());
     expect(store.get('lti_identity_bridge/sub-uid-alice')).toMatchObject({
-      classlinkUid: computeStudentUid('sid-alice', HMAC),
+      classlinkUid: computeStudentUid(
+        'sid-alice',
+        HMAC,
+        DEFAULT_CLASSLINK_ORG_ID
+      ),
       classlinkClassId: 'class-7',
     });
   });
@@ -144,7 +139,7 @@ describe('resolveClasslinkIdentity — co-teachers', () => {
     );
     const result = await resolveClasslinkIdentity(db, input());
     expect(result).toEqual({
-      uid: computeStudentUid('sid-alice', HMAC),
+      uid: computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID),
       classlinkClassId: 'class-8',
       live: true,
     });
@@ -245,7 +240,7 @@ describe('resolveClasslinkIdentity — stickiness', () => {
 
     const result = await resolveClasslinkIdentity(db, input());
     expect(result).toEqual({
-      uid: computeStudentUid('sid-alice', HMAC),
+      uid: computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID),
       classlinkClassId: 'class-7',
       live: false,
     });
@@ -257,7 +252,9 @@ describe('resolveClasslinkIdentity — stickiness', () => {
     store.delete('lti_course_links/ctx-1');
 
     const result = await resolveClasslinkIdentity(db, input());
-    expect(result?.uid).toBe(computeStudentUid('sid-alice', HMAC));
+    expect(result?.uid).toBe(
+      computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID)
+    );
     expect(result?.live).toBe(false);
   });
 
@@ -269,7 +266,9 @@ describe('resolveClasslinkIdentity — stickiness', () => {
       db,
       input({ contextId: null, email: null })
     );
-    expect(result?.uid).toBe(computeStudentUid('sid-alice', HMAC));
+    expect(result?.uid).toBe(
+      computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID)
+    );
   });
 
   it('prefers a fresh live match over the stored one after a roster change', async () => {
@@ -280,10 +279,12 @@ describe('resolveClasslinkIdentity — stickiness', () => {
     ]);
 
     const result = await resolveClasslinkIdentity(db, input());
-    expect(result?.uid).toBe(computeStudentUid('sid-alice-renamed', HMAC));
+    expect(result?.uid).toBe(
+      computeStudentUid('sid-alice-renamed', HMAC, DEFAULT_CLASSLINK_ORG_ID)
+    );
     expect(result?.live).toBe(true);
     expect(store.get('lti_identity_bridge/sub-uid-alice')?.classlinkUid).toBe(
-      computeStudentUid('sid-alice-renamed', HMAC)
+      computeStudentUid('sid-alice-renamed', HMAC, DEFAULT_CLASSLINK_ORG_ID)
     );
   });
 
@@ -325,6 +326,8 @@ describe('resolveClasslinkIdentity — never blocks the student', () => {
     } as unknown as Parameters<typeof resolveClasslinkIdentity>[0];
 
     const result = await resolveClasslinkIdentity(failingDb, input());
-    expect(result?.uid).toBe(computeStudentUid('sid-alice', HMAC));
+    expect(result?.uid).toBe(
+      computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID)
+    );
   });
 });

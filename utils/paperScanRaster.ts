@@ -1,11 +1,3 @@
-/**
- * Turns a scanned file (PDF or image) into RGBA pages for `paperSheetReader`.
- *
- * Browser-only: pdf.js and canvas. Pages are yielded one at a time and the
- * caller must finish with a page before asking for the next, so a 150-sheet
- * stack never holds more than one rasterized page in memory (plan Q4).
- */
-
 import type { PageViewport } from 'pdfjs-dist';
 import type { RectMm } from './paperSheetLayout';
 import {
@@ -17,32 +9,23 @@ import {
   type RectPx,
 } from './paperSheetReader';
 
-/** Dots per inch pages are rasterized at; 200 keeps a 5 mm bubble ~40 px wide. */
 export const SCAN_RASTER_DPI = 200;
-/** pdf.js viewport scale is relative to 72 dpi. */
 export const PDF_SCALE = SCAN_RASTER_DPI / 72;
-/** Longest edge of a review crop, in pixels. */
 export const CROP_MAX_EDGE_PX = 640;
-/** Largest handwriting crop the Storage rule accepts (1F). */
 export const WRITTEN_CROP_MAX_BYTES = 2 * 1024 * 1024;
-/** WebP quality for handwriting crops; grayscale pencil stays legible well below 1. */
 export const WRITTEN_CROP_QUALITY = 0.8;
 
 export interface RasterizedPage {
-  /** 1-based page in the file. */
   pageNumber: number;
   page: RasterPage;
-  /** Crops a region of the page as a PNG data URL, while the page is live. */
   crop: (rect: RectPx) => string;
 }
 
-/** A canvas 2D surface, narrowed to what rasterizing needs; injectable for tests. */
 export interface RasterSurface {
   width: number;
   height: number;
   getImageData: () => RasterPage;
   drawImage: (image: CanvasImageSource) => void;
-  /** Let pdf.js draw straight onto the surface. */
   renderPdf: (page: PdfPageLike, viewport: PdfViewport) => Promise<void>;
   toDataUrl: (rect: RectPx, maxEdge: number) => string;
   release: () => void;
@@ -128,7 +111,6 @@ async function domLoadPdf(file: Blob): Promise<PdfDocumentLike> {
     'pdfjs-dist/build/pdf.worker.min.mjs',
     import.meta.url
   ).toString();
-  // Scanners emit CCITT/JBIG2 pages, which pdf.js decodes in wasm served here.
   const task = pdfjs.getDocument({ data: bytes, wasmUrl: '/pdfjs-wasm/' });
   const doc = await task.promise;
   return {
@@ -137,7 +119,6 @@ async function domLoadPdf(file: Blob): Promise<PdfDocumentLike> {
       const page = await doc.getPage(n);
       return {
         getViewport: (opts) => page.getViewport(opts),
-        // The viewport handed back is the one getViewport returned above.
         render: (opts) =>
           page.render({ ...opts, viewport: opts.viewport as PageViewport }),
       };
@@ -146,7 +127,6 @@ async function domLoadPdf(file: Blob): Promise<PdfDocumentLike> {
   };
 }
 
-/** Canvas WebP encode; a browser without a WebP encoder hands back PNG, which Storage also accepts. */
 function domEncodeGray(crop: GrayCrop, quality: number): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = crop.width;
@@ -176,7 +156,6 @@ function domEncodeGray(crop: GrayCrop, quality: number): Promise<Blob> {
   });
 }
 
-/** Half-size box downsample, for the rare crop that encodes past the Storage cap. */
 function halve(crop: GrayCrop): GrayCrop {
   const width = Math.max(1, Math.floor(crop.width / 2));
   const height = Math.max(1, Math.floor(crop.height / 2));
@@ -194,7 +173,6 @@ function halve(crop: GrayCrop): GrayCrop {
   return { width, height, data };
 }
 
-/** Encode a grayscale image under `WRITTEN_CROP_MAX_BYTES`, halving its resolution until it fits. */
 async function encodeUnderCap(
   image: GrayCrop,
   encode: GrayEncoder,
@@ -209,7 +187,6 @@ async function encodeUnderCap(
   throw new Error(tooLarge);
 }
 
-/** Encode a crop under `WRITTEN_CROP_MAX_BYTES`, halving its resolution until it fits. */
 export function encodeWrittenCrop(
   crop: GrayCrop,
   encode: GrayEncoder = domEncodeGray
@@ -221,7 +198,6 @@ export function encodeWrittenCrop(
   );
 }
 
-/** Pages of one multi-page answer, top to bottom on a white sheet as wide as the widest. */
 export function stackGrayCrops(crops: readonly GrayCrop[]): GrayCrop {
   const width = Math.max(1, ...crops.map((c) => c.width));
   const height = crops.reduce((h, c) => h + c.height, 0);
@@ -239,11 +215,6 @@ export function stackGrayCrops(crops: readonly GrayCrop[]): GrayCrop {
   return { width, height, data };
 }
 
-/**
- * The handwriting in one box as an upload-ready blob (D21): deskewed, upright,
- * grayscale, ~150 dpi. Call it for every box, blank ones too (D22), with the
- * `mmToPx` of the read that found it.
- */
 export function cropWrittenBlob(
   page: RasterPage,
   mmToPx: AffineMmToPx,
@@ -253,7 +224,6 @@ export function cropWrittenBlob(
   return encodeWrittenCrop(cropWrittenBox(page, mmToPx, boxMm), encode);
 }
 
-/** A whole sheet page, straightened and encoded like a crop, ready to keep (K5, K16); a rubric page stays landscape (D13). */
 export function keptPageBlob(
   page: RasterPage,
   mmToPx: AffineMmToPx,
@@ -284,7 +254,6 @@ function pageFromSurface(
   };
 }
 
-/** Yield each page of a scan; the previous page is released when the next is asked for. */
 export async function* rasterizeScan(
   file: Blob,
   deps: RasterDeps = domRasterDeps

@@ -18,7 +18,6 @@ import { readFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 
-// Mirrors COPIED_FIELDS and KEPT_ON_RESTORE in functions/src/quizAttemptHistory.ts.
 const COPIED_FIELDS = [
   'studentUid',
   'pin',
@@ -95,7 +94,8 @@ export function restorePatch(copy, n, del) {
   return patch;
 }
 
-const upTo = (raw, n) => (Array.isArray(raw) ? raw : []).filter((a) => a.n <= n);
+const upTo = (raw, n) =>
+  (Array.isArray(raw) ? raw : []).filter((a) => a.n <= n);
 
 function parseArgs(argv) {
   const args = { apply: false, sessions: [], teacher: undefined };
@@ -148,7 +148,11 @@ async function responsesWithCopies(db, sessions) {
     const all = await db.collectionGroup('attempts').select().get();
     for (const d of all.docs) {
       const parts = d.ref.path.split('/');
-      if (parts.length === 6 && parts[0] === 'quiz_sessions' && parts[2] === 'responses')
+      if (
+        parts.length === 6 &&
+        parts[0] === 'quiz_sessions' &&
+        parts[2] === 'responses'
+      )
         paths.add(parts.slice(0, 4).join('/'));
     }
   }
@@ -163,7 +167,10 @@ async function main() {
     );
     process.exit(args.help ? 0 : 1);
   }
-  initializeApp({ credential: credential(args.project), projectId: args.project });
+  initializeApp({
+    credential: credential(args.project),
+    projectId: args.project,
+  });
   const db = getFirestore();
   const del = FieldValue.delete();
 
@@ -174,14 +181,19 @@ async function main() {
       .where('email', '<', `${args.email}\uf8ff`)
       .get();
     if (users.size !== 1) {
-      console.error(`Expected one user with an email starting ${args.email}, found ${users.size}.`);
+      console.error(
+        `Expected one user with an email starting ${args.email}, found ${users.size}.`
+      );
       process.exit(1);
     }
     args.teacher = users.docs[0].id;
     console.log(`Teacher ${users.docs[0].data().email} uid=${args.teacher}`);
   }
   if (args.teacher && args.sessions.length === 0) {
-    const s = await db.collection('quiz_sessions').where('teacherUid', '==', args.teacher).get();
+    const s = await db
+      .collection('quiz_sessions')
+      .where('teacherUid', '==', args.teacher)
+      .get();
     args.sessions = s.docs.map((d) => d.id);
   }
   const refs = await responsesWithCopies(db, args.sessions);
@@ -194,7 +206,8 @@ async function main() {
     const session = sessionCache.get(sessionRef.id);
     if (args.teacher && session.teacherUid !== args.teacher) continue;
     const live = (await liveRef.get()).data();
-    if (!live || live.status !== 'completed' || attemptHasAnswers(live)) continue;
+    if (!live || live.status !== 'completed' || attemptHasAnswers(live))
+      continue;
     const copies = (await liveRef.collection('attempts').get()).docs.map(
       (d) => ({ id: d.id, ref: d.ref, data: d.data() })
     );
@@ -226,9 +239,9 @@ async function main() {
     try {
       const outcome = await db.runTransaction(async (tx) => {
         const live = (await tx.get(p.liveRef)).data();
-        const copies = (await tx.get(p.liveRef.collection('attempts'))).docs.map(
-          (d) => ({ id: d.id, ref: d.ref, data: d.data() })
-        );
+        const copies = (
+          await tx.get(p.liveRef.collection('attempts'))
+        ).docs.map((d) => ({ id: d.id, ref: d.ref, data: d.data() }));
         const plan = planRestore(live, copies);
         if (!plan) return 'skipped';
         const listRef = db
@@ -237,7 +250,8 @@ async function main() {
           .collection('attemptScores')
           .doc(p.liveRef.id);
         const list = await tx.get(listRef);
-        const studentUid = typeof live.studentUid === 'string' ? live.studentUid : '';
+        const studentUid =
+          typeof live.studentUid === 'string' ? live.studentUid : '';
         let row = null;
         if (indexOn && studentUid) {
           for (const id of [
@@ -283,7 +297,10 @@ async function main() {
       await db
         .collection(GRADE_INDEX_QUEUE)
         .doc(`quiz__${sessionId}`)
-        .set({ kind: 'quiz', sessionId, dirtyAt: Date.now(), retryAt: 0 }, { merge: true });
+        .set(
+          { kind: 'quiz', sessionId, dirtyAt: Date.now(), retryAt: 0 },
+          { merge: true }
+        );
     }
   }
   console.log(

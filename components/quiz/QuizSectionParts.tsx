@@ -1,5 +1,4 @@
-/** Section intro, breadcrumb and the "answered N of N" lock in the student player (QUIZ_EXAMVIEW_IMPORT.md E12, E13). */
-
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Lock } from 'lucide-react';
@@ -19,7 +18,6 @@ const chooseLine = (
       })
     : null;
 
-/** The section's heading and directions, shown on entering it and from the breadcrumb. */
 export const SectionIntroDialog: React.FC<{
   progress: SectionProgress;
   light: boolean;
@@ -50,21 +48,24 @@ export const SectionIntroDialog: React.FC<{
           </p>
         )}
         {choose && <p className="mt-3 font-bold">{choose}</p>}
-        <button
+        <Button
           {...tourAttr('student.quiz.part-intro-close')}
           type="button"
           onClick={onClose}
           autoFocus
-          className="mt-6 w-full rounded-xl bg-brand-blue-primary px-4 py-3 font-bold text-white hover:bg-brand-blue-dark"
+          textCase="sentence"
+          size="lg"
+          shape="xl"
+          fullWidth
+          className="mt-6"
         >
           {t('quizSections.start', 'Start')}
-        </button>
+        </Button>
       </div>
     </Modal>
   );
 };
 
-/** "Section title · 1 of 2 answered", which reopens the directions. */
 export const SectionBreadcrumb: React.FC<{
   progress: SectionProgress;
   light: boolean;
@@ -77,16 +78,18 @@ export const SectionBreadcrumb: React.FC<{
       {...tourAttr('student.quiz.part-progress')}
       type="button"
       onClick={onOpen}
-      className={`mb-4 inline-flex max-w-full items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold ${
+      className={`mb-4 inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border px-3 py-2 text-base font-bold transition-colors [-webkit-tap-highlight-color:transparent] ${
         light
-          ? 'text-brand-blue-primary hover:bg-slate-100'
-          : 'text-slate-200 hover:bg-slate-800'
+          ? 'border-slate-300 bg-white text-brand-blue-primary shadow-xs hover:border-slate-400 hover:bg-slate-50'
+          : 'border-slate-700 text-slate-200 hover:bg-slate-800'
       }`}
     >
-      <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden />
-      <span className="truncate">{progress.section.title}</span>
+      <BookOpen className="h-5 w-5 shrink-0" aria-hidden />
+      <span className="min-w-0 text-left">{progress.section.title}</span>
       {counted && (
-        <span className="shrink-0 font-normal">
+        <span
+          className={`shrink-0 font-semibold ${light ? 'text-slate-600' : 'text-slate-300'}`}
+        >
           {t('quizSections.answeredCount', {
             defaultValue: '· {{answered}} of {{required}} answered',
             answered: Math.min(progress.answered, progress.required),
@@ -98,7 +101,6 @@ export const SectionBreadcrumb: React.FC<{
   );
 };
 
-/** Shown in place of the answer area once the student has answered N others. */
 export const SectionCapNotice: React.FC<{
   progress: SectionProgress;
   light: boolean;
@@ -131,7 +133,6 @@ export const SectionCapNotice: React.FC<{
   );
 };
 
-/** Frees this question's place among the N. */
 export const ClearSectionAnswerButton: React.FC<{
   light: boolean;
   busy: boolean;
@@ -144,7 +145,7 @@ export const ClearSectionAnswerButton: React.FC<{
       type="button"
       onClick={onClear}
       disabled={busy}
-      className={`mb-4 ml-2 inline-flex items-center rounded-lg px-2 py-1 text-xs font-bold disabled:opacity-50 ${
+      className={`mb-4 ml-2 inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-bold disabled:opacity-50 ${
         light
           ? 'text-slate-600 hover:bg-slate-100'
           : 'text-slate-300 hover:bg-slate-800'

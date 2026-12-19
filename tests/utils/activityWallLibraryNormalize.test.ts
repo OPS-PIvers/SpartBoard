@@ -1,29 +1,3 @@
-/**
- * Regression test for the field-stripping bug in the Activity Wall library
- * snapshot listener.
- *
- * Root cause: the inline `docs.map(...)` callback in `useActivityWallLibrary`
- * returned a hand-enumerated literal that silently dropped every optional field
- * on `ActivityWallLibraryEntry` not explicitly listed — including the Phase 5A
- * fields `classIds` and `rosterIds`.
- *
- * Impact: when `onSnapshot` refreshed the library list (e.g. after the teacher
- * edited an activity), the returned entries lost their `classIds` value. Any
- * subsequent `saveActivity` call would then write back the entry *without*
- * `classIds`, permanently deleting the multi-class class targeting from
- * Firestore. Students would no longer see the activity on their
- * `/my-assignments` page.
- *
- * Fix: extracted the normalization logic to `utils/activityWallNormalize.ts`
- * as `normalizeActivityWallLibraryEntry`. The function spreads `...restData`
- * first so all unlisted optional fields survive, then overrides the fields
- * that require normalization or defaulting.
- *
- * This test imports the real exported function so a regression (removing the
- * `...restData` spread) would immediately cause the "preserves optional fields"
- * tests to fail.
- */
-
 import { describe, it, expect } from 'vitest';
 import {
   normalizeActivityWallLibraryEntry,
@@ -36,7 +10,6 @@ import type { ActivityWallIdentificationMode } from '@/types';
 
 const DOC_ID = 'activity-001';
 
-/** Minimal required fields for a fully-normalized entry. */
 const MINIMAL_INPUT = {
   title: 'Exit Ticket',
   prompt: 'What did you learn today?',
@@ -47,12 +20,8 @@ const MINIMAL_INPUT = {
   updatedAt: 1_700_000_001_000,
 };
 
-// ─── optional field preservation (the regression) ────────────────────────────
-
 describe('normalizeActivityWallLibraryEntry — optional field preservation', () => {
   it('preserves classIds when present (primary Phase 5A regression)', () => {
-    // Old code dropped classIds entirely — it was not in the hand-enumerated
-    // literal. This is the primary regression this test guards against.
     const result = normalizeActivityWallLibraryEntry(DOC_ID, {
       ...MINIMAL_INPUT,
       classIds: ['class-a', 'class-b'],
@@ -77,9 +46,6 @@ describe('normalizeActivityWallLibraryEntry — optional field preservation', ()
   });
 
   it('omits classId when it is an empty string', () => {
-    // Empty-string classId must never reach the output — Firestore's
-    // passesStudentClassGate rule treats the field's presence as a
-    // class-restriction signal; an empty value blocks all students.
     const result = normalizeActivityWallLibraryEntry(DOC_ID, {
       ...MINIMAL_INPUT,
       classId: '',
@@ -92,8 +58,6 @@ describe('normalizeActivityWallLibraryEntry — optional field preservation', ()
     expect('classId' in result).toBe(false);
   });
 });
-
-// ─── required field defaults ──────────────────────────────────────────────────
 
 describe('normalizeActivityWallLibraryEntry — required field defaults', () => {
   it('uses docId as id when id is absent in the doc', () => {
@@ -190,8 +154,6 @@ describe('normalizeActivityWallLibraryEntry — required field defaults', () => 
   });
 });
 
-// ─── Padlet-lite redesign (P1-1): legacy → new-field derivation ─────────────
-
 describe('normalizeActivityWallLibraryEntry — legacy layout/allowedTypes derivation', () => {
   it('defaults layout to "wordcloud" for legacy text mode', () => {
     const result = normalizeActivityWallLibraryEntry(DOC_ID, {
@@ -271,8 +233,6 @@ describe('normalizeActivityWallLibraryEntry — legacy identificationMode → al
         ...MINIMAL_INPUT,
         identificationMode: mode,
       });
-      // The pre-redesign student page always signed in anonymously regardless
-      // of identificationMode, so every legacy mode implies allowGuests: true.
       expect(result.allowGuests).toBe(true);
       expect(result.showNames).toBe(showNames);
     });
@@ -438,7 +398,6 @@ describe('buildDefaultWall', () => {
     });
     expect(result.mode).toBe('photo');
     expect(result.layout).toBe('wall');
-    // Legacy mode no longer picks the layout for a new wall.
 
     expect(result.moderationEnabled).toBe(true);
     expect(result.showNames).toBe(true);

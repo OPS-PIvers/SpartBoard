@@ -1,4 +1,3 @@
-// DEV-only: Settings on an in-progress Video Activity assignment, for /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import type { VideoActivityAssignment } from '@/types';

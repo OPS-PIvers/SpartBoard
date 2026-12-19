@@ -81,7 +81,9 @@ console.log(
     (includeActive ? ' (included).' : ' (skipped; pass --include-active).')
 );
 if (!apply) {
-  console.log('Dry run. Re-run with --apply to stamp them for the scrub trigger.');
+  console.log(
+    'Dry run. Re-run with --apply to stamp them for the scrub trigger.'
+  );
   process.exit(0);
 }
 
@@ -91,6 +93,10 @@ for (let i = 0; i < legacy.length; i += BATCH_LIMIT) {
     batch.update(ref, { keyScrubRequestedAt: FieldValue.serverTimestamp() });
   }
   await batch.commit();
-  console.log(`Stamped ${Math.min(i + BATCH_LIMIT, legacy.length)} / ${legacy.length}`);
+  console.log(
+    `Stamped ${Math.min(i + BATCH_LIMIT, legacy.length)} / ${legacy.length}`
+  );
 }
-console.log('Done. Re-run the dry run in a minute to confirm the count reaches 0.');
+console.log(
+  'Done. Re-run the dry run in a minute to confirm the count reaches 0.'
+);

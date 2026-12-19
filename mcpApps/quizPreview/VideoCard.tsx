@@ -1,4 +1,3 @@
-// The video activity card Claude shows after a video tool: each question at its time, plus a box to ask for changes.
 import React, { useState } from 'react';
 import { Check, ExternalLink, Play, Video } from 'lucide-react';
 import {

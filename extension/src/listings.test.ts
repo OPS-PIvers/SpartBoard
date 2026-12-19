@@ -14,7 +14,6 @@ describe('listings', () => {
       expect(point[0]).toBe(4);
       const ecdh = createECDH('prime256v1');
       ecdh.generateKeys();
-      // Throws unless the point is on the curve.
       expect(() => ecdh.computeSecret(point)).not.toThrow();
     }
   );

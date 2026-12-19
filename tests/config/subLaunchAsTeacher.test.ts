@@ -12,8 +12,6 @@ describe('normalizeSubLaunchAsTeacherSettings', () => {
     expect(DEFAULT_SUB_LAUNCH_AS_TEACHER_SETTINGS.enabled).toBe(false);
   });
 
-  // Anything but a literal `true` has to read as off: a half-written or
-  // malformed doc must not hand a substitute the teacher's account.
   it('only a literal true turns it on', () => {
     expect(normalizeSubLaunchAsTeacherSettings({ enabled: true })).toEqual({
       enabled: true,

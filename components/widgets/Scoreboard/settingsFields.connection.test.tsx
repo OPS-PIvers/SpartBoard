@@ -89,6 +89,21 @@ describe('ScoreboardSettings connected to a Randomizer', () => {
     });
   });
 
+  it('keeps team edits while the leading Randomizer has no groups yet', () => {
+    renderWith(true, [follow], { ...randomizer, config: {} });
+    expect(screen.getByText('Add Team')).toBeInTheDocument();
+  });
+
+  it('keeps team edits while a live quiz drives the Scoreboard', () => {
+    scoreboard.config = { ...scoreboard.config, liveQuizWidgetId: 'quiz' };
+    try {
+      renderWith(true, [follow]);
+      expect(screen.getByText('Add Team')).toBeInTheDocument();
+    } finally {
+      delete (scoreboard.config as Record<string, unknown>).liveQuizWidgetId;
+    }
+  });
+
   it('keeps the old Import card when nothing is connected', () => {
     renderWith(true, []);
     expect(screen.getByTestId('import-groups-btn')).toBeInTheDocument();

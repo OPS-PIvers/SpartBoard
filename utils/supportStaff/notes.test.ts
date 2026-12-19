@@ -8,7 +8,14 @@ vi.mock('firebase/functions', () => ({
 
 import type { GoogleDriveService } from '@/utils/googleDriveService';
 import type { SupportNoteRow } from './contract';
-import { needsDrive, saveSupportNote, threadSupportNotes } from './notes';
+import {
+  deleteSupportNote,
+  editSupportNote,
+  needsDrive,
+  saveSupportNote,
+  threadSupportNotes,
+  threadUnread,
+} from './notes';
 
 const NOW = Date.UTC(2026, 11, 2, 14, 5);
 
@@ -92,6 +99,35 @@ describe('saveSupportNote', () => {
   });
 });
 
+describe('editSupportNote', () => {
+  it('saves a new file, swaps it in, then trashes the old one', async () => {
+    callable.mockResolvedValue({ data: { oldFileId: 'old-file' } });
+    const d = drive();
+    await editSupportNote(d.service, 'n1', ' New text ', NOW);
+    expect(callable).toHaveBeenCalledWith({ id: 'n1', driveFileId: 'file-1' });
+    expect(d.trashFile).toHaveBeenCalledWith('old-file');
+    expect(JSON.stringify(callable.mock.calls)).not.toContain('New text');
+  });
+
+  it('trashes only the new file when the edit is refused', async () => {
+    callable.mockRejectedValue(new Error('no'));
+    const d = drive();
+    await expect(editSupportNote(d.service, 'n1', 'x')).rejects.toThrow('no');
+    expect(d.trashFile).toHaveBeenCalledTimes(1);
+    expect(d.trashFile).toHaveBeenCalledWith('file-1');
+  });
+});
+
+describe('deleteSupportNote', () => {
+  it('deletes the note first, then trashes the writer’s file', async () => {
+    callable.mockResolvedValue({ data: { oldFileId: 'old-file' } });
+    const d = drive();
+    await deleteSupportNote(d.service, 'n1');
+    expect(callable).toHaveBeenCalledWith({ id: 'n1' });
+    expect(d.trashFile).toHaveBeenCalledWith('old-file');
+  });
+});
+
 describe('threadSupportNotes', () => {
   const row = (id: string, at: number, replyTo: string | null = null) =>
     ({ id, at, replyTo }) as SupportNoteRow;
@@ -106,5 +142,15 @@ describe('threadSupportNotes', () => {
     ]);
     expect(threads.map((t) => t.note.id)).toEqual(['b', 'a']);
     expect(threads[1].replies.map((r) => r.id)).toEqual(['a1', 'a2']);
+  });
+
+  it('puts the thread with the latest reply or edit first and counts its unread', () => {
+    const threads = threadSupportNotes([
+      { ...row('a', 1), editedAt: null, unread: false },
+      { ...row('b', 5), editedAt: null, unread: false },
+      { ...row('a1', 2, 'a'), editedAt: 9, unread: true },
+    ]);
+    expect(threads.map((t) => t.note.id)).toEqual(['a', 'b']);
+    expect(threadUnread(threads[0])).toBe(1);
   });
 });

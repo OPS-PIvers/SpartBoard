@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getBlob, ref } from 'firebase/storage';
-import { Download, Loader2, Pause, Play, Trash2 } from 'lucide-react';
+import { Download, Pause, Play, Trash2 } from 'lucide-react';
 import { storage } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { formatRecordingClock } from './recordingTime';
 import { tourAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface RecordingPart {
   path: string;
@@ -14,13 +16,11 @@ export interface RecordingPart {
 
 interface RecordingPlayerProps {
   parts: RecordingPart[];
-  /** Who recorded it, when, and any status such as "Interrupted". */
   meta: string;
   downloadName: string;
   onDelete?: () => void;
 }
 
-/** Plays a recording's parts back to back on one timeline. */
 export const RecordingPlayer: React.FC<RecordingPlayerProps> = ({
   parts,
   meta,
@@ -163,7 +163,7 @@ export const RecordingPlayer: React.FC<RecordingPlayerProps> = ({
         className="shrink-0 p-1 rounded-md text-brand-blue-primary hover:bg-brand-blue-lighter/60 disabled:opacity-60 transition-colors"
       >
         {status === 'loading' ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          <Spinner size="xs" />
         ) : playing ? (
           <Pause className="w-3.5 h-3.5" />
         ) : (
@@ -196,35 +196,31 @@ export const RecordingPlayer: React.FC<RecordingPlayerProps> = ({
             })
           : meta}
       </span>
-      <button
+      <IconButton
+        icon={<Download className="w-3.5 h-3.5" />}
+        label={t('plcDashboard.notes.recording.download', {
+          defaultValue: 'Download',
+        })}
+        variant="brand-hover"
+        size="xs"
+        shape="tight"
+        className="shrink-0"
         {...tourAttr('plc-recording.download')}
-        type="button"
         onClick={() => void handleDownload()}
-        aria-label={t('plcDashboard.notes.recording.download', {
-          defaultValue: 'Download',
-        })}
-        title={t('plcDashboard.notes.recording.download', {
-          defaultValue: 'Download',
-        })}
-        className="shrink-0 p-1 text-slate-400 hover:text-brand-blue-primary rounded-sm transition-colors"
-      >
-        <Download className="w-3.5 h-3.5" />
-      </button>
+      />
       {onDelete && (
-        <button
+        <IconButton
+          icon={<Trash2 className="w-3.5 h-3.5" />}
+          label={t('plcDashboard.notes.recording.delete', {
+            defaultValue: 'Delete recording',
+          })}
+          variant="danger-hover"
+          size="xs"
+          shape="tight"
+          className="shrink-0"
           {...tourAttr('plc-recording.delete')}
-          type="button"
           onClick={onDelete}
-          aria-label={t('plcDashboard.notes.recording.delete', {
-            defaultValue: 'Delete recording',
-          })}
-          title={t('plcDashboard.notes.recording.delete', {
-            defaultValue: 'Delete recording',
-          })}
-          className="shrink-0 p-1 text-slate-300 hover:text-red-500 rounded-sm transition-colors"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-        </button>
+        />
       )}
     </div>
   );

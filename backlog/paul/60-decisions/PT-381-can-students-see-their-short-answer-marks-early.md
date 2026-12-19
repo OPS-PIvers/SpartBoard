@@ -1,0 +1,2 @@
+- [ ] **PT-381 🤖 Can students see their short-answer marks early?** (AB-253). Teacher marks on short answers in Quiz and Video Activity are stored where the student can read them, before results are released. Hiding them means moving the marks to a teacher-only record (a small-to-medium change). Or accept it, since the app never shows them early. Recommended: move them.
+  > Ask me on a decision card. Write my answer into AB-253 and move it to Ready or Known limits.

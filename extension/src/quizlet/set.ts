@@ -1,5 +1,3 @@
-// The Quizlet Platform reader (docs/plans/IMPORT.md D38): a set's terms, definitions and side languages.
-
 import {
   IMPORT_CARD_LANGUAGE,
   IMPORT_MAX_CARDS,
@@ -18,20 +16,16 @@ const isObj = (v: unknown): v is Obj =>
   !!v && typeof v === 'object' && !Array.isArray(v);
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
-// Quizlet's media types on a card side.
 const TEXT = 1;
 const PICTURE = 2;
 const AUDIO = 4;
 const DIAGRAM = 5;
 
-// Under the 400k page-text cap and half the 900 KB Send cap, since the table repeats the cards.
 export const CARD_TABLE_MAX_BYTES = 380_000;
-// Room under the 900 KB Send cap for the title and the rest of the Send.
 export const CARD_SET_MAX_BYTES = 850_000;
 const byteSize = (v: unknown) =>
   new TextEncoder().encode(JSON.stringify(v)).length;
 
-/** The set id on a Quizlet set page (`/123/name-flash-cards/`, `/gb/123/...`, `/123/learn`); null elsewhere. */
 export function quizletSetId(href: string): string | null {
   try {
     const u = new URL(href);
@@ -47,7 +41,6 @@ export function quizletSetId(href: string): string | null {
   }
 }
 
-/** The set name from the tab title, without Quizlet's own suffix. */
 export function quizletTitle(pageTitle: string): string {
   const title = pageTitle
     .replace(/\s*\|\s*Quizlet\s*$/i, '')
@@ -73,7 +66,6 @@ const sideLanguage = (media: Obj[]): string | undefined => {
     : undefined;
 };
 
-/** The language most cards on a side use, so one odd card doesn't set it. */
 function mostUsed(codes: (string | undefined)[]): string | undefined {
   const tally = new Map<string, number>();
   for (const c of codes) if (c) tally.set(c, (tally.get(c) ?? 0) + 1);
@@ -86,7 +78,6 @@ function mostUsed(codes: (string | undefined)[]): string | undefined {
 export type QuizletRead =
   { ok: true; set: ImportCardSet } | { ok: false; reason: string };
 
-/** Quizlet's `studiableItem` list as a card set; pictures, recorded audio and diagrams are counted, not kept. */
 export function cardSetFromItems(items: unknown[]): QuizletRead {
   const cards: ImportCardSet['cards'] = [];
   const termLangs: (string | undefined)[] = [];
@@ -120,7 +111,6 @@ export function cardSetFromItems(items: unknown[]): QuizletRead {
       count('diagram');
     termLangs.push(sideLanguage(word));
     definitionLangs.push(sideLanguage(definition));
-    // A picture-only side still goes over, so the review can say it was skipped.
     cards.push({ term: sideText(word), definition: sideText(definition) });
     if (cards.length >= IMPORT_MAX_CARDS) break;
   }
@@ -141,7 +131,6 @@ export function cardSetFromItems(items: unknown[]): QuizletRead {
   };
 }
 
-/** The set as page text too, as two-column tables, so the other Import targets can still read it. */
 export function cardSetBlocks(
   title: string,
   set: ImportCardSet
@@ -171,7 +160,6 @@ const itemsUrl = (id: string, page: number, token: string) =>
     ...(token ? { pagingToken: token } : {}),
   }).toString();
 
-/** Reads the open set with the teacher's own Quizlet session; only a click calls this. */
 export async function readQuizletSet(
   id: string,
   fetchJson: (url: string) => Promise<unknown> = async (url) => {

@@ -1,4 +1,3 @@
-// Class-level result summaries (CC-D3, CC-D11): own sessions only, no student-level data, suppressed below 5 responses.
 import type * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -14,7 +13,6 @@ import type {
   SessionInput,
 } from '../plcAssessmentMath';
 
-/** Smallest class a summary is shown for (CC-D3). */
 export const MIN_RESPONSES = 5;
 const MAX_SESSIONS = 5;
 const MAX_TEXT = 300;
@@ -27,7 +25,6 @@ const asText = (v: unknown, fallback = ''): string =>
 const clip = (s: string) =>
   s.length > MAX_TEXT ? `${s.slice(0, MAX_TEXT - 3)}...` : s;
 
-/** Shapes the aggregate for Claude: counts and percents only, never a student or a typed answer. */
 export function formatSummary(
   payload: AggregatePayload,
   questionTypes: Map<string, string>
@@ -114,10 +111,15 @@ async function aggregate(
   return formatSummary(payload, typeMap(keyQuestions));
 }
 
-async function quizSessionSummary(
-  ctx: ToolContext,
+export type QuizKeyLoader = (
+  session: Data,
+  assignment: Data
+) => Promise<unknown[]>;
+
+export async function quizSessionSummary(
+  ctx: Pick<ToolContext, 'db' | 'uid'>,
   sessionDoc: admin.firestore.DocumentSnapshot,
-  keyCache: Map<string, unknown[]>
+  loadKey: QuizKeyLoader
 ) {
   const [
     { withQuizSessionContent },
@@ -140,7 +142,6 @@ async function quizSessionSummary(
       .get(),
     ctx.db.doc(`users/${ctx.uid}/quiz_assignments/${assignmentId}`).get(),
   ]);
-  // Classes removed from the quiz are left out, as in Quiz Results.
   const keepClass = sessionClassPredicate(s);
   const responses = responsesSnap.docs.filter((d) => keepClass(d.data()));
   const assignment: Data = assignmentSnap.data() ?? {};
@@ -155,7 +156,7 @@ async function quizSessionSummary(
   if (responses.length < MIN_RESPONSES) {
     return { ...header, ...suppressed(responses.length) };
   }
-  const keyQuestions = await quizKey(ctx, s, assignment, keyCache);
+  const keyQuestions = await loadKey(s, assignment);
   return {
     ...header,
     ...(await aggregate(
@@ -184,6 +185,7 @@ async function quizSessionSummary(
           assignment.overridesByStudentUid,
           s.sessionMode === 'student'
         ),
+        modifiedWording: s.sessionMode === 'student',
         servedLanguageByStudentUid: recompute.parseServedLanguageMap(
           assignment.servedLanguageByStudentUid
         ),
@@ -191,12 +193,12 @@ async function quizSessionSummary(
         paperWrittenQuestionIds: recompute.parsePaperWrittenQuestionIds(
           s.paperWrittenQuestionIds
         ),
+        extraPickScoring: s.extraPickScoring === true,
       }
     )),
   };
 }
 
-/** Answer key: the PLC canonical copy when synced, otherwise the Drive file the assignment was built from. */
 async function quizKey(
   ctx: ToolContext,
   session: Data,
@@ -205,7 +207,6 @@ async function quizKey(
 ): Promise<unknown[]> {
   const syncGroupId =
     typeof session.syncGroupId === 'string' ? session.syncGroupId : '';
-  // A frozen copy holds the questions the class was given.
   const fileId =
     typeof assignment.frozenDriveFileId === 'string'
       ? assignment.frozenDriveFileId
@@ -230,7 +231,6 @@ async function quizKey(
   return questions;
 }
 
-/** Video keys store FIB alternates as acceptableVariants and teacher-marked SA; the shared grader reads alternateAnswers and free-response. */
 export function videoKeyForGrader(questions: unknown[]): unknown[] {
   return questions.map((q) => {
     const r = (q ?? {}) as Data;
@@ -241,7 +241,6 @@ export function videoKeyForGrader(questions: unknown[]): unknown[] {
   });
 }
 
-/** Live (teacher-paced) sessions score only the questions the class was asked. */
 export function videoAskedScope(session: Data): {
   pacing: 'live' | 'self_paced';
   keep: (questions: unknown[]) => unknown[];
@@ -262,8 +261,8 @@ export function videoAskedScope(session: Data): {
   };
 }
 
-async function videoSessionSummary(
-  ctx: ToolContext,
+export async function videoSessionSummary(
+  ctx: Pick<ToolContext, 'db' | 'uid'>,
   sessionDoc: admin.firestore.DocumentSnapshot
 ) {
   const [recompute, { sessionClassPredicate }] = await Promise.all([
@@ -328,7 +327,6 @@ async function videoSessionSummary(
 const isNum = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v);
 
-/** D15: a Mini App assignment's class-level summary from each student's best attempt. */
 export function summarizeMiniAppSubmissions(
   questions: ManifestQuestion[],
   submissions: Data[]
@@ -479,7 +477,11 @@ export function registerResultsTools(
         const keyCache = new Map<string, unknown[]>();
         const assignments = [];
         for (const doc of sessions) {
-          assignments.push(await quizSessionSummary(ctx, doc, keyCache));
+          assignments.push(
+            await quizSessionSummary(ctx, doc, (session, assignment) =>
+              quizKey(ctx, session, assignment, keyCache)
+            )
+          );
         }
         return {
           quiz_id,

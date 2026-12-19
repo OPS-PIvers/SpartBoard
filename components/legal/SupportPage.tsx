@@ -1,6 +1,3 @@
-/**
- * Support — public page at /support.
- */
 import React from 'react';
 import { LegalPageLayout, LegalH2, LegalP, LegalList } from './LegalPageLayout';
 

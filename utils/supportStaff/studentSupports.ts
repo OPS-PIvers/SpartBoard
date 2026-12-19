@@ -1,13 +1,14 @@
-// The teacher's Student supports page (CASELOAD_REDESIGN.md C18 to C21): students in their Classes who have Support staff.
 import type { ClassRoster } from '@/types';
 import { compareNameText, lastFirstOrUnnamed } from '@/utils/studentName';
 import { supportStaffStudentKey } from './api';
 import type { SupportNotesSource } from './notes';
 import type {
+  SupportNotesLatest,
   SupportNotesUnread,
   SupportStaffApproval,
   SupportStaffListEntry,
   SupportStaffLogRow,
+  SupportStaffRequestRow,
   SupportStaffRoute,
 } from './contract';
 import {
@@ -31,16 +32,12 @@ export interface SupportedClass {
   staff: SupportedStaff[];
 }
 
-/** One student on the rail, with their Support staff in each of the teacher's Classes. */
 export interface SupportedStudent {
-  /** The id grants name the student by. */
   key: string;
-  /** "Last, First" from the teacher's own roster. */
   name: string;
   classes: SupportedClass[];
 }
 
-/** Where the page gets its data; the dev harness swaps in fixtures. */
 export interface StudentSupportsSource {
   loadStaff: (rosterId: string) => Promise<SupportStaffListEntry[]>;
   removeStaff: (input: {
@@ -49,13 +46,20 @@ export interface StudentSupportsSource {
     studentIds: string[];
   }) => Promise<unknown>;
   loadLog?: (studentKey: string) => Promise<SupportStaffLogRow[]>;
-  /** Support notes data; absent means the live callables and the writer's own Drive. */
+  requests?: {
+    list: () => Promise<SupportStaffRequestRow[]>;
+    respond: (input: {
+      grantIds: string[];
+      decision: 'approve' | 'decline';
+    }) => Promise<unknown>;
+  };
   notes?: SupportNotesSource;
   notesUnread?: () => Promise<SupportNotesUnread>;
+  notesLatest?: (studentKeys: string[]) => Promise<SupportNotesLatest>;
   accommodations: {
+    loadAll: () => Promise<TeacherSharedSets>;
     load: (studentKey: string) => Promise<StaffSharedSets>;
     save: (input: SaveSharedInput) => Promise<void>;
-    /** C25; absent hides the switch (the run preview is off). */
     setStartHold?: (input: SetStartHoldInput) => Promise<void>;
   };
 }
@@ -63,11 +67,9 @@ export interface StudentSupportsSource {
 const isTestClass = (r: ClassRoster) =>
   !(r.origin === 'classlink' && r.classlinkClassId) && !!r.testClassId;
 
-/** Rosters a teacher can add Support staff to: ClassLink Classes, and mock classes on dev (S11). */
 export const supportableRosters = (rosters: readonly ClassRoster[]) =>
   rosters.filter((r) => rosterSupportClassId(r) !== null && !r.loadError);
 
-/** Each roster's staff list folded so a student appears once, A to Z; declined staff are left out. */
 export function buildSupportedStudents(
   rosters: readonly ClassRoster[],
   staffByRoster: ReadonlyMap<string, SupportStaffListEntry[]>
@@ -114,7 +116,6 @@ export function buildSupportedStudents(
   return [...byKey.values()].sort((a, b) => compareNameText(a.name, b.name));
 }
 
-/** One student's sets out of the teacher's whole view, in the shape the editor reads. */
 export function teacherSetsForStudent(
   sets: TeacherSharedSets,
   studentKey: string,

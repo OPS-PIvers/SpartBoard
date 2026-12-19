@@ -16,7 +16,7 @@ vi.mock('firebase/firestore', () => ({
   ) => {
     next({
       data: () =>
-        path.startsWith('ai_usage/global_speech_to_text_')
+        /^ai_usage\/global_speech_to_text_\d{4}-\d{2}$/.test(path)
           ? { seconds: 720, tidyCalls: 41 }
           : {},
     });

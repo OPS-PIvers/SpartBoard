@@ -1,13 +1,5 @@
-/**
- * useMiniAppSession — teacher hook for managing persistent MiniApp assignment sessions.
- *
- * Firestore structure:
- *   /mini_app_sessions/{sessionId}  — MiniAppSession
- *
- * Students access sessions via the `/miniapp/{sessionId}` route.
- * Teachers create, list, rename, and end sessions here.
- */
-
+import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   doc,
@@ -42,41 +34,17 @@ import { useSandboxedMiniAppSession } from './useTourSandboxed';
 const SESSIONS_COLLECTION = 'mini_app_sessions';
 
 export interface CreateMiniAppSessionOptions {
-  /**
-   * ClassLink `sourcedId`s for the student SSO gate. Derived upstream from
-   * the targeted rosters' `classlinkClassId` metadata. Empty when all
-   * targeted rosters are locally created — the rules' `passesStudentClassGateList`
-   * treats the empty list as "open to any student-role user," which matches
-   * today's behavior for the MiniApp session collection.
-   */
   classIds?: string[];
-  /** Roster IDs backing this session (unified targeting). */
   rosterIds?: string[];
-  /**
-   * Frozen at creation from the org-wide `assignment-modes` admin setting.
-   * Defaults to `'submissions'`. The session's `submissionsEnabled` field
-   * (which the iframe runner reads) is derived from this — the two fields
-   * can never diverge because callers don't pass `submissionsEnabled` directly.
-   */
   mode?: AssignmentMode;
-  /** M17 B3 — assignment-level open/close window (spec Decision 5). Absent = always open. */
   openAt?: number | null;
   closeAt?: number | null;
-  /** M17 B3 — display-only due date within the open/close window. Must reach
-   *  the session doc (not just the teacher's archive row) so class-wide
-   *  students see it on /my-assignments, which reads the session, not the
-   *  archive. */
   dueAt?: number | null;
-  /** Each class's own due date by class id. */
   dueAtByClassId?: Record<string, number>;
-  /** Submissions Enabled or Study Resource; absent keeps the kind default. */
   workKind?: WorkKind;
-  /** The teacher archive's assignment id, also used as the session id. */
   assignmentId?: string;
-  /** Per-period gate; the app then moves to `content/app`. */
   periodGate?: Pick<MiniAppSession, 'accessMode' | 'periodAccess'>;
   audience?: AssignmentAudience;
-  /** Mini App results v2 (MINI_APP_RESULTS.md D6, D8, D9); ignored unless mode is submissions. */
   results?: {
     attemptLimit: number | null;
     showCorrectAnswers: boolean;
@@ -85,23 +53,17 @@ export interface CreateMiniAppSessionOptions {
 }
 
 export interface UseMiniAppSessionTeacherResult {
-  /** Create a session for an app and return the sessionId (used as the share link). */
   createSession: (
     app: MiniAppItem,
     teacherUid: string,
     assignmentName: string,
     options?: CreateMiniAppSessionOptions
   ) => Promise<string>;
-  /** Sessions created by this teacher for the currently subscribed app. */
   sessions: MiniAppSession[];
   sessionsLoading: boolean;
-  /** Subscribe to all sessions for a specific app by this teacher. Cleans up any previous listener. */
   subscribeToAppSessions: (appId: string, teacherUid: string) => void;
-  /** Unsubscribe from the current session list listener. */
   unsubscribeFromAppSessions: () => void;
-  /** Rename a session. */
   renameSession: (sessionId: string, assignmentName: string) => Promise<void>;
-  /** End a session so the share link shows "session ended" to students. */
   endSession: (sessionId: string) => Promise<void>;
 }
 
@@ -126,10 +88,6 @@ export const useMiniAppSessionTeacher = (): UseMiniAppSessionTeacherResult => {
         (r): r is string => typeof r === 'string' && r.length > 0
       );
       const mode: AssignmentMode = options?.mode ?? 'submissions';
-      // Derived from `mode` so the two fields can never diverge. The iframe
-      // runner still reads `submissionsEnabled` to decide whether to show
-      // its Submit button, and the Firestore rule uses it as a secondary
-      // gate alongside the `mode` check.
       const submissionsEnabled = mode === 'submissions';
       const inContent = !!options?.periodGate?.periodAccess;
       const results = mode === 'submissions' ? options?.results : undefined;
@@ -139,6 +97,7 @@ export const useMiniAppSessionTeacher = (): UseMiniAppSessionTeacherResult => {
         appId: app.id,
         appTitle: app.title,
         appHtml: inContent ? '' : app.html,
+        ...(!inContent && app.htmlFile ? { appHtmlFile: app.htmlFile } : {}),
         ...(inContent
           ? {
               appInContent: true,
@@ -157,8 +116,6 @@ export const useMiniAppSessionTeacher = (): UseMiniAppSessionTeacherResult => {
         ...(cleanedRosterIds.length > 0 ? { rosterIds: cleanedRosterIds } : {}),
         submissionsEnabled,
         mode,
-        // `individualTargeting` is written only by `setAssignmentTargetsV1`
-        // (§2a ordering guarantee: flag before pointer docs), never here.
         ...(options?.openAt != null ? { openAt: options.openAt } : {}),
         ...(options?.closeAt != null ? { closeAt: options.closeAt } : {}),
         ...(options?.dueAt != null ? { dueAt: options.dueAt } : {}),
@@ -184,10 +141,11 @@ export const useMiniAppSessionTeacher = (): UseMiniAppSessionTeacherResult => {
       };
 
       const sessionRef = doc(db, SESSIONS_COLLECTION, sessionId);
+      const stamped = { ...session, ...(await sessionDistrictStamp()) };
       const key = results?.key ?? null;
-      if (inContent || key) {
-        // One batch: the content and key rules check the session's teacher via getAfter.
-        const batch = writeBatch(db).set(sessionRef, session);
+      const write = (): Promise<void> => {
+        if (!inContent && !key) return setDoc(sessionRef, stamped);
+        const batch = writeBatch(db).set(sessionRef, stamped);
         if (inContent)
           batch.set(
             doc(
@@ -197,17 +155,23 @@ export const useMiniAppSessionTeacher = (): UseMiniAppSessionTeacherResult => {
               MA_CONTENT_COLLECTION,
               MA_CONTENT_DOC
             ),
-            { appHtml: app.html } satisfies MiniAppSessionContent
+            {
+              appHtml: app.html,
+              ...(app.htmlFile ? { appHtmlFile: app.htmlFile } : {}),
+            } satisfies MiniAppSessionContent
           );
         if (key)
           batch.set(
             doc(db, SESSIONS_COLLECTION, sessionId, 'private', 'key'),
             key
           );
-        await batch.commit();
-      } else {
-        await setDoc(sessionRef, session);
-      }
+        return batch.commit();
+      };
+      await withVerifiedClassesRetry(
+        teacherUid,
+        cleanedClassIds.length > 0,
+        write
+      );
       return sessionId;
     },
     []
@@ -272,7 +236,6 @@ export const useMiniAppSessionTeacher = (): UseMiniAppSessionTeacherResult => {
     });
   }, []);
 
-  // Clean up on unmount
   useEffect(() => {
     return () => {
       if (sessionsUnsubRef.current) {

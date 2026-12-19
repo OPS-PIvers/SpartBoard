@@ -1,4 +1,3 @@
-// Printable rubric: one table per rubric, letter size, black-and-white friendly.
 import { formatScore } from '@/utils/formatScore';
 import type { Rubric, RubricLevel, RubricLevelOrder } from '@/types';
 import {
@@ -43,7 +42,6 @@ const sameAcrossRows = <T>(
     : null;
 };
 
-/** Four or more levels need the page's width; fewer read better upright. */
 export const rubricPrintOrientation = (
   rubric: Rubric
 ): RubricPrintOrientation => {
@@ -231,11 +229,10 @@ export function buildRubricPrintDocument(
     title,
     orientation,
     styles: styles(orientation, footerTitle),
-    body: `${header}${guide ? guideTable(rubric) + scaleTable(rubric) : levelsTable(rubric, order)}`,
+    body: `${header}${guide ? guideTable(rubric) : levelsTable(rubric, order)}${scaleTable(rubric)}`,
   };
 }
 
-/** Opens the print dialog for a rubric; throws when pop-ups are blocked. */
 export function printRubric(
   rubric: Rubric,
   order: RubricLevelOrder,

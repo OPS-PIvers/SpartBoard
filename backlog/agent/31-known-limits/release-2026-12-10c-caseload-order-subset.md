@@ -1,0 +1,1 @@
+- Caseload question order (release 2026.12.10c): `inStudentOrder` uses `servedQuestionIds` only, while the student device also honors `override.questionIds`; before a student has `servedQuestionIds`, Caseload can number a per-student subset differently. Unknown questions fall to the end, nothing breaks.

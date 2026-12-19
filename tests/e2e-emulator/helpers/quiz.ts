@@ -13,7 +13,6 @@ export const setFeatureOverrides = async (
   ] as const);
 };
 
-// Auth bypass grants every flag; this switches off the ones a teacher does not have by default.
 export const teacherFeatureOverrides = (): Record<string, boolean> =>
   Object.fromEntries(
     Object.entries(FEATURE_DEFAULTS)
@@ -30,13 +29,26 @@ export const openBoard = async (page: Page): Promise<void> => {
   await expect(page.getByTitle('Open Menu')).toBeVisible();
 };
 
-// Rosters live in memory under auth bypass, so each test makes its class through My Classes.
+const dismissToasts = async (page: Page): Promise<void> => {
+  const toasts = page.locator('[data-toast-stack] > *');
+  for (let i = await toasts.count(); i > 0; i--) {
+    await toasts
+      .first()
+      .click({ force: true, timeout: 2000 })
+      .catch(() => undefined);
+  }
+  await expect(toasts)
+    .toHaveCount(0, { timeout: 5000 })
+    .catch(() => undefined);
+};
+
 export const createClass = async (page: Page, name: string): Promise<void> => {
   await page.getByTitle('Open Menu').click();
   await page.getByRole('button', { name: /^My Classes/ }).click();
   await page.getByRole('button', { name: 'New Class', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New Class' });
   await dialog.getByRole('textbox', { name: 'Class Name' }).fill(name);
+  await dismissToasts(page);
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole('button', { name: 'Close Menu' }).click();
@@ -53,7 +65,6 @@ export const addQuizWidget = async (page: Page): Promise<Locator> => {
 
 export const createQuiz = async (page: Page, title: string): Promise<void> => {
   const editor = page.getByRole('dialog');
-  // The library can finish loading after the menu opens, which closes it; reopen until the editor is up.
   await expect(async () => {
     if (await editor.isVisible()) return;
     const item = page.getByRole('menuitem', { name: 'Create quiz' });
@@ -96,7 +107,6 @@ export const rowMenuItems = async (
   return page.getByRole('menuitem').allInnerTexts();
 };
 
-/** Opens an Assigned row's status or scores chip and lists its choices. */
 export const rowChipItems = async (
   page: Page,
   library: Locator,

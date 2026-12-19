@@ -4,7 +4,6 @@ import { groupIcon } from './groupIcons';
 
 const LEGACY = { icon: 'square', color: '#94a3b8' };
 
-/** A group's icon; groups made before symbols fall back to a slate square. */
 export const GroupSymbol: React.FC<{
   symbol?: RosterGroupSymbol;
   className?: string;

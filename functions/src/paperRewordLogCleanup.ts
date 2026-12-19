@@ -1,10 +1,8 @@
-// Removes a response's paper reword log when the response is deleted, since Firestore doesn't cascade.
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 
-// Retries stop after this, so a lasting failure can't retry for the 7-day default.
 const MAX_EVENT_AGE_SECONDS = 3600;
 
 export async function deletePaperRewordLog(

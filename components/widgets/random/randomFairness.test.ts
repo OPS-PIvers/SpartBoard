@@ -10,7 +10,6 @@ import {
 } from './groupMaker';
 import { shuffleWithLocks } from './randomEditHelpers';
 
-// Each check allows 6 standard deviations, so a fair generator fails about once in 10^8 runs.
 const SIGMAS = 6;
 
 const student = (i: number): Student => ({
@@ -30,7 +29,6 @@ function expectBinomialSpread(counts: number[], trials: number, p: number) {
   }
 }
 
-// Counts how often each unordered pair of names lands in the same group.
 function pairCounts(
   n: number,
   trials: number,
@@ -82,7 +80,6 @@ describe('Randomizer fairness', () => {
     expectBinomialSpread([...counts.values()], trials, 1 / 24);
   });
 
-  // 12 names in 4 groups of 3: any given pair shares a group 2/11 of the time.
   const N = 12;
   const TRIALS = 8000;
   const PAIR_P = 2 / 11;

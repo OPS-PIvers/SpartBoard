@@ -1,22 +1,3 @@
-/**
- * Single shared grader for Video Activity questions. All three call-sites
- * (student-side QuestionOverlay, post-completion summary in
- * VideoActivityStudentApp, teacher Results) MUST route correctness checks
- * through this module. Bypassing it via raw `answer === correctAnswer`
- * comparison silently drifts pre-PR2a logic and creates student/gradebook
- * discrepancies — see PR1b/PR2 alignment plan for the regression history.
- *
- * Wire format per question type:
- *   - MC  : correctAnswer = "the right option text"
- *   - FIB : correctAnswer = "canonical answer"; acceptableVariants?: string[]
- *   - MA  : correctAnswer = "opt1|opt2|opt3"  (correct selections, |-encoded)
- *   - SA  : no key; the teacher marks it (`response.grading[questionId]`)
- *
- * For MA, the student client packages selections as `selected.sort().join('|')`
- * before submission so the grader's set-compare is deterministic against any
- * checkbox order.
- */
-
 import type {
   GradeResult,
   VideoActivityQuestion,
@@ -25,14 +6,6 @@ import type {
 } from '@/types';
 import { normalizeAnswer as quizNormalizeAnswer } from '@/hooks/useQuizSession';
 
-/**
- * VA-specific answer normalization. Applies Quiz's whitespace + case pass
- * AND additionally strips combining diacritical marks (NFD + remove
- * `\u0300-\u036f`), so that `café` and `cafe`, `naïve` and `naive`, or
- * `résumé` and `resume` all compare as equivalent. This is a deliberate
- * VA-only forgiveness — Quiz's own grading stays strict to keep Matching
- * pair-equality behavior unchanged.
- */
 export function normalizeVideoActivityAnswer(s: string): string {
   return quizNormalizeAnswer(s)
     .normalize('NFD')
@@ -41,34 +14,18 @@ export function normalizeVideoActivityAnswer(s: string): string {
 
 const normalizeAnswer = normalizeVideoActivityAnswer;
 
-/**
- * Grade a single Video Activity answer.
- *
- * Returns full-credit (`isCorrect: true`, `pointsEarned = pointsMax`) when
- * the answer matches exactly. For MA with `allowPartialCredit` set, may
- * return a fractional `pointsEarned` even when `isCorrect` is `false`.
- *
- * Defensive against missing/legacy fields:
- *   - missing `type`     → treated as 'MC'
- *   - missing `points`   → 1
- *   - missing `correctAnswer` → empty string (always wrong unless given
- *     is also empty, which is a no-op)
- */
 export function gradeVideoActivityAnswer(
   question: VideoActivityQuestion,
   studentAnswer: string,
-  /** SA only: the teacher's mark from `response.grading[question.id]`. */
   manualGrade?: WrittenAnswerGrade
 ): GradeResult {
   const max = question.points ?? 1;
   const type = question.type ?? 'MC';
   const correct = question.correctAnswer ?? '';
   const attempted = (studentAnswer ?? '').trim().length > 0;
-  // Only SA is teacher-marked; for every other type a blank is a genuine non-attempt.
   const state: GradeResult['state'] = attempted ? 'scored' : 'not-attempted';
 
   if (type === 'SA') {
-    // Excused counts as awaiting, as in Quiz, so it never reaches a gradebook.
     if (!manualGrade || manualGrade.excused) {
       return {
         isCorrect: false,
@@ -91,10 +48,6 @@ export function gradeVideoActivityAnswer(
   }
 
   if (type === 'MC') {
-    // Misconfigured-question guard: an MC with no `correctAnswer` set is a
-    // stub (un-authored or AI-generated placeholder). Without this guard,
-    // a student who submits an empty string would grade as correct because
-    // `normalize('') === normalize('')`. Fail closed instead.
     const correctNorm = normalizeAnswer(correct);
     if (correctNorm.length === 0) {
       return { isCorrect: false, pointsEarned: 0, pointsMax: max, state };
@@ -109,8 +62,6 @@ export function gradeVideoActivityAnswer(
   }
 
   if (type === 'FIB') {
-    // Same misconfigured-question guard as MC: an FIB with no canonical
-    // answer + no variants would otherwise mark a blank submission correct.
     const accepted = [correct, ...(question.acceptableVariants ?? [])];
     const acceptedNorm = accepted
       .map(normalizeAnswer)
@@ -162,19 +113,14 @@ export function gradeVideoActivityAnswer(
     if (correctSet.size === 0) {
       return { isCorrect: false, pointsEarned: 0, pointsMax: max, state };
     }
-    // Partial credit: reward correct picks, penalize wrong picks. Floor at 0
-    // so a student who picked nothing right but every wrong option doesn't
-    // go negative. Cap at max for the all-correct case.
     const raw = (intersection - wrongSelections) / correctSet.size;
     const pointsEarned = Math.max(0, Math.min(1, raw)) * max;
     return { isCorrect, pointsEarned, pointsMax: max, state };
   }
 
-  // Unknown type — fail closed.
   return { isCorrect: false, pointsEarned: 0, pointsMax: max, state };
 }
 
-/** First entry per question by list position; the rules keep that prefix fixed, unlike client answeredAt/takeIndex. */
 export function firstVaAnswers<T extends { questionId: string }>(
   answers: T[]
 ): Map<string, T> {
@@ -184,7 +130,6 @@ export function firstVaAnswers<T extends { questionId: string }>(
   return first;
 }
 
-/** A live run's response scored only on answers the check callable recorded (when it recorded any). */
 export function liveScoredResponse<
   T extends Pick<VideoActivityResponse, 'answers' | 'checkedAnswers'>,
 >(r: T): T {
@@ -201,7 +146,6 @@ export function liveScoredResponse<
   };
 }
 
-/** Earned and possible points; an unmarked short answer leaves both until it is marked. */
 export function computeVideoActivityScoreParts(
   questions: VideoActivityQuestion[],
   answers: { questionId: string; answer: string }[],
@@ -230,14 +174,6 @@ export function computeVideoActivityScoreParts(
   return { earned, max, awaitingMax };
 }
 
-/**
- * Convenience: compute a student's percentage score across all questions.
- * Uses points-aware totals so a 5-point MA question counts more than a
- * 1-point MC. Returns 0 when there are no questions. Unmarked short answers are left out.
- *
- * `answers` may contain duplicates per question (e.g. arrayUnion races);
- * we credit only the first answer per question id to avoid inflation.
- */
 export function computeVideoActivityScorePct(
   questions: VideoActivityQuestion[],
   answers: { questionId: string; answer: string }[],
@@ -253,7 +189,6 @@ export function computeVideoActivityScorePct(
   return Math.round((earned / max) * 100);
 }
 
-/** True when every scoreable point is an unmarked short answer, so there is no score yet. */
 export function hasNoMarkedVideoActivityScore(
   questions: VideoActivityQuestion[],
   answers: { questionId: string; answer: string }[],
@@ -267,7 +202,6 @@ export function hasNoMarkedVideoActivityScore(
   return max === 0 && awaitingMax > 0;
 }
 
-/** True when any answered short-answer question still owes the teacher a mark. */
 export function isVideoActivityResponseAwaitingGrade(
   questions: VideoActivityQuestion[],
   response: Pick<VideoActivityResponse, 'answers' | 'grading'>
@@ -285,7 +219,6 @@ export function isVideoActivityResponseAwaitingGrade(
   });
 }
 
-/** Number of answered short-answer slots still to mark across responses. */
 export function countVideoActivityAnswersToMark(
   questions: VideoActivityQuestion[],
   responses: Pick<VideoActivityResponse, 'answers' | 'grading'>[]
@@ -305,27 +238,6 @@ export function countVideoActivityAnswersToMark(
   return n;
 }
 
-/**
- * The gradebook denominator for a video activity: the sum of per-question points
- * (each question defaults to 1 point), or 100 when the activity has no scorable
- * points to sum. The VA mirror of `quizMaxPoints`.
- *
- * This single value is frozen into the Schoology line item's `scoreMaximum` when
- * a VA is ATTACHED (the deep-link picker) and is also the denominator the later
- * grade PUSH (VA Results) scales onto, so attach and push MUST compute it
- * identically — otherwise a VA attached as N points could be pushed against a
- * different denominator and post the wrong fraction. Sharing one helper makes
- * that drift impossible (it previously lived as an inline `reduce(...) || 100`
- * copied across the picker and the Results view).
- *
- * Deduplicates by question id — Drive-sync or arrayUnion races can write the
- * same question id twice. Without the guard the denominator is inflated
- * (e.g. 4 instead of 2) while `computeVideoActivityScorePct` (which already
- * deduplicates via a Set<string>) stays correct, producing a fraction > 1 that
- * rounds to a wrong LMS grade. Mirrors the dedup fence in
- * `computeVideoActivityScorePct` so the numerator and denominator stay on the
- * same counting basis.
- */
 export function videoActivityMaxPoints(
   questions: VideoActivityQuestion[]
 ): number {
@@ -339,15 +251,6 @@ export function videoActivityMaxPoints(
   return total || 100;
 }
 
-/**
- * Drop duplicate question ids, keeping the first occurrence. Mirrors
- * `dedupeQuestionsById` in `utils/quizMaxPoints.ts`. The same Drive-sync/
- * arrayUnion race documented above can hand a raw `questions` array to
- * session-creation code, not just point-summing code — callers building the
- * student-facing session (which derives both a question count and a
- * question list from the same array) must dedupe once up front so the two
- * can never drift out of sync with each other.
- */
 export function dedupeQuestionsById(
   questions: VideoActivityQuestion[]
 ): VideoActivityQuestion[] {
@@ -361,63 +264,16 @@ export function dedupeQuestionsById(
   return out;
 }
 
-/**
- * Whether a Video Activity response can be meaningfully scored against the
- * given question set — the VA mirror of `quizScoreboard.canScoreResponse`.
- *
- * Guards the same "false 0" failure mode. `computeVideoActivityScorePct`
- * grades each answer against `questions[].correctAnswer`, so when the question
- * set is the wrong one (or absent) it silently yields 0: every `answers.find`
- * misses a loaded question and contributes nothing. That 0 then renders as a
- * real "0%", which reads as a student who failed rather than a scoring
- * artifact. Two cases produce it:
- *
- *   1. **Question set not loaded** — `questions` is empty. The teacher Results
- *      view scores against `session.questions`; before that hydrates from
- *      Firestore (or if it arrives empty) EVERY completed response scores 0,
- *      so the monitor shows a "0%" class average as if everyone failed.
- *   2. **Question-id drift** — a completed response's answers reference no
- *      question in the loaded set (e.g. a PLC-synced activity whose question
- *      IDs were regenerated after the student submitted). Grading skips all of
- *      them and the response scores 0 despite real answers.
- *
- * Callers should render a pending / "—" indicator (not a score) when this
- * returns false, exclude these responses from the class average / aggregate,
- * and keep them out of any Google Classroom gradebook push rather than seating
- * them at a phantom 0.
- *
- * A response with zero answers is treated as scoreable: its 0 is a genuine
- * "didn't answer", not a missing-key artifact, so the caller can still show 0.
- */
 export function canScoreVideoActivityResponse(
   questions: VideoActivityQuestion[],
   answers: { questionId: string; answer: string }[]
 ): boolean {
-  // Case 1: the question set hasn't loaded — nothing can be graded yet.
   if (questions.length === 0) return false;
-  // A genuine empty submission is scoreable (a real 0, not a missing key).
   if (answers.length === 0) return true;
-  // Case 2: at least one answer must map to a loaded question. Partial drift
-  // (some ids match, some don't) is still gradable — the matched answers score
-  // and the unmatched ones are skipped, same as computeVideoActivityScorePct.
   const ids = new Set(questions.map((q) => q.id));
   return answers.some((a) => ids.has(a.questionId));
 }
 
-/**
- * Build the PII-free `{ pseudonymUid, pointsEarned }` grade entries for an LMS
- * push from a video activity's responses — the VA mirror of
- * `buildQuizClassroomGradeEntries`, shared by the Classroom and Schoology pushes
- * (both push the same payload, only the denominator differs). Previously inlined
- * (twice) in the VA Results view; centralized so the "Publish = Push" chaining
- * and the manual buttons can't drift.
- *
- * One entry per COMPLETED response with a resolvable pseudonym that
- * `canScoreVideoActivityResponse` accepts — unscoreable responses (key not
- * loaded / id drift) are EXCLUDED rather than seated at a phantom 0 in a real
- * gradebook, as are responses with an unmarked short answer. The displayed 0–100 percentage is scaled onto `maxPoints`, then
- * rounded and clamped to [0, maxPoints]; a non-finite percentage becomes 0.
- */
 export function buildVideoActivityGradeEntries(
   responses: VideoActivityResponse[],
   questions: VideoActivityQuestion[],
@@ -447,7 +303,6 @@ export function buildVideoActivityGradeEntries(
     });
 }
 
-/** The response's marks minus any left over from an earlier attempt's answer. */
 export function currentShortAnswerGrading(
   response: Pick<VideoActivityResponse, 'answers' | 'grading'>
 ): VideoActivityResponse['grading'] {

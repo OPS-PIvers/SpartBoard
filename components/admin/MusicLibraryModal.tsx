@@ -3,6 +3,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import { Music, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { MusicManager } from './MusicManager';
+import { IconButton } from '@/components/common/IconButton';
 
 interface MusicLibraryModalProps {
   onClose: () => void;
@@ -26,15 +27,13 @@ export const MusicLibraryModal: React.FC<MusicLibraryModalProps> = ({
           </p>
         </div>
       </div>
-      <button
+      <IconButton
+        icon={<X className="w-6 h-6" />}
+        label="Close music library"
+        variant="on-dark"
         {...tourAttr('admin.music.modal-close')}
-        type="button"
-        aria-label="Close music library"
         onClick={onClose}
-        className="p-2 hover:bg-white/15 rounded-full text-white/80 transition-colors"
-      >
-        <X className="w-6 h-6" />
-      </button>
+      />
     </div>
   );
 

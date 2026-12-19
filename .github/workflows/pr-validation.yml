@@ -83,6 +83,9 @@ jobs:
         run: |
           mapfile -t md < <(grep -E '\.(ts|tsx|js|jsx|json|css|md)$' changed-files.txt | while read -r f; do [[ -f "$f" ]] && echo "$f"; done)
           (( ${#md[@]} == 0 )) || npx --yes "prettier@$(node -p "require('./package.json').devDependencies.prettier")" --check "${md[@]}"
+      # Backlog items are one file each (AGENT_BACKLOG.md); this fails on an item added to a root file or a duplicate ID.
+      - name: Backlog check
+        run: node scripts/backlog.mjs check --changed changed-files.txt
       # Rules tests run only when the rules, their tests or app code those tests import changed.
       - id: rules
         run: |
@@ -219,13 +222,13 @@ jobs:
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
 
-      # Type-aware ESLint holds a ~4.5GB TS program; 5120MB leaves headroom.
+      # Type-aware ESLint holds a ~5GB TS program; 7168MB leaves headroom on the 16GB runner.
       # No --concurrency: ESLint's worker threads don't inherit NODE_OPTIONS
       # (each gets Node's own default heap ceiling), so a worker touching this
       # program would hit an unraised limit and get OOM-killed — see
       # tests/ci.eslintConcurrencyMemory.test.ts.
       - if: matrix.check == 'lint-app'
-        run: NODE_OPTIONS=--max-old-space-size=5120 pnpm run lint:app --shard=${{ matrix.shard }}/3
+        run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/3
       - if: matrix.check != 'lint-app'
         run: pnpm run type-check:all
       # Content-keyed Prettier cache: unchanged files skip formatting checks.
@@ -339,7 +342,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-jammy
+      image: mcr.microsoft.com/playwright:v1.66.1-jammy
       options: --shm-size=1g
     name: E2E Tests
     steps:
@@ -385,7 +388,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Cache Firestore emulator jar
         uses: actions/cache@v4
@@ -461,7 +464,7 @@ jobs:
     if: needs.grader-scope.outputs.shard_count > 0
     runs-on: ubuntu-24.04
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-jammy
+      image: mcr.microsoft.com/playwright:v1.66.1-jammy
       options: --shm-size=1g
     name: Widget Grader Gates (${{ matrix.shard }}/${{ needs.grader-scope.outputs.shard_count }})
     timeout-minutes: 150
@@ -521,7 +524,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Cache Firestore emulator jar
         uses: actions/cache@v4
@@ -561,7 +564,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Cache Firestore emulator jar
         uses: actions/cache@v4
@@ -644,6 +647,24 @@ jobs:
           path: extension/scripts/bench/results/ci.json
           if-no-files-found: ignore
           retention-days: 14
+
+  # Report only: counts unused locals per folder for the noUnusedLocals slices; not in `summary` needs.
+  unused-report:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    name: Unused locals report
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js and pnpm
+        uses: ./.github/actions/setup
+
+      - name: Count unused locals per folder
+        run: pnpm run report:unused
 
   summary:
     needs:

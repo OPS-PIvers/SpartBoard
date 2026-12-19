@@ -5,15 +5,12 @@ import {
   type FibExtras,
 } from './quizFibMatch';
 
-// Joins per-blank values in a multi-blank key or answer; no keyboard types it. Mirrored in functions/src/plcAssessmentMath.ts.
 export const FIB_BLANK_SEP = '\u001F';
 
-// A revealed multi-blank key joins each blank's accepted answers with this, then blanks with FIB_BLANK_SEP.
 const ACCEPTED_SEP = '\n';
 
 type FibKey = Pick<QuizQuestion, 'type' | 'correctAnswer' | 'blankAlternates'>;
 
-/** A run of two or more underscores is how a FIB stem writes a blank. */
 const FIB_BLANK_RE = /_{2,}/g;
 
 export function countTextBlanks(text: string): number {
@@ -32,12 +29,10 @@ export function joinBlanks(parts: readonly string[]): string {
   return parts.map((p) => p.split(FIB_BLANK_SEP).join('')).join(FIB_BLANK_SEP);
 }
 
-/** 1 for every single-answer question. */
 export function fibBlankCount(q: Pick<QuizQuestion, 'type' | 'correctAnswer'>) {
   return isMultiBlank(q) ? splitBlanks(q.correctAnswer).length : 1;
 }
 
-/** Per blank: the main answer, then its alternates, blanks and repeats dropped. */
 export function fibBlankAccepted(q: FibKey): string[][] {
   const mains = splitBlanks(q.correctAnswer);
   return mains.map((main, i) => {
@@ -53,7 +48,6 @@ export function fibBlankAccepted(q: FibKey): string[][] {
   });
 }
 
-/** Resize a key to `count` blanks, moving blank 1's alternates to and from `alternateAnswers`. */
 export function reshapeFibBlanks(
   q: Pick<
     QuizQuestion,
@@ -91,7 +85,6 @@ export function reshapeFibBlanks(
   };
 }
 
-/** How many blanks `given` fills correctly; `extra` are translated keys joined the same way. */
 export function scoreFibBlanks(
   q: FibKey,
   given: string,
@@ -125,14 +118,12 @@ export function scoreFibBlanks(
   return { correct, total: accepted.length };
 }
 
-/** The value written to `revealedAnswers` for a multi-blank question. */
 export function revealMultiBlank(q: FibKey): string {
   return fibBlankAccepted(q)
     .map((answers) => answers.join(ACCEPTED_SEP))
     .join(FIB_BLANK_SEP);
 }
 
-/** Client-side check of a typed multi-blank answer against a revealed value. */
 export function revealedBlanksMatch(
   revealed: string,
   given: string,
@@ -146,7 +137,6 @@ export function revealedBlanksMatch(
   });
 }
 
-/** "red · blue" for a multi-blank answer or key; empty blanks show a dash. */
 export function formatBlanks(
   value: string,
   formatOne: (part: string) => string = (p) => p
@@ -156,19 +146,16 @@ export function formatBlanks(
     .join(' · ');
 }
 
-/** What a student submits: each blank trimmed, or '' when every blank is empty. */
 export function cleanBlankAnswer(value: string): string {
   if (!value.includes(FIB_BLANK_SEP)) return value.trim();
   const parts = splitBlanks(value).map((p) => p.trim());
   return parts.some(Boolean) ? parts.join(FIB_BLANK_SEP) : '';
 }
 
-/** A stored answer as a teacher reads it; single-blank answers are unchanged. */
 export function displayFibAnswer(raw: string): string {
   return raw.includes(FIB_BLANK_SEP) ? formatBlanks(raw) : raw;
 }
 
-/** A sheet's "red|blue" answer cell becomes a multi-blank key when it names one answer per ___ in the text. */
 export function fibKeyFromSheetCell(text: string, cell: string): string {
   const parts = cell.split('|').map((p) => p.trim());
   const blanks = countTextBlanks(text);

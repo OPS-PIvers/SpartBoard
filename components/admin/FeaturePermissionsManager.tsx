@@ -61,8 +61,8 @@ import { useGlobalPermissionsEditor } from '@/components/admin/access/useGlobalP
 import { WidgetFeatureSwitches } from '@/components/admin/access/WidgetFeatureSwitches';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import type { GlobalFeature } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
-/** Widgets with their own config modal rather than the generic one. */
 const CUSTOM_MODAL_TYPES: readonly string[] = [
   'blooms-taxonomy',
   'calendar',
@@ -80,7 +80,6 @@ const CUSTOM_MODAL_TYPES: readonly string[] = [
   'work-symbols',
 ];
 
-/** Config modals that list the widget's graduated switches; the rest keep them on the Widgets row. */
 const hostsFeatureSwitches = (type: string): boolean =>
   type === 'quiz' || !CUSTOM_MODAL_TYPES.includes(type);
 
@@ -98,7 +97,6 @@ export const FeaturePermissionsManager: React.FC = () => {
   const [unsavedChanges, setUnsavedChanges] = useState<
     Set<WidgetType | InternalToolType>
   >(new Set());
-  // Bumped per edit so a save can tell whether the widget was edited while it was in flight.
   const editVersionsRef = useRef<Map<WidgetType | InternalToolType, number>>(
     new Map()
   );
@@ -108,7 +106,6 @@ export const FeaturePermissionsManager: React.FC = () => {
   const [isSavingStickers, setIsSavingStickers] = useState(false);
   const { uploadWeatherImage } = useStorage();
 
-  // Filter state
   const [filterEnabled, setFilterEnabled] = useState<'all' | 'on' | 'off'>(
     'all'
   );
@@ -152,8 +149,6 @@ export const FeaturePermissionsManager: React.FC = () => {
       ...(current.config as StickerGlobalConfig | undefined),
       globalStickers: originalStickers,
     };
-    // Revert permission state and clear unsaved flag — no round-trip through
-    // updatePermission so we don't re-add 'stickers' to unsavedChanges.
     setPermissions((prev) =>
       new Map(prev).set('stickers', {
         ...current,
@@ -191,7 +186,6 @@ export const FeaturePermissionsManager: React.FC = () => {
 
       snapshot.forEach((doc) => {
         const data = doc.data() as FeaturePermission;
-        // Migration fix: If fetched permission still has "universal", clean it up
         if (
           data.gradeLevels &&
           data.gradeLevels.includes('universal' as GradeLevel)
@@ -210,7 +204,6 @@ export const FeaturePermissionsManager: React.FC = () => {
     }
   }, [showMessage]);
 
-  // Load permissions from Firestore
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loads permissions from Firestore
     void loadPermissions();
@@ -249,8 +242,6 @@ export const FeaturePermissionsManager: React.FC = () => {
     setUnsavedChanges((prev) => new Set(prev).add(widgetType));
   };
 
-  // `updates` merges into the stored permission and is written in the same
-  // call, so a caller can persist without waiting for a setState round-trip.
   const savePermission = async (
     widgetType: WidgetType | InternalToolType,
     updates?: Partial<FeaturePermission>
@@ -261,19 +252,15 @@ export const FeaturePermissionsManager: React.FC = () => {
       const permission = { ...getPermission(widgetType), ...(updates ?? {}) };
       if (updates) {
         setPermissions((prev) => new Map(prev).set(widgetType, permission));
-        // Stay unsaved until the write lands, so a failed save keeps its Save button.
         setUnsavedChanges((prev) => new Set(prev).add(widgetType));
       }
 
-      // Firestore rejects explicit `undefined` values; "no minimum tier"
-      // is modeled as an absent field, so strip it before persisting.
       const { minTier, ...withoutMinTier } = permission;
       await setDoc(
         doc(db, 'feature_permissions', widgetType),
         minTier === undefined ? withoutMinTier : permission
       );
 
-      // An edit made during the save stays unsaved.
       if ((editVersionsRef.current.get(widgetType) ?? 0) === versionAtSave) {
         setUnsavedChanges((prev) => {
           const next = new Set(prev);
@@ -313,11 +300,6 @@ export const FeaturePermissionsManager: React.FC = () => {
       newLevels = [...currentLevels, level];
     }
 
-    // If deselecting the last level would leave an empty array, fall back to the
-    // widget's configured default instead. An empty override is read as "no
-    // override" by matchesUserBuilding, so writing [] here would silently reset
-    // to the default anyway — writing the default explicitly keeps the UI state
-    // consistent with the persisted state and mirrors toggleAllGradeLevels.
     updatePermission(widgetType, {
       gradeLevels:
         newLevels.length > 0
@@ -335,10 +317,6 @@ export const FeaturePermissionsManager: React.FC = () => {
       currentLevels.includes(l)
     );
 
-    // When toggling "ALL" off, reset to the widget's configured default
-    // rather than writing an empty array. An empty override is ambiguous and
-    // the Dock filter would hide the widget from every user whose buildings
-    // resolve to a non-empty grade set.
     updatePermission(widgetType, {
       gradeLevels: allSelected
         ? [...getWidgetGradeLevels(widgetType)]
@@ -394,7 +372,6 @@ export const FeaturePermissionsManager: React.FC = () => {
   const modalSwitchesDirty = (type: string): boolean =>
     modalSwitchIds(type).some((id) => globalEditor.unsavedChanges.has(id));
 
-  /** Persist a modal's edited switches alongside its widget config. */
   const saveModalSwitches = async (type: string): Promise<boolean> => {
     const dirty = modalSwitchIds(type).filter((id) =>
       globalEditor.unsavedChanges.has(id)
@@ -498,9 +475,15 @@ export const FeaturePermissionsManager: React.FC = () => {
             {...tourAttr('admin.features.filter-toggle')}
           >
             <Filter className="w-4 h-4" />
-            <span className="text-xs font-bold uppercase tracking-wide">
+            <SectionLabel
+              as="span"
+              size="xs"
+              tracking="wide"
+              tone="inherit"
+              block={false}
+            >
               Filters
-            </span>
+            </SectionLabel>
             <ChevronDown
               className={`w-3 h-3 transition-transform ${showFilters ? 'rotate-180' : ''}`}
             />
@@ -510,9 +493,15 @@ export const FeaturePermissionsManager: React.FC = () => {
           <div className="hidden md:flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5 text-slate-500">
               <Filter className="w-4 h-4" />
-              <span className="text-xs font-bold uppercase tracking-wide">
+              <SectionLabel
+                as="span"
+                size="xs"
+                tracking="wide"
+                tone="inherit"
+                block={false}
+              >
                 Filter
-              </span>
+              </SectionLabel>
             </div>
             {renderEnabledFilter()}
             <div className="w-px h-5 bg-slate-200" />

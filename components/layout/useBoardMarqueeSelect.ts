@@ -15,13 +15,11 @@ interface BoxLike {
   bottom: number;
 }
 
-// Below this many pixels of travel the gesture is a Ctrl+click, not a box.
 const MIN_DRAG_PX = 4;
 
 const NOT_BOARD_SELECTOR =
   'button, a, input, textarea, select, [role="dialog"], [role="menu"], [contenteditable="true"]';
 
-// The click that follows a box drag or Ctrl+click must not clear the selection or open a toolbar.
 const swallowNextClick = () => {
   const swallow = (e: MouseEvent) => {
     e.stopPropagation();
@@ -46,7 +44,6 @@ export const toRect = (
   height: Math.abs(y1 - y0),
 });
 
-/** Ids of the given widgets whose on-screen box overlaps `rect`. */
 export const widgetsInRect = (
   rect: MarqueeRect,
   widgetIds: readonly string[],
@@ -64,7 +61,6 @@ export const widgetsInRect = (
   });
 };
 
-/** Ctrl/Cmd + drag on empty board draws a selection box; Ctrl/Cmd + click toggles a widget while one exists. */
 export function useBoardMarqueeSelect({
   enabled,
   getSelectableIds,
@@ -103,6 +99,7 @@ export function useBoardMarqueeSelect({
     if (!enabled) return;
     let start: { x: number; y: number; pointerId: number } | null = null;
     let current: MarqueeRect | null = null;
+    let prevSelect: string | null = null;
 
     const onMove = (e: PointerEvent) => {
       if (!start || e.pointerId !== start.pointerId) return;
@@ -123,6 +120,8 @@ export function useBoardMarqueeSelect({
       finish(finalRect);
     };
     const detach = () => {
+      if (prevSelect !== null) document.body.style.userSelect = prevSelect;
+      prevSelect = null;
       window.removeEventListener('pointermove', onMove, true);
       window.removeEventListener('pointerup', end, true);
       window.removeEventListener('pointercancel', end, true);
@@ -134,7 +133,6 @@ export function useBoardMarqueeSelect({
       if (!target?.closest('#dashboard-zoom-surface, [data-board-background]'))
         return;
       if (target.closest('.widget')) {
-        // Widgets own their Ctrl+clicks (seat picks, links) unless a box selection is being edited.
         if (!selectionExists() || target.closest(NOT_BOARD_SELECTOR)) return;
         const id = widgetAt(target);
         if (!id) return;
@@ -148,10 +146,11 @@ export function useBoardMarqueeSelect({
         return;
       }
       if (target.closest(NOT_BOARD_SELECTOR)) return;
-      // Own the gesture: the board's pan/swipe handler must not see it.
       e.preventDefault();
       e.stopPropagation();
       start = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+      prevSelect = document.body.style.userSelect;
+      document.body.style.userSelect = 'none';
       window.addEventListener('pointermove', onMove, true);
       window.addEventListener('pointerup', end, true);
       window.addEventListener('pointercancel', end, true);

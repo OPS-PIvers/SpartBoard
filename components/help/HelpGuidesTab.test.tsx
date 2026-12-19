@@ -399,7 +399,6 @@ describe('HelpGuidesTab', () => {
     await user.click(screen.getByRole('button', { name: 'Boards & widgets' }));
     expect(screen.getByText('Board basics')).toBeInTheDocument();
 
-    // The widget deep link scopes items to 'clock'-free content, dropping that category.
     helpState.items = [makeItem({ id: 'v1', title: 'Welcome video' })];
     rerender(<HelpGuidesTab query="" widgetType="clock" />);
     rerender(<HelpGuidesTab query="" />);

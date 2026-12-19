@@ -1,12 +1,11 @@
-// Pieces the wall library dialog and the on-widget library share.
-
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Eraser, Pencil, PlayCircle, Trash2 } from 'lucide-react';
 import {
   collection,
   deleteDoc,
   doc,
   getCountFromServer,
+  getDocsFromCache,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { ActivityWallLibraryEntry } from '@/types';
@@ -59,7 +58,6 @@ export const wallOpenAction = (
   disabledReason: 'This board is view-only.',
 });
 
-/** Edit, Duplicate, [extra], Clear posts, Delete: the order both libraries show. */
 export const wallMenuActions = (handlers: {
   onEdit: () => void;
   onDuplicate: () => void;
@@ -91,7 +89,6 @@ export const wallMenuActions = (handlers: {
 ];
 
 interface WallLibraryActionsOptions {
-  /** False while the library is hidden; each show starts a fresh count pass. */
   active: boolean;
   uid: string | undefined;
   entries: ActivityWallLibraryEntry[];
@@ -101,7 +98,6 @@ interface WallLibraryActionsOptions {
   confirm: (message: string) => Promise<boolean>;
 }
 
-/** Post counts, Clear posts and Delete for a wall library. */
 export const useWallLibraryActions = ({
   active,
   uid,
@@ -111,16 +107,18 @@ export const useWallLibraryActions = ({
   addToast,
   confirm,
 }: WallLibraryActionsOptions) => {
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [counts, setCounts] = useState<Record<string, number | null>>({});
+  const [cachedCounts, setCachedCounts] = useState<Record<string, number>>({});
   const [countedWhileActive, setCountedWhileActive] = useState(active);
 
-  // Each show starts a fresh count pass so a reopened library never shows stale post totals.
   if (countedWhileActive !== active) {
     setCountedWhileActive(active);
-    if (active) setCounts({});
+    if (active) {
+      setCounts({});
+      setCachedCounts({});
+    }
   }
 
-  // One aggregate count per wall, cached by entry id so re-sorting never re-bills it.
   const uncountedKey = entries
     .map((entry) => entry.id)
     .filter((id) => !(id in counts))
@@ -128,22 +126,31 @@ export const useWallLibraryActions = ({
   useEffect(() => {
     if (!active || !uid || !uncountedKey) return;
     let cancelled = false;
+    const ids = uncountedKey.split(',');
+    const postsOf = (id: string) =>
+      collection(
+        db,
+        'activity_wall_sessions',
+        activityWallSessionId(uid, id),
+        'submissions'
+      );
+    for (const id of ids) {
+      void getDocsFromCache(postsOf(id)).then(
+        (snap) => {
+          if (!cancelled)
+            setCachedCounts((prev) => ({ ...prev, [id]: snap.size }));
+        },
+        () => undefined
+      );
+    }
     void (async () => {
-      const ids = uncountedKey.split(',');
       const resolved = await Promise.all(
         ids.map(async (id) => {
           try {
-            const snap = await getCountFromServer(
-              collection(
-                db,
-                'activity_wall_sessions',
-                activityWallSessionId(uid, id),
-                'submissions'
-              )
-            );
+            const snap = await getCountFromServer(postsOf(id));
             return [id, snap.data().count] as const;
           } catch {
-            return [id, 0] as const;
+            return [id, null] as const;
           }
         })
       );
@@ -198,5 +205,11 @@ export const useWallLibraryActions = ({
       console.error('[ActivityWall] Failed to delete wall:', err),
   });
 
-  return { counts, clearPosts, wallDelete };
+  const shownCounts = useMemo(() => {
+    const shown: Record<string, number> = { ...cachedCounts };
+    for (const [id, count] of Object.entries(counts))
+      if (count !== null) shown[id] = count;
+    return shown;
+  }, [cachedCounts, counts]);
+  return { counts: shownCounts, clearPosts, wallDelete };
 };

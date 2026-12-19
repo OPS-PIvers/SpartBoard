@@ -98,7 +98,6 @@ describe('enforceAiFeatureAccess matches the client gate', () => {
   });
 
   it('applies a Public rollout percent with the doc id, keeping Beta Users in', async () => {
-    // Buckets for video-activity-ai: t6@x.org is 0, t0@x.org is 72.
     const docs: Record<string, Doc> = {
       'global_permissions/video-activity-ai': {
         enabled: true,

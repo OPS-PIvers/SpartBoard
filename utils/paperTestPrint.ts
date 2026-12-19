@@ -1,10 +1,4 @@
 import { plainMathText, promptPrintHtml } from './promptMath';
-/**
- * Prints the test paper that goes with a batch of answer sheets: every
- * bubbled question, numbered to match the sheet, with its choices lettered in
- * the order the batch recorded. That recorded order is what lets the import
- * turn a bubbled letter back into the option a student chose.
- */
 
 import {
   escapeHtml,
@@ -14,7 +8,10 @@ import {
   type OpenWindow,
 } from './printHtmlDocument';
 import { CHOICE_LETTERS } from './paperSheetLayout';
-import { isPlaceholderLetterChoices } from './paperSheetPlan';
+import {
+  isPlaceholderLetterChoices,
+  paperGroupRowOptions,
+} from './paperSheetPlan';
 import { SPARTRON_TAGLINE, spartronLogoSvg } from './spartronLogo';
 import type { ChoicePicture } from './quizAnswerImages';
 import {
@@ -26,45 +23,34 @@ import { paperPrintWords, type PaperPrintWords } from './paperPrintWords';
 import type { PaperRowGroup } from '@/types';
 
 export interface PaperTestQuestion {
-  /** Number printed on the answer sheet: the row, or the quiz position on a sheet with written boxes (D11). */
   row: number | string;
   text: string;
-  /** Option text in printed letter order. */
   choices: readonly string[];
-  /** A picture per choice, null where none; a picture-only choice prints without its label. */
   choicePictures?: readonly (ChoicePicture | null)[];
-  /** Answered in a written box on the answer sheet, not bubbled (D18). */
   written?: boolean;
-  /** Matching, ordering or choose all: `choices` are its lettered options or items. */
   group?: PaperRowGroup;
-  /** Matching: the terms, numbered 3.1, 3.2 to match the sheet's rows. */
   terms?: readonly string[];
-  /** A section heading printed above this question, the first of its section (E15). */
+  termPictures?: readonly (ChoicePicture | null)[];
+  partChoices?: readonly number[];
   section?: { title: string; directions?: string; chooseLine?: string };
-  /** Stimuli printed in the question, between its text and its choices. */
   stimuli?: readonly PaperTestStimulus[];
-  /** Letters of the resource pages this question uses. */
   resources?: readonly string[];
 }
 
 export interface PaperTestJob {
   quizTitle: string;
   questions: readonly PaperTestQuestion[];
-  /** One copy per version, each on fresh pages under its label; replaces `questions` (QUIZ_IMPORT_VERSIONS.md V24). */
   versions?: readonly {
     label: string;
     questions: readonly PaperTestQuestion[];
     resources?: readonly PaperTestResource[];
   }[];
-  /** Stimuli shared by several questions, printed after the questions. */
   resources?: readonly PaperTestResource[];
-  /** A printed group's supports, on a page after the questions (after each version's copy). */
   supports?: readonly { title: string; body: string }[];
-  /** The copy's language, for the words printed around stimuli; absent = English. */
   language?: string;
 }
 
-const STYLES = `
+export const PAPER_TEST_STYLES = `
   @page { size: 215.9mm 279.4mm; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #000; font-size: 11pt; }
@@ -88,6 +74,8 @@ const STYLES = `
   .group-line { margin: 1mm 0 0; font-size: 10pt; font-style: italic; }
   .match { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 6mm; }
   ol.c.terms > li { grid-template-columns: 10mm 1fr; }
+  .blank-term { margin: 1.5mm 0 0; font-weight: 600; }
+  .blank-term .letter { display: inline-block; width: 10mm; font-weight: 400; }
   .version { break-before: page; }
   .version:first-child { break-before: auto; }
   .version-label { font-size: 12pt; font-weight: bold; margin: -2mm 0 4mm; }
@@ -114,22 +102,23 @@ const STYLES = `
   .q-stim .stim-img { max-height: 110mm; }
 `;
 
-function choiceHtml(text: string, picture: ChoicePicture | null | undefined) {
+export function choiceHtml(
+  text: string,
+  picture: ChoicePicture | null | undefined
+) {
   if (!picture) return escapeHtml(plainMathText(text));
   const img = `<img class="cpic" src="${escapeHtml(picture.url)}" alt="${escapeHtml(picture.alt ?? '')}">`;
   return picture.only ? img : `${img}${escapeHtml(plainMathText(text))}`;
 }
 
-/** Tallest a file page prints, so it fits one sheet under its heading. */
 const PAGE_MAX_H_MM = 215;
 
-/** A file page prints at its original size, narrowed only to fit the sheet's height; CSS caps it at the column width. */
 function pageWidthMm(pg: PaperTestPage): number {
   if (pg.heightMm <= PAGE_MAX_H_MM) return pg.widthMm;
   return (pg.widthMm * PAGE_MAX_H_MM) / pg.heightMm;
 }
 
-function stimulusItemHtml(item: PaperTestStimulus): string {
+export function stimulusItemHtml(item: PaperTestStimulus): string {
   const heading =
     item.kind !== 'link' && item.title
       ? `<h3>${escapeHtml(item.title)}</h3>`
@@ -160,7 +149,7 @@ function stimulusItemHtml(item: PaperTestStimulus): string {
   }
 }
 
-function resourcesHtml(
+export function resourcesHtml(
   resources: readonly PaperTestResource[] | undefined,
   words: PaperPrintWords
 ): string {
@@ -173,7 +162,6 @@ function resourcesHtml(
     .join('')}</div>`;
 }
 
-/** A question whose stimuli could fill most of a page may split, so it doesn't leave a blank page behind. */
 function isTall(stimuli: readonly PaperTestStimulus[] | undefined): boolean {
   if (!stimuli?.length) return false;
   const images = stimuli.filter((x) => x.kind === 'image').length;
@@ -188,15 +176,17 @@ function isTall(stimuli: readonly PaperTestStimulus[] | undefined): boolean {
   );
 }
 
-const letteredHtml = (choices: readonly string[]): string =>
+const letteredHtml = (
+  choices: readonly string[],
+  pictures?: readonly (ChoicePicture | null)[]
+): string =>
   `<ol class="c">${choices
     .map(
       (c, i) =>
-        `<li><span class="letter">${CHOICE_LETTERS[i]}.</span><span class="text">${escapeHtml(plainMathText(c))}</span></li>`
+        `<li><span class="letter">${CHOICE_LETTERS[i]}.</span><span class="text">${choiceHtml(c, pictures?.[i])}</span></li>`
     )
     .join('')}</ol>`;
 
-/** Instruction and lettered lists for matching, ordering and choose all. */
 function groupHtml(
   q: PaperTestQuestion,
   group: PaperRowGroup,
@@ -207,22 +197,32 @@ function groupHtml(
   const inst = `<p class="group-line">${escapeHtml(
     words.groupInstruction(group, {
       across: false,
-      unusedLetters: terms.length < q.choices.length,
+      unusedLetters: !q.partChoices && terms.length < q.choices.length,
       firstRow: `${row}.1`,
+      ...(group === 'blank' ? { parts: terms.length } : {}),
     })
   )}</p>`;
-  if (group !== 'match') return `${inst}${letteredHtml(q.choices)}`;
+  if (group !== 'match' && group !== 'blank')
+    return `${inst}${letteredHtml(q.choices, q.choicePictures)}`;
+  if (group === 'blank' && q.partChoices) {
+    const partChoices = q.partChoices;
+    return `${inst}${terms
+      .map(
+        (t, i) =>
+          `<div class="blank-list"><p class="blank-term"><span class="letter">${escapeHtml(`${row}.${i + 1}`)}</span>${escapeHtml(words.blankTerm(t || undefined))}</p>${letteredHtml(paperGroupRowOptions(q.choices, i, partChoices))}</div>`
+      )
+      .join('')}`;
+  }
   const termList = `<ol class="c terms">${terms
     .map(
       (t, i) =>
-        `<li><span class="letter">${escapeHtml(`${row}.${i + 1}`)}</span><span class="text">${escapeHtml(plainMathText(t))}</span></li>`
+        `<li><span class="letter">${escapeHtml(`${row}.${i + 1}`)}</span><span class="text">${group === 'blank' ? escapeHtml(words.blankTerm(t || undefined)) : choiceHtml(t, q.termPictures?.[i])}</span></li>`
     )
     .join('')}</ol>`;
-  return `${inst}<div class="match">${termList}${letteredHtml(q.choices)}</div>`;
+  return `${inst}<div class="match">${termList}${letteredHtml(q.choices, q.choicePictures)}</div>`;
 }
 
 function questionHtml(q: PaperTestQuestion, words: PaperPrintWords): string {
-  // A stub's options are just the bubble letters, which say nothing to a student.
   const choices = q.group
     ? groupHtml(q, q.group, words)
     : q.written
@@ -273,7 +273,6 @@ function supportsHtml(supports: PaperTestJob['supports']): string {
     .join('')}</div>`;
 }
 
-/** The document `printPaperTest` would write. Exported for tests. */
 export function buildPaperTestHtml(job: PaperTestJob): string {
   const words = paperPrintWords(job.language);
   if (job.versions?.length) {
@@ -291,7 +290,6 @@ export function buildPaperTestHtml(job: PaperTestJob): string {
   );
 }
 
-/** Test paper styles scoped under `.tp`, so a copy can sit beside the response sheets in one document. */
 function scopedStyles(css: string): string {
   return css
     .split('\n')
@@ -311,19 +309,17 @@ function scopedStyles(css: string): string {
     .join('\n');
 }
 
-const TEST_MARGINS = { vertical: 18, horizontal: 20 };
+export const TEST_MARGINS = { vertical: 18, horizontal: 20 };
 const testFooter = (): string =>
   `<div class="brand">${spartronLogoSvg(4.2)}<span class="brand-tag">${escapeHtml(SPARTRON_TAGLINE)}</span></div>`;
 
-/** Styles for test paper copies printed inside the response sheet document. */
-export const PAPER_TEST_PACKET_STYLES = `${scopedStyles(STYLES)}${scopedStyles(
+export const PAPER_TEST_PACKET_STYLES = `${scopedStyles(PAPER_TEST_STYLES)}${scopedStyles(
   marginStyles(TEST_MARGINS)
 )}
   .tp { break-after: page; }
   .tp .num { position: static; font-size: inherit; text-align: left; line-height: inherit; }
 `;
 
-/** One test paper copy per version (or one for the whole quiz), to print at the front of each student's packet. */
 export function paperTestPacketCopies(job: PaperTestJob): string[] {
   const words = paperPrintWords(job.language);
   const copy = (body: string): string =>
@@ -352,12 +348,10 @@ export function printPaperTest(
   printHtmlDocument(
     {
       title: `${job.quizTitle} — test`,
-      styles: STYLES,
+      styles: PAPER_TEST_STYLES,
       body,
-      // Stimulus pictures and pages are large; an undecoded one prints as a blank box.
       awaitImages: body.includes('<img'),
       marginMm: TEST_MARGINS,
-      // Same mark, size and place as the bubble sheet's footer.
       footer: testFooter(),
     },
     openWindow

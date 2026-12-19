@@ -1,4 +1,10 @@
-import React, { Suspense, lazy, useMemo, useState } from 'react';
+import { Button } from '@/components/common/Button';
+import React, { Suspense, lazy, useContext, useMemo, useState } from 'react';
+import { AuthContext } from '@/context/AuthContextValue';
+import {
+  MODIFICATION_LEVELS_FEATURE,
+  modificationLevelOf,
+} from '@/utils/quizModificationLevels';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, FilePen, SlidersHorizontal } from 'lucide-react';
 import { useStudentVersions } from '@/hooks/useStudentVersions';
@@ -33,6 +39,10 @@ import {
   type ModificationsScope,
 } from './ModificationsView.helpers';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 const StudentVersionDialog = lazy(() =>
   import('../StudentVersionEditor').then((m) => ({
@@ -43,42 +53,29 @@ const StudentVersionDialog = lazy(() =>
 export interface ModificationsQuizContext {
   questions: OverrideEditorQuestion[];
   rubrics: Rubric[];
-  /** Drives the translation coverage advisory; absent = no advisory. */
   translation?: AssignTranslationContext;
-  /** Groups can cut questions; off when bank draws make the served questions unknown at assign. */
   fewerQuestions?: boolean;
-  /** S16: the teacher's Student versions for this quiz; the host passes it only with the `support-staff` flag. */
   studentVersions?: { teacherUid: string; quizId: string; myEmail: string };
 }
 
 export interface ModificationsListProps extends ModificationsScope {
   value: AssignTargetingValue;
   onChange: (next: AssignTargetingValue) => void;
-  /** Quiz rows add question subset, MC hider and rubric swap. */
   quizMode: boolean;
   quizContext?: ModificationsQuizContext;
-  /** Flashcards Check rows: tab rules, card subset (`quizContext.questions` are the cards), answer choices. */
   flashcardsMode?: boolean;
   answerChoicesAvailable?: boolean;
   readAloudAvailable?: boolean;
-  /** Quiz and Writing only. Host passes `canAccessFeature('speech-to-text')`. */
   speechToTextAvailable?: boolean;
-  /** Quiz and Video Activity: shows the copy, paste and print choice (focus-sessions flag). */
   pageProtectionsAvailable?: boolean;
-  /** Writing: shows the spelling help choice (D22). */
   writingMode?: boolean;
-  /** False when the host has no class picker, changing the empty-state copy. */
   canPickClasses?: boolean;
-  /** Sizes text with `cqmin` for the one consumer inside a container-query face. */
   cqScaled?: boolean;
-  /** Controlled "Show N more", so the choice outlives a collapse; uncontrolled when omitted. */
   showAll?: boolean;
   onShowAllChange?: (next: boolean) => void;
-  /** 'view' sizes text for the stepper's full Modifications view. */
   variant?: 'inline' | 'view';
 }
 
-/** Opens the Student versions dialog for one student (S16); shown only with the flag on a ClassLink Class. */
 const StudentVersionsButton: React.FC<{
   rowKey: string;
   count?: number;
@@ -112,7 +109,6 @@ const StudentVersionsButton: React.FC<{
   );
 };
 
-/** One student row: skip toggle + the shared override editor. */
 const StudentModificationRow: React.FC<{
   row: ClassStudentRow;
   override: StudentOverride;
@@ -131,7 +127,6 @@ const StudentModificationRow: React.FC<{
   rubrics: Rubric[];
   peers: OverrideEditorPeer[];
   cqScaled?: boolean;
-  /** Saved Student versions for this student; undefined hides the button (not a ClassLink Class). */
   studentVersionCount?: number;
   onStudentVersions?: () => void;
 }> = ({
@@ -179,14 +174,17 @@ const StudentModificationRow: React.FC<{
           }
           style={scaledFont(cqScaled, 12, 4.5)}
         >
-          <input
-            type="checkbox"
+          <Checkbox
             checked={skipped}
-            aria-label={t('assignTargeting.skipStudentNamed', 'Skip {{name}}', {
+            ariaLabel={t('assignTargeting.skipStudentNamed', 'Skip {{name}}', {
               name: row.name,
             })}
-            onChange={(e) => onSkipChange(e.target.checked)}
-            {...tourFieldAttr('assign-mods.skip-student', 'assign', row.key)}
+            onChange={(checked) => onSkipChange(checked)}
+            anchor={tourFieldAttr(
+              'assign-mods.skip-student',
+              'assign',
+              row.key
+            )}
           />
           {t('assignTargeting.skipStudent', 'Skip this student')}
         </label>
@@ -220,7 +218,6 @@ const StudentModificationRow: React.FC<{
   );
 };
 
-/** Per-student modifications for the checked classes: translation banner, skip, read aloud, language and the rest. */
 export const ModificationsList: React.FC<ModificationsListProps> = ({
   rosters,
   selectedRosterIds,
@@ -248,6 +245,9 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
   const setShowAll = onShowAllChange ?? setShowAllState;
 
   const svScope = quizContext?.studentVersions;
+  const levelsOn =
+    useContext(AuthContext)?.canAccessFeature?.(MODIFICATION_LEVELS_FEATURE) ===
+    true;
   const studentVersions = useStudentVersions(
     useMemo(
       () =>
@@ -265,7 +265,6 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
     }
     return out;
   }, [studentVersions.versions]);
-  /** S11: ClassLink (or dev mock) Classes only; returns null for a hand-made roster. */
   const versionTarget = (row: ClassStudentRow) => {
     const roster = rosters.find((r) => r.id === row.rosterId);
     const classId = roster?.classlinkClassId ?? roster?.testClassId;
@@ -296,8 +295,6 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
     [excludedInScope]
   );
 
-  // Rows the teacher has a reason to see first: a standing roster
-  // accommodation, an edit made here, or a skip. Everything else collapses.
   const isPromoted = (row: ClassStudentRow) =>
     !!row.defaultOverride ||
     !!value.overridesByKey[row.key] ||
@@ -308,8 +305,6 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
     ? [...promotedRows, ...remainingRows]
     : promotedRows;
 
-  // Grouped by class so a multi-class assign never mixes two sections into one
-  // undifferentiated list; last name orders each section.
   const groupedRows = new Map<string, ClassStudentRow[]>();
   for (const row of visibleRows) {
     const existing = groupedRows.get(row.rosterName);
@@ -327,8 +322,6 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
   );
   const multiClass = visibleGroups.length > 1;
 
-  // The view lists promoted rows plus any the teacher added, by last name;
-  // everyone else is in "Add a student".
   const [addedKeys, setAddedKeys] = useState<string[]>([]);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const byLastName = (a: ClassStudentRow, b: ClassStudentRow) =>
@@ -388,7 +381,6 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
     setOpenKey(key);
   };
 
-  // An explicit empty override hides a standing accommodation for this assignment only.
   const removeModification = (row: ClassStudentRow) => {
     const overridesByKey = { ...value.overridesByKey };
     if (row.defaultOverride) overridesByKey[row.key] = {};
@@ -512,9 +504,9 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
       ) : roomy ? (
         <>
           {viewRows.length > 0 && (
-            <div className="text-xxs font-bold uppercase tracking-widest text-brand-blue-primary/60">
+            <SectionLabel as="div" tone="brandSoft" space="none">
               {t('assignTargeting.standingHeading', 'Standing')}
-            </div>
+            </SectionLabel>
           )}
           <div className="space-y-2">
             {viewRows.map((row) => (
@@ -606,12 +598,12 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
             ))}
           </div>
           {addableRows.length > 0 && (
-            <select
+            <Select
               value=""
-              onChange={(e) => addStudent(e.target.value)}
-              {...tourAttr('assign-mods.add-student')}
+              onChange={(value) => addStudent(value)}
+              anchor={tourAttr('assign-mods.add-student')}
               aria-label={t('assignTargeting.addStudent', 'Add a student')}
-              className="h-9 w-48 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden"
+              className="w-48"
             >
               <option value="">
                 {t('assignTargeting.addStudent', 'Add a student')}
@@ -631,7 +623,7 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
                       {row.name}
                     </option>
                   ))}
-            </select>
+            </Select>
           )}
         </>
       ) : (
@@ -744,9 +736,12 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
           : undefined;
         const target = row ? versionTarget(row) : null;
         if (!row || !target || !svScope) return null;
+        const rowOverride =
+          value.overridesByKey[row.key] ?? row.defaultOverride;
         return (
           <Suspense fallback={null}>
             <StudentVersionDialog
+              level={levelsOn ? modificationLevelOf(rowOverride) : 0}
               onClose={() => setVersionRowKey(null)}
               api={studentVersions}
               studentName={row.name}
@@ -755,9 +750,7 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
               questions={quizContext?.questions ?? []}
               myEmail={svScope.myEmail}
               canRemoveAny
-              onPaper={
-                (value.overridesByKey[row.key] ?? row.defaultOverride)?.onPaper
-              }
+              onPaper={rowOverride?.onPaper}
             />
           </Suspense>
         );
@@ -770,13 +763,10 @@ export interface ModificationsViewProps extends Omit<
   ModificationsListProps,
   'cqScaled'
 > {
-  /** The activity's title, shown above "Modifications". */
   activityTitle: string;
-  /** Back arrow and Done both return to the steps. */
   onBack: () => void;
 }
 
-/** The stepper's Modifications view: fills the dialog in place of the steps. */
 export const ModificationsView: React.FC<ModificationsViewProps> = ({
   activityTitle,
   onBack,
@@ -789,21 +779,26 @@ export const ModificationsView: React.FC<ModificationsViewProps> = ({
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 px-6 py-4">
         <div className="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
+          <IconButton
+            icon={<ArrowLeft className="h-5 w-5" aria-hidden="true" />}
+            label={t('assignTargeting.back', 'Back')}
+            variant="muted"
+            size="sm"
+            shape="square"
             onClick={onBack}
             {...tourAttr('assign-mods.back')}
-            aria-label={t('assignTargeting.back', 'Back')}
-            className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100"
-          >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
+          />
           <div className="min-w-0">
-            <div className="truncate text-xxs font-bold uppercase tracking-widest text-brand-blue-primary/60">
+            <SectionLabel
+              as="div"
+              tone="brandSoft"
+              space="none"
+              className="truncate"
+            >
               {t('assignTargeting.modificationsEyebrow', 'Assign · {{title}}', {
                 title: activityTitle,
               })}
-            </div>
+            </SectionLabel>
             <h2 className="truncate text-lg font-black text-slate-800">
               {t('assignTargeting.modificationsLabel', 'Modifications')}
             </h2>
@@ -822,14 +817,15 @@ export const ModificationsView: React.FC<ModificationsViewProps> = ({
         <ModificationsList {...listProps} variant="view" />
       </div>
       <div className="flex shrink-0 items-center justify-end border-t border-slate-200 bg-white px-6 py-3">
-        <button
+        <Button
           type="button"
           onClick={onBack}
           {...tourAttr('assign-mods.done')}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue-primary px-5 py-2 text-sm font-bold text-white shadow-xs transition-colors hover:bg-brand-blue-dark"
+          textCase="sentence"
+          shape="xl"
         >
           {t('assignTargeting.collapse', 'Done')}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -840,7 +836,6 @@ export interface ModificationsLinkProps extends ModificationsScope {
   onOpen: () => void;
 }
 
-/** "Modifications: 1 modified" under the class picker; opens the view. */
 export const ModificationsLink: React.FC<ModificationsLinkProps> = ({
   value,
   onOpen,

@@ -5116,3 +5116,12 @@ rather than "no data") is also still open.
   - Ready: #6508, #6507, #6506, #6502.
   - Ready with minor notes: #6505 (0-999 clamp duplicated in `normalize` and `onCommit`), #6509 (stale `Run count: 129` line left beside the new one; new Backlog rows have fewer cells than the table's columns).
 - Notes: Verification was `vitest related` (98 tests) plus the pre-commit lint hook. I skipped full `type-check` and `lint` per CLAUDE.md. This log goes to the session branch through a PR into `dev-paul`, not to `scheduled-tasks`, because this session may push only its own branch.
+
+## 2026-12-09
+
+- PRs reviewed: #7524 Tour anchors: tag 1 recorded elements; #7203 Security: keep Lunch Count submit URL and sheet ids off the public permissions mirror (release 2 of 2)
+- Comments processed: 1 total. 0 fixed, 1 explained. On #7203, the Dec 8 sweep's blocking finding is a release-order decision for Paul (open `lunch-count-server-send` on prod first, or split the release), so I pushed no code. #7524 had no reviewer comments.
+- Fixes pushed: none. #7524 conflicts with `dev-paul` because `dev-paul` already has the same `roster-groups.student` anchor from the `-rows` run (with `rowList: 'roster-groups-student'`). Resolving it would leave only a log row, so I pushed no merge and recommended closing it.
+- Reviews posted: 2
+  - Needs changes: #7524 (superseded; suggest closing), #7203 (code ready; release sequencing still needs Paul's call).
+- Notes: I ran no local checks because I changed no code. This log goes to the session branch through a PR into `dev-paul`, not to `scheduled-tasks`, because this session may push only its own branch.

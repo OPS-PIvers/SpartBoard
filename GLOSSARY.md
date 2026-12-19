@@ -67,8 +67,8 @@ A message about one student, written by a Support staff member or one of the stu
 _Avoid_: message, comment (that is a PLC comment), email
 
 **Student version**:
-A Support staff member's rewrite of a question's text or stimuli for one or more of their students. It sits over the teacher's modified version and never changes the original question.
-_Avoid_: modified version (that is the teacher's one shared version), modification, alternate question
+A Support staff member's rewrite of a question's text or stimuli for one or more of their students. It sits over the Modified version the student gets and never changes the original question.
+_Avoid_: Modified version (that is the teacher's, shared by every student at its Modification level), modification, alternate question
 
 **District library**:
 Quizzes and question banks that admins publish to chosen buildings, grades or teachers. A teacher's copy stays linked to it, so an admin's correction reaches every copy.
@@ -103,6 +103,14 @@ _Avoid_: watch, observe, screen share, mirror, View as student (that is the admi
 **Nudge**:
 A brief colored border on a student's quiz or Writing assignment, sent by the teacher from Live view to get their attention, with an optional short note from a fixed list.
 _Avoid_: ping, alert, message, buzz
+
+**Modified version**:
+A teacher's rewrite of a question's wording, stimuli, recording or rubric for students who need it, written at a Modification level. It never changes the original question or what it is worth.
+_Avoid_: modified question (alone), alternate version, accommodated version, Student version (that is Support staff's per-student rewrite)
+
+**Modification level**:
+Which Modified version a student gets: Level 1 or Level 2, shown as "Modified: Level 1" and "Modified: Level 2". A question with no Level 2 gives Level 2 students its Level 1, and one with neither gives them the original. Teachers and Support staff see the level; students never see it or the word "Modified".
+_Avoid_: M1/M2 (in anything a teacher reads), tier, modification group (that is the students who share rules at assign), Levels (that is a Rubric template)
 
 **Package file**:
 One file holding quizzes or question banks with their pictures, which an admin uploads to the District library.
@@ -197,32 +205,112 @@ _Avoid_: final score (that is a course grade in the gradebook), scaled score, gr
 ## Assigned work
 
 **Assignment**:
-A Library item given to one or more Classes for students to do. It is one thing however many Classes get it, and it has no status of its own: it is Active until it is Finished.
-_Avoid_: session (that is a student activity), instance, run
-
-**Ready**:
-A Class's state before the assignment has been opened for it. Scheduled is the same state with an opening time set.
-_Avoid_: waiting, not started (that is a student who hasn't begun)
+A Library item given to one or more Classes for students to do. It is one thing however many Classes get it, and it has no status of its own: each Class is Open, Paused or Closed.
+_Avoid_: session (that is a student activity), instance, run, finished, ended
 
 **Open**:
-A Class's students can do the assignment now, whether the teacher opened it or a schedule did.
-_Avoid_: live (that is Live view and Live tours), active, started, in progress
+A Class's students can do the assignment now, whether the teacher opened it or a schedule did. A Class not opened yet has no status word; teachers see when it opens instead.
+_Avoid_: live (that is Live view and Live tours), active, started, in progress, ready, scheduled
 
 **Paused**:
 A short freeze for one Class during a lesson; work is saved and the teacher is expected to Resume. Never the way to finish a Class.
 _Avoid_: stopped, locked
 
 **Closed**:
-A Class is finished with the assignment and its students can no longer work on it. The teacher can Reopen it.
-_Avoid_: ended, archived, completed, inactive
+A Class is finished with the assignment and its students can no longer work on it. The teacher can Reopen it. An assignment whose Classes are all Closed is simply closed, whatever is left to grade or publish.
+_Avoid_: ended, archived, completed, inactive, finished, done
 
 **Reopen**:
 Letting a Closed Class, or chosen students in it, back into an assignment at once. Students who have used every attempt stay out.
 _Avoid_: reactivate, restart, return (that is giving writing back)
 
-**Finished**:
-An assignment with every Class Closed, nothing waiting for a grade and its scores published. It leaves the Active list by itself.
-_Avoid_: done, completed (that is a student's finished attempt), archive, ended
+**Assignment page**:
+Where one assignment lives, in every state, opened by clicking its row. It has a Class picker and two views, Students (who is working and how far along) and Results. On screen it shows only the assignment's title; "assignment page" is the word for help, tours and release notes.
+_Avoid_: Monitor (as the page's name: it is the verb for watching student progress there, as on the Monitor button), status page, in progress, dashboard
+
+**Monitor**:
+The verb for watching students' progress on an Open Class's Assignment page. It labels the outlined button on every Open Class row and its menu item. Never a name for the page itself.
+_Avoid_: View, Live (that is Live view), Track
+
+**Bell reminder**:
+The card on the board when a Class's bell rings and assignments are still Open for it, listing each one with Keep open and Close. Without a bell schedule it comes the next time a board opens. It replaces any status for "left open by mistake".
+_Avoid_: alert, flag, notification, nag
+
+**Make-up**:
+Giving chosen students of a Closed Class their own later Opens and Closes for the same assignment, offered right after closing. Students who didn't start are picked by default; SpartBoard has no attendance, so "absent" means "didn't start".
+_Avoid_: retake (that is a second attempt), late work, extension
+
+**Upcoming**:
+What a student sees on My Assignments for work given to their Class that the teacher has not opened yet and that has no opening time. With an opening time, they see the time instead ("Opens Fri 8:05 AM"). Students only: teachers see no status word for it.
+_Avoid_: not open yet, scheduled, ready, locked
+
+## Analysis
+
+**Analysis**:
+The teacher's private page of charts showing how students are doing across assignments, by Course, Class, student and standard or learning target. It works whether or not the gradebook is on, and when it is on, the gradebook shows the same view.
+_Avoid_: Data analysis, Insights, Reports, Progress, dashboard (that is the board)
+
+**Reteach group**:
+The students in a Class who are below the top level on one standard or learning target, listed beside it in Analysis. Saved, it becomes a Student team on the roster.
+_Avoid_: intervention group, small group, flag list
+
+## Professional Learning
+
+**Professional Learning**:
+The staff page where district staff take PD modules, see what is required of them and keep a record of what they finished. Teachers reach it from the sidebar; staff who don't use boards open it by link.
+_Avoid_: PD (in anything staff read), My Learning, training portal, LMS
+
+**Module**:
+A short, ordered set of Parts that a staff member takes from start to finish, with set hours, a PELSB category and topics.
+_Avoid_: course, lesson, unit, training (for the object)
+
+**Part**:
+One piece of a Module: an activity from the Library (Guided Learning, Video Activity, Quiz, Writing, Mini App), an Event, a link, an upload or a reflection.
+_Avoid_: step (that is a Sequence or tour step), item, task (that is Mentoring's), lesson
+
+**Event**:
+A Part that happens live, in person or on a video call, where staff enter a check-in code at the start and a check-out code at the end.
+_Avoid_: session (that is avoided for assigned work), meeting, workshop, class
+
+**Requirement**:
+What a Part asks before the staff member moves on: must view, must submit, or must score at least a set percent. Missing one means doing that Part again.
+_Avoid_: gate (in anything staff read), prerequisite, rule, criteria
+
+**Path**:
+A map of Modules taken in order, where a Route can send people to different Modules.
+_Avoid_: learning path (in labels; fine in prose), track, sequence (that is a Connection), course
+
+**Route**:
+An arrow in a Path that sends a staff member to one Module or another by their score on a Part or by their position or building. A Route never fails anyone.
+_Avoid_: branch, rule, condition, gate
+
+**Required**:
+Professional Learning assigned to a staff member with a due date. Also the tab that lists it.
+_Avoid_: mandatory, compliance, assigned (for the tab)
+
+**Catalog**:
+The Modules and Paths staff can start whenever they like. Also the tab that lists them.
+_Avoid_: library (that is the Library), course list, offerings
+
+**Overdue**:
+Required Professional Learning past its due date that the staff member can still finish.
+_Avoid_: late, missing (that is the student word for the same idea)
+
+**Position**:
+A staff member's job group, such as Teacher or Para, set by admins on their member record and used to target Required work and Routes.
+_Avoid_: role (that is the admin role), job title, staff type
+
+**Author** / **Manager**:
+The two Professional Learning roles a site admin grants. An Author builds Modules and Paths and sees results for their own. A Manager does this for every Module and also keeps the tags and district reports.
+_Avoid_: PD admin, facilitator, instructor, owner
+
+**Certificate**:
+The printable proof that a staff member finished a Module or Path, with its hours, category and topics, and a code anyone can check.
+_Avoid_: badge, transcript, award
+
+**Licensure profile**:
+A staff member's own, private note of their license tier, renewal date, approved hours and finished topics, used to filter the Catalog. On screen it is "license details".
+_Avoid_: license record (that is PELSB's), relicensure file
 
 ## Getting Started
 
@@ -335,3 +423,33 @@ _Avoid_: active name, selected student
 **Run**:
 One pass of a Sequence from the moment a teacher starts any of its steps by hand until it stops. A Run belongs to the device it started on; other open copies of the board only show it.
 _Avoid_: session (that is a student activity), playback
+
+## Designing widgets
+
+**Playground**:
+The admin-only canvas where an admin lays out how a widget should look. Nothing done there changes a real widget, board or teacher's data.
+_Avoid_: sandbox, editor, design board
+
+**Sketch**:
+A saved Playground layout that an agent reads to build the real change: which real components sit where, with what words, plus a picture of it.
+_Avoid_: mockup, design, prototype
+
+**Unpack**:
+Turning a working widget on the Playground into an editable copy, where each of its buttons, labels and boxes can be moved, restyled or deleted on its own. The working widget is not changed.
+_Avoid_: explode, decompose, flatten
+
+**Frame**:
+One widget-sized window on the Playground, holding a working widget, an Unpacked copy or a blank shell. A Sketch can hold several Frames side by side to compare layouts, and marks one as the chosen one.
+_Avoid_: artboard, widget (for the Frame itself), canvas
+
+**Shell**:
+The empty structure every widget of one kind shares, put in a Frame to design from scratch: Standard (header, content, footer), Library, Assignment views (monitor, Live view, results, grader) or Fill (edge to edge).
+_Avoid_: template, blank widget, skeleton
+
+**Piece**:
+One thing placed inside a Frame: a real SpartBoard component, a line, a shape or a run of text.
+_Avoid_: element (that is avoided for Live tour Targets), layer, block, node
+
+**Instruction for Claude**:
+A sticky note or arrow on a Sketch telling the agent who builds it what to do ("this collapses below 300px"). Added with the "Tell Claude" button. It is never part of the layout.
+_Avoid_: note (that is a Support note or PLC notes), comment, callout (that is GL Studio's)

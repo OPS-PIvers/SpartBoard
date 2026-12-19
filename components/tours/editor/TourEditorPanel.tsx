@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -17,11 +18,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import type {
-  GuidedLearningStep,
-  GuidedLearningTourAction,
-  TourWidgetLayout,
-} from '@/types';
+import type { GuidedLearningStep, TourWidgetLayout } from '@/types';
 import { Z_INDEX } from '@/config/zIndex';
 import { WHOLE_BOARD_ANCHOR } from '@/config/tourAnchors';
 import { DashboardContext } from '@/context/DashboardContextValue';
@@ -114,26 +111,23 @@ import type {
   TourShellNotice,
   TourShellStep,
 } from './shell/types';
+import { Checkbox } from '@/components/common/Checkbox';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 
 interface TourEditorPanelProps {
   session: TourEditorSession;
   playback: TourEditPlayback;
   readAloud: { on: boolean; onToggle: () => void };
   onClose: () => void;
-  /** The Settings tab's body; the tab shows only when given. */
   settings?: React.ReactNode;
-  /** Harness: starts collapsed or on a side regardless of what was remembered. */
   initialCollapsed?: boolean;
   initialSide?: Side;
-  /** Copies a Claude connector prompt for the tour, or for one step; shown only when given. */
   onCopyForClaude?: (stepId?: string) => void;
-  /** Publishing for the header's main button; without it the button waits. */
   publish?: LiveTourPublish;
-  /** Playtest notes are open and the tour hasn't been played through since. */
   checkNeeded?: boolean;
 }
 
-/** The board editor: the shared tour editor shell docked over the real board. */
 export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
   session,
   playback,
@@ -156,12 +150,10 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
       (readStored(TOUR_EDITOR_SIDE_KEY) === 'left' ? 'left' : 'right')
   );
   const [tab, setTab] = useState<'steps' | 'settings'>('steps');
-  // Which step is choosing its control, on the board or from the list.
   const [picking, setPickingState] = useState<{
     stepId: string;
     from: 'board' | 'list';
   } | null>(null);
-  // Picking on the board clears the tour off the stage so the control can be clicked.
   const setPicking = (next: typeof picking) => {
     setPickingState(next);
     setTourEditPicking(next?.from === 'board');
@@ -181,7 +173,6 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
     );
     setTourEditPaused(true);
   };
-  // Resuming can keep the arranged board as where this step starts.
   const resume = async () => {
     const step = set.steps[selected];
     const message = t('tours.editor.saveStartBody', { n: selected + 1 });
@@ -250,7 +241,6 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
     setPicking({ stepId: created.id, from: 'board' });
   };
   const addStep = () => addStepAfter(set.steps[selected]?.id ?? null);
-  // The last deleted step and the ids that came before it, nearest first.
   const [deleted, setDeleted] = useState<{
     removed: GuidedLearningStep;
     before: string[];
@@ -270,7 +260,6 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
       n: at + 1,
     });
   };
-  // Undo puts the step back after the nearest step before it that is still here.
   const notice: TourShellNotice | null = deleted
     ? {
         key: deleted.removed.id,
@@ -287,7 +276,6 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
         onDismiss: () => setDeleted(null),
       }
     : null;
-  // The step new recorded clicks go after; the panel steps aside while recording.
   const [recording, setRecording] = useState<{ afterId: string | null } | null>(
     null
   );
@@ -508,16 +496,16 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
     },
     rowAction: onCopyForClaude
       ? (stepId) => (
-          <button
-            type="button"
+          <IconButton
+            icon={<ClipboardCopy className="h-4 w-4" aria-hidden="true" />}
+            label={t('glStudio.copyForClaude')}
+            variant="muted"
+            size="xs"
+            shape="rounded"
+            className="mt-1.5"
             onClick={() => onCopyForClaude(stepId)}
-            aria-label={t('glStudio.copyForClaude')}
-            title={t('glStudio.copyForClaude')}
             data-testid="tour-editor-step-copy-for-claude"
-            className={`mt-1.5 rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 ${focusRing}`}
-          >
-            <ClipboardCopy className="h-4 w-4" aria-hidden="true" />
-          </button>
+          />
         )
       : undefined,
     onAddStep: addStep,
@@ -575,26 +563,16 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
       {publish && <PublishNotice publish={publish} />}
       {publicLink.dialog}
       {settings && (
-        <div
-          role="tablist"
-          className="flex gap-1 border-b border-slate-200 bg-slate-50 px-2 py-1.5"
-        >
-          {(['steps', 'settings'] as const).map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${focusRing} ${
-                tab === id
-                  ? 'bg-white text-brand-blue-dark shadow-xs'
-                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-              }`}
-            >
-              {t(`tours.editor.tab_${id}`)}
-            </button>
-          ))}
+        <div className="border-b border-slate-200 bg-slate-50 px-2 py-1.5">
+          <SegmentedControl
+            ariaLabel={t('tours.editor.tab_steps')}
+            value={tab}
+            onChange={setTab}
+            options={(['steps', 'settings'] as const).map((id) => ({
+              value: id,
+              label: t(`tours.editor.tab_${id}`),
+            }))}
+          />
         </div>
       )}
       {tab === 'settings' && settings ? (
@@ -698,7 +676,6 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
   );
 };
 
-/** Focuses the step's Title now and again once the runner shows it, since a new step's tip takes focus. */
 const focusTitleOnArrival = (stepId: string, index: number): void => {
   focusStepTitle(stepId);
   const timer = { id: 0 };
@@ -712,7 +689,6 @@ const focusTitleOnArrival = (stepId: string, index: number): void => {
   timer.id = window.setTimeout(stop, 5000);
 };
 
-/** A Live step's outline row: its title, and what the runner last saw of it. */
 const outlineStep = (
   step: GuidedLearningStep,
   index: number,
@@ -722,7 +698,6 @@ const outlineStep = (
   paused = false
 ): TourShellStep => {
   const status = tourStepStatus(step, playback.missing);
-  // A paused stage plays nothing, so the steps before the selection aren't "playing".
   const jumping = index === selected && playback.jumping && !paused;
   const waiting =
     index === playback.index && playback.jumping && playback.blocked && !paused;
@@ -800,7 +775,6 @@ const SaveAlert: React.FC<{ state: TourEditorSession['saveState'] }> = ({
   );
 };
 
-/** Under the header: broken links that block publishing, or a failed publish. */
 const PublishNotice: React.FC<{ publish: LiveTourPublish }> = ({ publish }) => {
   const { t } = useTranslation();
   if (publish.confirming)
@@ -853,7 +827,6 @@ const PublishNotice: React.FC<{ publish: LiveTourPublish }> = ({ publish }) => {
   return null;
 };
 
-/** The selected Live step in the shared card: Title, Tip, its control and action; rare tools under More. */
 const LiveStepCard: React.FC<{
   step: GuidedLearningStep;
   session: TourEditorSession;
@@ -863,7 +836,6 @@ const LiveStepCard: React.FC<{
 }> = ({ step, session, slots, onPick, onDelete }) => {
   const { t } = useTranslation();
   const tour = step.tour;
-  // A choice step on a native dropdown lists its real options instead of a raw value.
   const dropdown =
     tour?.action === 'select' ? nativeSelectOf(tour, slots) : null;
   const choices = dropdown ? selectChoices(dropdown) : [];
@@ -875,7 +847,6 @@ const LiveStepCard: React.FC<{
     session.updateStep(step.id, bindWithStarterText(step, next, labelOf));
   const thumb = tourThumbnail(step);
   const bound = !!tour?.anchor && tour.anchor !== WHOLE_BOARD_ANCHOR;
-  // An unbound step can carry a picture from where it came from (a recording or a converted slide).
   const pictured = bound || (!!tour && !tour.anchor);
   const type = (
     <>
@@ -911,45 +882,40 @@ const LiveStepCard: React.FC<{
       {tour && (
         <label className={labelClass}>
           {t('glStudio.tourAction')}
-          <select
+          <Select
             value={tour.action}
-            onChange={(e) =>
-              bind(withAction(tour, e.target.value as GuidedLearningTourAction))
-            }
-            className={inputClass}
+            onChange={(value) => bind(withAction(tour, value))}
           >
             {actionsFor(tour.anchor).map((action) => (
               <option key={action} value={action}>
                 {t(`glStudio.tourAction_${action}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       {tour?.action === 'toggle' && (
         <label className={labelClass}>
           {t('glStudio.tourValueToggle')}
-          <select
+          <Select
             value={tour.value === false ? 'off' : 'on'}
-            onChange={(e) => bind({ ...tour, value: e.target.value === 'on' })}
-            className={inputClass}
+            onChange={(value) => bind({ ...tour, value: value === 'on' })}
           >
             <option value="on">{t('glStudio.tourValueOn')}</option>
             <option value="off">{t('glStudio.tourValueOff')}</option>
-          </select>
+          </Select>
         </label>
       )}
       {tour?.action === 'select' && choices.length > 0 && (
         <label className={labelClass}>
           {t('glStudio.tourValueSelect')}
           {/* no-tour-anchor: the tour editor is never a tour target */}
-          <select
+          <Select
             value={typeof tour.value === 'string' ? tour.value : ''}
-            onChange={(e) => {
+            onChange={(value) => {
               const { value: _old, ...rest } = tour;
-              bind(e.target.value ? { ...rest, value: e.target.value } : rest);
+              bind(value ? { ...rest, value: value } : rest);
             }}
-            className={inputClass}
           >
             <option value="">{t('glStudio.tourValueAnyChoice')}</option>
             {typeof tour.value === 'string' &&
@@ -962,7 +928,7 @@ const LiveStepCard: React.FC<{
                 {c.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       {((tour?.action === 'select' && choices.length === 0) ||
@@ -988,13 +954,10 @@ const LiveStepCard: React.FC<{
     <>
       {tour?.action === 'click' && (
         <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={teacherMustClick(tour, 'destructive-only')}
-            onChange={(e) =>
-              bind({ ...tour, teacherMustClick: e.target.checked })
-            }
-            className="h-4 w-4 shrink-0 rounded-sm border-slate-300 accent-brand-blue-primary scheme-light"
+            onChange={(checked) => bind({ ...tour, teacherMustClick: checked })}
+            className="scheme-light"
           />
           {t('glStudio.tourTeacherMustClick')}
         </label>
@@ -1004,7 +967,6 @@ const LiveStepCard: React.FC<{
           tour={tour}
           onChange={(next) => session.setBinding(step.id, next)}
           labelClass={labelClass}
-          inputClass={inputClass}
         />
       )}
       <ClaudeNoteField
@@ -1095,7 +1057,6 @@ const LiveStepCard: React.FC<{
   );
 };
 
-/** Records the widgets now on the stage as the tour's layout, after a confirm; hidden on an empty board. */
 const CaptureLayoutButton: React.FC<{
   onCapture: (layouts: TourWidgetLayout[]) => void;
 }> = ({ onCapture }) => {
@@ -1116,7 +1077,6 @@ const CaptureLayoutButton: React.FC<{
       : window.confirm(message);
     if (ok) onCapture(buildRecordedLayouts(boardLayoutOf(board), []).layouts);
   };
-  // An empty board has no layout to capture.
   if (board.length === 0) return null;
   return (
     <button

@@ -1,7 +1,6 @@
 import type { QuizAssignment } from '@/types';
 import type { QuizAssignmentSettingsPatch } from '@/hooks/quizAssignments/types';
 
-// The live session's Tab warnings value wins, since the old monitor switch wrote only the session.
 export function withLiveTabWarnings(
   a: QuizAssignment,
   live: { id: string; tabWarningsEnabled?: boolean } | null | undefined
@@ -17,7 +16,6 @@ export function withLiveTabWarnings(
     : a;
 }
 
-// Adds the shown Tab warnings value to a save when it differs from the stored one, so both docs match.
 export function syncTabWarningsEdit(
   patch: QuizAssignmentSettingsPatch,
   shown: boolean | undefined,

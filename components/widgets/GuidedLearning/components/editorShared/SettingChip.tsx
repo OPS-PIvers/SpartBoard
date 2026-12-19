@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { createPortal } from 'react-dom';
 import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
@@ -6,8 +7,6 @@ import { ChevronDown, type LucideIcon } from 'lucide-react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { Z_INDEX } from '@/config/zIndex';
 import { usePopoverPosition } from './usePopoverPosition';
-
-// ─── SettingChip (compact "Label: value ▾" with popover) ─────────────────────
 
 interface SettingChipOption<T extends string> {
   value: T;
@@ -17,11 +16,6 @@ interface SettingChipOption<T extends string> {
 
 interface SettingChipProps<T extends string> {
   label: string;
-  /**
-   * Leading icon that identifies what the chip controls. The verbose
-   * uppercase label is intentionally replaced by an icon so the chip row
-   * fits in narrower modal widths; `label` is preserved as the tooltip.
-   */
   icon: LucideIcon;
   value: T;
   options: SettingChipOption<T>[];
@@ -30,12 +24,6 @@ interface SettingChipProps<T extends string> {
   optionAnchor?: (value: T) => TourAnchorAttrs;
 }
 
-/**
- * Compact "Label: value ▾" chip that opens a small popover of options.
- * Replaces a labeled segmented row when the row would consume more
- * vertical space than the choice deserves (e.g. set-level display
- * settings the teacher tweaks once and forgets).
- */
 const SETTING_CHIP_POPOVER_WIDTH = 220;
 
 export function SettingChip<T extends string>({
@@ -51,8 +39,6 @@ export function SettingChip<T extends string>({
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
-  // Click-outside listens on both the chip container AND the portal'd
-  // popover so clicks inside the popover don't dismiss it.
   useClickOutside(containerRef, () => setOpen(false), [popoverRef]);
 
   const current = options.find((o) => o.value === value);
@@ -83,18 +69,13 @@ export function SettingChip<T extends string>({
       {open &&
         pos &&
         typeof document !== 'undefined' &&
-        // Portal'd to document.body so the popover escapes the modal
-        // body's `overflow-hidden` and the chip row's `overflow-x-auto`.
-        // Without this the menu was being clipped by ancestor scroll
-        // containers and inaccessible.
         createPortal(
           <WidgetAccentScope>
-            <div
+            <MenuPanel
               ref={popoverRef}
-              role="menu"
               data-widget-portal=""
               data-click-outside-ignore="true"
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg"
+              className="overflow-hidden"
               style={{
                 position: 'fixed',
                 top: pos.top,
@@ -105,10 +86,6 @@ export function SettingChip<T extends string>({
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   e.nativeEvent.stopImmediatePropagation();
-                  // Also stop React's synthetic bubble: this popover renders in
-                  // the widget settings panel wrapped by DraggableWindow's
-                  // onKeyDown, whose flipped-close branch would otherwise fire and
-                  // close the whole settings panel along with this popover.
                   e.stopPropagation();
                   setOpen(false);
                 }
@@ -117,31 +94,20 @@ export function SettingChip<T extends string>({
               {options.map((opt) => {
                 const isCurrent = opt.value === value;
                 return (
-                  <button
+                  <MenuRow
                     {...optionAnchor?.(opt.value)}
                     key={opt.value}
-                    role="menuitem"
-                    type="button"
+                    label={opt.label}
+                    description={opt.desc}
+                    checked={isCurrent}
                     onClick={() => {
                       onChange(opt.value);
                       setOpen(false);
                     }}
-                    className={`flex w-full flex-col gap-0.5 px-3 py-2 text-left transition-colors ${
-                      isCurrent
-                        ? 'bg-brand-blue-lighter/40 text-brand-blue-dark'
-                        : 'text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <span className="font-bold text-xs">{opt.label}</span>
-                    {opt.desc && (
-                      <span className="text-xxs text-slate-500 leading-snug">
-                        {opt.desc}
-                      </span>
-                    )}
-                  </button>
+                  />
                 );
               })}
-            </div>
+            </MenuPanel>
           </WidgetAccentScope>,
           document.body
         )}

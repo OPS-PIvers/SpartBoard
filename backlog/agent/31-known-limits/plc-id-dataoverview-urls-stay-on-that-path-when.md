@@ -1,0 +1,1 @@
+- `/plc/:id/dataOverview` URLs stay on that path when PLC Home is off (URL only, #4734).

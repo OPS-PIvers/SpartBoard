@@ -1,5 +1,3 @@
-// Team page registry (T1): slices register a page with one line; cards register in cardRegistry.ts.
-
 import {
   BarChart3,
   ClipboardList,
@@ -24,10 +22,8 @@ import {
 } from './pages/ExistingTeamPages';
 import type { TeamPageRegistry } from './types';
 
-// Landing cards live in cardRegistry.ts so the landing host can read them without an import cycle.
 export { TEAM_CARD_REGISTRY } from './cardRegistry';
 
-/** Rail pages; `Component: null` renders the neutral placeholder. */
 // eslint-disable-next-line react-refresh/only-export-components -- registry module; it defines no components
 export const TEAM_PAGE_REGISTRY: TeamPageRegistry = {
   dataOverview: { icon: BarChart3, Component: DataOverviewPage },

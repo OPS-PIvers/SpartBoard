@@ -1,10 +1,3 @@
-/**
- * Filling a read document onto the rows of a paper stub (D17).
- *
- * A stub row already exists and may already hold a teacher's own work, so a
- * fill that overreaches is worse than one that does nothing: it can turn a
- * question the teacher wrote into whatever the reader made of a blurry scan.
- */
 import { describe, it, expect } from 'vitest';
 import { applyQuestionFill } from '@/utils/paperQuestionOcr';
 import { paperChoiceOrder } from '@/utils/paperSheetPlan';
@@ -97,7 +90,6 @@ describe('applyQuestionFill', () => {
   });
 
   it('lets the option count follow the document', () => {
-    // The stub was built with four blanks; the paper has three choices.
     const next = applyQuestionFill(
       quiz([stub()]),
       {
@@ -132,8 +124,6 @@ describe('applyQuestionFill', () => {
   });
 
   it('keeps the row a stub when the document had no choices for it', () => {
-    // A misread option list is likelier than a question that was written
-    // response all along, so the type the stub was built with stands.
     const next = applyQuestionFill(
       quiz([stub()]),
       { 1: { text: 'Name the largest planet' } },
@@ -157,7 +147,6 @@ describe('applyQuestionFill', () => {
   });
 
   it('is the same quiz when nothing actually changes', () => {
-    // Saving an unchanged quiz would bump `updatedAt` and churn Drive.
     const original = quiz([
       stub({
         text: 'Pick one',

@@ -1,25 +1,15 @@
-// Small presentational pieces for the Teams redesign harness, built only from classes the PLC pages already use.
-
 import React from 'react';
-import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import {
   AlertTriangle,
   CheckCircle2,
-  ChevronDown,
   Circle,
   type LucideIcon,
 } from 'lucide-react';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
-/** Section heading used across PLC detail and Admin panels. */
-export const EYEBROW =
-  'text-xs font-bold uppercase tracking-widest text-slate-500';
-/** From GoalEditorModal. */
 export const INPUT =
   'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30';
-/** From PlcAssessmentList. */
-export const MENU_ITEM =
-  'flex items-center gap-2 w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50';
-export const MENU_PANEL =
+export const POPOVER_PANEL =
   'bg-white border border-slate-200 rounded-xl shadow-lg py-1';
 export const CHECKBOX =
   'h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40';
@@ -33,14 +23,15 @@ export const SectionHead: React.FC<{
   as?: 'h2' | 'h3';
 }> = ({ title, meta, children, as: Tag = 'h3' }) => (
   <div className="mb-3 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
-    <Tag className={EYEBROW}>{title}</Tag>
+    <SectionLabel as={Tag} size="xs" space="none">
+      {title}
+    </SectionLabel>
     {meta && <span className={`${META} truncate`}>{meta}</span>}
     <span className="flex-1" />
     {children}
   </div>
 );
 
-/** Inline action link, as on the PLC Home tile footer. */
 export const TextLink: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & {
     icon?: LucideIcon;
@@ -61,35 +52,6 @@ export const TextLink: React.FC<
   </button>
 );
 
-/** One-line sort or filter menu: a native select that reads as text. */
-export const MenuSelect: React.FC<{
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange?: (value: string) => void;
-  anchor?: TourAnchorAttrs;
-}> = ({ label, value, options, onChange, anchor }) => (
-  <span className="relative inline-flex items-center">
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange?.(e.target.value)}
-      {...anchor}
-      className="appearance-none rounded-md bg-transparent py-1 pl-1.5 pr-5 field-sizing-content text-xs font-semibold text-slate-700 hover:bg-slate-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40"
-    >
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
-    <ChevronDown
-      className="pointer-events-none absolute right-1 h-3 w-3 text-slate-400"
-      aria-hidden="true"
-    />
-  </span>
-);
-
 export type StatusTone = 'done' | 'warn' | 'none';
 
 const STATUS: Record<StatusTone, { icon: LucideIcon; className: string }> = {
@@ -98,7 +60,6 @@ const STATUS: Record<StatusTone, { icon: LucideIcon; className: string }> = {
   none: { icon: Circle, className: 'text-slate-500' },
 };
 
-/** Status as icon plus words, never colour alone. */
 export const StatusLabel: React.FC<{
   tone: StatusTone;
   children: React.ReactNode;
@@ -114,7 +75,6 @@ export const StatusLabel: React.FC<{
   );
 };
 
-/** Hairline list; rows sit on the page, not in boxes. */
 export const RowList: React.FC<{
   children: React.ReactNode;
   label?: string;
@@ -163,7 +123,6 @@ export const Section: React.FC<{
   </section>
 );
 
-/** Action item row with the complete-circle control from YourActionItemsCard. */
 export const ActionItem: React.FC<{
   title: string;
   meta: React.ReactNode;
@@ -198,7 +157,6 @@ export const ActionItem: React.FC<{
   </li>
 );
 
-/** Large headline figure, as on the assessment detail page. */
 export const Figure: React.FC<{
   value: React.ReactNode;
   label: React.ReactNode;

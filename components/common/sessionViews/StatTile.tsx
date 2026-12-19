@@ -1,4 +1,5 @@
 import React from 'react';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type StatTone = 'blue' | 'amber' | 'green' | 'violet';
 
@@ -14,19 +15,12 @@ interface StatTileProps {
   value: number | string;
   label: string;
   tone?: StatTone;
-  /** Interactive tiles get hover affordance + optional selected ring. */
   interactive?: boolean;
   selected?: boolean;
   onClick?: () => void;
-  /** Expandable content (e.g. a student-name list) shown below the value. */
   children?: React.ReactNode;
 }
 
-/**
- * KPI / overview stat tile on a glass surface matching the library card
- * language. Replaces the bespoke StatBox / InteractiveStatBox / StatTile copies
- * across the monitor and results views.
- */
 export const StatTile: React.FC<StatTileProps> = ({
   icon,
   value,
@@ -60,15 +54,18 @@ export const StatTile: React.FC<StatTileProps> = ({
       >
         {value}
       </div>
-      <div
-        className="font-bold uppercase tracking-wider text-slate-500"
+      <SectionLabel
+        as="div"
+        size="inherit"
+        tracking="wider"
+        space="none"
         style={{
           fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
           marginTop: 'min(3px, 0.8cqmin)',
         }}
       >
         {label}
-      </div>
+      </SectionLabel>
       {children}
     </>
   );

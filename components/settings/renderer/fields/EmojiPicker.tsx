@@ -8,6 +8,7 @@ import {
   firstGrapheme,
   type EmojiGroup,
 } from './emojiCatalog';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const EmojiPicker: React.FC<
   FieldProps<EmojiPickerFieldSchema<string>>
@@ -64,9 +65,15 @@ export const EmojiPicker: React.FC<
         {groups.map((group, groupIndex) => (
           <div key={group.leaf || groupIndex} className="flex flex-col gap-1">
             {group.leaf && (
-              <span className="text-xxs font-semibold uppercase tracking-wide text-slate-600">
+              <SectionLabel
+                as="span"
+                weight="semibold"
+                tracking="wide"
+                tone="secondary"
+                block={false}
+              >
                 {t(group.leaf)}
-              </span>
+              </SectionLabel>
             )}
             <div className="grid grid-cols-8 gap-0.5">
               {group.emoji.map(renderButton)}

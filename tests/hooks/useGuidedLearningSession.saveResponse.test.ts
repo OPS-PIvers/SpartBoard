@@ -1,5 +1,3 @@
-// The student's first write creates the response doc; later writes touch only the fields
-// the student update rule lets change (answers, pin, completedAt).
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { onSnapshot, setDoc } from 'firebase/firestore';

@@ -1,24 +1,6 @@
-/**
- * GuidedLearningManager — composes the shared library primitives into the
- * Guided Learning widget's teacher surface.
- *
- * Three tabs from the shared LibraryShell:
- *   - Library   : personal (Drive-backed) sets and admin building sets, shown
- *                 in a single list. An admin-only "Source" toolbar filter
- *                 narrows the list to Personal or Building. Non-admin users
- *                 never see the filter (their building entries appear inline
- *                 as read-only cards with Play/Assign only).
- *   - In Progress : teacher's live assignments (status === 'active').
- *   - Archive   : archived assignments (status === 'archived').
- *
- * Persistence is owned by the Widget — the Manager is presentational. The
- * Widget passes callbacks (save is already split personal vs building at that
- * layer) so the card layer never branches on "personal vs building" itself.
- *
- * Reference: components/widgets/QuizWidget/components/QuizManager.tsx.
- */
-
-import React, { useCallback, useMemo, useState, lazy, Suspense } from 'react';
+import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Plus,
   Play,
@@ -29,7 +11,6 @@ import {
   Wand2,
   Building2,
   BookOpen,
-  Loader2,
   Archive as ArchiveIcon,
   RotateCcw,
   Copy,
@@ -89,7 +70,6 @@ import { latestAssignedAt } from '@/components/common/library/folderView';
 import { useLibrarySelection } from '@/components/common/library/useLibrarySelection';
 import { useSortableReorder } from '@/components/common/library/useSortableReorder';
 import { BulkActionBar } from '@/components/common/library/BulkActionBar';
-import { LibraryPreviewPane } from '@/components/common/library/LibraryPreviewPane';
 import {
   countItemsByFolder,
   ROOT_FOLDER_COUNT_KEY,
@@ -111,21 +91,9 @@ import type { FolderDeleteActions } from '@/components/common/library/FolderSide
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pickedStudents } from '@/utils/assignedStudents';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
-// Lazy so the preview player chunk loads only when a teacher hits Play preview.
-const LazyGuidedLearningPlayer = lazy(() =>
-  import('./GuidedLearningPlayer').then((m) => ({
-    default: m.GuidedLearningPlayer,
-  }))
-);
-
-/* ─── Unified list item ───────────────────────────────────────────────────── */
-
-/**
- * A single entry in the Library tab. Hides the personal/building split so the
- * card layer can stay generic. Everything the Manager needs to render + route
- * clicks back to the owner is captured here.
- */
 interface LibraryEntry {
   id: string;
   source: 'personal' | 'building';
@@ -137,45 +105,31 @@ interface LibraryEntry {
   updatedAt: number;
   createdAt: number;
   order?: number;
-  /** Personal-only: the drive file id needed to load/delete the set. */
   driveFileId?: string;
-  /** Building-only: the index entry; the full set is fetched when opened. */
   buildingEntry?: GuidedLearningBuildingSetIndex;
-  /** Personal-only: current folder assignment (`null` = root). */
   folderId?: string | null;
-  /** Personal-only: Claude changed it and the teacher hasn't opened it since. */
   claudeReviewPendingAt?: number;
-  /** Personal-only: copied into the Help Center while students had it open (H5). */
   movedToHelpCenter?: boolean;
 }
 
-/* ─── Props ───────────────────────────────────────────────────────────────── */
-
 export interface GuidedLearningManagerProps {
-  /** Teacher's Firebase UID — scopes the folders subcollection. */
   userId?: string;
-  /** Personal set metadata (Drive-backed). */
   sets: GuidedLearningSetMetadata[];
-  /** "Review before assigning" badge for a set Claude changed. */
   reviewBadge?: (
     item: { claudeReviewPendingAt?: number },
     onOpen: () => void
   ) => LibraryBadge | null;
-  /** Admin-authored building sets (Firestore-backed). */
   buildingSets: GuidedLearningBuildingSetIndex[];
-  /** Teacher's per-assignment archive. */
   assignments: GuidedLearningAssignment[];
 
   loading: boolean;
   buildingLoading: boolean;
   assignmentsLoading: boolean;
-  /** Closed assignments past the loaded pages may exist. */
   hasOlderAssignments?: boolean;
   onShowOlderAssignments?: () => void;
   isDriveConnected: boolean;
   isAdmin: boolean;
 
-  /* ── Library tab ──────────────────────────────────────────────────────── */
   onPlay: (
     setId: string,
     driveFileId?: string,
@@ -186,150 +140,84 @@ export interface GuidedLearningManagerProps {
     driveFileId?: string,
     buildingEntry?: GuidedLearningBuildingSetIndex
   ) => void;
-  onAssign: (
+  onAssign?: (
     setId: string,
     driveFileId?: string,
     buildingEntry?: GuidedLearningBuildingSetIndex
   ) => void;
-  /** Phase 5 — warm the set-data cache when a card is selected. */
-  onPrefetchSet?: (
-    setId: string,
-    driveFileId?: string,
-    buildingEntry?: GuidedLearningBuildingSetIndex
-  ) => void;
-  /** Phase 5 — cached, toast-free loader backing the inline preview player. */
-  loadSetForPreview?: (
-    setId: string,
-    driveFileId?: string,
-    buildingEntry?: GuidedLearningBuildingSetIndex
-  ) => Promise<GuidedLearningSet | null>;
   onDeletePersonal: (
     setId: string,
     driveFileId: string
   ) => void | Promise<void>;
-  /** Confirms once and deletes every target; false when cancelled. */
   onBulkDeletePersonal: (
     targets: { setId: string; driveFileId: string }[]
   ) => Promise<boolean>;
-  /**
-   * Phase 5 — duplicate a personal set. Owns the actual `duplicateSet`
-   * call; the manager only surfaces the affordance. Optional so the
-   * building-set / view-only paths can omit. Building sets are
-   * intentionally NOT duplicable from the kebab here — admins author
-   * them via the AI authoring dialog or building-set editor.
-   */
   onDuplicatePersonal?: (
     setId: string,
     driveFileId: string
   ) => void | Promise<void>;
-  /**
-   * Optional busy-state probe for the Duplicate kebab. Mirrors the
-   * Quiz/VA/MiniApp managers — disables the kebab item for any set id
-   * whose duplicate is currently in-flight.
-   */
   isDuplicatingPersonal?: (setId: string) => boolean;
-  /**
-   * Phase 5 follow-up — admin-only Duplicate kebab item on building
-   * sets. Sibling of `onDuplicatePersonal`. Building sets live in the
-   * `building_guided_learning` collection; the hook's
-   * `duplicateBuildingSet` owns the actual write. When omitted (or
-   * when the current user is not admin), the entry is hidden.
-   */
   onDuplicateBuilding?: (setId: string) => void | Promise<void>;
-  /** Busy-state probe for the building-set Duplicate kebab. */
   isDuplicatingBuilding?: (setId: string) => boolean;
   onDeleteBuilding: (setId: string) => void | Promise<void>;
-  /** The widget's delete path for the folder delete dialog's "delete everything" choice. */
   folderDeleteActions?: FolderDeleteActions;
-  /** Admin-only: drafts a new building live tour from this set and opens it on the board. */
   onConvertToLiveTour?: (
     setId: string,
     driveFileId?: string,
     buildingEntry?: GuidedLearningBuildingSetIndex
   ) => void | Promise<void>;
-  /** Busy-state probe for the convert-to-live-tour kebab item. */
   isConvertingToLiveTour?: (setId: string) => boolean;
-  /** Admin-only: moves a personal or building set into the Help Center (H4). */
   onMoveToHelpCenter?: (
     setId: string,
     driveFileId?: string,
     buildingEntry?: GuidedLearningBuildingSetIndex
   ) => void | Promise<void>;
-  /** Busy-state probe for the Move to Help Center kebab item. */
   isMovingToHelpCenter?: (setId: string) => boolean;
-  /** Export a set to a self-contained .gl.json file. Same routing as onPlay. */
   onExport?: (
     setId: string,
     driveFileId?: string,
     buildingEntry?: GuidedLearningBuildingSetIndex
   ) => void;
-  /** Opens the .gl.json import wizard (header secondary action). */
   onImport?: () => void;
-  /** Bumped on import success; switches the library to the Personal view. */
   importFocusCounter?: number;
   onCreateNewPersonal: () => void;
   onCreateNewBuilding: () => void;
-  /** Admin-only: opens AI authoring for a new set in the library being viewed. */
-  onOpenAIAuthoring: (library: 'personal' | 'building') => void;
-  /**
-   * Persist new personal-set ordering. Writes `order` to the metadata doc; the
-   * Drive blob is untouched. Rejecting reverts the optimistic reorder.
-   */
+  onOpenAIAuthoring?: (library: 'personal' | 'building') => void;
+  canRecordTour?: boolean;
   onReorderPersonal: (orderedIds: string[]) => Promise<void>;
-  /**
-   * Optional Results action surfaced from recent session ids (Quiz-style).
-   * When a set has a recent session, we expose "View Results" in the overflow
-   * menu.
-   */
   recentSessionIds: Record<string, string>;
   onViewResults: (sessionId: string) => void;
 
-  /* ── Assignment tabs (In Progress + Archive) ──────────────────────────── */
   onAssignmentCopyLink: (assignment: GuidedLearningAssignment) => void;
   onAssignmentOpenResults: (assignment: GuidedLearningAssignment) => void;
   onAssignmentArchive: (assignment: GuidedLearningAssignment) => void;
-  /** Opens the Edit classes dialog for an in-progress assignment. */
   onAssignmentEditClasses?: (assignment: GuidedLearningAssignment) => void;
   onAssignmentUnarchive: (assignment: GuidedLearningAssignment) => void;
   onAssignmentDelete: (assignment: GuidedLearningAssignment) => void;
-  /** Assigned tab bulk delete, already confirmed; resolves to how many failed. */
   onAssignmentDeleteMany?: (
     assignments: GuidedLearningAssignment[]
   ) => Promise<number>;
-  /** Opens the publish dialog once for several closed assignments. */
-  onAssignmentPublishMany?: (assignments: GuidedLearningAssignment[]) => void;
-  /**
-   * Open the publish-scores picker modal for an archived assignment. Set
-   * ⇒ the archive kebab gains a "Publish scores" / "Update published
-   * scores" entry. Submission-mode assignments only — view-only shares
-   * have no responses to grade.
-   */
+  onAssignmentPublishMany?: (
+    assignments: GuidedLearningAssignment[]
+  ) => void | Promise<boolean>;
   onAssignmentPublishScores?: (
     assignment: GuidedLearningAssignment
   ) => void | Promise<void>;
-  /**
-   * Revoke published score visibility in one click (skips the picker
-   * modal). Only surfaced when `assignment.scoreVisibility` is published.
-   */
   onAssignmentUnpublishScores?: (
     assignment: GuidedLearningAssignment
   ) => void | Promise<void>;
 
-  /** Org-wide assignment mode. Drives Assign-vs-Share button labels and the
-   *  In-Progress-vs-Shared tab label. Defaults to `'submissions'`. */
   assignmentMode?: AssignmentMode;
-  /** Surfaces a failed folder move (drag or bulk) as a toast. */
   onError?: (message: string) => void;
-  /** Whole-run writes the Assigned tab drives (ASSIGNED_TAB.md D21); unset keeps the old tabs. */
   classLifecycle?: AssignmentLifecycle | null;
   rosters?: readonly ClassRoster[];
-  /** Bumped after an assign; opens the Assigned tab (D17). */
   assignedFocusCounter?: number;
+  initialTab?: LibraryTab;
+  visibleTabs?: LibraryTab[];
 }
 
 const NO_ROSTERS: readonly ClassRoster[] = [];
 
-/** D20: a run whose own close time passed with no Assigned tab mark ended before the tab handled it. */
 const readClockEnded = (
   a: GuidedLearningAssignment,
   nowMs: number
@@ -340,8 +228,6 @@ const readClockEnded = (
   !Object.values(a.periodAccess ?? {}).some((r) => r.closedAt != null)
     ? { ...a, status: 'archived' }
     : a;
-
-/* ─── Sort / filter config ────────────────────────────────────────────────── */
 
 const SORT_OPTIONS: LibrarySortOption[] = [
   { key: 'manual', label: 'Manual order', defaultDir: 'asc' },
@@ -356,13 +242,6 @@ const MODE_LABELS: Record<GuidedLearningSet['mode'], string> = {
   explore: 'Explore',
   tour: 'Live tour',
 };
-
-/* ─── Library hook option constants (module-level for referential stability) ─
-
- * Inline literals passed to `useLibraryView`'s options would re-derive
- * `visibleItems` on every render, which in turn triggers a re-render loop
- * through `useSortableReorder`. Keeping them at module scope keeps references
- * stable across renders. */
 
 const LIBRARY_SEARCH_FIELDS = (e: LibraryEntry): string[] => [
   e.title,
@@ -396,7 +275,6 @@ const TOUR_TYPE = 'tour';
 
 const isTourEntry = (e: LibraryEntry): boolean => e.mode === 'tour';
 
-// Live tours and Help Center sets live only in the Help Center (H1).
 const listsPersonal = (meta: GuidedLearningSetMetadata): boolean =>
   meta.mode !== 'tour';
 const listsBuilding = (entry: GuidedLearningBuildingSetIndex): boolean =>
@@ -412,11 +290,6 @@ const LIBRARY_FILTER_PREDICATES = {
 const LIBRARY_GET_ID = (e: LibraryEntry): string => e.id;
 const SET_NOUN = ['set', 'sets'] as const;
 
-/* ─── Helpers ─────────────────────────────────────────────────────────────── */
-
-// Non-admins still see building sets (they're shared with the whole
-// building), so we always concatenate; only the toolbar "Source" filter
-// affordance is admin-gated (handled at the component level).
 const buildLibraryEntries = (
   sets: GuidedLearningSetMetadata[],
   buildingSets: GuidedLearningBuildingSetIndex[]
@@ -464,15 +337,6 @@ const formatDate = (ms: number): string =>
     year: 'numeric',
   });
 
-/* ─── ViewCountSubtitle ──────────────────────────────────────────────────── */
-
-/**
- * Per-row hook host that renders the view-count chip inline as part of the
- * subtitle line for view-only Shared / Closed cards.
- *
- * Gated by the `share-link-tracking` flag (admin-only by default). Users
- * without it skip the Firestore aggregation; the subtitle stays date-only.
- */
 const ViewCountSubtitle: React.FC<{ sessionId: string }> = ({ sessionId }) => {
   const { canAccessFeature } = useAuth();
   const trackingEnabled = canAccessFeature('share-link-tracking');
@@ -484,8 +348,6 @@ const ViewCountSubtitle: React.FC<{ sessionId: string }> = ({ sessionId }) => {
   if (!trackingEnabled) return null;
   return <ViewCountBadge count={count} />;
 };
-
-/* ─── Component ───────────────────────────────────────────────────────────── */
 
 export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   userId,
@@ -503,8 +365,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   onPlay,
   onEdit,
   onAssign,
-  onPrefetchSet,
-  loadSetForPreview,
   onDeletePersonal,
   onBulkDeletePersonal,
   onDuplicatePersonal,
@@ -541,9 +401,11 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   classLifecycle,
   rosters = NO_ROSTERS,
   assignedFocusCounter = 0,
+  initialTab = 'library',
+  visibleTabs,
+  canRecordTour = true,
 }) => {
   const { t } = useTranslation();
-  // Only admins can move a personal tour into the Help Center, so teachers keep theirs listed.
   const sets = useMemo(
     () => (isAdmin ? allSets.filter(listsPersonal) : allSets),
     [allSets, isAdmin]
@@ -554,15 +416,16 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   );
   const isViewOnly = assignmentMode === 'view-only';
   const primaryActionLabel = isViewOnly ? 'Share' : 'Assign';
-  // Same gate as the Studio's AI button.
   const auth = React.useContext(AuthContext);
   const aiAuthoring =
     !!auth?.canAccessFeature('gemini-functions') &&
     !!auth?.canAccessFeature('guided-learning-ai');
-  const [tabState, setTab] = React.useState<LibraryTab>('library');
-  // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
+  const [tabState, setTab] = React.useState<LibraryTab>(initialTab);
+  const pageOn =
+    classLifecycle !== undefined && !!auth?.canAccessFeature('assignment-page');
   const assignedOn =
-    classLifecycle !== undefined && !!auth?.canAccessFeature('assigned-tab');
+    pageOn ||
+    (classLifecycle !== undefined && !!auth?.canAccessFeature('assigned-tab'));
   const tab: LibraryTab =
     assignedOn && tabState === 'archive' ? 'active' : tabState;
   const [seenAssignedFocus, setSeenAssignedFocus] =
@@ -572,18 +435,9 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     if (assignedOn) setTab('active');
   }
 
-  // ─── Bulk selection (Step 8) ────────────────────────────────────────────
   const selection = useLibrarySelection();
   const [selectionMode, setSelectionMode] = React.useState(false);
   const [bulkBusy, setBulkBusy] = React.useState(false);
-  // Phase 5 follow-up — preview pane state. Stores the entry's
-  // composite id (`personal:abc` / `building:xyz`); the live entry is
-  // derived from `reorder.orderedItems` at render time so the pane
-  // tracks Firestore updates and auto-closes on deletion (subagent
-  // review flag on PR #1588).
-  const [previewEntryId, setPreviewEntryId] = React.useState<string | null>(
-    null
-  );
   const { showConfirm } = useDialog();
   const [prevTab, setPrevTab] = React.useState(tab);
   if (prevTab !== tab) {
@@ -594,24 +448,17 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     }
   }
 
-  // ─── Folder navigation (Wave 3-B-3) ─────────────────────────────────────
   const folderState = useFolders(userId, 'guided_learning');
-  // When set, a `FolderPickerPopover` dialog is shown for this personal entry.
-  // Only 'personal' sets participate in folders (building sets have no
-  // folderId). Carry the rawId + display title so the dialog can label itself
-  // without another lookup.
   const [folderPickerTarget, setFolderPickerTarget] = React.useState<{
     rawId: string;
     title: string;
     folderId: string | null;
-    /** Set for a building set, which is filed by placement instead of moved. */
     sourceKey?: string;
   } | null>(null);
   const buildingSourceKeys = useMemo(
     () => [...buildingSets.map((set) => `building:${set.id}`)],
     [buildingSets]
   );
-  // Building set entry ids double as their placement source keys.
   const sourceFolders = useSourceFolders({
     userId,
     widget: 'guided_learning',
@@ -626,7 +473,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     [folderIdOf]
   );
 
-  // Building sets have no folderId; fold them into the root bucket so "All items" counts them.
   const libraryBuildingCount = buildingSourceKeys.length;
   const folderItemCounts = useMemo(() => {
     const counts = countItemsByFolder(sets);
@@ -659,7 +505,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     [lastAssignedAt]
   );
 
-  // ─── Toolbar state (search/sort/filter) via useLibraryView ────────────────
   const sourceFilter: LibraryFilter = {
     id: 'source',
     label: 'Source',
@@ -667,7 +512,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       { value: 'personal', label: 'Personal' },
       { value: 'building', label: 'Building' },
     ],
-    // Building filter is admin-gated. Non-admins never see this control.
     visible: isAdmin,
   };
 
@@ -685,7 +529,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       itemNoun: SET_NOUN,
     },
     initialSort: LIBRARY_INITIAL_SORT,
-    // Phase 2 redesign: the library is list-only (monitor row idiom).
     initialViewMode: 'list',
     searchFields: LIBRARY_SEARCH_FIELDS,
     sortComparators: LIBRARY_SORT_COMPARATORS,
@@ -693,7 +536,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   });
 
   const activeTypeFilter = view.state.filterValues.type ?? '';
-  // Stays visible while set, so a filter whose last tour was deleted can be cleared.
   const typeFilter: LibraryFilter = {
     id: 'type',
     label: 'Type',
@@ -708,7 +550,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   const isBuildingFiltered = activeSourceFilter === 'building';
   const libraryItems = view.visibleItems;
 
-  // Adjust-during-render: on import success, show the Personal view the set landed in.
   const [seenImportFocus, setSeenImportFocus] = useState(importFocusCounter);
   if (importFocusCounter !== seenImportFocus) {
     setSeenImportFocus(importFocusCounter);
@@ -717,8 +558,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     }
   }
 
-  // ─── Drag-reorder only when viewing personal manually (no search, manual
-  // sort, source filter === 'personal' so every card is actually reorderable).
   const personalEntries = useMemo(
     () => libraryItems.filter((e) => e.source === 'personal'),
     [libraryItems]
@@ -726,8 +565,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
 
   const onReorderCommit = useCallback(
     async (orderedIds: string[]) => {
-      // Strip the `personal:` prefix and ignore building entries — the Widget
-      // only accepts personal set ids.
       const personalIds = orderedIds
         .filter((id) => id.startsWith('personal:'))
         .map((id) => id.slice('personal:'.length));
@@ -742,9 +579,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     onCommit: onReorderCommit,
   });
 
-  // ─── Drop-to-folder handler ───────────────────────────────────────────────
   const { moveItem } = folderState;
-  // Takes an unprefixed set id — the folder picker already has one.
   const moveSetToFolder = useCallback(
     async (rawId: string, folderId: string | null): Promise<void> => {
       if (!userId) return;
@@ -769,7 +604,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   );
   const handleDropOnFolder = useCallback(
     async (itemId: string, folderId: string | null): Promise<void> => {
-      // Building sets are filed privately (D22); own sets never go into a source folder.
       if (itemId.startsWith('building:')) {
         await fileBuildingSet(itemId, folderId);
         return;
@@ -780,7 +614,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     [moveSetToFolder, fileBuildingSet]
   );
 
-  // ─── Bulk handlers (Step 8) ─────────────────────────────────────────────
   const handleBulkDelete = useCallback(async (): Promise<void> => {
     if (selection.count === 0) return;
     const targets = Array.from(selection.selectedIds).flatMap((id) => {
@@ -835,10 +668,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     !view.reorderLocked &&
     activeSourceFilter === 'personal' &&
     personalEntries.length >= 2;
-  // When folder drag is available we enable card drag even if manual reorder
-  // would be blocked (e.g. sort !== 'manual'). Drops on a folder tile move the
-  // item; drops on another card reorder (only honored when manual reorder is
-  // active — see `handleReorderDrop` below).
   const enableCardDrag = Boolean(userId) || reorderDragActive;
 
   const handleReorderDrop = useCallback(
@@ -849,7 +678,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     [reorder, reorderDragActive, view]
   );
 
-  // ─── Counts for tabs ──────────────────────────────────────────────────────
   const activeAssignments = useMemo(
     () => assignments.filter((a) => a.status === 'active'),
     [assignments]
@@ -859,7 +687,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     [assignments]
   );
 
-  // ─── Header actions ───────────────────────────────────────────────────────
   const primaryAction = isBuildingFiltered
     ? {
         label: 'New Building Set',
@@ -867,13 +694,13 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         onClick: onCreateNewBuilding,
       }
     : {
-        label: 'New Set',
+        label: 'New set',
         icon: Plus,
         onClick: onCreateNewPersonal,
       };
 
   const headerSecondary = [
-    ...(isAdmin
+    ...(isAdmin && canRecordTour
       ? [
           {
             label: 'Record a tour',
@@ -882,7 +709,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           },
         ]
       : []),
-    ...(aiAuthoring
+    ...(aiAuthoring && onOpenAIAuthoring
       ? [
           {
             label: 'AI',
@@ -907,15 +734,11 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   const secondaryActions =
     headerSecondary.length > 0 ? headerSecondary : undefined;
 
-  // ─── Drive disconnected banner ────────────────────────────────────────────
   const showDriveBanner =
     tab === 'library' && !isDriveConnected && !isBuildingFiltered;
 
-  /* ─── Rendering helpers ─────────────────────────────────────────────────── */
-
   const moveToHelpCenter = async (entry: LibraryEntry, rawId: string) => {
     if (!onMoveToHelpCenter) return;
-    // A building set leaves every teacher's library, so confirm first (H6).
     if (entry.buildingEntry) {
       const ok = await showConfirm(
         "It leaves every teacher's building library and is hidden in the Help Center until you publish it.",
@@ -926,7 +749,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       );
       if (!ok) return;
     }
-    setPreviewEntryId(null);
     await onMoveToHelpCenter(rawId, entry.driveFileId, entry.buildingEntry);
   };
 
@@ -957,12 +779,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       ? sourceFolders.placedChip(entry.id)
       : null;
     const canEdit = isBuildingEntry ? isAdmin : true;
-    // A filed building set offers "Remove from folder" in place of Delete (D24).
     const canDelete = isBuildingEntry ? isAdmin && !placedChip : true;
 
-    // Play is no longer a kebab item — it's surfaced as a visible
-    // `secondaryPrimaryAction` on the card next to Assign/Share. See the
-    // LibraryItemCard render below.
     const secondary: LibraryMenuAction[] = [];
 
     if (canEdit) {
@@ -970,17 +788,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         id: 'edit',
         label: 'Edit',
         icon: Pencil,
-        onClick: () => {
-          // Close the preview so it can't show pre-edit content after save.
-          setPreviewEntryId(null);
-          onEdit(
-            entry.source === 'personal'
-              ? entry.id.slice('personal:'.length)
-              : entry.id.slice('building:'.length),
-            entry.driveFileId,
-            entry.buildingEntry
-          );
-        },
+        onClick: () => onEdit(rawId, entry.driveFileId, entry.buildingEntry),
       });
     }
 
@@ -1022,8 +830,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     }
 
     if (entry.source === 'personal') {
-      // Phase 5 — Duplicate. Stacked between Edit/Results and Move/Delete
-      // so the destructive action stays last.
       if (onDuplicatePersonal && entry.driveFileId) {
         const fileId = entry.driveFileId;
         secondary.push(
@@ -1075,7 +881,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       );
     }
 
-    // Admins file their own sets and building sets in the Help Center; a tagged set is already there.
     if (isAdmin && onMoveToHelpCenter && !entry.movedToHelpCenter) {
       secondary.push({
         id: 'help-center',
@@ -1147,31 +952,24 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         subtitle={subtitle}
         thumbnail={thumbnail}
         badges={badges}
-        secondaryPrimaryAction={{ label: 'Play', icon: Play, onClick: play }}
-        primaryAction={{
-          label: primaryActionLabel,
-          icon: Link2,
-          onClick: () =>
-            onAssign(rawId, entry.driveFileId, entry.buildingEntry),
-        }}
-        secondaryActions={secondary}
-        // Phase 5 follow-up — single-click opens preview pane, double-
-        // click opens the editor (when the user can edit; for read-only
-        // building cards seen by non-admins, single-click still opens
-        // preview but double-click is a no-op).
-        onClick={() => {
-          setPreviewEntryId(entry.id);
-          // Warm the set-data cache so Play / preview are instant.
-          onPrefetchSet?.(rawId, entry.driveFileId, entry.buildingEntry);
-        }}
-        onDoubleClick={
-          canEdit
-            ? () => {
-                // Close the preview so it can't show pre-edit content after save.
-                setPreviewEntryId(null);
-                onEdit(rawId, entry.driveFileId, entry.buildingEntry);
+        secondaryPrimaryAction={
+          onAssign ? { label: 'Play', icon: Play, onClick: play } : undefined
+        }
+        primaryAction={
+          onAssign
+            ? {
+                label: primaryActionLabel,
+                icon: Link2,
+                onClick: () =>
+                  onAssign(rawId, entry.driveFileId, entry.buildingEntry),
               }
-            : undefined
+            : { label: 'Play', icon: Play, onClick: play }
+        }
+        secondaryActions={secondary}
+        onClick={
+          canEdit
+            ? () => onEdit(rawId, entry.driveFileId, entry.buildingEntry)
+            : play
         }
         sortable={enableCardDrag && !selectionMode}
         viewMode={view.state.viewMode}
@@ -1187,15 +985,11 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     );
   };
 
-  /* ─── Assignment cards (used in active + archive tabs) ──────────────────── */
-
-  /** The row menu shared by the old assignment tabs and the Assigned tab. */
   const assignmentSecondary = (
     a: GuidedLearningAssignment,
     mode: 'active' | 'archive'
   ): LibraryMenuAction[] => {
     const isViewOnly = a.assignmentMode === 'view-only';
-    // The path form useGuidedLearningSession.createSession produces.
     const studentLink = `${window.location.origin}/guided-learning/${a.sessionId}`;
     const secondary: LibraryMenuAction[] = [];
     if (!isViewOnly) {
@@ -1233,14 +1027,11 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     if (mode === 'active') {
       secondary.push({
         id: 'archive',
-        label: isViewOnly ? 'End share' : 'Archive',
+        label: isViewOnly ? 'End share' : CLOSE_ALL_LABEL,
         icon: ArchiveIcon,
         onClick: () => onAssignmentArchive(a),
       });
     } else if (!isViewOnly) {
-      // Submissions archive: keep "Move to In Progress" as a kebab item.
-      // View-only archive surfaces Reactivate as a visible iconAction
-      // instead (see below) — including it in the kebab would duplicate.
       secondary.push({
         id: 'unarchive',
         label: 'Move to In Progress',
@@ -1249,8 +1040,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       });
     }
 
-    // Publish / Unpublish scores — archive tab, submissions only.
-    // View-only shares have no responses to grade.
     if (mode === 'archive' && !isViewOnly && onAssignmentPublishScores) {
       const isPublished =
         a.scoreVisibility !== undefined && a.scoreVisibility !== 'none';
@@ -1302,9 +1091,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     mode: 'active' | 'archive',
     index?: number
   ): React.ReactElement => {
-    // Per-assignment mode is frozen at creation. View-only entries get
-    // share-flavored labels so teachers can distinguish them at a glance,
-    // matching the badge shape Quiz / VA / Mini App use.
     const isViewOnly = a.assignmentMode === 'view-only';
     const badges: LibraryBadge[] =
       mode === 'active'
@@ -1317,9 +1103,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           ]
         : [
             {
-              // Single-word "Closed" reads cleaner and matches the other
-              // assignment widgets' archive labels for view-only shares
-              // (cf. MiniAppManager.statusBadge / QuizManager.resolveStatus).
               label: isViewOnly ? 'Closed' : 'Archived',
               tone: 'neutral',
             },
@@ -1356,17 +1139,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       </span>
     );
 
-    // For view-only shares the card already exposes Copy link as a primary
-    // action (Shared tab) or surfaces no primary at all (archive tab) — the
-    // duplicate "Copy student link" kebab item is just visual noise. The
-    // "Open student link" affordance stays useful as a quick preview path.
     const secondary = assignmentSecondary(a, mode);
 
-    // Primary action policy:
-    //   - View-only + active: Copy link (Shared tab — link is the entire UX).
-    //   - View-only + archive: no primary; the visible iconAction is
-    //     "Reactivate" — Copy would be misleading on a dead URL.
-    //   - Submissions (active or archive): View Results.
     const assignmentIsViewOnly = isViewOnly;
     const primaryAction = assignmentIsViewOnly
       ? mode === 'active'
@@ -1382,10 +1156,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           onClick: () => onAssignmentOpenResults(a),
         };
 
-    // Compact icon-only action surfaced left of the (possibly absent)
-    // primary button. Used for the view-only archive Reactivate affordance
-    // so the row has a visible CTA instead of collapsing to the kebab
-    // (the badge is the only other anchor on archived rows).
     const iconActions =
       assignmentIsViewOnly && mode === 'archive'
         ? [
@@ -1420,8 +1190,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     );
   };
 
-  /* ─── Tab bodies ─────────────────────────────────────────────────────────── */
-
   const renderLibraryTab = () => {
     if (loading || buildingLoading) {
       return (
@@ -1429,8 +1197,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           className="flex items-center justify-center text-slate-500"
           style={{ height: 'min(160px, 40cqmin)' }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
           />
         </div>
@@ -1492,43 +1260,31 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
                     ? isAdmin
                       ? 'Use New Building Set or AI to add one.'
                       : undefined
-                    : 'Click New Set to make one.'
+                    : 'Select New set to make one.'
                 }
               />
             }
           />
         </div>
-        {(() => {
-          const livePreviewEntry = previewEntryId
-            ? (reorder.orderedItems.find((e) => e.id === previewEntryId) ??
-              null)
-            : null;
-          if (!livePreviewEntry) return null;
-          return (
-            <GuidedLearningPreviewPane
-              key={livePreviewEntry.id}
-              entry={livePreviewEntry}
-              loadSet={loadSetForPreview}
-              onClose={() => setPreviewEntryId(null)}
-              onEdit={(e) => {
-                const target = e;
-                setPreviewEntryId(null);
-                const id =
-                  target.source === 'personal'
-                    ? target.id.slice('personal:'.length)
-                    : target.id.slice('building:'.length);
-                onEdit(id, target.driveFileId, target.buildingEntry);
-              }}
-              canEdit={livePreviewEntry.source === 'building' ? isAdmin : true}
-            />
-          );
-        })()}
       </div>
     );
   };
 
   const renderAssignedTab = () => (
     <RunAssignedTab<GuidedLearningAssignment>
+      split={
+        pageOn
+          ? { kindLabel: 'Set', searchPlaceholder: 'Search sets' }
+          : undefined
+      }
+      makeUp={
+        pageOn
+          ? {
+              kind: 'guided-learning',
+              accent: LIBRARY_HEADER_ACCENTS['guided-learning'],
+            }
+          : undefined
+      }
       assignments={assignments}
       loading={assignmentsLoading}
       rosters={rosters}
@@ -1592,15 +1348,14 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           className="flex items-center justify-center text-slate-500"
           style={{ height: 'min(160px, 40cqmin)' }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
           />
         </div>
       );
     }
     const list = mode === 'active' ? activeAssignments : archivedAssignments;
-    // Open assignments always load in full, so only the archive pages.
     const showOlderButton =
       mode === 'archive' && hasOlderAssignments && onShowOlderAssignments ? (
         <button
@@ -1642,8 +1397,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       </div>
     );
   };
-
-  /* ─── Folder sidebar + DnD overlay ─────────────────────────────────────── */
 
   const folderSidebarSlot =
     tab === 'library' && userId ? (
@@ -1706,8 +1459,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
         thumbnail={thumbnail}
         badges={[{ label: MODE_LABELS[entry.mode], tone: 'info' }]}
         primaryAction={{
-          label: primaryActionLabel,
-          icon: Link2,
+          label: onAssign ? primaryActionLabel : 'Play',
+          icon: onAssign ? Link2 : Play,
           onClick: () => undefined,
         }}
         viewMode={view.state.viewMode}
@@ -1718,8 +1471,6 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     );
   };
 
-  /* ─── Render ─────────────────────────────────────────────────────────────── */
-
   const shell = (
     <LibraryShell
       widgetLabel="Guided Learning"
@@ -1728,10 +1479,10 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       folderViewMode={view.state.viewMode}
       tab={tab}
       onTabChange={setTab}
+      visibleTabs={visibleTabs}
       assignedLayout={assignedOn}
       counts={{
         library: allEntries.length,
-        // The Assigned tab's Active section depends on grading, so it shows no count.
         active: assignedOn ? undefined : activeAssignments.length,
         archive: assignedOn ? undefined : archivedAssignments.length,
       }}
@@ -1753,8 +1504,11 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
                 style={{ gap: 'min(8px, 2cqmin)' }}
               >
                 {isBuildingFiltered && (
-                  <span
-                    className="inline-flex items-center font-bold uppercase tracking-widest text-slate-500"
+                  <SectionLabel
+                    as="span"
+                    size="inherit"
+                    block={false}
+                    className="inline-flex items-center"
                     style={{
                       gap: 'min(4px, 1cqmin)',
                       fontSize:
@@ -1768,7 +1522,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
                       }}
                     />
                     Building library
-                  </span>
+                  </SectionLabel>
                 )}
                 {userId && (
                   <button
@@ -1864,244 +1618,5 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       {shell}
       {folderPickerDialog}
     </>
-  );
-};
-
-/**
- * Preview pane content for the GuidedLearningManager. Renders the
- * first image (when present) and a step-count summary — matches the
- * spec's "first image + step hotspots" intent at a lightweight level
- * without requiring a full Drive load of the set's steps.
- */
-const GuidedLearningPreviewPane: React.FC<{
-  entry: LibraryEntry;
-  onClose: () => void;
-  onEdit: (entry: LibraryEntry) => void;
-  canEdit: boolean;
-  loadSet?: (
-    setId: string,
-    driveFileId?: string,
-    buildingEntry?: GuidedLearningBuildingSetIndex
-  ) => Promise<GuidedLearningSet | null>;
-}> = ({ entry, onClose, onEdit, canEdit, loadSet }) => {
-  const [previewSet, setPreviewSet] = React.useState<GuidedLearningSet | null>(
-    null
-  );
-  const [previewState, setPreviewState] = React.useState<
-    'idle' | 'loading' | 'playing' | 'error'
-  >('idle');
-  const [previewStale, setPreviewStale] = React.useState(false);
-  // Rapid-click guard; entry changes remount the pane via `key` at the call site.
-  const requestIdRef = React.useRef(0);
-
-  const rawId =
-    entry.source === 'personal'
-      ? entry.id.slice('personal:'.length)
-      : entry.id.slice('building:'.length);
-
-  const handlePlayPreview = (): void => {
-    if (!loadSet) return;
-    const token = requestIdRef.current + 1;
-    requestIdRef.current = token;
-    setPreviewState('loading');
-    setPreviewStale(false);
-    void loadSet(rawId, entry.driveFileId, entry.buildingEntry).then((data) => {
-      // Ignore stale results from rapid selection changes.
-      if (token !== requestIdRef.current) return;
-      if (data) {
-        setPreviewSet(data);
-        setPreviewState('playing');
-      } else {
-        setPreviewState('error');
-      }
-    });
-  };
-
-  // Flag (don't auto-reload) if a cross-device edit bumps updatedAt mid-play.
-  const lastLoadedUpdatedAtRef = React.useRef<number | null>(null);
-  React.useEffect(() => {
-    if (previewState !== 'playing') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- tracks remote updatedAt changes while previewing
-      setPreviewStale(false);
-      return;
-    }
-    if (lastLoadedUpdatedAtRef.current === null) {
-      lastLoadedUpdatedAtRef.current = entry.updatedAt;
-      return;
-    }
-    if (lastLoadedUpdatedAtRef.current === entry.updatedAt) return;
-    lastLoadedUpdatedAtRef.current = entry.updatedAt;
-    setPreviewStale(true);
-  }, [entry.updatedAt, previewState]);
-
-  return (
-    <LibraryPreviewPane
-      isOpen={true}
-      onClose={onClose}
-      closeAnchor={tourAttr('gl-manager.preview-close')}
-      title={entry.title}
-      subtitle={
-        <>
-          {entry.stepCount} {entry.stepCount === 1 ? 'step' : 'steps'}
-          {' · '}
-          {entry.source === 'personal' ? 'Personal' : 'Building'}
-        </>
-      }
-      primaryAction={
-        canEdit
-          ? {
-              label: 'Open editor',
-              icon: Pencil,
-              anchor: tourAttr('gl-manager.preview-open-editor'),
-              onClick: () => onEdit(entry),
-            }
-          : undefined
-      }
-    >
-      <div
-        className="flex flex-col text-slate-700"
-        style={{
-          gap: 'min(12px, 3cqmin)',
-          fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-        }}
-      >
-        {previewState === 'playing' && previewSet ? (
-          <div
-            className="relative aspect-video w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-900"
-            style={{ containerType: 'size' }}
-          >
-            <Suspense
-              fallback={
-                <div className="flex h-full items-center justify-center">
-                  <Loader2
-                    className="animate-spin text-slate-300"
-                    style={{
-                      width: 'min(20px, 5cqmin)',
-                      height: 'min(20px, 5cqmin)',
-                    }}
-                  />
-                </div>
-              }
-            >
-              <LazyGuidedLearningPlayer
-                set={previewSet}
-                onClose={() => setPreviewState('idle')}
-                teacherMode
-              />
-            </Suspense>
-            {previewStale && (
-              <div
-                className="absolute inset-x-0 bottom-0 flex justify-center"
-                style={{ padding: 'min(8px, 2cqmin)' }}
-              >
-                <button
-                  type="button"
-                  {...tourAttr('gl-manager.preview-play')}
-                  onClick={handlePlayPreview}
-                  className="rounded-full border border-white/20 bg-slate-900/70 font-medium text-slate-100 shadow-lg backdrop-blur-xs transition-colors hover:bg-slate-900/85"
-                  style={{
-                    paddingInline: 'min(12px, 3cqmin)',
-                    paddingBlock: 'min(6px, 1.5cqmin)',
-                    fontSize:
-                      'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-                  }}
-                >
-                  Updated. Reload preview
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="relative">
-            {entry.imageUrl ? (
-              <img
-                src={entry.imageUrl}
-                alt=""
-                className="w-full rounded-lg border border-slate-200 bg-slate-100 object-cover"
-                loading="lazy"
-                decoding="async"
-              />
-            ) : (
-              <div
-                className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400"
-                style={{
-                  fontSize:
-                    'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-                }}
-              >
-                No preview image
-              </div>
-            )}
-            {loadSet && (
-              <button
-                type="button"
-                {...tourAttr('gl-manager.preview-play')}
-                onClick={handlePlayPreview}
-                disabled={previewState === 'loading'}
-                className="absolute inset-0 flex items-center justify-center rounded-lg bg-slate-900/0 transition-colors hover:bg-slate-900/30 focus-visible:bg-slate-900/30"
-                aria-label={`Play preview of ${entry.title}`}
-              >
-                <span
-                  className="flex items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-md"
-                  style={{
-                    width: 'min(44px, 12cqmin)',
-                    height: 'min(44px, 12cqmin)',
-                  }}
-                >
-                  {previewState === 'loading' ? (
-                    <Loader2
-                      className="animate-spin"
-                      style={{
-                        width: 'min(20px, 5cqmin)',
-                        height: 'min(20px, 5cqmin)',
-                      }}
-                    />
-                  ) : (
-                    <Play
-                      style={{
-                        marginLeft: 'min(2px, 0.5cqmin)',
-                        width: 'min(20px, 5cqmin)',
-                        height: 'min(20px, 5cqmin)',
-                      }}
-                    />
-                  )}
-                </span>
-              </button>
-            )}
-          </div>
-        )}
-        {previewState === 'error' && (
-          <p
-            className="font-medium text-brand-red-primary"
-            style={{
-              fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            Could not load this set for preview. Try again.
-          </p>
-        )}
-        {entry.description && (
-          <p
-            className="leading-relaxed text-slate-600"
-            style={{
-              fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            {entry.description}
-          </p>
-        )}
-        <div
-          className="text-slate-500"
-          style={{
-            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          Mode:{' '}
-          <span className="font-semibold text-slate-700">
-            {MODE_LABELS[entry.mode]}
-          </span>
-        </div>
-      </div>
-    </LibraryPreviewPane>
   );
 };

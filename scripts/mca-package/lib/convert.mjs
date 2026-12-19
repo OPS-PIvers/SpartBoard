@@ -1,9 +1,7 @@
-// Turns saved MDE items into SpartBoard question banks, a stimulus per tab and a run report (plan M33).
 import { createHash } from 'node:crypto';
 import { slug, text } from './html.mjs';
 import { itemMeta, parseItem } from './parse.mjs';
 
-// Mirrors FIB_BLANK_SEP in utils/quizFibBlanks.ts: joins one answer per blank.
 export const FIB_BLANK_SEP = '\u001F';
 
 /** The question fields from the not-yet-merged Quiz PRs; rename here only. */
@@ -91,7 +89,9 @@ export function specToQuestion(spec, ctx) {
       multi ? !spec.correct[i] : i !== spec.correct
     );
     if ([...right, ...wrong].some((o) => /\|/.test(o) && multi)) {
-      throw new Error('An option contains "|", which a multiple-answer key cannot hold');
+      throw new Error(
+        'An option contains "|", which a multiple-answer key cannot hold'
+      );
     }
     q.type = multi ? 'MA' : 'MC';
     q.correctAnswer = right.join('|');
@@ -119,7 +119,9 @@ export function specToQuestion(spec, ctx) {
       q[NEW_FIELDS.blankChoices] = spec.choices.map((c) => ({ choices: c }));
       spec.answers.forEach((a, i) => {
         if (!spec.choices[i].includes(a)) {
-          throw new Error(`Blank ${i + 1}: key "${a}" is not among its choices`);
+          throw new Error(
+            `Blank ${i + 1}: key "${a}" is not among its choices`
+          );
         }
       });
     } else {
@@ -134,7 +136,9 @@ export function specToQuestion(spec, ctx) {
   } else if (spec.kind === 'matching') {
     q.type = 'Matching';
     if (spec.pairs.some((p) => p.some((s) => /[:|]/.test(s)))) {
-      throw new Error('A matching term contains ":" or "|", which the key cannot hold');
+      throw new Error(
+        'A matching term contains ":" or "|", which the key cannot hold'
+      );
     }
     q.correctAnswer = spec.pairs.map(([t, d]) => `${t}:${d}`).join('|');
     if (spec.distractors?.length) q.matchingDistractors = spec.distractors;
@@ -142,7 +146,12 @@ export function specToQuestion(spec, ctx) {
     q.type = 'free-response';
     if (spec.rubric) {
       const title = `MCA ${ctx.title}: item ${ctx.item.naepId}`;
-      q.rubricSnapshot = rubricFrom(spec, stableId('rubric', ctx.item.itemTableId), title, ctx.now);
+      q.rubricSnapshot = rubricFrom(
+        spec,
+        stableId('rubric', ctx.item.itemTableId),
+        title,
+        ctx.now
+      );
       q.points = Math.max(...spec.rubric.levels.map((l) => l.score));
     }
   } else {
@@ -246,7 +255,9 @@ export function convertItems({
     }
     try {
       const stimuli = [];
-      const stimulusIds = set.tabs.map((tab) => stableId('tab', set.key, tab.id));
+      const stimulusIds = set.tabs.map((tab) =>
+        stableId('tab', set.key, tab.id)
+      );
       const targets = targetsFor(item, meta.subject, catalog);
       const questions = specs.map((spec, n) => {
         const ids = [...stimulusIds];
@@ -258,7 +269,11 @@ export function convertItems({
           const ext = imageIndex[img.id]?.ext;
           if (!ext) throw new Error(`Picture ${img.id} was not downloaded`);
           if (!figures.has(img.id)) {
-            figures.set(img.id, { file: picName(img.id, ext), imgId: img.id, ext });
+            figures.set(img.id, {
+              file: picName(img.id, ext),
+              imgId: img.id,
+              ext,
+            });
           }
           const fid = stableId('figure', item.itemTableId, img.id, n);
           ids.push(fid);
@@ -290,7 +305,9 @@ export function convertItems({
           itemTableId: item.itemTableId,
           naepId: item.naepId,
           attribution: attribution(item.naepId),
-          resultsPicture: item.hasChart ? `pictures/chart-${item.itemTableId}.png` : null,
+          resultsPicture: item.hasChart
+            ? `pictures/chart-${item.itemTableId}.png`
+            : null,
         });
       }
       if (item.hasChart) {
@@ -302,7 +319,8 @@ export function convertItems({
       const notes = specs.flatMap((s) => s.review ?? []);
       report.push({
         ...row,
-        status: notes.length || how !== 'parsed' ? 'converted-check' : 'converted',
+        status:
+          notes.length || how !== 'parsed' ? 'converted-check' : 'converted',
         becomes: specs.map((s) => s.kind),
         how,
         notes,
@@ -371,8 +389,14 @@ export function convertItems({
   };
 }
 
-const QUESTION_TYPES = new Set(['MC', 'MA', 'FIB', 'Matching', 'Ordering', 'free-response']);
-// Conservative cap on one bank file; align with the District library validator.
+const QUESTION_TYPES = new Set([
+  'MC',
+  'MA',
+  'FIB',
+  'Matching',
+  'Ordering',
+  'free-response',
+]);
 export const MAX_BANK_BYTES = 900_000;
 
 /** Checks the run against what the plan asks of a package (M34); returns problems, empty when sound. */
@@ -381,7 +405,9 @@ export function validateRun(result, listed) {
   const seen = new Set(result.report.map((r) => String(r.itemTableId)));
   for (const item of listed) {
     if (!seen.has(String(item.itemTableId))) {
-      problems.push(`Item ${item.itemTableId} is neither converted nor reported`);
+      problems.push(
+        `Item ${item.itemTableId} is neither converted nor reported`
+      );
     }
   }
   const known = new Set([
@@ -394,7 +420,9 @@ export function validateRun(result, listed) {
       if (ids.has(q.id)) problems.push(`Duplicate question id ${q.id}`);
       ids.add(q.id);
       if (!QUESTION_TYPES.has(q.type)) {
-        problems.push(`Question ${q.id} in "${b.title}" has unknown type ${q.type}`);
+        problems.push(
+          `Question ${q.id} in "${b.title}" has unknown type ${q.type}`
+        );
       }
       if (q.type !== 'free-response' && !q.correctAnswer) {
         problems.push(`Question ${q.id} in "${b.title}" has no key`);
@@ -402,15 +430,20 @@ export function validateRun(result, listed) {
     }
     for (const slot of b.bank.bankSlots ?? []) {
       if (slot.count > b.bank.questions.length) {
-        problems.push(`Bank draw in "${b.title}" asks for more questions than the bank holds`);
+        problems.push(
+          `Bank draw in "${b.title}" asks for more questions than the bank holds`
+        );
       }
     }
     const bytes = Buffer.byteLength(JSON.stringify(b.bank));
     if (bytes > MAX_BANK_BYTES) {
-      problems.push(`Bank "${b.title}" is ${bytes} bytes, over the ${MAX_BANK_BYTES} cap`);
+      problems.push(
+        `Bank "${b.title}" is ${bytes} bytes, over the ${MAX_BANK_BYTES} cap`
+      );
     }
     for (const s of b.bank.stimuli) {
-      if (!known.has(s.url)) problems.push(`Missing picture ${s.url} in "${b.title}"`);
+      if (!known.has(s.url))
+        problems.push(`Missing picture ${s.url} in "${b.title}"`);
     }
   }
   return problems;
@@ -429,17 +462,34 @@ export function reportMarkdown(result, problems, meta) {
   ];
   const table = (title, rows, cols) => {
     if (!rows.length) return;
-    lines.push(`## ${title}`, '', `| Item | MDE type | ${cols} |`, '| --- | --- | --- |');
+    lines.push(
+      `## ${title}`,
+      '',
+      `| Item | MDE type | ${cols} |`,
+      '| --- | --- | --- |'
+    );
     for (const r of rows) {
-      const last = r.reason ?? [r.how, ...(r.notes ?? [])].filter(Boolean).join('; ');
-      lines.push(`| ${r.naepId} (${r.itemTableId}) | ${r.mdeType} | ${last.replace(/\|/g, '/')} |`);
+      const last =
+        r.reason ?? [r.how, ...(r.notes ?? [])].filter(Boolean).join('; ');
+      lines.push(
+        `| ${r.naepId} (${r.itemTableId}) | ${r.mdeType} | ${last.replace(/\|/g, '/')} |`
+      );
     }
     lines.push('');
   };
   table('Not converted', by('not-converted'), 'Why');
-  table('Converted, check against MDE', by('converted-check'), 'How and what to check');
+  table(
+    'Converted, check against MDE',
+    by('converted-check'),
+    'How and what to check'
+  );
   if (problems.length) {
-    lines.push('## Problems that stop the package', '', ...problems.map((p) => `- ${p}`), '');
+    lines.push(
+      '## Problems that stop the package',
+      '',
+      ...problems.map((p) => `- ${p}`),
+      ''
+    );
   }
   return lines.join('\n');
 }

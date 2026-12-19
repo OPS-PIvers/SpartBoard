@@ -1,16 +1,3 @@
-/**
- * Unit coverage for PLC presence (Decision 2.1, §3.3, §6.3):
- *   - hooks/usePlcPresence.ts: parsePresence + the ~90s freshness filter.
- *   - context/PlcContext.tsx: the always-on presence listener mirrors docs into
- *     the store; the heartbeat writes the caller's own doc on mount + ~45s and
- *     best-effort deletes it on unmount.
- *   - context/usePlcContext.ts: usePlcWhoIsHere() excludes docs older than ~90s.
- *
- * Firestore is mocked: onSnapshot captures one callback per collection path so a
- * test can drive presence snapshots; setDoc/deleteDoc are spies the heartbeat
- * assertions read. Mirrors the harness in plcContext.test.tsx.
- */
-
 import React, { useEffect } from 'react';
 import { render, act } from '@testing-library/react';
 import {
@@ -39,10 +26,6 @@ import {
   type PlcPresenceEntry,
 } from '@/hooks/usePlcPresence';
 import type { Plc } from '@/types';
-
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
 
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
@@ -90,10 +73,6 @@ const mockDoc = doc as Mock;
 const mockOnSnapshot = onSnapshot as Mock;
 const mockSetDoc = setDoc as Mock;
 const mockDeleteDoc = deleteDoc as Mock;
-
-// ---------------------------------------------------------------------------
-// Firestore listener registry
-// ---------------------------------------------------------------------------
 
 interface CapturedListener {
   path: string;
@@ -150,10 +129,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
-
 const PLC_ID = 'plc-1';
 
 function makePlc(): Plc {
@@ -191,10 +166,6 @@ function presenceDoc(
     data: { uid, displayName: `Name ${uid}`, section, lastActiveAt },
   };
 }
-
-// ---------------------------------------------------------------------------
-// parsePresence
-// ---------------------------------------------------------------------------
 
 describe('parsePresence', () => {
   it('parses a well-formed doc, keying uid off the docId', () => {
@@ -239,8 +210,6 @@ describe('parsePresence', () => {
   });
 
   it('rewrites a legacy quizzes/videoActivities section to assessments', () => {
-    // A pre-Wave-4 client could still report the old section ids; the unified
-    // IA (Decision 4.5) collapses both onto `assessments`.
     expect(
       parsePresence('u-x', {
         uid: 'u-x',
@@ -270,10 +239,6 @@ describe('parsePresence', () => {
     ).toBe('home');
   });
 });
-
-// ---------------------------------------------------------------------------
-// filterWhoIsHere — the ~90s freshness window
-// ---------------------------------------------------------------------------
 
 describe('filterWhoIsHere (90s window)', () => {
   const NOW = 1_000_000;
@@ -318,10 +283,6 @@ describe('filterWhoIsHere (90s window)', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Provider listener + usePlcWhoIsHere selector
-// ---------------------------------------------------------------------------
-
 describe('PlcProvider presence listener + usePlcWhoIsHere selector', () => {
   it('opens exactly ONE always-on presence listener regardless of section', () => {
     render(
@@ -329,8 +290,6 @@ describe('PlcProvider presence listener + usePlcWhoIsHere selector', () => {
         <div />
       </PlcProvider>
     );
-    // Presence is NOT section-gated — it is live even on a section that mounts
-    // no heavy subcollection listener.
     expect(subscriptionCount('presence')).toBe(1);
   });
 
@@ -356,25 +315,18 @@ describe('PlcProvider presence listener + usePlcWhoIsHere selector', () => {
       </PlcProvider>
     );
 
-    // One fresh, one stale (>90s old) teammate.
     emit('presence', [
       presenceDoc('u-fresh', base - 5_000, 'todos'),
       presenceDoc('u-stale', base - (PRESENCE_FRESH_WINDOW_MS + 5_000)),
     ]);
 
-    // Raw list carries both docs…
     expect((cap.all ?? []).map((e) => e.uid).sort()).toEqual([
       'u-fresh',
       'u-stale',
     ]);
-    // …but the who's-here view drops the stale one.
     expect((cap.here ?? []).map((e) => e.uid)).toEqual(['u-fresh']);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Heartbeat writer
-// ---------------------------------------------------------------------------
 
 describe('PlcProvider presence heartbeat', () => {
   function ownPresenceWrites(): Array<[unknown, Record<string, unknown>]> {
@@ -397,7 +349,6 @@ describe('PlcProvider presence heartbeat', () => {
     expect(payload.uid).toBe('u-self');
     expect(payload.displayName).toBe('Self');
     expect(payload.section).toBe('members');
-    // serverTimestamp() sentinel from the mock.
     expect(payload.lastActiveAt).toEqual({ __serverTimestamp: true });
   });
 
@@ -447,6 +398,26 @@ describe('PlcProvider presence heartbeat', () => {
         `plcs/${PLC_ID}/presence/u-self`
     );
     expect(deleted).toBe(true);
+  });
+
+  it('re-stamps presence when a hidden tab becomes visible again', () => {
+    render(
+      <PlcProvider plcId={PLC_ID} plc={makePlc()} activeSection="home">
+        <div />
+      </PlcProvider>
+    );
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    visibility.mockReturnValue('hidden');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const afterHide = ownPresenceWrites().length;
+    visibility.mockReturnValue('visible');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    visibility.mockRestore();
+    expect(ownPresenceWrites().length).toBeGreaterThan(afterHide);
   });
 
   it('clears presence on pagehide', () => {

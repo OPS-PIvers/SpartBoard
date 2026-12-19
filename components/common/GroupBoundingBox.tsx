@@ -11,15 +11,10 @@ interface GroupBoundingBoxProps {
   zoom: number;
 }
 
-const PADDING = 12; // px padding around the bounding box
-const HANDLE_SIZE = 44; // minimum touch target size
-// RGB components of brand-blue-light (#4356a0) for group styling
+const PADDING = 12;
+const HANDLE_SIZE = 44;
 const GROUP_BRAND_RGB = '67, 86, 160';
 
-// Maximum uniform scale that keeps the group's far bbox edge inside world
-// bounds. Mirrors DraggableWindow's clampWidgetToWorld for single-widget
-// resize — group resize scales every member uniformly from one anchor
-// corner, so clamping the shared bbox's far corner bounds every member.
 function computeMaxGroupScale(
   corner: 'se' | 'sw' | 'ne' | 'nw',
   anchorX: number,
@@ -37,7 +32,6 @@ function computeMaxGroupScale(
   return Math.max(0, Math.min(maxScaleX, maxScaleY));
 }
 
-/** Computes the pixel bounding box of a set of widgets */
 function computeBBox(widgets: WidgetData[]) {
   let left = Infinity;
   let top = Infinity;
@@ -80,17 +74,14 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
       el: HTMLDivElement | null;
     }>;
   } | null>(null);
-  // Store cleanup function for active resize listeners
   const resizeCleanupRef = useRef<(() => void) | null>(null);
 
-  // Clean up listeners on unmount to prevent leaks
   useEffect(() => {
     return () => {
       resizeCleanupRef.current?.();
     };
   }, []);
 
-  // Follow a drag of exactly these widgets; another group's drag leaves this box alone.
   const dragPositions = useGroupDragPositions();
   const following =
     !!dragPositions && groupWidgets.every((w) => dragPositions.has(w.id));
@@ -108,7 +99,6 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
       e.stopPropagation();
       e.preventDefault();
 
-      // A second pointerdown supersedes any in-flight resize; tear it down first.
       resizeCleanupRef.current?.();
 
       const target = e.currentTarget as HTMLElement;
@@ -118,7 +108,6 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
         // ignore
       }
 
-      // Anchor is the opposite corner of the resize handle
       const currentBbox = computeBBox(groupWidgets);
       let anchorX: number;
       let anchorY: number;
@@ -167,7 +156,6 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
           const dx = (me.clientX - rs.startPointerX) / zoom;
           const dy = (me.clientY - rs.startPointerY) / zoom;
 
-          // Uniform scale: use the diagonal ratio
           let scaleX: number;
           let scaleY: number;
           if (corner === 'se') {
@@ -184,14 +172,10 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
             scaleY = (rs.bboxH - dy) / rs.bboxH;
           }
 
-          // Uniform: average of x and y scale, clamped
-          // Compute minimum scale so no widget goes below min dimensions
           let minScale = 0.2;
           for (const w of rs.widgets) {
             minScale = Math.max(minScale, 150 / w.startW, 100 / w.startH);
           }
-          // Cap growth so the group can't be resized past the world bounds
-          // every drag/single-widget-resize path already respects.
           const maxScale = computeMaxGroupScale(
             corner,
             rs.anchorX,
@@ -200,9 +184,6 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
             rs.bboxH,
             getWorldBounds(window.innerWidth, window.innerHeight)
           );
-          // minScale is capped at maxScale first so the world-bounds cap
-          // always wins when the two floors conflict (mirrors DraggableWindow's
-          // availableW/availableH clamp for the same single-widget case).
           const scale = Math.max(
             Math.min(minScale, maxScale),
             Math.min(
@@ -211,10 +192,6 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
             )
           );
 
-          // Apply to each widget via direct DOM manipulation. The DOM write
-          // is the fast path; setWidgetOverride is the correctness path that
-          // survives any React re-render that lands mid-resize (siblings'
-          // DraggableWindow renders from the override instead of widget.x/y).
           for (const w of rs.widgets) {
             const relX = w.startX - rs.anchorX;
             const relY = w.startY - rs.anchorY;
@@ -257,7 +234,6 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
         const rs = resizeState.current;
         if (!rs) return;
 
-        // A cancelled gesture reports 0,0; revert instead of committing from it.
         if (ue.type === 'pointercancel') {
           for (const w of rs.widgets) setWidgetOverride(w.id, null);
           resizeState.current = null;
@@ -282,7 +258,6 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
           fScaleX = (rs.bboxW - fdx) / rs.bboxW;
           fScaleY = (rs.bboxH - fdy) / rs.bboxH;
         }
-        // Compute minimum scale so no widget goes below min dimensions
         let minFinalScale = 0.2;
         for (const w of rs.widgets) {
           minFinalScale = Math.max(
@@ -291,8 +266,6 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
             100 / w.startH
           );
         }
-        // Same world-bounds cap as onMove — keeps the committed size in sync
-        // with the last live-drag frame instead of snapping back on release.
         const maxFinalScale = computeMaxGroupScale(
           corner,
           rs.anchorX,
@@ -301,13 +274,6 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
           rs.bboxH,
           getWorldBounds(window.innerWidth, window.innerHeight)
         );
-        // Use the same geometric-mean formula as onMove so the committed
-        // dimensions match the last drag-frame exactly. The previous
-        // arithmetic mean ((fScaleX + fScaleY) / 2) differed from the
-        // geometric mean (√(fScaleX · fScaleY)) by up to ~6% on
-        // non-proportional drags, causing a visible widget jump on release.
-        // minFinalScale is capped at maxFinalScale first so the world-bounds
-        // cap always wins on conflict, same as onMove's scale above.
         const finalScale = Math.max(
           Math.min(minFinalScale, maxFinalScale),
           Math.min(
@@ -316,12 +282,6 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
           )
         );
 
-        // Commit all positions+dimensions in one batch, then clear each
-        // widget's transient override. Both the commit and the last move-frame
-        // now use the same geometric-mean scale, so post-commit props match
-        // the last override exactly. Clearing unconditionally also ensures
-        // read-only boards (where updateWidgets no-ops) fail loudly: widgets
-        // snap back to their original size instead of silently appearing resized.
         updateWidgets(
           rs.widgets.map((w) => {
             const relX = w.startX - rs.anchorX;
@@ -348,10 +308,6 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onUp);
 
-      // Store cleanup so unmount can remove listeners. Also clear any
-      // overrides written by an in-flight resize so they don't outlive
-      // the GroupBoundingBox (the per-DraggableWindow unmount cleanup
-      // only fires when the widget itself unmounts).
       resizeCleanupRef.current = () => {
         if (animFrame !== null) cancelAnimationFrame(animFrame);
         document.body.classList.remove('is-dragging-widget');

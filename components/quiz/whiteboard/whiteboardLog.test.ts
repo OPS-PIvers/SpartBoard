@@ -39,7 +39,6 @@ const rect = (id: string, x = 0): RectObject => ({
   strokeWidth: 2,
 });
 
-// Drives the recorder alongside a live, uncapped object list the way the canvas would.
 const harness = (startingPageId = 'page-1') => {
   let clock = 0;
   const rec = createWhiteboardLogRecorder({

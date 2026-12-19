@@ -10,7 +10,6 @@ interface FinalScoreNoteProps {
   className?: string;
 }
 
-// Same chip classes as the gradebook grid; auto flags are outlined (D15).
 const FLAG_CHIP: Record<string, { solid: string; auto: string }> = {
   rose: {
     solid: 'bg-brand-red-primary text-white',
@@ -51,7 +50,6 @@ function chipClasses(color: string, auto: boolean): string {
   return auto ? `ring-[1.5px] ring-inset ${c.auto}` : c.solid;
 }
 
-/** The line under a Results score, worded like the gradebook cell popover: flags, then the calculated score an override replaced. */
 export const FinalScoreNote: React.FC<FinalScoreNoteProps> = ({
   final,
   flagDefs,

@@ -1,6 +1,3 @@
-// Firestore security-rules regression for the Projects widget foundation.
-// Requires the Firestore emulator: `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -96,10 +93,6 @@ const group = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/**
- * Deactivating the teacher's operator-org member doc, the one thing
- * `notDeactivated()` reads.
- */
 const deactivateTeacher = async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(
@@ -190,7 +183,6 @@ describe('project library', () => {
   });
 });
 
-// R6 — the library's folder tree, owner-only like every other *_folders tree.
 describe('project folders', () => {
   const path = `users/${TEACHER_UID}/projects_folders/folder-1`;
   const folder = { id: 'folder-1', name: 'Semester 1', order: 0 };
@@ -260,7 +252,6 @@ describe('run document', () => {
 });
 
 describe('the student project page groups query', () => {
-  // The classmate shape older student pages sent; no student may run it now.
   const groupsIn = (db: ReturnType<typeof asStudent>, classIds: string[]) =>
     getDocs(
       query(
@@ -401,7 +392,6 @@ describe('group document', () => {
         updatedAt: 2,
       })
     );
-    // Only the approval step is locked; the member keeps moving the others.
     await assertSucceeds(
       updateDoc(doc(asStudent(MEMBER_UID, [CLASS_ID]), GROUP_PATH), {
         stepStates: { 'step-1': 'inProgress', 'step-2': 'done' },
@@ -464,15 +454,38 @@ describe('group document', () => {
     await assertSucceeds(
       setDoc(
         doc(teacherDb, `project_runs/${RUN_ID}/groups/group-3`),
-        group({ id: 'group-3', memberUids: [] })
+        group({ id: 'group-3', memberUids: [], classId: 'local:roster-1' })
       )
+    );
+  });
+
+  it('denies the run teacher creating a group in a non-local class', async () => {
+    await seed();
+    const teacherDb = asTeacher(TEACHER_UID);
+    await assertFails(
+      setDoc(
+        doc(teacherDb, `project_runs/${RUN_ID}/groups/group-4`),
+        group({ id: 'group-4', memberUids: [], classId: OTHER_CLASS_ID })
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(teacherDb, `project_runs/${RUN_ID}/groups/group-5`),
+        group({ id: 'group-5', memberUids: [], classId: CLASS_ID })
+      )
+    );
+    const { classId: _omit, ...noClass } = group({
+      id: 'group-6',
+      memberUids: [],
+    });
+    await assertFails(
+      setDoc(doc(teacherDb, `project_runs/${RUN_ID}/groups/group-6`), noClass)
     );
   });
 
   it('constrains the values a member may write, not just the keys', async () => {
     await seed();
     const db = asStudent(MEMBER_UID, [CLASS_ID]);
-    // D38/D40 — the help flag is gone and links moved to private/work.
     await assertFails(
       updateDoc(doc(db, GROUP_PATH), { needsSupport: true, updatedAt: 3 })
     );
@@ -525,7 +538,6 @@ describe('group document', () => {
     );
   });
 
-  // Students see only their own group, whatever a legacy run or group says.
   it('hides a group from a classmate even on a legacy run that showed peers', async () => {
     await seed({ showStatusToStudents: true }, { peerVisible: true });
     await assertFails(
@@ -586,7 +598,6 @@ describe('event log', () => {
 
   it('pins actorRole to what the caller actually is', async () => {
     await seed();
-    // Correctly attributed to their own uid, but claiming the teacher's role.
     await assertFails(
       setDoc(
         doc(asStudent(MEMBER_UID, [CLASS_ID]), eventPath),
@@ -622,7 +633,6 @@ describe('event log', () => {
   });
 });
 
-// D40 — work links live on a members-and-teacher doc beside the group.
 describe('group work links', () => {
   const workPath = `${GROUP_PATH}/private/work`;
   const links = (count: number) =>
@@ -800,9 +810,6 @@ describe('grades', () => {
 });
 
 describe('the /my-assignments run query', () => {
-  // A list rule is proved against the query, not the returned documents, so
-  // every assertSucceeds here runs against a seeded matching doc: a query that
-  // returns nothing is always allowed and would prove nothing.
   const byClass = (db: ReturnType<typeof asStudent>, classIds: string[]) =>
     getDocs(
       query(
@@ -942,8 +949,6 @@ describe('group uploads', () => {
 
   it('refuses a file that claims to be archived already', async () => {
     await seed();
-    // Otherwise a member could skip the Drive pipeline and pin driveUrl
-    // to anything they liked.
     await assertFails(
       setDoc(doc(asStudent(MEMBER_UID, [CLASS_ID]), uploadPath), {
         ...upload(),
@@ -968,7 +973,6 @@ describe('group uploads', () => {
     await assertFails(
       setDoc(doc(asStudent(MEMBER_UID, [CLASS_ID]), uploadPath), upload())
     );
-    // The teacher is not subject to her own closed-to-students switch.
     await assertSucceeds(
       setDoc(doc(asTeacher(TEACHER_UID), uploadPath), {
         ...upload(),
@@ -984,7 +988,6 @@ describe('group uploads', () => {
       getDoc(doc(asStudent(MEMBER_UID, [CLASS_ID]), uploadPath))
     );
     await assertSucceeds(getDoc(doc(asTeacher(TEACHER_UID), uploadPath)));
-    // A classmate can see the group's progress bar but not its files.
     await assertFails(
       getDoc(doc(asStudent(OUTSIDER_UID, [CLASS_ID]), uploadPath))
     );
@@ -1009,8 +1012,6 @@ describe('group uploads', () => {
   it('never lets a student move the archive fields', async () => {
     await seed();
     await seedUpload();
-    // The trigger writes these as admin; a client that could would be able to
-    // point driveUrl anywhere.
     await assertFails(
       updateDoc(doc(asStudent(MEMBER_UID, [CLASS_ID]), uploadPath), {
         archiveStatus: 'archived',

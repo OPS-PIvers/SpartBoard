@@ -1,4 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useContext, useMemo, useRef, useState } from 'react';
+import { AuthContext } from '@/context/AuthContextValue';
+import { useLearningConfig } from '@/components/professionalLearning/useLearningConfig';
+import { Checkbox } from '@/components/common/Checkbox';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
   Users,
@@ -16,6 +19,7 @@ import {
   UserCog,
   Building2,
   Eye,
+  GraduationCap,
 } from 'lucide-react';
 import type {
   BuildingRecord,
@@ -28,13 +32,11 @@ import {
   Badge,
   Btn,
   CellPopover,
-  Checkbox,
   Field,
   Input,
   PopoverOption,
   RowMenu,
   Segmented,
-  Select,
   StatusPill,
   ViewHeader,
   LocalModal,
@@ -47,6 +49,7 @@ import {
   canonicalizeBuildingIds,
 } from '@/config/buildings';
 import { SearchField } from '@/components/common/SearchField';
+import { Select } from '@/components/common/Select';
 
 interface Props {
   users: UserRecord[];
@@ -54,22 +57,14 @@ interface Props {
   buildings: BuildingRecord[];
   actorRole: 'super_admin' | 'domain_admin' | 'building_admin';
   actorBuildingIds: string[];
-  /**
-   * `true` when the `getOrgUserActivity` callable reported a partial result —
-   * at least one Firebase Auth `getUsers` batch failed. Some "Never signed in"
-   * rows may actually be active; the banner prompts admins to refresh rather
-   * than act on incomplete data.
-   */
   activityPartial: boolean;
   onUpdate: (id: string, patch: Partial<UserRecord>) => void;
   onBulkUpdate: (ids: string[], patch: Partial<UserRecord>) => void;
-  /** Roster-only: drops the member doc, leaves the account and its data. */
   onRemove: (ids: string[]) => void;
-  /** Full account wipe via the `deleteOrganizationUser` CF. Super admin only. */
   onDeleteAccount: (email: string) => void;
-  /** Super admin View as; absent when the actor can't use it. */
   onViewAs?: (email: string) => void;
-  /** The signed-in admin, who can't view as themselves. */
+  onViewAsSub?: (email: string) => void;
+  viewAsSubEmails?: ReadonlySet<string>;
   actorEmail?: string | null;
   onInvite: (
     emails: string[],
@@ -77,15 +72,8 @@ interface Props {
     buildingIds: string[],
     message?: string
   ) => void;
-  // Phase 4: CSV bulk invite. Each row already has its resolved roleId and
-  // buildingIds (from `parseInvitesCsv`). Returns void; the parent surfaces
-  // success/error toasts via its own callback.
   onBulkInvite: (intents: InviteIntent[]) => void;
-  // Resend an existing invite by email. Parent re-invokes the
-  // `createOrganizationInvites` callable with the current role/buildingIds.
   onResendInvite: (user: UserRecord) => void;
-  // Trigger a password reset for a user. Parent calls the
-  // `resetOrganizationUserPassword` callable (Admin SDK).
   onResetPassword: (user: UserRecord) => void;
 }
 
@@ -104,12 +92,6 @@ const STATUS_META: Record<UserStatus, { label: string; description: string }> =
       description: 'Invitation sent; awaiting first sign-in.',
     },
     inactive: {
-      // M1 full sign-in lockout: 'inactive' both removes admin powers (via the
-      // organizationMembersSync CF deleting /admins/{email}) AND blocks the
-      // user from using the app — AuthContext signs an inactive member out and
-      // Firestore rules deny their teacher-data reads/writes (firestore.rules
-      // notDeactivated gate). Reactivation restores access on their next
-      // sign-in.
       label: 'Inactive',
       description: 'Blocks sign-in and revokes all access.',
     },
@@ -146,6 +128,8 @@ export const UsersView: React.FC<Props> = ({
   onRemove,
   onDeleteAccount,
   onViewAs,
+  onViewAsSub,
+  viewAsSubEmails,
   actorEmail,
   onInvite,
   onBulkInvite,
@@ -160,12 +144,10 @@ export const UsersView: React.FC<Props> = ({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [showInvite, setShowInvite] = useState(false);
   const [showImport, setShowImport] = useState(false);
-  // M4 bulk actions: pickers for "Change role" / "Move to building".
   const [showBulkRole, setShowBulkRole] = useState(false);
   const [showBulkBuilding, setShowBulkBuilding] = useState(false);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
 
-  // Canonicalize legacy long-form buildingIds (e.g. `orono-high-school`) so scoping/filtering/display match canonical BuildingRecord ids, per lib/buildingUserCounts.ts.
   const canonicalUsers = useMemo(
     () =>
       users.map((u) => ({
@@ -180,10 +162,6 @@ export const UsersView: React.FC<Props> = ({
     [canonicalUsers, editingUserId]
   );
 
-  // Filter changes must clear selection, otherwise bulk actions could fire
-  // against rows the user can no longer see. Per repo convention (see
-  // CLAUDE.md: "Move event-triggered logic into the event handler, not an
-  // effect"), the filter setters are wrapped instead of using useEffect.
   const clearSelection = () => setSelected(new Set());
   const changeSearch = (v: string) => {
     setSearch(v);
@@ -203,26 +181,15 @@ export const UsersView: React.FC<Props> = ({
   };
 
   const isScoped = actorRole === 'building_admin';
-  // In-scope for this actor: row appears, and status is toggleable. Building
-  // admins only ever see their own buildings' members (UI) and the Firestore
-  // rules enforce the same check server-side.
   const isInScope = (u: UserRecord) =>
     !isScoped || u.buildingIds.some((b) => actorBuildingIds.includes(b));
-  // Management actions (role, building assignments, delete, invite) require
-  // domain admin or higher. Building admins can only flip status on members
-  // within their scope; everything else is read-only for them.
   const canManageUsers = actorRole !== 'building_admin';
-  // Wiping a whole account is a heavier action than editing a roster row, so
-  // it stops at super admin even though domain admins can manage users.
   const isSuperAdmin = actorRole === 'super_admin';
 
-  // Building admins should only see (and be able to assign into) the
-  // buildings they actually manage. Everyone else sees the whole org list.
   const visibleBuildings = useMemo(
     () =>
       isScoped
         ? buildings.filter((b) =>
-            // Canonicalize b.id: actorBuildingIds is already canonical, so a legacy stored id would never match raw.
             actorBuildingIds.includes(canonicalBuildingId(b.id))
           )
         : buildings,
@@ -346,11 +313,11 @@ export const UsersView: React.FC<Props> = ({
         />
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <Select
-            {...tourAttr('admin.org.user-role-filter')}
+            anchor={tourAttr('admin.org.user-role-filter')}
             value={roleFilter}
-            onChange={(e) => changeRoleFilter(e.target.value)}
-            className="flex-1 sm:w-40"
+            onChange={(next) => changeRoleFilter(next)}
             aria-label="Filter by role"
+            className="flex-1 sm:w-40"
           >
             <option value="">All roles</option>
             {roles.map((r) => (
@@ -360,11 +327,11 @@ export const UsersView: React.FC<Props> = ({
             ))}
           </Select>
           <Select
-            {...tourAttr('admin.org.user-building-filter')}
+            anchor={tourAttr('admin.org.user-building-filter')}
             value={buildingFilter}
-            onChange={(e) => changeBuildingFilter(e.target.value)}
-            className="flex-1 sm:w-48"
+            onChange={(next) => changeBuildingFilter(next)}
             aria-label="Filter by building"
+            className="flex-1 sm:w-48"
           >
             <option value="">All buildings</option>
             {visibleBuildings.map((b) => (
@@ -388,11 +355,11 @@ export const UsersView: React.FC<Props> = ({
         />
         <div className="sm:ml-auto">
           <Select
-            {...tourAttr('admin.org.user-sort')}
+            anchor={tourAttr('admin.org.user-sort')}
             value={sort}
-            onChange={(e) => setSort(e.target.value as SortKey)}
-            className="w-full sm:w-48"
+            onChange={(next) => setSort(next)}
             aria-label="Sort"
+            className="sm:w-48"
           >
             <option value="name_asc">Name A-Z</option>
             <option value="name_desc">Name Z-A</option>
@@ -485,12 +452,12 @@ export const UsersView: React.FC<Props> = ({
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-[0_1px_2px_rgba(29,42,93,.06)] overflow-hidden">
         <div className="overflow-x-auto">
-          <div className="min-w-[740px]">
-            <div className="grid grid-cols-[32px_2.2fr_1.3fr_1.5fr_1fr_1fr_auto] items-center gap-4 px-5 py-3 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <div className="xl:min-w-[740px]">
+            <div className="grid grid-cols-[32px_minmax(0,1fr)_auto] gap-x-4 gap-y-2 xl:gap-4 xl:grid-cols-[32px_2.2fr_1.3fr_1.5fr_1fr_1fr_auto] items-center px-5 py-3 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <div>
                 <Checkbox
-                  {...tourAttr('admin.org.user-select-all')}
-                  aria-label="Select all"
+                  anchor={tourAttr('admin.org.user-select-all')}
+                  ariaLabel="Select all"
                   checked={allChecked}
                   onChange={() => {
                     if (allChecked) setSelected(new Set());
@@ -499,10 +466,10 @@ export const UsersView: React.FC<Props> = ({
                 />
               </div>
               <div>Name</div>
-              <div>Role</div>
-              <div>Buildings</div>
-              <div>Status</div>
-              <div>Last active</div>
+              <div className="hidden xl:block">Role</div>
+              <div className="hidden xl:block">Buildings</div>
+              <div className="hidden xl:block">Status</div>
+              <div className="hidden xl:block">Last active</div>
               <div />
             </div>
             {filtered.map((u) => {
@@ -532,6 +499,15 @@ export const UsersView: React.FC<Props> = ({
                     inScope &&
                     u.email.toLowerCase() !== actorEmail?.toLowerCase()
                       ? () => onViewAs(u.email)
+                      : undefined
+                  }
+                  onViewAsSub={
+                    onViewAsSub &&
+                    inScope &&
+                    u.email.toLowerCase().endsWith('@orono.k12.mn.us') &&
+                    viewAsSubEmails?.has(u.email.toLowerCase()) &&
+                    u.email.toLowerCase() !== actorEmail?.toLowerCase()
+                      ? () => onViewAsSub(u.email)
                       : undefined
                   }
                   onEdit={() => setEditingUserId(u.id)}
@@ -615,13 +591,6 @@ export const UsersView: React.FC<Props> = ({
   );
 };
 
-// ---------- Bulk "Change role" modal (M4) ----------
-
-/**
- * Single-select role picker for the bulk "Change role" action. Reuses the
- * roles list + PopoverOption-style rows inside a LocalModal. Applies the picked
- * role to every selected user via `onBulkUpdate(ids, { role })` in the parent.
- */
 const BulkRoleModal: React.FC<{
   isOpen: boolean;
   count: number;
@@ -631,8 +600,6 @@ const BulkRoleModal: React.FC<{
 }> = ({ isOpen, count, roles, onClose, onApply }) => {
   const [role, setRole] = useState<string>('');
 
-  // Reset the picked role each time the modal opens. Per CLAUDE.md, adjust
-  // state during render rather than reaching for useEffect.
   const [wasOpen, setWasOpen] = useState(false);
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
@@ -708,14 +675,6 @@ const BulkRoleModal: React.FC<{
   );
 };
 
-// ---------- Bulk "Move to building" modal (M4) ----------
-
-/**
- * Building picker for the bulk "Move to building" action. DECIDED semantics =
- * REPLACE: the picked buildings overwrite each selected user's current building
- * assignments (not merge). A confirm step spells out the replacement impact
- * before the write fires. Reuses the Checkbox primitive + Confirm dialog.
- */
 const BulkBuildingModal: React.FC<{
   isOpen: boolean;
   count: number;
@@ -726,7 +685,6 @@ const BulkBuildingModal: React.FC<{
   const [picked, setPicked] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
 
-  // Reset picks/confirm state each time the modal opens (adjust-in-render).
   const [wasOpen, setWasOpen] = useState(false);
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
@@ -792,22 +750,22 @@ const BulkBuildingModal: React.FC<{
                   className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   <Checkbox
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.org.bulk-building-option',
                       'admin',
                       b.id
                     )}
                     id={inputId}
                     checked={checked}
-                    onChange={(e) =>
+                    onChange={(checked) =>
                       setPicked((prev) =>
-                        e.target.checked
+                        checked
                           ? [...prev, b.id]
                           : prev.filter((id) => id !== b.id)
                       )
                     }
                   />
-                  <span className="flex-1 truncate">{b.name}</span>
+                  <span className="flex-1 break-words">{b.name}</span>
                   <Badge color="slate">{b.grades}</Badge>
                 </label>
               );
@@ -834,25 +792,20 @@ const BulkBuildingModal: React.FC<{
   );
 };
 
-// ---------- Row ----------
-
 const UserRow: React.FC<{
   user: UserRecord;
   roles: RoleRecord[];
   buildings: BuildingRecord[];
   selected: boolean;
   onToggle: () => void;
-  // Row is within the actor's scope. Status is editable when in scope.
   inScope: boolean;
-  /** Full account deletion is narrower than canManage — super admin only. */
   canDeleteAccount: boolean;
-  // Actor can manage users (role, buildings, delete). False for building_admin.
   canManage: boolean;
-  /** The actor's own row: the rules refuse a non-super admin's own role or status change. */
   isSelfLocked: boolean;
   onUpdate: (patch: Partial<UserRecord>) => void;
   onDelete: () => void;
   onViewAs?: () => void;
+  onViewAsSub?: () => void;
   onEdit: () => void;
   onResendInvite: () => void;
   onResetPassword: () => void;
@@ -869,14 +822,11 @@ const UserRow: React.FC<{
   canDeleteAccount,
   onDelete,
   onViewAs,
+  onViewAsSub,
   onEdit,
   onResendInvite,
   onResetPassword,
 }) => {
-  // Granular gating: status toggle only needs in-scope; role/buildings/delete
-  // additionally require manage privileges (domain admin or higher).
-  // A building admin (canManage false) can't change a higher tier's status; the rules refuse it.
-  // Building admins may deactivate but not reactivate; the rules refuse it.
   const canEditStatus =
     inScope &&
     !isSelfLocked &&
@@ -901,290 +851,318 @@ const UserRow: React.FC<{
 
   return (
     <div
-      className={`grid grid-cols-[32px_2.2fr_1.3fr_1.5fr_1fr_1fr_auto] items-center gap-4 px-5 py-2 border-b border-slate-100 last:border-b-0 hover:bg-slate-50 transition-colors ${
+      className={`grid grid-cols-[32px_minmax(0,1fr)_auto] gap-x-4 gap-y-2 xl:gap-4 xl:grid-cols-[32px_2.2fr_1.3fr_1.5fr_1fr_1fr_auto] items-center px-5 py-2 border-b border-slate-100 last:border-b-0 hover:bg-slate-50 transition-colors ${
         selected ? 'bg-brand-blue-lighter/30' : ''
       } ${!inScope ? 'opacity-60' : ''}`}
     >
       <div>
         <Checkbox
-          {...tourAttr('admin.org.user-select')}
+          anchor={tourAttr('admin.org.user-select')}
           checked={selected}
           onChange={onToggle}
-          aria-label={`Select ${user.name}`}
+          ariaLabel={`Select ${user.name}`}
           disabled={!inScope}
         />
       </div>
       <div className="flex items-center gap-3 min-w-0">
         <Avatar name={user.name} />
         <div className="min-w-0">
-          <div className="text-sm font-semibold text-slate-900 truncate">
+          <div className="text-sm font-semibold text-slate-900 break-words">
             {user.name}
           </div>
-          <div className="text-xs font-mono text-slate-500 truncate">
-            {user.email}
+          <div className="text-xs text-slate-500 break-words">
+            {user.email.split('@')[0]}
+            {user.email.includes('@') && (
+              <>
+                @<wbr />
+                {user.email.slice(user.email.indexOf('@') + 1)}
+              </>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Role cell */}
-      <div className="relative">
-        <button
-          {...tourAttr('admin.org.user-role-cell')}
-          ref={roleTriggerRef}
-          type="button"
-          disabled={!canEditRole}
-          onClick={() => setRolePopoverOpen((o) => !o)}
-          className="inline-flex items-center gap-1 -mx-2 px-2 py-1 rounded-md hover:bg-slate-100 disabled:hover:bg-transparent disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30"
-          title={
-            isSelfLocked
-              ? 'You cannot change your own role'
-              : !canEditRole
-                ? 'Domain admin only'
-                : undefined
-          }
-        >
-          {roleRecord ? (
-            <Badge color={ROLE_COLOR[roleRecord.id] ?? 'slate'}>
-              {roleRecord.name}
-            </Badge>
-          ) : (
-            <span className="text-sm text-slate-500">Unassigned</span>
-          )}
-        </button>
-        <CellPopover
-          open={rolePopoverOpen}
-          onClose={() => setRolePopoverOpen(false)}
-          anchorRef={roleTriggerRef}
-        >
-          {roles.map((r) => (
-            <PopoverOption
-              key={r.id}
-              anchor={tourFieldAttr(
-                'admin.org.user-role-option',
-                'admin',
-                r.id
-              )}
-              onClick={() => {
-                onUpdate({ role: r.id });
-                setRolePopoverOpen(false);
-              }}
-              selected={r.id === user.role}
-              label={r.name}
-              description={r.blurb}
-              icon={
-                <span
-                  className={`h-5 w-5 rounded flex items-center justify-center text-[10px] font-bold ${(() => {
-                    const c = ROLE_COLOR[r.id];
-                    return c
-                      ? ROLE_ICON_CLASSES[c]
-                      : 'bg-slate-100 text-slate-700';
-                  })()}`}
-                >
-                  {r.name[0]}
-                </span>
-              }
-            />
-          ))}
-        </CellPopover>
-      </div>
-
-      {/* Buildings cell */}
-      <div className="relative">
-        <button
-          {...tourAttr('admin.org.user-buildings-cell')}
-          ref={buildingTriggerRef}
-          type="button"
-          disabled={!canEditBuildings}
-          onClick={() => setBuildingPopoverOpen((o) => !o)}
-          className="inline-flex flex-wrap items-center gap-1 -mx-2 px-2 py-1 rounded-md hover:bg-slate-100 disabled:hover:bg-transparent disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30 text-left"
-          title={!canEditBuildings ? 'Domain admin only' : undefined}
-        >
-          {userBuildings.length === 0 ? (
-            <span className="text-sm text-slate-400">No buildings</span>
-          ) : (
-            <>
-              {userBuildings.slice(0, 2).map((b) => (
-                <Badge key={b.id} color="indigo">
-                  {b.name}
-                </Badge>
-              ))}
-              {userBuildings.length > 2 && (
-                <span className="text-xs font-semibold text-slate-500">
-                  +{userBuildings.length - 2}
-                </span>
-              )}
-            </>
-          )}
-        </button>
-        <CellPopover
-          open={buildingPopoverOpen}
-          onClose={() => setBuildingPopoverOpen(false)}
-          anchorRef={buildingTriggerRef}
-          className="min-w-[280px]"
-        >
-          <div className="p-2">
-            <Input
-              {...tourAttr('admin.org.user-building-search')}
-              placeholder="Search buildings"
-              value={bSearch}
-              onChange={(e) => setBSearch(e.target.value)}
-            />
-          </div>
-          <div className="max-h-56 overflow-y-auto">
-            {buildings
-              .filter(
-                (b) =>
-                  !bSearch ||
-                  b.name.toLowerCase().includes(bSearch.toLowerCase())
-              )
-              .map((b) => {
-                const checked = user.buildingIds.includes(b.id);
-                return (
-                  <button
-                    {...tourFieldAttr(
-                      'admin.org.user-building-option',
-                      'admin',
-                      b.id
-                    )}
-                    key={b.id}
-                    type="button"
-                    onClick={() => {
-                      const next = checked
-                        ? user.buildingIds.filter((id) => id !== b.id)
-                        : [...user.buildingIds, b.id];
-                      onUpdate({ buildingIds: next });
-                    }}
-                    className="w-full px-3 py-2 flex items-center gap-2.5 rounded-lg hover:bg-slate-50 text-sm text-left"
+      {/* Below xl the cells stack under the name; at xl the wrapper drops out and they become columns. */}
+      <div className="col-start-2 row-start-2 flex flex-wrap items-center gap-x-4 gap-y-2 xl:contents">
+        {/* Role cell */}
+        <div className="relative">
+          <button
+            {...tourAttr('admin.org.user-role-cell')}
+            ref={roleTriggerRef}
+            type="button"
+            disabled={!canEditRole}
+            onClick={() => setRolePopoverOpen((o) => !o)}
+            className="inline-flex items-center gap-1 -mx-2 px-2 py-1 rounded-md hover:bg-slate-100 disabled:hover:bg-transparent disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30"
+            title={
+              isSelfLocked
+                ? 'You cannot change your own role'
+                : !canEditRole
+                  ? 'Domain admin only'
+                  : undefined
+            }
+          >
+            {roleRecord ? (
+              <Badge color={ROLE_COLOR[roleRecord.id] ?? 'slate'}>
+                {roleRecord.name}
+              </Badge>
+            ) : (
+              <span className="text-sm text-slate-500">Unassigned</span>
+            )}
+          </button>
+          <CellPopover
+            open={rolePopoverOpen}
+            onClose={() => setRolePopoverOpen(false)}
+            anchorRef={roleTriggerRef}
+          >
+            {roles.map((r) => (
+              <PopoverOption
+                key={r.id}
+                anchor={tourFieldAttr(
+                  'admin.org.user-role-option',
+                  'admin',
+                  r.id
+                )}
+                onClick={() => {
+                  onUpdate({ role: r.id });
+                  setRolePopoverOpen(false);
+                }}
+                selected={r.id === user.role}
+                label={r.name}
+                description={r.blurb}
+                icon={
+                  <span
+                    className={`h-5 w-5 rounded flex items-center justify-center text-[10px] font-bold ${(() => {
+                      const c = ROLE_COLOR[r.id];
+                      return c
+                        ? ROLE_ICON_CLASSES[c]
+                        : 'bg-slate-100 text-slate-700';
+                    })()}`}
                   >
-                    <span
-                      className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 ${
-                        checked
-                          ? 'bg-brand-blue-primary border-brand-blue-primary'
-                          : 'border-slate-300'
-                      }`}
+                    {r.name[0]}
+                  </span>
+                }
+              />
+            ))}
+          </CellPopover>
+        </div>
+
+        {/* Buildings cell */}
+        <div className="relative">
+          <button
+            {...tourAttr('admin.org.user-buildings-cell')}
+            ref={buildingTriggerRef}
+            type="button"
+            disabled={!canEditBuildings}
+            onClick={() => setBuildingPopoverOpen((o) => !o)}
+            className="inline-flex flex-wrap items-center gap-1 -mx-2 px-2 py-1 rounded-md hover:bg-slate-100 disabled:hover:bg-transparent disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30 text-left"
+            title={!canEditBuildings ? 'Domain admin only' : undefined}
+          >
+            {userBuildings.length === 0 ? (
+              <span className="text-sm text-slate-400">No buildings</span>
+            ) : (
+              <>
+                {userBuildings.slice(0, 2).map((b) => (
+                  <Badge key={b.id} color="indigo">
+                    {b.name}
+                  </Badge>
+                ))}
+                {userBuildings.length > 2 && (
+                  <span className="text-xs font-semibold text-slate-500">
+                    +{userBuildings.length - 2}
+                  </span>
+                )}
+              </>
+            )}
+          </button>
+          <CellPopover
+            open={buildingPopoverOpen}
+            onClose={() => setBuildingPopoverOpen(false)}
+            anchorRef={buildingTriggerRef}
+            className="min-w-[280px]"
+          >
+            <div className="p-2">
+              <Input
+                {...tourAttr('admin.org.user-building-search')}
+                placeholder="Search buildings"
+                value={bSearch}
+                onChange={(e) => setBSearch(e.target.value)}
+              />
+            </div>
+            <div className="max-h-56 overflow-y-auto">
+              {buildings
+                .filter(
+                  (b) =>
+                    !bSearch ||
+                    b.name.toLowerCase().includes(bSearch.toLowerCase())
+                )
+                .map((b) => {
+                  const checked = user.buildingIds.includes(b.id);
+                  return (
+                    <button
+                      {...tourFieldAttr(
+                        'admin.org.user-building-option',
+                        'admin',
+                        b.id
+                      )}
+                      key={b.id}
+                      type="button"
+                      onClick={() => {
+                        const next = checked
+                          ? user.buildingIds.filter((id) => id !== b.id)
+                          : [...user.buildingIds, b.id];
+                        onUpdate({ buildingIds: next });
+                      }}
+                      className="w-full px-3 py-2 flex items-center gap-2.5 rounded-lg hover:bg-slate-50 text-sm text-left"
                     >
-                      {checked && <Check size={12} className="text-white" />}
-                    </span>
-                    <span className="flex-1 text-slate-800">{b.name}</span>
-                    <Badge color="slate">{b.grades}</Badge>
-                  </button>
-                );
-              })}
-          </div>
-        </CellPopover>
-      </div>
+                      <span
+                        className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 ${
+                          checked
+                            ? 'bg-brand-blue-primary border-brand-blue-primary'
+                            : 'border-slate-300'
+                        }`}
+                      >
+                        {checked && <Check size={12} className="text-white" />}
+                      </span>
+                      <span className="flex-1 text-slate-800">{b.name}</span>
+                      <Badge color="slate">{b.grades}</Badge>
+                    </button>
+                  );
+                })}
+            </div>
+          </CellPopover>
+        </div>
 
-      {/* Status cell — building admins CAN toggle this for in-scope members. */}
-      <div className="relative">
-        <button
-          {...tourAttr('admin.org.user-status-cell')}
-          ref={statusTriggerRef}
-          type="button"
-          disabled={!canEditStatus}
-          onClick={() => setStatusPopoverOpen((o) => !o)}
-          title={isSelfLocked ? 'You cannot change your own status' : undefined}
-          className="-mx-2 px-2 py-1 rounded-md hover:bg-slate-100 disabled:hover:bg-transparent disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30"
+        {/* Status cell — building admins CAN toggle this for in-scope members. */}
+        <div className="relative">
+          <button
+            {...tourAttr('admin.org.user-status-cell')}
+            ref={statusTriggerRef}
+            type="button"
+            disabled={!canEditStatus}
+            onClick={() => setStatusPopoverOpen((o) => !o)}
+            title={
+              isSelfLocked ? 'You cannot change your own status' : undefined
+            }
+            className="-mx-2 px-2 py-1 rounded-md hover:bg-slate-100 disabled:hover:bg-transparent disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30"
+          >
+            <StatusPill status={user.status} />
+          </button>
+          <CellPopover
+            open={statusPopoverOpen}
+            onClose={() => setStatusPopoverOpen(false)}
+            anchorRef={statusTriggerRef}
+          >
+            {(['active', 'invited', 'inactive'] as UserStatus[]).map((s) => (
+              <PopoverOption
+                key={s}
+                anchor={tourFieldAttr(
+                  'admin.org.user-status-option',
+                  'admin',
+                  s
+                )}
+                onClick={() => {
+                  onUpdate({ status: s });
+                  setStatusPopoverOpen(false);
+                }}
+                selected={user.status === s}
+                label={STATUS_META[s].label}
+                description={STATUS_META[s].description}
+                icon={
+                  <span
+                    className={`h-2 w-2 rounded-full mt-1.5 ${
+                      s === 'active'
+                        ? 'bg-emerald-500'
+                        : s === 'invited'
+                          ? 'bg-amber-500'
+                          : 'bg-slate-400'
+                    }`}
+                  />
+                }
+              />
+            ))}
+          </CellPopover>
+        </div>
+
+        <div
+          className={`text-sm text-slate-500 tabular-nums ${user.lastActive ? '' : 'hidden xl:block'}`}
         >
-          <StatusPill status={user.status} />
-        </button>
-        <CellPopover
-          open={statusPopoverOpen}
-          onClose={() => setStatusPopoverOpen(false)}
-          anchorRef={statusTriggerRef}
-        >
-          {(['active', 'invited', 'inactive'] as UserStatus[]).map((s) => (
-            <PopoverOption
-              key={s}
-              anchor={tourFieldAttr('admin.org.user-status-option', 'admin', s)}
-              onClick={() => {
-                onUpdate({ status: s });
-                setStatusPopoverOpen(false);
-              }}
-              selected={user.status === s}
-              label={STATUS_META[s].label}
-              description={STATUS_META[s].description}
-              icon={
-                <span
-                  className={`h-2 w-2 rounded-full mt-1.5 ${
-                    s === 'active'
-                      ? 'bg-emerald-500'
-                      : s === 'invited'
-                        ? 'bg-amber-500'
-                        : 'bg-slate-400'
-                  }`}
-                />
-              }
-            />
-          ))}
-        </CellPopover>
+          <span className="xl:hidden">Last active </span>
+          {user.lastActive
+            ? new Date(user.lastActive).toLocaleDateString(undefined, {
+                month: 'short',
+                day: 'numeric',
+              })
+            : '—'}
+        </div>
       </div>
 
-      <div className="text-sm text-slate-500 font-mono">
-        {user.lastActive
-          ? new Date(user.lastActive).toLocaleDateString(undefined, {
-              month: 'short',
-              day: 'numeric',
-            })
-          : '—'}
-      </div>
-
-      <RowMenu
-        items={[
-          ...(onViewAs
-            ? [
-                {
-                  label: 'View as',
-                  icon: <Eye size={14} />,
-                  onClick: onViewAs,
-                  disabled: user.status !== 'active',
+      <div className="col-start-3 row-start-1 xl:col-start-auto xl:row-start-auto">
+        <RowMenu
+          items={[
+            ...(onViewAs
+              ? [
+                  {
+                    label: 'View as',
+                    icon: <Eye size={14} />,
+                    onClick: onViewAs,
+                    disabled: user.status !== 'active',
+                  },
+                ]
+              : []),
+            ...(onViewAsSub
+              ? [
+                  {
+                    label: 'View as sub',
+                    icon: <GraduationCap size={14} />,
+                    onClick: onViewAsSub,
+                    disabled: user.status !== 'active',
+                  },
+                ]
+              : []),
+            {
+              label: 'Edit',
+              icon: <Edit3 size={14} />,
+              onClick: onEdit,
+              disabled: !canManage || !inScope,
+            },
+            {
+              label: 'Resend invite',
+              icon: <Mail size={14} />,
+              onClick: onResendInvite,
+              disabled: !canManage || !inScope || user.status !== 'invited',
+            },
+            {
+              label: 'Reset password',
+              icon: <KeyRound size={14} />,
+              onClick: onResetPassword,
+              disabled: !canManage || !inScope,
+            },
+            user.status === 'inactive'
+              ? {
+                  label: 'Reactivate',
+                  icon: <UserCheck size={14} />,
+                  onClick: () => onUpdate({ status: 'active' }),
+                  disabled: !canEditStatus,
+                }
+              : {
+                  label: 'Deactivate',
+                  icon: <UserMinus size={14} />,
+                  onClick: () => onUpdate({ status: 'inactive' }),
+                  disabled: !canEditStatus,
                 },
-              ]
-            : []),
-          {
-            label: 'Edit',
-            icon: <Edit3 size={14} />,
-            onClick: onEdit,
-            disabled: !canManage || !inScope,
-          },
-          {
-            label: 'Resend invite',
-            icon: <Mail size={14} />,
-            onClick: onResendInvite,
-            disabled: !canManage || !inScope || user.status !== 'invited',
-          },
-          {
-            label: 'Reset password',
-            icon: <KeyRound size={14} />,
-            onClick: onResetPassword,
-            disabled: !canManage || !inScope,
-          },
-          user.status === 'inactive'
-            ? {
-                label: 'Reactivate',
-                icon: <UserCheck size={14} />,
-                onClick: () => onUpdate({ status: 'active' }),
-                disabled: !canEditStatus,
-              }
-            : {
-                label: 'Deactivate',
-                icon: <UserMinus size={14} />,
-                onClick: () => onUpdate({ status: 'inactive' }),
-                disabled: !canEditStatus,
-              },
-          {
-            label: 'Delete account',
-            icon: <Trash2 size={14} />,
-            onClick: onDelete,
-            danger: true,
-            disabled: !canDelete,
-          },
-        ]}
-      />
+            {
+              label: 'Delete account',
+              icon: <Trash2 size={14} />,
+              onClick: onDelete,
+              danger: true,
+              disabled: !canDelete,
+            },
+          ]}
+        />
+      </div>
     </div>
   );
 };
-
-// ---------- Invite modal ----------
 
 const InviteModal: React.FC<{
   isOpen: boolean;
@@ -1280,9 +1258,9 @@ const InviteModal: React.FC<{
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Role">
             <Select
-              {...tourAttr('admin.org.invite-role')}
+              anchor={tourAttr('admin.org.invite-role')}
               value={role}
-              onChange={(e) => setRole(e.target.value)}
+              onChange={(next) => setRole(next)}
             >
               {roles.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -1316,22 +1294,22 @@ const InviteModal: React.FC<{
                     className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
                     <Checkbox
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'admin.org.invite-building',
                         'admin',
                         b.id
                       )}
                       id={inputId}
                       checked={checked}
-                      onChange={(e) => {
+                      onChange={(checked) => {
                         setBids((prev) =>
-                          e.target.checked
+                          checked
                             ? [...prev, b.id]
                             : prev.filter((id) => id !== b.id)
                         );
                       }}
                     />
-                    <span className="flex-1 truncate">{b.name}</span>
+                    <span className="flex-1 break-words">{b.name}</span>
                     <Badge color="slate">{b.grades}</Badge>
                   </label>
                 );
@@ -1356,16 +1334,6 @@ const InviteModal: React.FC<{
   );
 };
 
-// ---------- Bulk import modal (Phase 4) ----------
-
-/**
- * CSV-driven bulk invite. Accepts a file upload or pasted CSV text, runs
- * `parseInvitesCsv` against the current org's roles + buildings, and lets
- * the admin preview valid rows + errors before submitting. Unresolved
- * roles/buildings reject their rows with a per-row error (never a silent
- * drop). On submit, the parent calls `createOrganizationInvites` via the
- * `onBulkInvite` prop.
- */
 const BulkImportModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
@@ -1551,11 +1519,6 @@ const BulkImportModal: React.FC<{
   );
 };
 
-// ---------- Edit user modal ----------
-
-// Pre-populated edit form for an existing member. Submits a patch containing
-// only the fields that actually changed; if nothing changed, `onSave` is
-// called with an empty patch and `updateMember` no-ops (see useOrgMembers).
 const EditUserModal: React.FC<{
   isOpen: boolean;
   existing: UserRecord | null;
@@ -1568,15 +1531,20 @@ const EditUserModal: React.FC<{
   const [name, setName] = useState('');
   const [role, setRole] = useState('');
   const [bids, setBids] = useState<string[]>([]);
+  const [positionId, setPositionId] = useState('');
+  const auth = useContext(AuthContext);
+  const { config: learning } = useLearningConfig(
+    isOpen && !!auth?.canAccessFeature('professional-learning')
+  );
+  const positions = learning?.positions ?? [];
 
-  // Sync form state when a different user is selected. Per CLAUDE.md, we
-  // reset state during render rather than reaching for useEffect.
   const [lastId, setLastId] = useState<string | null>(null);
   if (existing && existing.id !== lastId) {
     setLastId(existing.id);
     setName(existing.name);
     setRole(existing.role);
     setBids(existing.buildingIds);
+    setPositionId(existing.positionId ?? '');
   }
 
   if (!existing) return null;
@@ -1589,6 +1557,8 @@ const EditUserModal: React.FC<{
       bids.length === existing.buildingIds.length &&
       bids.every((id) => existing.buildingIds.includes(id));
     if (!sameBuildings) patch.buildingIds = bids;
+    if (positionId !== (existing.positionId ?? ''))
+      patch.positionId = positionId;
     return patch;
   };
 
@@ -1632,10 +1602,10 @@ const EditUserModal: React.FC<{
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Role">
             <Select
-              {...tourAttr('admin.org.edit-user-role')}
+              anchor={tourAttr('admin.org.edit-user-role')}
               value={role}
               disabled={roleLocked}
-              onChange={(e) => setRole(e.target.value)}
+              onChange={(next) => setRole(next)}
             >
               {roles.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -1644,6 +1614,27 @@ const EditUserModal: React.FC<{
               ))}
             </Select>
           </Field>
+          {positions.length > 0 && (
+            <Field label="Position">
+              <Select
+                anchor={tourAttr('admin.org.edit-user-position')}
+                value={positionId}
+                onChange={(next) => setPositionId(next)}
+              >
+                <option value="">No position</option>
+                {positions.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+                {positionId && !positions.some((p) => p.id === positionId) && (
+                  <option value={positionId} disabled>
+                    Removed position
+                  </option>
+                )}
+              </Select>
+            </Field>
+          )}
           <Field
             label="Buildings"
             hint={
@@ -1665,22 +1656,22 @@ const EditUserModal: React.FC<{
                     className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
                     <Checkbox
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'admin.org.edit-user-building',
                         'admin',
                         b.id
                       )}
                       id={inputId}
                       checked={checked}
-                      onChange={(e) => {
+                      onChange={(checked) => {
                         setBids((prev) =>
-                          e.target.checked
+                          checked
                             ? [...prev, b.id]
                             : prev.filter((id) => id !== b.id)
                         );
                       }}
                     />
-                    <span className="flex-1 truncate">{b.name}</span>
+                    <span className="flex-1 break-words">{b.name}</span>
                     <Badge color="slate">{b.grades}</Badge>
                   </label>
                 );

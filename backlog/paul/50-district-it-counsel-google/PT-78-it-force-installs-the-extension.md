@@ -1,0 +1,1 @@
+- [ ] **PT-78 You: IT force-installs the extension** on staff Chromebooks (0.1.26 is Published).

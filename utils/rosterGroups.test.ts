@@ -1,11 +1,3 @@
-/**
- * Pool resolution for saved class groups
- * (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D22).
- *
- * `null` is load-bearing: every caller reads it as "no pool, use the whole
- * class". Returning an empty Set instead would hide the entire roster, which
- * is the failure mode assumption 4 rules out for a deleted group.
- */
 import { describe, it, expect } from 'vitest';
 import type { ClassRoster } from '@/types';
 import { mergeGroupEdits, rosterGroupMemberIds } from './rosterGroups';
@@ -37,7 +29,6 @@ describe('rosterGroupMemberIds', () => {
   });
 
   it('falls back to the whole class when the group was deleted', () => {
-    // Assumption 4: a group deleted out from under a widget must not empty it.
     expect(rosterGroupMemberIds(roster, 'gone', true)).toBeNull();
   });
 

@@ -2,7 +2,6 @@
    the async Admin-SDK surface without awaiting anything. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Staff is decided by an org member doc (districtStaff.ts); here any verified non-student token is staff.
 const districtStaffMock = vi.hoisted(() =>
   vi.fn(
     (
@@ -35,7 +34,6 @@ vi.mock('firebase-functions/params', () => ({
   defineSecret: (name: string) => ({ value: () => secrets[name] ?? '' }),
 }));
 
-// ── Path-keyed Firestore fake ───────────────────────────────────────────────
 const docs = new Map<string, Record<string, unknown>>();
 
 interface FakeDoc {
@@ -204,7 +202,6 @@ const INSTRUCTOR_MEMBER = {
   roles: ['http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor'],
   status: 'Active',
 };
-// Only section 111's roster lists the caller as a teacher.
 const teachesOnly111 = async (url: string) =>
   url === schoologySectionUrls('111').membershipUrl ? [INSTRUCTOR_MEMBER] : [];
 const ITEM = `${schoologySectionUrls('111').lineitemsUrl}/555`;
@@ -250,7 +247,6 @@ beforeEach(() => {
     classIds: ['cl-1'],
     rosterIds: ['r-2'],
   });
-  // Targeted by class id, by roster id, untargeted, another teacher's, and a non-Schoology id.
   docs.set('lti_course_links/111', {
     teacherUid: 'teacher-1',
     classlinkClassId: 'cl-1',
@@ -351,6 +347,39 @@ describe('ltiPushToolColumnV1', () => {
     expect(calls[1].categoryId).toBeNull();
     expect(res).toMatchObject({ pushed: 2, total: 2 });
     expect(docs.get('quiz_sessions/S1')?.ltiToolColumn).toBe(true);
+  });
+
+  it('targets a paper session through its printed stack’s classes', async () => {
+    docs.set('quiz_sessions/S1', {
+      teacherUid: 'teacher-1',
+      quizTitle: 'Cells quiz',
+      assignmentId: 'A1',
+    });
+    docs.set('users/teacher-1/quiz_assignments/A1', {
+      paper: true,
+      paperBatchId: 'b1',
+    });
+    docs.set('users/teacher-1/paper_batches/b1', { rosterIds: ['r-2'] });
+    await push({ auth: T, data: pushData });
+    expect(
+      pushSectionMock.mock.calls.map(
+        (c) =>
+          ((c[1] as Record<string, unknown>).section as { contextId: string })
+            .contextId
+      )
+    ).toEqual(['222']);
+  });
+
+  it('ignores a stack when the assignment is not paper', async () => {
+    docs.set('quiz_sessions/S1', {
+      teacherUid: 'teacher-1',
+      assignmentId: 'A1',
+    });
+    docs.set('users/teacher-1/quiz_assignments/A1', { paperBatchId: 'b1' });
+    docs.set('users/teacher-1/paper_batches/b1', { rosterIds: ['r-2'] });
+    await expect(push({ auth: T, data: pushData })).rejects.toThrow(
+      /Link this class to Schoology first/
+    );
   });
 
   it("pushes to a co-teacher's own link of a section another teacher linked", async () => {

@@ -12,24 +12,12 @@ import { hexToRgba } from '@/utils/styles';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 interface CountdownDisplayProps {
-  /** Seconds remaining to display. Pass the full duration to render a frozen "waiting" state. */
   remainingSeconds: number;
-  /** Full duration of the countdown in seconds (used for the progress bar). */
   totalSeconds: number;
-  /** When true, the progress bar is shown at 100% and marked idle (no live tick). */
   isIdle?: boolean;
   color?: string;
 }
 
-/**
- * Pure countdown display – no internal timer, driven by parent-computed
- * `remainingSeconds`. When the parent passes the full duration (e.g. because
- * the event hasn't become active yet), the display stays frozen.
- *
- * NOTE: Cross-midnight events (e.g. startTime "23:00" → endTime "01:00") are
- * not supported. The Schedule widget is designed for same-day classroom
- * schedules where all times fall within a single calendar day.
- */
 export const CountdownDisplay: React.FC<CountdownDisplayProps> = ({
   remainingSeconds,
   totalSeconds,
@@ -83,26 +71,13 @@ export interface ScheduleRowProps {
   onStartTimer?: (item: ScheduleItem) => void;
   cardOpacity: number;
   cardColor: string;
-  /** Whether to display times in 24-hour format. Mirrors the linked Clock widget setting; defaults to false (12-hour). */
   format24: boolean;
-  /** Seconds since midnight from the parent's shared ticker. */
   nowSeconds: number;
-  /** Whether this is the currently active schedule item. */
   isActive: boolean;
-  /** Computed effective start time (seconds since midnight); -1 if idle. */
   effectiveStartSec: number;
-  /** Computed effective end time (seconds since midnight); -1 if idle. */
   effectiveEndSec: number;
-  /** True when a timer-mode item has no anchor to chain from. */
   isIdle: boolean;
-  /** Duration in seconds for timer-mode items (ignored for clock-mode items). */
   durationSeconds: number;
-  /**
-   * When true, this row renders its full title wrapped over multiple lines
-   * instead of a single truncated line. Font size is unchanged — only the row's
-   * height grows. Derived from `computeFocusIndex`, which is intentionally
-   * distinct from `isActive`.
-   */
   isExpanded?: boolean;
   textScale?: number;
   fontColor?: string;
@@ -113,7 +88,6 @@ const areScheduleRowPropsEqual = (
   prev: ScheduleRowProps,
   next: ScheduleRowProps
 ) => {
-  // Check primitive/stable props equality
   if (prev.index !== next.index) return false;
   if (prev.isActive !== next.isActive) return false;
   if (prev.isExpanded !== next.isExpanded) return false;
@@ -130,8 +104,6 @@ const areScheduleRowPropsEqual = (
   if (prev.isIdle !== next.isIdle) return false;
   if (prev.durationSeconds !== next.durationSeconds) return false;
 
-  // Optimized manual comparison for `item` object (ScheduleItem) instead of JSON.stringify
-  // to avoid serialization overhead on every tick.
   const prevItem = prev.item;
   const nextItem = next.item;
 
@@ -144,7 +116,6 @@ const areScheduleRowPropsEqual = (
   if (prevItem.endTime !== nextItem.endTime) return false;
   if (prevItem.durationSeconds !== nextItem.durationSeconds) return false;
 
-  // Compare linkedWidgets array shallowly
   if (prevItem.linkedWidgets !== nextItem.linkedWidgets) {
     if (!prevItem.linkedWidgets || !nextItem.linkedWidgets) return false;
     if (prevItem.linkedWidgets.length !== nextItem.linkedWidgets.length)
@@ -154,16 +125,6 @@ const areScheduleRowPropsEqual = (
     }
   }
 
-  // Optimized check for `nowSeconds`:
-  // Only re-render if the item is actively ticking (timer mode, within its
-  // chained window, not idle, not done). Otherwise `nowSeconds` changes
-  // have no visual effect and can be safely ignored.
-  //
-  // We allow one extra second past `effectiveEndSec` so a browser-throttled
-  // tick can still drive the final "0:00" frame: if the previous render
-  // landed at `effectiveEndSec - 1` (showing "0:01") and the next tick
-  // arrives at `effectiveEndSec + 1`, we still need to re-render to clear
-  // the stale countdown.
   const isActivelyTicking =
     next.item.mode === 'timer' &&
     !next.item.done &&
@@ -199,19 +160,14 @@ export const ScheduleRow = React.memo<ScheduleRowProps>(function ScheduleRow({
   fontColor: fontColorProp = '#334155',
   lines = false,
 }) {
-  // Lines style shows the active row as a solid brand-blue band with white text.
   const solid = lines && isActive;
   const fontColor = solid ? '#ffffff' : fontColorProp;
   const { t } = useTranslation();
 
-  // Use the user-selected card color. Done items get a neutral gray tint.
   const bgColor = item.done
-    ? hexToRgba('#cbd5e1', cardOpacity) // slate-300
+    ? hexToRgba('#cbd5e1', cardOpacity)
     : hexToRgba(cardColor, cardOpacity);
 
-  // Timer-mode: show a countdown-style display whenever the item is a timer
-  // and not yet marked done. We display the duration frozen until the chain
-  // reaches this item, then tick live until the chain moves past it.
   const isTimerMode = item.mode === 'timer' && !item.done;
   const hasAnchor =
     !isIdle && effectiveStartSec !== -1 && effectiveEndSec !== -1;
@@ -232,15 +188,12 @@ export const ScheduleRow = React.memo<ScheduleRowProps>(function ScheduleRow({
       countdownIsIdle = false;
     }
   } else if (isTimerMode && !hasAnchor) {
-    // Idle timer-mode (no anchor): show full duration frozen.
     countdownRemaining = durationSeconds;
     countdownIsIdle = true;
   }
 
   const showCountdown = isTimerMode && durationSeconds > 0;
 
-  // Rows size to their content so all events are visible when the widget is
-  // tall enough. Auto-scroll keeps the active item in view.
   const rowStyle =
     lines && !isActive
       ? {
@@ -256,27 +209,16 @@ export const ScheduleRow = React.memo<ScheduleRowProps>(function ScheduleRow({
           flex: '1 0 auto',
           minHeight: scheduleSize(18, 72),
           backgroundColor: bgColor,
-          // Active rows get a thicker accent border; width set inline so it can use
-          // the same clamp()-based sizing (Tailwind arbitrary values can't hold the
-          // commas/spaces a clamp() expression needs). border-style:solid comes from
-          // Tailwind's preflight, so only the width + color need setting here.
           borderWidth: isActive ? scheduleSize(1.5, 6) : '1px',
         };
   const activeLinesStyle = {
     flex: '1 0 auto',
     minHeight: scheduleSize(18, 72),
-    // Thin white rules keep the band visible on cards close to brand blue.
     borderTopWidth: '2px',
     borderBottomWidth: '2px',
-    // Sit over the next row's hairline so the band edge stays clean.
     marginBottom: '-1px',
   };
 
-  // Timer-start icon: strictly mode-aware so the button only appears when
-  // handleStartTimer can actually launch something. Clock-mode needs a valid
-  // endTime (remaining = endTime - now). Timer-mode needs a positive
-  // duration. Without this check a stale `durationSeconds` left on a
-  // clock-mode item would render a clickable button that does nothing.
   const canLaunchStandaloneTimer =
     !!onStartTimer &&
     (item.mode === 'timer' ? durationSeconds > 0 : !!item.endTime);
@@ -376,8 +318,6 @@ export const ScheduleRow = React.memo<ScheduleRowProps>(function ScheduleRow({
               fontSize: `calc(${scheduleSize(10 * textScale, 36 * textScale)} * var(--widget-text-scale, 1))`,
               flex: '1 1 8em',
               color: !item.done || solid ? fontColor : undefined,
-              // Cap the expanded row so a pathologically long title scrolls
-              // inside the row rather than pushing every other event off-screen.
               maxHeight: isExpanded
                 ? `${EXPANDED_ROW_MAX_HEIGHT_CQH}cqh`
                 : undefined,

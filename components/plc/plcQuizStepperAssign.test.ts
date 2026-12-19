@@ -148,7 +148,6 @@ describe('plcStepperCreateFields', () => {
     expect(options.mode).toBe('submissions');
     expect(settings.frozenDriveFileId).toBe('fz');
     expect(settings.plc?.id).toBe('plc-1');
-    // Manual with one class is gated per period, so it opens with its gate.
     expect(options.initialStatus).toBe('active');
     expect(options.accessMode).toBe('assessment');
   });

@@ -1,5 +1,3 @@
-// Which widgets a change affects, for the CI gate job (R23): node scripts/widget-grader/affected.ts --base origin/dev-paul [--shards 4]
-
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -15,7 +13,6 @@ const REGISTRY = 'components/widgets/WidgetRegistry.ts';
 const FIXTURES = 'components/dev/widgetGrader/fixtures/';
 const STUBS = 'components/dev/widgetGrader/stubs/';
 
-// Shared code every widget renders through: a change here re-checks them all.
 const SHARED: RegExp[] = [
   /^components\/common\/DraggableWindow\.tsx$/,
   /^components\/common\/ScaledEmptyState\.tsx$/,
@@ -31,7 +28,6 @@ const SHARED: RegExp[] = [
 const baseName = (path: string): string =>
   path.slice(path.lastIndexOf('/') + 1).replace(/\.(ts|tsx)$/, '');
 
-/** Widget types named on the changed lines of a WidgetRegistry.ts diff (`git diff -U0`). */
 export function registryTypes(diff: string, known: Set<string>): string[] {
   const found = new Set<string>();
   for (const line of diff.split('\n')) {
@@ -77,7 +73,6 @@ export function affectedWidgets(
     : { mode: 'none' };
 }
 
-/** CI runners for a scope: one for a few widgets, `count` Playwright shards when every widget runs. */
 export function gateShards(scope: Scope, count: number): number[] {
   if (scope.mode === 'none') return [];
   const n = scope.mode === 'all' ? Math.max(1, count) : 1;

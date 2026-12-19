@@ -1,8 +1,6 @@
-// Grades a teacher's View Student Page answers locally from the session's key.
 import type { VideoActivityCheckResult, VideoActivityQuestion } from '@/types';
 import { gradeVideoActivityAnswer } from '@/utils/videoActivityGrading';
 
-/** Grades against the teacher's key the way the server check does, hiding what the session hides. */
 export function previewCheckAnswer(
   key: readonly VideoActivityQuestion[],
   showResult: boolean,

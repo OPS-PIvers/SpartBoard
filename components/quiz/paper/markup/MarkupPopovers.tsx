@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
   useId,
@@ -17,10 +18,11 @@ import { PAPER_MARKUP_MAX_COMMENT_CHARS } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import type { PaperMarkupEditor } from './usePaperMarkupEditor';
 import type { SavedMarkupComments } from './types';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const GAP = 8;
 const OFFSET = 6;
-/** The counter appears once a comment is this close to the cap. */
 export const COMMENT_COUNTER_FROM = PAPER_MARKUP_MAX_COMMENT_CHARS - 60;
 
 type Pos = { left: number; top: number };
@@ -33,14 +35,11 @@ const scrollParentOf = (el: HTMLElement): HTMLElement | null => {
   return null;
 };
 
-/** Places its child beside the marked item, flipping above or sliding to stay wholly inside the visible grader column. */
 const AnchoredPopover: React.FC<{
   containerRef: React.RefObject<HTMLElement | null>;
   scrollRef: React.RefObject<HTMLElement | null>;
   anchorId: string;
-  /** Changes whenever the anchor may have moved. */
   anchorKey: string;
-  /** Fixed width, capped by the panel; omit to size to the content. */
   maxWidth?: number;
   children: React.ReactNode;
 }> = ({ containerRef, scrollRef, anchorId, anchorKey, maxWidth, children }) => {
@@ -63,7 +62,6 @@ const AnchoredPopover: React.FC<{
       const c = container.getBoundingClientRect();
       const ox = c.left + container.clientLeft;
       const oy = c.top + container.clientTop;
-      // Everything the teacher can see: the scrolling column, inside the window.
       const o = outer?.getBoundingClientRect();
       const vis = {
         top: Math.max(o?.top ?? 0, 0) - oy,
@@ -93,7 +91,6 @@ const AnchoredPopover: React.FC<{
         Math.max(a.mid - w / 2, vis.left + GAP),
         vis.right - GAP - w
       );
-      // Below the mark, else above it, else as low as fits: always wholly in view.
       let top = a.bottom + OFFSET;
       if (top + h > vis.bottom - GAP) {
         const above = a.top - OFFSET - h;
@@ -136,7 +133,6 @@ const AnchoredPopover: React.FC<{
         width,
         maxHeight,
         overflowY: maxHeight === undefined ? undefined : 'auto',
-        // Opacity, not visibility, so the comment box can take focus before it is placed.
         opacity: pos ? 1 : 0,
       }}
       onPointerDown={(e) => e.stopPropagation()}
@@ -151,10 +147,6 @@ const focusLayer = (container: HTMLElement | null) =>
     ?.querySelector<HTMLElement>('[data-tour="quiz-grading.markup-canvas"]')
     ?.focus({ preventScroll: true });
 
-const SMALL_BTN =
-  'inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-blue-primary [@media(pointer:coarse)]:h-11';
-
-/** The selection's actions: comment and delete. */
 const SelectionBar: React.FC<{ editor: PaperMarkupEditor }> = ({ editor }) => {
   const { t } = useTranslation();
   const tm = (key: string) =>
@@ -168,11 +160,14 @@ const SelectionBar: React.FC<{ editor: PaperMarkupEditor }> = ({ editor }) => {
       aria-label={tm('selectedMark')}
       className="flex w-max items-center gap-0.5 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
     >
-      <button
+      <Button
         type="button"
         onClick={() => editor.openComment(item.id)}
         {...tourTypeAttr('quiz-grading.markup-add-comment', 'quiz')}
-        className={SMALL_BTN}
+        variant="quiet"
+        textCase="sentence"
+        size="sm"
+        className="h-8 [@media(pointer:coarse)]:h-11"
       >
         {hasComment ? (
           <MessageSquareText aria-hidden className="h-4 w-4 text-slate-500" />
@@ -180,23 +175,25 @@ const SelectionBar: React.FC<{ editor: PaperMarkupEditor }> = ({ editor }) => {
           <MessageSquarePlus aria-hidden className="h-4 w-4 text-slate-500" />
         )}
         {tm(hasComment ? 'editComment' : 'addComment')}
-      </button>
+      </Button>
       <span aria-hidden className="h-5 w-px bg-slate-200" />
-      <button
+      <Button
         type="button"
         onClick={editor.deleteSelected}
         aria-label={tm('delete')}
         title={tm('deleteKeys')}
         {...tourTypeAttr('quiz-grading.markup-selection-delete', 'quiz')}
-        className={`${SMALL_BTN} px-1.5 text-slate-500 hover:bg-brand-red-lighter/40 hover:text-brand-red-dark`}
+        variant="quiet"
+        textCase="sentence"
+        size="sm"
+        className="h-8 px-1.5! text-slate-500! hover:bg-brand-red-lighter/40! hover:text-brand-red-dark! [@media(pointer:coarse)]:h-11"
       >
         <Trash2 aria-hidden className="h-4 w-4" />
-      </button>
+      </Button>
     </div>
   );
 };
 
-/** Keeps the comment being written for reuse; saved or full, it says so instead of offering a click. */
 const SaveForReuse: React.FC<{
   saved: SavedMarkupComments;
   text: string;
@@ -234,7 +231,6 @@ const SaveForReuse: React.FC<{
   );
 };
 
-/** Writing a comment on a mark, or the text of a new pin. */
 export const MarkupCommentEditor: React.FC<{
   editor: PaperMarkupEditor;
   heading: string;
@@ -269,12 +265,9 @@ export const MarkupCommentEditor: React.FC<{
       className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <span
-          id={headingId}
-          className="text-xxs font-bold uppercase tracking-wider text-slate-500"
-        >
+        <SectionLabel as="span" tracking="wider" block={false} id={headingId}>
           {heading}
-        </span>
+        </SectionLabel>
         {showCounter && (
           <span
             id={counterId}
@@ -315,14 +308,14 @@ export const MarkupCommentEditor: React.FC<{
         className="max-h-48 min-h-18 w-full resize-none rounded-lg border [field-sizing:content] border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/20"
       />
       {saved && saved.list.length > 0 && (
-        <select
+        <Select
           value=""
-          onChange={(e) => {
-            if (e.target.value) insert(e.target.value);
+          onChange={(value) => {
+            if (value) insert(value);
           }}
           aria-label={tm('snippets')}
-          {...tourTypeAttr('quiz-grading.markup-snippet', 'quiz')}
-          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700"
+          anchor={tourTypeAttr('quiz-grading.markup-snippet', 'quiz')}
+          size="xs"
         >
           <option value="">{tm('snippets')}</option>
           {saved.list.map((s) => (
@@ -330,34 +323,38 @@ export const MarkupCommentEditor: React.FC<{
               {s}
             </option>
           ))}
-        </select>
+        </Select>
       )}
       <div className="flex items-center gap-2">
         {saved && <SaveForReuse saved={saved} text={text} />}
         <span className="ml-auto" />
-        <button
+        <Button
           type="button"
           onClick={editor.cancelComment}
           {...tourTypeAttr('quiz-grading.markup-comment-cancel', 'quiz')}
-          className="inline-flex h-8 items-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 [@media(pointer:coarse)]:h-11"
+          variant="outline"
+          textCase="sentence"
+          size="sm"
+          className="h-8 [@media(pointer:coarse)]:h-11"
         >
           {tm('cancel')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={editor.saveComment}
           title={tm('saveKeys')}
           {...tourTypeAttr('quiz-grading.markup-comment-save', 'quiz')}
-          className="inline-flex h-8 items-center rounded-lg bg-brand-blue-primary px-3 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark [@media(pointer:coarse)]:h-11"
+          textCase="sentence"
+          size="sm"
+          className="h-8 [@media(pointer:coarse)]:h-11"
         >
           {tm('save')}
-        </button>
+        </Button>
       </div>
     </div>
   );
 };
 
-/** The popover for whatever the editor has open: a comment, or the selection's actions. */
 export const MarkupPopovers: React.FC<{
   editor: PaperMarkupEditor;
   containerRef: React.RefObject<HTMLElement | null>;

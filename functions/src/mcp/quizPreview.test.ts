@@ -11,6 +11,8 @@ import {
   CARD_MARKER,
   CARD_PAGE_PATH,
   PREVIEW_URI,
+  SKETCH_CANVAS_PATH,
+  SKETCH_CANVAS_URI,
   cardHtml,
   changedQuestionIds,
   registerAppResources,
@@ -335,6 +337,51 @@ describe('preview card', () => {
       delete process.env.MCP_PUBLIC_ORIGIN;
       resetCardCacheForTests();
     }
+  });
+
+  it('serves the sketch canvas page apart from the card, with widget pages allowed in frames', async () => {
+    process.env.MCP_PUBLIC_ORIGIN = 'https://app.example';
+    resetCardCacheForTests();
+    const fetcher = vi.fn((url: string) =>
+      Promise.resolve(
+        new Response(
+          `<!doctype html><html><head><meta name="spartboard-mcp-card" content="${url.includes('sketch') ? 'canvas' : 'card'}"></head><body></body></html>`
+        )
+      )
+    );
+    vi.stubGlobal('fetch', fetcher);
+    try {
+      const { client } = await connect();
+      await client.readResource({ uri: PREVIEW_URI });
+      const res = await client.readResource({ uri: SKETCH_CANVAS_URI });
+      const page = res.contents[0] as { text?: string; _meta?: Data };
+      expect(fetcher).toHaveBeenCalledWith(
+        `https://app.example${SKETCH_CANVAS_PATH}`
+      );
+      expect(page.text).toContain('content="canvas"');
+      expect(page._meta).toMatchObject({
+        ui: {
+          csp: {
+            frameDomains: ['https://app.example'],
+            baseUriDomains: ['https://app.example'],
+          },
+        },
+      });
+      await client.readResource({ uri: SKETCH_CANVAS_URI });
+      expect(fetcher).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+      delete process.env.MCP_PUBLIC_ORIGIN;
+      resetCardCacheForTests();
+    }
+  });
+
+  it('keeps the marker in the real sketch canvas page', () => {
+    const page = readFileSync(
+      path.resolve(__dirname, '../../../mcpApps/sketch-canvas.html'),
+      'utf8'
+    );
+    expect(page).toContain(CARD_MARKER);
   });
 
   it('serves a page without the marker but does not cache it', async () => {

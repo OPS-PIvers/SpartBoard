@@ -1,4 +1,3 @@
-// Design mockup for District library folders: admin panel, teacher add dialog, Quiz banks view.
 import React, { useState } from 'react';
 import {
   Check,
@@ -47,8 +46,6 @@ const W = Number(params.get('w')) || 0;
 const H = Number(params.get('h')) || 0;
 const noop = () => undefined;
 const NOW = new Date('2026-11-12T12:00:00').getTime();
-
-// ─── Fixtures ───────────────────────────────────────────────────────────────
 
 interface Fx {
   id: string;
@@ -143,7 +140,6 @@ const inSubtree = (folder: string, root: string): boolean => {
 const itemsUnder = (root: string, list: Fx[] = ITEMS) =>
   list.filter((i) => inSubtree(i.folder, root));
 
-/** Inside a folder, drop the series prefix every title repeats ("MCA IV Science Grade 8: "). */
 const shortTitle = (title: string): string => title.replace(/^[^:]+:\s*/, '');
 
 const folderOf = (
@@ -179,8 +175,6 @@ const asItem = (fx: Fx): DistrictLibraryItem => ({
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n} ${n === 1 ? one : many}`;
 
-// ─── Shared bits ────────────────────────────────────────────────────────────
-
 const iconButton =
   'touch-target-expand relative inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50';
 
@@ -191,7 +185,6 @@ const treeRowClass = (selected: boolean) =>
       : 'text-slate-700 hover:bg-slate-100'
   }`;
 
-/** Folder rows above items, in the hairline list style the panels already use. */
 const FolderRows: React.FC<{
   ids: string[];
   meta: (id: string) => string;
@@ -257,8 +250,6 @@ const Crumbs: React.FC<{ root: string; at: string | null }> = ({
     </nav>
   );
 };
-
-// ─── Admin panel ────────────────────────────────────────────────────────────
 
 const AdminTree: React.FC<{
   selected: string;
@@ -670,9 +661,6 @@ const AdminPanel: React.FC = () => {
   );
 };
 
-// ─── Teacher add dialog ─────────────────────────────────────────────────────
-
-// Paul as support staff sees every published folder; a Grade 8 science teacher sees one.
 const visibleTo = (id: string) => itemsUnder(id).some((i) => !i.draft);
 const addedIds = new Set(
   state === 'added-all'
@@ -931,8 +919,6 @@ const AddDialog: React.FC = () => {
   );
 };
 
-// ─── Quiz widget, Question banks ────────────────────────────────────────────
-
 interface BankRow {
   id: string;
   title: string;
@@ -1153,10 +1139,6 @@ const BanksView: React.FC = () => {
     </LibraryShell>
   );
 };
-
-// ─── Page ───────────────────────────────────────────────────────────────────
-
-// ─── The built components on the same fixtures ──────────────────────────────
 
 const REAL_FOLDERS: FolderMap = Object.fromEntries(
   TREE.map((f, i) => [f.id, { name: f.name, parentId: f.parent, order: i }])

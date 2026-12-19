@@ -1,11 +1,4 @@
-/**
- * ProjectSetupGroupsModal — turns a library project into a running one.
- *
- * Creates the run, then commits a group set for one class: either the set the
- * Group Maker pushed over (D7/D8), or hand-named groups for a class with no
- * ClassLink roster, which is the teacher-only tracker of D6.
- */
-
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Users } from 'lucide-react';
 import type {
@@ -25,12 +18,11 @@ import {
   rosterHasStudentSignIn,
 } from '../projectSteps';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
-/** Matches `commitProjectGroupsV1`'s MAX_GROUPS. */
 const MAX_GROUPS = 32;
-
-const labelClass =
-  'block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1';
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 
@@ -40,7 +32,6 @@ interface ProjectSetupGroupsModalProps {
   rosters: ClassRoster[];
   existingGroups: ProjectGroup[];
   pendingImport: ProjectsPendingImport | null | undefined;
-  /** Roster to preselect when there is no push to consume. */
   defaultRosterId?: string | null;
   onCommit: (
     entries: ProjectGroupImportEntry[]
@@ -82,11 +73,9 @@ export const ProjectSetupGroupsModal: React.FC<
     [classId, existingGroups]
   );
 
-  /** The push, resolved against the roster that produced it (D8). */
   const resolved = useMemo(() => {
     if (!pendingImport || !usingPush) return [];
     const byId = new Map(roster?.students.map((s) => [s.id, s]) ?? []);
-    // Test-class students sign in by email, so the email is their identity.
     const testEmailOf = (s: { classLinkSourcedId?: string; email?: string }) =>
       isTestRoster && !s.classLinkSourcedId && s.email?.trim()
         ? s.email.trim().toLowerCase()
@@ -96,10 +85,8 @@ export const ProjectSetupGroupsModal: React.FC<
         .map((id) => byId.get(id))
         .filter((s): s is NonNullable<typeof s> => Boolean(s));
       return {
-        // D11 — carrying the Group Maker's own names across is opt-in.
         name: carryNames ? group.name : `Group ${groupsInClass + index + 1}`,
         order: index,
-        // D33 — the Group Maker's color comes along; otherwise one is dealt by order.
         color: resolveGroupColor(group.color, groupsInClass + index),
         sourcedIds: students
           .map((s) => s.classLinkSourcedId)
@@ -125,7 +112,6 @@ export const ProjectSetupGroupsModal: React.FC<
   const count = usingPush ? resolved.length : manualCount;
   const wouldExceed = groupsInClass + count > MAX_GROUPS;
 
-  // D9 — fresh ids, so a re-import lands alongside what is already tracked.
   const buildEntries = (): ProjectGroupImportEntry[] =>
     usingPush
       ? resolved.map((group) => ({
@@ -175,51 +161,61 @@ export const ProjectSetupGroupsModal: React.FC<
       maxWidth="max-w-lg"
       footer={
         <div className="flex items-center justify-end gap-2">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             {...tourAttr('projects.setup-cancel')}
             disabled={busy}
-            className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+            variant="quiet"
+            textCase="sentence"
+            shape="xl"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => void handleCommit()}
             {...tourAttr('projects.setup-commit')}
             disabled={busy || !roster || count === 0 || wouldExceed}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+            textCase="sentence"
+            shape="xl"
           >
             <Users className="h-4 w-4" aria-hidden />
             {busy
               ? 'Setting up…'
               : `Add ${count} group${count === 1 ? '' : 's'}`}
-          </button>
+          </Button>
         </div>
       }
     >
       <div className="space-y-4 py-2">
         <div>
-          <label className={labelClass} htmlFor="project-setup-class">
-            Class
-          </label>
-          <select
-            id="project-setup-class"
-            {...tourAttr('projects.setup-class')}
-            value={rosterId}
-            onChange={(e) => setRosterId(e.target.value)}
-            className={inputClass}
+          <SectionLabel
+            size="xs"
+            tracking="wider"
+            tone="secondary"
+            space="xs"
+            htmlFor="project-setup-class"
           >
-            {rosters.length === 0 && <option value="">No classes yet</option>}
-            {rosters.map((r) => (
-              <option key={r.id} value={r.id}>
-                {rosterHasStudentSignIn(r)
+            Class
+          </SectionLabel>
+          <Select
+            id="project-setup-class"
+            anchor={tourAttr('projects.setup-class')}
+            value={rosterId}
+            onChange={setRosterId}
+            options={[
+              ...(rosters.length === 0
+                ? [{ value: '', label: 'No classes yet' }]
+                : []),
+              ...rosters.map((r) => ({
+                value: r.id,
+                label: rosterHasStudentSignIn(r)
                   ? r.name
-                  : `${r.name}, no student sign-in`}
-              </option>
-            ))}
-          </select>
+                  : `${r.name}, no student sign-in`,
+              })),
+            ]}
+          />
           {groupsInClass > 0 && (
             <p className="mt-1 text-xs text-slate-500">
               This class already has {groupsInClass} group
@@ -261,12 +257,10 @@ export const ProjectSetupGroupsModal: React.FC<
             </ul>
 
             <label className="flex items-center gap-2 text-xs text-slate-600">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={carryNames}
-                onChange={(e) => setCarryNames(e.target.checked)}
-                {...tourAttr('projects.setup-carry-names')}
-                className="rounded-sm border-slate-300"
+                onChange={(checked) => setCarryNames(checked)}
+                anchor={tourAttr('projects.setup-carry-names')}
               />
               Use the Group Maker&apos;s own group names on the board
             </label>
@@ -282,9 +276,15 @@ export const ProjectSetupGroupsModal: React.FC<
           </div>
         ) : (
           <div className="space-y-2">
-            <label className={labelClass} htmlFor="project-setup-count">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+              htmlFor="project-setup-count"
+            >
               How many groups?
-            </label>
+            </SectionLabel>
             <input
               id="project-setup-count"
               {...tourAttr('projects.setup-count')}

@@ -9,7 +9,6 @@ import {
   LayoutGrid,
   Paintbrush,
   SquareSquare,
-  ChevronRight,
   Maximize,
   Minimize,
   ArrowLeft,
@@ -29,14 +28,21 @@ import {
   Sparkles,
   ClipboardList,
   BookOpenCheck,
+  ChartColumn,
+  Library,
+  GraduationCap,
 } from 'lucide-react';
 import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { useDashboard } from '@/context/useDashboard';
 import { DevSyncFromProdButton } from './DevSyncFromProdButton';
-import { DevGradebookDemoButton } from './DevGradebookDemoButton';
+import { DevSampleDataButton } from './DevSampleDataButton';
 import { useAuth } from '@/context/useAuth';
 import { isOrgOnlyAdmin } from '@/utils/superAdmin';
+import {
+  clearAdminTabParam,
+  readAdminTabParam,
+} from '@/components/admin/adminSettingsLink';
 import { ShortLinkQuickCreate } from '@/components/admin/ShortLinkQuickCreate';
 import { WhatsNewModal } from '@/components/layout/WhatsNewModal';
 import {
@@ -52,6 +58,8 @@ import { useAppVersion } from '@/hooks/useAppVersion';
 import { GlassCard } from '@/components/common/GlassCard';
 import { IconButton } from '@/components/common/IconButton';
 import { Z_INDEX } from '@/config/zIndex';
+import { LIBRARY_FROM_SIDEBAR } from '@/components/libraryPage/libraryRoute';
+import { PROFESSIONAL_LEARNING_PATH } from '@/config/professionalLearning';
 import {
   SettingsModal,
   type SettingsSectionId,
@@ -63,6 +71,7 @@ import { SidebarGoogleDrive } from './SidebarGoogleDrive';
 import { SidebarClasses } from './SidebarClasses';
 import { SidebarPlcs } from './SidebarPlcs';
 import { SidebarGettingStarted } from './SidebarGettingStarted';
+import { SidebarNavRow } from './SidebarNavRow';
 import { usePlcs } from '@/hooks/usePlcs';
 import { usePlcInvitations } from '@/hooks/usePlcInvitations';
 import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
@@ -71,6 +80,7 @@ import {
   useSupportNotesUnread,
 } from '@/hooks/supportStaff/useSupportNotes';
 import { unreadTotal } from '@/utils/supportStaff/notes';
+import { useHasCaseload } from '@/hooks/supportStaff/useCaseload';
 import { BoardsModal } from '@/components/boardsModal/BoardsModal';
 import { tourAttr } from '@/config/tourAnchors';
 import {
@@ -88,12 +98,13 @@ import {
   preloadAdminSettings,
   usePreloadAdminSettings,
 } from './adminSettingsLoader';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 declare const __APP_VERSION__: string;
 declare const __APP_BUILD_ID__: string;
 declare const __APP_BUILD_DATE__: string;
 
-// Local dev builds carry 'dev' instead of a date, so the label hides there.
 const buildDate = new Date(
   typeof __APP_BUILD_DATE__ === 'undefined' ? '' : __APP_BUILD_DATE__
 );
@@ -122,25 +133,14 @@ const PlcsMenuButton: React.FC<PlcsMenuButtonProps> = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <button
+    <SidebarNavRow
       {...tourAttr('sidebar.plcs')}
       onClick={onClick}
-      className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-blue-lighter/40 transition-colors text-left"
-    >
-      <div className="relative w-8 h-8 rounded-lg bg-brand-blue-lighter group-hover:bg-brand-blue-lighter flex items-center justify-center transition-colors shrink-0">
-        <Users2 className="w-4 h-4 text-brand-blue-light group-hover:text-brand-blue-primary transition-colors" />
-        {pendingInviteCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-brand-red-primary border-2 border-white" />
-        )}
-      </div>
-      <span className="grow text-[13px]">
-        {t('sidebar.nav.groups', { defaultValue: 'My Teams' })}
-      </span>
-      <span className="text-xxs bg-brand-blue-lighter text-brand-blue-primary px-2 py-0.5 rounded-full font-bold">
-        {plcCount}
-      </span>
-      <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
-    </button>
+      icon={Users2}
+      dot={pendingInviteCount > 0}
+      label={t('sidebar.nav.groups', { defaultValue: 'My Teams' })}
+      badge={plcCount}
+    />
   );
 };
 
@@ -163,6 +163,7 @@ export const Sidebar: React.FC = () => {
     orgId,
   } = useAuth();
   const unreadNotes = useSupportNotesUnread(useSupportNotesEnabled());
+  const hasCaseload = useHasCaseload(canAccessFeature('support-staff'), isOpen);
   const noteCounts = {
     caseload: unreadTotal(unreadNotes.caseload),
     supports: unreadTotal(unreadNotes.supports),
@@ -182,23 +183,6 @@ export const Sidebar: React.FC = () => {
     isActiveBoardReadOnly,
   } = useDashboard();
 
-  // Mount the PLC listeners once at the Sidebar level and drill the data into
-  // the two consumers (`PlcsMenuButton`, `SidebarPlcs`) that are both always
-  // rendered while the sidebar is open. Without this, each consumer calls
-  // `usePlcs()` + `usePlcInvitations()` independently, duplicating the three
-  // Firestore `onSnapshot` subscriptions (1 from usePlcs, 2 from
-  // usePlcInvitations) for data that's semantically a singleton per session.
-  //
-  // The PLC dashboard is now a first-class route (`/plc/:id/:section`, Decision
-  // 0.3) rendered by `PlcRouteHost`, which mounts its OWN `usePlcs` listener —
-  // so the sidebar only needs the list while the drawer itself is open.
-  //
-  // Skip the PLC listeners entirely for external (no-org/free-tier) users: PLCs
-  // are an org-only surface that's hidden for them below, so attaching the
-  // three Firestore `onSnapshot` subscriptions (1 from usePlcs, 2 from
-  // usePlcInvitations) would be pure waste. Gating on `!isExternalUser` (which
-  // is false while membership resolves) means org members keep their listeners
-  // unchanged.
   const plcsEnabled = isOpen && !isExternalUser;
   const plcsHook = usePlcs({ enabled: plcsEnabled });
   const plcInvitationsHook = usePlcInvitations({ enabled: plcsEnabled });
@@ -232,11 +216,16 @@ export const Sidebar: React.FC = () => {
     };
   }, []);
 
+  const [classLinkImportRequested, setClassLinkImportRequested] =
+    useState(false);
   useEffect(() => {
     const handleOpenSidebar = (e: Event) => {
       setIsOpen(true);
-      const detail = (e as CustomEvent<{ section?: MenuSection }>).detail;
+      const detail = (
+        e as CustomEvent<{ section?: MenuSection; classLinkImport?: boolean }>
+      ).detail;
       if (detail?.section) setActiveSection(detail.section);
+      if (detail?.classLinkImport) setClassLinkImportRequested(true);
     };
     window.addEventListener('open-sidebar', handleOpenSidebar);
 
@@ -253,7 +242,18 @@ export const Sidebar: React.FC = () => {
     setAdminTabRequest(undefined);
   };
 
-  // Recording, editing and live tours can start from Admin Settings; get out of the way of the board.
+  const [linkedAdminTab, setLinkedAdminTab] = useState(() =>
+    readAdminTabParam(window.location.search)
+  );
+  useEffect(() => clearAdminTabParam(), []);
+  if (linkedAdminTab && isAdmin !== null) {
+    setLinkedAdminTab(null);
+    if (isAdmin === true && !orgOnlyAdmin) {
+      setAdminTabRequest({ tab: linkedAdminTab });
+      setShowAdminSettings(true);
+    }
+  }
+
   useEffect(() => {
     const clearBoard = () => {
       setShowAdminSettings(false);
@@ -269,7 +269,6 @@ export const Sidebar: React.FC = () => {
       window.removeEventListener(TOUR_EDIT_EVENT, clearBoard);
     };
   }, []);
-  // Only admins who see the Help Center tab can be sent to it (H2, H13).
   const onOpenHelpCenter = useEffectEvent((e: Event) => {
     if (isAdmin !== true || orgOnlyAdmin) return;
     const selectId = (e as CustomEvent<HelpCenterOpenRequest | null>).detail
@@ -284,7 +283,6 @@ export const Sidebar: React.FC = () => {
     window.addEventListener(HELP_CENTER_OPEN_EVENT, open);
     return () => window.removeEventListener(HELP_CENTER_OPEN_EVENT, open);
   }, []);
-  // A live tour starts with the menu closed and leaves it closed, as a tour start always has (C1).
   useTourFrameHold(() => {
     setIsOpen(false);
     return () => undefined;
@@ -306,12 +304,10 @@ export const Sidebar: React.FC = () => {
   const firstRun = useFirstRun();
   const widgetNotes = useWidgetNotesList();
   const widgetNotesInMenu = !isExternalUser;
-  // Quiet start holds the badge (D7).
   const hasUnreadWhatsNew =
     !firstRun.quiet &&
     ((latestVersion !== null && latestVersion !== lastSeenWhatsNew) ||
       (widgetNotesInMenu && widgetNotes.hasUnseen));
-  // A brand-new teacher's What's New starts from today, so there's no backlog when quiet start ends (D7).
   const startsFromToday =
     firstRun.firstRun && lastSeenWhatsNew === null && latestVersion !== null;
   const markWidgetNotesSeen = widgetNotes.markSeen;
@@ -325,9 +321,6 @@ export const Sidebar: React.FC = () => {
     setLastSeenWhatsNew(readLastSeenVersion());
   };
 
-  // Keep the unread badge in sync when the modal is opened from another
-  // entry point (the update toast) in the same tab, and across tabs via
-  // the native `storage` event.
   useEffect(() => {
     const onSeen = (e: Event) => {
       const next = (e as CustomEvent<string | null>).detail ?? null;
@@ -355,10 +348,6 @@ export const Sidebar: React.FC = () => {
         style={{
           top: 'calc(1.5rem + env(safe-area-inset-top, 0px))',
           left: 'calc(1.5rem + env(safe-area-inset-left, 0px))',
-          // The ink canvas in #dashboard-ink-layer is pointer-events-auto in
-          // every tool mode and covers more than the viewport, so it would
-          // swallow clicks on this pill — including the pencil toggle that
-          // ends annotation. Lift the pill above that layer.
           zIndex: annotationActive
             ? Z_INDEX.annotationChromeLift
             : Z_INDEX.dock,
@@ -555,7 +544,14 @@ export const Sidebar: React.FC = () => {
                     )}
                   </div>
                 )}
-                <span className="text-sm font-bold tracking-wider uppercase text-white truncate">
+                <SectionLabel
+                  as="span"
+                  size="sm"
+                  tracking="wider"
+                  tone="white"
+                  block={false}
+                  className="truncate"
+                >
                   {activeSection === 'main'
                     ? t('sidebar.header.classroomManager')
                     : activeSection === 'plcs'
@@ -563,7 +559,7 @@ export const Sidebar: React.FC = () => {
                       : t(`sidebar.nav.${activeSection}`, {
                           defaultValue: activeSection.replace('-', ' '),
                         })}
-                </span>
+                </SectionLabel>
               </div>
               <IconButton
                 {...tourAttr('sidebar.close-menu')}
@@ -596,133 +592,128 @@ export const Sidebar: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex flex-col px-2.5 mb-1">
-                  <button
+                  <SidebarNavRow
                     {...tourAttr('sidebar.boards')}
                     onClick={() => {
-                      // Skip the intermediate sidebar "boards" panel — its
-                      // board list duplicates what the FAB already exposes.
-                      // Open the full management modal instead and close
-                      // the sidebar so the user lands directly on Boards.
                       setIsBoardsModalOpen(true);
                       setIsOpen(false);
                     }}
-                    className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-blue-lighter/40 transition-colors text-left"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-brand-blue-lighter group-hover:bg-brand-blue-lighter flex items-center justify-center transition-colors shrink-0">
-                      <SquareSquare className="w-4 h-4 text-brand-blue-light group-hover:text-brand-blue-primary transition-colors" />
-                    </div>
-                    <span className="grow text-[13px]">
-                      {t('sidebar.nav.boards')}
-                    </span>
-                    <span className="text-xxs bg-brand-blue-lighter text-brand-blue-primary px-2 py-0.5 rounded-full font-bold">
-                      {dashboards.length}
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
-                  </button>
-                  <button
+                    icon={SquareSquare}
+                    label={t('sidebar.nav.boards')}
+                    badge={dashboards.length}
+                  />
+                  <SidebarNavRow
                     {...tourAttr('sidebar.backgrounds')}
                     onClick={() => setIsBackgroundsModalOpen(true)}
-                    className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-blue-lighter/40 transition-colors text-left"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-pink-50 group-hover:bg-brand-blue-lighter flex items-center justify-center transition-colors shrink-0">
-                      <Paintbrush className="w-4 h-4 text-pink-400 group-hover:text-brand-blue-primary transition-colors" />
-                    </div>
-                    <span className="grow text-[13px]">
-                      {t('sidebar.nav.backgrounds')}
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
-                  </button>
+                    icon={Paintbrush}
+                    label={t('sidebar.nav.backgrounds')}
+                  />
+                  {canAccessFeature('library-page') && (
+                    <SidebarNavRow
+                      {...tourAttr('sidebar.library')}
+                      onClick={() => {
+                        spaNavigate('/library', LIBRARY_FROM_SIDEBAR);
+                        setIsOpen(false);
+                      }}
+                      icon={Library}
+                      label={t('sidebar.nav.library', {
+                        defaultValue: 'Library',
+                      })}
+                    />
+                  )}
+                  {canAccessFeature('analysis') && (
+                    <SidebarNavRow
+                      {...tourAttr('sidebar.analysis')}
+                      onClick={() => {
+                        spaNavigate('/analysis');
+                        setIsOpen(false);
+                      }}
+                      icon={ChartColumn}
+                      label={t('sidebar.nav.analysis', {
+                        defaultValue: 'Analysis',
+                      })}
+                    />
+                  )}
+                  {canAccessFeature('professional-learning') && (
+                    <SidebarNavRow
+                      {...tourAttr('sidebar.professional-learning')}
+                      onClick={() => {
+                        setIsOpen(false);
+                        window.location.assign(PROFESSIONAL_LEARNING_PATH);
+                      }}
+                      icon={GraduationCap}
+                      label={t('sidebar.nav.professionalLearning', {
+                        defaultValue: 'Professional Learning',
+                      })}
+                    />
+                  )}
                   {/* Gradebook replaces Assignments; the hub stays for teachers without the flag. */}
                   {canAccessFeature('gradebook') ? (
-                    <button
+                    <SidebarNavRow
                       {...tourAttr('sidebar.gradebook')}
                       onClick={() => {
                         spaNavigate('/gradebook');
                         setIsOpen(false);
                       }}
-                      className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-blue-lighter/40 transition-colors text-left"
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-brand-blue-lighter group-hover:bg-brand-blue-lighter flex items-center justify-center transition-colors shrink-0">
-                        <BookOpenCheck className="w-4 h-4 text-brand-blue-light group-hover:text-brand-blue-primary transition-colors" />
-                      </div>
-                      <span className="grow text-[13px]">
-                        {t('sidebar.nav.gradebook', {
-                          defaultValue: 'Gradebook',
-                        })}
-                      </span>
-                      <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
-                    </button>
+                      icon={BookOpenCheck}
+                      label={t('sidebar.nav.gradebook', {
+                        defaultValue: 'Gradebook',
+                      })}
+                    />
                   ) : canAccessFeature('assignments-hub') ? (
-                    <button
+                    <SidebarNavRow
                       {...tourAttr('sidebar.assignments')}
                       onClick={() => {
                         setShowAssignmentsHub(true);
                         setIsOpen(false);
                       }}
-                      className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-blue-lighter/40 transition-colors text-left"
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-brand-blue-lighter group-hover:bg-brand-blue-lighter flex items-center justify-center transition-colors shrink-0">
-                        <ClipboardList className="w-4 h-4 text-brand-blue-light group-hover:text-brand-blue-primary transition-colors" />
-                      </div>
-                      <span className="grow text-[13px]">
-                        {t('sidebar.nav.assignments', {
-                          defaultValue: 'Assignments',
-                        })}
-                      </span>
-                      <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
-                    </button>
+                      icon={ClipboardList}
+                      label={t('sidebar.nav.assignments', {
+                        defaultValue: 'Assignments',
+                      })}
+                    />
                   ) : null}
-                  {canAccessFeature('support-staff') && (
-                    <button
+                  {hasCaseload && (
+                    <SidebarNavRow
                       {...tourAttr('sidebar.caseload')}
                       onClick={() => {
                         spaNavigate('/caseload');
                         setIsOpen(false);
                       }}
-                      className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-blue-lighter/40 transition-colors text-left"
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-brand-blue-lighter group-hover:bg-brand-blue-lighter flex items-center justify-center transition-colors shrink-0">
-                        <UsersRound className="w-4 h-4 text-brand-blue-light group-hover:text-brand-blue-primary transition-colors" />
-                      </div>
-                      <span className="grow text-[13px]">
-                        {t('sidebar.nav.caseload', {
-                          defaultValue: 'Caseload',
-                        })}
-                      </span>
-                      {noteCounts.caseload > 0 && (
-                        <span className="text-xxs bg-brand-blue-lighter text-brand-blue-primary px-2 py-0.5 rounded-full font-bold">
-                          {noteCounts.caseload}
-                          <span className="sr-only"> new notes</span>
-                        </span>
-                      )}
-                      <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
-                    </button>
+                      icon={UsersRound}
+                      label={t('sidebar.nav.caseload', {
+                        defaultValue: 'Caseload',
+                      })}
+                      badge={
+                        noteCounts.caseload > 0 ? (
+                          <>
+                            {noteCounts.caseload}
+                            <span className="sr-only"> new notes</span>
+                          </>
+                        ) : undefined
+                      }
+                    />
                   )}
                   {canAccessFeature('support-staff') && rosters.length > 0 && (
-                    <button
+                    <SidebarNavRow
                       {...tourAttr('sidebar.student-supports')}
                       onClick={() => {
                         spaNavigate('/student-supports');
                         setIsOpen(false);
                       }}
-                      className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-blue-lighter/40 transition-colors text-left"
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-brand-blue-lighter group-hover:bg-brand-blue-lighter flex items-center justify-center transition-colors shrink-0">
-                        <HeartHandshake className="w-4 h-4 text-brand-blue-light group-hover:text-brand-blue-primary transition-colors" />
-                      </div>
-                      <span className="grow text-[13px]">
-                        {t('sidebar.nav.studentSupports', {
-                          defaultValue: 'Student supports',
-                        })}
-                      </span>
-                      {noteCounts.supports > 0 && (
-                        <span className="text-xxs bg-brand-blue-lighter text-brand-blue-primary px-2 py-0.5 rounded-full font-bold">
-                          {noteCounts.supports}
-                          <span className="sr-only"> new notes</span>
-                        </span>
-                      )}
-                      <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
-                    </button>
+                      icon={HeartHandshake}
+                      label={t('sidebar.nav.studentSupports', {
+                        defaultValue: 'Student supports',
+                      })}
+                      badge={
+                        noteCounts.supports > 0 ? (
+                          <>
+                            {noteCounts.supports}
+                            <span className="sr-only"> new notes</span>
+                          </>
+                        ) : undefined
+                      }
+                    />
                   )}
                   {/* Org-only surfaces: My Classes (incl. ClassLink import),
                       My Teams, and My Building(s). Hidden for external (no-org/
@@ -732,24 +723,15 @@ export const Sidebar: React.FC = () => {
                       off during load. */}
                   {!isExternalUser && (
                     <>
-                      <button
+                      <SidebarNavRow
                         {...tourAttr('sidebar.classes')}
                         onClick={() => setActiveSection('classes')}
-                        className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-blue-lighter/40 transition-colors text-left"
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-brand-blue-lighter group-hover:bg-brand-blue-lighter flex items-center justify-center transition-colors shrink-0">
-                          <Users className="w-4 h-4 text-brand-blue-light group-hover:text-brand-blue-primary transition-colors" />
-                        </div>
-                        <span className="grow text-[13px]">
-                          {t('sidebar.nav.classes', {
-                            defaultValue: 'My Classes',
-                          })}
-                        </span>
-                        <span className="text-xxs bg-brand-blue-lighter text-brand-blue-primary px-2 py-0.5 rounded-full font-bold">
-                          {rosters.length}
-                        </span>
-                        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
-                      </button>
+                        icon={Users}
+                        label={t('sidebar.nav.classes', {
+                          defaultValue: 'My Classes',
+                        })}
+                        badge={rosters.length}
+                      />
                       <PlcsMenuButton
                         onClick={() => setActiveSection('plcs')}
                         plcCount={plcsHook.plcs.length}
@@ -772,47 +754,33 @@ export const Sidebar: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex flex-col px-2.5 mb-1">
-                  <button
+                  <SidebarNavRow
                     {...tourAttr('sidebar.profile-settings')}
                     onClick={() => {
-                      // Settings is a focused modal with its own rail; close
-                      // the drawer so we don't stack modal-over-drawer.
                       setSettingsModalSection('profile');
                       setIsOpen(false);
                       setActiveSection('main');
                     }}
-                    className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-blue-lighter/40 transition-colors text-left"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-brand-blue-lighter group-hover:bg-brand-blue-lighter flex items-center justify-center transition-colors shrink-0">
-                      <SlidersHorizontal className="w-4 h-4 text-brand-blue-light group-hover:text-brand-blue-primary transition-colors" />
-                    </div>
-                    <span className="grow text-[13px]">
-                      {t('settings.profileAndSettings', {
-                        defaultValue: 'Profile & Settings',
-                      })}
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
-                  </button>
-                  <button
+                    icon={SlidersHorizontal}
+                    label={t('settings.profileAndSettings', {
+                      defaultValue: 'Profile & Settings',
+                    })}
+                  />
+                  <SidebarNavRow
                     {...tourAttr('sidebar.quick-access')}
                     onClick={() => setIsQuickAccessModalOpen(true)}
-                    className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-blue-lighter/40 transition-colors text-left"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-amber-50 group-hover:bg-brand-blue-lighter flex items-center justify-center transition-colors shrink-0">
-                      <Zap className="w-4 h-4 text-amber-400 group-hover:text-brand-blue-primary transition-colors" />
-                    </div>
-                    <span className="grow text-[13px]">
-                      {t('sidebar.nav.quickAccess', {
-                        defaultValue: 'Quick Access',
-                      })}
-                    </span>
-                    <span className="text-xxs bg-amber-50 text-amber-500 px-2 py-0.5 rounded-full font-bold">
-                      {activeDashboard?.settings?.quickAccessWidgets?.length ??
-                        0}
-                      /2
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
-                  </button>
+                    icon={Zap}
+                    label={t('sidebar.nav.quickAccess', {
+                      defaultValue: 'Quick Access',
+                    })}
+                    trailing={
+                      <StatusBadge tone="warn" uppercase={false}>
+                        {activeDashboard?.settings?.quickAccessWidgets
+                          ?.length ?? 0}
+                        /2
+                      </StatusBadge>
+                    }
+                  />
                 </div>
 
                 <div className="mx-5 my-2.5 border-t border-slate-100" />
@@ -832,24 +800,19 @@ export const Sidebar: React.FC = () => {
                       export inert. `isExternalUser` is false while membership
                       resolves, so org/internal members are unaffected. */}
                   {!isExternalUser && (
-                    <button
+                    <SidebarNavRow
                       {...tourAttr('sidebar.google-drive')}
                       onClick={() => setActiveSection('google-drive')}
-                      className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-blue-lighter/40 transition-colors text-left"
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-blue-50 group-hover:bg-brand-blue-lighter flex items-center justify-center transition-colors shrink-0">
-                        <GoogleDriveIcon className="w-4 h-4" />
-                      </div>
-                      <span className="grow text-[13px]">
-                        {t('sidebar.nav.googleDrive', {
-                          defaultValue: 'Google Drive',
-                        })}
-                      </span>
-                      <div
-                        className={`w-2 h-2 rounded-full shrink-0 ${isDriveConnected ? 'bg-emerald-500' : 'bg-amber-400'}`}
-                      />
-                      <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
-                    </button>
+                      logo={<GoogleDriveIcon className="w-4 h-4" />}
+                      label={t('sidebar.nav.googleDrive', {
+                        defaultValue: 'Google Drive',
+                      })}
+                      trailing={
+                        <div
+                          className={`w-2 h-2 rounded-full shrink-0 ${isDriveConnected ? 'bg-emerald-500' : 'bg-amber-400'}`}
+                        />
+                      }
+                    />
                   )}
                   {/* "What's New" / announcements: org-only surface, hidden for
                       external (no-org/free-tier) users along with the other org
@@ -857,44 +820,34 @@ export const Sidebar: React.FC = () => {
                       membership-loading window, so org members never see it
                       flicker off. */}
                   {!isExternalUser && (
-                    <button
+                    <SidebarNavRow
                       {...tourAttr('sidebar.whats-new')}
                       onClick={() => setShowWhatsNew(true)}
-                      className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-blue-lighter/40 transition-colors text-left"
-                    >
-                      <div className="relative w-8 h-8 rounded-lg bg-emerald-50 group-hover:bg-brand-blue-lighter flex items-center justify-center transition-colors shrink-0">
-                        <Sparkles className="w-4 h-4 text-emerald-500 group-hover:text-brand-blue-primary transition-colors" />
-                        {hasUnreadWhatsNew && (
-                          <span
-                            className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-brand-red-primary border-2 border-white"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </div>
-                      <span className="grow text-[13px]">
-                        {t('sidebar.nav.whatsNew', {
-                          defaultValue: "What's New",
-                        })}
-                      </span>
-                      {hasUnreadWhatsNew && (
-                        <>
-                          <span className="sr-only">
-                            {t('sidebar.nav.whatsNewSrAnnouncement', {
-                              defaultValue: 'New release notes available',
-                            })}
-                          </span>
-                          <span
-                            className="text-xxs font-bold text-brand-red-primary group-hover:text-brand-red-dark uppercase tracking-wide transition-colors"
-                            aria-hidden="true"
-                          >
-                            {t('sidebar.nav.whatsNewBadge', {
-                              defaultValue: 'New',
-                            })}
-                          </span>
-                        </>
-                      )}
-                      <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
-                    </button>
+                      icon={Sparkles}
+                      dot={hasUnreadWhatsNew}
+                      label={t('sidebar.nav.whatsNew', {
+                        defaultValue: "What's New",
+                      })}
+                      trailing={
+                        hasUnreadWhatsNew && (
+                          <>
+                            <span className="sr-only">
+                              {t('sidebar.nav.whatsNewSrAnnouncement', {
+                                defaultValue: 'New release notes available',
+                              })}
+                            </span>
+                            <span
+                              className="text-xxs font-bold text-brand-red-primary group-hover:text-brand-red-dark uppercase tracking-wide transition-colors"
+                              aria-hidden="true"
+                            >
+                              {t('sidebar.nav.whatsNewBadge', {
+                                defaultValue: 'New',
+                              })}
+                            </span>
+                          </>
+                        )
+                      }
+                    />
                   )}
                   <SidebarGettingStarted
                     onOpen={() => {
@@ -914,7 +867,13 @@ export const Sidebar: React.FC = () => {
               {!isExternalUser && (
                 <>
                   {/* CLASSES SECTION */}
-                  <SidebarClasses isVisible={activeSection === 'classes'} />
+                  <SidebarClasses
+                    isVisible={activeSection === 'classes'}
+                    classLinkImportRequested={classLinkImportRequested}
+                    onClassLinkImportClosed={() =>
+                      setClassLinkImportRequested(false)
+                    }
+                  />
 
                   {/* PLCS SECTION */}
                   <SidebarPlcs
@@ -926,10 +885,6 @@ export const Sidebar: React.FC = () => {
                     deletePlc={plcsHook.deletePlc}
                     pendingInvites={plcInvitationsHook.pendingInvites}
                     onOpenDashboard={(plcId) => {
-                      // Navigate to the first-class PLC route (Decision 0.3)
-                      // instead of opening an overlay. Close the drawer + reset
-                      // the section so returning to the board lands on the main
-                      // menu.
                       setIsOpen(false);
                       setActiveSection('main');
                       spaNavigate(buildPlcPath(plcId));
@@ -1043,7 +998,7 @@ export const Sidebar: React.FC = () => {
                     t('sidebar.header.lastUpdated', { date: buildDateLabel })}
                 </span>
                 <div className="flex items-center gap-3">
-                  <DevGradebookDemoButton />
+                  <DevSampleDataButton />
                   <DevSyncFromProdButton />
                 </div>
               </div>

@@ -1,4 +1,3 @@
-// DEV-only: the Quiz assign dialog when the quiz is already open for Period 3 (?picked=none for nothing picked), for /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import type { ClassRoster } from '@/types';
@@ -37,6 +36,13 @@ const OPEN: OpenAssignmentInput[] = [
     rosterIds: ['r3'],
     canAddClasses: true,
   },
+  {
+    id: 'a2',
+    live: true,
+    createdAt: 2,
+    rosterIds: ['r5'],
+    canAddClasses: true,
+  },
 ];
 
 const Preview: React.FC = () => {
@@ -70,6 +76,7 @@ const Preview: React.FC = () => {
       submitLabel="Assign"
       openAssignments={OPEN}
       onAddToOpen={() => Promise.resolve()}
+      onEditOpen={() => undefined}
       onClose={() => undefined}
       onSubmit={() => undefined}
     />

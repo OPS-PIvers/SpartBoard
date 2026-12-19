@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 type DocData = Record<string, unknown>;
 
-// In-memory Firestore covering exactly what glBuildingIndex touches.
 const h = vi.hoisted(() => {
   const store = new Map<string, Record<string, unknown>>();
   const ref = (path: string) => ({
@@ -38,7 +37,6 @@ const h = vi.hoisted(() => {
       listDocuments: () => Promise.resolve(docs()),
     };
   };
-  // Transactions run one at a time, as Firestore's contention retries would make them.
   let txQueue: Promise<unknown> = Promise.resolve();
   const db = {
     collection,
@@ -291,6 +289,15 @@ describe('glBuildingIndexMirror trigger', () => {
     await trigger({ params: { setId: 's1' } });
     await trigger({ params: { setId: 's1' } });
     expect(index('s1')).toMatchObject({ title: 'Newest', updatedAt: 999 });
+  });
+
+  it("mirrors another district's orgId and leaves Orono's entries unstamped", async () => {
+    h.store.set('building_guided_learning/d1', fullSet({ orgId: 'wayzata' }));
+    h.store.set('building_guided_learning/s1', fullSet());
+    await trigger({ params: { setId: 'd1' } });
+    await trigger({ params: { setId: 's1' } });
+    expect(index('d1')).toMatchObject({ orgId: 'wayzata' });
+    expect(index('s1')).not.toHaveProperty('orgId');
   });
 
   it('does not rebuild once the index is backfilled', async () => {

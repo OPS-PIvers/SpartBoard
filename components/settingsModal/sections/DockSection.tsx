@@ -1,13 +1,3 @@
-/**
- * DockSection — every dock control in one place. Previously fragmented: dock
- * styling lived in the Style panel while dock *position* lived in Preferences.
- *
- * Scope is genuinely mixed here, so it's tagged per block rather than once in
- * the header:
- *  - transparency / corners / text  → per-board (GlobalStyle, shared editor)
- *  - position                       → account-wide (account preferences)
- */
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckSquare, Minimize } from 'lucide-react';
@@ -16,6 +6,8 @@ import { useAuth } from '@/context/useAuth';
 import { GlobalStyleEditor } from '@/hooks/useGlobalStyleEditor';
 import { SettingsSectionHeader } from '@/components/settingsModal/SettingsSectionHeader';
 import { tourAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface DockSectionProps {
   editor: GlobalStyleEditor;
@@ -56,12 +48,10 @@ export const DockSection: React.FC<DockSectionProps> = ({ editor }) => {
       {/* Position — account-wide */}
       <div className="space-y-3">
         <div className="flex items-center justify-between px-1">
-          <h3 className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+          <SectionLabel as="h3" tone="faint" space="none">
             {t('sidebar.settings.dockPosition', { defaultValue: 'Position' })}
-          </h3>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
-            {accountTag}
-          </span>
+          </SectionLabel>
+          <StatusBadge tone="neutral">{accountTag}</StatusBadge>
         </div>
         <div
           {...tourAttr('dock.position')}
@@ -98,16 +88,14 @@ export const DockSection: React.FC<DockSectionProps> = ({ editor }) => {
       {/* Transparency — per-board */}
       <div className="space-y-3 pt-2 border-t border-slate-100">
         <div className="flex justify-between items-center px-1 pt-2">
-          <h3 className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+          <SectionLabel as="h3" tone="faint" space="none">
             {t('style.transparency', { defaultValue: 'Transparency' })}
-          </h3>
+          </SectionLabel>
           <div className="flex items-center gap-2">
             <span className="text-xxs font-mono font-bold text-brand-blue-primary">
               {Math.round(editor.dockTransparency.value * 100)}%
             </span>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
-              {boardTag}
-            </span>
+            <StatusBadge tone="neutral">{boardTag}</StatusBadge>
           </div>
         </div>
         <input
@@ -126,9 +114,9 @@ export const DockSection: React.FC<DockSectionProps> = ({ editor }) => {
 
       {/* Corners — per-board */}
       <div className="space-y-3">
-        <h3 className="text-xxs font-bold text-slate-400 uppercase tracking-widest px-1">
+        <SectionLabel as="h3" tone="faint" space="none" className="px-1">
           {t('style.corners', { defaultValue: 'Corners' })}
-        </h3>
+        </SectionLabel>
         <div
           {...tourAttr('dock.corners')}
           className="flex bg-slate-100 p-0.5 rounded-lg"
@@ -173,9 +161,9 @@ export const DockSection: React.FC<DockSectionProps> = ({ editor }) => {
 
       {/* Text — per-board */}
       <div className="space-y-3">
-        <h3 className="text-xxs font-bold text-slate-400 uppercase tracking-widest px-1">
+        <SectionLabel as="h3" tone="faint" space="none" className="px-1">
           {t('style.dockText', { defaultValue: 'Dock Text' })}
-        </h3>
+        </SectionLabel>
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3 bg-white p-2 rounded-lg border border-slate-100">
             <input
@@ -201,9 +189,14 @@ export const DockSection: React.FC<DockSectionProps> = ({ editor }) => {
                 : 'bg-white border-slate-100 text-slate-500'
             }`}
           >
-            <span className="text-xxs font-bold uppercase tracking-wider">
+            <SectionLabel
+              as="span"
+              tracking="wider"
+              tone="inherit"
+              block={false}
+            >
               {t('style.textShadow', { defaultValue: 'Text Shadow' })}
-            </span>
+            </SectionLabel>
             {currentStyle.dockTextShadow && (
               <CheckSquare className="w-4 h-4 text-brand-blue-primary" />
             )}

@@ -94,8 +94,6 @@ describe('useOrgDomains', () => {
       'org-a': orgADomain,
       'org-b': orgBDomain,
     };
-    // collection() is called with (db, 'organizations', orgId, 'domains');
-    // return the orgId so the snapshot mock can serve org-specific data.
     mockCollection.mockImplementation(
       (_db: unknown, _orgs: string, orgId: string) => orgId
     );
@@ -122,8 +120,6 @@ describe('useOrgDomains', () => {
       expect(result.current.domains).toEqual([orgADomain]);
     });
 
-    // Switch to org-b: org-a's domains must be cleared immediately (not
-    // flashed under org-b's heading) before org-b's snapshot lands.
     rerender({ orgId: 'org-b' });
     expect(result.current.domains).toEqual([]);
     await waitFor(() => {

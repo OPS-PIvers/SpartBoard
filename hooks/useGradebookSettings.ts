@@ -7,6 +7,7 @@ import {
   query,
   setDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
@@ -18,7 +19,9 @@ import {
   GRADEBOOK_COLLECTIONS,
   ORG_GRADEBOOK_SETTINGS_ID,
   PLC_GRADEBOOK_META_ID,
+  parseCourseProficiency,
   resolveScale,
+  type CourseProficiency,
   type GradebookConfigRef,
   type GradebookSettingsBody,
   type ProficiencyScale,
@@ -36,7 +39,6 @@ import {
 } from '@/utils/gradebook/settingsConfig';
 
 export interface GradebookScaleOption {
-  /** `district`, `plc:{plcId}` or `custom`. */
   value: string;
   label: string;
   scale: ProficiencyScale | null;
@@ -44,16 +46,14 @@ export interface GradebookScaleOption {
 
 export interface GradebookSettingsData {
   loading: boolean;
-  /** Personal, then PLC, then district configurations. */
   entries: GradebookConfigEntry[];
-  /** Classes that have a state doc; a null value means built-in defaults. */
   classRefs: ReadonlyMap<string, GradebookConfigRef | null>;
   districtScale: ProficiencyScale;
   scaleOptions: GradebookScaleOption[];
+  classProficiency: ReadonlyMap<string, CourseProficiency>;
 }
 
 export interface GradebookSettingsActions {
-  /** Creates a personal configuration and returns its id. */
   createConfig: (body: GradebookSettingsBody, id?: string) => Promise<string>;
   saveConfig: (configId: string, body: GradebookSettingsBody) => Promise<void>;
   deleteConfig: (configId: string) => Promise<void>;
@@ -61,8 +61,11 @@ export interface GradebookSettingsActions {
     rosterId: string,
     ref: GradebookConfigRef | null
   ) => Promise<void>;
-  /** A fresh personal configuration id, so the caller can select it before the write lands. */
   newConfigId: () => string;
+  setCourseProficiency: (
+    rosterIds: string[],
+    value: Omit<CourseProficiency, 'updatedAt'>
+  ) => Promise<void>;
 }
 
 export type UseGradebookSettingsResult = GradebookSettingsData &
@@ -75,7 +78,6 @@ interface PlcSnapshot {
   cutoffs: { proficient: number; approaching: number } | null;
 }
 
-/** D16 settings configurations: personal docs, PLC sets, district configs and per-class links. */
 export function useGradebookSettings(
   enabled = true
 ): UseGradebookSettingsResult {
@@ -92,6 +94,9 @@ export function useGradebookSettings(
     string,
     GradebookConfigRef | null
   > | null>(null);
+  const [classProficiency, setClassProficiency] = useState<
+    Map<string, CourseProficiency>
+  >(() => new Map());
   const [plcData, setPlcData] = useState<Record<string, PlcSnapshot>>({});
   const [district, setDistrict] = useState<DistrictConfig[]>([]);
   const [serverLoaded, setServerLoaded] = useState({
@@ -131,12 +136,16 @@ export function useGradebookSettings(
         if (!snap.metadata.fromCache)
           setServerLoaded((s) => (s.classes ? s : { ...s, classes: true }));
         const m = new Map<string, GradebookConfigRef | null>();
+        const prof = new Map<string, CourseProficiency>();
         snap.docs.forEach((d) => {
           const ref = d.data().configRef as
             GradebookConfigRef | null | undefined;
           m.set(d.id, ref ?? null);
+          const p = parseCourseProficiency(d.data().proficiency);
+          if (p) prof.set(d.id, p);
         });
         setClassRefs(m);
+        setClassProficiency(prof);
       },
       (err) => {
         logError('useGradebookSettings.classes', err);
@@ -210,11 +219,9 @@ export function useGradebookSettings(
     return () => unsubs.forEach((u) => u());
   }, [live, plcKey]);
 
-  // Every teacher starts with one configuration named My settings (D16).
   const seeded = useRef(false);
   useEffect(() => {
     if (!live || !uid || seeded.current || !personal || !classRefs) return;
-    // A cache-only empty snapshot must not seed a duplicate.
     if (!serverLoaded.personal || !serverLoaded.classes) return;
     seeded.current = true;
     if (personal.length > 0 || classRefs.size > 0) return;
@@ -371,6 +378,34 @@ export function useGradebookSettings(
     [uid]
   );
 
+  const setCourseProficiency = useCallback(
+    async (
+      rosterIds: string[],
+      value: Omit<CourseProficiency, 'updatedAt'>
+    ) => {
+      if (!uid) throw new Error('Not signed in');
+      const now = Date.now();
+      const batch = writeBatch(db);
+      for (const rosterId of rosterIds)
+        batch.set(
+          doc(db, 'users', uid, GRADEBOOK_COLLECTIONS.userClasses, rosterId),
+          {
+            rosterId,
+            ownerUid: uid,
+            editorUids: [],
+            ...(refs.has(rosterId)
+              ? {}
+              : { configRef: configForClass(rosterId).ref }),
+            proficiency: { ...value, updatedAt: now },
+            updatedAt: now,
+          },
+          { merge: true }
+        );
+      await batch.commit();
+    },
+    [uid, refs, configForClass]
+  );
+
   const newConfigId = useCallback(
     () =>
       doc(
@@ -386,10 +421,12 @@ export function useGradebookSettings(
     classRefs: refs,
     districtScale,
     scaleOptions,
+    classProficiency,
     configForClass,
     createConfig,
     saveConfig,
     deleteConfig,
     setClassConfig,
+    setCourseProficiency,
   };
 }

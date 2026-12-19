@@ -1,4 +1,3 @@
-// Admin "Words to check" (F10 pooled): Speak words most students miss across every assignment in the district.
 import { isLiveAdmin } from '../authz';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from '../firebaseAdmin';
@@ -20,14 +19,12 @@ export * from './wordsToCheckPool';
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-// Progress is client-written: an epoch-ms time, or 0 when missing or malformed.
 const timestamp = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
 
 async function loadSpeakSessions(
   db: admin.firestore.Firestore
 ): Promise<{ sessions: SpeakCheckSession[]; truncated: boolean }> {
-  // Every stamped session carries speak.locked; past the cap, the newest assignments win.
   const snap = await db
     .collection('flashcard_sessions')
     .where('speak.locked', 'in', [true, false])
@@ -65,7 +62,6 @@ async function loadSpeakSessions(
       })),
     });
   });
-  // Stable pick of each word's sample assignment regardless of fetch order.
   sessions.sort((a, b) => a.id.localeCompare(b.id));
   return {
     sessions,

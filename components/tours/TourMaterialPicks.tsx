@@ -1,21 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TourMaterial } from '@/types';
-import { inputLight } from '@/components/common/lightChrome';
 import { TourDialog } from './TourDialog';
 import { primaryBtn, secondaryBtn } from './tourButtons';
 import { listTeacherMaterials } from './tourMaterialSeed';
+import { Select } from '@/components/common/Select';
 
 interface Props {
   title: string;
-  /** The tour's materials that use one of the teacher's own items. */
   materials: readonly TourMaterial[];
   uid: string | undefined;
   onCancel: () => void;
   onStart: (picks: Record<string, string>) => void;
 }
 
-/** Before a tour starts, the teacher picks which of their items it works on. */
 export const TourMaterialPicks: React.FC<Props> = ({
   title,
   materials,
@@ -29,7 +27,6 @@ export const TourMaterialPicks: React.FC<Props> = ({
   >({});
   const [picks, setPicks] = useState<Record<string, string>>({});
 
-  // Keyed on the kinds, not the array, so a parent render doesn't re-read the library.
   const kindsKey = [...new Set(materials.map((m) => m.kind))].join(',');
   useEffect(() => {
     if (!uid) return;
@@ -71,13 +68,12 @@ export const TourMaterialPicks: React.FC<Props> = ({
             className="flex flex-col gap-1 text-xs font-semibold text-slate-600"
           >
             {m.label.trim() || t(`tours.materials.kind_${m.kind}`)}
-            <select
+            <Select
               value={picks[m.id] ?? ''}
               disabled={!list}
-              onChange={(e) =>
-                setPicks((prev) => ({ ...prev, [m.id]: e.target.value }))
+              onChange={(value) =>
+                setPicks((prev) => ({ ...prev, [m.id]: value }))
               }
-              className={`w-full rounded-lg px-2.5 py-1.5 text-sm font-normal ${inputLight}`}
             >
               <option value="" disabled>
                 {list
@@ -91,7 +87,7 @@ export const TourMaterialPicks: React.FC<Props> = ({
                   {item.title.trim() || t('tours.untitledItem')}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         );
       })}

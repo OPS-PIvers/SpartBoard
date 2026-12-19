@@ -1,4 +1,7 @@
-import React, { useId, useState } from 'react';
+import { Button } from '@/components/common/Button';
+import React, { useId, useRef, useState, type RefObject } from 'react';
+import { AnchoredPanel } from '@/components/common/Popover';
+import { Checkbox } from '@/components/common/Checkbox';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { ChevronDown, User, Users } from 'lucide-react';
 import type { ClassRoster, StudentTargetRef } from '@/types';
@@ -19,10 +22,10 @@ import {
 } from './useRosterStudentRows';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 
 const NO_SIGN_IN_TITLE = 'Individual assignment needs a school sign-in';
 
-/** True when the picks hold every student in the class, each with a school sign-in. */
 function coversWholeClass(
   roster: ClassRoster,
   refs: StudentTargetRef[],
@@ -38,13 +41,10 @@ export interface StudentPickMenuProps {
   rosters: ClassRoster[];
   value: AssignClassesValue;
   onChange: (next: AssignClassesValue) => void;
-  /** Live-tour anchor for one class's student menu button, keyed by class id. */
   rowAnchor?: (classId: string, rowIndex: number) => TourAnchorAttrs;
-  /** Paper sheets need no sign-in, so the caller can make every student pickable. */
   refFor?: StudentRefFor;
 }
 
-/** Under the class picker, one "All students" menu per picked class (D5a). */
 export const StudentPickMenu: React.FC<StudentPickMenuProps> = ({
   rosters,
   value,
@@ -83,12 +83,12 @@ const ClassStudentRow: React.FC<{
   anchor?: TourAnchorAttrs;
   refFor?: StudentRefFor;
 }> = ({ roster, label, rowKey, refs, onChange, anchor, refFor }) => {
-  // Every student checked is the same as All students, so it saves as the whole class.
   const settle = () => {
     if (refs && coversWholeClass(roster, refs, refFor)) onChange(null);
   };
   const { open, setOpen, rootRef, onKeyDown } = usePickMenu(settle);
   const menuId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const narrowed = !!refs && refs.length > 0;
   const close = () => {
     settle();
@@ -112,6 +112,7 @@ const ClassStudentRow: React.FC<{
       >
         <button
           {...anchor}
+          ref={triggerRef}
           type="button"
           onClick={() => (open ? close() : setOpen(true))}
           aria-haspopup="dialog"
@@ -137,6 +138,7 @@ const ClassStudentRow: React.FC<{
         {open && (
           <StudentMenu
             id={menuId}
+            anchorRef={triggerRef}
             roster={roster}
             refs={refs ?? []}
             refFor={refFor}
@@ -151,16 +153,16 @@ const ClassStudentRow: React.FC<{
 
 const StudentMenu: React.FC<{
   id: string;
+  anchorRef: RefObject<HTMLButtonElement | null>;
   roster: ClassRoster;
   refs: StudentTargetRef[];
   onChange: (refs: StudentTargetRef[] | null) => void;
   onDone: () => void;
   refFor?: StudentRefFor;
-}> = ({ id, roster, refs, onChange, onDone, refFor }) => {
+}> = ({ id, anchorRef, roster, refs, onChange, onDone, refFor }) => {
   const [search, setSearch] = useState('');
   const rows = useRosterStudentRows(roster, search, refFor);
   const pickedKeys = new Set(refs.map(studentTargetRefKey));
-  // Tour keys count only the students who can be picked, so row-1 is the first checkbox.
   const pickableRowKeys = new Map(
     rows
       .filter(isTargetableRow)
@@ -200,11 +202,13 @@ const StudentMenu: React.FC<{
   };
 
   return (
-    <div
+    <AnchoredPanel
       id={id}
-      role="dialog"
-      aria-label={roster.name}
-      className="absolute right-0 top-full z-10 mt-1 w-72 rounded-xl border border-slate-200 bg-white p-1 shadow-xl"
+      label={roster.name}
+      anchorRef={anchorRef}
+      onClose={onDone}
+      width={288}
+      padding="sm"
     >
       <SearchField
         value={search}
@@ -282,38 +286,37 @@ const StudentMenu: React.FC<{
       <div className="max-h-48 overflow-y-auto custom-scrollbar">
         {rows.map((row) =>
           isTargetableRow(row) ? (
-            <label
+            <Checkbox
               key={row.studentId}
-              className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-800 hover:bg-slate-50"
-            >
-              <input
-                type="checkbox"
-                checked={pickedKeys.has(studentTargetRefKey(row.ref))}
-                onChange={() => toggleStudent(row.ref)}
-                {...tourFieldAttr(
-                  'assign-students.option',
-                  'assign',
-                  pickableRowKeys.get(row.studentId) ?? ''
-                )}
-                className="h-4 w-4 rounded-sm accent-brand-blue-primary"
-              />
-              <span className="min-w-0 flex-1 truncate">{row.name}</span>
-            </label>
+              fullWidth
+              className="rounded-lg px-2 py-1.5 hover:bg-slate-50"
+              labelClassName="block truncate font-normal text-slate-800"
+              checked={pickedKeys.has(studentTargetRefKey(row.ref))}
+              onChange={() => toggleStudent(row.ref)}
+              anchor={tourFieldAttr(
+                'assign-students.option',
+                'assign',
+                pickableRowKeys.get(row.studentId) ?? ''
+              )}
+              label={row.name}
+            />
           ) : (
-            <label
+            <Checkbox
               key={row.studentId}
+              fullWidth
+              className="rounded-lg px-2 py-1.5"
+              labelClassName="flex items-center gap-2 font-normal text-slate-400"
               title={NO_SIGN_IN_TITLE}
-              className="flex cursor-not-allowed items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-400"
-            >
-              <input
-                type="checkbox"
-                disabled
-                checked={false}
-                className="h-4 w-4 rounded-sm accent-brand-blue-primary"
-              />
-              <span className="min-w-0 flex-1 truncate">{row.name}</span>
-              <span className="text-xs">No sign-in</span>
-            </label>
+              disabled
+              checked={false}
+              onChange={() => undefined}
+              label={
+                <>
+                  <span className="min-w-0 flex-1 truncate">{row.name}</span>
+                  <span className="text-xs">No sign-in</span>
+                </>
+              }
+            />
           )
         )}
         {rows.length === 0 && (
@@ -323,26 +326,30 @@ const StudentMenu: React.FC<{
         )}
       </div>
       <div className="mt-1 flex items-center justify-between gap-2 border-t border-slate-100 px-2 pb-0.5 pt-1.5">
-        <button
-          type="button"
+        <TextLinkButton
           onClick={toggleAllShown}
           disabled={shownRefs.length === 0}
-          {...(allShownPicked
-            ? tourAttr('assign-students.clear')
-            : tourAttr('assign-students.all'))}
-          className="min-h-8 text-xs font-bold text-brand-blue-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
+          anchor={
+            allShownPicked
+              ? tourAttr('assign-students.clear')
+              : tourAttr('assign-students.all')
+          }
+          tone="brand"
+          underline
+          className="min-h-8"
         >
           {allShownPicked ? 'Clear' : 'Select all'}
-        </button>
-        <button
+        </TextLinkButton>
+        <Button
           type="button"
           onClick={onDone}
           {...tourAttr('assign-students.done')}
-          className="rounded-lg bg-brand-blue-primary px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark"
+          textCase="sentence"
+          size="sm"
         >
           Done
-        </button>
+        </Button>
       </div>
-    </div>
+    </AnchoredPanel>
   );
 };

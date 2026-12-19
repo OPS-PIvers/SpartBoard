@@ -32,7 +32,6 @@ let sheetImages: {
   loading: boolean;
 } = { src: {}, failed: [], loading: false };
 
-/** Anything on the sheet sends the questions to a separate test paper. */
 const SHEET_GRAPH: PaperSheetStimulus = {
   id: 'sheet-graph',
   label: 'Unit 3 graph',
@@ -49,7 +48,6 @@ const withSheetImage = () => {
   };
 };
 
-/** Nulled in the one test that checks what happens with no Drive connected. */
 let driveConnected = true;
 vi.mock('@/utils/quizDocumentImport/uploadIntake', async () => {
   const actual = await vi.importActual<
@@ -61,7 +59,6 @@ vi.mock('@/utils/quizDocumentImport/uploadIntake', async () => {
       Promise.resolve(actual.looksLikeKeyName(name)),
   };
 });
-/** Features the signed-in teacher has; empty means the written-box flag is off. */
 const features = new Set<string>();
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ canAccessFeature: (id: string) => features.has(id) }),
@@ -76,7 +73,6 @@ vi.mock('@/hooks/usePaperSheetStimulusImages', () => ({
   usePaperSheetStimulusImages: () => sheetImages,
 }));
 
-/** pdf.js never runs in a test; what matters is which page gets rendered. */
 const renderPdfPage = vi.fn((pageNumber: number) =>
   Promise.resolve({
     blob: new Blob([`page-${pageNumber}`]),
@@ -143,7 +139,6 @@ const roster: ClassRoster = {
   ],
 };
 
-/** A printed group's stack for Period 1: the modal opens with its students already chosen. */
 const WHOLE_CLASS = { label: '', students: { r1: ['s1', 's2'] } };
 
 const setup = (
@@ -170,7 +165,6 @@ const setup = (
   return { onSaveBatch, print, onClose, onError, unmount };
 };
 
-/** The section's file input is hidden, and the modal renders in a portal. */
 const fileInput = (): HTMLInputElement => {
   const input = document.querySelector('input[type=file]');
   if (!input) throw new Error('No file input rendered');
@@ -184,7 +178,6 @@ describe('PaperPrintModal', () => {
     driveConnected = true;
     features.clear();
     vi.clearAllMocks();
-    // clearAllMocks keeps whatever a test set with mockResolvedValue.
     drive.listFilePermissions.mockReset();
     drive.listFilePermissions.mockResolvedValue([]);
     drive.makePublic.mockResolvedValue(undefined);
@@ -218,7 +211,6 @@ describe('PaperPrintModal', () => {
       globalThis.ResizeObserver = resizeObserver;
     });
     const pages = () => screen.getAllByTitle<HTMLIFrameElement>(/^Page \d+$/);
-    // Every preview page, as one string.
     const frame = () => ({
       srcdoc: pages()
         .map((p) => p.srcdoc)
@@ -258,6 +250,84 @@ describe('PaperPrintModal', () => {
     expect(
       screen.getAllByText(/Pick at least one student/i).length
     ).toBeGreaterThan(0);
+  });
+
+  describe('paper print switches', () => {
+    const copies = {
+      label: '',
+      students: {},
+      blank: true as const,
+      pickable: [
+        { rosterId: 'r1', studentId: 's1' },
+        { rosterId: 'r1', studentId: 's2' },
+      ],
+    };
+    const print = () =>
+      fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
+
+    it('keeps the student list and blank count together when the flag is off', () => {
+      setup({ group: copies });
+      expect(
+        screen.queryByRole('switch', { name: 'Print blank copies' })
+      ).toBeNull();
+      expect(screen.getByLabelText('Alvarez, Sam')).toBeInTheDocument();
+      expect(screen.getByLabelText('Blank copies')).toBeInTheDocument();
+      expect(screen.getByText(/from this quiz/)).toBeInTheDocument();
+    });
+
+    it('starts with nothing on and the Questions box gone', () => {
+      features.add('paper-copies-choice');
+      setup({ group: copies });
+      expect(screen.queryByText(/from this quiz/)).toBeNull();
+      expect(screen.queryByLabelText('Alvarez, Sam')).toBeNull();
+      expect(screen.queryByLabelText('Number of copies')).toBeNull();
+      expect(screen.getByRole('button', { name: /^Print$/ })).toBeDisabled();
+    });
+
+    it('prints blank copies, one per student to start', async () => {
+      features.add('paper-copies-choice');
+      const { onSaveBatch, print: printed } = setup({ group: copies });
+      fireEvent.click(
+        screen.getByRole('switch', { name: 'Print blank copies' })
+      );
+      expect(screen.getByLabelText('Number of copies')).toHaveValue(2);
+      print();
+      await waitFor(() => expect(printed).toHaveBeenCalled());
+      expect(Object.keys(onSaveBatch.mock.calls[0][0].seats)).toHaveLength(0);
+      expect(printed.mock.calls[0][0].sheets).toHaveLength(2);
+    });
+
+    it('prints picked students and blank copies together', async () => {
+      features.add('paper-copies-choice');
+      const { onSaveBatch, print: printed } = setup({ group: copies });
+      fireEvent.click(
+        screen.getByRole('switch', { name: 'Print for specific students' })
+      );
+      fireEvent.click(screen.getByLabelText('Alvarez, Sam'));
+      fireEvent.click(
+        screen.getByRole('switch', { name: 'Print blank copies' })
+      );
+      fireEvent.change(screen.getByLabelText('Number of copies'), {
+        target: { value: '1' },
+      });
+      print();
+      await waitFor(() => expect(printed).toHaveBeenCalled());
+      expect(Object.values(onSaveBatch.mock.calls[0][0].seats)).toEqual([
+        { rosterId: 'r1', studentId: 's1' },
+      ]);
+      expect(printed.mock.calls[0][0].sheets).toHaveLength(2);
+    });
+
+    it('prints responses only when question text is off', async () => {
+      features.add('paper-copies-choice');
+      const { onSaveBatch, print: printed } = setup();
+      fireEvent.click(
+        screen.getByRole('switch', { name: 'Include question text' })
+      );
+      print();
+      await waitFor(() => expect(printed).toHaveBeenCalled());
+      expect(onSaveBatch.mock.calls[0][0].answersOnly).toBe(true);
+    });
   });
 
   it('counts sheets and pages for the chosen students plus spares', () => {
@@ -378,7 +448,6 @@ describe('PaperPrintModal', () => {
       [...m[1].matchAll(/<span class="text">([^<]*)<\/span>/g)].map((c) => c[1])
     );
     expect(lists).toEqual([batch.choiceOrder?.q1, batch.choiceOrder?.q2]);
-    // The window closes the dialog once it has the pictures it borrows.
     expect(onClose).not.toHaveBeenCalled();
     job.onImagesReady?.();
     expect(onClose).toHaveBeenCalledOnce();
@@ -402,7 +471,6 @@ describe('PaperPrintModal', () => {
   it('locks an authored quiz to the bubble count its questions need', () => {
     setup({ quiz: quiz({ questions: [mc('q1', 1), mc('q2', 4)] }) });
     expect(screen.getByText('5 (A–E)')).toBeInTheDocument();
-    // Each question-text row prints only its own bubbles, so there is nothing to leave blank.
     expect(screen.queryByText(/fewer than 5 choices/)).toBeNull();
     expect(
       screen.queryByRole('combobox', { name: /choices/i })
@@ -530,8 +598,6 @@ describe('PaperPrintModal', () => {
   });
 
   describe('answer sheet stimuli', () => {
-    // jsdom neither makes object URLs nor loads an <img>, and the upload path
-    // measures the file through both before it uploads.
     beforeEach(() => {
       vi.stubGlobal('URL', {
         ...URL,
@@ -581,7 +647,6 @@ describe('PaperPrintModal', () => {
         },
       });
       await screen.findByText('1 item');
-      // The band takes the right half, so the questions move to a test paper and 30 rows fill one column of two pages (D1).
       expect(screen.getByText(/2 sheets · 4 pages/)).toBeInTheDocument();
       expect(withText).not.toMatch(/2 sheets · 4 pages/);
     });
@@ -674,7 +739,6 @@ describe('PaperPrintModal', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
       await waitFor(() => expect(print).toHaveBeenCalled());
-      // An unchanged save would publish a new PLC version on every print.
       expect(onSavePrintSetup).not.toHaveBeenCalled();
     });
 
@@ -692,8 +756,6 @@ describe('PaperPrintModal', () => {
       fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
       await waitFor(() => expect(print).toHaveBeenCalled());
 
-      // Closing unmounts the modal, which revokes the object URLs the print
-      // window is still reading from.
       expect(onClose).not.toHaveBeenCalled();
       print.mock.calls[0][0].onImagesReady?.();
       expect(onClose).toHaveBeenCalledOnce();
@@ -707,9 +769,7 @@ describe('PaperPrintModal', () => {
       const [uploaded, , folder] = drive.uploadFile.mock.calls[0];
       expect(uploaded).toBe(file);
       expect(folder).toBe('Assets/PaperSheetStimuli');
-      // Three arguments: nothing here asks Drive to share the file.
       expect(drive.uploadFile.mock.calls[0]).toHaveLength(3);
-      // The natural size rides along, so auto-fit never has to load the file.
       await screen.findByText('2 items');
       fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
       await waitFor(() => expect(print).toHaveBeenCalled());
@@ -750,8 +810,6 @@ describe('PaperPrintModal', () => {
         })
       );
       setup({ quiz: withGraph(), inPlcGroup: true });
-      // Empty `unshared` while Drive is still thinking is not "nothing to
-      // share", so the button stays out of reach until it answers.
       expect(screen.getByRole('button', { name: /^Print$/ })).toBeDisabled();
       answer([]);
       await waitFor(() =>
@@ -774,12 +832,10 @@ describe('PaperPrintModal', () => {
         expect(drive.listFilePermissions).toHaveBeenCalledTimes(2)
       );
 
-      // The section opens itself when the quiz already has a stack.
       fireEvent.click(
         screen.getByRole('button', { name: 'Move Unit 3 graph down' })
       );
 
-      // Same two files in a different order is the same question.
       expect(drive.listFilePermissions).toHaveBeenCalledTimes(2);
       expect(screen.getByRole('button', { name: /^Print$/ })).toBeEnabled();
     });
@@ -870,7 +926,6 @@ describe('PaperPrintModal', () => {
       expect(page).toHaveAttribute('max', '3');
       fireEvent.change(page, { target: { value: '4' } });
       expect(screen.getByRole('button', { name: 'Add page' })).toBeDisabled();
-      // Nothing is on the sheet until a page is picked.
       expect(drive.uploadFile).not.toHaveBeenCalled();
     });
 
@@ -880,7 +935,6 @@ describe('PaperPrintModal', () => {
       await waitFor(() => expect(drive.uploadFile).toHaveBeenCalled());
 
       expect(renderPdfPage).toHaveBeenCalledWith(2);
-      // Printing must never need pdf.js, so a PNG goes to Drive, not the PDF.
       const [blob, name, folder] = drive.uploadFile.mock.calls[0];
       expect(blob).not.toBe(pdf());
       expect(name).toContain('Unit_3_review-p2.png');
@@ -888,7 +942,6 @@ describe('PaperPrintModal', () => {
 
       const row = await screen.findByText('Unit 3 review — page 2');
       expect(row).toBeInTheDocument();
-      // The picker closes, and the PDF is let go of.
       expect(screen.queryByText(/Which page goes on the sheet/)).toBeNull();
       expect(closePdf).toHaveBeenCalled();
     });
@@ -967,7 +1020,6 @@ describe('PaperPrintModal', () => {
           'Connect Google Drive to add an image to the response sheet.'
         )
       );
-      // No page picker to work through first.
       expect(screen.queryByLabelText('Page number')).toBeNull();
       expect(renderPdfPage).not.toHaveBeenCalled();
     });
@@ -981,7 +1033,6 @@ describe('PaperPrintModal', () => {
       await screen.findByLabelText('Page number');
       expect(closePdf).not.toHaveBeenCalled();
 
-      // Nothing here clicks Cancel, so only unmount can release the worker.
       unmount();
       expect(closePdf).toHaveBeenCalled();
     });
@@ -1067,7 +1118,6 @@ describe('PaperPrintModal with handwritten answers', () => {
       }),
     });
     expect(screen.getByText('Written answers')).toBeInTheDocument();
-    // A quiz saved with the older Large size reads as a custom 12 lines.
     expect(screen.getByLabelText('Question 1 box size')).toHaveValue('custom');
     expect(screen.getByLabelText('Question 1 box size, lines')).toHaveValue(12);
     expect(screen.getByLabelText('Question 2 box size')).toHaveValue('S');

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { publicFlashcardsShareId } from '@/utils/publicPagePaths';
-import { AlertTriangle, Layers3, Loader2 } from 'lucide-react';
+import { AlertTriangle, Layers3 } from 'lucide-react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useTranslation } from 'react-i18next';
 import { db } from '@/config/firebase';
@@ -8,6 +8,7 @@ import type { PublicFlashcardSet } from '@/types';
 import { LocalFlashcardAdapter } from './adapters';
 import { FlashcardPlayer } from './FlashcardPlayer';
 import { useSpeakWordFixes } from '@/hooks/useSpeakWordFixes';
+import { PageLoader } from '@/components/common/PageLoader';
 
 type PublicSetState =
   | { kind: 'loading' }
@@ -137,13 +138,10 @@ export const PublicFlashcardsPage: React.FC = () => {
 
   if (state.kind === 'loading') {
     return (
-      <div className="flex h-screen h-dvh items-center justify-center bg-slate-100 text-slate-700">
-        <Loader2
-          aria-hidden="true"
-          className="mr-2 h-5 w-5 animate-spin text-rose-600"
-        />
-        <span className="font-bold">{t('flashcards.public.loading')}</span>
-      </div>
+      <PageLoader
+        label={t('flashcards.public.loading')}
+        className="bg-slate-100"
+      />
     );
   }
 

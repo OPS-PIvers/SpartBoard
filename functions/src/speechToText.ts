@@ -1,5 +1,6 @@
-// Paid dictation: transcribe one clip and tidy one passage (docs/plans/shipped/SPEECH_TO_TEXT.md D8-D11, D15).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { usageDistrict } from './usageDistrict';
+import { withDistrictCaller } from './districtScope';
 import { ThinkingLevel } from '@google/genai';
 import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -10,10 +11,10 @@ import { LANGUAGE_TAG_RE } from './languageTag';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { isGlobalFeatureGranted } from './featureGrant';
 import { isExcludedFrom } from './permissionExclusion';
+import { SESSION_COLLECTION_BY_KIND } from './studentAssignmentTargets';
 
 type Firestore = admin.firestore.Firestore;
 
-// Mirrors config/speechToText.ts (flag ids, constants and usage doc id).
 export const SPEECH_TO_TEXT_FEATURE = 'speech-to-text';
 export const SPEECH_AI_TRANSCRIPTION_FEATURE =
   'speech-to-text-ai-transcription';
@@ -32,15 +33,16 @@ export const SPEECH_TO_TEXT_DEFAULT_CAPS = {
 } as const;
 
 export const SPEECH_CLIP_MIN_MS = 200;
-// Billing floor: audio bytes at 128 kbps (the client records at 32 kbps), capped at the clip limit.
 const SPEECH_FLOOR_BYTES_PER_SECOND = 16_000;
 export const TRANSCRIBE_MAX_CALLS_PER_MINUTE = 20;
 export const TIDY_MAX_CALLS_PER_MINUTE = 10;
+export const ACCESS_MAX_CALLS_PER_MINUTE = 30;
+const SPEECH_CLIP_SLACK_MS = 1_500;
+export const SPEECH_USAGE_SHARDS = 10;
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_ENTRIES = 5_000;
 const MAX_ID_CHARS = 200;
 
-/** The limits and mode saved on a flag row's `config`; `dailyLimit` null means no daily limit. */
 export interface SpeechRowConfig {
   dailyLimit: number | null;
   monthlyCapSeconds: number;
@@ -48,7 +50,6 @@ export interface SpeechRowConfig {
   transcribeMode: 'verbatim' | 'smart';
 }
 
-// Mirrors the wire types at the bottom of utils/speechToText/types.ts.
 export type PaidDictationFallback = 'off' | 'cap' | 'ineligible' | 'error';
 export type PaidDictationResponse =
   { text: string } | { fallback: PaidDictationFallback };
@@ -78,16 +79,14 @@ export interface SpeechToTextAccessResponse {
 
 export interface SpeechCaller {
   uid: string;
-  /** A signed-in student account: not a PIN joiner and not anonymous. */
   signedInStudent: boolean;
-  /** Stamped on the student's daily counter when the account has one. */
   email?: string | null;
+  orgId?: string;
 }
 
 export interface SpeechToTextDeps {
   db: Firestore;
   generate: (req: AiRequest) => Promise<AiResult>;
-  /** The assigning teacher's verified email, or null. */
   teacherEmail: (teacherUid: string) => Promise<string | null>;
   now: () => number;
 }
@@ -97,7 +96,6 @@ const nonNegativeInt = (raw: unknown, fallback: number): number =>
     ? Math.floor(raw)
     : fallback;
 
-/** Reads one flag row's `config`, filling what is not saved with the defaults. */
 export function normalizeSpeechRowConfig(
   raw: unknown,
   defaultDailyLimit: number
@@ -123,7 +121,6 @@ export function normalizeSpeechRowConfig(
   };
 }
 
-/** `ai_usage/{uid}_{featureId}_{YYYY-MM-DD}`, the id other AI features count a day on. */
 export function dailySpeechUsageDocId(
   uid: string,
   featureId: string,
@@ -138,9 +135,23 @@ export function monthlySpeechToTextUsageDocId(date: Date = new Date()): string {
   return `global_speech_to_text_${y}-${m}`;
 }
 
+export function monthlySpeechToTextUsageShardIds(
+  date: Date = new Date()
+): string[] {
+  const base = monthlySpeechToTextUsageDocId(date);
+  return Array.from({ length: SPEECH_USAGE_SHARDS }, (_, i) =>
+    i === 0 ? base : `${base}_${i}`
+  );
+}
+
+export function speechUsageShard(uid: string): number {
+  let hash = 0;
+  for (const ch of uid) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return hash % SPEECH_USAGE_SHARDS;
+}
+
 const WORD_RE = /[\p{L}\p{N}\p{M}]+(?:'[\p{L}\p{N}\p{M}]+)*/gu;
 
-/** The words of a passage, lower-cased, with punctuation and spacing dropped. */
 export function wordSequence(text: string): string[] {
   return (
     text.normalize('NFC').replace(/[‘’ʼ]/g, "'").toLowerCase().match(WORD_RE) ??
@@ -148,14 +159,12 @@ export function wordSequence(text: string): string[] {
   );
 }
 
-/** True when two passages hold the same words in the same order (D9). */
 export function sameWordSequence(before: string, after: string): boolean {
   const a = wordSequence(before);
   const b = wordSequence(after);
   return a.length === b.length && a.every((word, i) => word === b[i]);
 }
 
-// Best-effort per-instance limit, as in linkPreview.ts.
 const callTimes = new Map<string, number[]>();
 
 export function isSpeechRateLimited(
@@ -229,7 +238,7 @@ export function parseTranscribeRequest(data: unknown): TranscribeSpeechRequest {
   const { audioBase64, mimeType, durationMs } = src;
   if (
     typeof mimeType !== 'string' ||
-    !/^audio\/[a-z0-9.+-]+(;[\w=,. "+-]*)*$/i.test(mimeType) ||
+    !/^audio\/(webm|mp4)(;[\w=,. "+-]*)*$/i.test(mimeType) ||
     mimeType.length > 100
   )
     return invalid('mimeType must be an audio type.');
@@ -262,11 +271,47 @@ export function parseTidyRequest(data: unknown): TidyDictationRequest {
   return { assignmentId, text, language };
 }
 
-/** The assigning teacher, when the caller's own pointer carries the accommodation (D15); else null. */
+const CLOSE_GRACE_MS = 120_000;
+
+const millisOf = (value: unknown): number | null => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { toMillis?: unknown }).toMillis === 'function'
+  )
+    return (value as { toMillis: () => number }).toMillis();
+  return null;
+};
+
+function hasStudentPass(
+  session: Record<string, unknown>,
+  uid: string,
+  nowMs: number
+): boolean {
+  const entry = (map: unknown): number | null =>
+    typeof map === 'object' && map !== null
+      ? millisOf((map as Record<string, unknown>)[uid])
+      : null;
+  const until = entry(session.studentAccess);
+  return (
+    until !== null &&
+    until > nowMs &&
+    (entry(session.studentAccessFrom) ?? 0) <= nowMs + CLOSE_GRACE_MS
+  );
+}
+
+const isSessionKind = (
+  kind: unknown
+): kind is keyof typeof SESSION_COLLECTION_BY_KIND =>
+  typeof kind === 'string' &&
+  Object.prototype.hasOwnProperty.call(SESSION_COLLECTION_BY_KIND, kind);
+
 async function assigningTeacher(
   db: Firestore,
   uid: string,
-  assignmentId: string
+  assignmentId: string,
+  nowMs: number
 ): Promise<string | null> {
   const snap = await db
     .collection('student_assignments')
@@ -279,7 +324,28 @@ async function assigningTeacher(
   const override = pointer.override as { speechToText?: unknown } | undefined;
   if (override?.speechToText !== true) return null;
   const teacherUid: unknown = pointer.teacherUid;
-  return typeof teacherUid === 'string' && teacherUid ? teacherUid : null;
+  if (typeof teacherUid !== 'string' || !teacherUid) return null;
+  if (pointer.excluded === true) return null;
+  if (!isSessionKind(pointer.kind)) return null;
+  const sessionId: unknown = pointer.sessionId;
+  const session = await db
+    .collection(SESSION_COLLECTION_BY_KIND[pointer.kind])
+    .doc(typeof sessionId === 'string' && sessionId ? sessionId : assignmentId)
+    .get();
+  if (!session.exists) return null;
+  const data = session.data() ?? {};
+  if (typeof data.teacherUid === 'string' && data.teacherUid !== teacherUid)
+    return null;
+  if (
+    data.status === 'ended' &&
+    nowMs >= (millisOf(data.endedAt) ?? 0) + CLOSE_GRACE_MS
+  )
+    return null;
+  if (hasStudentPass(data, uid, nowMs)) return teacherUid;
+  const closeAt: unknown = pointer.closeAt;
+  if (typeof closeAt === 'number' && nowMs >= closeAt + CLOSE_GRACE_MS)
+    return null;
+  return teacherUid;
 }
 
 interface SpeechTeacher {
@@ -287,7 +353,6 @@ interface SpeechTeacher {
   email: string | null;
 }
 
-/** The AI master gate and the parent flag, checked for the assigning teacher. */
 async function baseGranted(
   deps: SpeechToTextDeps,
   teacher: SpeechTeacher
@@ -316,14 +381,18 @@ const extraGranted = (
 ): Promise<boolean> =>
   isGlobalFeatureGranted(deps.db, featureId, teacher.email, teacher.uid);
 
-/** The teacher whose flags decide this call, or null for a caller who may not use dictation extras. */
 async function eligibleTeacher(
   deps: SpeechToTextDeps,
   caller: SpeechCaller,
   assignmentId: string
 ): Promise<SpeechTeacher | null> {
   if (!caller.signedInStudent || !caller.uid) return null;
-  const uid = await assigningTeacher(deps.db, caller.uid, assignmentId);
+  const uid = await assigningTeacher(
+    deps.db,
+    caller.uid,
+    assignmentId,
+    deps.now()
+  );
   if (!uid) return null;
   return { uid, email: await deps.teacherEmail(uid).catch(() => null) };
 }
@@ -339,8 +408,10 @@ async function loadRowConfig(
 
 const inc = (n: number) => admin.firestore.FieldValue.increment(n);
 
-const usageRef = (db: Firestore, nowMs: number) =>
-  db.collection('ai_usage').doc(monthlySpeechToTextUsageDocId(new Date(nowMs)));
+const usageShardRefs = (db: Firestore, nowMs: number) =>
+  monthlySpeechToTextUsageShardIds(new Date(nowMs)).map((id) =>
+    db.collection('ai_usage').doc(id)
+  );
 
 type UsageField = 'seconds' | 'tidyCalls';
 
@@ -348,11 +419,10 @@ export interface SpeechCharge {
   uid: string;
   email?: string | null;
   featureId: string;
-  /** The student's uses allowed today; null for no daily limit. */
+  orgId?: string;
   dailyLimit: number | null;
   field: UsageField;
   amount: number;
-  /** The org's monthly cap for `field`. */
   cap: number;
   nowMs: number;
 }
@@ -362,28 +432,42 @@ const dailyRef = (db: Firestore, charge: SpeechCharge) =>
     .collection('ai_usage')
     .doc(dailySpeechUsageDocId(charge.uid, charge.featureId, charge.nowMs));
 
-// Reserves before the model call (D10), as enforceAiFeatureAccess does, minus the overall gemini-functions count (20 a day), which students never pay.
+const shardRef = (db: Firestore, charge: SpeechCharge) =>
+  usageShardRefs(db, charge.nowMs)[speechUsageShard(charge.uid)];
+
+export async function monthlySpeechUsed(
+  db: Firestore,
+  field: UsageField,
+  nowMs: number
+): Promise<number> {
+  const snaps = await Promise.all(
+    usageShardRefs(db, nowMs).map((ref) => ref.get())
+  );
+  return snaps.reduce(
+    (sum, snap) => sum + (snap.exists ? Number(snap.get(field) ?? 0) || 0 : 0),
+    0
+  );
+}
+
 export async function reserveSpeechUsage(
   db: Firestore,
   charge: SpeechCharge
 ): Promise<boolean> {
   const { field, amount, nowMs } = charge;
-  const monthly = usageRef(db, nowMs);
+  if ((await monthlySpeechUsed(db, field, nowMs)) + amount > charge.cap)
+    return false;
+  const monthly = shardRef(db, charge);
   const daily = dailyRef(db, charge);
   return db.runTransaction(async (tx) => {
-    const [daySnap, monthSnap] = await Promise.all([
-      tx.get(daily),
-      tx.get(monthly),
-    ]);
+    const daySnap = await tx.get(daily);
     const count = Number(daySnap.data()?.count) || 0;
     if (charge.dailyLimit !== null && count >= charge.dailyLimit) return false;
-    const used = monthSnap.exists ? Number(monthSnap.get(field) ?? 0) : 0;
-    if (used + amount > charge.cap) return false;
     tx.set(
       daily,
       {
         count: count + 1,
         ...(charge.email ? { email: charge.email } : {}),
+        ...(charge.orgId ? { orgId: charge.orgId } : {}),
         lastUsed: admin.firestore.FieldValue.serverTimestamp(),
       },
       { merge: true }
@@ -401,7 +485,6 @@ export async function reserveSpeechUsage(
   });
 }
 
-// Gives back a failed call's reservation with refundAiUsage's clamped decrement.
 export async function refundSpeechUsage(
   db: Firestore,
   charge: SpeechCharge
@@ -413,7 +496,7 @@ export async function refundSpeechUsage(
       const count = Number((await tx.get(daily)).data()?.count) || 0;
       if (count > 0) tx.set(daily, { count: count - 1 }, { merge: true });
       tx.set(
-        usageRef(db, nowMs),
+        shardRef(db, charge),
         {
           [field]: inc(-amount),
           ...(field === 'seconds' ? { clips: inc(-1) } : {}),
@@ -427,7 +510,6 @@ export async function refundSpeechUsage(
   }
 }
 
-// Names only: a model error must never carry the student's audio or words into the log.
 const errorName = (error: unknown): string =>
   error instanceof Error ? error.name : 'unknown';
 
@@ -435,7 +517,6 @@ const fallback = (reason: PaidDictationFallback): PaidDictationResponse => ({
   fallback: reason,
 });
 
-// Mirrors DICTATION_LOCALES in utils/speechToText/languages.ts.
 const RECOGNITION_LOCALES: Readonly<Record<string, string>> = {
   en: 'en-US',
   es: 'es-US',
@@ -461,7 +542,6 @@ const TIDY_SYSTEM = [
   'Return the tidied passage only.',
 ].join(' ');
 
-/** Checks every gate shared by both callables; null means the call may go ahead. */
 async function refusal(
   deps: SpeechToTextDeps,
   caller: SpeechCaller,
@@ -475,7 +555,6 @@ async function refusal(
   return null;
 }
 
-/** Which paid extras the assigning teacher's flags allow; limits are not consulted. */
 export async function speechToTextAccess(
   request: SpeechToTextAccessRequest,
   caller: SpeechCaller,
@@ -483,6 +562,15 @@ export async function speechToTextAccess(
 ): Promise<SpeechToTextAccessResponse> {
   const none = { transcription: false, tidyUp: false };
   try {
+    if (!caller.signedInStudent || !caller.uid) return none;
+    if (
+      isSpeechRateLimited(
+        `access:${caller.uid}`,
+        ACCESS_MAX_CALLS_PER_MINUTE,
+        deps.now()
+      )
+    )
+      return none;
     const teacher = await eligibleTeacher(deps, caller, request.assignmentId);
     if (!teacher || !(await baseGranted(deps, teacher))) return none;
     const [transcription, tidyUp] = await Promise.all([
@@ -496,14 +584,105 @@ export async function speechToTextAccess(
   }
 }
 
+const EBML_HEADER = 0x1a45dfa3;
+const WEBM_SEGMENT = 0x18538067;
+const WEBM_INFO = 0x1549a966;
+const WEBM_TIMECODE_SCALE = 0x2ad7b1;
+const WEBM_CLUSTER = 0x1f43b675;
+const WEBM_CLUSTER_TIMECODE = 0xe7;
+const WEBM_BLOCK_GROUP = 0xa0;
+const WEBM_BLOCK = 0xa1;
+const WEBM_SIMPLE_BLOCK = 0xa3;
+const WEBM_CONTAINERS = new Set([
+  WEBM_SEGMENT,
+  WEBM_INFO,
+  WEBM_CLUSTER,
+  WEBM_BLOCK_GROUP,
+]);
+
+function readVint(
+  buf: Uint8Array,
+  at: number,
+  keepMarker: boolean
+): { value: number; length: number; unknown: boolean } | null {
+  const first = buf[at];
+  if (first === undefined || first === 0) return null;
+  const length = Math.clz32(first) - 23;
+  if (length > 8 || at + length > buf.length) return null;
+  let value = keepMarker ? first : first & (0xff >> length);
+  let allOnes = value === 0xff >> length;
+  for (let i = 1; i < length; i++) {
+    value = value * 256 + buf[at + i];
+    allOnes &&= buf[at + i] === 0xff;
+  }
+  return { value, length, unknown: !keepMarker && allOnes };
+}
+
+const readUint = (buf: Uint8Array, at: number, size: number): number => {
+  let value = 0;
+  for (let i = 0; i < size; i++) value = value * 256 + buf[at + i];
+  return value;
+};
+
+export function webmDurationMs(buf: Uint8Array): number | null {
+  let at = 0;
+  let scaleNs = 1_000_000;
+  let cluster = 0;
+  let endMs: number | null = null;
+  let sawHeader = false;
+  while (at < buf.length) {
+    const id = readVint(buf, at, true);
+    if (!id) break;
+    const size = readVint(buf, at + id.length, false);
+    if (!size) break;
+    const body = at + id.length + size.length;
+    if (id.value === EBML_HEADER) sawHeader = true;
+    if (!sawHeader) return null;
+    if (WEBM_CONTAINERS.has(id.value)) {
+      at = body;
+      continue;
+    }
+    if (size.unknown || body + size.value > buf.length) break;
+    if (id.value === WEBM_TIMECODE_SCALE && size.value <= 8)
+      scaleNs = readUint(buf, body, size.value) || scaleNs;
+    else if (id.value === WEBM_CLUSTER_TIMECODE && size.value <= 8)
+      cluster = readUint(buf, body, size.value);
+    else if (id.value === WEBM_SIMPLE_BLOCK || id.value === WEBM_BLOCK) {
+      const track = readVint(buf, body, false);
+      if (track && track.length + 2 <= size.value) {
+        const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+        const relative = view.getInt16(body + track.length);
+        const ms = ((cluster + relative) * scaleNs) / 1_000_000;
+        endMs = Math.max(endMs ?? 0, ms);
+      }
+    }
+    at = body + size.value;
+  }
+  return endMs;
+}
+
+const isWebm = (mimeType: string): boolean => /^audio\/webm\b/i.test(mimeType);
+
+const decodedBytes = (audioBase64: string): number =>
+  Math.floor((audioBase64.length * 3) / 4);
+
+export function speechClipContainerMs(
+  request: Pick<TranscribeSpeechRequest, 'audioBase64' | 'mimeType'>
+): number | null {
+  if (!isWebm(request.mimeType)) return null;
+  return webmDurationMs(Buffer.from(request.audioBase64, 'base64'));
+}
+
 export function speechChargeSeconds(
-  request: Pick<TranscribeSpeechRequest, 'durationMs' | 'audioBase64'>
+  request: Pick<TranscribeSpeechRequest, 'durationMs' | 'audioBase64'>,
+  containerMs: number | null = null
 ): number {
-  const bytes = Math.floor((request.audioBase64.length * 3) / 4);
+  const bytes = decodedBytes(request.audioBase64);
   return Math.min(
     SPEECH_CLIP_MAX_SECONDS,
     Math.max(
-      Math.ceil(request.durationMs / 1000),
+      1,
+      Math.ceil((containerMs ?? request.durationMs) / 1000),
       Math.ceil(bytes / SPEECH_FLOOR_BYTES_PER_SECOND)
     )
   );
@@ -515,7 +694,6 @@ export async function transcribeSpeech(
   deps: SpeechToTextDeps
 ): Promise<PaidDictationResponse> {
   const nowMs = deps.now();
-  const seconds = speechChargeSeconds(request);
   let charge: SpeechCharge | null = null;
   try {
     const refuse = await refusal(
@@ -533,6 +711,15 @@ export async function transcribeSpeech(
       )
     )
       return fallback('error');
+    const webm = isWebm(request.mimeType);
+    const containerMs = webm ? speechClipContainerMs(request) : null;
+    if (
+      (webm && containerMs === null) ||
+      (containerMs !== null &&
+        containerMs > SPEECH_CLIP_MAX_SECONDS * 1000 + SPEECH_CLIP_SLACK_MS)
+    )
+      return fallback('error');
+    const seconds = speechChargeSeconds(request, containerMs);
     const config = await loadRowConfig(
       deps.db,
       SPEECH_AI_TRANSCRIPTION_FEATURE,
@@ -541,6 +728,7 @@ export async function transcribeSpeech(
     const wanted: SpeechCharge = {
       uid: caller.uid,
       email: caller.email,
+      ...usageDistrict(caller),
       featureId: SPEECH_AI_TRANSCRIPTION_FEATURE,
       dailyLimit: config.dailyLimit,
       field: 'seconds',
@@ -568,7 +756,6 @@ export async function transcribeSpeech(
       maxOutputTokens: 1024,
       thinkingLevel: ThinkingLevel.LOW,
       transcription: {
-        // An unmapped language sends no locale, so the model detects it instead of forcing English.
         ...(locale ? { languageCodes: [locale] } : {}),
         mode: config.transcribeMode,
       },
@@ -619,6 +806,7 @@ export async function tidyDictation(
     const wanted: SpeechCharge = {
       uid: caller.uid,
       email: caller.email,
+      ...usageDistrict(caller),
       featureId: SPEECH_TIDY_UP_FEATURE,
       dailyLimit: config.dailyLimit,
       field: 'tidyCalls',
@@ -655,7 +843,6 @@ export async function tidyDictation(
   }
 }
 
-/** A student account signed in through SSO; PIN and anonymous joiners are not metered accounts (D15). */
 export function speechCallerOf(
   auth: { uid: string; token: Record<string, unknown> } | null | undefined
 ): SpeechCaller {
@@ -670,6 +857,7 @@ export function speechCallerOf(
       auth.token.studentRole === true &&
       auth.token.pinLogin !== true &&
       firebase?.sign_in_provider !== 'anonymous',
+    ...usageDistrict(auth.token),
   };
 }
 
@@ -680,7 +868,6 @@ function buildDefaultDeps(): SpeechToTextDeps {
     generate: (req) => generateAi(db, req),
     teacherEmail: async (teacherUid) => {
       const user = await admin.auth().getUser(teacherUid);
-      // An unverified email must never reach the admins/{email} lookup, as in quizReadAloud.ts.
       return user.emailVerified ? (user.email ?? null) : null;
     },
     now: () => Date.now(),
@@ -696,25 +883,30 @@ const OPTIONS = {
   secrets: [ANTHROPIC_API_KEY],
 };
 
-export const transcribeSpeechV1 = onCall(OPTIONS, async (request) => {
-  await assertViewAsAllowed(request, { outward: true });
-  return transcribeSpeech(
-    parseTranscribeRequest(request.data),
-    speechCallerOf(request.auth),
-    buildDefaultDeps()
-  );
-});
+export const transcribeSpeechV1 = onCall(
+  OPTIONS,
+  withDistrictCaller(async (request) => {
+    await assertViewAsAllowed(request, { outward: true });
+    return transcribeSpeech(
+      parseTranscribeRequest(request.data),
+      speechCallerOf(request.auth),
+      buildDefaultDeps()
+    );
+  })
+);
 
-export const tidyDictationV1 = onCall(OPTIONS, async (request) => {
-  await assertViewAsAllowed(request, { outward: true });
-  return tidyDictation(
-    parseTidyRequest(request.data),
-    speechCallerOf(request.auth),
-    buildDefaultDeps()
-  );
-});
+export const tidyDictationV1 = onCall(
+  OPTIONS,
+  withDistrictCaller(async (request) => {
+    await assertViewAsAllowed(request, { outward: true });
+    return tidyDictation(
+      parseTidyRequest(request.data),
+      speechCallerOf(request.auth),
+      buildDefaultDeps()
+    );
+  })
+);
 
-// Flags only and no model call, so it carries no provider secret.
 export const getSpeechToTextAccessV1 = onCall(
   {
     memory: '256MiB',
@@ -723,12 +915,12 @@ export const getSpeechToTextAccessV1 = onCall(
     cors: ALLOWED_ORIGINS,
     invoker: 'public',
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     return speechToTextAccess(
       parseAccessRequest(request.data),
       speechCallerOf(request.auth),
       buildDefaultDeps()
     );
-  }
+  })
 );

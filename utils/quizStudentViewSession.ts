@@ -19,7 +19,6 @@ import {
 import { tabAwaySessionFields } from '@/utils/tabAwayLimit';
 import { clampQuizTimeLimitMinutes } from '@/utils/quizTimeLimit';
 
-/** Focus-mode settings a teacher can flip from the Student view toolbar. */
 export type StudentViewFocusSettings = Pick<
   QuizSessionOptions,
   | 'tabWarningsEnabled'
@@ -44,7 +43,6 @@ export function focusSettingsFrom(
   };
 }
 
-/** The assignment's own focus settings, read off its session doc. */
 export function focusSettingsFromSession(
   session: QuizSession
 ): StudentViewFocusSettings {
@@ -59,11 +57,9 @@ export function focusSettingsFromSession(
 
 export interface AssignedStudentView {
   session: QuizSession;
-  /** One sample draw when the assignment deals from question banks. */
   drawIds?: string[];
 }
 
-/** Local-only copy of a running assignment's session: what students have now, with nothing that gates or writes. */
 export function buildAssignedStudentView(
   raw: QuizSession,
   content: QuizSessionContent | null
@@ -90,7 +86,6 @@ export function buildAssignedStudentView(
     teacherUid: '',
     code: '',
     status: 'active',
-    // Like the library's Student view, every pacing previews as a self-paced run.
     sessionMode: 'student',
     currentQuestionIndex: 0,
     questionPhase: 'answering',
@@ -110,15 +105,16 @@ export function buildAssignedStudentView(
   };
 }
 
-/** Local-only session mirroring what Assign would stamp for a self-paced attempt. */
 export function buildStudentViewSession(
   quiz: QuizData,
   behavior: QuizBehaviorSettings,
   tabAwayTimerOn: boolean,
   flags: {
     stimulusTabs?: boolean;
-    crossOut?: boolean;
     timeLimit?: boolean;
+    readAloud?: boolean;
+    stimulusQuotes?: boolean;
+    passageTools?: boolean;
   } = {}
 ): QuizSession {
   const opts = behavior.sessionOptions;
@@ -159,7 +155,6 @@ export function buildStudentViewSession(
     code: '',
     totalQuestions: questions.length,
     publicQuestions,
-    // Same markers Assign stamps, so spoken and whiteboard questions show their recorder.
     ...(hasRecording ? { mediaResponseEnabled: true } : {}),
     ...(hasWhiteboard ? { whiteboardResponseEnabled: true } : {}),
     ...(sections.length > 0 ? { sections } : {}),
@@ -168,10 +163,18 @@ export function buildStudentViewSession(
       ? { readAloudTextByStimulusId: readAloudText }
       : {}),
     ...(quiz.language ? { language: quiz.language } : {}),
+    ...(flags.readAloud && opts.readAloudAll === true
+      ? { readAloudAll: true }
+      : {}),
+    ...(flags.stimulusQuotes
+      ? { allowStimulusQuotes: opts.allowStimulusQuotes ?? true }
+      : {}),
+    ...(flags.passageTools ? { allowStimulusHighlights: true } : {}),
+    ...(flags.passageTools ? { allowLineReader: true } : {}),
     ...(opts.handRaiseEnabled ? { handRaiseEnabled: true } : {}),
     orderingList: true,
     ...(flags.stimulusTabs ? { stimulusTabs: true } : {}),
-    ...(flags.crossOut ? { allowCrossOut: true } : {}),
+    allowCrossOut: true,
     ...(timeLimitMinutes != null ? { timeLimitMinutes } : {}),
     reviewStep: true,
     ...focusSessionFields(focusSettingsFrom(behavior), tabAwayTimerOn),
@@ -193,7 +196,6 @@ export function buildStudentViewSession(
   };
 }
 
-/** Swaps only the focus-mode fields, so answer order stays put while the teacher toggles. */
 export function withFocusSettings(
   session: QuizSession,
   focus: StudentViewFocusSettings,

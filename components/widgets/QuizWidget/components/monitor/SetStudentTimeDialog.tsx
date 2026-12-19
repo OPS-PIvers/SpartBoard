@@ -1,78 +1,36 @@
-import React, { useId, useState } from 'react';
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
+import React, { useEffect, useId, useState } from 'react';
 import { Modal } from '@/components/common/Modal';
-import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import { tourAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
-import { combineDateAndTime, getLocalIsoDate } from '@/utils/localDate';
+import { combineDateAndTime } from '@/utils/localDate';
+import { StudentTimeRow as TimeRow } from './StudentTimeRow';
 import { useServerNow } from '@/hooks/useServerNow';
-import type { StudentTime } from './studentTimeFormat';
+import { timeFields as toFields, type StudentTime } from './studentTimeFormat';
+import {
+  loadQuizPasswords,
+  QUIZ_PASSWORD_MAX_LENGTH,
+  saveQuizPasswords,
+} from '@/utils/quizPasswords';
 
 interface SetStudentTimeDialogProps {
   studentName: string;
-  /** The time already set for this student, if any. */
   current: StudentTime | null;
-  /** The quiz's due date; a time past it gets the Late line. */
   dueAt?: number | null;
-  /** Fixed clock for tests; the dialog reads server time when it opens. */
   now?: number;
   onClose: () => void;
   onSave: (time: StudentTime | null) => Promise<void>;
+  password?: {
+    sessionId: string;
+    teacherUid: string;
+    uid: string;
+    onError: (message: string) => void;
+  };
 }
 
 const FIVE_MIN = 5 * 60 * 1000;
 
-const hhmm = (d: Date) =>
-  `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-
-const toFields = (ms: number) => {
-  const d = new Date(ms);
-  return { day: getLocalIsoDate(d), time: hhmm(d) };
-};
-
-const TimeRow: React.FC<{
-  label: string;
-  value: { day: string; time: string };
-  onChange: (next: { day: string; time: string }) => void;
-  dateAnchor: TourAnchorAttrs;
-  timeAnchor: TourAnchorAttrs;
-}> = ({ label, value, onChange, dateAnchor, timeAnchor }) => {
-  const id = useId();
-  return (
-    <div className="flex items-center gap-3 [container-type:inline-size]">
-      <label
-        htmlFor={id}
-        className="w-16 shrink-0 text-sm font-semibold text-slate-700"
-      >
-        {label}
-      </label>
-      <div className="flex h-9 min-w-0 flex-1 items-stretch rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus-within:border-brand-blue-primary [@container(max-width:24rem)]:h-auto [@container(max-width:24rem)]:flex-col">
-        <input
-          id={id}
-          type="date"
-          required
-          value={value.day}
-          onChange={(e) => {
-            if (e.target.value) onChange({ ...value, day: e.target.value });
-          }}
-          {...dateAnchor}
-          className="h-9 min-w-0 flex-1 border-r border-slate-200 bg-transparent px-2.5 focus:outline-hidden [@container(max-width:24rem)]:flex-none [@container(max-width:24rem)]:border-r-0 [@container(max-width:24rem)]:border-b"
-        />
-        <input
-          type="time"
-          required
-          aria-label={`${label} time`}
-          value={value.time}
-          onChange={(e) => {
-            if (e.target.value) onChange({ ...value, time: e.target.value });
-          }}
-          {...timeAnchor}
-          className="h-9 w-32 shrink-0 bg-transparent px-2.5 focus:outline-hidden [@container(max-width:24rem)]:w-full"
-        />
-      </div>
-    </div>
-  );
-};
-
-/** Sets when one student can take the quiz, apart from their class. */
 export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
   studentName,
   current,
@@ -80,8 +38,35 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
   now: fixedNow,
   onClose,
   onSave,
+  password,
 }) => {
   const liveNow = useServerNow(30_000);
+  const passwordId = useId();
+  const [savedPassword, setSavedPassword] = useState<string | undefined>(
+    undefined
+  );
+  const [typedPassword, setTypedPassword] = useState<string | null>(null);
+  const passwordSessionId = password?.sessionId;
+  const passwordTeacherUid = password?.teacherUid;
+  const passwordUid = password?.uid;
+  useEffect(() => {
+    if (!passwordSessionId || !passwordTeacherUid || !passwordUid) return;
+    let cancelled = false;
+    loadQuizPasswords(passwordTeacherUid, passwordSessionId)
+      .then((saved) => {
+        if (!cancelled) setSavedPassword(saved.byUid[passwordUid] ?? '');
+      })
+      .catch(() => {
+        if (!cancelled) setSavedPassword('');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [passwordSessionId, passwordTeacherUid, passwordUid]);
+  const passwordValue = typedPassword ?? savedPassword ?? '';
+  const passwordChanged =
+    savedPassword !== undefined &&
+    passwordValue.trim() !== savedPassword.trim();
   const now = fixedNow ?? liveNow;
   const [opens, setOpens] = useState(() =>
     toFields(current?.from ?? Math.ceil(now / FIVE_MIN) * FIVE_MIN)
@@ -110,6 +95,17 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
     setBusy(true);
     try {
       await onSave(time);
+      if (password && passwordChanged) {
+        try {
+          await saveQuizPasswords({
+            sessionId: password.sessionId,
+            byUid: { [password.uid]: passwordValue.trim() || null },
+          });
+        } catch (err) {
+          password.onError('Could not save the password. Try again.');
+          throw err;
+        }
+      }
       onClose();
     } catch {
       // The caller shows the error; the dialog stays open.
@@ -151,17 +147,18 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
           >
             Cancel
           </button>
-          <button
+          <Button
             type="button"
             onClick={() => {
               if (from != null && until != null) void run({ from, until });
             }}
             disabled={!!error || busy}
             {...tourAttr('quiz-student-time.save')}
-            className={`${button} bg-brand-blue-primary text-white hover:bg-brand-blue-dark`}
+            textCase="sentence"
+            shape="xl"
           >
             Save
-          </button>
+          </Button>
         </div>
       }
     >
@@ -187,6 +184,32 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
           timeAnchor={tourAttr('quiz-student-time.closes-time')}
           onChange={setCloses}
         />
+        {password && savedPassword !== undefined && (
+          <div className="flex items-center gap-3">
+            <label
+              htmlFor={passwordId}
+              className="w-16 shrink-0 text-sm font-semibold text-slate-700"
+            >
+              Password
+            </label>
+            <TextField
+              id={passwordId}
+              value={passwordValue}
+              onChange={setTypedPassword}
+              maxLength={QUIZ_PASSWORD_MAX_LENGTH}
+              placeholder="None"
+              autoComplete="off"
+              spellCheck={false}
+              anchor={tourAttr('quiz-student-time.password')}
+              className="min-w-0 flex-1"
+            />
+          </div>
+        )}
+        {password && passwordValue.trim() !== '' && (
+          <p className="text-sm text-slate-600">
+            This password replaces the class password for this student.
+          </p>
+        )}
         {error ? (
           <p
             role="alert"

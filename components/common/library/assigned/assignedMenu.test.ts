@@ -66,4 +66,61 @@ describe('assignedMenu', () => {
     expect(ids(true)).toEqual(['publish-scores', 'unpublish-scores']);
     expect(ids(false)).toEqual([]);
   });
+
+  it('offers Schedule for later on a closed run, one item per closed class', () => {
+    const picked: (string | null)[] = [];
+    const two = {
+      bucket: 'active',
+      singleLine: false,
+      classes: [
+        { key: 'p1', label: 'Period 1', status: 'closed' },
+        { key: 'p2', label: 'Period 2', status: 'open' },
+        { key: 'p3', label: 'Period 3', status: 'closed' },
+      ],
+    } as unknown as AssignedStatus;
+    const item = assignedMenu({
+      status: two,
+      viewOnly: false,
+      published: false,
+      tourWidgetType: 'quiz',
+      items: [],
+      onScheduleLater: (key) => picked.push(key),
+    }).find((m) => m.id === 'assigned-schedule-later');
+    expect(item?.submenu?.map((m) => m.label)).toEqual([
+      'Period 1',
+      'Period 3',
+    ]);
+    item?.submenu?.[1].onClick();
+    expect(picked).toEqual(['p3']);
+    const single = assignedMenu({
+      status: { ...status, bucket: 'active' },
+      viewOnly: false,
+      published: false,
+      tourWidgetType: 'quiz',
+      items: [],
+      onScheduleLater: (key) => picked.push(key),
+    }).find((m) => m.id === 'assigned-schedule-later');
+    single?.onClick();
+    expect(picked).toEqual(['p3', null]);
+    expect(
+      assignedMenu({
+        status: { ...two, bucket: 'done' },
+        viewOnly: false,
+        published: false,
+        tourWidgetType: 'quiz',
+        items: [],
+        onScheduleLater: () => undefined,
+      }).some((m) => m.id === 'assigned-schedule-later')
+    ).toBe(false);
+    expect(
+      assignedMenu({
+        status,
+        viewOnly: true,
+        published: false,
+        tourWidgetType: 'quiz',
+        items: [],
+        onScheduleLater: () => undefined,
+      }).some((m) => m.id === 'assigned-schedule-later')
+    ).toBe(false);
+  });
 });

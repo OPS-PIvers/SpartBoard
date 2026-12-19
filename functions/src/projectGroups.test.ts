@@ -1,14 +1,3 @@
-/**
- * Tests for `commitProjectGroupsV1` — the Projects widget's group import
- * (docs/plans/shipped/PROJECTS_WIDGET.md D8/D9/D10).
- *
- * The invariants that matter here are the ones a teacher's tracked work rests
- * on: only the run's own teacher may write, `memberUids` are the real HMAC
- * pseudonyms (`./classlinkShared` is deliberately left unmocked so the
- * assertions exercise the production derivation), and a re-import that names an
- * existing group moves its membership without touching its step states.
- */
-
 /* eslint-disable @typescript-eslint/no-explicit-any,
    @typescript-eslint/no-unsafe-assignment,
    @typescript-eslint/no-unsafe-argument,
@@ -32,7 +21,6 @@ const h = vi.hoisted(() => ({
     data?: any;
   }>,
   recursiveDeletes: [] as string[],
-  // classId -> sourcedIds ClassLink enrolls; absent = the caller does not teach it.
   enrollment: new Map<string, Set<string>>(),
   enrollmentLookups: [] as Array<{ classId: string; started?: number }>,
   teacherLookups: [] as string[],
@@ -77,7 +65,6 @@ vi.mock('firebase-functions/v2/https', () => {
     }
   }
   return {
-    // Return the bare handler so tests invoke it directly.
     onCall: (_options: unknown, handler: unknown) => handler,
     HttpsError,
   };
@@ -112,7 +99,6 @@ vi.mock('./firebaseAdmin', () => {
       }),
     }),
   });
-  // The org lookup behind the test-class gate: domain '@school.org' → 'org-1'.
   const domainsQuery = (domain: string): any => ({
     where: (_f: string, _op: string, value: string) =>
       value === 'verified' ? domainsQuery(domain) : domainsQuery(value),
@@ -285,8 +271,6 @@ describe('commitProjectGroupsV1 input validation', () => {
     });
   });
 
-  // A `/` in an id makes `.doc()` throw before any of the checks above run, so
-  // these have to be rejected by format, not just by emptiness.
   it.each([
     [{ runId: 'teacher-1/run', groups: [groupEntry()] }],
     [{ runId: '..', groups: [groupEntry()] }],
@@ -500,6 +484,10 @@ describe('commitProjectGroupsV1 ClassLink check', () => {
   });
 
   it('keeps an existing group in its stored class without a ClassLink check', async () => {
+    h.docStore.set(RUN_PATH, {
+      ...h.docStore.get(RUN_PATH),
+      classIds: ['legacy-class'],
+    });
     h.docStore.set(`${RUN_PATH}/groups/g1`, {
       id: 'g1',
       classId: 'legacy-class',
@@ -520,6 +508,58 @@ describe('commitProjectGroupsV1 ClassLink check', () => {
     expect(h.docStore.get(`${RUN_PATH}/groups/g1`).memberUids).toEqual([
       'kept',
     ]);
+  });
+
+  it('refuses a pre-created group whose stored class the run never vetted', async () => {
+    h.docStore.set(`${RUN_PATH}/groups/g1`, {
+      id: 'g1',
+      classId: 'class-other',
+      memberUids: [],
+    });
+    await expect(
+      call({
+        runId: RUN_ID,
+        groups: [
+          groupEntry({ classId: 'class-other', classLinkSourcedIds: [] }),
+        ],
+      })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(h.writes).toEqual([]);
+    expect(h.docStore.get(RUN_PATH).classIds).toEqual([]);
+  });
+
+  it('keeps an untouched pre-created group in an untaught class off the run', async () => {
+    h.docStore.set(`${RUN_PATH}/groups/g2`, {
+      id: 'g2',
+      classId: 'class-other',
+      memberUids: [],
+    });
+    const result = await call({
+      runId: RUN_ID,
+      groups: [groupEntry({ classLinkSourcedIds: [] })],
+    });
+    expect(result.classIds).toEqual(['class-a']);
+    expect(h.docStore.get(RUN_PATH).classIds).toEqual(['class-a']);
+  });
+
+  it('keeps an untouched stored group in a class the run already has', async () => {
+    h.docStore.set(RUN_PATH, {
+      ...h.docStore.get(RUN_PATH),
+      classIds: ['class-dropped'],
+    });
+    h.docStore.set(`${RUN_PATH}/groups/g2`, {
+      id: 'g2',
+      classId: 'class-dropped',
+      memberUids: [],
+    });
+    const result = await call({
+      runId: RUN_ID,
+      groups: [
+        groupEntry({ classId: 'local:roster-1', classLinkSourcedIds: [] }),
+      ],
+    });
+    expect(h.teacherLookups).toEqual([]);
+    expect(result.classIds).toEqual(['local:roster-1', 'class-dropped']);
   });
 
   it('mints a uid for a student of any taught class, whatever class id the group carries', async () => {

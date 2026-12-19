@@ -6,7 +6,6 @@ import {
   type TourAnchorDef,
 } from '@/config/tourAnchors';
 
-// Untagged recorded clicks, queued per project for the anchor-mapping routine (Live Tours v2).
 export const TOUR_ANCHOR_QUEUE_COLLECTION = 'tour_anchor_queue';
 export const TOUR_ANCHOR_BATCHES_COLLECTION = 'tour_anchor_batches';
 
@@ -20,7 +19,6 @@ export interface TourAnchorAncestor {
   role?: string;
 }
 
-/** What the recorder captured about an untagged click; text is already redacted. */
 export interface UnmappedAnchorContext {
   suggestedId: string | null;
   role: string | null;
@@ -28,7 +26,6 @@ export interface UnmappedAnchorContext {
   widgetType: WidgetType | null;
   pathname: string;
   nearestAnchor: string | null;
-  /** Innermost first, at most 8. */
   ancestors: TourAnchorAncestor[];
   htmlExcerpt: string;
 }
@@ -45,14 +42,12 @@ export interface TourAnchorQueueItem extends UnmappedAnchorContext {
   anchorId?: string;
   prUrl?: string;
   reason?: string;
-  /** Set when the Claude connector asked for the anchor: Claude's description of the control. */
   requestNote?: string;
   firstSeenAt?: Timestamp;
   updatedAt?: Timestamp;
   reboundAt?: Timestamp;
 }
 
-/** One fingerprint's context and the recorded steps that clicked it, ready to queue. */
 export interface UnmappedQueueEntry {
   fingerprint: string;
   context: UnmappedAnchorContext;
@@ -64,7 +59,6 @@ type Registry = Readonly<Record<string, TourAnchorDef>>;
 const ancestorKey = (a: TourAnchorAncestor) =>
   [a.tag, a.testId ?? '', a.ariaLabel ?? '', a.role ?? ''].join(',');
 
-/** The string a fingerprint hashes: widget type, pathname, ancestor chain and name. */
 export const fingerprintSource = (ctx: UnmappedAnchorContext): string =>
   [
     ctx.widgetType ?? '',
@@ -73,7 +67,6 @@ export const fingerprintSource = (ctx: UnmappedAnchorContext): string =>
     ctx.name ?? '',
   ].join('|');
 
-/** SHA-1 hex of the fingerprint source; the queue doc id. */
 export async function anchorFingerprint(
   ctx: UnmappedAnchorContext
 ): Promise<string> {
@@ -95,14 +88,12 @@ const STATUSES: readonly TourAnchorQueueStatus[] = [
   'needs-human',
 ];
 
-/** Reads a queue doc, or null when it is malformed. */
 export function parseQueueItem(
   id: string,
   data: unknown
 ): TourAnchorQueueItem | null {
   if (!data || typeof data !== 'object') return null;
   const d = data as Record<string, unknown>;
-  // A stored 'mapped' is a retired value no code writes; read it as pr-open.
   const status =
     d.status === 'mapped' ? 'pr-open' : STATUSES.find((s) => s === d.status);
   if (!status) return null;
@@ -156,12 +147,10 @@ export function parseQueueItem(
 export type QueueDisplayState =
   'open' | 'pr-open' | 'waiting-deploy' | 'mapped' | 'rebound' | 'needs-human';
 
-// `anchorId` may be a full ref (`id:type#field`); only its registry id has to be deployed.
 const inRegistry = (ref: string | undefined, registry: Registry) =>
   !!ref &&
   Object.prototype.hasOwnProperty.call(registry, parseTourAnchorRef(ref).id);
 
-/** What Tour Health shows; a PR's anchor counts as mapped once this build registers it. */
 export function queueDisplayState(
   item: Pick<TourAnchorQueueItem, 'status' | 'anchorId'>,
   registry: Registry = TOUR_ANCHORS
@@ -172,7 +161,6 @@ export function queueDisplayState(
   return inRegistry(item.anchorId, registry) ? 'mapped' : 'waiting-deploy';
 }
 
-/** The step anchor ref a rebind writes; null when this build lacks the id or a scoped anchor lacks its type or field. */
 export function reboundAnchorRef(
   item: Pick<TourAnchorQueueItem, 'anchorId' | 'widgetType'>,
   registry: Registry = TOUR_ANCHORS
@@ -182,7 +170,6 @@ export function reboundAnchorRef(
   const { id, widgetType, fieldKey } = parseTourAnchorRef(ref);
   const def = registry[id];
   if (!def.perWidgetType && !def.perField) return ref;
-  // A bare per-type ref would match every widget's copy and pick the first.
   const type = widgetType ?? item.widgetType;
   if (!type) return null;
   if (!def.perField) return `${id}:${type}`;
@@ -197,7 +184,6 @@ export const canRebind = (
   item.occurrences.length > 0 &&
   reboundAnchorRef(item, registry) !== null;
 
-/** Mapped, but only a person can pick the widget type the steps meant. */
 export const needsTypeToRebind = (
   item: TourAnchorQueueItem,
   registry: Registry = TOUR_ANCHORS
@@ -205,7 +191,6 @@ export const needsTypeToRebind = (
   queueDisplayState(item, registry) === 'mapped' &&
   reboundAnchorRef(item, registry) === null;
 
-/** Writes `anchorRef` into the set's steps still unmapped under this fingerprint. */
 export function rebindSteps(
   set: GuidedLearningSet,
   fingerprint: string,
@@ -224,7 +209,6 @@ export function rebindSteps(
   return { set: count > 0 ? { ...set, steps } : set, count };
 }
 
-/** Queue occurrences whose step a save deleted. */
 export function removedOccurrences(
   stored: Pick<GuidedLearningSet, 'id' | 'steps'> | undefined,
   next: Pick<GuidedLearningSet, 'steps'>
@@ -262,7 +246,6 @@ type CopyEntry = UnmappedAnchorContext &
     Pick<TourAnchorQueueItem, 'fingerprint' | 'occurrences' | 'requestNote'>
   >;
 
-/** A Markdown block with every captured field, one entry per untagged element. */
 export function formatUnmappedAnchors(entries: readonly CopyEntry[]): string {
   const blocks = entries.map((e, i) => {
     const title = e.suggestedId ?? e.name ?? e.role ?? 'untagged element';

@@ -1,11 +1,3 @@
-/**
- * The Languages tab must be wired at all FOUR sites (plan §8/§16): state
- * union, tab strip, contextPane branch and detailPane branch. Missing either
- * branch renders the Settings panes under the Languages tab with no type
- * error, so this test asserts the panes by content, not by tab presence alone.
- * Mocking strategy mirrors QuizEditorModal.isDirty.test.tsx.
- */
-
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
@@ -81,9 +73,6 @@ vi.mock('@/hooks/useRubrics', () => ({
   }),
 }));
 
-// The real shell reports a rejected write in its save-state line; the stand-in
-// just records it, so a test can assert the modal let the failure through
-// instead of swallowing it into an inline banner.
 const saveOutcome = vi.hoisted(() => ({ error: null as Error | null }));
 
 vi.mock('@/components/common/EditorWorkspace', () => ({
@@ -158,7 +147,7 @@ const bankQuiz: QuizData = {
 };
 
 const openTab = (label: string) =>
-  fireEvent.click(screen.getByRole('button', { name: label }));
+  fireEvent.click(screen.getByRole('tab', { name: label }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -196,7 +185,6 @@ describe('QuizEditorModal Languages tab', () => {
     expect(translationsApi.saveAll.mock.invocationCallOrder[0]).toBeLessThan(
       onSave.mock.invocationCallOrder[0]
     );
-    // Writing is not closing — the shell owns that now.
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -221,7 +209,7 @@ describe('QuizEditorModal Languages tab', () => {
     render(
       <QuizEditorModal isOpen quiz={quiz} onClose={vi.fn()} onSave={vi.fn()} />
     );
-    expect(screen.getByRole('button', { name: 'Languages' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Languages' })).toBeTruthy();
   });
 
   it('hides the tab when the feature is not granted', () => {
@@ -229,7 +217,7 @@ describe('QuizEditorModal Languages tab', () => {
     render(
       <QuizEditorModal isOpen quiz={quiz} onClose={vi.fn()} onSave={vi.fn()} />
     );
-    expect(screen.queryByRole('button', { name: 'Languages' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Languages' })).toBeNull();
   });
 
   it('renders its OWN context and detail panes, not the Settings ones', () => {
@@ -240,9 +228,7 @@ describe('QuizEditorModal Languages tab', () => {
 
     const context = screen.getByTestId('context-pane');
     const detail = screen.getByTestId('detail-pane');
-    // Site 3: the language picker, not the behavior settings panel.
     expect(context.textContent).toContain('Pick a language');
-    // Site 4: the Languages empty state, not the Settings blurb.
     expect(detail.textContent).toContain('No language chosen');
     expect(detail.textContent).not.toContain(
       'Defaults for new sessions and assignments'
@@ -258,7 +244,7 @@ describe('QuizEditorModal Languages tab', () => {
         onSave={vi.fn()}
       />
     );
-    const tab = screen.getByRole('button', { name: 'Languages' });
+    const tab = screen.getByRole('tab', { name: 'Languages' });
     expect(tab).toHaveProperty('disabled', true);
     openTab('Languages');
     expect(screen.getByTestId('detail-pane').textContent).not.toContain(

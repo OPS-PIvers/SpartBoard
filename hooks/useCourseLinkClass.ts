@@ -1,4 +1,3 @@
-// Resolves a Course's Class page link (D18) to the one class in it the signed-in student is in.
 import { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
@@ -12,7 +11,6 @@ export type CourseLinkClass =
   | { status: 'found'; classId: string }
   | { status: 'missing' };
 
-/** `none` without a link; `missing` when the link is gone, unreadable, or names none of the student's classes. */
 export function useCourseLinkClass(
   linkId: string | null,
   studentClassIds: readonly string[]

@@ -14,6 +14,8 @@ import {
   CLASSLINK_TOTAL_BUDGET_MS,
   normalizeEmailDomain,
   resolveOrgIdForDomain,
+  computeTestStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
 } from './classlinkShared';
 import {
   MAX_TAUGHT_CLASSES,
@@ -23,9 +25,6 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { isTeacherShapedToken, type AiCallerToken } from './aiCallerGate';
 import { loadClassStudentIds, loadTeacherClassIds } from './studentIdentity';
 
-// Projects widget group import: client posts sourcedIds, server applies the HMAC (D8).
-
-/** D26 — the board face degrades to counts beyond this, and 32 is well past it. */
 const MAX_GROUPS = 32;
 const MAX_MEMBERS_PER_GROUP = 40;
 
@@ -34,17 +33,14 @@ interface CommitProjectGroupEntry {
   name: string;
   classId: string;
   order: number;
-  /** D33 — optional; absent leaves a stored group's color alone. */
   color?: string;
   classLinkSourcedIds: string[];
   testEmails: string[];
-  /** Current members to keep as-is; only uids already on the stored group survive. */
   keepMemberUids: string[];
 }
 
 const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-/** A Firestore document id, so a crafted one is rejected rather than thrown on. */
 const isDocumentId = (v: string): boolean =>
   v.length > 0 &&
   v.length <= 1500 &&
@@ -53,13 +49,11 @@ const isDocumentId = (v: string): boolean =>
   v !== '..' &&
   !/^__.*__$/.test(v);
 
-/** A palette class like `bg-sky-500`; anything else is dropped rather than stored. */
 const asColor = (v: unknown): string | undefined =>
   typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v) ? v : undefined;
 
 const MAX_CLASS_NAME = 200;
 
-/** D43 — `{ classId: name }` from the client; bad entries are dropped, not thrown on. */
 function parseClassNames(raw: unknown): Record<string, string> {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
   const names: Record<string, string> = {};
@@ -173,20 +167,13 @@ function parseGroups(
   });
 }
 
-/**
- * Test-class emails the caller may place, keyed by test class id. Same gate as
- * assignment targeting: roster docs are client-writable, so a forged
- * `testClassId` must not reach test students the caller does not administer.
- */
 async function allowedTestEmails(
   db: admin.firestore.Firestore,
   callerEmail: string,
-  groups: CommitProjectGroupEntry[]
+  requested: string[]
 ): Promise<Map<string, Set<string>>> {
   const allowed = new Map<string, Set<string>>();
-  const classIds = Array.from(new Set(groups.map((g) => g.classId))).filter(
-    isDocumentId
-  );
+  const classIds = Array.from(new Set(requested)).filter(isDocumentId);
   if (classIds.length === 0 || !callerEmail) return allowed;
   const domain = normalizeEmailDomain(callerEmail);
   const orgId = domain ? await resolveOrgIdForDomain(db, domain) : null;
@@ -216,14 +203,9 @@ async function allowedTestEmails(
 
 interface TaughtRoster {
   taught: ReadonlySet<string>;
-  /** Enrolled sourcedIds for each taught class that was read. */
   enrolled: Map<string, ReadonlySet<string>>;
 }
 
-/**
- * ClassLink classes the caller teaches, with the enrollment of those `pick` names.
- * Throws unless the caller is a verified non-student teacher.
- */
 async function loadTaughtRoster(
   token: AiCallerToken,
   pick: (taught: ReadonlySet<string>) => string[]
@@ -238,12 +220,10 @@ async function loadTaughtRoster(
     classlinkClientSecret: CLASSLINK_CLIENT_SECRET.value(),
     tenantUrl: CLASSLINK_TENANT_URL.value(),
   };
-  // Group payloads are client-written, so ClassLink decides which students the caller may place.
   const started = Date.now();
   const enrolled = new Map<string, ReadonlySet<string>>();
   const taught = await loadTeacherClassIds(email, creds);
   if (!taught) return { taught: new Set(), enrolled };
-  // Never place against part of the caller's classes: past the ceiling the commit fails.
   if (taught.size > MAX_TAUGHT_CLASSES) {
     throw new HttpsError('unavailable', 'Roster service unavailable.');
   }
@@ -263,7 +243,6 @@ async function loadTaughtRoster(
 
 const isLocalClass = (classId: string): boolean => classId.startsWith('local:');
 
-/** Teacher-only. Writes the groups it was handed and deletes only the ids named in `deleteGroupIds` (D9). */
 export const commitProjectGroupsV1 = onCall(
   {
     memory: '256MiB',
@@ -350,14 +329,30 @@ export const commitProjectGroupsV1 = onCall(
         .filter((snap) => snap.exists)
         .map((snap) => [snap.id, asString(snap.data()?.classId)])
     );
-    // A new or re-classed group must name a class the caller teaches; local rosters have no sign-in.
+    const vettedClassIds = new Set(stringList(runSnap.data()?.classIds));
+    const isVetted = (classId: string) =>
+      isLocalClass(classId) || vettedClassIds.has(classId);
     const placesClass = (g: CommitProjectGroupEntry) =>
-      !isLocalClass(g.classId) && storedClass.get(g.id) !== g.classId;
+      !isLocalClass(g.classId) &&
+      (storedClass.get(g.id) !== g.classId || !isVetted(g.classId));
+
+    const written = new Map(groups.map((g) => [g.id, g.classId]));
+    const deleted = new Set(deleteGroupIds);
+    const storedGroups = await runRef
+      .collection('groups')
+      .select('classId')
+      .get();
+    const untouchedClassIds = storedGroups.docs
+      .filter((snap) => !deleted.has(snap.id) && !written.has(snap.id))
+      .map((snap) => asString(snap.get('classId')))
+      .filter(Boolean);
 
     const testMembers = await allowedTestEmails(
       db,
       asString(request.auth.token.email).toLowerCase(),
-      groups.filter((g) => g.testEmails.length > 0 || placesClass(g))
+      groups
+        .filter((g) => g.testEmails.length > 0 || placesClass(g))
+        .map((g) => g.classId)
     );
     const needsClassLink = groups.some(
       (g) =>
@@ -387,7 +382,6 @@ export const commitProjectGroupsV1 = onCall(
         );
       }
     }
-    // A local roster has no ClassLink class, so its students may come from any taught class.
     const anyTaught = new Set(
       [...roster.enrolled.values()].flatMap((ids) => [...ids])
     );
@@ -404,20 +398,19 @@ export const commitProjectGroupsV1 = onCall(
       const minted = [
         ...group.classLinkSourcedIds
           .filter((sourcedId) => enrolledFor(group).has(sourcedId))
-          .map((sourcedId) => computeStudentUid(sourcedId, hmacSecret)),
-        // Matches the uid studentLoginV1 mints for a test-class sign-in.
+          .map((sourcedId) =>
+            computeStudentUid(sourcedId, hmacSecret, DEFAULT_CLASSLINK_ORG_ID)
+          ),
         ...group.testEmails
           .filter((email) => inTestClass?.has(email))
-          .map((email) => computeStudentUid(`test:${email}`, hmacSecret)),
+          .map((email) => computeTestStudentUid(email, hmacSecret)),
       ];
-      // Never trust a client uid: a kept member must already be on this group.
       const stored = storedMembers.get(group.id);
       const kept = group.keepMemberUids.filter((uid) => stored?.has(uid));
       const memberUids = Array.from(new Set([...kept, ...minted]));
       membersResolved += minted.length;
       const ref = runRef.collection('groups').doc(group.id);
       if (alreadyTracked.has(group.id)) {
-        // D10 — a membership edit moves who may edit, and nothing else.
         batch.update(ref, {
           name: group.name,
           classId: group.classId,
@@ -440,19 +433,12 @@ export const commitProjectGroupsV1 = onCall(
       }
     }
 
-    // D44 — classIds is exactly the classes that still have a group after this commit.
-    const written = new Map(groups.map((g) => [g.id, g.classId]));
-    const deleted = new Set(deleteGroupIds);
-    const stored = await runRef.collection('groups').select('classId').get();
     const remaining = new Set<string>(written.values());
-    for (const snap of stored.docs) {
-      if (deleted.has(snap.id) || written.has(snap.id)) continue;
-      const classId = asString(snap.get('classId'));
-      if (classId) remaining.add(classId);
+    for (const classId of untouchedClassIds) {
+      if (isVetted(classId)) remaining.add(classId);
     }
     const classIds = Array.from(remaining);
 
-    // D43 — merge the new names over the stored ones, keeping only live classes.
     const storedNames: unknown = runSnap.data()?.classNames;
     const mergedNames = {
       ...parseClassNames(storedNames),
@@ -469,10 +455,8 @@ export const commitProjectGroupsV1 = onCall(
 
     await batch.commit();
 
-    // Uploads already archived to the teacher's Drive stay there; the records go.
     for (const groupId of deleteGroupIds) {
       await db.recursiveDelete(runRef.collection('groups').doc(groupId));
-      // Per-student override docs outlive the batch-deleted grade doc otherwise.
       await db.recursiveDelete(runRef.collection('grades').doc(groupId));
     }
 

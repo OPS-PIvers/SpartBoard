@@ -1,9 +1,3 @@
-// Unit tests for the hourly quiz-media straggler sweep (Brief 3.3).
-//
-// The sweep's contract is narrow: retry anything stuck past 2 hours, leave
-// fresher entries alone, and queue exactly one /mail doc per affected teacher
-// per run — never one per artifact.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -193,8 +187,6 @@ describe('pure helpers', () => {
   });
 
   it('measures the window from the newest of archiveStartedAt / lastAttemptAt', () => {
-    // The exact shape the archival core writes on failure: the original start
-    // survives, and lastAttemptAt records the attempt that just failed.
     expect(
       isStuckArchiveEntry(
         { archiveStatus: 'failed', archiveStartedAt: OLD, lastAttemptAt: NOW },
@@ -739,8 +731,6 @@ describe('runSweepStuckQuizArchives', () => {
     const t1 = mailWrites.find((m) => m.id.includes('-t1-'));
     const text = (t1?.data.message as { text: string }).text;
     expect(text).toContain('question q1');
-    // Every line names a student — the roster name, or Pin{pin} for anonymous
-    // joiners — and never a raw uid.
     expect(text).toContain('Unit 3 — Pin4821: question q1');
     expect(text).toContain('Unit 3 — Ava Nguyen: question q2');
     expect(text).not.toContain('stu-1');
@@ -899,6 +889,83 @@ describe("terminal 'lost' entries (INT-A / issue #2735)", () => {
     const message = (mailWrites[0].data as { message: { text: string } })
       .message;
     expect(message.text).toContain('stopped retrying');
+  });
+
+  it('mails a recording waiting on Drive once, with the reconnect step', async () => {
+    const { db, mailWrites } = makeStubDb([seedLost('failed')], {
+      s1: { teacherUid: 't1', quizTitle: 'Unit 3' },
+    });
+    let first = true;
+    const deps = makeDeps({
+      archiveOne: vi.fn(() => Promise.reject(new Error('needs-consent'))),
+      noDriveNotice: vi.fn(() => {
+        const notice = { firstNotice: first };
+        first = false;
+        return notice;
+      }),
+    });
+    const run = () =>
+      runSweepStuckQuizArchives(
+        db as unknown as Parameters<typeof runSweepStuckQuizArchives>[0],
+        deps
+      );
+    await run();
+    expect(mailWrites).toHaveLength(1);
+    const text = (mailWrites[0].data as { message: { text: string } }).message
+      .text;
+    expect(text).toContain(
+      'Reconnect Google Drive from the SpartBoard sidebar'
+    );
+    expect(text).not.toContain('Still retrying');
+    await run();
+    expect(mailWrites).toHaveLength(1);
+  });
+
+  it('tries one held recording per teacher per run while Drive is disconnected', async () => {
+    const held = (id: string) => ({
+      sessionId: 's1',
+      id,
+      data: {
+        hasStuckArchive: true,
+        studentUid: 'stu-1',
+        answers: answersWith('q1', 'a1'),
+        artifactArchive: {
+          a1: {
+            archiveStatus: 'failed',
+            lastAttemptAt: OLD,
+            awaitingDriveSince: OLD,
+          },
+        },
+      },
+    });
+    const { db } = makeStubDb([held('r1'), held('r2'), held('r3')], {
+      s1: { teacherUid: 't1', quizTitle: 'Unit 3' },
+    });
+    const deps = makeDeps({
+      archiveOne: vi.fn(() => Promise.reject(new Error('needs-consent'))),
+      noDriveNotice: vi.fn(() => ({ firstNotice: false })),
+    });
+    const summary = await runSweepStuckQuizArchives(
+      db as unknown as Parameters<typeof runSweepStuckQuizArchives>[0],
+      deps
+    );
+    expect(deps.archiveOne).toHaveBeenCalledTimes(1);
+    expect(summary.stillStuck).toBe(3);
+  });
+
+  it('does not blame Drive for a recording that never finished uploading', () => {
+    const email = buildStragglerEmail([
+      {
+        quizTitle: 'Unit 3',
+        questionId: 'q1',
+        studentLabel: 'Ava Nguyen',
+        permanent: true,
+        reason: 'never-uploaded',
+      },
+    ]);
+    expect(email.text).toContain('did not finish uploading');
+    expect(email.text).not.toContain('reconnect Google Drive');
+    expect(email.text).not.toContain('stopped retrying');
   });
 
   it('separates the retrying and given-up sections of the email', () => {

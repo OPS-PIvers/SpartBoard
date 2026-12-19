@@ -7,7 +7,6 @@ import {
   FileText,
   LayoutPanelLeft,
   Check,
-  Loader2,
   ArrowRight,
 } from 'lucide-react';
 import { Plc, PlcResource, PlcResourceKind } from '@/types';
@@ -25,14 +24,13 @@ import { getPlcMemberEmail } from '@/utils/plc';
 import type { PlcSectionId } from '@/components/plc/sections';
 import { PlcGroupLinks } from './PlcGroupLinks';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcResourcesBodyProps {
   plc: Plc;
-  /** Navigate the dashboard rail to another section (deep-link "Use" path). */
   onNavigate?: (id: PlcSectionId) => void;
-  /** Team Resources page: only the admin list, no header, links or empty state. */
   embedded?: boolean;
-  /** Kinds to show; all when absent. */
   kinds?: readonly PlcResourceKind[];
 }
 
@@ -55,51 +53,17 @@ const KIND_ORDER: PlcResourceKind[] = [
   'board',
 ];
 
-/**
- * Kinds whose canonical source we can resolve from `refId` and write
- * straight into the PLC's shared library in one click. `doc`/`quiz`/
- * `video-activity` all have a clean `writePlc*` import path.
- */
 const ONE_CLICK_KINDS: ReadonlySet<PlcResourceKind> = new Set([
   'doc',
   'quiz',
   'video-activity',
 ]);
 
-/**
- * Kinds where the admin-entered `refId` is a hand-typed id with
- * incomplete metadata (no session settings / no board snapshot), so a
- * one-click import is unreliable. These deep-link to the matching
- * section, where the existing per-row import UI handles the import.
- */
 const DEEP_LINK_TARGET: Partial<Record<PlcResourceKind, PlcSectionId>> = {
-  // The standalone Assignments section was collapsed into the unified
-  // Assessments section (Decision 4.5). A pushed `assignment` resource is a
-  // generic hand-typed id with no quiz/video discriminator, so route it to the
-  // Assessments section — its In-progress / Completed sub-tabs surface the
-  // full assignment index and per-row import UI.
   assignment: 'assessments',
   board: 'sharedBoards',
 };
 
-/**
- * "Pushed resources" inbox for PLC members.
- * Displays resources pushed by an admin (scope='all' or targeting this PLC)
- * grouped by kind, with a per-row action.
- *
- * "Use" action coverage:
- *   - doc            → usePlcDocs().createDoc({ title, url: refId }) — one-click
- *   - quiz           → pull canonical synced group → writePlcQuizEntry — one-click
- *   - video-activity → pull canonical synced group → writePlcVideoActivityEntry — one-click
- *   - assignment     → deep-link to the Quizzes section
- *   - board          → deep-link to the Shared Boards section
- *
- * One-click imports write a single PLC-library entry (all members benefit);
- * teammates then pull it into their personal board with the per-row import
- * buttons already in each section. We keep no extra Firestore listeners here
- * (cost posture) — duplicate-add within a session is guarded by local
- * `usedIds`; re-adds across sessions are a low-risk edge case.
- */
 export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
   plc,
   onNavigate,
@@ -121,7 +85,6 @@ export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
     : allResources;
   const { createDoc } = usePlcDocs(plc.id);
 
-  // Track per-resource "use" pending / done / error state.
   const [usingId, setUsingId] = useState<string | null>(null);
   const [usedIds, setUsedIds] = useState<Set<string>>(new Set());
   const [useErrors, setUseErrors] = useState<Record<string, string>>({});
@@ -178,7 +141,6 @@ export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
   };
 
   const handleUse = async (res: PlcResource) => {
-    // Deep-link kinds: route to the matching section.
     const deepLinkTarget = DEEP_LINK_TARGET[res.kind];
     if (deepLinkTarget) {
       onNavigate?.(deepLinkTarget);
@@ -219,7 +181,7 @@ export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
   if (loading) {
     return (
       <div className="flex items-center justify-center h-40 text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin mr-2" />
+        <Spinner size="md" className="mr-2" />
         <span className="text-sm">
           {t('plcDashboard.resources.loading', {
             defaultValue: 'Loading resources…',
@@ -243,7 +205,6 @@ export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
 
   if (embedded && resources.length === 0) return null;
 
-  // Group by kind in defined order
   const grouped = KIND_ORDER.reduce<Record<PlcResourceKind, PlcResource[]>>(
     (acc, kind) => {
       acc[kind] = resources.filter((r) => r.kind === kind);
@@ -287,11 +248,11 @@ export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
           >
             <div className="flex items-center gap-2 mb-3">
               <KindIcon className="w-4 h-4 text-slate-500" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="h3" size="sm" tracking="wider" space="none">
                 {t(`plcDashboard.resources.kind.${kind}`, {
                   defaultValue: label,
                 })}
-              </h3>
+              </SectionLabel>
             </div>
             <ul className="space-y-2">
               {group.map((res) => {
@@ -347,7 +308,7 @@ export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
                       }
                     >
                       {isPending ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <Spinner size="xs" />
                       ) : isDone ? (
                         <Check className="w-3.5 h-3.5" />
                       ) : isDeepLink ? (

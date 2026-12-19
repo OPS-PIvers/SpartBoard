@@ -1,27 +1,17 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
-import {
-  Loader2,
-  LogIn,
-  CheckCircle2,
-  AlertCircle,
-  Users2,
-} from 'lucide-react';
+import { LogIn, CheckCircle2, AlertCircle, Users2 } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
 import { APP_NAME } from '@/config/constants';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { usePlcInvitations } from '@/hooks/usePlcInvitations';
 import type { PlcInvitation } from '@/types';
+import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const INVITATIONS_COLLECTION = 'plc_invitations';
 
-/**
- * Extract the invite id from the current URL.
- *
- * Strips the leading `/plc-invite/` segment, stops at a query string or
- * trailing slash, and returns an empty string when the id is missing or
- * blank.
- */
 const extractInviteId = (): string => {
   const pathname =
     typeof window !== 'undefined' ? window.location.pathname : '';
@@ -50,11 +40,7 @@ type ActionState =
   | { kind: 'declined' }
   | { kind: 'action-error'; message: string };
 
-const FullPageSpinner: React.FC = () => (
-  <div className="h-screen w-screen flex items-center justify-center bg-slate-50">
-    <Loader2 className="w-12 h-12 text-brand-blue-primary animate-spin" />
-  </div>
-);
+const FullPageSpinner: React.FC = () => <PageLoader className="bg-slate-50" />;
 
 const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="relative h-screen w-screen flex items-center justify-center bg-slate-50 overflow-hidden font-sans">
@@ -122,20 +108,25 @@ const SignInPromptCard: React.FC<{ plcName?: string }> = ({ plcName }) => {
             ? `Sign in to accept your invitation to "${plcName}" on ${APP_NAME}.`
             : `Sign in to accept your invitation to ${APP_NAME}.`}
         </p>
-        <button /* no-tour-anchor: sign-in and setup screen, never on the board */
+        <Button /* no-tour-anchor: sign-in and setup screen, never on the board */
           onClick={handleSignIn}
           disabled={signingIn}
-          className="group relative w-full bg-brand-blue-primary text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-3 overflow-hidden shadow-lg shadow-brand-blue-primary/25 hover:shadow-brand-blue-primary/40 hover:bg-brand-blue-dark transition-all duration-200 active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100 disabled:cursor-not-allowed"
+          type="button"
+          textCase="sentence"
+          size="lg"
+          shape="xl"
+          fullWidth
+          className="group relative overflow-hidden"
         >
           {signingIn ? (
-            <Loader2 className="w-5 h-5 animate-spin relative z-10" />
+            <Spinner size="md" className="relative z-10" />
           ) : (
             <span className="flex items-center gap-3 relative z-10">
               <LogIn className="w-5 h-5 transition-transform group-hover:-translate-x-1" />
               Sign in with Google
             </span>
           )}
-        </button>
+        </Button>
       </div>
     </AuthShell>
   );
@@ -153,7 +144,7 @@ const AcceptedCard: React.FC<{ plcName: string }> = ({ plcName }) => (
       <p className="text-slate-600 mb-2 text-sm sm:text-base">
         Redirecting you to {APP_NAME}…
       </p>
-      <Loader2 className="w-5 h-5 text-brand-blue-primary animate-spin mt-2" />
+      <Spinner size="md" tone="brand" className="mt-2" />
     </div>
   </AuthShell>
 );
@@ -203,24 +194,29 @@ const AcceptPanel: React.FC<{
           .
         </p>
         <div className="w-full flex flex-col gap-3">
-          <button /* no-tour-anchor: sign-in and setup screen, never on the board */
+          <Button /* no-tour-anchor: sign-in and setup screen, never on the board */
             onClick={onAccept}
             disabled={busy}
-            className="group relative w-full bg-brand-blue-primary text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-3 shadow-lg shadow-brand-blue-primary/25 hover:shadow-brand-blue-primary/40 hover:bg-brand-blue-dark transition-all duration-200 active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100 disabled:cursor-not-allowed"
+            type="button"
+            textCase="sentence"
+            size="lg"
+            shape="xl"
+            fullWidth
+            className="group relative"
           >
             {action.kind === 'accepting' ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Spinner size="md" />
             ) : (
               'Accept invitation'
             )}
-          </button>
+          </Button>
           <button /* no-tour-anchor: sign-in and setup screen, never on the board */
             onClick={onDecline}
             disabled={busy}
             className="w-full bg-white text-slate-700 py-4 rounded-2xl font-semibold border border-slate-200 hover:bg-slate-50 transition-colors active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100 disabled:cursor-not-allowed"
           >
             {action.kind === 'declining' ? (
-              <Loader2 className="w-5 h-5 animate-spin mx-auto" />
+              <Spinner size="md" className="mx-auto" />
             ) : (
               'Decline'
             )}
@@ -250,14 +246,6 @@ export const PlcInviteAcceptance: React.FC = () => {
     currentUidRef.current = uid;
   }, [uid]);
 
-  // Reset load/action state when the signed-in user changes. Without this,
-  // a user who lands on `wrong-account`, signs out via the in-page button,
-  // and signs back in with the correct account is stuck on the wrong-account
-  // card forever — the load effect's `load.kind !== 'idle'` early-return
-  // blocks the refetch even though `user.uid` (and `myEmailLower`) is now
-  // different. Uses the "adjusting state while rendering" pattern so the
-  // next render re-runs the effect from a clean idle state in the same
-  // commit, without an extra render pass from an additional useEffect.
   const [trackedUid, setTrackedUid] = React.useState(user?.uid);
   if (user?.uid !== trackedUid) {
     setTrackedUid(user?.uid);
@@ -265,10 +253,6 @@ export const PlcInviteAcceptance: React.FC = () => {
     setAction({ kind: 'idle' });
   }
 
-  // Read the invite doc once we have an authenticated user. The rules only
-  // allow the invitee (by email) or inviter (by uid) to read it, so we need
-  // auth before reading. Bad reads map to friendly error states rather than
-  // leaking a raw PERMISSION_DENIED.
   React.useEffect(() => {
     if (!inviteId) return;
     if (loading) return;
@@ -322,8 +306,6 @@ export const PlcInviteAcceptance: React.FC = () => {
         console.error('Failed to load PLC invite:', error);
         const code = (error as { code?: string } | null)?.code;
         if (code === 'permission-denied') {
-          // Signed in with an account the rules won't let read this doc —
-          // most commonly, a different email than the invitee.
           setIfCurrent({ kind: 'wrong-account', expectedEmail: '' });
           return;
         }
@@ -432,14 +414,18 @@ export const PlcInviteAcceptance: React.FC = () => {
         title="Wrong account"
         message={`This invitation was sent${expected}. Sign out and sign in with the invited email.`}
         action={
-          <button /* no-tour-anchor: sign-in and setup screen, never on the board */
+          <Button /* no-tour-anchor: sign-in and setup screen, never on the board */
             onClick={() => {
               void signOut();
             }}
-            className="w-full bg-brand-blue-primary text-white py-3 rounded-2xl font-semibold hover:bg-brand-blue-dark transition-colors"
+            type="button"
+            textCase="sentence"
+            size="lg"
+            shape="xl"
+            fullWidth
           >
             Sign out
-          </button>
+          </Button>
         }
       />
     );
@@ -449,7 +435,6 @@ export const PlcInviteAcceptance: React.FC = () => {
     return <ErrorCard title="Something went wrong" message={load.message} />;
   }
 
-  // load.kind === 'ready'
   if (action.kind === 'accepted') {
     return <AcceptedCard plcName={load.invite.plcName} />;
   }

@@ -9,14 +9,12 @@ import {
   teacherFeatureOverrides,
 } from './helpers/quiz';
 
-// Pins how often a view switch reloads the quiz, so a screen split cannot add a Drive read or a spinner (docs/plans/QUIZ_WIDGET_STRUCTURE.md S1, D5).
 const QUIZ = 'Fractions check';
 const EDITED = 'Fractions check, revised';
 
 type Leg = { reads: number; spinners: number };
 type Probe = { leg: string; legs: Record<string, Leg> };
 
-// Counts, per leg of the walk, reads of the quiz file from the mock Drive and every "Loading quiz…" or "Resuming session…" pane that mounts, however briefly.
 const installProbe = (page: Page) =>
   page.evaluate(() => {
     const probe: Probe = { leg: 'start', legs: {} };
@@ -53,7 +51,6 @@ const legCounts = (page: Page, leg: string) =>
     leg
   );
 
-// Today's counts with a live session on a frozen assignment: entering preview reads the library file; going back, results and the monitor each also read the frozen copy (AB-370).
 const EXPECTED: Record<string, Leg> = {
   'library → preview': { reads: 1, spinners: 1 },
   'preview → library': { reads: 2, spinners: 1 },
@@ -110,7 +107,6 @@ test('switching views reloads the quiz no more than it does today', async ({
   });
 
   await leg('preview → library', async () => {
-    // The preview's back arrow has no accessible name, so it is reached as the pane's first button.
     await widget.getByRole('button').first().click();
     await expect(library.getByRole('heading', { name: QUIZ })).toBeVisible();
   });
@@ -144,7 +140,6 @@ test('switching views reloads the quiz no more than it does today', async ({
     await expect(panel.getByText('Live', { exact: true })).toBeVisible();
   });
 
-  // Catches a late reload from an earlier leg as well as one from a tab switch.
   await leg('library tabs', async () => {
     await libraryTab.click();
     await expect(library.getByRole('heading', { name: QUIZ })).toBeVisible();
@@ -184,7 +179,6 @@ test('switching views reloads the quiz no more than it does today', async ({
     await inProgressTab.click();
     await rowMenuItems(page, library);
     await page.getByRole('menuitem', { name: 'Results' }).click();
-    // Results grade the frozen copy, which keeps the title it was assigned with.
     await expect(widget.getByText(`${QUIZ} (assigned`)).toBeVisible();
     await widget.getByRole('button', { name: 'Back' }).click();
     await libraryTab.click();

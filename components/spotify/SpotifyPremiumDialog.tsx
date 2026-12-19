@@ -1,38 +1,10 @@
-/**
- * Notice that personal Spotify playback in the Music widget needs a Spotify
- * Premium subscription. Free accounts can still connect, but the Web
- * Playback SDK refuses to start playback; Spotify will reject
- * `PUT /me/player/play` with 403 and the widget falls back to the embed
- * iframe (which limits Free users to 30-sec previews).
- *
- * Three exits:
- *   - "Got it, continue" — proceeds with the connect flow
- *   - "Don't show this again" + "Continue" — persists the suppression and
- *     proceeds; future connect attempts skip this dialog
- *   - "Cancel" — caller reverts to curated-stations source
- *
- * The "don't show again" preference lives in `utils/spotifyPremiumNotice.ts`
- * so this file exports only a React component (keeps Vite's react-refresh
- * happy).
- *
- * Uses the shared `Modal` component for backdrop, Escape-to-close, body
- * scroll lock, and `createPortal` to `document.body` (which also escapes
- * the settings panel's `will-change: transform` containing block, so a
- * `position: fixed` modal renders against the viewport).
- *
- * Rendered at `z-dialog` (15000) — above the standard `z-modal` (10000)
- * tier and above maximized widgets (`z-maximized` = 10500). The default
- * `z-modal` tier loses to widgets that have been clicked many times or
- * are currently maximized, which made the dialog appear behind the Music
- * widget's settings panel when the panel happened to overlap the
- * viewport center.
- */
-
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Music2 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
 import { setSpotifyPremiumNoticeDismissed } from '@/utils/spotifyPremiumNotice';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface Props {
   uid: string;
@@ -65,14 +37,15 @@ export const SpotifyPremiumDialog: React.FC<Props> = ({
 
   const footer = (
     <div className="flex items-center justify-end gap-2">
-      <button
+      <Button
         type="button"
         {...tourAttr('music.spotify-premium-cancel')}
         onClick={onCancel}
-        className="px-4 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 transition"
+        variant="quiet"
+        textCase="sentence"
       >
         Cancel
-      </button>
+      </Button>
       <button
         type="button"
         {...tourAttr('music.spotify-premium-continue')}
@@ -111,12 +84,11 @@ export const SpotifyPremiumDialog: React.FC<Props> = ({
       </div>
 
       <label className="flex items-center gap-2 px-6 py-3 border-t border-slate-100 cursor-pointer select-none">
-        <input
-          type="checkbox"
-          {...tourAttr('music.spotify-premium-dont-show')}
+        <Checkbox
+          anchor={tourAttr('music.spotify-premium-dont-show')}
           checked={dontShow}
-          onChange={(e) => setDontShow(e.target.checked)}
-          className="w-4 h-4 rounded-sm border-slate-300 text-green-600 focus:ring-green-500"
+          onChange={(checked) => setDontShow(checked)}
+          className="text-green-600"
         />
         <span className="text-sm text-slate-700">
           Don&apos;t show this again

@@ -1,8 +1,9 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   X,
   Save,
-  Loader2,
   Plus,
   Trash2,
   Edit2,
@@ -50,6 +51,10 @@ import {
 import { SNAP_LAYOUTS } from '@/config/snapLayouts';
 import { calculateSnapBounds } from '@/utils/layoutMath';
 import { DraftNumberField } from './DraftNumberField';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 interface StarterPackConfigurationModalProps {
   isOpen: boolean;
@@ -151,7 +156,6 @@ const COLOR_OPTIONS = Object.entries(COLOR_MAP).map(([value]) => ({
   label: value.charAt(0).toUpperCase() + value.slice(1),
 }));
 
-// Widgets that shouldn't be added to starter packs individually
 const EXCLUDED_WIDGET_TYPES: WidgetType[] = ['starter-pack'];
 
 const ADDABLE_TOOLS = TOOLS.filter(
@@ -268,11 +272,6 @@ const SnapZonePicker: React.FC<SnapZonePickerProps> = ({
 export const StarterPackConfigurationModal: React.FC<
   StarterPackConfigurationModalProps
 > = ({ isOpen, onClose, permission, onSave }) => {
-  // Relies on DashboardProvider being mounted in the tree. Today this modal is
-  // always rendered under AdminSettings → DashboardView, so the provider is
-  // present. If this modal is ever hosted from an admin-only route that does
-  // not mount DashboardProvider, useDashboard() will throw — mount the provider
-  // there or lift addToast to a provider that is always available.
   const { activeDashboard, addToast } = useDashboard();
   const { showConfirm } = useDialog();
 
@@ -281,18 +280,15 @@ export const StarterPackConfigurationModal: React.FC<
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  // View: 'list' shows all packs, 'editor' shows the pack form
   const [view, setView] = useState<'list' | 'editor'>('list');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<PackFormData>(INITIAL_FORM);
 
-  // UI state for collapses/pickers
   const [showIconPicker, setShowIconPicker] = useState(false);
   const [showManualPositioning, setShowManualPositioning] = useState(false);
   const [showWidgetManualPositioning, setShowWidgetManualPositioning] =
     useState<Record<number, boolean>>({});
 
-  // Widget builder state
   const [newWidgetType, setNewWidgetType] = useState<WidgetType>(
     ADDABLE_TOOLS[0]?.type as WidgetType
   );
@@ -301,7 +297,6 @@ export const StarterPackConfigurationModal: React.FC<
   const [newWidgetW, setNewWidgetW] = useState(300);
   const [newWidgetH, setNewWidgetH] = useState(200);
 
-  // Snap layout picker state
   const [newWidgetSnapKey, setNewWidgetSnapKey] = useState<string | null>(null);
   const [snappingWidgetIndex, setSnappingWidgetIndex] = useState<number | null>(
     null
@@ -359,7 +354,6 @@ export const StarterPackConfigurationModal: React.FC<
       e.stopImmediatePropagation();
       void handleBack();
     };
-    // Use capture phase so Escape is intercepted before other global handlers
     window.addEventListener('keydown', onEscape, { capture: true });
     return () =>
       window.removeEventListener('keydown', onEscape, { capture: true });
@@ -392,7 +386,6 @@ export const StarterPackConfigurationModal: React.FC<
     return () => unsub();
   }, [isOpen]);
 
-  // When a widget type is selected, auto-fill defaults
   const handleWidgetTypeChange = useCallback((type: WidgetType) => {
     setNewWidgetType(type);
     const defaults = WIDGET_DEFAULTS[type];
@@ -561,17 +554,19 @@ export const StarterPackConfigurationModal: React.FC<
     <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
       <div className="flex items-center gap-3">
         {view === 'editor' && (
-          <button
+          <IconButton
+            icon={<ChevronLeft className="w-5 h-5" />}
+            label="Back"
+            variant="on-dark"
+            size="sm"
+            shape="square"
             onClick={() => void handleBack()}
             {...tourFieldAttr(
               'admin.widget-config.field',
               'starter-pack',
               'back'
             )}
-            className="p-1.5 hover:bg-white/15 rounded-lg transition-colors text-white/80"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
+          />
         )}
         <div className="bg-white/15 p-2 rounded-xl text-white">
           <Package className="w-6 h-6" />
@@ -591,41 +586,41 @@ export const StarterPackConfigurationModal: React.FC<
           </p>
         </div>
       </div>
-      <button
+      <IconButton
+        icon={<X className="w-5 h-5" />}
+        label="Close"
+        variant="on-dark"
+        shape="square"
         onClick={onClose}
         {...tourTypeAttr('admin.widget-config.close', 'starter-pack')}
-        className="p-2 hover:bg-white/15 rounded-xl transition-colors text-white/80 hover:text-white"
-      >
-        <X className="w-5 h-5" />
-      </button>
+      />
     </div>
   );
 
   const footer =
     view === 'editor' ? (
       <div className="flex items-center justify-between w-full">
-        <button
+        <Button
           onClick={() => void handleBack()}
           {...tourFieldAttr(
             'admin.widget-config.field',
             'starter-pack',
             'cancel'
           )}
-          className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-semibold transition-colors text-sm"
+          type="button"
+          variant="quiet"
+          textCase="sentence"
+          shape="xl"
         >
           Cancel
-        </button>
+        </Button>
         <button
           onClick={() => void handleSave()}
           {...tourTypeAttr('admin.widget-config.save', 'starter-pack')}
           disabled={saving || !formData.name.trim() || isAuthBypass}
           className="flex items-center gap-2 px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-bold rounded-xl transition-colors"
         >
-          {saving ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4" />
-          )}
+          {saving ? <Spinner size="sm" /> : <Save className="w-4 h-4" />}
           {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Create Pack'}
         </button>
       </div>
@@ -643,7 +638,6 @@ export const StarterPackConfigurationModal: React.FC<
       footerClassName="px-6 py-4 flex items-center justify-between w-full"
     >
       {view === 'list' ? (
-        /* ── Pack List ── */
         <div className="p-6 space-y-6">
           {onSave && (
             <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-4 mb-2">
@@ -696,7 +690,7 @@ export const StarterPackConfigurationModal: React.FC<
 
           {loading ? (
             <div className="flex items-center justify-center py-12 text-slate-400">
-              <Loader2 className="w-6 h-6 animate-spin mr-2" />
+              <Spinner size="ml" className="mr-2" />
               Loading packs...
             </div>
           ) : packs.length === 0 ? (
@@ -770,30 +764,30 @@ export const StarterPackConfigurationModal: React.FC<
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <button
+                      <IconButton
+                        icon={<Edit2 className="w-4 h-4" />}
+                        label="Edit pack"
+                        variant="brand-hover"
+                        shape="square"
                         onClick={() => handleEdit(pack)}
                         {...tourFieldAttr(
                           'admin.widget-config.field',
                           'starter-pack',
                           `edit-${pack.id}`
                         )}
-                        className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                        title="Edit pack"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button
+                      />
+                      <IconButton
+                        icon={<Trash2 className="w-4 h-4" />}
+                        label="Delete pack"
+                        variant="danger-hover"
+                        shape="square"
                         onClick={() => void handleDelete(pack.id)}
                         {...tourFieldAttr(
                           'admin.widget-config.field',
                           'starter-pack',
                           `remove-${pack.id}`
                         )}
-                        className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                        title="Delete pack"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      />
                     </div>
                   </div>
                 );
@@ -802,32 +796,33 @@ export const StarterPackConfigurationModal: React.FC<
           )}
         </div>
       ) : (
-        /* ── Pack Editor ── */
         <div className="p-6 space-y-6">
           {/* Metadata */}
           <section className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-            <h3 className="font-bold text-slate-700 text-sm uppercase tracking-wider">
+            <SectionLabel
+              as="h3"
+              size="sm"
+              tracking="wider"
+              tone="strong"
+              space="none"
+            >
               Pack Details
-            </h3>
+            </SectionLabel>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2 sm:col-span-1">
                 <label className="text-sm font-semibold text-slate-600 block mb-1.5">
                   Name <span className="text-red-500">*</span>
                 </label>
-                <input
-                  type="text"
-                  {...tourFieldAttr(
+                <TextField
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'starter-pack',
                     'name'
                   )}
                   value={formData.name}
-                  onChange={(e) =>
-                    setFormData((p) => ({ ...p, name: e.target.value }))
-                  }
+                  onChange={(v) => setFormData((p) => ({ ...p, name: v }))}
                   placeholder="e.g. Reading Workshop"
-                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:outline-hidden transition-colors text-sm"
                 />
               </div>
 
@@ -835,22 +830,20 @@ export const StarterPackConfigurationModal: React.FC<
                 <label className="text-sm font-semibold text-slate-600 block mb-1.5">
                   Description
                 </label>
-                <input
-                  type="text"
-                  {...tourFieldAttr(
+                <TextField
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'starter-pack',
                     'description'
                   )}
                   value={formData.description}
-                  onChange={(e) =>
+                  onChange={(v) =>
                     setFormData((p) => ({
                       ...p,
-                      description: e.target.value,
+                      description: v,
                     }))
                   }
                   placeholder="Description"
-                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:outline-hidden transition-colors text-sm"
                 />
               </div>
             </div>
@@ -863,7 +856,7 @@ export const StarterPackConfigurationModal: React.FC<
                   Icon
                 </label>
                 <div className="relative">
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setShowIconPicker(!showIconPicker)}
                     {...tourFieldAttr(
@@ -871,7 +864,12 @@ export const StarterPackConfigurationModal: React.FC<
                       'starter-pack',
                       'iconPicker'
                     )}
-                    className="flex items-center gap-3 px-3 py-2 border-2 border-slate-200 rounded-xl hover:border-indigo-500 transition-colors bg-white w-full sm:w-auto"
+                    variant="outline"
+                    textCase="sentence"
+                    size="sm"
+                    shape="xl"
+                    fullWidth
+                    className="sm:w-auto"
                   >
                     <div
                       className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs"
@@ -890,7 +888,7 @@ export const StarterPackConfigurationModal: React.FC<
                       {formData.icon}
                     </span>
                     <ChevronDown className="w-4 h-4 text-slate-400 ml-auto" />
-                  </button>
+                  </Button>
 
                   {showIconPicker && (
                     <div className="absolute top-full left-0 mt-2 p-3 bg-white rounded-2xl shadow-xl border border-slate-200 z-popover w-full sm:w-[320px]">
@@ -1039,27 +1037,37 @@ export const StarterPackConfigurationModal: React.FC<
           <section className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-slate-700 text-sm uppercase tracking-wider">
+                <SectionLabel
+                  as="h3"
+                  size="sm"
+                  tracking="wider"
+                  tone="strong"
+                  space="none"
+                >
                   Widget Layout
-                </h3>
+                </SectionLabel>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {formData.widgets.length} widget
                   {formData.widgets.length === 1 ? '' : 's'} in this pack
                 </p>
               </div>
-              <button
+              <Button
                 onClick={handleCaptureBoard}
                 {...tourFieldAttr(
                   'admin.widget-config.field',
                   'starter-pack',
                   'captureBoard'
                 )}
-                className="flex items-center gap-2 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-colors"
+                type="button"
+                variant="success"
+                textCase="sentence"
+                size="sm"
+                shape="xl"
                 title="Capture all widgets from your current board (positions and sizes included)"
               >
                 <Camera className="w-4 h-4" />
                 Capture Current Board
-              </button>
+              </Button>
             </div>
 
             {/* Existing widgets */}
@@ -1167,23 +1175,31 @@ export const StarterPackConfigurationModal: React.FC<
                         >
                           <LayoutTemplate className="w-4 h-4" />
                         </button>
-                        <button
+                        <IconButton
+                          icon={<Trash2 className="w-4 h-4" />}
+                          label="Remove widget"
+                          variant="danger-hover"
+                          size="sm"
+                          shape="square"
+                          className="shrink-0"
                           onClick={() => handleRemoveWidget(index)}
                           {...tourFieldAttr(
                             'admin.widget-config.field',
                             'starter-pack',
                             `removeWidget-${index}`
                           )}
-                          className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        />
                       </div>
                       {isSnapOpen && (
                         <div className="px-3 pb-3 border-t border-slate-200">
-                          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-2 mb-1.5">
+                          <SectionLabel
+                            as="p"
+                            size="xs"
+                            tracking="wider"
+                            className="mt-2"
+                          >
                             Snap to Layout Position
-                          </p>
+                          </SectionLabel>
                           <SnapZonePicker
                             selectedKey={widgetSnapKeys[index] ?? null}
                             onSelect={(key, bounds) => {
@@ -1215,9 +1231,9 @@ export const StarterPackConfigurationModal: React.FC<
             {/* Add individual widget */}
             <div className="border-t border-slate-100 pt-4">
               <div className="flex items-center justify-between mb-4">
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <SectionLabel as="p" size="xs" tracking="wider" space="none">
                   Add New Widget
-                </p>
+                </SectionLabel>
                 <button
                   type="button"
                   {...tourFieldAttr(
@@ -1244,24 +1260,21 @@ export const StarterPackConfigurationModal: React.FC<
                     <label className="text-xs font-semibold text-slate-600 block mb-1">
                       Widget Type
                     </label>
-                    <select
-                      {...tourFieldAttr(
+                    <Select
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'starter-pack',
                         'newWidgetType'
                       )}
                       value={newWidgetType}
-                      onChange={(e) =>
-                        handleWidgetTypeChange(e.target.value as WidgetType)
-                      }
-                      className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:outline-hidden transition-colors text-sm"
+                      onChange={(next) => handleWidgetTypeChange(next)}
                     >
                       {ADDABLE_TOOLS.map((t) => (
                         <option key={t.type} value={t.type}>
                           {t.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <button
@@ -1293,13 +1306,13 @@ export const StarterPackConfigurationModal: React.FC<
                       ][]
                     ).map(([label, val, setter]) => (
                       <div key={label}>
-                        <label className="text-xxs font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                        <SectionLabel tracking="wider" tone="faint" space="xs">
                           {label === 'X' || label === 'Y'
                             ? `${label} Position`
                             : label === 'W'
                               ? 'Width'
                               : 'Height'}
-                        </label>
+                        </SectionLabel>
                         <DraftNumberField
                           {...tourFieldAttr(
                             'admin.widget-config.field',
@@ -1320,7 +1333,13 @@ export const StarterPackConfigurationModal: React.FC<
 
                 {/* Snap to Layout Position picker - Always open for new widgets as it is priority */}
                 <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase tracking-widest mb-3">
+                  <SectionLabel
+                    as="div"
+                    size="xs"
+                    tone="strong"
+                    block={false}
+                    className="flex items-center gap-1.5 mb-3"
+                  >
                     <LayoutTemplate className="w-3.5 h-3.5" />
                     Snap to Layout Position
                     {newWidgetSnapKey && (
@@ -1328,7 +1347,7 @@ export const StarterPackConfigurationModal: React.FC<
                         — position selected
                       </span>
                     )}
-                  </div>
+                  </SectionLabel>
                   <SnapZonePicker
                     selectedKey={newWidgetSnapKey}
                     onSelect={(key, bounds) => {

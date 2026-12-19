@@ -1,6 +1,5 @@
 const BARE_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-// Bare "YYYY-MM-DD" values parse as UTC midnight, which normalizeDate's local getters then read as the prior calendar day in negative-UTC-offset zones.
 export const parseConfigDate = (value: string): Date => {
   const match = BARE_DATE_RE.exec(value);
   if (match) {
@@ -15,7 +14,6 @@ const MS_PER_DAY = 86_400_000;
 const dayNumber = (d: Date): number =>
   Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / MS_PER_DAY);
 
-// Counts local calendar days in [from, to) without iterating, so a far-future date can't freeze the widget.
 export const countDaysBetween = (
   from: Date,
   to: Date,
@@ -30,7 +28,6 @@ export const countDaysBetween = (
   const weeks = Math.floor(total / 7);
   let days = weeks * 5;
   for (let n = start + weeks * 7; n < end; n++) {
-    // Day 0 (1970-01-01) was a Thursday.
     const dow = (((n + 4) % 7) + 7) % 7;
     if (dow !== 0 && dow !== 6) days++;
   }

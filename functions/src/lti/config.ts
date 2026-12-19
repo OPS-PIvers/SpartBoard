@@ -1,14 +1,6 @@
-// Schoology LTI 1.3 — platform constants + runtime config.
-//
-// The Schoology platform endpoints are public, stable constants (baked in here).
-// The per-install values that only exist AFTER registration — `clientId` and
-// `deploymentId` — live in Firestore at `admin_settings/lti_config` so they can be
-// set/rotated without a code change or redeploy. They are read (and cached) at runtime.
-
 import type * as admin from '../firebaseAdmin';
 import { parseLaunchBindingMode } from './browserBinding';
 
-// ── Schoology platform endpoints (constants) ───────────────────────────────
 export const SCHOOLOGY_ISSUER = 'https://schoology.schoology.com';
 export const SCHOOLOGY_AUTHORIZE_URL =
   'https://lti-service.svc.schoology.com/lti-service/authorize-redirect';
@@ -17,18 +9,14 @@ export const SCHOOLOGY_TOKEN_URL =
 export const SCHOOLOGY_JWKS_URI =
   'https://lti-service.svc.schoology.com/lti-service/.well-known/jwks';
 
-// The LTI service host and SpartBoard's Schoology tool id; every section's AGS and
-// NRPS URLs are this template keyed by section id (proven against 364 saved URLs).
 export const SCHOOLOGY_LTI_SERVICE_HOST = 'lti-service.svc.schoology.com';
 export const SCHOOLOGY_TOOL_ID = '8409082949';
 
-// Our tool's public origin (login-init / launch / jwks all live here).
 export const TOOL_ORIGIN = 'https://spartboard.web.app';
 export const TOOL_LOGIN_URL = `${TOOL_ORIGIN}/lti/login`;
 export const TOOL_LAUNCH_URL = `${TOOL_ORIGIN}/lti/launch`;
 export const TOOL_JWKS_URL = `${TOOL_ORIGIN}/.well-known/jwks.json`;
 
-// ── LTI 1.3 / Advantage claim URIs ─────────────────────────────────────────
 export const LTI = {
   MESSAGE_TYPE: 'https://purl.imsglobal.org/spec/lti/claim/message_type',
   VERSION: 'https://purl.imsglobal.org/spec/lti/claim/version',
@@ -50,7 +38,6 @@ export const LTI = {
 export const MESSAGE_TYPE_RESOURCE_LINK = 'LtiResourceLinkRequest';
 export const MESSAGE_TYPE_DEEP_LINKING = 'LtiDeepLinkingRequest';
 
-// AGS / NRPS OAuth2 scopes (client-credentials).
 export const AGS_SCOPE_LINEITEM =
   'https://purl.imsglobal.org/spec/lti-ags/scope/lineitem';
 export const AGS_SCOPE_SCORE =
@@ -60,13 +47,8 @@ export const AGS_SCOPE_RESULT =
 export const NRPS_SCOPE =
   'https://purl.imsglobal.org/spec/lti-nrps/scope/contextmembership.readonly';
 
-// The WHATWG `Response.type` value for a request sent with `redirect: 'manual'`
-// that received a 3xx — i.e. the SSRF guard refused to follow it. Shared so
-// ags.ts/nrps.ts don't each inline the literal (a typo at any call site would
-// silently fall through to a generic-error branch with no failing test).
 export const OPAQUE_REDIRECT_TYPE = 'opaqueredirect' as const;
 
-// ── Runtime platform config (clientId / deploymentId) ──────────────────────
 export interface LtiPlatformConfig {
   issuer: string;
   clientId: string;
@@ -74,7 +56,6 @@ export interface LtiPlatformConfig {
   authorizeUrl: string;
   tokenUrl: string;
   jwksUri: string;
-  /** `enforce` rejects launches the login browser didn't start; `monitor` only logs them. */
   launchBinding: 'monitor' | 'enforce';
 }
 
@@ -83,16 +64,10 @@ export const LTI_CONFIG_DOC = 'admin_settings/lti_config';
 let cachedConfig: { value: LtiPlatformConfig; at: number } | null = null;
 const CONFIG_TTL_MS = 5 * 60 * 1000;
 
-/** Clears the in-memory config cache (used by tests). */
 export function _resetLtiConfigCache(): void {
   cachedConfig = null;
 }
 
-/**
- * Reads `admin_settings/lti_config` (cached in-memory for 5 min). Throws a clear
- * error if `clientId`/`deploymentId` have not been provisioned yet — the spike
- * checklist hands those over after the Schoology app is registered + installed.
- */
 export async function getLtiPlatformConfig(
   db: admin.firestore.Firestore
 ): Promise<LtiPlatformConfig> {

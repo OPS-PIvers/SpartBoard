@@ -1,13 +1,4 @@
-/**
- * Quiz-level stimulus management for the quiz editor, plus the compact
- * per-question attach section used in the detail pane. Both entry points
- * operate on the same `stimuli` array owned by `useQuizEditorState`.
- *
- * Sources: device upload or paste (teacher's Drive), Drive picker, URL paste. Uploaded
- * and Drive-pasted files require link-viewable sharing so anonymous
- * students can load them — the teacher is prompted to confirm on every
- * attach (never auto-shared silently).
- */
+import { Button } from '@/components/common/Button';
 import {
   tourFieldAttr,
   tourTypeAttr,
@@ -21,7 +12,6 @@ import {
   ChevronRight,
   FileText,
   Link2,
-  Loader2,
   Paperclip,
   Shuffle,
   Trash2,
@@ -60,9 +50,11 @@ import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
 import { extractStimulusReadAloudText } from '@/utils/quizReadAloudApi';
 import type { QuizEditorController } from './useQuizEditorState';
-import { MetaItem, PromptFooterToggle, metaValueClass } from './QuestionFields';
+import { PromptFooterToggle } from './QuestionFields';
+import { MetaItem, metaValueClass } from '@/components/common/MetaField';
 import { PromptFooterContext } from './questionFieldContexts';
 import { StimulusTabFields } from './StimulusTabFields';
+import { CalculatorKindControl } from './CalculatorKindControl';
 import { StimulusPickerModal } from './StimulusPickerModal';
 import {
   copyDriveAsset,
@@ -74,8 +66,11 @@ import {
   StimulusTourTypeContext,
   type SharedEditorTourType,
 } from './stimulusTourType';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
-/** What the panel needs to list and edit stimuli; a quiz also attaches them to questions. */
 export type StimulusListState = Pick<
   QuizEditorController,
   'stimuli' | 'addStimulus' | 'updateStimulus' | 'deleteStimulus'
@@ -85,7 +80,6 @@ const attachTargetsOf = (
   state: StimulusListState | QuizEditorController
 ): QuizEditorController | null => ('questions' in state ? state : null);
 
-// Literal per-type anchors so the tour registry lists both widget types.
 const CHOOSE_FILE = {
   quiz: tourTypeAttr('quiz-stimuli.choose-file', 'quiz'),
   writing: tourTypeAttr('quiz-stimuli.choose-file', 'writing'),
@@ -107,8 +101,6 @@ const ADD_PASSAGE = {
   writing: tourTypeAttr('quiz-stimuli.add-passage', 'writing'),
 };
 
-const labelClass =
-  'block text-slate-600 font-bold uppercase tracking-wider mb-1 text-xs';
 const inputClass =
   'w-full bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm';
 
@@ -118,22 +110,16 @@ const TYPE_BADGE: Record<QuizStimulusType, string> = {
   audio: 'bg-amber-100 text-amber-800',
   video: 'bg-blue-100 text-blue-700',
   youtube: 'bg-rose-100 text-rose-700',
-  'gdoc-embed': 'bg-indigo-100 text-indigo-700',
+  'gdoc-embed': 'bg-cyan-100 text-cyan-800',
   text: 'bg-slate-200 text-slate-700',
   'word-bank': 'bg-sky-100 text-sky-800',
   calculator: 'bg-teal-100 text-teal-700',
 };
 
-/** Accept list for the device-upload input. */
 const STIMULUS_ACCEPT = 'image/*,audio/*,video/*,application/pdf,.pdf';
 
-/** Max upload size — matches the GL video ceiling. */
 const MAX_STIMULUS_BYTES = 200 * 1024 * 1024;
 
-/**
- * Shared intake used by both entry points. Returns the created stimulus
- * or null when an error hit.
- */
 function useStimulusIntake(state: StimulusListState) {
   const { driveService, userDomain } = useGoogleDrive();
   const { openPicker } = useGooglePicker();
@@ -141,7 +127,6 @@ function useStimulusIntake(state: StimulusListState) {
   const { showAlert } = useDialog();
   const [busy, setBusy] = useState(false);
 
-  // Shares a copy so picking or linking a file never changes the original's sharing.
   const shareCopy = useCallback(
     async (fileId: string, name: string): Promise<string | null> => {
       if (!driveService) return null;
@@ -190,7 +175,6 @@ function useStimulusIntake(state: StimulusListState) {
       }
       setBusy(true);
       try {
-        // Anyone with the link: anonymous live-session students have no Workspace identity.
         const driveFile = await uploadDriveAsset(driveService, {
           blob: file,
           name: `stimulus-${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_')}`,
@@ -270,7 +254,6 @@ function useStimulusIntake(state: StimulusListState) {
       return null;
     }
     if (!picked) return null;
-    // Docs and Slides take the same path as a pasted Doc link.
     if (picked.mimeType === 'application/vnd.google-apps.document') {
       return addFromUrl(
         `https://docs.google.com/document/d/${picked.id}/edit`,
@@ -310,11 +293,8 @@ function useStimulusIntake(state: StimulusListState) {
     }
   }, [ensureGoogleScope, openPicker, addFromUrl, shareCopy, showAlert, state]);
 
-  // userDomain intentionally unused today: stimulus sharing is always
-  // type:'anyone' (anonymous students), never domain-scoped.
   void userDomain;
 
-  /** A passage has no file and no URL; the text is the stimulus (D16). */
   const addPassage = useCallback((): QuizStimulus => {
     const stimulus: QuizStimulus = {
       id: crypto.randomUUID(),
@@ -365,7 +345,6 @@ function useStimulusIntake(state: StimulusListState) {
 
 type StimulusIntake = ReturnType<typeof useStimulusIntake>;
 
-/** Adds dropped or pasted files one at a time; each has its own share prompt. */
 async function addFiles(
   addFromFile: StimulusIntake['addFromFile'],
   files: File[],
@@ -377,7 +356,6 @@ async function addFiles(
   }
 }
 
-/** Hidden file input plus "Choose file" and "Choose from Drive" buttons. */
 const FileSourceButtons: React.FC<{
   intake: StimulusIntake;
   onAdded?: (s: QuizStimulus) => void;
@@ -422,18 +400,11 @@ const UrlAddRow: React.FC<{
   );
 };
 
-// ─── Quiz-level panel (editor "Stimuli" tab) ────────────────────────────────
-
 export const StimulusManagerPanel: React.FC<{
-  /** A quiz editor attaches stimuli to questions; a list-only state hides that. */
   state: StimulusListState | QuizEditorController;
-  /** `quiz-read-aloud` gate; shows the per-stimulus read-aloud text row (D12). */
   readAloudAvailable?: boolean;
-  /** `quiz-calculator-stimulus` gate. */
   calculatorAvailable?: boolean;
-  /** `quiz-word-bank` gate. */
   wordBankAvailable?: boolean;
-  /** Widget type the panel's tour anchors are scoped to. */
   tourWidgetType?: SharedEditorTourType;
 }> = ({
   state,
@@ -468,7 +439,7 @@ export const StimulusManagerPanel: React.FC<{
           >
             <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-600">
               {intake.busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Spinner size="sm" />
               ) : (
                 <Upload className="h-4 w-4" aria-hidden />
               )}
@@ -479,39 +450,45 @@ export const StimulusManagerPanel: React.FC<{
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => intake.addPassage()}
               {...ADD_PASSAGE[tourWidgetType]}
               disabled={intake.busy}
-              className="shrink-0 flex items-center gap-2 px-3 py-2 bg-white border-2 border-slate-300 hover:border-brand-blue-primary/50 disabled:opacity-40 rounded-lg text-sm font-bold text-slate-700"
+              variant="outline"
+              textCase="sentence"
+              className="shrink-0"
             >
               <FileText className="w-4 h-4" />
               Add text
-            </button>
+            </Button>
             {wordBankAvailable && (
-              <button
+              <Button
                 type="button"
                 onClick={() => intake.addWordBank()}
                 {...tourTypeAttr('quiz-stimuli.add-word-bank', 'quiz')}
                 disabled={intake.busy}
-                className="shrink-0 flex items-center gap-2 px-3 py-2 bg-white border-2 border-slate-300 hover:border-brand-blue-primary/50 disabled:opacity-40 rounded-lg text-sm font-bold text-slate-700"
+                variant="outline"
+                textCase="sentence"
+                className="shrink-0"
               >
                 <ListPlus className="w-4 h-4" />
                 Add a word bank
-              </button>
+              </Button>
             )}
             {calculatorAvailable && (
-              <button
+              <Button
                 type="button"
                 onClick={() => intake.addCalculator()}
                 {...tourTypeAttr('quiz-stimuli.add-calculator', 'quiz')}
                 disabled={intake.busy}
-                className="shrink-0 flex items-center gap-2 px-3 py-2 bg-white border-2 border-slate-300 hover:border-brand-blue-primary/50 disabled:opacity-40 rounded-lg text-sm font-bold text-slate-700"
+                variant="outline"
+                textCase="sentence"
+                className="shrink-0"
               >
                 <Calculator className="w-4 h-4" />
                 Add a calculator
-              </button>
+              </Button>
             )}
             <div className="flex-1 min-w-[18rem]">
               <UrlAddRow
@@ -551,7 +528,6 @@ export const StimulusManagerPanel: React.FC<{
   );
 };
 
-/** 'text' is absent on purpose: a passage shows no read-aloud row (D16). */
 const SOURCE_LABEL_KEY: Record<
   Exclude<NonNullable<QuizStimulus['readAloudSource']>, 'text'>,
   string
@@ -561,7 +537,6 @@ const SOURCE_LABEL_KEY: Record<
   edited: 'quizReadAloud.sourceEdited',
 };
 
-/** D12: collapsed "Read-aloud text" row under image/pdf stimuli; R12 help copy. */
 const ReadAloudTextRow: React.FC<{
   stimulus: QuizStimulus;
   onChange: (updates: Partial<QuizStimulus>) => void;
@@ -571,7 +546,6 @@ const ReadAloudTextRow: React.FC<{
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<'needs-manual' | 'failed' | null>(null);
   const text = s.readAloudText ?? '';
-  // A passage never reaches this row, so 'text' has no badge of its own.
   const source = s.readAloudSource === 'text' ? 'edited' : s.readAloudSource;
   const badge = text
     ? t(SOURCE_LABEL_KEY[source ?? 'edited'])
@@ -657,20 +631,19 @@ const ReadAloudTextRow: React.FC<{
             className={`${inputClass} resize-y text-sm`}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => void extract()}
               {...tourTypeAttr('quiz-stimuli.read-aloud-extract', 'quiz')}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-2.5 py-1.5 text-xs font-bold text-white hover:bg-brand-blue-dark disabled:opacity-60"
+              textCase="sentence"
+              size="sm"
             >
-              {busy && (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-              )}
+              {busy && <Spinner size="xs" />}
               {busy
                 ? t('quizReadAloud.extracting', 'Extracting…')
                 : t('quizReadAloud.extract', 'Extract text')}
-            </button>
+            </Button>
             <button
               type="button"
               onClick={clear}
@@ -776,27 +749,33 @@ const StimulusCard: React.FC<{
                     .join(', ')}
           </span>
         )}
-        <button
-          type="button"
+        <IconButton
+          icon={<Trash2 className="w-3.5 h-3.5" />}
+          label="Delete stimulus"
+          variant="danger-hover"
+          size="xs"
+          shape="tight"
           onClick={() => deleteStimulus(s.id)}
-          aria-label="Delete stimulus"
           {...tourFieldAttr(
             'quiz-stimuli.card-delete',
             tourType,
             String(index)
           )}
-          className="text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-sm p-1 transition-colors"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-        </button>
+        />
       </div>
       {open && (
         <div className="px-3 pb-3 pt-1 border-t border-slate-100 space-y-3">
           {s.type === 'text' ? (
             <div>
-              <label className={labelClass} htmlFor={`passage-${s.id}`}>
+              <SectionLabel
+                size="xs"
+                tracking="wider"
+                tone="secondary"
+                space="xs"
+                htmlFor={`passage-${s.id}`}
+              >
                 Text
-              </label>
+              </SectionLabel>
               <textarea
                 id={`passage-${s.id}`}
                 {...tourFieldAttr(
@@ -813,9 +792,15 @@ const StimulusCard: React.FC<{
             </div>
           ) : s.type === 'word-bank' ? (
             <div>
-              <label className={labelClass} htmlFor={`wordbank-${s.id}`}>
+              <SectionLabel
+                size="xs"
+                tracking="wider"
+                tone="secondary"
+                space="xs"
+                htmlFor={`wordbank-${s.id}`}
+              >
                 Word bank
-              </label>
+              </SectionLabel>
               <textarea
                 id={`wordbank-${s.id}`}
                 {...tourFieldAttr(
@@ -834,7 +819,15 @@ const StimulusCard: React.FC<{
                 their answer.
               </p>
               <div className="mt-3 flex items-center gap-3">
-                <span className={`${labelClass} mb-0`}>Columns</span>
+                <SectionLabel
+                  as="span"
+                  size="xs"
+                  tracking="wider"
+                  tone="secondary"
+                  space="none"
+                >
+                  Columns
+                </SectionLabel>
                 <div
                   role="radiogroup"
                   aria-label="Columns"
@@ -866,7 +859,22 @@ const StimulusCard: React.FC<{
                 </div>
               </div>
             </div>
-          ) : s.type === 'calculator' ? null : (
+          ) : s.type === 'calculator' ? (
+            <CalculatorKindControl
+              stimulus={s}
+              onChange={(updates) => updateStimulus(s.id, updates)}
+              anchor={tourFieldAttr(
+                'quiz-stimuli.calculator-kind',
+                tourType,
+                String(index)
+              )}
+              switchAnchor={tourFieldAttr(
+                'quiz-stimuli.calculator-switch',
+                tourType,
+                String(index)
+              )}
+            />
+          ) : (
             <p className="text-xs text-slate-500 break-all">
               <Link2 className="w-3 h-3 inline mr-1" aria-hidden />
               {s.url}
@@ -890,7 +898,14 @@ const StimulusCard: React.FC<{
           )}
           {isPlayLimitedType(s.type) && (
             <div>
-              <label className={labelClass}>Play limit (per attempt)</label>
+              <SectionLabel
+                size="xs"
+                tracking="wider"
+                tone="secondary"
+                space="xs"
+              >
+                Play limit (per attempt)
+              </SectionLabel>
               <input
                 type="number"
                 min={0}
@@ -918,23 +933,28 @@ const StimulusCard: React.FC<{
           {attach && (
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className={labelClass.replace('mb-1', 'mb-0')}>
+                <SectionLabel
+                  as="span"
+                  size="xs"
+                  tracking="wider"
+                  tone="secondary"
+                  space="none"
+                >
                   Shown on
-                </span>
+                </SectionLabel>
                 {targetCount > 0 && (
                   <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="sm"
                       checked={allAttached}
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'quiz-stimuli.attach-all-questions',
                         'quiz',
                         String(index)
                       )}
-                      onChange={(e) =>
-                        attach.setStimulusOnAllQuestions(s.id, e.target.checked)
+                      onChange={(checked) =>
+                        attach.setStimulusOnAllQuestions(s.id, checked)
                       }
-                      className="w-3.5 h-3.5 accent-brand-blue-primary"
                     />
                     All questions
                   </label>
@@ -947,18 +967,17 @@ const StimulusCard: React.FC<{
                   {questions.map((q, i) => (
                     <li key={q.id}>
                       <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none rounded-sm px-1.5 py-1 hover:bg-slate-50">
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          size="sm"
                           checked={q.stimulusIds?.includes(s.id) ?? false}
                           onChange={() =>
                             attach.toggleStimulusOnQuestion(s.id, q.id)
                           }
-                          {...tourFieldAttr(
+                          anchor={tourFieldAttr(
                             'quiz-stimuli.attach-question',
                             'quiz',
                             `${index}-${i + 1}`
                           )}
-                          className="w-3.5 h-3.5 accent-brand-blue-primary"
                         />
                         <span className="font-mono font-bold text-slate-400 w-6 shrink-0">
                           Q{i + 1}
@@ -976,18 +995,17 @@ const StimulusCard: React.FC<{
                   {bankSlots.map((slot, slotIndex) => (
                     <li key={slot.id}>
                       <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none rounded-sm px-1.5 py-1 hover:bg-slate-50">
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          size="sm"
                           checked={slot.stimulusIds?.includes(s.id) ?? false}
                           onChange={() =>
                             attach.toggleStimulusOnSlot(s.id, slot.id)
                           }
-                          {...tourFieldAttr(
+                          anchor={tourFieldAttr(
                             'quiz-stimuli.attach-bank-slot',
                             'quiz',
                             `${index}-${slotIndex + 1}`
                           )}
-                          className="w-3.5 h-3.5 accent-brand-blue-primary"
                         />
                         <Shuffle
                           className="w-3.5 h-3.5 text-slate-400 shrink-0"
@@ -1009,20 +1027,13 @@ const StimulusCard: React.FC<{
   );
 };
 
-// ─── Per-question attach section (detail pane) ──────────────────────────────
-
 export const QuestionStimulusSection: React.FC<{
   state: QuizEditorController;
   questionId: string;
-  /** `quiz-calculator-stimulus` gate. */
   calculatorAvailable?: boolean;
-  /** `quiz-word-bank` gate. */
   wordBankAvailable?: boolean;
-  /** Attaches an image pasted inside this element to the question; absent turns pasting off. */
   pasteScopeRef?: React.RefObject<HTMLElement | null>;
-  /** A row of the light metadata list. */
   metaList?: boolean;
-  /** Paper tests are on, so the picker shows the "On paper" switch. */
   paperPlacement?: boolean;
 }> = ({
   state,
@@ -1052,40 +1063,51 @@ export const QuestionStimulusSection: React.FC<{
   );
 };
 
-/** The modified version's stimuli: shown instead of the question's to students with modified questions. */
 export const ModifiedStimulusSection: React.FC<{
   state: QuizEditorController;
   questionId: string;
   calculatorAvailable?: boolean;
   wordBankAvailable?: boolean;
   paperPlacement?: boolean;
+  level?: 1 | 2;
 }> = ({
   state,
   questionId,
   calculatorAvailable = false,
   wordBankAvailable = false,
   paperPlacement = false,
+  level = 1,
 }) => {
   const question = state.questions.find((q) => q.id === questionId);
+  const number = state.questions.findIndex((q) => q.id === questionId) + 1;
   return (
     <AttachStimulusSection
       state={state}
-      attachedIds={question?.modifiedStimulusIds}
+      attachedIds={
+        level === 2
+          ? question?.modifiedLevel2?.stimulusIds
+          : question?.modifiedStimulusIds
+      }
       calculatorAvailable={calculatorAvailable}
       wordBankAvailable={wordBankAvailable}
       paperPlacement={paperPlacement}
       ownerNoun="modified version"
-      ownerLabel={`Q${state.questions.findIndex((q) => q.id === questionId) + 1} modified`}
-      emptyValue="Same as the question"
+      ownerLabel={
+        level === 2 ? `Q${number} modified Level 2` : `Q${number} modified`
+      }
+      emptyValue={level === 2 ? 'Same as Level 1' : 'Same as the question'}
       anchor={tourTypeAttr('quiz-editor.modified-stimuli', 'quiz')}
       onToggle={(stimulusId) =>
-        state.toggleStimulusOnQuestion(stimulusId, questionId, true)
+        state.toggleStimulusOnQuestion(
+          stimulusId,
+          questionId,
+          level === 2 ? 'level2' : true
+        )
       }
     />
   );
 };
 
-/** Attach section for a random bank slot: stimuli shown with every drawn question. */
 export const SlotStimulusSection: React.FC<{
   state: QuizEditorController;
   slotId: string;
@@ -1127,9 +1149,7 @@ const AttachStimulusSection: React.FC<{
   paperPlacement?: boolean;
   ownerNoun: 'question' | 'bank' | 'modified version';
   ownerLabel: string;
-  /** The footer value when nothing is attached. */
   emptyValue?: string;
-  /** The picker toggle's live-tour anchor. */
   anchor?: TourAnchorAttrs;
   onToggle: (stimulusId: string) => void;
 }> = ({
@@ -1163,7 +1183,6 @@ const AttachStimulusSection: React.FC<{
     [addFromFile, onToggle]
   );
   const [pickerOpen, setPickerOpen] = useState(false);
-  // Same intake as the Stimuli tab's paste: every file type, attached and shown.
   const onPickerFiles = useCallback(
     (files: File[]) =>
       void addFiles(addFromFile, files, (s) => {
@@ -1187,7 +1206,6 @@ const AttachStimulusSection: React.FC<{
     });
   }, intake.busy);
   const attachedCount = attachedIds?.length ?? 0;
-  // Collapsed, the header names what is attached instead of only counting it.
   const attachedNames = stimuli
     .filter((s) => attachedIds?.includes(s.id))
     .map((s) => stimulusPickerTitle(s, stimuli))
@@ -1210,7 +1228,7 @@ const AttachStimulusSection: React.FC<{
       >
         <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
           {intake.busy ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            <Spinner size="xs" />
           ) : (
             <Upload className="h-3.5 w-3.5" aria-hidden />
           )}
@@ -1302,8 +1320,6 @@ const AttachStimulusSection: React.FC<{
         ? {
             onPaperPlacement: (id: string, v: QuizStimulusPaperPlacement) =>
               state.updateStimulus(id, { paperPlacement: v }),
-            // A bank draw prints with every drawn question, so it counts as shared.
-            // A question's original and modified version never print on one paper, so it counts once.
             paperUseCount: (id: string) =>
               new Set([
                 ...questionsUsingStimulus(questions, id),
@@ -1393,9 +1409,15 @@ const AttachStimulusSection: React.FC<{
       >
         <ChevronRight className="w-4 h-4 text-slate-400" />
         <Paperclip className="w-3.5 h-3.5 text-slate-500" aria-hidden />
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+        <SectionLabel
+          as="span"
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          block={false}
+        >
           Stimuli
-        </span>
+        </SectionLabel>
         <span className="min-w-0 break-words text-xs text-slate-400 tabular-nums">
           {summary}
         </span>

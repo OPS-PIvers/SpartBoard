@@ -9,6 +9,7 @@ import React, {
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/context/useDashboard';
+import { useDashboardCanvasStateGetter } from '@/context/dashboardCanvasStore';
 import { useBoardTriggerClaim } from '@/hooks/useBoardTriggerClaim';
 import {
   WidgetData,
@@ -66,6 +67,7 @@ import {
   safeSize,
   makeAvoidingRecent,
   addRecentGrouping,
+  replaceLastRecentGrouping,
   type RecentGrouping,
 } from './groupMaker';
 import {
@@ -77,13 +79,10 @@ import {
 } from './randomEditHelpers';
 import { withViewTransition } from '@/utils/viewTransition';
 
-import { SCOREBOARD_COLORS as TEAM_COLORS } from '@/config/scoreboard';
 import { RandomWheel } from './RandomWheel';
 import { RandomSlots } from './RandomSlots';
 import { RandomFlash, RANDOM_FLASH_PLACEHOLDER } from './RandomFlash';
 
-// Cached length of the placeholder text so the result-text font formula can
-// size around the exact string RandomFlash renders when no winner is set.
 const PLACEHOLDER_LENGTH = RANDOM_FLASH_PLACEHOLDER.length;
 import { RandomGroups } from './RandomGroups';
 import { buildNameFormatter, type NameParts } from './displayNames';
@@ -92,7 +91,6 @@ import {
   defaultRandomGroupName,
   isPlainGroupName,
 } from './groupNames';
-import { useAuth } from '@/context/useAuth';
 import { GroupSizeStepper } from './GroupSizeStepper';
 import { ShuffleList } from './ShuffleList';
 import { resolveBaseTextScale } from '@/config/widgetAppearance';
@@ -115,7 +113,7 @@ import { SelectClassButton } from '@/components/common/SelectClassButton';
 import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { clearConnectionTab } from '@/components/connections/connectionTabInset';
-import { markPreviewUsed } from '@/utils/previewUsage';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface ModeCycleEntry {
   id: string;
@@ -151,7 +149,6 @@ const MODE_CYCLE: readonly ModeCycleEntry[] = [
   },
 ];
 
-// What a class or pool change wipes, so one class's draw never shows under another.
 const CLEARED_DRAW: Partial<RandomConfig> = {
   lastResult: null,
   remainingStudents: [],
@@ -174,14 +171,9 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     isActiveBoardReadOnly,
     setViewerRoster,
   } = useDashboard();
+  const getCanvasState = useDashboardCanvasStateGetter();
   const rosterGroupsEnabled = useRosterGroupsGate();
-  const { canAccessFeature } = useAuth();
-  const groupLooksOn = canAccessFeature('group-maker-looks');
   const config = widget.config as RandomConfig;
-  const looksShown = groupLooksOn && config.mode === 'groups';
-  useEffect(() => {
-    if (looksShown) markPreviewUsed('group-maker-looks');
-  }, [looksShown]);
   const {
     firstNames = '',
     lastNames = '',
@@ -218,7 +210,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const connectionsOn = useConnectionsEnabled();
   useNamesFromStations(widget, connectionsOn);
   const avoidRecentPartners = config.avoidRecentPartners === true;
-  // Read in the deferred pick callback; a migrated widget's auto-start became a Sequence.
   const useLegacy = usesLegacyToggles(connectionsOn, widget.config);
   const useLegacyRef = useRef(useLegacy);
   useLayoutEffect(() => {
@@ -244,12 +235,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       coordinateGetter: sortableKeyboardCoordinates,
     })
   );
-  // Classic jigsaw is "4 home groups of 4 → 4 expert groups of 4", so default
-  // to 4 in jigsaw mode when the user hasn't explicitly set a size. Other
-  // modes keep the historical default of 3. An explicit user choice always
-  // wins (slider writes config.groupSize, which short-circuits the fallback).
   const groupSize = configGroupSize ?? (mode === 'jigsaw' ? 4 : 3);
-  // Groups mode can be driven by members-per-group or by a target group count.
   const groupCountMode = mode === 'groups' && groupingMode === 'count';
 
   const remainingStudents = Array.isArray(config.remainingStudents)
@@ -278,48 +264,22 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   >(() => normalizeLastResult(config.lastResult));
   const [rotation, setRotation] = useState(0);
 
-  // Monotonic generation counter for in-flight picks. Bumped whenever the
-  // user resets, cycles modes, or the active roster changes mid-spin so the
-  // deferred jigsaw/groups setTimeout can detect that its result is stale
-  // and bail before clobbering the new state.
   const spinGenRef = useRef(0);
 
-  // Ref kept in sync with the latest `soundEnabled` prop value on every render.
-  // setInterval/setTimeout callbacks in handlePick are created inside a click
-  // handler (not a useEffect), so they capture a stale closure. Reading from
-  // this ref instead of the closure-captured `soundEnabled` ensures the callback
-  // always sees the current value even if the teacher toggles sound mid-spin.
   const soundEnabledRef = useRef(soundEnabled);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in timers/handlers
   soundEnabledRef.current = soundEnabled;
 
-  // Ref kept in sync with the latest `activeDashboard` value on every render.
-  // performUpdate (defined inside handlePick) closes over `activeDashboard` at
-  // click time. For flash/slots mode the deferred setInterval fires ~1.7 s
-  // later; if the dashboard mutated in the interim (Firestore update, widget
-  // added/removed) the stale snapshot would cause autoStartTimer to target the
-  // wrong time-tool widget. Reading from this ref instead guarantees we always
-  // act on the current dashboard state when performUpdate fires.
   const activeDashboardRef = useRef(activeDashboard);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in timers/handlers
   activeDashboardRef.current = activeDashboard;
 
-  // Sync displayResult when config.lastResult changes (e.g. mode switch clears
-  // it) using the "adjusting state while rendering" pattern. Doing this in a
-  // useEffect would leave displayResult stale for one render, which crashed
-  // RandomFlash when the old value was RandomGroup[] and the new mode is
-  // 'single'.
   const [prevLastResult, setPrevLastResult] = useState(config.lastResult);
   if (config.lastResult !== prevLastResult) {
     setPrevLastResult(config.lastResult);
     setDisplayResult(normalizeLastResult(config.lastResult));
   }
 
-  // Local jigsaw groups state: render falls back to this when config hasn't
-  // round-tripped yet (the gap between setIsSpinning(false) and the Firestore
-  // listener replay) or when updateWidget is a no-op (e.g. view-only board).
-  // Without it the UI stays empty after a Pick on view-only boards because
-  // the jigsaw render reads exclusively from config.
   const [localJigsaw, setLocalJigsaw] = useState<{
     home: RandomGroup[];
     expert: RandomGroup[];
@@ -332,9 +292,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     return null;
   });
 
-  // Adjust localJigsaw when the config-side jigsaw groups change (mode swap,
-  // roster swap, manual reset). Reference equality is sufficient because
-  // updateWidget rewrites the array on every change.
   const [prevJigsawHome, setPrevJigsawHome] = useState(jigsawHomeGroups);
   if (jigsawHomeGroups !== prevJigsawHome) {
     setPrevJigsawHome(jigsawHomeGroups);
@@ -354,10 +311,8 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   });
   const widgetRosterId = widgetRoster.rosterId;
   const rosterPinned = typeof config.rosterId === 'string';
-  // The saved choice, not the resolved one: a class this user can't see (a collaborator, a copied board) must not wipe the draw.
   const savedRosterId = config.rosterId ?? widgetRosterId;
 
-  // Track active roster to only clear when it actually changes
   const lastRosterRef = useRef<{
     id: string | null;
     mode: string;
@@ -370,11 +325,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     pinned: rosterPinned,
   });
 
-  // Clear session data when active roster changes to avoid cross-contamination.
-  // Narrowing the pool counts as a change: a half-drawn pick-one round or a
-  // stale group grid would still hold students the pool no longer includes.
   useEffect(() => {
-    // Pinning an older widget to the class it already shows is not a class change.
     const justPinned = rosterPinned && !lastRosterRef.current.pinned;
     const changed =
       (savedRosterId !== lastRosterRef.current.id && !justPinned) ||
@@ -388,8 +339,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     };
 
     if (changed) {
-      // Only write when there is actually transient state to clear —
-      // otherwise every roster swap costs a Firestore round-trip.
       const hasTransientState =
         config.lastResult != null ||
         (config.remainingStudents?.length ?? 0) > 0 ||
@@ -429,8 +378,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       activeRoster.absent?.date === today
         ? new Set(activeRoster.absent.studentIds)
         : new Set<string>();
-    // Pool first, then absences — a 5-student group with 1 absent picks from
-    // 4. A group deleted out from under the widget falls back to whole class.
     const pool =
       rosterGroupsEnabled && rosterPoolGroupId
         ? activeRoster.groups?.find((g) => g.id === rosterPoolGroupId)
@@ -441,11 +388,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     );
   }, [activeRoster, rosterMode, rosterPoolGroupId, rosterGroupsEnabled]);
 
-  // Saved groups the teacher wants kept together, resolved to ids present in
-  // the pool. Empty cohorts (all absent, or a deleted group) drop out here.
   const lockedCohorts = useMemo<string[][]>(() => {
-    // Gated here too, not only in the settings UI: a board saved while the
-    // feature was on must stop constraining draws the moment it is switched off.
     if (!rosterGroupsEnabled || rosterMode !== 'class' || !activeRoster) {
       return [];
     }
@@ -475,9 +418,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     return combineRosterNames(firstNames, lastNames);
   }, [firstNames, lastNames, activeRoster, rosterMode, presentClassStudents]);
 
-  const nameFormat = groupLooksOn
-    ? (config.nameFormat ?? 'first-last')
-    : 'first-last';
+  const nameFormat = config.nameFormat ?? 'first-last';
   const formatName = useMemo(() => {
     let people: NameParts[];
     if (rosterMode === 'class' && activeRoster) {
@@ -504,49 +445,27 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       ? formatName(displayResult)
       : displayResult;
 
-  // Keep a ref to the latest `students` array so the flash/slots setInterval
-  // callbacks always read the current value even if props/config change
-  // mid-animation (stale-closure guard — same pattern as DiceWidget's
-  // diceCountRef/configRef fix in PR #1749). `soundEnabledRef` is declared
-  // above and already mirrors `soundEnabled` for the same reason.
   const studentsRef = useRef(students);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in timers/handlers
   studentsRef.current = students;
 
-  // Inline stepper display: mirror the call-site default so the on-widget
-  // controls show what Pick will actually use until the user sets explicit
-  // values. groupSize already has its own default applied above.
   const estimatedHomeGroupCount = Math.max(
     1,
     Math.ceil(students.length / safeSize(groupSize))
   );
-  // Jigsaw HOME stepper drives a target home-group COUNT (parallel to the
-  // EXPERT stepper). Fall back to the count implied by `groupSize` for
-  // widgets created before `numHomeGroups` existed. Clamp to >= 2 so the
-  // stepper/slider min (also 2) and the displayed value can never disagree
-  // on tiny inputs (1 student, or groupSize > students).
   const displayNumHomeGroups = Math.max(
     2,
     configNumHomeGroups ?? estimatedHomeGroupCount
   );
-  // EXPERT default is "2 home groups per expert group". Base it on the
-  // home-group count the widget will actually use at pick time
-  // (`displayNumHomeGroups`), not on the legacy `estimatedHomeGroupCount`
-  // — otherwise an explicit `numHomeGroups` change wouldn't shift the
-  // EXPERT default in sync.
   const displayNumExpertGroups =
     configNumExpertGroups ?? Math.max(2, Math.ceil(displayNumHomeGroups / 2));
 
-  // Groups mode, count variant: fall back to the count the size control would
-  // have produced so flipping the label doesn't jump to an unrelated number.
   const displayNumGroups = Math.max(
     2,
     configNumGroups ?? estimatedHomeGroupCount
   );
 
   const setGroupSize = (next: number) => {
-    // updateWidget merges partial config into existing state — don't spread
-    // ...config here, since it's a closure-captured snapshot that may be stale.
     updateWidget(widget.id, {
       config: { groupSize: next },
     });
@@ -566,15 +485,11 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       config: { numGroups: next },
     });
   };
-  // Seed the incoming control from the outgoing one so the group cards on
-  // screen stay put when the teacher switches what the stepper means.
   const toggleGroupingMode = () => {
     updateWidget(widget.id, {
       config: groupCountMode
         ? {
             groupingMode: 'size',
-            // Floor of 2 matches the stepper's min so the control can never
-            // display a value it refuses to step back to.
             groupSize: Math.max(
               2,
               Math.ceil(students.length / Math.max(1, displayNumGroups))
@@ -582,21 +497,11 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           }
         : {
             groupingMode: 'count',
-            // Seed from what size mode is showing right now, not from a
-            // numGroups left behind by an earlier count-mode session.
             numGroups: Math.max(2, estimatedHomeGroupCount),
           },
     });
   };
 
-  // ───────── Manual editing state (locks, unassigned, placeholders) ─────────
-  //
-  // When mode is groups/jigsaw and no result exists yet, we still want to
-  // show empty group cards so teachers can manually drag students into them.
-  // Placeholders are kept in component state with stable UUIDs so chip
-  // dragIds and droppable zone ids don't churn across renders. They only
-  // regenerate when the desired count (group size / number of home groups /
-  // student count) changes.
   const desiredPlaceholderCount = useMemo(() => {
     if (mode === 'jigsaw') return Math.max(1, displayNumHomeGroups);
     if (mode === 'groups')
@@ -647,9 +552,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     [updateWidget, widget.id]
   );
 
-  // Picking a class here sets this widget's class only, never the board's.
   const handleSelectClass = (rosterId: string, groupId: string | null) => {
-    // A view-only board can't save widget config, so switch the viewer's own class instead.
     if (isActiveBoardReadOnly) {
       if (rosterId !== widgetRosterId) setViewerRoster(rosterId);
       return;
@@ -709,10 +612,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     });
   };
 
-  // Render-side jigsaw groups: prefer config (the source of truth that
-  // survives reload) but fall back to localJigsaw so the UI never goes blank
-  // between a Pick and the Firestore round-trip — and so view-only boards
-  // (where updateWidget is a no-op) still show the picked groups locally.
   const renderedHomeGroups: RandomGroup[] | null =
     (Array.isArray(jigsawHomeGroups) && jigsawHomeGroups.length > 0
       ? jigsawHomeGroups
@@ -729,17 +628,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     (renderedHomeGroups?.length ?? 0) > 0 ||
     (renderedExpertGroups?.length ?? 0) > 0;
 
-  // ───────── Editable groups + unassigned tray plumbing ─────────
-  //
-  // currentGroups is whatever the user is currently looking at and may edit:
-  //  • mode 'groups' with a result   → displayResult as RandomGroup[]
-  //  • mode 'groups' empty           → placeholder groups (committed on first edit)
-  //  • mode 'jigsaw' home view       → renderedHomeGroups, or placeholders
-  //  • mode 'jigsaw' expert view     → renderedExpertGroups (no placeholder
-  //                                    — expert groups are derived, so the
-  //                                    "fresh" empty state happens only on
-  //                                    the home tab)
-  //  • mode 'shuffle' / 'single'     → null (handled elsewhere)
   const groupsFromDisplay = useMemo<RandomGroup[] | null>(() => {
     if (
       Array.isArray(displayResult) &&
@@ -771,14 +659,35 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     placeholderGroups,
   ]);
 
-  // Commit a fresh groups array back to config under the right field for
-  // the current mode/view. Mirrors the original handlePick `performUpdate`
-  // shape but doesn't trigger any of the sound/effect/sharedGroups logic.
   const commitGroups = useCallback(
-    (nextGroups: RandomGroup[], extra?: Partial<RandomConfig>) => {
+    (
+      nextGroups: RandomGroup[],
+      extra?: Partial<RandomConfig>,
+      recent?: { before: RandomGroup[]; add?: boolean }
+    ) => {
       let update: Partial<RandomConfig> = { ...(extra ?? {}) };
       if (mode === 'groups') {
         update = { ...update, lastResult: nextGroups };
+        if (avoidRecentPartners && recent) {
+          const scope =
+            rosterMode === 'class' && activeRoster
+              ? `class:${activeRoster.id}`
+              : 'custom';
+          const newest = (config.recentGroupings ?? [])
+            .filter((h) => h.scope === scope)
+            .at(-1);
+          const key = (gs: { names: string[] }[]) =>
+            JSON.stringify(gs.map((g) => [...g.names].sort()));
+          const matches = !!newest && key(newest.groups) === key(recent.before);
+          update.recentGroupings =
+            matches && !recent.add
+              ? replaceLastRecentGrouping(
+                  config.recentGroupings,
+                  scope,
+                  nextGroups
+                )
+              : addRecentGrouping(config.recentGroupings, scope, nextGroups);
+        }
         setDisplayResult(nextGroups);
       } else if (mode === 'jigsaw') {
         if (jigsawView === 'expert') {
@@ -787,9 +696,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             prev ? { ...prev, expert: nextGroups } : null
           );
         } else {
-          // Editing home groups invalidates the previously-derived expert
-          // groups — teachers expect to re-launch jigsaw after a manual
-          // home edit. Clear expert so the next Randomize regenerates it.
           update = {
             ...update,
             jigsawHomeGroups: nextGroups,
@@ -801,7 +707,16 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       }
       updateWidget(widget.id, { config: update });
     },
-    [mode, jigsawView, updateWidget, widget.id]
+    [
+      mode,
+      jigsawView,
+      avoidRecentPartners,
+      rosterMode,
+      activeRoster,
+      config.recentGroupings,
+      updateWidget,
+      widget.id,
+    ]
   );
 
   const handleToggleLock = useCallback(
@@ -823,7 +738,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       updateWidget(widget.id, {
         config: { doneNames: next },
       });
-      // Checking off the Current name by hand moves a Connection Run to its "next name" step.
       if (marking && name === currentShuffleName(config)) {
         reportHandAction(widget.id, 'next');
       }
@@ -831,21 +745,11 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     [config, doneNames, updateWidget, widget.id]
   );
 
-  // Transient flag that pulses on each rotate click so the rotate icon can
-  // briefly spin (visual feedback that something happened — the rest of
-  // the widget changes in place and doesn't otherwise hint at the action).
   const [isRotating, setIsRotating] = useState(false);
   const rotateAnimTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // In-flight pick timers, cleared on unmount so a closed widget stops ticking.
   const spinTimersRef = useRef(new Set<ReturnType<typeof setTimeout>>());
-  // Saves an in-flight pick's result on unmount, since maximize and spotlight remount the widget.
   const pendingFinishRef = useRef<(() => void) | null>(null);
 
-  // Rotate students one group forward (Group N's unlocked members go to
-  // Group N+1; wraps around). Group IDs / names / colors stay put, so
-  // sharedGroups customization survives. Mirrors the Stations widget's
-  // clockwise rotate semantic — useful for jigsaw / station-style rotations
-  // without needing a fresh randomize.
   const handleRotate = useCallback(() => {
     if (mode !== 'groups') return;
     if (!groupsFromDisplay || groupsFromDisplay.length < 2) {
@@ -858,18 +762,16 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       return;
     }
     const rotated = rotateGroups(groupsFromDisplay, lockedNames);
-    // Wrap in a View Transition so chips visibly slide from their old
-    // group cards to their new ones (when the browser supports it).
-    withViewTransition(() => commitGroups(rotated));
-    // Brief icon spin — matches the Randomize button's spin idiom so the
-    // controls feel consistent under touch.
+    const recent =
+      lockedNames.length > 0
+        ? { before: groupsFromDisplay, add: true }
+        : undefined;
+    withViewTransition(() => commitGroups(rotated, undefined, recent));
     if (rotateAnimTimer.current) clearTimeout(rotateAnimTimer.current);
     setIsRotating(true);
     rotateAnimTimer.current = setTimeout(() => setIsRotating(false), 500);
   }, [mode, groupsFromDisplay, lockedNames, commitGroups, addToast, t]);
 
-  // Clean up the rotate-animation timer on unmount so it doesn't fire into
-  // a dead component.
   useEffect(() => {
     const spinTimers = spinTimersRef.current;
     return () => {
@@ -922,14 +824,10 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         next = existing.map((g, i) => {
           if (i !== idx) return g;
           if (color) return { ...g, color };
-          // Clearing the override: drop the color field so SharedGroup
-          // doesn't leak undefined into Firestore.
           const { color: _drop, ...rest } = g;
           return rest;
         });
       } else if (color) {
-        // First-touch: invent an entry so we have somewhere to store the
-        // color. Name falls back to the synthetic default in RandomGroups.
         next = [...existing, { id: groupId, name: '', color }];
       } else {
         return;
@@ -951,9 +849,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       if (!name || !sourceZoneId) return;
 
       const rawTargetId = String(over.id);
-      // Resolve the target zone id (group id or shuffle row). Drops outside
-      // a valid target are no-ops — removal happens through the AbsentButton
-      // (roster level), not via the widget.
       let targetZoneId: string;
       if (rawTargetId.startsWith('group:')) {
         targetZoneId = rawTargetId.slice('group:'.length);
@@ -966,7 +861,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       }
       if (sourceZoneId === targetZoneId) return;
 
-      // Shuffle: list + per-row drop targets.
       if (mode === 'shuffle') {
         const current = Array.isArray(displayResult)
           ? [...(displayResult as string[])]
@@ -1004,22 +898,19 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         return;
       }
 
-      // Groups / jigsaw
       if (!currentGroups) return;
       const nextGroups = moveNameToGroup(currentGroups, name, targetZoneId);
-      commitGroups(nextGroups);
+      commitGroups(nextGroups, undefined, { before: currentGroups });
     },
     [mode, currentGroups, displayResult, commitGroups, updateWidget, widget.id]
   );
 
   const handleSendToScoreboard = () => {
-    // 1. Normalize current groups from displayResult
     const rawResult = displayResult;
     let groups: RandomGroup[] | null = null;
 
     if (Array.isArray(rawResult) && rawResult.length > 0) {
       const first = rawResult[0];
-      // Case A: Already in RandomGroup[] shape
       if (
         typeof first === 'object' &&
         first !== null &&
@@ -1038,31 +929,22 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       return;
     }
 
-    // With Connections on, the Scoreboard it fills or creates follows this Randomizer.
     const boardWidgets = activeDashboard?.widgets ?? [];
     if (connectionsOn && boardWidgets.some((w) => w.id === widget.id)) {
       connectScoreboard(groups);
       return;
     }
 
-    // 2. Map to ScoreboardTeam — inherit name AND color from sharedGroups
-    // when available so a custom-colored group header in the Randomizer
-    // shows up as the matching color on the Scoreboard. Falls back to the
-    // sequential palette only for groups the teacher hasn't customized.
     const newTeams: ScoreboardTeam[] = groups.map((group, index) => {
-      const look = groupLooksOn ? defaultGroupLook(index) : null;
-      let name = look?.name ?? `Group ${index + 1}`;
-      let color: string =
-        look?.color ?? TEAM_COLORS[index % TEAM_COLORS.length];
+      const look = defaultGroupLook(index);
+      let name = look.name;
+      let color: string = look.color;
       if (group.id && activeDashboard?.sharedGroups) {
         const shared = activeDashboard.sharedGroups.find(
           (g) => g.id === group.id
         );
         if (shared) {
-          if (
-            shared.name?.trim() &&
-            !(look && isPlainGroupName(shared.name, index))
-          ) {
+          if (shared.name?.trim() && !isPlainGroupName(shared.name, index)) {
             name = shared.name;
           }
           if (shared.color) color = shared.color;
@@ -1078,7 +960,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       };
     });
 
-    // 3. Find or Create Scoreboard Widget
     const existingScoreboard = activeDashboard?.widgets.find(
       (w) => w.type === 'scoreboard'
     );
@@ -1095,7 +976,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         'success'
       );
     } else {
-      // Create new widget
       addWidget('scoreboard', {
         config: {
           teams: newTeams,
@@ -1114,7 +994,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     const followers = followerIds(connections, widgets, widget.id);
     const scoreboards = widgets.filter((w) => w.type === 'scoreboard');
     const linked = scoreboards.find((w) => followers.includes(w.id));
-    // Never take over a Scoreboard whose teams already follow another widget.
     const target =
       linked ??
       scoreboards.find(
@@ -1123,17 +1002,12 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     const teams = teamsFromGroups(
       groups,
       activeDashboard?.sharedGroups,
-      // A Scoreboard already following keeps its scores; a newly connected one starts fresh.
       (linked?.config as ScoreboardConfig | undefined)?.teams ?? [],
-      (count) =>
-        groupLooksOn
-          ? defaultGroupLook(count - 1).name
-          : t('widgetSettings.scoreboard.groupName', { count }),
-      groupLooksOn ? (i) => defaultGroupLook(i).color : undefined
+      (count) => defaultGroupLook(count - 1).name,
+      (i) => defaultGroupLook(i).color
     );
     const scoreboardId = target?.id ?? crypto.randomUUID();
     if (target) {
-      // A fresh fill starts a fresh score history, so Undo never replays old changes onto the new teams.
       updateWidget(target.id, {
         config: { ...target.config, teams, ...(!linked && { history: [] }) },
       });
@@ -1148,7 +1022,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     if (!linked) {
       updateDashboard({
         connections: [
-          ...(connections ?? []),
+          ...(getCanvasState().activeDashboard?.connections ?? []),
           {
             id: crypto.randomUUID(),
             kind: 'follow',
@@ -1169,12 +1043,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     );
   };
 
-  // Collect this widget's prior-pick RandomGroup IDs so we can drop them
-  // from dashboard.sharedGroups before adding the new ones — otherwise the
-  // collection grows unboundedly across re-picks. Downstream consumers
-  // (e.g. ScoreboardTeam.linkedGroupId) keep their own name field, so
-  // dropping the link gracefully degrades to "name only" rather than
-  // erroring.
   const collectPriorGroupIds = (): Set<string> => {
     const ids = new Set<string>();
     const fields: unknown[] = [
@@ -1204,7 +1072,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     if (rosterMode === 'class' && !rosterPinned && activeRoster) {
       updateWidget(widget.id, { config: { rosterId: activeRoster.id } });
     }
-    // Sync guard: state is stale across the audio-resume await below.
     if (spinningRef.current) return;
     spinningRef.current = true;
     const endSpin = () => {
@@ -1236,7 +1103,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       };
     };
 
-    // CRITICAL: Resume AudioContext within the click handler to unlock sound
     const ctx = getAudioCtx();
     if (ctx && ctx.state === 'suspended') {
       try {
@@ -1255,12 +1121,9 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       extra?: Partial<RandomConfig>
     ) => {
       try {
-        // Firestore doesn't support nested arrays (e.g., string[][]).
-        // If we have groups, we transform them into an array of objects.
         let syncResult = result;
 
         if (mode === 'groups' && Array.isArray(result) && result.length > 0) {
-          // Check if it's string[][] (legacy)
           if (Array.isArray(result[0])) {
             syncResult = (result as string[][]).map((names) => ({
               names,
@@ -1270,7 +1133,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           // If it is already RandomGroup[] (has .names), we keep it
         }
 
-        // If we have RandomGroups with IDs, sync them to Dashboard sharedGroups
         if (
           mode === 'groups' &&
           Array.isArray(syncResult) &&
@@ -1281,14 +1143,13 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           const groups = syncResult as RandomGroup[];
           const newSharedGroups: SharedGroup[] = groups.map((g, i) => ({
             id: g.id ?? '',
-            name: defaultRandomGroupName(i, groupLooksOn),
+            name: defaultRandomGroupName(i, true),
           }));
 
           const existing = (activeDashboardRef.current?.sharedGroups ?? []).map(
             (sg) => {
-              // An untouched "Group N" from before group looks takes its animal name.
               const i = groups.findIndex((g) => g.id === sg.id);
-              return groupLooksOn && i >= 0 && isPlainGroupName(sg.name, i)
+              return i >= 0 && isPlainGroupName(sg.name, i)
                 ? { ...sg, name: defaultRandomGroupName(i, true) }
                 : sg;
             }
@@ -1296,10 +1157,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           const renamed = existing.some(
             (sg, i) => sg !== activeDashboardRef.current?.sharedGroups?.[i]
           );
-          // IDs that are being reused on this randomize carry the user's
-          // rename + color — never drop those, only prune the truly dead
-          // ones (e.g. group count went from 6 → 4 and the last 2 ids
-          // disappear).
           const newIdSet = new Set(
             newSharedGroups.map((g) => g.id).filter(Boolean)
           );
@@ -1320,8 +1177,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           }
         }
 
-        // Optimized update: only send what changed.
-        // DashboardContext now handles deep merging of config.
         const updates: Partial<RandomConfig> = {
           ...extra,
           lastResult: syncResult as string | string[] | RandomGroup[],
@@ -1335,9 +1190,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
         updateWidget(widget.id, { config: updates });
 
-        // Nexus: Auto-Start Timer Logic
-        // Read from activeDashboardRef so we always act on the current
-        // dashboard state, not the stale snapshot captured at click time.
         const liveDashboard = activeDashboardRef.current;
         if (
           autoStartTimer &&
@@ -1351,9 +1203,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
           if (timeWidget) {
             const timeConfig = timeWidget.config as TimeToolConfig;
-            // Only start if not already running to avoid resetting start time unexpectedly
             if (!timeConfig.isRunning) {
-              // Reset like NextUp so an expired timer doesn't re-fire its end-of-timer pick at once.
               updateWidget(timeWidget.id, {
                 config: timeToolClockReducer(timeConfig, {
                   type: 'restart',
@@ -1373,7 +1223,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       let candidates = pool;
       if (pool.length === 0) {
         pool = [...students];
-        // A fresh round never opens with the name that closed the last one.
         const lastWinner =
           typeof config.lastResult === 'string' ? config.lastResult : null;
         const fresh = pool.filter((s) => s !== lastWinner);
@@ -1392,9 +1241,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       if (visualStyle === 'flash') {
         let count = 0;
         const stop = repeat(() => {
-          // Read from refs so we always have the current students list and
-          // soundEnabled flag — config/props can change between the time
-          // setInterval fires and when it was created (stale-closure fix).
           const liveStudents = studentsRef.current;
           const randomName =
             liveStudents[Math.floor(Math.random() * liveStudents.length)];
@@ -1447,9 +1293,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         let count = 0;
         const max = 25;
         const stop = repeat(() => {
-          // Read from refs so we always have the current students list and
-          // soundEnabled flag — config/props can change between the time
-          // setInterval fires and when it was created (stale-closure fix).
           const liveStudents = studentsRef.current;
           const randomName =
             liveStudents[Math.floor(Math.random() * liveStudents.length)];
@@ -1468,16 +1311,11 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     } else if (mode === 'jigsaw') {
       const myGen = ++spinGenRef.current;
       scheduleFinal(() => {
-        // Bail if the user reset / cycled mode / changed class while the
-        // 500 ms timeout was pending — otherwise we'd write home/expert
-        // groups for a mode the user already moved away from.
         if (myGen !== spinGenRef.current) {
           endSpin();
           return;
         }
         const lockedSet = new Set(lockedNames);
-        // Locked students keep their existing group/position; everyone else
-        // gets reshuffled. Roster-level absence is the only "sit-out" path.
         const includeName = (name: string) => !lockedSet.has(name);
         const existingHome = renderedHomeGroups;
         const useLockPath =
@@ -1485,10 +1323,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           Array.isArray(existingHome) &&
           existingHome.length > 0;
 
-        // Reuse the existing home-group IDs in order so sharedGroups custom
-        // names/colors survive re-randomize. Expert groups regenerate from
-        // scratch (their composition is derived) so they get fresh IDs and
-        // are intentionally NOT preserved here.
         const preserveHomeIds = (gs: RandomGroup[]): RandomGroup[] => {
           if (!Array.isArray(existingHome)) return gs;
           return gs.map((g, i) => ({
@@ -1505,9 +1339,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           const targetCount = useLockPath
             ? existingHome.length
             : displayNumHomeGroups;
-          // A locked group stays intact as a HOME group only. Expert groups
-          // disperse it by round-robin below, because dispersal is the whole
-          // point of the activity (D14).
           const { groups, unsatisfied } =
             !useLockPath && lockedCohorts.length > 0
               ? makeGroupsWithLockedCohorts({
@@ -1556,11 +1387,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           numExpertGroups
         );
 
-        // With < 2 home groups, "expert groups" degenerate into 1-person
-        // singletons (each has nobody to compare notes with). With the
-        // count-based HOME control, this only happens when the class itself
-        // has fewer than 2 students — adjusting Number of Home Groups can't
-        // help, so the message points at the only remedy.
         if (homeGroups.length < 2) {
           addToast(
             t('widgets.random.jigsawNeedsMultipleGroups', {
@@ -1573,9 +1399,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           configNumHomeGroups != null &&
           homeGroups.length < configNumHomeGroups
         ) {
-          // User requested more home groups than the class can fill —
-          // makeNameGroupsByCount / makeRestrictedGroupsByCount clamp to
-          // students.length to avoid empty groups, so surface the discrepancy.
           addToast(
             t('widgets.random.homeGroupCountReduced', {
               count: homeGroups.length,
@@ -1589,10 +1412,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           configNumExpertGroups != null &&
           expertGroups.length < configNumExpertGroups
         ) {
-          // The user explicitly set numExpertGroups too high for this class
-          // size — the algorithm filtered empty buckets / merged singletons
-          // and produced fewer groups than requested. Surface this so the
-          // stepper value doesn't silently disagree with the visible result.
           addToast(
             t('widgets.random.expertGroupCountReduced', {
               count: expertGroups.length,
@@ -1605,8 +1424,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         }
 
         if (soundEnabledRef.current) playWinner();
-        // Wrap home-group state updates in a View Transition so chips
-        // visibly move from old groups to new ones on re-randomize.
         withViewTransition(() => {
           setLocalJigsaw({ home: homeGroups, expert: expertGroups });
           setDisplayResult(homeGroups);
@@ -1623,8 +1440,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             name: `Expert Group ${i + 1}`,
           }));
           const existing = activeDashboardRef.current?.sharedGroups ?? [];
-          // Preserve user renames/colors on ids that survive — only drop
-          // entries for ids that vanished entirely on this regenerate.
           const newIdSet = new Set(
             [...newHomeShared, ...newExpertShared]
               .map((g) => g.id)
@@ -1646,8 +1461,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             jigsawExpertGroups: expertGroups,
             jigsawView: 'home',
             lastResult: homeGroups,
-            // Clear any legacy "sit out" entries from older builds — those
-            // are now expressed via roster absence, not widget state.
             unassignedNames: [],
           };
           updateWidget(widget.id, { config: update });
@@ -1663,8 +1476,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           return;
         }
         const lockedSet = new Set(lockedNames);
-        // Locked students keep their existing slot/group; everyone else
-        // gets reshuffled. Roster-level absence is the only "sit-out" path.
         const includeName = (name: string) => !lockedSet.has(name);
 
         let result: string[] | RandomGroup[];
@@ -1677,15 +1488,12 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               ? (displayResult as string[])
               : null;
           if (existing && lockedSet.size > 0) {
-            // Lock-aware: keep locked names at their current indices,
-            // shuffle the rest.
             result = shuffleWithLocks(existing, lockedNames);
           } else {
             result = shuffleArray(students);
           }
         } else {
           const existingGroups = groupsFromDisplay;
-          // With "avoid recent partners" on, each maker runs many times and keeps the least-repeated result.
           const recentScope =
             rosterMode === 'class' && activeRoster
               ? `class:${activeRoster.id}`
@@ -1710,10 +1518,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             Array.isArray(existingGroups) &&
             existingGroups.length > 0;
 
-          // Reuse the existing group IDs in order, so any sharedGroups
-          // entries (custom name + color) stay attached to the same "slot"
-          // across re-randomize. The lock-aware path already preserves IDs
-          // via mergeLockedWithFresh; this helper handles the no-lock paths.
           const preserveIds = (gs: RandomGroup[]): RandomGroup[] => {
             if (!Array.isArray(existingGroups)) return gs;
             return gs.map((g, i) => ({
@@ -1753,9 +1557,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                 );
               }
             } else if (lockedCohorts.length > 0) {
-              // Ids are deliberately not preserved here: the output order is
-              // reshuffled (D11), so carrying slot colors across would pin the
-              // locked cohort to a recognisable colour instead.
               const { groups, unsatisfied, lockConflicts } = best(() =>
                 makeGroupsWithLockedCohorts({
                   students: poolStudents,
@@ -1822,8 +1623,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               );
             }
           }
-          // The count makers clamp to the student count rather than emit empty
-          // groups, so say so when the class can't fill the requested number.
           if (avoidRecentPartners) {
             groupsExtra = {
               recentGroupings: addRecentGrouping(
@@ -1849,21 +1648,15 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           }
         }
         if (soundEnabledRef.current) playWinner();
-        // Wrap the state updates in a View Transition so chips slide from
-        // their old positions to new ones (groups + shuffle modes) instead
-        // of snapping. Falls back to a plain update on browsers without
-        // View Transition support.
         withViewTransition(() => {
           setDisplayResult(result);
           endSpin();
-          // Always clear legacy unassignedNames after a successful pick.
           performUpdate(result, undefined, [], groupsExtra);
         });
       }, 500);
     }
   };
 
-  // A teacher's own pick counts as a Connection "next name"; shuffle's button reshuffles instead.
   const handlePickByHand = () => {
     if (mode !== 'shuffle') reportHandAction(widget.id, 'next');
     void handlePick();
@@ -1880,7 +1673,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     ) {
       lastExternalTriggerRef.current = config.externalTrigger;
       if (!isSpinning) {
-        // Every device with the board open sees the trigger; only the one that claims it picks.
         void claimTrigger(config.externalTrigger).then((won) => {
           if (won) void handlePickRef.current();
         });
@@ -1888,10 +1680,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     }
   }, [config.externalTrigger, isSpinning, claimTrigger]);
 
-  // Use the longest individual word (not full name length) so that a single
-  // word is never forced to wrap. cqw (container-width-relative) units ensure
-  // the chosen font size fits within the widget's actual width regardless of
-  // the widget's aspect ratio.
   const maxWordLength = useMemo(
     () =>
       shownStudents
@@ -1900,37 +1688,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     [shownStudents]
   );
 
-  // Size the result text to fit the CURRENTLY DISPLAYED string so short
-  // winners ("1.") fill the widget instead of being pinned to whatever the
-  // longest student name in the roster happens to be.
-  //
-  // Horizontal fit: 75/N cqw guarantees an N-char single word fits inside
-  // the widget. The numerator comes from Lexend bold uppercase running
-  // ~1.13× font-size per char (wider than typical sans-serif because of
-  // letters like R/E/A/D/W) with a ~15 % safety margin —
-  // i.e. 100 % / (1.13 × 1.15) ≈ 75 cqw per character. Multi-word strings
-  // wrap at ASCII whitespace (white-space normal, no mid-word breaks)
-  // so the formula only needs to fit the longest single word.
-  //
-  // Caps: cqw clamps to [4, 80]. The 80 ceiling lets 1-2 char results
-  // ("1.", "X") grow into available vertical space without being clipped
-  // by an artificially tight horizontal cap. cqh cap of 60 gives single-
-  // word results room to fill ~60 % of widget height while still leaving
-  // two lines' worth of room for a typical FirstName-LastName pick that
-  // wraps (60×2 = 120 cqh; vertical clipping only kicks in on widgets
-  // shorter than ~83 % of the line-height-doubled font, which is rare for
-  // teacher-sized widgets).
-  //
-  // NBSP-joined names ("Mary[NBSP]Smith"): we split on ASCII whitespace
-  // only, NOT \s, because CSS `white-space: normal` does not wrap at NBSP
-  // — splitting on it would size the font for a single word but the
-  // browser would render the NBSP-joined string as one unbreakable unit
-  // and overflow horizontally.
-  //
-  // Falls back to `PLACEHOLDER_LENGTH` ("Ready?") when displayResult is
-  // empty / not a string (e.g. Groups mode), so the formula stays defined
-  // independently of roster contents (a 1-letter "Q" roster must not
-  // shrink the placeholder font formula).
   const displayedWordLength = useMemo(() => {
     if (typeof shownResult !== 'string' || shownResult.length === 0) {
       return 0;
@@ -1941,22 +1698,9 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       .reduce((maxLen, word) => Math.max(maxLen, word.length), 0);
   }, [shownResult]);
   const resFontSize = useMemo(() => {
-    // Truly-empty case: no roster AND no displayed result. The placeholder
-    // can grow generously into the empty widget — use a wider cqw and a
-    // tighter cqh cap so the lone "Ready?" reads from across the room.
     if (maxWordLength === 0 && displayedWordLength === 0 && !isSpinning) {
       return 'min(26cqw, 20cqh)';
     }
-    // Three regimes — keep them in sync with the tests in
-    // tests/components/widgets/RandomWidget.test.tsx "text scaling" block:
-    //   - Spinning: use the roster's worst-case word so the font is stable
-    //     across animation ticks (otherwise every random name swap retriggers
-    //     a font-size transition mid-spin).
-    //   - Settled winner: size to the actually-displayed string so short
-    //     winners ("1.") fill the widget.
-    //   - Placeholder (no displayResult): use PLACEHOLDER_LENGTH so the
-    //     placeholder text RandomFlash renders ("Ready?") fits regardless
-    //     of what roster (or empty roster) is loaded.
     let effectiveLength: number;
     if (isSpinning) {
       effectiveLength = maxWordLength > 0 ? maxWordLength : PLACEHOLDER_LENGTH;
@@ -2060,10 +1804,13 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         />
       )
     ) : everyoneAbsent ? (
-      <button
+      <Button
         {...tourAttr('random.show-absent', widget.id, widget.type)}
         onClick={() => setAbsentModalOpen(true)}
-        className="flex items-center bg-brand-blue-primary text-white rounded-full font-bold hover:bg-brand-blue-dark transition-colors"
+        type="button"
+        textCase="sentence"
+        size="sm"
+        shape="pill"
         style={{
           gap: 'min(8px, 2cqmin)',
           padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
@@ -2079,7 +1826,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         {t('widgets.random.updateAttendance', {
           defaultValue: 'Update attendance',
         })}
-      </button>
+      </Button>
     ) : undefined;
 
     return (
@@ -2161,15 +1908,20 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       height: 'clamp(14px, 4cqmin, 22px)',
                     }}
                   />
-                  <span
-                    className="font-black uppercase text-brand-blue-primary truncate min-w-0 tracking-widest"
+                  <SectionLabel
+                    as="span"
+                    size="inherit"
+                    weight="black"
+                    tone="brand"
+                    block={false}
+                    className="truncate min-w-0"
                     style={{
                       fontSize:
                         'calc(clamp(min(13px, 10cqmin), 3.5cqmin, 18px) * var(--widget-text-scale, 1))',
                     }}
                   >
                     {currentModeLabel}
-                  </span>
+                  </SectionLabel>
                 </button>
                 {mode === 'single' && remainingStudents.length > 0 && (
                   <>
@@ -2183,15 +1935,20 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                     >
                       ·
                     </span>
-                    <span
-                      className="font-black uppercase text-slate-500 tabular-nums tracking-wide shrink-0"
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      weight="black"
+                      tracking="wide"
+                      block={false}
+                      className="tabular-nums shrink-0"
                       style={{
                         fontSize:
                           'calc(clamp(11px, 2.8cqmin, 14px) * var(--widget-text-scale, 1))',
                       }}
                     >
                       {remainingStudents.length} Left
-                    </span>
+                    </SectionLabel>
                   </>
                 )}
               </div>
@@ -2307,7 +2064,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       onToggleLock={handleToggleLock}
                       onRenameGroup={handleRenameGroup}
                       onChangeGroupColor={handleChangeGroupColor}
-                      groupLooks={groupLooksOn}
+                      groupLooks
                       formatName={formatName}
                       textScale={resolveBaseTextScale(widget.baseTextSize)}
                     />
@@ -2366,8 +2123,14 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   />
                 }
               >
-                <span
-                  className="font-black uppercase tracking-wider truncate"
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  weight="black"
+                  tracking="wider"
+                  tone="inherit"
+                  block={false}
+                  className="truncate"
                   style={{
                     fontSize:
                       'calc(clamp(11px, 3cqmin, 18px) * var(--widget-text-scale, 1))',
@@ -2376,7 +2139,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   {t('widgets.random.launchJigsawShort', {
                     defaultValue: 'Expert',
                   })}
-                </span>
+                </SectionLabel>
               </Button>
               <GroupSizeStepper
                 tourField="home"
@@ -2418,8 +2181,14 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   />
                 }
               >
-                <span
-                  className="font-black uppercase tracking-wider truncate"
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  weight="black"
+                  tracking="wider"
+                  tone="inherit"
+                  block={false}
+                  className="truncate"
                   style={{
                     fontSize:
                       'calc(clamp(11px, 3cqmin, 18px) * var(--widget-text-scale, 1))',
@@ -2428,7 +2197,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   {t('widgets.random.launchHomeGroupShort', {
                     defaultValue: 'Home',
                   })}
-                </span>
+                </SectionLabel>
               </Button>
               <Button
                 variant="hero"

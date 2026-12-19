@@ -12,8 +12,6 @@ import {
   requestAndExchangeAuthCode,
 } from '@/utils/googleOAuthRefresh';
 
-// Locks the per-user backend needs-consent latch that bounds the silent refresh loop.
-
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
 vi.mock('@/utils/googleOAuthRefresh', () => ({
@@ -159,6 +157,7 @@ async function advance(ms: number): Promise<void> {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
+  await settle();
 }
 
 async function fire(event: Event): Promise<void> {
@@ -168,11 +167,17 @@ async function fire(event: Event): Promise<void> {
   });
 }
 
-// GIS fails and the backend says needs-consent, so the startup refresh latches.
+async function settle(): Promise<void> {
+  await act(async () => {
+    for (let i = 0; i < 20; i++) await vi.advanceTimersByTimeAsync(0);
+  });
+}
+
 async function mountLatched(): Promise<void> {
   backend.mockResolvedValue({ status: 'needs-consent', cause: 'no-token' });
   await mountSignedIn();
   await advance(MINUTE);
+  await settle();
   expect(backend).toHaveBeenCalledTimes(1);
 }
 
@@ -213,7 +218,6 @@ describe('AuthContext — backend needs-consent latch', () => {
     await advance(3 * HOUR);
 
     expect(backend).toHaveBeenCalledTimes(1);
-    // 5-minute silent GIS retries continue (~36 over 3h).
     expect(requestAccessToken.mock.calls.length).toBeGreaterThan(
       gisCallsAfterLatch + 30
     );
@@ -225,9 +229,12 @@ describe('AuthContext — backend needs-consent latch', () => {
     gisSucceeds = true;
     sessionStorage.setItem(PROBED_KEY, 'test-uid:present');
 
+    const gisCallsBefore = requestAccessToken.mock.calls.length;
     await advance(6 * MINUTE);
+    await settle();
+    const gisCalls = `GIS calls ${gisCallsBefore} -> ${requestAccessToken.mock.calls.length}, backend calls ${backend.mock.calls.length}`;
 
-    expect(getCtx().googleAccessToken).toBe('gis-token');
+    expect(getCtx().googleAccessToken, gisCalls).toBe('gis-token');
     expect(backend).toHaveBeenCalledTimes(1);
   });
 
@@ -238,7 +245,6 @@ describe('AuthContext — backend needs-consent latch', () => {
     expect(getCtx().googleAccessToken).toBe('gis-token');
     const gisCalls = requestAccessToken.mock.calls.length;
 
-    // Inside the 10-minute pre-expiry window GIS is asked again.
     await advance(52 * MINUTE);
     expect(requestAccessToken.mock.calls.length).toBeGreaterThan(gisCalls);
   });
@@ -246,18 +252,15 @@ describe('AuthContext — backend needs-consent latch', () => {
   it('allows one throttled backend attempt on focus', async () => {
     await mountLatched();
 
-    // Within the 30-minute throttle a focus does not reach the backend.
     await advance(10 * MINUTE);
     await fire(new Event('focus'));
     await advance(10 * MINUTE);
     expect(backend).toHaveBeenCalledTimes(1);
 
-    // Past the throttle, focus triggers exactly one attempt right away.
     await advance(15 * MINUTE);
     await fire(new Event('focus'));
     expect(backend).toHaveBeenCalledTimes(2);
 
-    // That attempt re-latched: no retry from ticks or an immediate focus.
     await fire(new Event('focus'));
     await advance(20 * MINUTE);
     expect(backend).toHaveBeenCalledTimes(2);
@@ -294,7 +297,6 @@ describe('AuthContext — backend needs-consent latch', () => {
     await advance(MINUTE);
     expect(getCtx().googleAccessToken).toBe('backend-token');
 
-    // Expiring again reaches the backend again: nothing latched.
     await advance(52 * MINUTE);
     expect(backend.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
@@ -343,7 +345,6 @@ describe('AuthContext — backend needs-consent latch', () => {
     expect(exchange).toHaveBeenCalledTimes(1);
     expect(firebaseAuth.signOut).not.toHaveBeenCalled();
 
-    // Once the token is gone the next silent retry asks the backend again.
     dropToken();
     await advance(6 * MINUTE);
     expect(backend).toHaveBeenCalledTimes(3);
@@ -395,9 +396,12 @@ describe('AuthContext — backend needs-consent latch', () => {
     await mountLatched();
     gisSucceeds = true;
 
+    const gisCallsBefore = requestAccessToken.mock.calls.length;
     await advance(6 * MINUTE);
+    await settle();
+    const gisCalls = `GIS calls ${gisCallsBefore} -> ${requestAccessToken.mock.calls.length}, backend calls ${backend.mock.calls.length}`;
 
-    expect(getCtx().googleAccessToken).toBe('gis-token');
+    expect(getCtx().googleAccessToken, gisCalls).toBe('gis-token');
     expect(backend).toHaveBeenCalledTimes(2);
     expect(getCtx().offlineGrantMissing).toBe(true);
   });

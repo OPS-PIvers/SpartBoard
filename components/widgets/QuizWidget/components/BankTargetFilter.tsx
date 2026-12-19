@@ -6,7 +6,7 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 
 const KIND_CLASS: Record<QuestionTargetTag['kind'], string> = {
   standard: 'border-sky-300 bg-sky-50 text-sky-800',
-  plc: 'border-violet-300 bg-violet-50 text-violet-800',
+  plc: 'border-orange-300 bg-orange-50 text-orange-800',
   personal: 'border-emerald-300 bg-emerald-50 text-emerald-800',
 };
 
@@ -16,7 +16,6 @@ interface BankTargetFilterProps {
   onChange: (next: string[]) => void;
 }
 
-/** Toggle-chip multi-select over a bank's tags; empty selection = whole bank. */
 export const BankTargetFilter: React.FC<BankTargetFilterProps> = ({
   bank,
   value,

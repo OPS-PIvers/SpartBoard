@@ -1,12 +1,4 @@
-/**
- * "Add to the response sheet" — the only place paper sheet stimuli are authored
- * (docs/plans/shipped/QUIZ_PAPER_SHEET_STIMULI.md D18). Collapsed until the teacher
- * opens it, so a teacher who never wants one never sees it.
- *
- * Presentational: the parent owns the list and the resolved image sources, so
- * the same sources back the preview here and the print itself.
- */
-
+import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
@@ -39,8 +31,10 @@ import {
   renderTemplateSvg,
   templateLabel,
 } from '@/utils/paperSheetTemplateSvg';
+import { Checkbox } from '@/components/common/Checkbox';
+import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
-/** The five templates D9 specifies, with a starting point for each. */
 const TEMPLATE_CHOICES: readonly PaperSheetTemplate[] = [
   {
     kind: 'coordinate-grid',
@@ -90,23 +84,17 @@ const numberField = (
 export interface PaperSheetStimuliSectionProps {
   stimuli: PaperSheetStimulus[];
   onChange: (next: PaperSheetStimulus[]) => void;
-  /** Image stimuli already on the quiz, offered as "From this quiz" (D8). */
   quizImageStimuli: QuizStimulus[];
-  /** Pages the sheet will have once these stimuli force a single column. */
   pageCount: number;
-  /** Resolved `<img>` sources by stimulus id; drives the preview. */
   imageSrc: Record<string, string>;
-  /** Stimuli whose image could not be fetched. */
   failed: PaperSheetStimulus[];
-  /** Images a PLC teammate cannot open yet (D6); empty outside a PLC. */
   unshared?: PaperSheetStimulus[];
-  /** Upload a picked file and return the stimulus it became, or null. */
   onUploadFile: (file: File) => Promise<PaperSheetStimulus | null>;
   busy: boolean;
   disabled?: boolean;
+  bare?: boolean;
 }
 
-/** The parameters D9 gives each template, edited in place on its row. */
 function templateFields(
   template: PaperSheetTemplate,
   onChange: (next: PaperSheetTemplate) => void
@@ -117,24 +105,27 @@ function templateFields(
         <>
           <label className="flex items-center gap-1 text-xs text-slate-600">
             Quadrants
-            <select
-              value={template.quadrants}
+            <Select
+              value={String(template.quadrants)}
               aria-label="Quadrants"
-              {...tourTypeAttr('quiz-print.sheet-stimulus-quadrants', 'quiz')}
-              onChange={(e) => {
-                const quadrants = Number(e.target.value) === 1 ? 1 : 4;
+              anchor={tourTypeAttr(
+                'quiz-print.sheet-stimulus-quadrants',
+                'quiz'
+              )}
+              onChange={(value) => {
+                const quadrants = Number(value) === 1 ? 1 : 4;
                 onChange({
                   ...template,
                   quadrants,
-                  // One quadrant starts at the origin, whatever was typed.
                   min: quadrants === 1 ? 0 : Math.min(template.min, 0),
                 });
               }}
-              className="rounded-sm border border-slate-200 px-1.5 py-0.5 text-xs"
+              size="xs"
+              className="w-auto"
             >
               <option value={1}>1</option>
               <option value={4}>4</option>
-            </select>
+            </Select>
           </label>
           {template.quadrants === 4 &&
             numberField('Lowest', template.min, (min) =>
@@ -150,17 +141,16 @@ function templateFields(
             { min: 0 }
           )}
           <label className="flex items-center gap-1 text-xs text-slate-600">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="sm"
               checked={template.showNumbers}
-              {...tourTypeAttr(
+              anchor={tourTypeAttr(
                 'quiz-print.sheet-stimulus-template-field',
                 'quiz'
               )}
-              onChange={(e) =>
-                onChange({ ...template, showNumbers: e.target.checked })
+              onChange={(checked) =>
+                onChange({ ...template, showNumbers: checked })
               }
-              className="h-3.5 w-3.5 rounded-sm border-slate-300"
             />
             Number the axes
           </label>
@@ -196,7 +186,6 @@ function templateFields(
 const pct = (value: number, total: number): string =>
   `${((value / total) * 100).toFixed(3)}%`;
 
-/** Page 1 as the copier will produce it, at thumbnail scale. */
 const SheetPreview: React.FC<{
   stimuli: PaperSheetStimulus[];
   imageSrc: Record<string, string>;
@@ -284,15 +273,16 @@ export const PaperSheetStimuliSection: React.FC<
   onUploadFile,
   busy,
   disabled = false,
+  bare = false,
 }) => {
-  const [open, setOpen] = useState(stimuli.length > 0);
+  const [openState, setOpen] = useState(stimuli.length > 0);
+  const open = bare || openState;
   const [showQuizPicker, setShowQuizPicker] = useState(false);
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
 
   const add = (stimulus: PaperSheetStimulus | null) => {
     if (stimulus) onChange([...stimuli, stimulus]);
   };
-  // The picker hands back a key; the uploaded stimulus waits here until it is added.
   const stimuliRef = useRef(stimuli);
   const pendingRef = useRef(new Map<string, PaperSheetStimulus>());
   useLayoutEffect(() => {
@@ -330,31 +320,39 @@ export const PaperSheetStimuliSection: React.FC<
   const failedIds = new Set(failed.map((s) => s.id));
 
   return (
-    <div className="rounded-xl border border-slate-200">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        {...tourTypeAttr('quiz-print.sheet-stimuli-toggle', 'quiz')}
-        className="flex w-full items-center gap-2 px-3 py-2.5 text-left"
-      >
-        {open ? (
-          <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
-        ) : (
-          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
-        )}
-        <span className="flex-1 text-sm font-semibold text-slate-800">
-          Add to the response sheet
-        </span>
-        <span className="text-xs text-slate-500">
-          {stimuli.length === 0
-            ? 'Nothing yet'
-            : `${stimuli.length} item${stimuli.length === 1 ? '' : 's'}`}
-        </span>
-      </button>
+    <div className={bare ? 'pl-6' : 'rounded-xl border border-slate-200'}>
+      {!bare && (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          {...tourTypeAttr('quiz-print.sheet-stimuli-toggle', 'quiz')}
+          className="flex w-full items-center gap-2 px-3 py-2.5 text-left"
+        >
+          {open ? (
+            <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+          ) : (
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+          )}
+          <span className="flex-1 text-sm font-semibold text-slate-800">
+            Add to the response sheet
+          </span>
+          <span className="text-xs text-slate-500">
+            {stimuli.length === 0
+              ? 'Nothing yet'
+              : `${stimuli.length} item${stimuli.length === 1 ? '' : 's'}`}
+          </span>
+        </button>
+      )}
 
       {open && (
-        <div className="space-y-3 border-t border-slate-100 px-3 pb-3 pt-3">
+        <div
+          className={
+            bare
+              ? 'space-y-3'
+              : 'space-y-3 border-t border-slate-100 px-3 pb-3 pt-3'
+          }
+        >
           <p className="text-xs text-slate-600">
             Adding anything here drops the sheet to 25 questions a page.
           </p>
@@ -470,49 +468,47 @@ export const PaperSheetStimuliSection: React.FC<
                       <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-800">
                         {stimulus.label}
                       </span>
-                      <button
-                        type="button"
+                      <IconButton
+                        icon={<ArrowUp className="h-3.5 w-3.5" />}
+                        label={`Move ${stimulus.label} up`}
+                        size="xs"
+                        shape="tight"
                         onClick={() => move(index, -1)}
                         disabled={index === 0}
-                        aria-label={`Move ${stimulus.label} up`}
                         {...tourFieldAttr(
                           'quiz-print.sheet-stimulus-move-up',
                           'quiz',
                           String(index + 1)
                         )}
-                        className="rounded-sm p-1 text-slate-400 hover:bg-slate-100 disabled:opacity-30"
-                      >
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
+                      />
+                      <IconButton
+                        icon={<ArrowDown className="h-3.5 w-3.5" />}
+                        label={`Move ${stimulus.label} down`}
+                        size="xs"
+                        shape="tight"
                         onClick={() => move(index, 1)}
                         disabled={index === stimuli.length - 1}
-                        aria-label={`Move ${stimulus.label} down`}
                         {...tourFieldAttr(
                           'quiz-print.sheet-stimulus-move-down',
                           'quiz',
                           String(index + 1)
                         )}
-                        className="rounded-sm p-1 text-slate-400 hover:bg-slate-100 disabled:opacity-30"
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
+                      />
+                      <IconButton
+                        icon={<Trash2 className="h-3.5 w-3.5" />}
+                        label={`Remove ${stimulus.label}`}
+                        variant="danger-hover"
+                        size="xs"
+                        shape="tight"
                         onClick={() =>
                           onChange(stimuli.filter((s) => s.id !== stimulus.id))
                         }
-                        aria-label={`Remove ${stimulus.label}`}
                         {...tourFieldAttr(
                           'quiz-print.sheet-stimulus-remove',
                           'quiz',
                           String(index + 1)
                         )}
-                        className="rounded-sm p-1 text-slate-400 hover:bg-slate-100 hover:text-rose-600"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      />
                     </div>
                     {failedIds.has(stimulus.id) && (
                       <p className="mt-1 text-xs font-semibold text-rose-700">
@@ -530,37 +526,36 @@ export const PaperSheetStimuliSection: React.FC<
                       </div>
                     )}
                     <div className="mt-1.5 flex items-center gap-2">
-                      <input
-                        type="text"
+                      <TextField
                         value={stimulus.caption ?? ''}
                         maxLength={CAPTION_MAX_LENGTH}
                         placeholder="Caption (optional)"
                         aria-label={`Caption for ${stimulus.label}`}
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'quiz-print.sheet-stimulus-caption',
                           'quiz',
                           String(index + 1)
                         )}
-                        onChange={(e) =>
-                          update(stimulus.id, { caption: e.target.value })
-                        }
-                        className="min-w-0 flex-1 rounded-sm border border-slate-200 px-2 py-1 text-xs"
+                        onChange={(v) => update(stimulus.id, { caption: v })}
+                        size="xs"
+                        className="min-w-0 flex-1"
                       />
-                      <select
-                        value={stimulus.page ?? 0}
+                      <Select
+                        value={String(stimulus.page ?? 0)}
                         aria-label={`Pages for ${stimulus.label}`}
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'quiz-print.sheet-stimulus-pages',
                           'quiz',
                           String(index + 1)
                         )}
-                        onChange={(e) => {
-                          const page = Number(e.target.value);
+                        onChange={(value) => {
+                          const page = Number(value);
                           update(stimulus.id, {
                             page: page === 0 ? undefined : page,
                           });
                         }}
-                        className="rounded-sm border border-slate-200 px-2 py-1 text-xs"
+                        size="xs"
+                        className="w-auto"
                       >
                         <option value={0}>Every page</option>
                         {Array.from({ length: pageCount }, (_, i) => (
@@ -568,7 +563,7 @@ export const PaperSheetStimuliSection: React.FC<
                             Page {i + 1}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   </li>
                 ))}

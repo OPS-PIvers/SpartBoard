@@ -1,4 +1,3 @@
-// Write with Claude (docs/plans/shipped/WEB_TOURS_CLAUDE.md C9-C11): which fields a run writes, applying them, and undo.
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type { GuidedLearningSet, GuidedLearningStep } from '@/types';
@@ -25,16 +24,13 @@ interface StepWords {
   claudeQuestion?: string;
 }
 
-/** By step id: the words before a run and what the run left, so Undo only reverts what is still Claude's. */
 export type WritingUndo = Record<
   string,
   { before: StepWords; after: StepWords }
 >;
 
-// Matches MAX_WRITE_STEPS in functions/src/webTourWriting.ts.
 export const WRITE_BATCH = 12;
 
-/** True while the title is still the one recording gave it, or empty. */
 export function hasStarterTitle(step: GuidedLearningStep): boolean {
   const label = step.label?.trim() ?? '';
   return (
@@ -48,7 +44,6 @@ const blankFields = (step: GuidedLearningStep): WritingField[] => [
   ...(step.text?.trim() ? [] : (['tip'] as const)),
 ];
 
-// A step Claude asked about is rewritten whole once it has no blanks left, so its question can be answered.
 const fieldsFor = (
   step: GuidedLearningStep,
   mode: WritingMode
@@ -60,7 +55,6 @@ const fieldsFor = (
     : blanks;
 };
 
-/** The steps and fields a run writes: blanks keeps typed words, all rewrites, questions reruns asked steps. */
 export function writingRequests(
   set: GuidedLearningSet,
   mode: WritingMode
@@ -97,7 +91,6 @@ const withWords = (
   };
 };
 
-/** Puts Claude's words on the set; outside Rewrite all, only on the fields the run would ask for now. */
 export function applyWriting(
   set: GuidedLearningSet,
   written: readonly WrittenStep[],
@@ -131,7 +124,6 @@ export function applyWriting(
   return { set: { ...set, steps }, undo, wrote, asked };
 }
 
-/** Puts back each field a run replaced, unless the admin has changed it since. */
 export function undoWriting(
   set: GuidedLearningSet,
   undo: WritingUndo
@@ -157,17 +149,14 @@ export function undoWriting(
   };
 }
 
-/** Removes Claude's question from one step. */
 export const dismissQuestion = (step: GuidedLearningStep): GuidedLearningStep =>
   withWords(step, { ...wordsOf(step), claudeQuestion: undefined });
 
 export interface WritingResult {
   steps: WrittenStep[];
-  /** Ids of steps in batches that failed. */
   failed: string[];
 }
 
-/** Asks Claude for the steps' words a batch at a time; a failed batch is reported, not fatal, unless all fail. */
 export async function requestWebTourWriting(
   setId: string,
   steps: readonly WritingRequestStep[]

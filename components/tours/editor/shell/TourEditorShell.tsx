@@ -56,6 +56,8 @@ import type {
   TourShellStep,
   TourShellStepMenuItem,
 } from './types';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const MAIN_ICON: Record<TourMainState, typeof Play> = {
   write: PenLine,
@@ -82,7 +84,6 @@ const blockerText = (
   }
 };
 
-/** Saved state, Draft / Published / Changed since publish, and the one thing in the way. */
 export const TourShellStatus: React.FC<{ adapter: TourShellAdapter }> = ({
   adapter,
 }) => {
@@ -132,14 +133,12 @@ export const TourShellStatus: React.FC<{ adapter: TourShellAdapter }> = ({
   );
 };
 
-/** The main button: Write text, Check tour, Publish, then Published. */
 export const TourShellMainButton: React.FC<{ adapter: TourShellAdapter }> = ({
   adapter,
 }) => {
   const { t } = useTranslation();
   const { main, publishing, publish } = adapter;
   const Icon = publishing ? Loader2 : MAIN_ICON[main.state];
-  // Published reads as done: a quiet chip with a green tick, not a greyed-out button.
   const done = main.state === 'published' && !publishing;
   const label = publishing
     ? t('tours.shell.main_publishing')
@@ -171,7 +170,6 @@ export const TourShellMainButton: React.FC<{ adapter: TourShellAdapter }> = ({
   );
 };
 
-/** Title, status line, Play, the main button and ⋯; `chrome` holds the window's own buttons. */
 export const TourShellHeader: React.FC<{
   adapter: TourShellAdapter;
   chrome?: React.ReactNode;
@@ -264,7 +262,6 @@ export const TourShellHeader: React.FC<{
   );
 };
 
-/** Where steps are added: Add step and Record steps, plus a kind's extra (Live: Pause). */
 export const TourShellOutlineFoot: React.FC<{
   adapter: TourShellAdapter;
   extra?: React.ReactNode;
@@ -330,7 +327,6 @@ export const TourShellOutlineFoot: React.FC<{
 
 const NOTICE_MS = 10_000;
 
-/** A line that goes away by itself, with one action such as Undo. */
 const ShellNotice: React.FC<{ notice: TourShellNotice }> = ({ notice }) => {
   const { t } = useTranslation();
   const dismiss = useEffectEvent(() => notice.onDismiss());
@@ -368,7 +364,6 @@ const ShellNotice: React.FC<{ notice: TourShellNotice }> = ({ notice }) => {
   );
 };
 
-/** Every step, the selected one open as its card; rows drag to reorder when the kind allows. */
 export const TourShellOutline: React.FC<{ adapter: TourShellAdapter }> = ({
   adapter,
 }) => {
@@ -383,7 +378,6 @@ export const TourShellOutline: React.FC<{ adapter: TourShellAdapter }> = ({
   const list = useRef<HTMLOListElement>(null);
   const dragging = useRef(false);
   const selectedId = steps[adapter.selected]?.id;
-  // Keeps the selected row in view inside the outline, never while a row drags or a field has focus.
   useEffect(() => {
     const ol = list.current;
     if (!ol || !selectedId || dragging.current) return;
@@ -464,7 +458,6 @@ export const TourShellOutline: React.FC<{ adapter: TourShellAdapter }> = ({
   );
 };
 
-/** A thin strip between rows that adds a message there; its label shows on hover, focus and touch and never takes clicks from the rows. */
 const MessageGap: React.FC<{ index: number; adapter: TourShellAdapter }> = ({
   index,
   adapter,
@@ -593,9 +586,9 @@ const OutlineRow: React.FC<{
                   />
                 )}
                 {sub.tone === 'busy' && (
-                  <Loader2
-                    className="mt-0.5 h-3 w-3 shrink-0 animate-spin motion-reduce:animate-none"
-                    aria-hidden="true"
+                  <Spinner
+                    size="xxs"
+                    className="mt-0.5 shrink-0 motion-reduce:animate-none"
                   />
                 )}
                 {(sub.tone === 'error' || sub.tone === 'warn') && (
@@ -629,17 +622,16 @@ const OutlineRow: React.FC<{
           />
         )}
         {adapter.onMove && (
-          <button
-            type="button"
+          <IconButton
+            icon={<GripVertical className="h-4 w-4" aria-hidden="true" />}
+            label={t('tours.editor.reorder', { n: index + 1 })}
+            size="xs"
+            shape="rounded"
+            className="mr-1 mt-1.5 cursor-grab touch-none active:cursor-grabbing"
             ref={setActivatorNodeRef}
             {...attributes}
             {...listeners}
-            aria-label={t('tours.editor.reorder', { n: index + 1 })}
-            title={t('tours.editor.reorder', { n: index + 1 })}
-            className={`mr-1 mt-1.5 cursor-grab touch-none rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing ${focusRing}`}
-          >
-            <GripVertical className="h-4 w-4" aria-hidden="true" />
-          </button>
+          />
         )}
       </div>
       {selected && adapter.renderCard(step.id, index)}

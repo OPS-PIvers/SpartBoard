@@ -109,7 +109,7 @@ describe('provenGoogleEmailForUid', () => {
       )
     ).toBeNull();
     const missing = { getUser: () => Promise.reject(new Error('not found')) };
-    expect(await provenGoogleEmailForUid(missing as never, 'u1')).toBeNull();
+    expect(await provenGoogleEmailForUid(missing, 'u1')).toBeNull();
   });
 });
 

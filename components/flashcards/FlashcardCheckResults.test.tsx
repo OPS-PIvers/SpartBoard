@@ -1,4 +1,3 @@
-// The submitted screen honors Quiz's three levels and per-student settings.
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -143,7 +142,7 @@ describe('FlashcardCheckResults', () => {
     expect(container.querySelector('svg pattern')).not.toBeNull();
   });
 
-  it('says why the Check was submitted and offers Try again', async () => {
+  it('says why the Check was submitted and offers a new attempt', async () => {
     const onTryAgain = vi.fn().mockRejectedValueOnce(new Error('offline'));
     render(
       <FlashcardCheckResults
@@ -155,7 +154,7 @@ describe('FlashcardCheckResults', () => {
     expect(
       screen.getByText("Time's up. Your answers were submitted.")
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New attempt' }));
     await waitFor(() =>
       expect(
         screen.getByText("Couldn't start a new attempt. Try again.")
@@ -181,7 +180,7 @@ describe('FlashcardCheckResults', () => {
         /You left the page too many times\. Your assignment has been submitted\./
       )
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New attempt' })).toBeNull();
   });
 
   it('falls back to the class level once a student setting has ended', () => {

@@ -1,8 +1,3 @@
-// Storage rules for district library pictures: any signed-in user reads, only a site admin lists or writes images.
-// The emulator cannot resolve firestore.exists(), so the site-admin allow branch is pinned by source.
-//
-// Requires the Firestore and Storage emulators. Invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -62,7 +57,6 @@ const asAnonStudent = () =>
   });
 const asSignedOut = () => testEnv.unauthenticatedContext();
 
-// Unique object names: other Storage suites call clearStorage() in parallel.
 let seq = 0;
 const nextPath = () => {
   seq += 1;

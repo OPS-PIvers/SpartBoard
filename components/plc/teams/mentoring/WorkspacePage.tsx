@@ -1,5 +1,3 @@
-// Mentoring `workspace` page (T30 to T33): a pair's own workspace, or the facilitators' Workspaces list and tracker.
-
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
@@ -50,7 +48,6 @@ type Dialog =
   | { kind: 'checkIn'; id: string | null; title: string; body: string }
   | null;
 
-/** First line of a check-in that is not a heading, for the list meta. */
 const summaryOf = (body: string): string =>
   body
     .split('\n')
@@ -71,7 +68,6 @@ export type RenderWorkspace = (
   onBack?: () => void
 ) => React.ReactNode;
 
-/** One workspace from data already loaded; the live page and the dev harness both render it. */
 export const WorkspaceScreen: React.FC<
   DetailProps & {
     checkIns: MentoringCheckIn[];
@@ -251,7 +247,6 @@ const LiveWorkspace: React.FC<DetailProps> = (props) => {
   const { plc, ws, isLead } = props;
   const tasks = props.data.tasks;
   const uid = user?.uid ?? null;
-  // Facilitators hold the template, so their visit fills in any copy a pair is missing.
   useEffect(() => {
     if (!isLead || !uid || !driveService) return;
     void ensureWorkspaceTemplates(plc, tasks, ws, uid, driveService);
@@ -286,14 +281,12 @@ export const FacilitatorWorkspacesScreen: React.FC<{
   if (open) return renderWorkspace(open, () => setOpenId(null));
 
   const today = toDateKey(data.now);
-  // Default to the task most recently due, else the next one.
   const task =
     data.tasks.find((t) => t.id === pickedTaskId) ??
     data.tasks.filter((t) => t.dueDate < today).pop() ??
     data.tasks[0] ??
     null;
   const summary = task ? summarizeTask(task, data.workspaces, data.now) : null;
-  // Pairing order, as facilitators set them up.
   const pairs = [...data.workspaces]
     .sort((a, b) => a.createdAt - b.createdAt)
     .map((ws) => {

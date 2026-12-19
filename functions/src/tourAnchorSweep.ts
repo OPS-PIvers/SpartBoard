@@ -1,4 +1,3 @@
-// Monthly prune of rebound queue items and old batch docs (LIVE_TOURS_V2.md D23).
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -28,13 +27,11 @@ async function deleteAll(db: admin.firestore.Firestore, query: Query) {
   }
 }
 
-/** Single-field range queries, so no composite index is needed. */
 export function sweepQueries(db: admin.firestore.Firestore, now: number) {
   const cutoff = admin.firestore.Timestamp.fromMillis(
     now - TOUR_ANCHOR_RETENTION_MS
   );
   return {
-    // Only rebound items carry reboundAt.
     rebound: db.collection(TOUR_ANCHOR_QUEUE).where('reboundAt', '<', cutoff),
     batches: db.collection(TOUR_ANCHOR_BATCHES).where('createdAt', '<', cutoff),
     requested: db
@@ -55,7 +52,6 @@ export async function runTourAnchorSweep(
   };
 }
 
-/** Old request_tour_anchors items no saved step ever used; one a step uses drops out of the window for its rebind. */
 async function deleteStepless(db: admin.firestore.Firestore, query: Query) {
   const snap = await query.limit(STEPLESS_CAP).get();
   const used = (d: admin.firestore.QueryDocumentSnapshot) => {
@@ -80,7 +76,6 @@ async function deleteStepless(db: admin.firestore.Firestore, query: Query) {
 
 export const tourAnchorSweep = onSchedule(
   {
-    // 1st of the month, 04:10 America/Chicago.
     schedule: '10 4 1 * *',
     timeZone: 'America/Chicago',
     memory: '256MiB',

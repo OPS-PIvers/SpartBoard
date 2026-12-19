@@ -4,7 +4,6 @@ import type {
   PeriodAccessSessionFields,
 } from '@/types';
 
-/** Chip/student view of one period: the stored state resolved against the clock. */
 export type EffectivePeriodState =
   'open' | 'paused' | 'closed' | 'scheduled' | 'ended';
 
@@ -39,7 +38,6 @@ export function isLetIn(
   return typeof from !== 'number' || from <= nowMs;
 }
 
-/** Let in and Schedule passes that still have time left, or null when none do. */
 export function pendingPasses(
   session: PeriodAccessSessionFields | null | undefined,
   nowMs: number
@@ -58,7 +56,6 @@ export function pendingPasses(
   return until > 0 ? { until, students } : null;
 }
 
-/** A time the teacher set for one student ("Set a time"), or null for none or a plain Let in. */
 export function studentSetTime(
   session: PeriodAccessSessionFields | null | undefined,
   uid: string | null | undefined
@@ -71,7 +68,6 @@ export function studentSetTime(
     : null;
 }
 
-/** The session's period keys this student belongs to (claim classes, or the picked period's label). */
 export function studentPeriodKeys(
   session: PeriodAccessSessionFields,
   claimClassIds: readonly string[],
@@ -85,7 +81,18 @@ export function studentPeriodKeys(
   return [];
 }
 
-/** Mirrors the `periodOpen || studentLetIn` rule, without the rules' clock-skew grace. */
+export function isMarkedAbsent(
+  session: PeriodAccessSessionFields | null | undefined,
+  uid: string | null | undefined,
+  nowMs: number
+): boolean {
+  if (!uid) return false;
+  const until = session?.absentUntil?.[uid];
+  return (
+    typeof until === 'number' && until > nowMs && !isLetIn(session, uid, nowMs)
+  );
+}
+
 export function studentCanEnter(
   session: PeriodAccessSessionFields | null | undefined,
   periodKeys: readonly string[],
@@ -100,7 +107,6 @@ export function studentCanEnter(
   });
 }
 
-/** Of the student's periods, the one to write as `classId`: an open one first. */
 export function pickPeriodKey(
   session: PeriodAccessSessionFields,
   periodKeys: readonly string[],
@@ -113,12 +119,10 @@ export function pickPeriodKey(
   return open ?? periodKeys[0] ?? null;
 }
 
-/** Earliest scheduled open among the student's periods, for "Opens Tue 10:40". */
 export function nextScheduledOpen(
   session: PeriodAccessSessionFields,
   periodKeys: readonly string[],
   nowMs: number,
-  /** Also counts a time the teacher set for this student. */
   uid?: string | null
 ): number | null {
   const pa = session.periodAccess ?? {};
@@ -136,7 +140,6 @@ export function nextScheduledOpen(
   return next;
 }
 
-/** "2 of 4 periods live" for the assignments hub. */
 export function summarizePeriods(
   session: PeriodAccessSessionFields | null | undefined,
   nowMs: number
@@ -149,7 +152,6 @@ export function summarizePeriods(
   };
 }
 
-/** The Manual due date every period locks at, when the session has one. */
 export function dueLockAt(session: {
   dueLocks?: boolean;
   dueAt?: number | null;
@@ -157,4 +159,34 @@ export function dueLockAt(session: {
   return session.dueLocks === true && typeof session.dueAt === 'number'
     ? session.dueAt
     : null;
+}
+
+export function rowsKeepingRunWindow(
+  periodAccess: Record<string, PeriodAccess> | null | undefined,
+  lifted: { openAt?: number | null; closeAt?: number | null },
+  except?: string | null
+): Record<string, Partial<PeriodAccess>> {
+  const rows: Record<string, Partial<PeriodAccess>> = {};
+  for (const [key, row] of Object.entries(periodAccess ?? {})) {
+    if (key === except || row?.state !== 'open') continue;
+    const patch: Partial<PeriodAccess> = {};
+    if (typeof lifted.openAt === 'number' && row.openAt == null)
+      patch.openAt = lifted.openAt;
+    if (typeof lifted.closeAt === 'number' && row.closeAt == null)
+      patch.closeAt = lifted.closeAt;
+    if (Object.keys(patch).length > 0) rows[key] = patch;
+  }
+  return rows;
+}
+
+export function closeWithPass(
+  session:
+    (PeriodAccessSessionFields & { studentTimes?: boolean }) | null | undefined,
+  uid: string | null | undefined,
+  closeAt: number | undefined
+): number | undefined {
+  const until = uid ? session?.studentAccess?.[uid] : undefined;
+  if (typeof until !== 'number') return closeAt;
+  if (session?.studentTimes === true) return until;
+  return typeof closeAt === 'number' && until > closeAt ? until : closeAt;
 }

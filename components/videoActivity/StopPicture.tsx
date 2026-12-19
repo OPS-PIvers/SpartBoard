@@ -1,4 +1,3 @@
-// The picture with a question or note stop (docs/plans/IMPORT.md D32), from the teacher's Drive.
 import React from 'react';
 import { driveImageUrl } from '@/utils/quizStimuli';
 import { isDriveFileId } from '@/utils/videoActivityPublicQuestions';

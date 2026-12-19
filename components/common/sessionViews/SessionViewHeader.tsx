@@ -5,12 +5,10 @@ import { ChevronLeft } from 'lucide-react';
 type ViewStatus = 'live' | 'paused' | 'ended' | 'none';
 
 interface SessionViewHeaderProps {
-  /** Back handler. When omitted, no back button renders. */
   onBack?: () => void;
   status?: ViewStatus;
   title: string;
   subtitle?: string;
-  /** Right-aligned action buttons / overflow. */
   actions?: React.ReactNode;
   anchor?: TourAnchorAttrs;
   backAnchor?: TourAnchorAttrs;
@@ -40,11 +38,6 @@ const STATUS: Record<
   },
 };
 
-/**
- * Shared header for the monitor and results views: glass chrome, back button,
- * an optional live/paused/ended status pulse, title/subtitle, and a
- * right-aligned actions slot. Matches the library header surface.
- */
 export const SessionViewHeader: React.FC<SessionViewHeaderProps> = ({
   onBack,
   status = 'none',

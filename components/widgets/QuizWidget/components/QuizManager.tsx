@@ -1,14 +1,13 @@
-/**
- * QuizManager — teacher's quiz library view.
- *
- * Wave 2-QZ refactor: this component now composes the shared Library
- * primitives (`LibraryShell`, `LibraryToolbar`, `LibraryGrid`,
- * `LibraryItemCard`, `useLibraryView`, `useSortableReorder`) rather than
- * hand-rolling 3-tab chrome + quiz cards. Assign opens `QuizAssignStepper`.
- * Archive rows delegate to `AssignmentArchiveCard`.
- *
- */
-
+import {
+  EMPTY_ASSIGN_PASSWORDS,
+  hasAssignPasswords,
+  type AssignPasswordsValue,
+} from '@/utils/quizPasswords';
+import {
+  hasLevel2Version,
+  hasModifiedVersion,
+} from '@/utils/quizModificationLevels';
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useEffect,
@@ -51,7 +50,6 @@ import {
   Calendar,
   Radio,
   Inbox,
-  Loader2,
   AlertCircle,
   Cloud,
   CloudOff,
@@ -118,7 +116,6 @@ import {
   LibrarySelectToggle,
   LibraryGrid,
   LibraryItemCard,
-  LibraryPreviewPane,
   ViewOnlyShareModal,
   AssignmentArchiveCard,
   ViewCountBadge,
@@ -142,6 +139,8 @@ import {
   type AssignmentStatusBadge,
   type LibraryBadgeTone,
   type LibrarySelectionApi,
+  CLOSE_ALL_LABEL,
+  confirmCloseAll,
 } from '@/components/common/library';
 import { earliestDueAt } from '@/utils/perClassDueDates';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
@@ -150,6 +149,7 @@ import { applyWhen } from '@/utils/assignAvailability';
 import { QuizAssignStepper } from './QuizAssignStepper';
 import { studentsToTime } from '@/components/common/library/assignStepper/assignClassesValue';
 import {
+  editOpenFor,
   quizOpenInputs,
   withoutLiveClasses,
 } from '@/utils/openAssignmentClasses';
@@ -181,7 +181,7 @@ import { useFolders } from '@/hooks/useFolders';
 import { useSessionViewCount } from '@/hooks/useSessionViewCount';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useAuth } from '@/context/useAuth';
-import { canShowJoinCode } from '@/utils/anonymousJoin';
+import { canShowJoinCode, classBuildingIds } from '@/utils/anonymousJoin';
 import { useQuizHandRaiseMode } from '@/hooks/useQuizHandRaiseMode';
 import { QUIZ_TRANSLATION_FEATURE } from '@/config/quizTranslation';
 import { useDialog } from '@/context/useDialog';
@@ -195,6 +195,16 @@ import { useFolderViewSidebar } from '@/components/common/library/useFolderViewS
 import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import type { QuizLifecycle } from '@/hooks/useQuizClassActions';
 import { QuizAssignedTab } from './QuizAssignedTab';
+import { useQuizFolderShare, type QuizFolderShare } from './quizFolderShare';
+import { useMinuteClock } from '@/hooks/useMinuteClock';
+import { todaysBell } from '@/hooks/usePeriodAccess';
+import { libraryLinkText } from '@/components/common/library/assigned';
+import { quizExportAction } from '../useQuizExport';
+import {
+  deriveAssignedStatus,
+  quizAssignedInput,
+} from '@/utils/assignedStatus';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface PlcOptions {
   plcMode: boolean;
@@ -202,52 +212,30 @@ export interface PlcOptions {
   /** @deprecated Use periodNames instead. */
   periodName?: string;
   periodNames?: string[];
-  /** PLC whose assessments pool this assignment's results (when `plcMode`). */
   plcId?: string;
-  /** The PLC's quiz library, so runs of one quiz share a pool. */
   plcLibrary?: PlcQuizEntry[];
 }
 
-/* ─── Assign-modal options shape (internal) ───────────────────────────────── */
-
-/**
- * Slimmed assign-modal options shape. Behavior settings live in separate
- * `assignBehavior` state (seeded from the quiz, editable per-assignment);
- * this shape only carries the targeting / PLC state that varies per-assign.
- */
-/** What the assign stepper adds to an assign (D5a, D5b, D6). */
 export interface QuizStepperAssign {
   classes: AssignClassesValue;
-  /** Manual: every picked class gets a closed per-period gate, one class included. */
   manualStart: boolean;
-  /** Staff: no classes; the link needs district Google sign-in. */
   audience?: AssignmentAudience;
-  /** Written questions go on a printed sheet; spares print unassigned. */
   writtenOnPaper?: {
     spares: number;
     boxSizes: Record<string, PaperBoxSize>;
     boxStyles: Record<string, PaperBoxStylePick>;
   };
-  /** Modification groups that print their version at assign. */
   printedGroups?: PrintedGroupPick[];
+  passwords?: AssignPasswordsValue;
 }
 
 interface QuizAssignOptions {
   plcMode: boolean;
-  /** Kept for the assignment record (sheet export's Teacher column); no input. */
   teacherName: string;
-  /** Selected PLC id; empty string = none chosen yet. */
   plcId: string;
-  /** Unified roster picker state. */
   picker: AssignClassPickerValue;
 }
 
-/**
- * Resolve the effective period-name labels from selected rosters. These
- * labels drive the post-PIN period picker on the student app and the PLC
- * Google Sheet export. Delegates to the shared `resolveAssignmentTargets`
- * so roster lookup + period-name dedup live in one place.
- */
 function resolveEffectivePeriodNames(
   picker: AssignClassPickerValue,
   rosters: ClassRoster[]
@@ -255,11 +243,6 @@ function resolveEffectivePeriodNames(
   return resolveAssignmentTargets(picker, rosters).periodNames;
 }
 
-/**
- * Pre-check "Share results" when the quiz came from one of the teacher's
- * PLCs (its synced group carries that PLC's id) or the teacher has one PLC.
- * Falls back to the widget's remembered `plcMode` otherwise.
- */
 function resolveDefaultPlcSelection(
   quiz: QuizMetadata | null,
   config: QuizConfig,
@@ -271,7 +254,6 @@ function resolveDefaultPlcSelection(
   if (groupPlcId && plcs.some((p) => p.id === groupPlcId)) {
     return { plcMode: true, plcId: groupPlcId };
   }
-  // Sharing starts on when there is one PLC, unless the quiz came from a different one.
   if (plcs.length === 1 && !groupPlcId)
     return { plcMode: true, plcId: plcs[0].id };
   return { plcMode: config.plcMode ?? false, plcId: '' };
@@ -287,10 +269,6 @@ function buildDefaultAssignOptions(
     plcId: '',
   }
 ): QuizAssignOptions {
-  // Prefer the unified `lastRosterIdsByQuizId` memory. Fall back to legacy
-  // ClassLink-sourcedId maps (`lastClassIdsByQuizId` / `lastClassIdByQuizId`)
-  // so teachers who upgraded from pre-unification configs don't lose their
-  // per-quiz preselection on first launch.
   let rememberedRosters = quizId
     ? (config.lastRosterIdsByQuizId?.[quizId] ?? [])
     : [];
@@ -312,206 +290,101 @@ function buildDefaultAssignOptions(
   };
 }
 
-/* ─── Props ───────────────────────────────────────────────────────────────── */
-
 export type QuizManagerTab = 'library' | 'banks' | 'active' | 'archive';
 
 interface QuizManagerProps {
-  /** Teacher's Firebase UID — used to scope the folders subcollection. */
   userId?: string;
-  /** Which widget hosts the library; `review` swaps Assign for Start. */
   variant?: QuizWidgetKind;
-  /** Review's launch; while absent, Start stays disabled. */
   onStartReview?: (quiz: QuizMetadata) => void;
-  /** Opens Assign for this quiz once it is in the library (a shared board's linked copy). */
   assignOnOpen?: string;
-  /** Called once `assignOnOpen` has been acted on, so it doesn't reopen on a remount. */
   onAssignOpened?: () => void;
-  /** This widget instance's id, for live-tour anchor scoping. */
   widgetId?: string;
-  /** Keeps the header's last button clear of the connection corner tab. */
   clearsConnectionTab?: boolean;
-  /** Per-period start and windows in the assign modal; absent while the flag is off. */
   periodAccess?: AssignPeriodAccessContext;
   quizzes: QuizMetadata[];
   loading: boolean;
   error: string | null;
   onNew: () => void;
   onImport: () => void;
-  /** OCR the printed test paper into question text; `undefined` hides the entry. */
   onReadPaperQuestions?: (quiz: QuizMetadata) => void;
-  /** Fill missing answers from a key file; shown only on quizzes that need one (R31). */
+  onExport?: (quiz: QuizMetadata) => void;
   onAddAnswerKey?: (quiz: QuizMetadata) => void;
-  /** Open the paper assign flow for a library quiz. Absent when the feature is off. */
   onAssignOnPaper?: (quiz: QuizMetadata) => void;
-  /** Open the scan import for a paper assignment. */
   onImportPaperResponses?: (
     assignment: QuizAssignment,
     opts?: PaperStackChoice
   ) => void;
-  /** Print a paper assignment's sheets again, same seats, for lost sheets. */
   onReprintPaperSheets?: (
     assignment: QuizAssignment,
     opts?: PaperStackChoice
   ) => void;
-  /** Print copies of the assigned quiz with no student on them. Absent when the feature is off. */
   onPrintPaperCopies?: (assignment: QuizAssignment) => void;
-  /** Import a stack with no Paper card (a teammate's print, or one from before Assign on paper). */
   onImportLooseStack?: (quiz: QuizMetadata) => void;
-  /** The quiz has a printed stack that no paper assignment owns. */
   hasLooseStack?: (quizId: string) => boolean;
-  /** Assign can put written questions on paper (`paper-written-hybrid` and the paper gates). */
   writtenOnPaperAvailable?: boolean;
-  /** A modification group can print its version at assign (with the paper gates). */
   printedVersionsAvailable?: boolean;
   onEdit: (quiz: QuizMetadata) => void;
   onPreview: (quiz: QuizMetadata) => void;
-  /** Take the quiz as students see it. Absent when the feature is off. */
   onStudentView?: (
     quiz: QuizMetadata,
-    /** From Assign: the settings being picked and each modification group's version. */
     preview?: {
       behavior: QuizBehaviorSettings;
       versions: StudentViewVersion[];
       initialVersionId: string;
     }
   ) => void;
-  /**
-   * Assign callback. `behavior` is the per-assignment behavior snapshot —
-   * seeded from the quiz's saved settings and possibly overridden by the
-   * teacher inside the assign modal; the quiz doc itself is not modified.
-   */
   onAssign: (
     quiz: QuizMetadata,
     behavior: QuizBehaviorSettings,
     plcOptions: PlcOptions,
-    /** Selected roster IDs (unified picker output). */
     rosterIds: string[],
-    /** Optional due date (epoch ms). null = no due date. */
     dueAt: number | null,
-    /**
-     * M17 individual-assignment targeting (spec §5 B3) — target mode, picked
-     * students/groups, per-student overrides, and the assignment-level
-     * open/close window. `targetMode: 'class'` (the default) is the unchanged
-     * legacy flow; the Widget handler only invokes `setAssignmentTargetsV1`
-     * when `targetMode === 'students'`.
-     */
     targeting: AssignTargetingValue,
-    /**
-     * Full quiz content already loaded via `onLoadQuizData` for the B2
-     * override editor (F1 fix) — present whenever the teacher expanded
-     * "Edit or add modifications" during this modal session. The
-     * Widget handler reuses this instead of re-fetching from Drive; `null`/
-     * `undefined` means the class-wide path never needed it, so the handler
-     * still fetches once itself.
-     */
     preloadedQuizData?: QuizData | null,
-    /** Per-class due dates by roster id; `dueAt` is then the earliest. */
     dueAtByRosterId?: Record<string, number>,
-    /** Set only by the assign stepper: per-class student picks and Manual start. */
     stepper?: QuizStepperAssign
   ) => void | Promise<void>;
-  /**
-   * Loads full quiz content (questions) for the assign modal's B2 override
-   * editor (question subset / MC-option hider / rubric swap need question
-   * data the lightweight `QuizMetadata` doesn't carry). Omitted in test
-   * harnesses that don't exercise individual targeting — the "+ Individual
-   * students & overrides" affordance still renders, just with an empty
-   * question list until this resolves.
-   */
   onLoadQuizData?: (quiz: QuizMetadata) => Promise<QuizData | null>;
-  /**
-   * M17 individual-assignment targeting (spec §5 B3) — skipped-ref counts
-   * from the most recent `setAssignmentTargetsV1` call, keyed by assignment
-   * id. Renders a discreet row marker so a skipped student is never silent.
-   */
   skippedTargetsByAssignmentId?: Record<
     string,
     { ref: StudentTargetRef; reason: string }[]
   >;
-  /**
-   * View-only Share callback — invoked when the org-wide assignment mode
-   * for Quiz is `'view-only'` and the teacher clicks the Share button.
-   * Bypasses the AssignModal entirely (no mode picker, no PLC, no
-   * settings, no class targeting — none of which apply to view-only
-   * shares). Should mint a session/assignment with view-only mode and
-   * return the student-facing URL for the modal to display. Required
-   * when `assignmentMode` is `'view-only'`; otherwise unused.
-   */
   onCreateViewOnlyShare?: (quiz: QuizMetadata) => Promise<string>;
   onResults: (quiz: QuizMetadata) => void;
-  /** Confirms and deletes one quiz (the widget's library delete policy). */
   onDelete: (quiz: QuizMetadata) => unknown;
-  /**
-   * Phase 5 — duplicate kebab item. Owns the actual `duplicateQuiz` call
-   * (the widget already has the hook). When omitted, the Duplicate entry
-   * is hidden — e.g. view-only / shared library surfaces where the
-   * current user has no library to duplicate into.
-   */
   onDuplicate?: (quiz: QuizMetadata) => void | Promise<void>;
-  /**
-   * Optional busy-state probe. When provided, the Duplicate kebab item
-   * disables itself for any quiz id whose duplicate is currently
-   * in-flight. Prevents the rapid double-click pattern that previously
-   * fired the duplicate twice — both attempts computed the same
-   * `suggestDuplicateTitle()` output and burned 2x Drive API quota for
-   * one teacher intent.
-   */
   isDuplicating?: (quizId: string) => boolean;
-  /** Confirms and deletes the selected quizzes; resolves true when a delete was attempted (the selection clears). */
   onBulkDelete?: (quizzes: QuizMetadata[]) => Promise<boolean>;
-  /** The widget's delete path for the folder delete dialog's "delete everything" choice. */
   folderDeleteActions?: FolderDeleteActions;
   bankFolderDeleteActions?: FolderDeleteActions;
   onShare: (quiz: QuizMetadata) => void;
-  /**
-   * Phase 2 — "Share with PLC". Invoked when the teacher picks the new
-   * kebab item on a library card. The Widget owns the modal + the actual
-   * share write (creating the synced group + the PLC subcoll doc); this
-   * surface only triggers it. Kebab item is hidden when this prop is
-   * omitted (e.g. test harnesses).
-   */
   onShareWithPlc?: (quiz: QuizMetadata) => void;
-  /**
-   * Bulk-select "Share with PLC": opens the PLC picker for every selected
-   * quiz at once. Owned by the Widget (it renders the picker modal).
-   */
-  onBulkShareWithPlc?: (quizzes: QuizMetadata[]) => void;
-  /**
-   * Bulk-select "Merge": combines the selected quizzes into a brand-new quiz
-   * (sources untouched). Resolves `true` when a merge was performed (caller
-   * clears the selection) and `false` on cancel/failure.
-   */
+  onBulkShareWithPlc?: (
+    quizzes: QuizMetadata[],
+    banks: QuestionBankMetadata[]
+  ) => void;
+  folderPlcShare?: QuizFolderShare;
   onMergeQuizzes?: (quizzes: QuizMetadata[]) => Promise<boolean>;
   rosters: ClassRoster[];
   config: QuizConfig;
 
   managerTab?: QuizManagerTab;
-  /** Whole-assignment writes the Assigned tab's class actions drive (ASSIGNED_TAB.md D21). */
+  pageTitle?: string;
   classLifecycle?: QuizLifecycle;
-  /** Opens the preview pane on this quiz; a new object reopens it. */
-  revealRequest?: { quizId: string } | null;
   onTabChange?: (tab: QuizManagerTab) => void;
-  /** Question banks; the Banks tab renders only when this is provided. */
   banks?: QuestionBankMetadata[];
   banksLoading?: boolean;
-  /** Teammates' PLC-shared banks (kind 'plc'). */
   sharedBankSources?: BankSource[];
-  /** District library banks the teacher added (kind 'district'). */
   districtBankSources?: BankSource[];
   onRemoveDistrictBank?: (source: BankSource) => void | Promise<void>;
-  /** District folders when district banks file into the library's folders; null keeps them in Question banks. */
   districtFolders?: FolderMap | null;
-  /** District folder of each added district item, by item id. */
   districtItemFolderIds?: ReadonlyMap<string, string | null>;
-  /** Files a district bank in one of the teacher's folders; null returns it to the District library folder. */
   onMoveDistrictBank?: (
     source: BankSource,
     folderId: string | null
   ) => Promise<void>;
   onNewBank?: () => void;
   onImportBank?: () => void;
-  /** Quizzes and banks the extension sent from Schoology, waiting for review. */
   schoologyInboxCount?: number;
   onOpenSchoologyInbox?: () => void;
   onEditBank?: (meta: QuestionBankMetadata) => void;
@@ -519,12 +392,10 @@ interface QuizManagerProps {
   onDeleteBank?: (meta: QuestionBankMetadata) => unknown;
   onBulkDeleteBanks?: (banks: QuestionBankMetadata[]) => Promise<boolean>;
   onReorderBanks?: (orderedIds: string[]) => Promise<void> | void;
-  /** Files a bank in a Quiz folder once banks share the Quiz library's folders. */
   onMoveBankToLibraryFolder?: (
     bankId: string,
     folderId: string | null
   ) => Promise<void>;
-  /** Opens the widget's PLC picker for a bank. */
   onShareBankWithPlc?: (meta: QuestionBankMetadata) => void;
   onUnshareBankFromPlc?: (
     meta: QuestionBankMetadata,
@@ -533,116 +404,48 @@ interface QuizManagerProps {
   onPreviewBank?: (source: BankSource) => void;
   assignments?: QuizAssignment[];
   assignmentsLoading?: boolean;
-  /** Adds classes to an open assignment, from Assign's "Add to the X assignment". */
   onAddClassesToAssignment?: (
     assignmentId: string,
     rosterIds: string[]
   ) => Promise<boolean>;
   onArchiveCopyUrl?: (assignment: QuizAssignment) => void;
   onArchiveMonitor?: (assignment: QuizAssignment) => void | Promise<void>;
-  /** Opens the frozen copy students have; absent without the quiz-student-view flag. */
   onArchiveStudentView?: (assignment: QuizAssignment) => void | Promise<void>;
-  /** Start a paused assignment: resume + navigate to monitor. */
   onArchiveStart?: (assignment: QuizAssignment) => void | Promise<void>;
   onArchiveResults?: (assignment: QuizAssignment) => void | Promise<void>;
   onArchiveEditSettings?: (assignment: QuizAssignment) => void;
   onArchiveShare?: (assignment: QuizAssignment) => void | Promise<void>;
-  /** Open the retroactive "Share results with PLC…" picker (D12). */
   onArchiveSharePlcResults?: (assignment: QuizAssignment) => void;
-  /** Clear an assignment's PLC results link. */
   onArchiveStopSharingPlc?: (
     assignment: QuizAssignment
   ) => void | Promise<void>;
-  /**
-   * Open the "Assign to Google Classroom" flow for an assignment. Only provided
-   * (and the kebab action only rendered) when CLASSROOM_ASSIGN_ENABLED is on, so
-   * the gating lives entirely in the host widget.
-   */
   onArchiveAssignToClassroom?: (assignment: QuizAssignment) => void;
-  /**
-   * Publish (or unpublish) student-facing score visibility for an
-   * assignment. The widget owns the picker modal and the
-   * `publishAssignmentScores` call; the manager just surfaces the
-   * kebab affordance.
-   */
   onArchivePublishScores?: (assignment: QuizAssignment) => void | Promise<void>;
-  /**
-   * Revoke published score visibility in one click (skips the picker
-   * modal). Only surfaced when `assignment.scoreVisibility` is published.
-   */
   onArchiveUnpublishScores?: (
     assignment: QuizAssignment
   ) => void | Promise<void>;
   onArchivePauseResume?: (assignment: QuizAssignment) => void | Promise<void>;
   onArchiveDeactivate?: (assignment: QuizAssignment) => void | Promise<void>;
-  /** Reopen an ended assignment back to a paused state. */
   onArchiveReopen?: (assignment: QuizAssignment) => void | Promise<void>;
-  /** Reopens an ended per-class quiz for picked students only. */
   onArchiveReopenStudents?: (assignment: QuizAssignment) => void;
   onArchiveDelete?: (assignment: QuizAssignment) => void | Promise<void>;
-  /** Assigned tab bulk delete, already confirmed; resolves to how many failed. */
   onArchiveDeleteMany?: (assignments: QuizAssignment[]) => Promise<number>;
-  /** Opens the publish dialog once for several closed assignments. */
-  onArchivePublishMany?: (assignments: QuizAssignment[]) => void;
-  /** Signed-in teacher's display name; default `teacherName` on new assignments. */
+  onArchivePublishMany?: (a: QuizAssignment[]) => void | Promise<boolean>;
   defaultTeacherName?: string;
-  /**
-   * Live snapshot of `/synced_quizzes/{groupId}` docs the local user
-   * participates in. Drives the "Synced" / "Sync available" pills on
-   * library cards and the "Sync" button on assignment cards. The
-   * absence of an entry for a quiz's `syncGroupId` (e.g. while the
-   * subscription is hydrating) renders as "synced but version
-   * unknown" — the badges hide, the actions stay disabled.
-   */
   syncedGroups?: Map<string, SyncedQuizGroup>;
-  /**
-   * Pull the canonical content for a synced quiz into the local Drive
-   * replica. Wired from Widget.tsx → useQuiz.pullSyncedQuiz.
-   */
   onPullSyncedQuiz?: (quiz: QuizMetadata) => void | Promise<void>;
-  /**
-   * Detach a quiz from its synced group ("Stop syncing"). Wired from
-   * Widget.tsx → useQuiz.detachSyncedQuiz.
-   */
   onDetachSyncedQuiz?: (quiz: QuizMetadata) => void | Promise<void>;
-  /**
-   * Rebuild a synced assignment's session questions from the latest
-   * canonical content. Wired from Widget.tsx →
-   * useQuizAssignments.syncAssignmentToLatest.
-   */
   onSyncAssignment?: (a: QuizAssignment) => void | Promise<void>;
-  /** District library items that target this teacher; the toolbar button shows only when above zero. */
   districtLibraryCount?: number;
   onOpenDistrictLibrary?: () => void;
-  /** True for a linked, read-only District library copy: no Edit or Share, and "Make my own copy". */
   isDistrictCopy?: (quiz: QuizMetadata) => boolean;
   onMakeOwnCopy?: (quiz: QuizMetadata) => void | Promise<void>;
-  /** Org-wide assignment mode. Drives Assign-vs-Share button labels and the
-   *  In-Progress-vs-Shared tab label. Defaults to `'submissions'`. */
   assignmentMode?: AssignmentMode;
-  /**
-   * Number of students in the currently-active assignment's session whose
-   * results view is locked out (`response.resultsLockedOut === true`).
-   * When `> 0`, the Monitor primary action on the matching assignment's
-   * row renders a small rose badge so teachers see the attention-needing
-   * count without opening the monitor. Only the active assignment's count
-   * is available because we reuse the existing teacher session listener —
-   * other assignments are not subscribed to.
-   */
   activeAssignmentLockedCount?: number;
-  /**
-   * Optional persistence hook for manual drag-reorder of the library. Drag
-   * reordering is only enabled when this callback is provided; otherwise the
-   * library order remains fixed for the current session.
-   */
   onReorderQuizzes?: (orderedIds: string[]) => Promise<void> | void;
-  /** Surfaces a failed folder move (drag or bulk) as a toast. */
   onError?: (message: string) => void;
 }
 
-/* ─── Printed group copies on a device assignment card ─────────────────────── */
-
-/** `copies` picks the printed versions over the written-answer stack on the same card. */
 export interface PaperStackChoice {
   copies?: boolean;
 }
@@ -658,17 +461,6 @@ const importCopiesAction = (
   onClick: () => onImport(a, { copies: true }),
 });
 
-const reprintCopiesAction = (
-  a: QuizAssignment,
-  onReprint: (a: QuizAssignment, opts?: PaperStackChoice) => void
-): LibraryMenuAction => ({
-  id: 'reprint-copies',
-  label: 'Print paper copies',
-  icon: Printer,
-  anchor: tourTypeAttr('quiz-library.reprint-paper-copies', 'quiz'),
-  onClick: () => onReprint(a, { copies: true }),
-});
-
 const printCopiesAction = (
   a: QuizAssignment,
   onPrint: (a: QuizAssignment) => void
@@ -680,9 +472,6 @@ const printCopiesAction = (
   onClick: () => onPrint(a),
 });
 
-/* ─── Status resolver for archive cards ───────────────────────────────────── */
-
-/** Folds related In Progress and Completed menu rows into side menus; a group of one stays a plain row. */
 function groupArchiveSecondaries(
   rows: LibraryMenuAction[]
 ): LibraryMenuAction[] {
@@ -753,9 +542,6 @@ function resolveStatus(
 ): AssignmentStatusBadge {
   if (paper && status !== 'inactive')
     return { label: 'Paper', tone: 'neutral' };
-  // View-only shares get share-flavored labels so the active/archive UI
-  // doesn't pretend submissions are happening when they aren't. "Closed"
-  // is the cross-widget archive label (cf. MiniAppManager.statusBadge).
   if (isViewOnly) {
     if (status === 'inactive') {
       return { label: 'Closed', tone: 'neutral' };
@@ -771,8 +557,6 @@ function resolveStatus(
   return { label: 'Ended', tone: 'neutral' };
 }
 
-/* ─── Helpers for library sort ────────────────────────────────────────────── */
-
 const SORT_OPTIONS: LibrarySortOption[] = [
   { key: 'manual', label: 'Manual', defaultDir: 'asc' },
   { key: 'updated', label: 'Last updated', defaultDir: 'desc' },
@@ -781,25 +565,11 @@ const SORT_OPTIONS: LibrarySortOption[] = [
   { key: 'questions', label: 'Question count', defaultDir: 'desc' },
 ];
 
-/* Module-level constants passed to useLibraryView / useSortableReorder —
- * keeping these stable across renders prevents `visibleItems` from being
- * re-derived every render (which would drive `useSortableReorder` into a
- * setState-during-render loop). */
-
-/**
- * How many of a quiz's questions still need an answer key
- * (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D6). Read from the metadata so the
- * library never loads the quiz body from Drive to answer it; absent on
- * quizzes saved before the field existed, which is correctly "none".
- */
 const quizNeedsKeyCount = (quiz: QuizMetadata): number =>
   quiz.needsKeyCount ?? 0;
 
-/** Why Assign is off, named so the tooltip says what to do about it. */
 const needsKeyAssignReason = needsKeyMessage;
 
-// Title + the question-text blob written on save (see QuizMetadata.searchText)
-// so search matches question content, not just titles.
 const LIBRARY_SEARCH_FIELDS = (q: QuizMetadata): string =>
   q.searchText ? `${q.title} ${q.searchText}` : q.title;
 
@@ -809,8 +579,7 @@ const QUIZ_GET_ID = (q: QuizMetadata): string => q.id;
 const QUIZ_NOUN = ['quiz', 'quizzes'] as const;
 const MIXED_NOUN = ['item', 'items'] as const;
 
-// Exported so tests exercise the real comparator rather than a re-declared
-// lambda. Constant export on a component file is intentional here.
+// Exported so tests exercise the real comparator.
 // eslint-disable-next-line react-refresh/only-export-components
 export const SORT_COMPARATORS: Record<
   string,
@@ -838,11 +607,6 @@ export const SORT_COMPARATORS: Record<
   },
 };
 
-/**
- * RefreshCw with `animate-spin` baked in. Used as the badge icon while a
- * synced-quiz pull is in flight so the user gets immediate visual feedback
- * even before the Firestore listener delivers the bumped version.
- */
 const SpinningRefreshIcon: React.ComponentType<{
   size?: number;
   className?: string;
@@ -850,8 +614,6 @@ const SpinningRefreshIcon: React.ComponentType<{
 }> = ({ className, ...rest }) => (
   <RefreshCw {...rest} className={`${className ?? ''} animate-spin`.trim()} />
 );
-
-/* ─── Main component ──────────────────────────────────────────────────────── */
 
 export const QuizManager: React.FC<QuizManagerProps> = ({
   userId,
@@ -864,6 +626,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   onNew,
   onImport,
   onReadPaperQuestions,
+  onExport,
   onAddAnswerKey,
   onAssignOnPaper,
   onImportPaperResponses,
@@ -889,12 +652,13 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   onShare,
   onShareWithPlc,
   onBulkShareWithPlc,
+  folderPlcShare,
   onMergeQuizzes,
   rosters,
   config,
   managerTab: managerTabProp = 'library',
+  pageTitle,
   classLifecycle,
-  revealRequest = null,
   onTabChange,
   banks,
   banksLoading = false,
@@ -959,16 +723,20 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   onAssignOpened,
 }) => {
   const isReview = variant === 'review';
-  const { canAccessFeature, user } = useAuth();
+  const {
+    canAccessFeature,
+    user,
+    featurePermissions: linkPermissions,
+  } = useAuth();
   const supportStaffOn = canAccessFeature(SUPPORT_STAFF_FEATURE_ID);
-  // ASSIGNED_TAB.md D12/D19: Library and Assigned, Quiz only, behind the preview flag.
+  const pageOn =
+    !isReview && !!classLifecycle && canAccessFeature('assignment-page');
   const assignedOn =
-    !isReview && !!classLifecycle && canAccessFeature('assigned-tab');
+    pageOn ||
+    (!isReview && !!classLifecycle && canAccessFeature('assigned-tab'));
   const managerTab: QuizManagerTab =
     assignedOn && managerTabProp === 'archive' ? 'active' : managerTabProp;
-  // Banks open from the Library sidebar instead of their own tab; Archive reads Completed.
   const banksInLibrary = !isReview && Boolean(banks && onNewBank && onEditBank);
-  // Plan D12: the stepper always prefills last-used rules.
   const { lastUsed: lastAssignSettings } = useLastQuizAssignSettings(
     userId,
     !isReview
@@ -988,12 +756,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   const { showConfirm } = useDialog();
   const claudeReview = useClaudeReview('quizzes');
 
-  // ─── Assign stepper state ─────────────────────────────────────────────────
   const [assignTarget, setAssignTarget] = useState<QuizMetadata | null>(null);
 
-  // ─── View-only Share modal state ──────────────────────────────────────────
-  // Bypasses the assign stepper entirely — class targeting, PLC, mode picker,
-  // and per-assignment settings are all meaningless for view-only shares.
   const [viewOnlyShareTarget, setViewOnlyShareTarget] =
     useState<QuizMetadata | null>(null);
   const [viewOnlyShareLink, setViewOnlyShareLink] = useState<string | null>(
@@ -1004,12 +768,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   );
   const [isCreatingViewOnlyShare, setIsCreatingViewOnlyShare] = useState(false);
 
-  // ─── Synced-quiz pull in-flight tracking ──────────────────────────────────
-  // The "Sync available" pill flips to a "Syncing…" pill the instant a pull
-  // starts so the user gets immediate feedback before the Firestore listener
-  // delivers the bumped version (which can lag a beat on slow connections,
-  // making the click feel like nothing happened). The ref is the source of
-  // truth for read-back in the handler; the state copy drives re-renders.
   const inFlightSyncRef = useRef<Set<string>>(new Set());
   const [syncingQuizIds, setSyncingQuizIds] = useState<ReadonlySet<string>>(
     new Set()
@@ -1031,8 +789,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     [onPullSyncedQuiz]
   );
 
-  // A view-only share carries no scoring, so an unanswered question can't
-  // break it — only Assign is gated (D6).
   const assignDisabledReason = useCallback(
     (quiz: QuizMetadata): string | undefined => {
       if (isReview) return onStartReview ? undefined : 'Coming soon';
@@ -1049,9 +805,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         onStartReview?.(quiz);
         return;
       }
-      // Belt and braces: the row's Assign button is already disabled for a
-      // quiz with unanswered questions, but a keyboard or programmatic path
-      // must not create an assignment that can't be scored.
       if (!isViewOnly && quizNeedsKeyCount(quiz) > 0) return;
       claudeReview.whenReviewed(quiz, () => {
         if (isViewOnly) {
@@ -1093,20 +846,12 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   const [assignOptions, setAssignOptions] = useState<QuizAssignOptions>(() =>
     buildDefaultAssignOptions(config, undefined, rosters, defaultTeacherName)
   );
-  // Per-assignment behavior overrides, seeded from the quiz's saved settings
-  // when the modal opens. Edits here never write back to the quiz doc.
   const [assignBehavior, setAssignBehavior] =
     useState<QuizBehaviorSettings | null>(null);
-  // M17 individual-assignment targeting state (spec §5 B3). Default
-  // 'class' mode renders none of B1/B2 — see `AssignTargetingSection`.
   const [assignTargeting, setAssignTargeting] = useState<AssignTargetingValue>(
     EMPTY_ASSIGN_TARGETING_VALUE
   );
-  // Full quiz content for the current assign modal's question-override
-  // fields (question subset / MC-option hider / rubric swap). `QuizMetadata`
-  // doesn't carry questions — loaded on demand via `onLoadQuizData`.
   const [assignQuizData, setAssignQuizData] = useState<QuizData | null>(null);
-  // Per-class student picks (D5a) and the When choice (D6).
   const [assignStudentsByClass, setAssignStudentsByClass] = useState<
     AssignClassesValue['studentsByClass']
   >({});
@@ -1121,26 +866,24 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   });
   const assignWhen = assignWhenState.when;
   const setAssignWhen = assignWhenState.setWhen;
+  const passwordsOn = canAccessFeature('assignment-passwords');
+  const [assignPasswords, setAssignPasswords] = useState<AssignPasswordsValue>(
+    EMPTY_ASSIGN_PASSWORDS
+  );
   const [assignWritten, setAssignWritten] = useState<WrittenAnswersValue>(
     DEFAULT_WRITTEN_ANSWERS
   );
   const [assignError, setAssignError] = useState<string | null>(null);
   const assignAudience = useAssignAudience();
   const assignToStaff = assignAudience.audience === 'staff';
-  // Tracks the quiz id whose full content has been loaded/in-flight for the
-  // current assign modal (F1 fix) — see `handleExpandIndividualTargeting`.
   const loadedAssignQuizDataForRef = useRef<string | null>(null);
   const { rubrics: assignRubrics } = useRubrics(userId);
   const handRaiseMode = useQuizHandRaiseMode();
   const translationAllowed = canAccessFeature(QUIZ_TRANSLATION_FEATURE);
-  // §10 assign advisory: coverage comes from the in-memory index; Generate reuses the editor hook.
   const assignTranslations = useQuizTranslations(assignQuizData, assignTarget);
 
-  // Subscribed at the parent so the stepper's Sharing step and
-  // handleStepperAssign (effective-id resolution) read the same source.
   const { plcs } = usePlcs();
 
-  // Reset assign form when modal re-opens (adjust-state-while-rendering)
   const [prevAssignTarget, setPrevAssignTarget] = useState<QuizMetadata | null>(
     null
   );
@@ -1161,7 +904,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         defaultTeacherName,
         resolveDefaultPlcSelection(assignTarget, config, plcs, syncedGroups)
       );
-      // A remembered class that already has this quiz open would make a second copy.
       setAssignOptions({
         ...defaults,
         picker: {
@@ -1175,32 +917,18 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     }
   }
 
-  // Lazily loads the assign modal's question data from an external system
-  // (Drive) — ONLY when the teacher expands "+ Individual students &
-  // overrides" (F1 fix). The class-wide path never touches `onLoadQuizData`,
-  // so a class-wide assign fetches the quiz exactly once (at assign time in
-  // the Widget handler), same as before this feature existed. Re-expanding
-  // the same quiz's targeting section doesn't re-fetch, and the assign
-  // handler below reuses whatever this resolved instead of fetching again.
   const handleExpandIndividualTargeting = (): void => {
     if (!assignTarget || !onLoadQuizData) return;
     if (loadedAssignQuizDataForRef.current === assignTarget.id) return;
     loadedAssignQuizDataForRef.current = assignTarget.id;
     const target = assignTarget;
     void onLoadQuizData(target).then((data) => {
-      // Drop a response for a since-abandoned target (modal reopened on a
-      // different quiz before this resolved).
       if (loadedAssignQuizDataForRef.current === target.id) {
         setAssignQuizData(data);
       }
     });
   };
 
-  // Also loads in the background as soon as the assign modal opens (not
-  // only on individual-targeting expand) — the recording advisory below
-  // needs question content to know whether the quiz has any recording
-  // questions. Same dedupe ref as the expand path, so a teacher who then
-  // expands individual targeting doesn't trigger a second fetch.
   useEffect(() => {
     handleExpandIndividualTargeting();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1222,12 +950,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     if (arrivedQuiz) openArrivedQuiz(arrivedQuiz);
   }, [arrivedQuiz]);
 
-  // Live ClassLink fetching is no longer performed at assign time. Imported
-  // ClassLink rosters carry their own `classlinkClassId` metadata so the
-  // student SSO gate resolves purely from rosters; live ClassLink data is
-  // reached only via the Classes sidebar's Import dialog.
-
-  // ─── Folder navigation (Wave 3-B-3) ───────────────────────────────────────
   const folderState = useFolders(userId, 'quiz');
   const bankFolderState = useFolders(
     banksInLibrary ? userId : undefined,
@@ -1242,7 +964,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     quizFolders: folderState,
     move: onMoveBankToLibraryFolder,
   });
-  // Banks sit beside quizzes in the Quiz folders; a missing folder means the top level.
   const libraryBanks = useMemo(
     () => (banksInLibrary ? (banks ?? []) : []),
     [banksInLibrary, banks]
@@ -1262,7 +983,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     () => new Map(libraryBanks.map((b) => [b.id, b])),
     [libraryBanks]
   );
-  // District banks file into a pinned District library folder that mirrors the district folders.
   const districtBanks = useMemo(
     () =>
       banksInLibrary && districtFolders
@@ -1339,29 +1059,13 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     onUnshareBankFromPlc,
   });
   const banksOpen = banksInLibrary && managerTab === 'banks';
-  // Quiz whose "Move to folder" picker is open (null = picker closed).
   const [folderPickerTarget, setFolderPickerTarget] =
     useState<QuizMetadata | null>(null);
 
-  // ─── Bulk selection (Step 8) ──────────────────────────────────────────────
   const selection = useLibrarySelection();
   const [selectionMode, setSelectionMode] = useState(false);
   const [targetsModalOpen, setTargetsModalOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
-  // Phase 5 follow-up — preview pane state. We store the id (not the
-  // metadata object) so the pane always reflects the latest Firestore
-  // snapshot for the previewed quiz. Storing the object pinned the pane
-  // to a stale copy and routed the "Open editor" primary action to a
-  // possibly-deleted quiz id (subagent review flag on PR #1588).
-  const [previewQuizId, setPreviewQuizId] = useState<string | null>(
-    revealRequest?.quizId ?? null
-  );
-  const [prevRevealRequest, setPrevRevealRequest] = useState(revealRequest);
-  if (prevRevealRequest !== revealRequest) {
-    setPrevRevealRequest(revealRequest);
-    if (revealRequest) setPreviewQuizId(revealRequest.quizId);
-  }
-  // Exit selection mode if the user leaves the library tab
   const [prevManagerTab, setPrevManagerTab] = useState(managerTab);
   if (prevManagerTab !== managerTab) {
     setPrevManagerTab(managerTab);
@@ -1371,8 +1075,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     }
   }
 
-  // Count quizzes per folder id (+ `root` for unfoldered items) for sidebar
-  // badges.
   const folderItemCounts = useMemo(
     () => countItemsByFolder(quizzes),
     [quizzes]
@@ -1385,6 +1087,13 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     ...folderDeleteActions,
   });
 
+  const folderShare = useQuizFolderShare(folderPlcShare, folderState, {
+    userId,
+    quizzes,
+    banks: libraryBanks,
+    bankFolderOf,
+    isDistrictCopy,
+  });
   const lastAssignedAt = useMemo(
     () => latestAssignedAt(assignments, (a) => a.quizId),
     [assignments]
@@ -1395,7 +1104,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     [lastAssignedAt]
   );
 
-  // ─── Library tab toolbar state ────────────────────────────────────────────
   const libraryView = useFolderLibraryView<QuizMetadata>({
     items: quizzes,
     folderView: {
@@ -1411,7 +1119,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       extraFolderIdOf: banksInLibrary ? bankFolderIdOf : undefined,
     },
     initialSort: LIBRARY_INITIAL_SORT,
-    // Phase 2 redesign: the library is list-only (monitor row idiom).
     initialViewMode: 'list',
     searchFields: LIBRARY_SEARCH_FIELDS,
     sortComparators: SORT_COMPARATORS,
@@ -1432,7 +1139,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     onCommit: onReorderCommit,
   });
 
-  // ─── Derived counts for tab badges ────────────────────────────────────────
   const activeAssignments = useMemo(
     () => assignments.filter((a) => a.status !== 'inactive'),
     [assignments]
@@ -1451,8 +1157,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     [quizzes, studentViewOn]
   );
 
-  // Per-quiz assignment index for the library rows' status badges and
-  // "Last assigned" metadata.
   const assignmentsByQuizId = useMemo(() => {
     const byQuiz = new Map<string, QuizAssignment[]>();
     for (const a of assignments) {
@@ -1463,12 +1167,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     return byQuiz;
   }, [assignments]);
 
-  // ─── Build per-quiz card actions ──────────────────────────────────────────
-  // Sync availability: a quiz is "stale" when its `sync.lastSyncedVersion`
-  // trails the canonical `/synced_quizzes/{groupId}.version`. We surface
-  // a "Sync available" action only when both sides are populated;
-  // hydration races (group hasn't subscribed yet) collapse to "no
-  // action shown" rather than an enabled-but-broken button.
   const buildQuizSecondaryActions = (
     quiz: QuizMetadata
   ): LibraryMenuAction[] => {
@@ -1519,10 +1217,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             },
           ]
         : []),
-      // Phase 5 — Duplicate. Rendered just below Edit so the visual
-      // weight of the destructive action (Delete) stays at the bottom of
-      // the menu. Hidden when no `onDuplicate` is wired (view-only and
-      // test harnesses).
       ...(onDuplicate
         ? [
             buildDuplicateAction(quiz, () => void onDuplicate(quiz), {
@@ -1531,7 +1225,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             }),
           ]
         : []),
-      // The assign dialog can't open for view-only libraries or a quiz missing answers, so paper printing stays in the menu there.
       ...(onAssignOnPaper && (isViewOnly || quizNeedsKeyCount(quiz) > 0)
         ? [
             {
@@ -1564,12 +1257,14 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             },
           ]
         : []),
+      ...(onExport ? [quizExportAction(() => onExport(quiz))] : []),
       onShareWithPlc
         ? {
             id: 'share',
             label: 'Share',
             icon: Share2,
             onClick: () => onShare(quiz),
+            anchor: tourTypeAttr('quiz-library.card-share-menu', 'quiz'),
             submenu: [
               {
                 id: 'get-link',
@@ -1582,6 +1277,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                 label: 'Share with PLC',
                 icon: Users2,
                 onClick: () => onShareWithPlc(quiz),
+                anchor: tourTypeAttr('quiz-library.card-share-plc', 'quiz'),
               },
             ],
           }
@@ -1590,6 +1286,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             label: 'Share',
             icon: Link2,
             onClick: () => onShare(quiz),
+            anchor: tourTypeAttr('quiz-library.card-share', 'quiz'),
           },
     ];
     if (isStale && onPullSyncedQuiz) {
@@ -1621,7 +1318,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       });
     }
     if (isDistrictCopy?.(quiz)) {
-      // Linked District library copy: an allowlist, so actions added later stay off until reviewed.
       const allowed = new Set([
         'preview',
         'assign-paper',
@@ -1666,15 +1362,36 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     return actions;
   };
 
-  /**
-   * Compute the badge list for a quiz library card. Reflects the synced-
-   * group state — "Synced" (info tone) when the quiz participates in a
-   * group, upgraded to "Sync available" (warn tone) when canonical
-   * `version` exceeds local `lastSyncedVersion`.
-   */
+  const linkNow = useMinuteClock(pageOn);
+  const pageLinkFor = (
+    related: readonly QuizAssignment[]
+  ): { label: string; open: () => void } | null => {
+    const mine = related.filter((a) => a.mode !== 'view-only');
+    if (mine.length === 0) return null;
+    const newest = (list: readonly QuizAssignment[]) =>
+      list.reduce((best, a) => (a.createdAt > best.createdAt ? a : best));
+    const live = mine.filter((a) => a.status !== 'inactive');
+    const a = newest(live.length > 0 ? live : mine);
+    const status = deriveAssignedStatus(
+      quizAssignedInput(a, {
+        responses: null,
+        needsGrading: null,
+        bellFor: (access) =>
+          todaysBell(access, rosters, linkPermissions, linkNow),
+      }),
+      linkNow
+    );
+    const allClosed = status.classes.every((c) => c.status === 'closed');
+    return {
+      label: libraryLinkText(status, linkNow),
+      open: () =>
+        void (allClosed
+          ? (onArchiveResults ?? noop)(a)
+          : (onArchiveMonitor ?? noop)(a)),
+    };
+  };
+
   const buildQuizBadges = (quiz: QuizMetadata) => {
-    // Assignment-status badges first: "Live now" jumps to the monitor,
-    // "Assigned" jumps to the In Progress tab, "Results" opens stats.
     const related = assignmentsByQuizId.get(quiz.id) ?? [];
     const liveAssignment = related.find((a) => a.status === 'active');
     const pausedCount = related.filter((a) => a.status === 'paused').length;
@@ -1686,7 +1403,9 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       actionLabel?: string;
       onClick?: () => void;
     }> = [];
-    if (liveAssignment) {
+    if (pageOn) {
+      // L4: no status badges; the subtitle's link names the assignment.
+    } else if (liveAssignment) {
       statusBadges.push({
         label: 'Live now',
         tone: 'success',
@@ -1712,7 +1431,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         tone: 'warn',
       });
     }
-    if (archivedCount > 0 && !isViewOnly) {
+    if (archivedCount > 0 && !isViewOnly && !pageOn) {
       statusBadges.push({
         label: 'Results',
         tone: 'neutral',
@@ -1731,11 +1450,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   const buildQuizSyncBadges = (quiz: QuizMetadata) => {
     if (!quiz.sync) return [];
 
-    // While a pull is in flight, show a disabled "Syncing…" pill with a
-    // spinning icon. `disabled: true` makes BadgeChip render as a
-    // disabled button — the browser swallows user clicks so the event
-    // doesn't bubble to the card body and accidentally open the editor
-    // (which a plain <span> would let happen).
     if (syncingQuizIds.has(quiz.id)) {
       return [
         {
@@ -1752,9 +1466,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     }
     const group = syncedGroups?.get(quiz.sync.groupId);
     if (group && group.version > quiz.sync.lastSyncedVersion) {
-      // Actionable badge: click pulls the canonical content into the local
-      // Drive replica. The kebab menu still surfaces a redundant "Sync
-      // available" item so keyboard / power users have a familiar path.
       return [
         {
           label: 'Sync available',
@@ -1771,8 +1482,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     return [{ label: 'Synced', tone: 'info' as const }];
   };
 
-  // ─── Build archive-card actions ───────────────────────────────────────────
-  // D12: retroactive PLC results link, offered on any owned assignment.
   const pushPlcResultsActions = (
     a: QuizAssignment,
     secondaries: LibraryMenuAction[]
@@ -1788,7 +1497,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     } else if (onArchiveSharePlcResults && plcs.length > 0) {
       secondaries.push({
         id: 'share-plc-results',
-        label: 'Share results with PLC…',
+        label: 'Share results with PLC',
         icon: Users2,
         onClick: () => onArchiveSharePlcResults(a),
         anchor: tourTypeAttr('quiz-library.archive-plc-results', 'quiz'),
@@ -1796,7 +1505,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     }
   };
 
-  // Confirmation copy avoids promising "answers stay": students mid-attempt see the new questions on their next interaction.
   const confirmSyncAssignment = async (a: QuizAssignment): Promise<void> => {
     if (!onSyncAssignment) return;
     const liveWarning =
@@ -1812,6 +1520,42 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       }
     );
     if (ok) await onSyncAssignment(a);
+  };
+
+  const reopenAction = (a: QuizAssignment): LibraryMenuAction => {
+    const reopenAll = () => void (onArchiveReopen ?? noop)(a);
+    return {
+      id: 'reopen',
+      label: 'Reopen',
+      icon: RefreshCw,
+      anchor: tourTypeAttr('quiz-library.archive-reopen', 'quiz'),
+      onClick: reopenAll,
+      ...(onArchiveReopenStudents &&
+      (a.periodAccess || (a.rosterIds?.length ?? 0) > 0) &&
+      a.sessionMode === 'student'
+        ? {
+            submenu: [
+              {
+                id: 'reopen-all',
+                label: 'All students',
+                icon: Users2,
+                anchor: tourTypeAttr('quiz-library.archive-reopen-all', 'quiz'),
+                onClick: reopenAll,
+              },
+              {
+                id: 'reopen-students',
+                label: 'Select students',
+                icon: UserCheck,
+                anchor: tourTypeAttr(
+                  'quiz-library.archive-reopen-students',
+                  'quiz'
+                ),
+                onClick: () => onArchiveReopenStudents(a),
+              },
+            ],
+          }
+        : {}),
+    };
   };
 
   const buildArchiveActionsRaw = (
@@ -1830,17 +1574,47 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   } => {
     const isActive = a.status === 'active';
     const urlLive = a.status !== 'inactive';
-    // Per-assignment mode is frozen at creation. View-only shares have no
-    // monitor / results to surface — collapse the action list accordingly.
     const assignmentIsViewOnly = a.mode === 'view-only';
 
     const secondaries: LibraryMenuAction[] = [];
+    const resultsAction = (x: QuizAssignment): LibraryMenuAction => ({
+      id: 'results',
+      label: 'Results',
+      icon: BarChart3,
+      anchor: tourTypeAttr('quiz-library.archive-results', 'quiz'),
+      onClick: () => void (onArchiveResults ?? noop)(x),
+    });
+    const endAction = (x: QuizAssignment): LibraryMenuAction => ({
+      id: 'deactivate',
+      label: CLOSE_ALL_LABEL,
+      icon: PowerOff,
+      destructive: true,
+      anchor: tourTypeAttr('quiz-library.archive-end', 'quiz'),
+      onClick: async () => {
+        const ok = await confirmCloseAll(showConfirm, x.quizTitle);
+        if (ok) await (onArchiveDeactivate ?? noop)(x);
+      },
+    });
+    const deleteAction = (x: QuizAssignment): LibraryMenuAction => ({
+      id: 'delete',
+      label: 'Delete',
+      icon: Trash2,
+      destructive: true,
+      anchor: tourTypeAttr('quiz-library.archive-delete', 'quiz'),
+      onClick: async () => {
+        const ok = await showConfirm(
+          'Delete this assignment and all responses? This cannot be undone.',
+          {
+            title: 'Delete Assignment',
+            variant: 'danger',
+            confirmLabel: 'Delete',
+          }
+        );
+        if (ok) await (onArchiveDelete ?? noop)(x);
+      },
+    });
 
     if (assignmentIsViewOnly) {
-      // For archived (urlLive === false) view-only shares we keep the
-      // "Reactivate" affordance as a kebab item rather than a primary
-      // action — the card otherwise has no headline action, which matches
-      // the "no Copy on dead link" rule (cf. F2 in the rollout plan).
       const primary = urlLive
         ? {
             label: 'Copy link',
@@ -1855,9 +1629,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           icon: PowerOff,
           destructive: true,
           anchor: tourTypeAttr('quiz-library.archive-end', 'quiz'),
-          // Confirm before tearing down the URL — accidental dismissal
-          // shouldn't kill a tracked link silently. Copy is view-only
-          // flavored (no submissions to preserve, no roster to retire).
           onClick: async () => {
             const ok = await showConfirm(
               `End "${a.quizTitle}"? The link will stop working.`,
@@ -1871,9 +1642,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           },
         });
       }
-      // Archived view-only share: surface "Reactivate" as a kebab item
-      // (lifts the URL out of the dead state). Cf. F3 in the rollout plan;
-      // mirrors VideoActivityManager.buildAssignmentSecondaryActions.
       if (!urlLive && onArchiveReopen) {
         secondaries.push({
           id: 'reactivate',
@@ -1910,7 +1678,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     }
 
     if (mode === 'active' && a.paper) {
-      // With paper sheets switched off the card keeps its badge but offers no import.
       const primary = onImportPaperResponses
         ? {
             label: 'Import responses',
@@ -1919,54 +1686,17 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             anchor: tourTypeAttr('quiz-library.import-responses', 'quiz'),
           }
         : null;
-      // One Print paper copies item replaces the reprint where it is on.
-      if (onReprintPaperSheets && a.paperBatchId && !onPrintPaperCopies) {
-        secondaries.push({
-          id: 'reprint-paper',
-          label: 'Print response sheets',
-          icon: Printer,
-          anchor: tourTypeAttr('quiz-library.reprint-sheets', 'quiz'),
-          onClick: () => onReprintPaperSheets(a),
-        });
-      }
       if (onPrintPaperCopies)
         secondaries.push(printCopiesAction(a, onPrintPaperCopies));
-      secondaries.push({
-        id: 'delete',
-        label: 'Delete',
-        icon: Trash2,
-        destructive: true,
-        anchor: tourTypeAttr('quiz-library.archive-delete', 'quiz'),
-        onClick: async () => {
-          const ok = await showConfirm(
-            'Delete this assignment and all responses? This cannot be undone.',
-            {
-              title: 'Delete Assignment',
-              variant: 'danger',
-              confirmLabel: 'Delete',
-            }
-          );
-          if (ok) await (onArchiveDelete ?? noop)(a);
-        },
-      });
+      secondaries.push(resultsAction(a), endAction(a), deleteAction(a));
       return { primary, secondaries };
     }
 
     if (mode === 'active') {
-      // Surface a rose badge on the Monitor button when the currently-
-      // active assignment's session has students whose results view is
-      // locked out. Only the active assignment carries a live `responses`
-      // subscription (via `useQuizSessionTeacher` in Widget.tsx), so the
-      // badge is gated on `a.id === config.activeAssignmentId` — other
-      // rows have no count to display. The badge auto-clears when the
-      // teacher unlocks the last student because the same Firestore
-      // listener that drives the per-row monitor view also drives this
-      // count.
       const showMonitorBadge =
         isActive &&
         a.id === config.activeAssignmentId &&
         activeAssignmentLockedCount > 0;
-      // Primary: Monitor (active) or Start (paused)
       const primary = isActive
         ? {
             label: 'Monitor',
@@ -2005,13 +1735,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClick: () => void onArchiveStudentView(a),
         });
       }
-      secondaries.push({
-        id: 'results',
-        label: 'Results',
-        icon: BarChart3,
-        anchor: tourTypeAttr('quiz-library.archive-results', 'quiz'),
-        onClick: () => void (onArchiveResults ?? noop)(a),
-      });
+      secondaries.push(resultsAction(a));
       if (a.writtenOnPaper && a.paperBatchId && onImportPaperResponses) {
         secondaries.push({
           id: 'import-written',
@@ -2024,8 +1748,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       if (a.paperCopyBatchIds?.length || a.paperCopyGroups?.length) {
         if (onImportPaperResponses && a.paperCopyBatchIds?.length)
           secondaries.push(importCopiesAction(a, onImportPaperResponses));
-        if (onReprintPaperSheets && !onPrintPaperCopies)
-          secondaries.push(reprintCopiesAction(a, onReprintPaperSheets));
       } else if (a.hasPaperResponses && !a.paper && onImportPaperResponses) {
         secondaries.push({
           id: 'import-paper',
@@ -2046,7 +1768,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       }
       if (onPrintPaperCopies)
         secondaries.push(printCopiesAction(a, onPrintPaperCopies));
-      // D32: Review rows have no settings dialog.
       if (onArchiveEditSettings) {
         secondaries.push({
           id: 'settings',
@@ -2063,9 +1784,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         anchor: tourTypeAttr('quiz-library.archive-share', 'quiz'),
         onClick: () => void (onArchiveShare ?? noop)(a),
       });
-      // "Assign to Google Classroom" — only when the host provides the handler
-      // (i.e. CLASSROOM_ASSIGN_ENABLED is on). Creates the Classroom courseWork +
-      // add-on attachment from SpartBoard (the partner-first flow).
       if (onArchiveAssignToClassroom) {
         secondaries.push({
           id: 'assign-to-classroom',
@@ -2074,10 +1792,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClick: () => onArchiveAssignToClassroom(a),
         });
       }
-      // Sync now: only when this assignment is part of a synced group
-      // AND the canonical doc has a newer version than the session
-      // currently reflects. Includes a confirm because the rebuild
-      // overwrites `session.publicQuestions` mid-stream.
       if (a.sync && onSyncAssignment) {
         const group = syncedGroups?.get(a.sync.groupId);
         const assignmentStale = !!group && group.version > a.sync.syncedVersion;
@@ -2099,57 +1813,19 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClick: () => void (onArchivePauseResume ?? noop)(a),
         });
       }
-      secondaries.push({
-        id: 'deactivate',
-        label: 'End',
-        icon: PowerOff,
-        destructive: true,
-        anchor: tourTypeAttr('quiz-library.archive-end', 'quiz'),
-        onClick: async () => {
-          const ok = await showConfirm(
-            'End this assignment? The join URL will stop working. Responses are preserved.',
-            {
-              title: 'End Assignment',
-              variant: 'warning',
-              confirmLabel: 'End',
-            }
-          );
-          if (ok) await (onArchiveDeactivate ?? noop)(a);
-        },
-      });
-      secondaries.push({
-        id: 'delete',
-        label: 'Delete',
-        icon: Trash2,
-        destructive: true,
-        anchor: tourTypeAttr('quiz-library.archive-delete', 'quiz'),
-        onClick: async () => {
-          const ok = await showConfirm(
-            'Delete this assignment and all responses? This cannot be undone.',
-            {
-              title: 'Delete Assignment',
-              variant: 'danger',
-              confirmLabel: 'Delete',
-            }
-          );
-          if (ok) await (onArchiveDelete ?? noop)(a);
-        },
-      });
+      secondaries.push(endAction(a), deleteAction(a));
       pushPlcResultsActions(a, secondaries);
-      // Filter any item matching the primary label to avoid duplication.
       return {
         primary,
         secondaries: secondaries.filter((m) => m.label !== primary.label),
       };
     }
 
-    // Archive mode — primary is Results
     const primary = {
       label: 'Results',
       icon: BarChart3,
       onClick: () => void (onArchiveResults ?? noop)(a),
     };
-    // Written answers on paper can still be scanned after the assignment ends.
     if (a.writtenOnPaper && a.paperBatchId && onImportPaperResponses) {
       secondaries.push({
         id: 'import-written',
@@ -2159,15 +1835,12 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         onClick: () => onImportPaperResponses(a),
       });
     }
-    // With Print paper copies on, a paper assignment's copies import with its own stack.
     if (
       !(a.paper && onPrintPaperCopies) &&
       (a.paperCopyBatchIds?.length || a.paperCopyGroups?.length)
     ) {
       if (onImportPaperResponses && a.paperCopyBatchIds?.length)
         secondaries.push(importCopiesAction(a, onImportPaperResponses));
-      if (onReprintPaperSheets && !onPrintPaperCopies)
-        secondaries.push(reprintCopiesAction(a, onReprintPaperSheets));
     }
     // More scans from the same stack (another class, make-ups) still import here.
     else if ((a.paper || a.hasPaperResponses) && onImportPaperResponses) {
@@ -2178,18 +1851,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         anchor: tourTypeAttr('quiz-library.import-responses', 'quiz'),
         onClick: () => onImportPaperResponses(a),
       });
-    }
-    if (a.paper) {
-      // One Print paper copies item replaces the reprint where it is on.
-      if (onReprintPaperSheets && a.paperBatchId && !onPrintPaperCopies) {
-        secondaries.push({
-          id: 'reprint-paper',
-          label: 'Print response sheets',
-          icon: Printer,
-          anchor: tourTypeAttr('quiz-library.reprint-sheets', 'quiz'),
-          onClick: () => onReprintPaperSheets(a),
-        });
-      }
     }
     if (onPrintPaperCopies)
       secondaries.push(printCopiesAction(a, onPrintPaperCopies));
@@ -2217,8 +1878,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       onClick: () => void (onArchiveShare ?? noop)(a),
     });
     if (onArchivePublishScores) {
-      // Surface the same affordance regardless of current visibility — the
-      // modal handles both first-publish and unpublish/re-publish flows.
       secondaries.push({
         id: 'publish-scores',
         anchor: tourTypeAttr('quiz-library.archive-publish-scores', 'quiz'),
@@ -2253,39 +1912,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         },
       });
     }
-    const reopenAll = () => void (onArchiveReopen ?? noop)(a);
-    secondaries.push({
-      id: 'reopen',
-      label: 'Reopen',
-      icon: RefreshCw,
-      anchor: tourTypeAttr('quiz-library.archive-reopen', 'quiz'),
-      onClick: reopenAll,
-      ...(onArchiveReopenStudents &&
-      (a.periodAccess || (a.rosterIds?.length ?? 0) > 0) &&
-      a.sessionMode === 'student'
-        ? {
-            submenu: [
-              {
-                id: 'reopen-all',
-                label: 'All students',
-                icon: Users2,
-                anchor: tourTypeAttr('quiz-library.archive-reopen-all', 'quiz'),
-                onClick: reopenAll,
-              },
-              {
-                id: 'reopen-students',
-                label: 'Select students…',
-                icon: UserCheck,
-                anchor: tourTypeAttr(
-                  'quiz-library.archive-reopen-students',
-                  'quiz'
-                ),
-                onClick: () => onArchiveReopenStudents(a),
-              },
-            ],
-          }
-        : {}),
-    });
+    secondaries.push(reopenAction(a));
     secondaries.push({
       id: 'delete',
       label: 'Delete',
@@ -2322,12 +1949,9 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     };
   };
 
-  // ─── PLC pooling (title-aware) ────────────────────────────────────────────
-  // Explicit choice wins; otherwise the sole PLC. Shared with the slot below.
   const assignExplicitPlc = plcs.find((p) => p.id === assignOptions.plcId);
   const assignEffectivePlcId =
     assignExplicitPlc?.id ?? (plcs.length === 1 ? plcs[0].id : '');
-  // Library listener only lives while the dialog is open with a PLC chosen.
   const { quizzes: assignPlcLibrary } = usePlcQuizzes(
     assignTarget && assignOptions.plcMode && assignEffectivePlcId
       ? assignEffectivePlcId
@@ -2345,7 +1969,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         }
       : {}),
     rubrics: assignRubrics,
-    // Bank draws and a teacher's own printed test (fixed numbering) can't take a subset.
     fewerQuestions:
       !assignQuizData?.bankSlots?.length &&
       !assignQuizData?.questions.some((q) => q.paperOwnTest),
@@ -2375,10 +1998,10 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     setAssignQuizData(null);
     setAssignStudentsByClass({});
     setAssignWritten(DEFAULT_WRITTEN_ANSWERS);
+    setAssignPasswords(EMPTY_ASSIGN_PASSWORDS);
     assignAudience.setAudience('students');
   };
 
-  // Stepper confirm: always Assessment Mode; Manual starts every class paused (D6).
   const writtenStepCount =
     writtenOnPaperAvailable && !assignToStaff && assignQuizData
       ? paperWrittenQuestionIds(assignQuizData).length
@@ -2429,16 +2052,15 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       ...(assignOptions.plcMode ? { plcLibrary: assignPlcLibrary } : {}),
     };
     const bellWindow = periodAccess?.bellWindow;
-    const timedStudents =
-      !assignToStaff && canAccessFeature('student-times-assign')
-        ? studentsToTime(
-            {
-              classIds: validRosterIds,
-              studentsByClass: assignStudentsByClass,
-            },
-            validRosters
-          )
-        : undefined;
+    const timedStudents = !assignToStaff
+      ? studentsToTime(
+          {
+            classIds: validRosterIds,
+            studentsByClass: assignStudentsByClass,
+          },
+          validRosters
+        )
+      : undefined;
     const applied = applyWhen(
       {
         ...(assignToStaff
@@ -2492,9 +2114,11 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         ...(!assignToStaff && extra?.printedGroups.length
           ? { printedGroups: extra.printedGroups }
           : {}),
+        ...(passwordsOn && !assignToStaff && hasAssignPasswords(assignPasswords)
+          ? { passwords: assignPasswords }
+          : {}),
       }
     );
-    // The stepper keeps its spinner until the save settles and stays open on failure.
     return Promise.resolve(saved).then(
       () => {
         if (!assignToStaff) assignWhenState.remember(assignWhen);
@@ -2508,7 +2132,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     );
   };
 
-  // ─── Drop-to-folder handler ───────────────────────────────────────────────
   const { moveItem } = folderState;
   const handleDropOnFolder = useCallback(
     async (itemId: string, folderId: string | null): Promise<void> => {
@@ -2530,7 +2153,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     [userId, moveItem, onError, bankById, onMoveBankToLibraryFolder]
   );
 
-  // ─── Card-to-card reorder drop handler ───────────────────────────────────
   const handleReorderDrop = useCallback(
     async (nextOrderedIds: string[]): Promise<void> => {
       if (!onReorderQuizzes) return;
@@ -2540,7 +2162,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     [libraryView, onReorderQuizzes, reorder]
   );
 
-  // ─── Bulk handlers (Step 8) ───────────────────────────────────────────────
   const handleBulkMove = useCallback(
     async (folderId: string | null): Promise<void> => {
       if (!userId || selection.count === 0) return;
@@ -2548,13 +2169,15 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       setBulkBusy(true);
       try {
         const results = await Promise.allSettled(
-          ids.map((id) => moveItem(id, folderId))
+          ids.map((id) =>
+            bankById.has(id)
+              ? (onMoveBankToLibraryFolder?.(id, folderId) ?? Promise.resolve())
+              : moveItem(id, folderId)
+          )
         );
         const failed = results.filter((r) => r.status === 'rejected').length;
         if (failed > 0) {
-          onError?.(
-            `${failed} quiz${failed === 1 ? '' : 'zes'} failed to move.`
-          );
+          onError?.(`${failed} item${failed === 1 ? '' : 's'} failed to move.`);
         }
         selection.clear();
         setSelectionMode(false);
@@ -2562,28 +2185,35 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         setBulkBusy(false);
       }
     },
-    [userId, selection, moveItem, onError]
+    [userId, selection, moveItem, bankById, onMoveBankToLibraryFolder, onError]
   );
 
   const handleBulkDelete = useCallback(async (): Promise<void> => {
     if (selection.count === 0) return;
     const targets = quizzes.filter((q) => selection.selectedIds.has(q.id));
-    if (targets.length === 0) return;
+    const bankTargets = libraryBanks.filter((b) =>
+      selection.selectedIds.has(b.id)
+    );
+    if (targets.length === 0 && bankTargets.length === 0) return;
     setBulkBusy(true);
     try {
-      // A cancelled confirm keeps the selection so the teacher can retry.
-      const didAttempt = (await onBulkDelete?.(targets)) ?? false;
-      if (didAttempt) {
+      const quizzesAttempted =
+        targets.length === 0 || ((await onBulkDelete?.(targets)) ?? false);
+      if (!quizzesAttempted) return;
+      const banksAttempted =
+        bankTargets.length === 0 ||
+        ((await onBulkDeleteBanks?.(bankTargets)) ?? false);
+      if (banksAttempted) {
         selection.clear();
         setSelectionMode(false);
+      } else if (targets.length > 0) {
+        selection.selectAll(bankTargets.map((b) => b.id));
       }
     } finally {
       setBulkBusy(false);
     }
-  }, [selection, quizzes, onBulkDelete]);
+  }, [selection, quizzes, libraryBanks, onBulkDelete, onBulkDeleteBanks]);
 
-  // Selected metas in selection order (Set preserves insertion order) —
-  // merge assembles the new quiz's questions in this order.
   const getSelectedMetas = useCallback(
     (): QuizMetadata[] =>
       Array.from(selection.selectedIds)
@@ -2608,15 +2238,26 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     }
   }, [onMergeQuizzes, getSelectedMetas, selection, isDistrictCopy]);
 
+  const getSelectedBanks = useCallback(
+    (): QuestionBankMetadata[] =>
+      Array.from(selection.selectedIds)
+        .map((id) => bankById.get(id))
+        .filter((b): b is QuestionBankMetadata => Boolean(b)),
+    [selection, bankById]
+  );
+
   const handleBulkSharePlc = useCallback((): void => {
     if (!onBulkShareWithPlc) return;
     const metas = getSelectedMetas();
-    if (metas.length === 0 || metas.some((q) => isDistrictCopy?.(q))) return;
-    onBulkShareWithPlc(metas);
-  }, [onBulkShareWithPlc, getSelectedMetas, isDistrictCopy]);
+    const bankMetas = getSelectedBanks();
+    if (metas.length + bankMetas.length === 0) return;
+    if (metas.some((q) => isDistrictCopy?.(q))) return;
+    onBulkShareWithPlc(metas, bankMetas);
+  }, [onBulkShareWithPlc, getSelectedMetas, getSelectedBanks, isDistrictCopy]);
 
   const selectionHasDistrictCopy =
     !!isDistrictCopy && getSelectedMetas().some((q) => isDistrictCopy(q));
+  const selectionHasBank = getSelectedBanks().length > 0;
   const extraBulkActions: BulkAction[] = [
     ...(onMergeQuizzes
       ? [
@@ -2625,7 +2266,10 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             label: 'Merge',
             icon: Combine,
             onClick: () => void handleBulkMerge(),
-            disabled: selection.count < 2 || selectionHasDistrictCopy,
+            disabled:
+              selection.count < 2 ||
+              selectionHasDistrictCopy ||
+              selectionHasBank,
 
             anchor: tourTypeAttr('quiz-library.bulk-merge', 'quiz'),
           },
@@ -2646,15 +2290,28 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       : []),
   ];
 
-  // Richer row subtitle: question count · updated · last assigned.
   const renderQuizSubtitle = (quiz: QuizMetadata): React.ReactNode => {
     const related = assignmentsByQuizId.get(quiz.id) ?? [];
     const lastAssignedAt = related.reduce(
       (max, a) => Math.max(max, a.createdAt ?? 0),
       0
     );
+    const linked = pageOn ? pageLinkFor(related) : null;
     return (
       <LibraryRowSubtitle
+        assignedLink={
+          linked
+            ? {
+                label: linked.label,
+                onClick: linked.open,
+                anchor: tourFieldAttr(
+                  'library-shell.assigned-library-link',
+                  variant,
+                  quiz.id
+                ),
+              }
+            : undefined
+        }
         countLabel={`${quiz.questionCount} Qs`}
         status={`Updated ${new Date(quiz.updatedAt || quiz.createdAt).toLocaleDateString()}`}
         lastAssignedAt={lastAssignedAt}
@@ -2663,8 +2320,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     );
   };
 
-  // ─── Folder sidebar (Library tab only) ────────────────────────────────────
-  // With banks in the library, the Question banks list keeps this sidebar; picking a place leaves it.
   const quizFolderView = libraryView.folderView;
   const sidebarFolderView =
     banksOpen && quizFolderView
@@ -2695,6 +2350,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         onMoveFolder={folderState.moveFolder}
         onDeleteFolder={folderState.deleteFolder}
         {...folderView}
+        {...folderShare.sidebarProps}
         enableDrop
         extraNav={
           banksInLibrary
@@ -2719,7 +2375,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       />
     ) : undefined;
 
-  // ─── Banks filed beside quizzes ───────────────────────────────────────────
   const visibleBanks = ((): QuestionBankMetadata[] => {
     if (!banksInLibrary || managerTab !== 'library') return [];
     if (quizFolderView) {
@@ -2759,11 +2414,14 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         onClick: () => onEditBank?.(bank),
       }}
       secondaryActions={buildBankActions(bank, () => setBankPickerTarget(bank))}
-      onDoubleClick={() => onEditBank?.(bank)}
+      onClick={onEditBank ? () => onEditBank(bank) : undefined}
       viewMode="list"
       sortable={!overlay && Boolean(userId) && !selectionMode}
       isDragOverlay={overlay}
       meta={bank}
+      selectionMode={!overlay && selectionMode}
+      selected={!overlay && selection.isSelected(bank.id)}
+      onSelectionToggle={() => selection.toggle(bank.id)}
     />
   );
   const visibleDistrictBanks =
@@ -2810,7 +2468,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
               }
             : undefined
         }
-        onDoubleClick={
+        onClick={
           onPreviewBank && !source.unavailable
             ? () => onPreviewBank(source)
             : undefined
@@ -2851,9 +2509,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     ...visibleDistrictBanks.map(renderDistrictBankRow),
   ];
 
-  // ─── Shell header actions ─────────────────────────────────────────────────
-  // New Quiz always opens a menu so every create path starts in one place.
-  // Item ids keep the old positional tour keys so saved live tours still find them.
   const primaryAction =
     managerTab === 'library' || (banksInLibrary && managerTab === 'banks')
       ? {
@@ -2897,7 +2552,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         }
       : undefined;
 
-  // ─── Toolbar for library tab ──────────────────────────────────────────────
   const toolbar =
     managerTab === 'library' ? (
       <LibraryToolbar
@@ -2909,11 +2563,11 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           userId ? (
             <>
               {schoologyInboxCount > 0 && onOpenSchoologyInbox && (
-                <button
+                <Button
                   type="button"
                   onClick={onOpenSchoologyInbox}
                   {...tourAttr('quiz.schoology-inbox', widgetId, 'quiz')}
-                  className="inline-flex items-center rounded-lg bg-brand-blue-primary font-bold uppercase tracking-wider text-white transition-colors hover:bg-brand-blue-dark"
+                  size="sm"
                   style={{
                     gap: 'min(6px, 1.5cqmin)',
                     padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
@@ -2930,7 +2584,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                     aria-hidden="true"
                   />
                   {schoologyInboxCount} from Schoology
-                </button>
+                </Button>
               )}
               {districtLibraryCount > 0 && onOpenDistrictLibrary && (
                 <button
@@ -2996,11 +2650,9 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       />
     ) : undefined;
 
-  // ─── Shared tab chrome ────────────────────────────────────────────────────
   const tabCounts = {
     library: quizzes.length,
     ...(banks && !banksInLibrary ? { banks: banks.length } : {}),
-    // The Assigned tab's Active section depends on grading, so it shows no count.
     active: assignedOn ? undefined : activeAssignments.length,
     archive: assignedOn ? undefined : inactiveAssignments.length,
   };
@@ -3039,6 +2691,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           tabLabels,
           clearsConnectionTab,
           assignedLayout: assignedOn,
+          pageTitle,
         }}
         headerAction={banksInLibrary ? primaryAction : undefined}
         libraryFolders={
@@ -3062,6 +2715,11 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         folderDeleteActions={bankFolderDeleteActions}
         onReorderBanks={onReorderBanks}
         onShareBankWithPlc={onShareBankWithPlc}
+        onBulkShareBanksWithPlc={
+          onBulkShareWithPlc
+            ? (picked) => onBulkShareWithPlc([], picked)
+            : undefined
+        }
         onUnshareBankFromPlc={onUnshareBankFromPlc}
         onPreviewBank={onPreviewBank}
         onError={onError}
@@ -3069,10 +2727,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     );
   }
 
-  // Loading renders inside the same shell tree so an open New menu survives the load.
   const libraryLoading = loading && managerTab === 'library';
 
-  // ─── Ordered ids for LibraryDndContext (for overlay + reorder routing) ───
   const orderedIds = reorder.orderedItems.map(QUIZ_GET_ID);
   const renderDragOverlay = (activeId: string): React.ReactNode => {
     const draggedBank = bankById.get(activeId);
@@ -3105,7 +2761,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     );
   };
 
-  // ─── Render ───────────────────────────────────────────────────────────────
   const shell = (
     <LibraryShell
       widgetLabel={shellLabel}
@@ -3116,6 +2771,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       counts={tabCounts}
       tabLabels={tabLabels}
       assignedLayout={assignedOn}
+      pageTitle={pageTitle}
       primaryAction={primaryAction}
       toolbarSlot={toolbar}
       filterSidebarSlot={folderSidebarSlot}
@@ -3127,8 +2783,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           className="flex flex-col items-center justify-center h-full text-brand-blue-primary"
           style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
           />
           <span
@@ -3169,17 +2825,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onBulkDelete={handleBulkDelete}
           primaryActionLabel={primaryActionLabel}
           assignDisabledReason={assignDisabledReason}
-          // Derive the live snapshot from `quizzes` so Firestore updates
-          // (rename / question edit / sync push) flow through the pane.
-          // When the previewed quiz is deleted upstream, `find` returns
-          // undefined and the pane unmounts.
-          previewQuiz={
-            previewQuizId
-              ? (quizzes.find((q) => q.id === previewQuizId) ?? null)
-              : null
-          }
-          onPreviewQuiz={(quiz) => setPreviewQuizId(quiz ? quiz.id : null)}
-          onOpenFullPreview={onPreview}
         />
       )}
 
@@ -3194,7 +2839,16 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           pinnedId={config.activeAssignmentId ?? null}
           onBulkDelete={onArchiveDeleteMany}
           onBulkPublish={onArchivePublishMany}
-          emptyTitle="Nothing active"
+          page={pageOn}
+          metaFor={(a) => (
+            <QuizAssignedNotes
+              assignment={a}
+              syncedGroups={syncedGroups}
+              quizUpdatedAtById={quizUpdatedAtById}
+              onSyncNow={onSyncAssignment ? confirmSyncAssignment : undefined}
+            />
+          )}
+          emptyTitle={pageOn ? 'Nothing assigned yet' : 'Nothing active'}
           emptySub={
             isViewOnly
               ? 'Share a quiz from the Library.'
@@ -3214,10 +2868,12 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
               : null;
           }}
           menu={(a) =>
-            buildArchiveActionsRaw(
-              a,
-              a.status === 'inactive' ? 'archive' : 'active'
-            ).secondaries
+            a.status === 'inactive'
+              ? buildArchiveActionsRaw(a, 'archive').secondaries
+              : [
+                  ...buildArchiveActionsRaw(a, 'active').secondaries,
+                  ...(a.mode === 'view-only' ? [] : [reopenAction(a)]),
+                ]
           }
           monitorBadge={(a) =>
             a.id === config.activeAssignmentId &&
@@ -3387,15 +3043,12 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             hasQuestionTimeLimits: (assignQuizData?.questions ?? []).some(
               (q) => q.timeLimit > 0
             ),
-            // A bank draw may bring modified questions in too.
             hasModifiedQuestions:
-              (assignQuizData?.questions ?? []).some(
-                (q) =>
-                  !!q.modifiedText?.trim() ||
-                  !!q.modifiedRubricSnapshot ||
-                  !!q.modifiedStimulusIds?.length ||
-                  !!q.modifiedPromptAudio
-              ) || (assignQuizData?.bankSlots?.length ?? 0) > 0,
+              (assignQuizData?.questions ?? []).some(hasModifiedVersion) ||
+              (assignQuizData?.bankSlots?.length ?? 0) > 0,
+            hasLevel2Questions:
+              (assignQuizData?.questions ?? []).some(hasLevel2Version) ||
+              (assignQuizData?.bankSlots?.length ?? 0) > 0,
           }}
           sharing={{
             value: assignOptions,
@@ -3431,12 +3084,19 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                 },
               }
             : {})}
-          // A bank draw differs per student, so there is no one version to print.
           printedVersionsAvailable={
             printedVersionsAvailable &&
             !!assignQuizData &&
             !assignQuizData.bankSlots?.length
           }
+          {...(passwordsOn && !assignToStaff
+            ? {
+                passwords: {
+                  value: assignPasswords,
+                  onChange: setAssignPasswords,
+                },
+              }
+            : {})}
           onClose={resetAssign}
           onSubmit={handleStepperAssign}
           error={assignError}
@@ -3451,6 +3111,11 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                   if (await onAddClassesToAssignment(id, rosterIds))
                     resetAssign();
                 },
+                onEditOpen: editOpenFor(
+                  assignments,
+                  onArchiveEditSettings,
+                  resetAssign
+                ),
               }
             : {})}
         />
@@ -3473,41 +3138,28 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClose={() => setTargetsModalOpen(false)}
         />
       )}
+      {folderShare.dialog}
     </>
   );
 };
-
-/* ─── LibraryTabContent ──────────────────────────────────────────────────── */
 
 const LibraryTabContent: React.FC<{
   error: string | null;
   orderedItems: QuizMetadata[];
   onAssignClick: (quiz: QuizMetadata) => void;
   buildSecondaryActions: (quiz: QuizMetadata) => LibraryMenuAction[];
-  /**
-   * Resolves the badge list for a single quiz card. Surfaces the
-   * "Synced" / "Sync available" pills produced by the parent.
-   */
   buildBadges?: (
     quiz: QuizMetadata
   ) => { label: string; tone: LibraryBadgeTone; dot?: boolean }[];
   onEdit: (quiz: QuizMetadata) => void;
   onImport: () => void;
-  /** Row subtitle (question count · updated · last assigned). */
   renderSubtitle: (quiz: QuizMetadata) => React.ReactNode;
-  /** Extra bulk-bar actions (Merge, Share with PLC) rendered before Move/Delete. */
   extraBulkActions: BulkAction[];
   totalCount: number;
-  /** Question banks filed in the open folder, listed after its quizzes. */
   trailingRows?: React.ReactNode[];
   showKindIcon?: boolean;
   reorderLocked: boolean;
   reorderLockedReason: string | undefined;
-  /**
-   * When true, cards are draggable (to folders) via the external
-   * `LibraryDndContext`. Quiz has no card-to-card reorder, but we still
-   * enable drag when a teacher is signed in so drag-to-folder works.
-   */
   enableCardDrag: boolean;
   viewMode: 'grid' | 'list';
   selection: LibrarySelectionApi;
@@ -3517,22 +3169,7 @@ const LibraryTabContent: React.FC<{
   onBulkMove: (folderId: string | null) => Promise<void>;
   onBulkDelete: () => void | Promise<void>;
   primaryActionLabel: string;
-  /** Tooltip when the row's Assign is off; undefined leaves it enabled. */
   assignDisabledReason: (quiz: QuizMetadata) => string | undefined;
-  /**
-   * Phase 5 follow-up — preview pane state. `previewQuiz` is the
-   * currently-shown item (or null); single-click on a card sets it,
-   * double-click on a card opens the editor directly. When set, a
-   * `LibraryPreviewPane` renders as a right-side sibling of the grid.
-   */
-  previewQuiz: QuizMetadata | null;
-  onPreviewQuiz: (quiz: QuizMetadata | null) => void;
-  /**
-   * Heavyweight full-screen QuizPreview entry point — the same callback
-   * the kebab's `Preview` item already uses. Surfaced from the pane as
-   * a secondary "Check answers" action.
-   */
-  onOpenFullPreview: (quiz: QuizMetadata) => void;
   tourWidgetType: QuizWidgetKind;
 }> = ({
   error,
@@ -3559,9 +3196,6 @@ const LibraryTabContent: React.FC<{
   onBulkDelete,
   primaryActionLabel,
   assignDisabledReason,
-  previewQuiz,
-  onPreviewQuiz,
-  onOpenFullPreview,
   tourWidgetType,
 }) => {
   const emptyState =
@@ -3574,11 +3208,13 @@ const LibraryTabContent: React.FC<{
         titleClassName="text-brand-blue-primary"
         subtitleClassName="text-brand-blue-primary/60"
         action={
-          <button
+          <Button
             type="button"
             onClick={onImport}
             {...tourTypeAttr('quiz-library.empty-import', tourWidgetType)}
-            className="flex items-center bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-2xl transition-all shadow-md active:scale-95"
+            textCase="sentence"
+            size="sm"
+            shape="xl"
             style={{
               gap: 'min(8px, 2cqmin)',
               padding: 'min(10px, 2.5cqmin) min(20px, 5cqmin)',
@@ -3593,7 +3229,7 @@ const LibraryTabContent: React.FC<{
               }}
             />
             Start Importing
-          </button>
+          </Button>
         }
       />
     ) : (
@@ -3652,11 +3288,6 @@ const LibraryTabContent: React.FC<{
           items={orderedItems}
           getId={(q) => q.id}
           dragDisabled={!enableCardDrag}
-          // Mirror VideoActivityManager: when the external DnD context is active
-          // (signed in, not in selection mode) suppress the reorder-lock visual.
-          // handleReorderDrop still blocks an actual reorder while locked, and
-          // folder-drag stays available — surfacing the lock here would be
-          // misleading. Only show it when card drag is fully disabled.
           reorderLocked={enableCardDrag ? false : reorderLocked}
           reorderLockedReason={enableCardDrag ? undefined : reorderLockedReason}
           layout={viewMode}
@@ -3687,12 +3318,7 @@ const LibraryTabContent: React.FC<{
               }}
               secondaryActions={buildSecondaryActions(quiz)}
               badges={buildBadges?.(quiz)}
-              // Phase 5 follow-up — single-click opens the preview pane,
-              // double-click opens the editor directly. The
-              // delay-and-cancel coordination (`DBLCLICK_DELAY_MS`) is
-              // owned by `LibraryItemCard`.
-              onClick={() => onPreviewQuiz(quiz)}
-              onDoubleClick={() => onEdit(quiz)}
+              onClick={() => onEdit(quiz)}
               viewMode={viewMode}
               sortable={enableCardDrag}
               meta={quiz}
@@ -3703,112 +3329,9 @@ const LibraryTabContent: React.FC<{
           )}
         />
       </div>
-      {previewQuiz && (
-        <LibraryPreviewPane
-          isOpen={true}
-          onClose={() => onPreviewQuiz(null)}
-          closeAnchor={tourTypeAttr('quiz-library.preview-close', 'quiz')}
-          title={previewQuiz.title}
-          subtitle={
-            <>
-              {previewQuiz.questionCount}{' '}
-              {previewQuiz.questionCount === 1 ? 'question' : 'questions'}
-              {previewQuiz.updatedAt
-                ? ` · Updated ${new Date(previewQuiz.updatedAt).toLocaleDateString()}`
-                : ''}
-            </>
-          }
-          primaryAction={{
-            label: 'Open editor',
-            icon: Edit2,
-            anchor: tourTypeAttr('quiz-library.preview-open-editor', 'quiz'),
-            onClick: () => {
-              const q = previewQuiz;
-              onPreviewQuiz(null);
-              onEdit(q);
-            },
-          }}
-          secondaryActions={[
-            {
-              label: 'Check answers',
-              icon: Eye,
-              anchor: tourTypeAttr(
-                'quiz-library.preview-check-answers',
-                'quiz'
-              ),
-              onClick: () => {
-                const q = previewQuiz;
-                onPreviewQuiz(null);
-                onOpenFullPreview(q);
-              },
-            },
-          ]}
-        >
-          <QuizPreviewPaneContent quiz={previewQuiz} />
-        </LibraryPreviewPane>
-      )}
     </div>
   );
 };
-
-/**
- * Lightweight preview pane content for the QuizManager. Renders only
- * metadata that's already on the `QuizMetadata` doc — no Drive load,
- * so the pane is responsive on click. For interactive question-by-
- * question preview, the pane's secondary action routes to the existing
- * heavyweight `onOpenFullPreview` flow.
- */
-const QuizPreviewPaneContent: React.FC<{ quiz: QuizMetadata }> = ({ quiz }) => {
-  const created = quiz.createdAt
-    ? new Date(quiz.createdAt).toLocaleDateString()
-    : null;
-  const updated = quiz.updatedAt
-    ? new Date(quiz.updatedAt).toLocaleDateString()
-    : null;
-  return (
-    <div
-      className="flex flex-col text-slate-700"
-      style={{
-        gap: 'min(12px, 3cqmin)',
-        fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-      }}
-    >
-      <div className="grid grid-cols-2" style={{ gap: 'min(12px, 3cqmin)' }}>
-        <Stat label="Questions" value={String(quiz.questionCount)} />
-        {created && <Stat label="Created" value={created} />}
-        {updated && <Stat label="Last updated" value={updated} />}
-        {quiz.sync && <Stat label="Sync group" value="Active" />}
-      </div>
-    </div>
-  );
-};
-
-const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div
-    className="rounded-lg border border-slate-200 bg-white"
-    style={{ padding: 'min(8px, 2cqmin) min(12px, 3cqmin)' }}
-  >
-    <div
-      className="font-bold uppercase tracking-wider text-slate-400"
-      style={{
-        fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-      }}
-    >
-      {label}
-    </div>
-    <div
-      className="font-semibold text-slate-800"
-      style={{
-        fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-        marginTop: 'min(2px, 0.5cqmin)',
-      }}
-    >
-      {value}
-    </div>
-  </div>
-);
-
-/* ─── AssignmentsList (for active + archive tabs) ────────────────────────── */
 
 const AssignmentsList: React.FC<{
   assignments: QuizAssignment[];
@@ -3818,11 +3341,6 @@ const AssignmentsList: React.FC<{
     a: QuizAssignment,
     mode: 'active' | 'archive'
   ) => {
-    /**
-     * `null` when the card has no headline action — view-only archive cards
-     * surface "Reactivate" via the kebab and intentionally omit the primary
-     * to avoid a Copy-link button on a dead URL (cf. F2 in the rollout plan).
-     */
     primary: {
       label: string;
       icon: React.ComponentType<{ size?: number; className?: string }>;
@@ -3833,13 +3351,7 @@ const AssignmentsList: React.FC<{
     } | null;
     secondaries: LibraryMenuAction[];
   };
-  /**
-   * Synced-group state used to label assignment cards as "Synced" / "Sync
-   * available" in the meta line. Optional — undefined collapses to the
-   * legacy "no sync indicator" rendering.
-   */
   syncedGroups?: Map<string, SyncedQuizGroup>;
-  /** Library quiz id to its last content save, for the "Edited since assigned" note. */
   quizUpdatedAtById?: ReadonlyMap<string, number>;
   onSyncNow?: (a: QuizAssignment) => void | Promise<void>;
   rosters: ClassRoster[];
@@ -3870,8 +3382,8 @@ const AssignmentsList: React.FC<{
         className="flex flex-col items-center justify-center flex-1 text-brand-blue-primary/60"
         style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
       >
-        <Loader2
-          className="animate-spin"
+        <Spinner
+          size="ml"
           style={{ width: 'min(28px, 7cqmin)', height: 'min(28px, 7cqmin)' }}
         />
         <span
@@ -3911,8 +3423,6 @@ const AssignmentsList: React.FC<{
   );
 };
 
-/* ─── Archive row wrapper (per-row hooks for view-count fetch) ────────────── */
-
 interface QuizArchiveRowProps {
   assignment: QuizAssignment;
   mode: 'active' | 'archive';
@@ -3930,29 +3440,121 @@ interface QuizArchiveRowProps {
     } | null;
     secondaries: LibraryMenuAction[];
   };
-  /**
-   * Synced-group state used to label assignment cards as "Synced" / "Sync
-   * available" in the meta line. Optional — undefined collapses to the
-   * legacy "no sync indicator" rendering.
-   */
   syncedGroups?: Map<string, SyncedQuizGroup>;
-  /** Library quiz id to its last content save, for the "Edited since assigned" note. */
   quizUpdatedAtById?: ReadonlyMap<string, number>;
-  /** Makes the Sync available pill a button that starts the sync. */
   onSyncNow?: (a: QuizAssignment) => void | Promise<void>;
-  /** M17 skipped-ref row marker (spec §5 B3) — see `skippedTargetsByAssignmentId`. */
   skippedTargets?: { ref: StudentTargetRef; reason: string }[];
   rosters: ClassRoster[];
   tourIndex?: number;
   tourWidgetType: 'quiz' | 'review';
 }
 
-/**
- * Per-row hook host. View-only quizzes annotate the meta line with a view
- * count fetched from the session's `views/` subcollection on mount; synced
- * assignments get a "Synced" / "Sync available" pill driven by the
- * canonical group's version vs. the assignment's snapshotted version.
- */
+const QuizSyncNotes: React.FC<{
+  assignment: QuizAssignment;
+  syncBadge: { label: string; tone: 'info' | 'warn' } | null;
+  editedSinceAssigned: boolean;
+  onSyncNow?: (a: QuizAssignment) => void | Promise<void>;
+}> = ({ assignment: a, syncBadge, editedSinceAssigned, onSyncNow }) => (
+  <>
+    {syncBadge &&
+      (() => {
+        const pillClass = `inline-flex items-center rounded-full font-bold uppercase tracking-wider ${
+          syncBadge.tone === 'warn'
+            ? 'bg-amber-100 text-amber-700'
+            : 'bg-blue-100 text-blue-700'
+        }`;
+        const pillStyle = {
+          gap: 'min(4px, 1cqmin)',
+          padding: 'min(2px, 0.5cqmin) min(6px, 1.5cqmin)',
+          fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+        };
+        const pillInner = (
+          <>
+            <Cloud
+              style={{
+                width: 'min(10px, 2.5cqmin)',
+                height: 'min(10px, 2.5cqmin)',
+              }}
+            />
+            {syncBadge.label}
+          </>
+        );
+        if (syncBadge.tone === 'warn' && onSyncNow) {
+          return (
+            // no-tour-anchor: same action as the Sync now menu row
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                void onSyncNow(a);
+              }}
+              title="Sync now"
+              aria-label="Sync now"
+              className={`${pillClass} touch-target-expand relative cursor-pointer transition-colors hover:bg-amber-200 active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-1`}
+              style={pillStyle}
+            >
+              {pillInner}
+            </button>
+          );
+        }
+        return (
+          <span className={pillClass} style={pillStyle}>
+            {pillInner}
+          </span>
+        );
+      })()}
+    {editedSinceAssigned && <EditedSinceAssigned />}
+  </>
+);
+
+const EditedSinceAssigned: React.FC = () => (
+  <span
+    title="Students still have the assigned version."
+    className="inline-flex items-center font-medium text-slate-500"
+    style={{ gap: 'min(3px, 0.75cqmin)' }}
+  >
+    <PencilLine
+      aria-hidden
+      style={{
+        width: 'min(10px, 2.5cqmin)',
+        height: 'min(10px, 2.5cqmin)',
+      }}
+    />
+    Edited since assigned
+  </span>
+);
+
+function quizSyncBadge(
+  a: QuizAssignment,
+  syncedGroups: Map<string, SyncedQuizGroup> | undefined
+): { label: string; tone: 'info' | 'warn' } | null {
+  if (a.mode === 'view-only' || !a.sync) return null;
+  const group = syncedGroups?.get(a.sync.groupId);
+  if (group && group.version > a.sync.syncedVersion)
+    return { label: 'Sync available', tone: 'warn' };
+  return { label: 'Synced', tone: 'info' };
+}
+
+const QuizAssignedNotes: React.FC<{
+  assignment: QuizAssignment;
+  syncedGroups?: Map<string, SyncedQuizGroup>;
+  quizUpdatedAtById?: ReadonlyMap<string, number>;
+  onSyncNow?: (a: QuizAssignment) => void | Promise<void>;
+}> = ({ assignment: a, syncedGroups, quizUpdatedAtById, onSyncNow }) => (
+  <QuizSyncNotes
+    assignment={a}
+    syncBadge={quizSyncBadge(a, syncedGroups)}
+    editedSinceAssigned={
+      a.mode !== 'view-only' &&
+      !a.paper &&
+      !a.sync &&
+      a.status !== 'inactive' &&
+      (quizUpdatedAtById?.get(a.quizId) ?? 0) > a.createdAt
+    }
+    onSyncNow={onSyncNow}
+  />
+);
+
 const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
   assignment: a,
   mode,
@@ -3967,40 +3569,23 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
 }) => {
   const picked = useMemo(() => pickedStudents(a, rosters), [a, rosters]);
   const assignmentIsViewOnly = a.mode === 'view-only';
-  // Skipped-ref durability (canonical rule) — prefer the in-memory names
-  // from this session's `setAssignmentTargetsV1` call; fall back to the
-  // persisted PII-free count so the marker survives a reload.
   const skippedCount = skippedTargets?.length ?? a.targetSkippedCount ?? 0;
   const { primary, secondaries } = buildActions(a, mode);
   const status = resolveStatus(a.status, assignmentIsViewOnly, !!a.paper);
-  // Schoology LTI assignments get `periodNames` written onto the assignment doc
-  // too (by the picker at creation and the launch-exchange CF as a backstop), so
-  // the section shows here with no extra client read — same source as a
-  // roster-targeted assignment.
   const periods = a.periodNames ?? (a.periodName ? [a.periodName] : []);
   const urlLive = a.status !== 'inactive';
   const noPeriods = periods.length === 0 && mode === 'active';
 
-  // Admin-only by default — view-count display fires one Firestore
-  // aggregation per visible card per dashboard tab-focus, gated behind the
-  // `share-link-tracking` global permission.
   const auth = useAuth();
   const trackingEnabled = auth.canAccessFeature('share-link-tracking');
-  const showJoinCode = urlLive && !a.paper && canShowJoinCode(auth);
+  const showJoinCode =
+    urlLive && !a.paper && canShowJoinCode(auth, classBuildingIds(a, rosters));
   const { count } = useSessionViewCount(
     'quiz_sessions',
-    // Quiz assignment id is also the underlying session id (1:1 — see the
-    // QuizAssignment type's "Assignment UUID — also the sessionId" note).
     a.id,
     assignmentIsViewOnly && trackingEnabled
   );
 
-  // Synced indicator: present iff this assignment was imported (or shared)
-  // under sync mode AND the canonical group has been observed by the
-  // parent's listener. Collapses to "Synced" when versions match, or
-  // "Sync available" (warn) when canonical outpaces the assignment's
-  // snapshotted version. Hidden on view-only shares — sync semantics
-  // apply to submission-mode assignments only.
   const assignmentSync = a.sync;
   const syncBadge: { label: string; tone: 'info' | 'warn' } | null =
     !assignmentIsViewOnly && assignmentSync
@@ -4016,7 +3601,6 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
         })()
       : null;
 
-  // A plain quiz saved after it was assigned: students still have the assigned copy.
   const editedSinceAssigned =
     mode === 'active' &&
     !assignmentIsViewOnly &&
@@ -4024,9 +3608,6 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
     !assignmentSync &&
     (quizUpdatedAtById?.get(a.quizId) ?? 0) > a.createdAt;
 
-  // Meta line composes per-mode. View-only shares show date + view count
-  // only — the join code, class targeting, and live-radio dot all relate to
-  // submissions plumbing that doesn't apply. Submissions show the full row.
   const dateChip = (
     <span
       className="inline-flex items-center"
@@ -4073,76 +3654,19 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
             />
           </span>
         )}
-        {syncBadge &&
-          (() => {
-            const pillClass = `inline-flex items-center rounded-full font-bold uppercase tracking-wider ${
-              syncBadge.tone === 'warn'
-                ? 'bg-amber-100 text-amber-700'
-                : 'bg-blue-100 text-blue-700'
-            }`;
-            const pillStyle = {
-              gap: 'min(4px, 1cqmin)',
-              padding: 'min(2px, 0.5cqmin) min(6px, 1.5cqmin)',
-              fontSize:
-                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-            };
-            const pillInner = (
-              <>
-                <Cloud
-                  style={{
-                    width: 'min(10px, 2.5cqmin)',
-                    height: 'min(10px, 2.5cqmin)',
-                  }}
-                />
-                {syncBadge.label}
-              </>
-            );
-            if (syncBadge.tone === 'warn' && onSyncNow) {
-              return (
-                // no-tour-anchor: same action as the Sync now menu row
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void onSyncNow(a);
-                  }}
-                  title="Sync now"
-                  aria-label="Sync now"
-                  className={`${pillClass} touch-target-expand relative cursor-pointer transition-colors hover:bg-amber-200 active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-1`}
-                  style={pillStyle}
-                >
-                  {pillInner}
-                </button>
-              );
-            }
-            return (
-              <span className={pillClass} style={pillStyle}>
-                {pillInner}
-              </span>
-            );
-          })()}
+        <QuizSyncNotes
+          assignment={a}
+          syncBadge={syncBadge}
+          editedSinceAssigned={false}
+          onSyncNow={onSyncNow}
+        />
         {mode === 'active' && (a.reopenedFor?.length ?? 0) > 0 && (
           <span className="inline-flex items-center font-medium text-slate-500">
             Open for {a.reopenedFor?.length} student
             {a.reopenedFor?.length === 1 ? '' : 's'}
           </span>
         )}
-        {editedSinceAssigned && (
-          <span
-            title="Students still have the assigned version."
-            className="inline-flex items-center font-medium text-slate-500"
-            style={{ gap: 'min(3px, 0.75cqmin)' }}
-          >
-            <PencilLine
-              aria-hidden
-              style={{
-                width: 'min(10px, 2.5cqmin)',
-                height: 'min(10px, 2.5cqmin)',
-              }}
-            />
-            Edited since assigned
-          </span>
-        )}
+        {editedSinceAssigned && <EditedSinceAssigned />}
         {skippedCount > 0 && (
           <span
             title={`${skippedCount} student${skippedCount === 1 ? '' : 's'} could not be individually targeted`}
@@ -4201,7 +3725,5 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
     />
   );
 };
-
-/* ─── Type exports kept so callers don't break if they re-import them ────── */
 
 export type { LibraryBadgeTone };

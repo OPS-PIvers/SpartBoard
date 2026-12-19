@@ -1,19 +1,22 @@
-// Question fields shared by the Quiz and Video Activity editors (docs/plans/shipped/VA_QUIZ_ALIGNMENT.md slice 1).
+import { TextAreaField } from '@/components/common/TextField';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
-  ChevronDown,
   Hash,
   Layers,
   Sigma,
   TextCursorInput,
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
+import { PromptFooterContext } from './questionFieldContexts';
 import {
-  MetaInlineContext,
-  PromptFooterContext,
-} from './questionFieldContexts';
+  MetaChevron,
+  MetaItem,
+  MetaSelect,
+  metaValueClass,
+} from '@/components/common/MetaField';
+import { MetaInlineContext } from '@/components/common/metaInlineContext';
 import type {
   QuestionTargetTag,
   QuizQuestion,
@@ -31,7 +34,8 @@ import { inputClass, labelClass } from './quizEditorFieldStyles';
 import { AlternateAnswersEditor } from './AlternateAnswersEditor';
 import { AnswerKeyKeyboard, type KeyboardSettings } from './AnswerKeyKeyboard';
 import { QUESTION_TYPES, fibPromptUpdate } from './questionFieldUpdates';
-import { AccentLanguageRow, KeyboardLink } from './AnswerKeyboardControls';
+import { AccentLanguageRow } from './AnswerKeyboardControls';
+import { ToolToggleLink } from '@/components/common/ToolToggleLink';
 import { AccentKeysArea } from '@/components/student/keyboards/AccentKeys';
 import type { AccentSetId } from '@/types';
 import {
@@ -53,6 +57,9 @@ import {
   PromptAudioMicButton,
   type PromptAudioState,
 } from './PromptAudioField';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const MathAnswerField = React.lazy(
   () => import('@/components/student/keyboards/MathAnswerField')
@@ -63,31 +70,20 @@ interface QuestionPromptFieldProps {
   onChange: (updates: Partial<QuizQuestion>) => void;
   onBlur?: () => void;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
-  /** FIB prompts take `___` blanks; off where only one typed answer is stored. */
   allowBlanks?: boolean;
   anchor?: TourAnchorAttrs;
-  /** Accent keys teachers can open under the prompt; the default language. */
   promptAccents?: AccentSetId;
-  /** Shows the Equation link that puts drawn equations in the prompt. */
   promptMath?: boolean;
-  /** A formatted prompt box with bold, italic, underline and lists. */
   promptFormat?: boolean;
-  /** Shows the record audio mic in the prompt toolbar. */
   promptAudio?: boolean;
-  /** Stimuli and Modified toggles in the prompt box footer. */
   extras?: React.ReactNode;
-  /** Shows the Number link; adds a random number and returns its name, or null when full. */
   onAddNumber?: () => string | null;
-  /** Equation, Number, Accents and Blank as icons in the formatting toolbar, not links above it. */
   toolbarTools?: boolean;
-  /** The heading over the box; null hides it. */
   label?: string | null;
   placeholder?: string;
 }
 
-/** A labeled button at the end of the prompt formatting toolbar. */
 const PromptToolButton: React.FC<{
-  /** Omitted for one-shot inserts, which aren't toggles. */
   on?: boolean;
   onClick: () => void;
   anchor: TourAnchorAttrs;
@@ -97,7 +93,6 @@ const PromptToolButton: React.FC<{
   <button
     type="button"
     aria-pressed={on}
-    // Keep the caret where the insert lands.
     onMouseDown={(e) => e.preventDefault()}
     onClick={onClick}
     title={title}
@@ -130,7 +125,6 @@ export const QuestionPromptField: React.FC<QuestionPromptFieldProps> = ({
   placeholder = 'e.g. What is the capital of France?',
 }) => {
   const canRecord = promptAudio && promptFormat;
-  // Stays mounted once audio existed, so Remove never remounts the prompt box.
   const [hadAudio] = React.useState(!!q.promptAudio);
   const richRef = React.useRef<PromptRichEditorHandle>(null);
   const [stimuliSlot, setStimuliSlot] = React.useState<HTMLDivElement | null>(
@@ -214,9 +208,8 @@ export const QuestionPromptField: React.FC<QuestionPromptFieldProps> = ({
       el?.setSelectionRange(caret, caret);
     });
   };
-  // Equation, Number, Accents and Blank: icon buttons in the formatted box, links over a plain one.
   const promptTools = (style: 'toolbar' | 'link'): React.ReactElement[] => {
-    const Btn = style === 'toolbar' ? PromptToolButton : KeyboardLink;
+    const Btn = style === 'toolbar' ? PromptToolButton : ToolToggleLink;
     const label = (text: string) =>
       style === 'toolbar' ? <span className="sr-only">{text}</span> : text;
     const tools: React.ReactElement[] = [];
@@ -395,88 +388,43 @@ export const QuestionPromptField: React.FC<QuestionPromptFieldProps> = ({
   );
 };
 
-export const metaLabelClass =
-  'shrink-0 text-xs font-bold uppercase tracking-wider text-slate-500';
-
-export const metaValueClass =
-  'flex min-w-0 items-center gap-1 rounded-sm text-left text-sm text-slate-800 hover:text-brand-blue-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40';
-
-/** One row of the light question metadata list: label column, plain value. */
-export const MetaItem: React.FC<{
-  label: string;
-  htmlFor: string;
-  children: React.ReactNode;
-}> = ({ label, htmlFor, children }) => {
-  if (React.useContext(MetaInlineContext)) {
-    return (
-      <div className="flex min-h-8 min-w-0 items-center gap-2 [&_.truncate]:overflow-visible [&_.truncate]:whitespace-normal [&_.truncate]:wrap-break-word">
-        <label htmlFor={htmlFor} className={metaLabelClass}>
-          {label}
-        </label>
-        <div className="flex min-w-0">{children}</div>
-      </div>
-    );
-  }
-  return (
-    <div className="flex min-h-8 items-center gap-3">
-      <label htmlFor={htmlFor} className={`${metaLabelClass} w-36 max-w-[50%]`}>
-        {label}
-      </label>
-      <div className="flex min-w-0 flex-1">{children}</div>
-    </div>
-  );
-};
-
-export const MetaChevron: React.FC<{ open?: boolean }> = ({ open }) => (
-  <ChevronDown
-    className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
-    aria-hidden
-  />
-);
-
 const DokSelect: React.FC<{
   value: QuizQuestion['dok'];
   onChange: (dok: QuizQuestion['dok']) => void;
-  /** Light metadata style: plain value under its own DOK label. */
   field?: { id: string };
 }> = ({ value, onChange, field }) => {
   const { t } = useTranslation();
   if (field) {
     return (
-      <span className="relative inline-flex min-w-0 items-center">
-        <select
-          id={field.id}
-          value={value ?? ''}
-          onChange={(e) => {
-            const n = Number(e.target.value);
-            onChange(n >= 1 && n <= 4 ? (n as 1 | 2 | 3 | 4) : undefined);
-          }}
-          className={`${metaValueClass} cursor-pointer appearance-none bg-transparent pr-5 field-sizing-content ${value ? '' : 'text-slate-400!'}`}
-          {...tourTypeAttr('quiz-editor.dok', 'quiz')}
-        >
-          <option value="">{t('quizDok.fieldNone', 'None')}</option>
-          {[1, 2, 3, 4].map((level) => (
-            <option key={level} value={level}>
-              {level}
-            </option>
-          ))}
-        </select>
-        <span className="pointer-events-none absolute right-0">
-          <MetaChevron />
-        </span>
-      </span>
+      <MetaSelect
+        id={field.id}
+        value={value ? String(value) : ''}
+        onChange={(v) => {
+          const n = Number(v);
+          onChange(n >= 1 && n <= 4 ? (n as 1 | 2 | 3 | 4) : undefined);
+        }}
+        options={[
+          { value: '', label: t('quizDok.fieldNone', 'None') },
+          ...[1, 2, 3, 4].map((level) => ({
+            value: String(level),
+            label: String(level),
+          })),
+        ]}
+        anchor={tourTypeAttr('quiz-editor.dok', 'quiz')}
+      />
     );
   }
   return (
-    <select
-      value={value ?? ''}
+    <Select
+      value={String(value ?? '')}
       aria-label={t('quizDok.level', 'DOK level')}
-      onChange={(e) => {
-        const n = Number(e.target.value);
+      onChange={(value) => {
+        const n = Number(value);
         onChange(n >= 1 && n <= 4 ? (n as 1 | 2 | 3 | 4) : undefined);
       }}
-      className="rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-semibold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
-      {...tourTypeAttr('quiz-editor.dok', 'quiz')}
+      anchor={tourTypeAttr('quiz-editor.dok', 'quiz')}
+      size="xs"
+      className="w-auto"
     >
       <option value="">{t('quizDok.none', 'No DOK')}</option>
       {[1, 2, 3, 4].map((level) => (
@@ -484,7 +432,7 @@ const DokSelect: React.FC<{
           {t('quizDok.levelOption', { level, defaultValue: 'DOK {{level}}' })}
         </option>
       ))}
-    </select>
+    </Select>
   );
 };
 
@@ -538,7 +486,6 @@ const TargetsMetaItems: React.FC<{
 interface QuestionTargetsFieldProps {
   question: Pick<QuizQuestion, 'id' | 'text' | 'targets' | 'dok'>;
   onChange: (targets: QuestionTargetTag[] | undefined) => void;
-  /** Offers the DOK level beside the targets; absent where DOK is off or unsupported. */
   onDokChange?: (dok: QuizQuestion['dok']) => void;
   promptStandards: ReturnType<typeof useStandardsFromPrompt>;
   pickerOpen: boolean;
@@ -589,7 +536,6 @@ export const QuestionTargetsField: React.FC<QuestionTargetsFieldProps> = ({
   </div>
 );
 
-/** Stimuli or Modified in the prompt box footer: icon, label and current value. */
 export const PromptFooterToggle: React.FC<{
   icon: React.ElementType;
   label: string;
@@ -631,7 +577,6 @@ export const PromptFooterToggle: React.FC<{
   </button>
 );
 
-/** The modified version's own prompt box and stimuli, each switched on separately. */
 export interface ModifiedVersionParts {
   prompt: React.ReactNode;
   stimuli: React.ReactNode;
@@ -655,13 +600,12 @@ const ModifiedPartRow: React.FC<{
         htmlFor={id}
         className="flex w-fit cursor-pointer select-none items-center gap-2 py-1 text-xs font-semibold text-slate-600"
       >
-        <input
+        <Checkbox
+          size="sm"
           id={id}
-          type="checkbox"
           checked={on}
-          onChange={(e) => onChange(e.target.checked)}
-          className="h-3.5 w-3.5 accent-brand-blue-primary"
-          {...anchor}
+          onChange={(checked) => onChange(checked)}
+          anchor={anchor}
         />
         {label}
       </label>
@@ -703,32 +647,54 @@ const ModifiedPartsBody: React.FC<{ parts: ModifiedVersionParts }> = ({
   );
 };
 
-/** The question's modified version, served to students in a modification group. */
 export const QuestionModifiedField: React.FC<{
   question: Pick<QuizQuestion, 'id' | 'modifiedText'>;
   onChange: (modifiedText: string | undefined) => void;
   parts?: ModifiedVersionParts;
-}> = ({ question: q, onChange, parts }) => {
+  levelSwitch?: React.ReactNode;
+  level?: 1 | 2;
+  sameAsLevel1?: React.ReactNode;
+  added?: boolean;
+}> = ({
+  question: q,
+  onChange,
+  parts,
+  levelSwitch,
+  level = 1,
+  sameAsLevel1,
+  added: anyAdded,
+}) => {
   const value = q.modifiedText ?? '';
-  const added = parts ? parts.hasPrompt || parts.hasStimuli : value.length > 0;
+  const added =
+    anyAdded ??
+    (parts ? parts.hasPrompt || parts.hasStimuli : value.length > 0);
   const footer = React.useContext(PromptFooterContext);
   const [open, setOpen] = React.useState(false);
   const baseId = React.useId();
   const toggleId = `${baseId}-modified`;
   const textId = `${baseId}-modified-text`;
   const textarea = (
-    <textarea
+    <TextAreaField
       id={textId}
       value={value}
-      onChange={(e) => onChange(e.target.value || undefined)}
+      onChange={(v) => onChange(v || undefined)}
       rows={2}
       aria-label="Modified version"
       placeholder="The question in simpler words"
-      className={`${inputClass} resize-y`}
-      {...tourTypeAttr('quiz-editor.modified-text', 'quiz')}
+      anchor={tourTypeAttr('quiz-editor.modified-text', 'quiz')}
     />
   );
-  const body = parts ? <ModifiedPartsBody parts={parts} /> : textarea;
+  const partsBody =
+    sameAsLevel1 ??
+    (parts ? <ModifiedPartsBody key={level} parts={parts} /> : textarea);
+  const body = levelSwitch ? (
+    <div className="space-y-2">
+      {levelSwitch}
+      {partsBody}
+    </div>
+  ) : (
+    partsBody
+  );
   if (footer) {
     return (
       <>
@@ -781,7 +747,6 @@ interface QuestionExplanationFieldProps {
   onChange: (updates: Partial<QuizQuestion>) => void;
 }
 
-/** The question's explanation; each answer option's sits on its row. */
 export const QuestionExplanationField: React.FC<
   QuestionExplanationFieldProps
 > = ({ question: q, onChange }) => {
@@ -791,17 +756,16 @@ export const QuestionExplanationField: React.FC<
       <label className={labelClass}>
         {t('quizExplanations.heading', 'Explanation')}
       </label>
-      <textarea
-        {...tourTypeAttr('quiz-editor.explanation', 'quiz')}
+      <TextAreaField
+        anchor={tourTypeAttr('quiz-editor.explanation', 'quiz')}
         value={q.explanation ?? ''}
-        onChange={(e) => onChange({ explanation: e.target.value || undefined })}
+        onChange={(v) => onChange({ explanation: v || undefined })}
         rows={2}
         aria-label={t('quizExplanations.heading', 'Explanation')}
         placeholder={t(
           'quizExplanations.placeholder',
           'Why the answer is right'
         )}
-        className={`${inputClass} resize-y`}
       />
     </div>
   );
@@ -809,11 +773,9 @@ export const QuestionExplanationField: React.FC<
 
 interface QuestionTypeSelectProps {
   question: QuizQuestion;
-  /** Types offered; MA is never listed (Multiple Choice with several correct). */
   types?: readonly QuizQuestionType[];
   onSelect: (nextType: QuizQuestionType) => void;
   anchor?: TourAnchorAttrs;
-  /** Per-type label overrides, e.g. Video Activity's "Short Answer". */
   labels?: Partial<Record<QuizQuestionType, string>>;
 }
 
@@ -824,12 +786,11 @@ export const QuestionTypeSelect: React.FC<QuestionTypeSelectProps> = ({
   anchor = tourTypeAttr('quiz-editor.type', 'quiz'),
   labels,
 }) => (
-  <select
+  <Select
     value={q.type === 'MA' ? 'MC' : q.type}
     aria-label="Type"
-    {...anchor}
-    onChange={(e) => onSelect(e.target.value as QuizQuestionType)}
-    className={`${inputClass} appearance-none`}
+    anchor={anchor}
+    onChange={(value) => onSelect(value)}
   >
     {QUESTION_TYPES.filter(
       (t) => t.value !== 'MA' && (!types || types.includes(t.value))
@@ -838,7 +799,7 @@ export const QuestionTypeSelect: React.FC<QuestionTypeSelectProps> = ({
         {labels?.[t.value] ?? t.label}
       </option>
     ))}
-  </select>
+  </Select>
 );
 
 export const NeedsAnswerNotice: React.FC<{
@@ -856,11 +817,9 @@ interface FibAnswerFieldProps {
   question: QuizQuestion;
   onChange: (updates: Partial<QuizQuestion>) => void;
   answerAnchor?: TourAnchorAttrs;
-  /** Math and Accents switches; absent where the student keyboard isn't offered. */
   keyboard?: KeyboardSettings;
 }
 
-/** One typed answer: Correct Answer, plus Other accepted answers for FIB. */
 export const FibAnswerField: React.FC<FibAnswerFieldProps> = ({
   question: q,
   onChange,
@@ -871,9 +830,9 @@ export const FibAnswerField: React.FC<FibAnswerFieldProps> = ({
     {({ links, renderInput }) => (
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="block font-bold text-emerald-700 text-xs uppercase tracking-wider">
+          <SectionLabel size="xs" tracking="wider" tone="success" space="none">
             Correct Answer
-          </label>
+          </SectionLabel>
           {links}
         </div>
         {renderInput ? (

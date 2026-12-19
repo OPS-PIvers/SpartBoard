@@ -1,4 +1,3 @@
-// Staff-audience identity from a caller's ID token; mirrors utils/staffAudience.ts and staffJoinOk in firestore.rules.
 import type * as admin from './firebaseAdmin';
 import { isDistrictStaffEmail } from './districtStaff';
 
@@ -9,7 +8,6 @@ export interface StaffIdentity {
 
 const DISTRICT_EMAIL = /^[^@]+@orono\.k12\.mn\.us$/;
 
-/** The caller's verified district staff identity, or null for students, PIN tokens and other accounts. */
 export function staffIdentityFromToken(
   token: Record<string, unknown> | null | undefined
 ): StaffIdentity | null {
@@ -30,7 +28,6 @@ export function staffIdentityFromToken(
   };
 }
 
-/** The token's staff identity only when it also holds a staff member doc; students share the district domain. */
 export async function verifiedStaffIdentity(
   db: admin.firestore.Firestore,
   token: Record<string, unknown> | null | undefined

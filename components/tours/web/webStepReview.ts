@@ -18,7 +18,6 @@ import {
   type StudentDataHit,
 } from './studentData';
 
-/** Every piece of captured or written text the admin reviews before publishing. */
 export type ReviewField =
   | 'label'
   | 'text'
@@ -40,7 +39,6 @@ export interface ReviewEntry {
 
 const frameField = (i: number): ReviewField => `frame:${i}`;
 
-/** The step's text fields in review order, each with its student-data hits. */
 export function reviewEntries(
   step: Pick<GuidedLearningStep, 'label' | 'text'> & { web?: WebTourBinding },
   matcher: NameMatcher | null
@@ -76,7 +74,6 @@ export function reviewEntries(
 const isUrlField = (field: ReviewField) =>
   field === 'url' || field === 'attr:href' || field.startsWith('frame:');
 
-/** The field's value with every hit hidden: `*` in addresses, the redaction mark elsewhere. */
 export function hideHits(entry: ReviewEntry): string {
   const mark = isUrlField(entry.field) ? '*' : REDACTED;
   let out = '';
@@ -90,7 +87,6 @@ export function hideHits(entry: ReviewEntry): string {
 
 type WebStep = GuidedLearningStep & { web?: WebTourBinding };
 
-/** Writes a new value (or removes the field, for `undefined`) into a copy of the step. */
 export function setReviewField(
   step: WebStep,
   field: ReviewField,
@@ -125,7 +121,6 @@ export function setReviewField(
   return { ...step, web: { ...web, locator } };
 }
 
-// FNV-1a, enough to notice that the pictures changed since they were last confirmed.
 const fnv = (s: string): string => {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
@@ -135,7 +130,6 @@ const fnv = (s: string): string => {
   return (h >>> 0).toString(36);
 };
 
-/** Every step picture path, in step order. */
 export const tourPicturePaths = (
   set: Pick<GuidedLearningSet, 'steps'>
 ): string[] =>
@@ -143,7 +137,6 @@ export const tourPicturePaths = (
     s.web?.picture ? [s.web.picture.path] : []
   );
 
-/** Fingerprint of the tour's pictures; reordering steps keeps it, a new or removed picture or new markup changes it. */
 export const picturesSignature = (
   set: Pick<GuidedLearningSet, 'steps'>
 ): string =>
@@ -154,21 +147,18 @@ export const picturesSignature = (
           const p = s.web?.picture;
           if (!p) return [];
           const marks = markupKey(p.markup);
-          // Without markup the entry is the bare path, so earlier confirmations still match.
           return [marks ? `${p.path}#${marks}` : p.path];
         })
         .sort()
     )
   );
 
-/** Whether Publish must first ask about the pictures: there are some, and they changed since the last confirm. */
 export const picturesNeedConfirm = (
   set: Pick<GuidedLearningSet, 'steps' | 'webPicturesChecked'>
 ): boolean =>
   tourPicturePaths(set).length > 0 &&
   set.webPicturesChecked?.sig !== picturesSignature(set);
 
-/** Records that this admin confirmed the pictures as they are now. */
 export const confirmPictures = (
   set: GuidedLearningSet,
   uid: string
@@ -177,7 +167,6 @@ export const confirmPictures = (
   webPicturesChecked: { by: uid, at: Date.now(), sig: picturesSignature(set) },
 });
 
-// Map keys sorted, so a Firestore round trip that reorders them keeps the signature.
 const sortedKeys = (_key: string, value: unknown): unknown =>
   value && typeof value === 'object' && !Array.isArray(value)
     ? Object.fromEntries(
@@ -187,7 +176,6 @@ const sortedKeys = (_key: string, value: unknown): unknown =>
       )
     : value;
 
-/** Fingerprint of what playback looks for: step ids in order, and each step's page, action, locator (frames included) and conditions; text, notes and pictures stay out (C13). */
 export const targetsSignature = (
   set: Pick<GuidedLearningSet, 'steps'>
 ): string =>
@@ -200,18 +188,15 @@ export const targetsSignature = (
           s.web?.urlPattern ?? null,
           s.web?.action ?? null,
           s.web?.locator ?? null,
-          // Only a step with conditions adds them, so older check runs stay current (E6).
           ...(s.web?.showWhen || s.web?.doneWhen
             ? [s.web.showWhen ?? null, s.web.doneWhen ?? null]
             : []),
-          // Only a pick-any step adds it, for the same reason.
           ...(s.web?.pickAny ? ['any'] : []),
         ]),
       sortedKeys
     )
   );
 
-/** The last check run's results, or null once a target changed since it ran. */
 export const currentCheckResults = (
   set: Pick<GuidedLearningSet, 'steps' | 'webTourChecked'>
 ): Record<string, WebTourCheckResult> | null => {
@@ -219,7 +204,6 @@ export const currentCheckResults = (
   return run && run.sig === targetsSignature(set) ? run.results : null;
 };
 
-/** Whether the run's latest result for the step is weak and the admin confirmed its target as it is now. */
 export const isConfirmedWeak = (
   run: WebTourCheckRun | undefined,
   step: Pick<WebStep, 'id' | 'web'>
@@ -227,7 +211,6 @@ export const isConfirmedWeak = (
   run?.results[step.id] === 'weak' &&
   run.accepted?.[step.id] === fixKey(step.web?.locator);
 
-/** Whether the admin confirmed this step's weak match in the current check run. */
 export const weakAccepted = (
   set: Pick<GuidedLearningSet, 'steps' | 'webTourChecked'>,
   stepId: string
@@ -240,7 +223,6 @@ export const weakAccepted = (
   );
 };
 
-/** Whether the draft has a check run of these targets in which every step was found clearly, or weakly and confirmed by the admin. */
 export const checkPasses = (
   set: Pick<GuidedLearningSet, 'steps' | 'webTourChecked'>
 ): boolean => {
@@ -248,7 +230,6 @@ export const checkPasses = (
   return (
     !!results &&
     set.steps.length > 0 &&
-    // A conditional step the check skipped because its condition didn't hold has no result.
     (set.steps as WebStep[]).every(
       (s) =>
         isMessageStep(s) ||
@@ -259,7 +240,6 @@ export const checkPasses = (
   );
 };
 
-/** Starts a check run of the targets as they are now, clearing earlier results but keeping each confirmation whose step target is unchanged. */
 export const startCheckRun = (
   set: GuidedLearningSet,
   uid: string,
@@ -283,7 +263,6 @@ export const startCheckRun = (
   };
 };
 
-/** Marks (or unmarks) a weak step of the current check run as the right element. */
 export const acceptWeakMatch = (
   set: GuidedLearningSet,
   stepId: string,
@@ -298,7 +277,6 @@ export const acceptWeakMatch = (
   return { ...set, webTourChecked: { ...run, accepted } };
 };
 
-/** Records one step's result for the run started with `sig`; a result from an older run is dropped. */
 export const recordCheckResult = (
   set: GuidedLearningSet,
   sig: string,
@@ -316,14 +294,12 @@ export const recordCheckResult = (
 };
 
 export interface HiddenText {
-  /** 0-based step index, or null for the tour title. */
   step: number | null;
   field: ReviewField;
   before: string;
   after: string;
 }
 
-/** Hides every hard student-data hit in the title and step text, and lists what changed. */
 export function hideStudentData(
   set: GuidedLearningSet,
   matcher: NameMatcher | null
@@ -368,7 +344,6 @@ export type PublishBlocker =
   | { kind: 'student-data'; stepId: string; field: ReviewField }
   | { kind: 'unchecked' };
 
-/** Why the tour can't be published yet; empty when it can. */
 export function publishBlockers(
   set: Pick<GuidedLearningSet, 'steps' | 'webTourChecked'> & {
     title?: string;
@@ -380,7 +355,6 @@ export function publishBlockers(
   const out: PublishBlocker[] = [];
   if (findStudentData(set.title ?? '', matcher).some(isHardHit))
     out.push({ kind: 'title-data' });
-  // A tour of messages alone has no site to open (X8).
   if (steps.every(isMessageStep)) out.push({ kind: 'no-target' });
   for (const step of steps) {
     if (isMessageStep(step)) {
@@ -398,7 +372,6 @@ export function publishBlockers(
   return out;
 }
 
-/** Throws unless the set passes the publish gate, pictures confirmed as they are now; every publish path calls this. */
 export function assertPublishable(
   set: Pick<
     GuidedLearningSet,
@@ -414,7 +387,6 @@ export function assertPublishable(
     throw new Error(`Web tour can't be published: ${kinds.join(', ')}`);
 }
 
-/** A step playback can only find by page position, or not at all: the editor offers Fix on site. */
 export const needsFixOnSite = (step: { web?: WebTourBinding }): boolean => {
   const loc = step.web?.locator;
   return !loc || (!(loc.role && loc.name) && !loc.text);

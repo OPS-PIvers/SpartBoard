@@ -1,5 +1,3 @@
-// Team shell views on the mockup's fixtures at /teams-shell-dev (auth-bypass builds only), for side-by-side screenshots.
-
 import React, { useMemo, useState } from 'react';
 import { Target } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -53,6 +51,8 @@ import {
 } from '@/components/plc/teams/shell/LayoutEditorView';
 import { selectAvatarPeople } from '@/components/plc/teams/shell/teamShellData';
 import type { ResolvedTeamLayout } from '@/utils/teamLayout';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const SCREENS = [
   'plc',
@@ -174,6 +174,7 @@ function readParams() {
     lead: params.get('role') !== 'member',
     live: params.get('live') === '1',
     capture: params.get('capture') === '1',
+    menu: params.get('menu') === '1',
     type: (params.get('type') ?? 'plc') as PlcGroupType,
   };
 }
@@ -239,21 +240,22 @@ export const TeamsShellDevHarness: React.FC = () => {
       className={`flex flex-col bg-white font-sans ${initial.capture ? 'min-h-screen' : 'h-screen h-dvh overflow-hidden'}`}
     >
       <div className="flex shrink-0 flex-wrap items-center gap-4 border-b border-slate-200 bg-slate-100 px-4 py-2 text-xs text-slate-700">
-        <span className="font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="span" size="inherit" block={false}>
           Build
-        </span>
-        <select
+        </SectionLabel>
+        <Select
           aria-label="Screen"
           value={screen}
-          onChange={(e) => setScreen(e.target.value as Screen)}
-          className="rounded-sm border border-slate-300 bg-white px-2 py-1"
+          onChange={(value) => setScreen(value)}
+          size="xs"
+          className="w-auto"
         >
           {SCREENS.map((id) => (
             <option key={id} value={id}>
               {id}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       <div
         className={initial.capture ? 'flex flex-1 flex-col' : 'min-h-0 flex-1'}
@@ -295,6 +297,7 @@ export const TeamsShellDevHarness: React.FC = () => {
           }
           onPage={(id) => setScreen(id === 'targets' ? 'targets' : 'plc')}
           onClose={() => undefined}
+          showMobileMenu={initial.menu}
           panelId="dataOverview"
           banner={
             initial.live ? (

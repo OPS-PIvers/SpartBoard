@@ -1,4 +1,3 @@
-/** paper-written-hybrid: a written question answered on the printed sheet shows a note instead of the editor. */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -35,9 +34,6 @@ const {
       onAuthStateChanged: vi.fn(),
       signInWithPopup: vi.fn(),
       signOut: vi.fn(),
-      // QuizStudentApp awaits this before checking `currentUser` to avoid
-      // racing Firebase Auth's IndexedDB hydration. Tests control
-      // `currentUser` synchronously, so resolving immediately is correct.
       authStateReady: vi.fn().mockResolvedValue(undefined),
       currentUser: null as MockUser | null,
     },
@@ -55,7 +51,6 @@ const {
   };
 });
 
-// M17 C3 — no per-student pointer in these tests (untargeted assignment).
 vi.mock('@/hooks/useStudentAssignmentPointer', () => ({
   useStudentAssignmentPointer: () => null,
 }));
@@ -77,9 +72,6 @@ vi.mock('firebase/auth', () => ({
   onAuthStateChanged: vi.fn(() => () => undefined),
 }));
 
-// Stateful hook mock. Each call subscribes via `registerRefresher` so tests
-// can force a re-render after mutating `hookState.myResponse` — that's how we
-// simulate the SSO listener firing synchronously inside `submitAnswer`.
 vi.mock('@/hooks/useQuizSession', () => ({
   useQuizSessionStudent: () => {
     const [, setTick] = React.useState(0);
@@ -222,7 +214,7 @@ describe('QuizStudentApp — written answers on paper', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByText(/to go\./)).toBeNull();
-    const next = screen.getByRole('button', { name: /NEXT/i });
+    const next = screen.getByRole('button', { name: /^NEXT/i });
     expect(next).toBeEnabled();
     fireEvent.click(next);
     expect(await screen.findByText(/Second question/i)).toBeInTheDocument();

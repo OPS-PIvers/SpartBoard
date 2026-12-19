@@ -6,6 +6,7 @@ import {
   renderHook,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import type {
@@ -26,7 +27,6 @@ vi.mock('@/context/useDashboard', () => ({
     rosters: [],
   }),
 }));
-// The quiz final-score overlay reads Firestore; these tests don't cover it.
 vi.mock('@/hooks/gradebook/useFinalScoreOverlay', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/hooks/gradebook/useFinalScoreOverlay')
@@ -177,11 +177,15 @@ describe('QuizResults — per-student publishing', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
     expect(screen.getByRole('toolbar')).toHaveTextContent('2 selected');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show results…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show results' }));
     fireEvent.click(screen.getByLabelText(/Score, Responses, & Answers/));
     fireEvent.click(screen.getByLabelText('3 days'));
     const before = Date.now();
-    fireEvent.click(screen.getByRole('button', { name: 'Show results' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Show results',
+      })
+    );
 
     await waitFor(() => expect(actions.publish).toHaveBeenCalledTimes(1));
     const [keys, visibility, expiresAt] = actions.publish.mock.calls[0] as [

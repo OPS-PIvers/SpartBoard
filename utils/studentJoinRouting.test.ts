@@ -14,6 +14,10 @@ describe('resolveNextTarget', () => {
   it('allows a Video Activity page and rejects other /activity paths', () => {
     expect(resolveNextTarget('/activity/abc-123')).toBe('/activity/abc-123');
     expect(resolveNextTarget('/activity/abc/extra')).toBeNull();
+    expect(resolveNextTarget('/guided-learning/gl-1')).toBe(
+      '/guided-learning/gl-1'
+    );
+    expect(resolveNextTarget('/guided-learning/a/b')).toBeNull();
     expect(resolveNextTarget('/activity')).toBeNull();
   });
 
@@ -46,7 +50,6 @@ describe('resolveNextTarget', () => {
   it('rejects non-whitelisted internal paths', () => {
     expect(resolveNextTarget('/my-assignments')).toBeNull();
     expect(resolveNextTarget('/admin')).toBeNull();
-    // Prefix look-alikes must not slip through — the path must match exactly.
     expect(resolveNextTarget('/quizzes')).toBeNull();
     expect(resolveNextTarget('/quiz/../admin')).toBeNull();
   });

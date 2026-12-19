@@ -1,4 +1,3 @@
-// Where each question's stimulus block goes on a response sheet with question text, across versions.
 import type { QuizQuestion } from '@/types';
 import type { PaperSheetEntry } from './paperPageMap';
 import {
@@ -21,20 +20,16 @@ import type {
   SheetStimulusBlock,
 } from './paperSheetStimulusBlocks';
 
-/** One printed set (the quiz, or one version) and the page map id of each of its entries. */
 export interface SheetStimuliSet {
   entries: readonly PaperSheetEntry[];
-  /** Page map id per entry: the entry's own id, or the template's for a version. */
   mapIds: readonly string[];
-  /** The entry the page map plans at each index: the template's for a version, whose box is the largest any version needs. */
   slots?: readonly PaperSheetEntry[];
   plan: SheetStimuliPlan;
 }
 
-/** True when a written box and the block above it fit one question-text page. */
 function fitsInFlow(slot: PaperSheetEntry, blockMm: number): boolean {
   if (slot.kind !== 'written') return true;
-  const lines = questionSlotLines(questionSlotsFor(slot.size));
+  const lines = slot.blanks ?? questionSlotLines(questionSlotsFor(slot.size));
   const room =
     blockMm + 2 * BLOCK_GAP_MM - (QUESTION_CHOICE_TOP_MM - QUESTION_STEM_H_MM);
   return (
@@ -43,27 +38,19 @@ function fitsInFlow(slot: PaperSheetEntry, blockMm: number): boolean {
   );
 }
 
-/** One set's blocks, keyed the way its print job looks them up. */
 export interface SheetStimuliForSet {
-  /** By question id, for the question-text row of an MC question. */
   rows: Map<string, SheetStimulusBlock>;
-  /** By page map id: a written box printed in the flow of the page. */
   written: Record<string, SheetStimulusBlock>;
-  /** By page map id: a written box on a page of its own, whose header carries the block. */
   prompts: Record<string, SheetStimulusBlock>;
-  /** By page map id: stimulus pages printed just before the question's page. */
   pagesBefore: Record<string, SheetResourcePage[]>;
 }
 
 export interface SheetStimuliLayout {
   sets: SheetStimuliForSet[];
-  /** Room each row reserves, by page map id: the tallest block any set prints there. */
   stimulusMm: Record<string, number>;
-  /** Page map ids that print their prompt and block on a page of their own. */
   promptIds: Set<string>;
 }
 
-/** A written box on its own page, or one too tall to share a page with its block, carries the block in its header; a smaller one prints it above the box. */
 export function layoutSheetStimuli(
   sets: readonly SheetStimuliSet[],
   promptIds: ReadonlySet<string>
@@ -98,7 +85,6 @@ export function layoutSheetStimuli(
     });
     return { rows, written, prompts, pagesBefore };
   });
-  // A box one version prompts is a prompt page in every version, so its block moves to the header there too.
   for (const forSet of out) {
     for (const [mapId, block] of Object.entries(forSet.written)) {
       if (!prompted.has(mapId)) continue;
@@ -110,7 +96,6 @@ export function layoutSheetStimuli(
   return { sets: out, stimulusMm, promptIds: prompted };
 }
 
-/** Header rows for each prompt that prints a block, the most any set needs. */
 export function blockPromptRows(
   layout: SheetStimuliLayout,
   sets: readonly SheetStimuliSet[],

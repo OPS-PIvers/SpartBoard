@@ -5,6 +5,7 @@ import { BreathingVisuals } from './BreathingVisuals';
 import { useBreathing } from './useBreathing';
 import { Play, Pause, RotateCcw } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const BreathingWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
@@ -50,8 +51,11 @@ export const BreathingWidget: React.FC<{ widget: WidgetData }> = ({
 
             {/* Overlay Text */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-10 text-slate-800 dark:text-slate-100 mix-blend-difference drop-shadow-md">
-              <span
-                className="font-bold tracking-widest uppercase"
+              <SectionLabel
+                as="span"
+                size="inherit"
+                tone="inherit"
+                block={false}
                 style={{
                   fontSize:
                     'calc(min(36px, 15cqmin) * var(--widget-text-scale, 1))',
@@ -60,7 +64,7 @@ export const BreathingWidget: React.FC<{ widget: WidgetData }> = ({
                 }}
               >
                 {getPhaseText()}
-              </span>
+              </SectionLabel>
               <span
                 className="font-black font-mono tabular-nums opacity-90"
                 style={{

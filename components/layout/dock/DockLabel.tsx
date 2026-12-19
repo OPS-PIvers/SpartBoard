@@ -1,10 +1,6 @@
 import React from 'react';
 import { useGlobalStyle } from '@/context/dashboardCanvasStore';
 
-/**
- * Custom Label Component for consistent readability
- * Adjusts text color based on background brightness or global settings.
- */
 export const DockLabel = ({
   children,
   className,

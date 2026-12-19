@@ -7,23 +7,19 @@ import type {
   StandardNode,
   StrandNode,
 } from '@/utils/standardsTree';
+import { Checkbox } from '@/components/common/Checkbox';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface StandardsTreeProps {
   tree: FilteredTree;
-  /** True while a search is active: matched standards open automatically. */
   searching: boolean;
-  /** Render subject headings (when more than one subject is shown). */
   showSubjects: boolean;
   subjectLabel: (id: string) => string;
   isSelected: (id: string) => boolean;
   onToggle: (tag: QuestionTargetTag) => void;
-  /** Offer a checkbox on standards as well as benchmarks. */
   standardSelectable?: boolean;
 }
 
-const CHECKBOX = 'mt-1 accent-brand-blue-primary';
-
-/** Content area → strand → standard → benchmark. Strands navigate; standards and benchmarks select. */
 export const StandardsTree: React.FC<StandardsTreeProps> = ({
   tree,
   searching,
@@ -33,7 +29,6 @@ export const StandardsTree: React.FC<StandardsTreeProps> = ({
   onToggle,
   standardSelectable = true,
 }) => {
-  // Manual toggles win; otherwise strands and standards open only to show search matches.
   const [manual, setManual] = useState<Map<string, boolean>>(() => new Map());
   const flip = (key: string, fallback: boolean) =>
     setManual((prev) => {
@@ -81,10 +76,9 @@ export const StandardsTree: React.FC<StandardsTreeProps> = ({
           </button>
           {standardSelectable ? (
             <label className="flex flex-1 items-start gap-2 py-1.5 pr-2 cursor-pointer">
-              <input
+              <Checkbox
                 // no-tour-anchor: one checkbox per standard, generated from the catalog
-                type="checkbox"
-                className={CHECKBOX}
+                className="mt-1"
                 checked={isSelected(tag.id)}
                 onChange={() => onToggle(tag)}
               />
@@ -110,10 +104,9 @@ export const StandardsTree: React.FC<StandardsTreeProps> = ({
               return (
                 <li key={b.id}>
                   <label className="flex items-start gap-2 px-2 py-1.5 rounded-sm hover:bg-slate-100 cursor-pointer">
-                    <input
+                    <Checkbox
                       // no-tour-anchor: one checkbox per benchmark, generated from the catalog
-                      type="checkbox"
-                      className={CHECKBOX}
+                      className="mt-1"
                       checked={isSelected(b.id)}
                       onChange={() => onToggle(benchTag)}
                     />
@@ -123,9 +116,13 @@ export const StandardsTree: React.FC<StandardsTreeProps> = ({
                       </span>
                       {b.text}
                     </span>
-                    <span className="shrink-0 mt-0.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-xxs font-bold text-slate-600">
+                    <StatusBadge
+                      tone="neutral"
+                      uppercase={false}
+                      className="shrink-0 mt-0.5"
+                    >
                       {b.grade}
-                    </span>
+                    </StatusBadge>
                   </label>
                 </li>
               );

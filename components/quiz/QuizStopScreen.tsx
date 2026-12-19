@@ -1,19 +1,17 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Octagon } from 'lucide-react';
+import { Octagon } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 interface QuizStopScreenProps {
-  /** The part the student waits to start. */
   nextPart: number;
-  /** The teacher opened `nextPart`; the student taps to continue. */
   ready: boolean;
   onStart: () => Promise<void>;
-  /** Empty for SSO joiners. */
   pin: string;
 }
 
-/** A self-paced student at a Stop section (QUIZ_IMPORT_VERSIONS.md V20). */
 export const QuizStopScreen: React.FC<QuizStopScreenProps> = ({
   nextPart,
   ready,
@@ -48,16 +46,19 @@ export const QuizStopScreen: React.FC<QuizStopScreenProps> = ({
           : t('quizParts.stop', 'Stop.')}
       </h1>
       {ready ? (
-        <button
+        <Button
           {...tourAttr('student.quiz.part-start')}
           type="button"
           onClick={() => void start()}
           disabled={starting}
-          className="mt-2 mb-8 inline-flex items-center justify-center gap-2 px-8 py-4 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white font-bold rounded-xl transition-colors"
+          textCase="sentence"
+          size="lg"
+          shape="xl"
+          className="mt-2 mb-8"
         >
-          {starting && <Loader2 className="w-5 h-5 animate-spin" aria-hidden />}
+          {starting && <Spinner size="md" />}
           {t('quizParts.start', 'Start Part {{part}}', { part })}
-        </button>
+        </Button>
       ) : (
         <p className="text-slate-600 text-lg font-medium mb-8 max-w-sm">
           {t(

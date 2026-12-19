@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ClipboardList, Loader2 } from 'lucide-react';
+import { ClipboardList } from 'lucide-react';
 import type {
   Plc,
   PlcAssignmentIndexEntry,
@@ -41,22 +41,14 @@ import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
 import { PlcAssignmentIndexRow } from './PlcAssignmentIndexRow';
 import { syncedQuizContentFields } from '@/utils/syncedQuizContent';
 import { toAssessmentBehavior } from '@/utils/quizBehavior';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcAssignmentsInProgressSubTabProps {
   plc: Plc;
-  /**
-   * Optional kind filter. When provided, only index entries whose `kind`
-   * matches are shown — used by the Quizzes section's In-progress sub-tab
-   * to scope the shared assignment index to quiz rows. Omitted on the
-   * standalone Assignments page, where all kinds are shown.
-   */
   kindFilter?: PlcAssignmentIndexEntry['kind'];
 }
 
-/**
- * Pending import target for the "Assign to my classes" flow on non-owner
- * rows — ported from the former PlcAssignmentsLibrarySubTab.
- */
 interface InProgressImportTarget {
   plcAssignmentId: string;
   syncGroupId: string;
@@ -65,13 +57,11 @@ interface InProgressImportTarget {
   sessionMode: QuizSessionMode;
   sessionOptions: QuizSessionOptions;
   attemptLimit: number | null;
-  /** The originator's shared PLC sheet; the pickup routes its exports there too. */
   sheetUrl: string;
 }
 
 type SyncedQuizContent = Awaited<ReturnType<typeof pullSyncedQuizContent>>;
 
-// The canonical doc carries the author's latest run-settings; the template is a first-assign snapshot.
 const pickupBehavior = (
   target: InProgressImportTarget,
   canonical: SyncedQuizContent
@@ -82,19 +72,6 @@ const pickupBehavior = (
     attemptLimit: target.attemptLimit,
   };
 
-/**
- * In-progress sub-tab — assignments at least one PLC member is currently
- * running (status `'active'` or `'paused'`). Status is mirrored
- * fire-and-forget by the source assignment's owner; entries pre-Phase-3
- * lack the field and default to `'active'`, so they surface here until
- * their owner deactivates them.
- *
- * Per-row actions:
- *   - Owner row: Monitor + Results buttons (→ open PlcAssignmentSessionModal
- *     stacked on top of the PLC dashboard)
- *   - Non-owner row: "Assign to my classes" button (→ import the PLC
- *     assignment template onto the viewer's own board)
- */
 export const PlcAssignmentsInProgressSubTab: React.FC<
   PlcAssignmentsInProgressSubTabProps
 > = ({ plc, kindFilter }) => {
@@ -102,36 +79,23 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
   const { user, getAssignmentMode } = useAuth();
   const { addToast, rosters } = useDashboard();
   const { entries, loading } = usePlcAssignmentIndex(plc.id);
-  // Subscribe to the PLC assignment templates so non-owner rows can match
-  // to the template needed for the "Assign to my classes" import flow.
   const { templates, loading: templatesLoading } = usePlcAssignments(plc.id);
 
-  // Monitor/Results modal target — opens PlcAssignmentSessionModal on top of
-  // the PLC dashboard for the owner's own assignment. `kind` selects the
-  // quiz vs. video-activity content inside the shared modal shell.
   const [sessionModal, setSessionModal] = useState<{
     assignmentId: string;
     kind: PlcAssignmentIndexEntry['kind'];
     view: 'monitor' | 'results';
   } | null>(null);
 
-  // Import flow state (ported from the former PlcAssignmentsLibrarySubTab).
   const [importTarget, setImportTarget] =
     useState<InProgressImportTarget | null>(null);
   const [busyRowId, setBusyRowId] = useState<string | null>(null);
-  // Picked sync-or-copy, waiting on the assign stepper.
   const [pickup, setPickup] = useState<{
     target: InProgressImportTarget;
     mode: SharedAssignmentImportMode;
     canonical: SyncedQuizContent;
   } | null>(null);
 
-  // The personal-library + assignment-archive listeners are only needed for
-  // the non-owner "Assign to my classes" import flow. Pass `undefined` uid
-  // until that flow is active so we don't pay for the Firestore listeners on
-  // every render. Both hooks early-return when uid is undefined, so passing
-  // `undefined` is the "off" switch. Stay mounted across the whole flow
-  // (target picked → assign stepper open → import running).
   const importActive =
     importTarget !== null || busyRowId !== null || pickup !== null;
   const {
@@ -158,20 +122,9 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
     [entries, kindFilter]
   );
 
-  /**
-   * For each in-progress entry, find the matching PLC assignment template
-   * by matching ownerUid + title. This is the best available correlation
-   * since `PlcAssignmentIndexEntry` doesn't carry a back-reference to the
-   * template id (the template id is a separate UUID). If no template is
-   * found the "Assign to my classes" button is hidden.
-   */
   const templateByEntryId = useMemo(() => {
     const map = new Map<string, PlcAssignmentTemplate>();
     for (const entry of visible) {
-      // Heuristic: match by ownerUid + quizTitle (best available correlation).
-      // Known limitation: if an owner has two active assignments with the same
-      // quiz title, both entries match the first template — ambiguous. A future
-      // fix is to store a direct template-id back-reference on PlcAssignmentIndexEntry.
       const match = templates.find(
         (tpl) =>
           tpl.sharedBy === entry.ownerUid && tpl.quizTitle === entry.title
@@ -195,7 +148,6 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
     []
   );
 
-  // The canonical doc is pulled first: its run-settings prefill the stepper.
   const handlePickMode = useCallback(
     async (
       target: InProgressImportTarget,
@@ -236,7 +188,6 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
     [addToast, isDriveConnected, plc.id, t]
   );
 
-  // Nothing is saved until the teacher submits the stepper; a failure rolls back and rethrows.
   const handleImport = useCallback(
     async (
       target: InProgressImportTarget,
@@ -244,7 +195,6 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
       plan: PlcQuizStepperPlan,
       assignBehavior: QuizBehaviorSettings
     ) => {
-      // Rejecting keeps the stepper open instead of closing on a no-op.
       if (!user || busyRowId) throw new Error('Assign already in progress');
       setBusyRowId(target.plcAssignmentId);
       let savedMeta: Awaited<ReturnType<typeof saveQuiz>> | null = null;
@@ -252,14 +202,11 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
       let liveVersion: number | undefined;
 
       try {
-        // Re-pull: the author may have published while the stepper was open.
         const canonical = await pullSyncedQuizContent(target.syncGroupId);
         const now = Date.now();
         const fresh: QuizData = {
           id: crypto.randomUUID(),
           title: canonical.title,
-          // Deep-clone so the saved copy doesn't share question objects with
-          // the canonical doc (or the assignment payload built below).
           questions: structuredClone(canonical.questions),
           ...structuredClone(syncedQuizContentFields(canonical)),
           createdAt: now,
@@ -299,7 +246,6 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
           teacherName: (user.displayName ?? '').trim() || undefined,
           content,
           assignmentMode: getAssignmentMode('quiz'),
-          // PLC linkage so this pickup registers on the In-progress tab alongside the originator's run.
           plcLinkage: {
             id: plc.id,
             name: plc.name,
@@ -424,7 +370,7 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
   if (loading || templatesLoading) {
     return (
       <div className="flex items-center justify-center h-full min-h-[200px] text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin" />
+        <Spinner size="md" />
       </div>
     );
   }
@@ -449,11 +395,11 @@ export const PlcAssignmentsInProgressSubTab: React.FC<
   return (
     <div className="flex flex-col gap-3 px-1">
       <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="h3" size="xs" tone="faint" space="none">
           {t('plcDashboard.assignmentsInProgress.heading', {
             defaultValue: 'Live Across the Team',
           })}
-        </h3>
+        </SectionLabel>
         <span className="text-xxs text-slate-400">
           {t('plcDashboard.assignmentsInProgress.count', {
             count: visible.length,

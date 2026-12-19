@@ -1,5 +1,3 @@
-// Building Hub goals: every goal the team keeps, SMART or plain, with the goal editor for leads.
-
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus } from 'lucide-react';

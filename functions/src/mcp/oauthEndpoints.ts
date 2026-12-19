@@ -1,4 +1,3 @@
-// OAuth 2.1 authorization server for the Claude connector (CC-D1): discovery, DCR, token, revoke.
 import { onRequest } from 'firebase-functions/v2/https';
 import * as admin from '../firebaseAdmin';
 import type { Request } from 'firebase-functions/v2/https';
@@ -77,10 +76,10 @@ export async function handleRegister(
   db: admin.firestore.Firestore,
   body: Record<string, unknown>
 ): Promise<{ status: number; json: Record<string, unknown> }> {
-  const redirectUris = Array.isArray(body.redirect_uris)
+  const offered = Array.isArray(body.redirect_uris)
     ? body.redirect_uris.filter((u): u is string => typeof u === 'string')
     : [];
-  if (redirectUris.length === 0 || redirectUris.length > 5) {
+  if (offered.length === 0 || offered.length > 10) {
     return {
       status: 400,
       json: {
@@ -89,23 +88,14 @@ export async function handleRegister(
       },
     };
   }
-  if (!redirectUris.every(isAllowedRedirectUri)) {
+  const redirectUris = [...new Set(offered.filter(isAllowedRedirectUri))];
+  if (redirectUris.length === 0) {
     return {
       status: 400,
       json: {
         error: 'invalid_redirect_uri',
-        error_description: 'Only Claude clients can connect to SpartBoard',
-      },
-    };
-  }
-  const authMethod = str(body.token_endpoint_auth_method) || 'none';
-  if (authMethod !== 'none') {
-    return {
-      status: 400,
-      json: {
-        error: 'invalid_client_metadata',
         error_description:
-          'Only public clients (token_endpoint_auth_method=none) are supported',
+          'Only Claude and Gemini clients can connect to SpartBoard',
       },
     };
   }
@@ -125,6 +115,20 @@ export async function handleRegister(
   };
 }
 
+export function withBasicClientId(
+  body: Record<string, unknown>,
+  header: string | undefined
+): Record<string, unknown> {
+  if (str(body.client_id) || !header?.startsWith('Basic ')) return body;
+  try {
+    const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
+    const id = decodeURIComponent(decoded.split(':')[0] ?? '');
+    return id ? { ...body, client_id: id } : body;
+  } catch {
+    return body;
+  }
+}
+
 export async function handleToken(
   db: admin.firestore.Firestore,
   body: Record<string, unknown>
@@ -142,7 +146,6 @@ export async function handleToken(
           'code, code_verifier and client_id are required'
         );
       }
-      // Verify first: a slow or failed CIMD fetch must not burn the code.
       if (!(await verifyClientId(db, clientId))) {
         throw new OAuthError('invalid_grant', 'Unknown client');
       }
@@ -262,7 +265,10 @@ export const mcpOAuth = onRequest(
         return;
       }
       if (path === '/oauth/token') {
-        const out = await handleToken(db, body);
+        const out = await handleToken(
+          db,
+          withBasicClientId(body, req.get('authorization'))
+        );
         res.status(out.status).set('Cache-Control', 'no-store').json(out.json);
         return;
       }

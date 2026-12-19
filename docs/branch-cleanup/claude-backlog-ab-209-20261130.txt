@@ -1,1 +1,0 @@
-claude/backlog-ab-209-20261130 (AB-209, AB-211, AB-266, AB-281, AB-305: widgets and UI fixes)

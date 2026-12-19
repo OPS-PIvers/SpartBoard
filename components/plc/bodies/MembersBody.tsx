@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -19,14 +20,12 @@ import { getPlcMembers, getPlcRole, isPlcLeadOrCoLead } from '@/utils/plc';
 import { logError } from '@/utils/logError';
 import { StaffEmailInput } from '@/components/common/StaffEmailInput';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 interface MembersBodyProps {
   plc: Plc;
-  /**
-   * Compact mode: render the avatar grid only (no invite form, no
-   * pending-invite list). Used by the dashboard tile preview. The
-   * fullscreen view passes `compact=false` for the full management UI.
-   */
   compact?: boolean;
 }
 
@@ -44,36 +43,12 @@ function initialsFromEmail(email: string): string {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/**
- * Roles a membership manager (lead / co-lead) can assign to a non-lead member
- * via the role dropdown. `lead` is intentionally excluded — leadership only
- * moves through `transferLead` (the exactly-one-lead invariant); the rules
- * reject minting a second lead on the role-change branch.
- */
 const ASSIGNABLE_ROLES: readonly Exclude<PlcRole, 'lead'>[] = [
   'coLead',
   'member',
   'viewer',
 ];
 
-/**
- * Members body for the PLC dashboard.
- *
- * Compact mode renders a tight avatar grid (the original tile preview).
- *
- * Full mode is the membership-management surface. It reads the canonical
- * `members` map through the T1 helpers (`getPlcMembers` / `getPlcRole` /
- * `isPlcLeadOrCoLead`) so it works against BOTH the new map and legacy
- * `memberUids` / `memberEmails` / `leadUid` arrays (un-migrated PLCs). A
- * membership manager (lead or co-lead) can:
- *   - invite a teacher by email (lead/co-lead),
- *   - change a non-lead member's role (`coLead | member | viewer`),
- *   - transfer the lead role to another active member,
- *   - remove a non-lead member.
- * Every destructive / privilege-changing action is gated to managers in the UI
- * (re-enforced server-side by the PLC rules) and confirmed via a dialog. A
- * non-manager member sees the read-only roster plus a "Leave PLC" action.
- */
 export const MembersBody: React.FC<MembersBodyProps> = ({
   plc,
   compact = false,
@@ -93,8 +68,6 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
   const [inviteSubmitting, setInviteSubmitting] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [inviteSuccess, setInviteSuccess] = useState<string | null>(null);
-  // uid currently mid-mutation (role change / remove / transfer), so its row
-  // controls can disable to prevent a double-submit racing the snapshot.
   const [pendingUid, setPendingUid] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const showActionError = () =>
@@ -104,16 +77,12 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
       })
     );
 
-  // Read membership through the T1 helpers so this renders identically whether
-  // the PLC carries the canonical `members` map or only the legacy arrays.
   const myUid = user?.uid ?? null;
   const myRole = myUid ? getPlcRole(plc, myUid) : null;
   const isManager = myUid ? isPlcLeadOrCoLead(plc, myUid) : false;
 
   const members = useMemo(() => {
     const all = getPlcMembers(plc);
-    // Lead first, then co-leads, then everyone else; alphabetical by email
-    // within a role band so the roster is stable and scannable.
     const rank: Record<PlcRole, number> = {
       lead: 0,
       coLead: 1,
@@ -356,7 +325,6 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
     }
   };
 
-  // Compact: just the avatar grid (the original tile preview).
   if (compact) {
     return (
       <div className="h-full flex flex-col">
@@ -364,12 +332,12 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
           <div className="w-7 h-7 rounded-lg bg-brand-blue-lighter flex items-center justify-center">
             <Users2 className="w-3.5 h-3.5 text-brand-blue-primary" />
           </div>
-          <h4 className="text-xxs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="h4" space="none">
             {t('plcDashboard.overview.tiles.members.heading', {
               defaultValue: 'Members',
               count: members.length,
             })}
-          </h4>
+          </SectionLabel>
           <span className="ml-auto text-xs font-bold text-slate-700">
             {members.length}
           </span>
@@ -377,8 +345,6 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
         <div className="flex flex-wrap gap-1.5 overflow-y-auto custom-scrollbar -m-0.5 p-0.5">
           {members.map((m) => {
             const isYou = m.uid === myUid;
-            // Compose a single accessible label so screen readers get
-            // "alice@school.edu, lead, you" instead of just the initials.
             const ariaLabel = `${m.email || m.uid}, ${roleLabel(m.role)}${isYou ? `, ${t('plcDashboard.members.you', { defaultValue: 'You' })}` : ''}`;
             return (
               <div
@@ -407,7 +373,6 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
     );
   }
 
-  // Fullscreen: roster with roles + manager controls + invite form + leave.
   return (
     <div className="space-y-6">
       <section>
@@ -416,20 +381,17 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
             aria-hidden="true"
             className="w-4 h-4 text-brand-blue-primary"
           />
-          <h3 className="text-xs font-bold uppercase tracking-widest text-slate-700">
+          <SectionLabel as="h3" size="xs" tone="strong" space="none">
             {t('plcDashboard.members.heading', {
               defaultValue: 'Members',
             })}
-          </h3>
+          </SectionLabel>
           <span className="text-xs text-slate-500">{members.length}</span>
         </header>
         <ul className="space-y-1">
           {members.map((m, rowIndex) => {
             const isYou = m.uid === myUid;
             const isMemberLead = m.role === 'lead';
-            // Managers can act on every active member except the sitting lead
-            // and themselves. (A manager demoting / removing themselves is not
-            // offered here — they leave via "Leave PLC".)
             const canManageRow = isManager && !isMemberLead && !isYou;
             const rowBusy = pendingUid === m.uid;
             return (
@@ -472,9 +434,15 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                       {roleLabel(m.role)}
                     </span>
                     {isYou && (
-                      <span className="font-bold uppercase tracking-wider text-slate-600">
+                      <SectionLabel
+                        as="span"
+                        size="inherit"
+                        tracking="wider"
+                        tone="secondary"
+                        block={false}
+                      >
                         {t('plcDashboard.members.you', { defaultValue: 'You' })}
-                      </span>
+                      </SectionLabel>
                     )}
                   </div>
                 </div>
@@ -486,8 +454,8 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                         email: m.email || m.uid,
                       })}
                     </label>
-                    <select
-                      {...tourFieldAttr(
+                    <Select
+                      anchor={tourFieldAttr(
                         'plc-members.role',
                         'plc',
                         `row-${rowIndex + 1}`
@@ -495,54 +463,57 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                       id={`plc-role-${m.uid}`}
                       value={m.role === 'lead' ? 'member' : m.role}
                       disabled={rowBusy}
-                      onChange={(e) =>
-                        void handleChangeRole(m, e.target.value as PlcRole)
-                      }
-                      className="text-xxs font-semibold text-slate-600 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      onChange={(value) => void handleChangeRole(m, value)}
+                      size="xs"
+                      className="w-auto"
                     >
                       {ASSIGNABLE_ROLES.map((r) => (
                         <option key={r} value={r}>
                           {roleLabel(r)}
                         </option>
                       ))}
-                    </select>
-                    <button
-                      {...tourFieldAttr(
-                        'plc-members.transfer-lead',
-                        'plc',
-                        m.uid
-                      )}
-                      type="button"
-                      onClick={() => void handleTransferLead(m)}
-                      disabled={rowBusy}
-                      className="p-1.5 text-slate-400 hover:text-brand-red-primary hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      aria-label={t('plcDashboard.members.makeLeadAriaLabel', {
-                        defaultValue: 'Make {{email}} the lead',
-                        email: m.email || m.uid,
-                      })}
-                      title={t('plcDashboard.members.makeLead', {
-                        defaultValue: 'Make lead',
-                      })}
-                    >
-                      <Crown aria-hidden="true" className="w-4 h-4" />
-                    </button>
+                    </Select>
                     {myRole === 'lead' && (
-                      <button
-                        {...tourFieldAttr('plc-members.remove', 'plc', m.uid)}
-                        type="button"
-                        onClick={() => void handleRemoveMember(m)}
+                      <IconButton
+                        icon={<Crown aria-hidden="true" className="w-4 h-4" />}
+                        label={t('plcDashboard.members.makeLeadAriaLabel', {
+                          defaultValue: 'Make {{email}} the lead',
+                          email: m.email || m.uid,
+                        })}
+                        variant="danger-hover"
+                        size="sm"
+                        shape="square"
+                        {...tourFieldAttr(
+                          'plc-members.transfer-lead',
+                          'plc',
+                          m.uid
+                        )}
+                        onClick={() => void handleTransferLead(m)}
                         disabled={rowBusy}
-                        className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                        aria-label={t('plcDashboard.members.removeAriaLabel', {
+                        title={t('plcDashboard.members.makeLead', {
+                          defaultValue: 'Make lead',
+                        })}
+                      />
+                    )}
+                    {myRole === 'lead' && (
+                      <IconButton
+                        icon={
+                          <UserMinus aria-hidden="true" className="w-4 h-4" />
+                        }
+                        label={t('plcDashboard.members.removeAriaLabel', {
                           defaultValue: 'Remove {{email}}',
                           email: m.email || m.uid,
                         })}
+                        variant="danger-hover"
+                        size="sm"
+                        shape="square"
+                        {...tourFieldAttr('plc-members.remove', 'plc', m.uid)}
+                        onClick={() => void handleRemoveMember(m)}
+                        disabled={rowBusy}
                         title={t('plcDashboard.members.remove', {
                           defaultValue: 'Remove',
                         })}
-                      >
-                        <UserMinus aria-hidden="true" className="w-4 h-4" />
-                      </button>
+                      />
                     )}
                   </div>
                 )}
@@ -567,11 +538,11 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
               aria-hidden="true"
               className="w-4 h-4 text-brand-blue-primary"
             />
-            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-700">
+            <SectionLabel as="h3" size="xs" tone="strong" space="none">
               {t('plcDashboard.members.inviteHeading', {
                 defaultValue: 'Invite a teacher',
               })}
-            </h3>
+            </SectionLabel>
           </header>
           <div className="flex gap-2">
             <StaffEmailInput
@@ -606,13 +577,13 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
               className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 rounded-lg text-sm text-slate-700 transition-colors"
               disabled={inviteSubmitting}
             />
-            <button
+            <Button
               {...tourAttr('plc-members.send-invite')}
               type="button"
               onClick={() => void handleSendInvite()}
               disabled={inviteSubmitting || !inviteEmail.trim()}
               aria-busy={inviteSubmitting}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xxs font-bold uppercase tracking-wider rounded-lg transition-colors"
+              size="sm"
             >
               <Plus aria-hidden="true" className="w-3.5 h-3.5" />
               {inviteSubmitting
@@ -620,7 +591,7 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                     defaultValue: 'Sending…',
                   })
                 : t('plcDashboard.members.invite', { defaultValue: 'Invite' })}
-            </button>
+            </Button>
           </div>
           {/* Single live region so error and success messages get announced
               to screen readers as they appear. `role="status"` covers both
@@ -652,11 +623,11 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
         <section>
           <header className="flex items-center gap-2 mb-3">
             <Mail aria-hidden="true" className="w-4 h-4 text-amber-600" />
-            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-700">
+            <SectionLabel as="h3" size="xs" tone="strong" space="none">
               {t('plcDashboard.members.pendingHeading', {
                 defaultValue: 'Pending invitations',
               })}
-            </h3>
+            </SectionLabel>
             <span className="text-xs text-slate-500">
               {pendingInvitesForThisPlc.length}
             </span>

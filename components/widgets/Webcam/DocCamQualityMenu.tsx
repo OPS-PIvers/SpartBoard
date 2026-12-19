@@ -8,6 +8,7 @@ import {
   type DocCamResolution,
   RESOLUTION_OPTIONS,
 } from './docCamQuality';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface Props {
   widgetId: string;
@@ -22,7 +23,6 @@ interface Props {
 const ROW =
   'w-full flex items-center text-left text-white hover:bg-white/15 rounded-lg';
 
-/** Resolution choice plus focus and exposure switches the camera says it supports. */
 export const DocCamQualityMenu: React.FC<Props> = ({
   widgetId,
   widgetType,
@@ -54,7 +54,6 @@ export const DocCamQualityMenu: React.FC<Props> = ({
     <div
       className="relative"
       onKeyDown={(e) => {
-        // Escape would otherwise minimize the widget.
         if (open && e.key === 'Escape') {
           e.stopPropagation();
           setOpen(false);
@@ -91,8 +90,13 @@ export const DocCamQualityMenu: React.FC<Props> = ({
             minWidth: 'min(170px, 42cqmin)',
           }}
         >
-          <div
-            className="text-white/60 font-semibold uppercase tracking-wider"
+          <SectionLabel
+            as="div"
+            size="inherit"
+            weight="semibold"
+            tracking="wider"
+            tone="onDark"
+            space="none"
             style={{
               fontSize:
                 'calc(min(11px, 2.75cqmin) * var(--widget-text-scale, 1))',
@@ -100,7 +104,7 @@ export const DocCamQualityMenu: React.FC<Props> = ({
             }}
           >
             Resolution
-          </div>
+          </SectionLabel>
           {RESOLUTION_OPTIONS.map((opt) => (
             // no-tour-anchor: one row per resolution; tours point at the Camera quality button
             <button

@@ -1,15 +1,3 @@
-/**
- * ResponseFormatControl (Typed / Spoken, mounted in the Type cell) and
- * SpokenResponseSettings (the inline recording settings under the row);
- * ResponseFormatSection composes both for the dev harness and tests.
- *
- * Presentational on purpose: the fail-closed `canAccessQuizMediaResponse`
- * gate AND the written-type check both live one level up in
- * `QuizEditorDetailPane`, so this file only renders for a written question
- * with the media permission granted — the dev harness mounts it directly
- * with that already true.
- */
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
@@ -19,12 +7,10 @@ import type {
   WhiteboardStartingImage,
 } from '@/types';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import {
-  AttemptLimitRow,
-  ToggleRow,
-} from '@/components/common/library/AssignmentSettingsToggleGroup';
+import { AttemptLimitRow } from '@/components/common/library/AssignmentSettingsToggleGroup';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { tourTypeAttr } from '@/config/tourAnchors';
-import { labelClass, inputClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { DraftNumberInput } from './DraftNumberInput';
 import {
   DEFAULT_RECORDING_CONFIG,
@@ -42,13 +28,12 @@ import {
   recordingModesForQuestion,
   RECORDING_MODE_LABEL_KEYS,
 } from '@/utils/quizRecordingModes';
+import { Select } from '@/components/common/Select';
 
 const hintClass = 'text-xs text-slate-600 mt-1';
 
-/** "Student's choice" is out of scope (D1, C5). */
 type ResponseFormat = 'typed' | 'spoken' | 'whiteboard';
 
-/** Drops the whiteboard-only fields so a block reads as plain audio again. */
 function toSpokenBlock(block: RecordingConfig): RecordingConfig {
   const {
     mode: _mode,
@@ -83,11 +68,8 @@ const EXPIRY_OPTIONS: { value: RecordingPrepExpiry; label: string }[] = [
 
 export interface ResponseFormatSectionProps {
   question: QuizQuestion;
-  /** The editor's existing per-question writer. */
   onChange: (updates: Partial<QuizQuestion>) => void;
-  /** `canAccessQuizWhiteboardResponse()`, read by the editor; off renders today's control. */
   whiteboardAllowed?: boolean;
-  /** Starting-page image upload; required for the image control to show. */
   onUploadWhiteboardImage?: (
     file: File
   ) => Promise<WhiteboardStartingImage | null>;
@@ -112,7 +94,6 @@ export const ResponseFormatControl: React.FC<ResponseFormatSectionProps> = ({
       ? 'whiteboard'
       : 'spoken';
 
-  // Remembers the block last set to Typed so Spoken restores it; cleared whenever a non-FRQ question is selected.
   const lastDisabledRef = React.useRef<Map<string, RecordingConfig>>(new Map());
 
   const setFormat = (next: ResponseFormat) => {
@@ -125,9 +106,6 @@ export const ResponseFormatControl: React.FC<ResponseFormatSectionProps> = ({
             : toSpokenBlock(recording),
       });
     } else if (next !== 'typed') {
-      // Speed bonus and the recording timer cannot both own the clock
-      // (RR-A1 sub-decision 3), so the editor writes the zero it implies and
-      // stashes the clock it replaced.
       const prior = question.timeLimit;
       const base =
         lastDisabledRef.current.get(question.id) ?? DEFAULT_RECORDING_CONFIG;
@@ -156,19 +134,17 @@ export const ResponseFormatControl: React.FC<ResponseFormatSectionProps> = ({
     { value: 'spoken', label: tk('formatSpoken') },
   ];
 
-  // Three options outgrow the Type cell as a segmented row, so the flagged control is a select.
   if (whiteboardAllowed) {
     return (
       <div>
         <label className={labelClass} htmlFor="response-format">
           {tk('formatLabel')}
         </label>
-        <select
+        <Select
           id="response-format"
           value={format}
-          onChange={(e) => setFormat(e.target.value as ResponseFormat)}
-          className={`${inputClass} appearance-none`}
-          {...tourTypeAttr('quiz-editor.response-format', 'quiz')}
+          onChange={(value) => setFormat(value)}
+          anchor={tourTypeAttr('quiz-editor.response-format', 'quiz')}
         >
           {formatOptions.map((o) => (
             <option key={o.value} value={o.value}>
@@ -176,7 +152,7 @@ export const ResponseFormatControl: React.FC<ResponseFormatSectionProps> = ({
             </option>
           ))}
           <option value="whiteboard">{tk('formatWhiteboard')}</option>
-        </select>
+        </Select>
       </div>
     );
   }
@@ -265,21 +241,18 @@ export const SpokenResponseSettings: React.FC<ResponseFormatSectionProps> = ({
           >
             {tk('expiryLabel')}
           </label>
-          <select
+          <Select
             id="recording-prep-expiry"
             value={effectivePrepExpiry(recording.prepExpiry)}
-            onChange={(e) =>
-              patch({ prepExpiry: e.target.value as RecordingPrepExpiry })
-            }
-            className={`${inputClass} appearance-none`}
-            {...tourTypeAttr('quiz-editor.recording-expiry', 'quiz')}
+            onChange={(value) => patch({ prepExpiry: value })}
+            anchor={tourTypeAttr('quiz-editor.recording-expiry', 'quiz')}
           >
             {EXPIRY_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
                 {tk(o.label)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="w-32 shrink-0">
           <label

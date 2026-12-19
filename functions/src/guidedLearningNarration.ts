@@ -1,4 +1,3 @@
-// Guided Learning step narration (docs/plans/shipped/GUIDED_LEARNING_STUDIO.md P2-4): admin-only Cloud TTS into the shared quiz cache.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { isLiveAdmin } from './authz';
 import { createHash } from 'node:crypto';
@@ -23,7 +22,6 @@ export interface NarrationRequest {
   voice?: string;
 }
 
-/** No URL: the client resolves `storagePath` through the auth-gated Storage SDK, as quiz read-aloud does. */
 export interface NarrationResult {
   storagePath: string;
   voice: string;
@@ -38,7 +36,6 @@ export interface NarrationDeps extends ReadAloudDeps {
   }) => Promise<boolean>;
 }
 
-/** Same digest the client computes over the raw step text, for the stale badge. */
 export function narrationTextHash(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');
 }
@@ -56,7 +53,6 @@ export function parseNarrationRequest(raw: unknown): NarrationRequest {
   return voice ? { text, voice } : { text };
 }
 
-/** The admin's configured premium voices; anything else is refused. */
 export function narrationVoiceAllowList(
   settings: QuizReadAloudSettings
 ): string[] {

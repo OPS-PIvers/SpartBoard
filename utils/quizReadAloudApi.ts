@@ -1,8 +1,11 @@
-// Client wrappers for the read-aloud callables (docs/plans/shipped/QUIZ_READ_ALOUD.md §4).
 import { httpsCallable } from 'firebase/functions';
 import { getDownloadURL, ref as storageRef } from 'firebase/storage';
 import { functions, storage } from '@/config/firebase';
-import type { QuizReadAloudPart, QuizReadAloudTiming } from '@/types';
+import type {
+  QuizPublicQuestion,
+  QuizReadAloudPart,
+  QuizReadAloudTiming,
+} from '@/types';
 
 export type SynthesizeQuizAudioRequest =
   | {
@@ -10,10 +13,17 @@ export type SynthesizeQuizAudioRequest =
       sessionId: string;
       questionId: string;
       part: QuizReadAloudPart;
-      /** Translation locale being viewed; omitted for the English rendering. */
       locale?: string;
     }
-  | { mode: 'preview'; language: string; voice?: string };
+  | { mode: 'preview'; language: string; voice?: string }
+  | {
+      mode: 'studentView';
+      language?: string;
+      question: QuizPublicQuestion;
+      part: QuizReadAloudPart;
+      stimulusText?: string;
+      locale?: string;
+    };
 
 export interface SynthesizeQuizAudioResult {
   path: string;
@@ -31,7 +41,6 @@ export interface PrepareQuizReadAloudResult {
   chars: number;
 }
 
-/** Manifest key for a part; mirrors `partKey` in functions/src/quizReadAloud.ts. */
 export function readAloudPartKey(
   questionId: string,
   part: QuizReadAloudPart
@@ -60,13 +69,12 @@ export async function synthesizeQuizAudio(
   const callable = httpsCallable<
     SynthesizeQuizAudioRequest,
     SynthesizeQuizAudioResult
-  >(functions, 'synthesizeQuizAudioV1');
+  >(functions, 'synthesizeQuizAudioV1', { timeout: 120_000 });
   return (await callable(input)).data;
 }
 
 export async function prepareQuizReadAloud(
   sessionId: string,
-  /** Translation locales held by read-aloud students; nothing else is synthesized. */
   translationLocales: string[] = []
 ): Promise<PrepareQuizReadAloudResult> {
   const callable = httpsCallable<
@@ -78,7 +86,6 @@ export async function prepareQuizReadAloud(
   ).data;
 }
 
-/** Fire-and-forget prepare after an assign; failures only log (the student fallback covers them). */
 export function prepareQuizReadAloudInBackground(
   sessionId: string,
   translationLocales: string[] = []
@@ -90,7 +97,6 @@ export function prepareQuizReadAloudInBackground(
   );
 }
 
-/** R9: manifest paths open through the Storage SDK; no signed URLs. */
 export function resolveReadAloudUrl(path: string): Promise<string> {
   return getDownloadURL(storageRef(storage, path));
 }
@@ -100,7 +106,6 @@ export interface ExtractStimulusTextResult {
   source: 'pdf-text' | 'ocr' | 'needs-manual';
 }
 
-/** Teacher-only authoring call (plan §4.2); the server picks text layer vs OCR. */
 export async function extractStimulusReadAloudText(input: {
   stimulusId: string;
   type: 'image' | 'pdf';
@@ -130,7 +135,6 @@ const UNIT_WORDS: Record<string, string> = {
   '°F': 'degrees Fahrenheit',
 };
 
-/** Plain math between ⟦ and ⟧ as words; mirrored in functions/src/quizReadAloud.ts. */
 function speakPromptMath(math: string): string {
   const unary = math.trim().replace(/(^|[^\w)\]\s])\s*-/g, '$1 negative ');
   return ` ${unary} `
@@ -149,7 +153,6 @@ function speakPromptMath(math: string): string {
     .replace(/\s*\/\s*/g, ' over ');
 }
 
-/** Client mirror of the server's R11 normalizer (functions/src/quizReadAloud.ts); both sides must chunk the same input. */
 export function normalizeReadAloudText(raw: string): string {
   let s = raw.replace(/\u200b/g, '');
   s = s.replace(/⟦([^⟦⟧]*)⟧/g, (_m, math: string) => speakPromptMath(math));
@@ -182,7 +185,6 @@ export function normalizeReadAloudText(raw: string): string {
     .trim();
 }
 
-/** Client mirror of the server's R4 chunker so the text pane can highlight the chunk being read. */
 export function chunkReadAloudText(
   text: string,
   maxBytes = STIMULUS_CHUNK_BYTES

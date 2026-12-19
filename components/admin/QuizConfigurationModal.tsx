@@ -1,4 +1,4 @@
-// Admin config for the Quiz widget: the raise-hand gate plus the languages panel.
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -6,7 +6,6 @@ import {
   Eye,
   Hand,
   Save,
-  Loader2,
   Languages,
   Settings2,
   ToggleRight,
@@ -32,7 +31,10 @@ import {
   type QuizHandRaiseMode,
 } from '@/utils/quizHandRaise';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface QuizConfigurationModalProps {
   isOpen: boolean;
@@ -41,16 +43,11 @@ interface QuizConfigurationModalProps {
   onSave: (
     updates: Partial<FeaturePermission>
   ) => void | boolean | Promise<void | boolean>;
-  /** Graduated feature switches for the Features tab. */
   features?: React.ReactNode;
-  /** Graduated language switches, shown above the languages list. */
   languageFeatures?: React.ReactNode;
-  /** Unsaved edits in either set of switches. */
   featuresDirty?: boolean;
 }
 
-// Spread the stored config so sibling keys (notably `dockDefaults`, which
-// AuthContext reads as an access gate) survive a save from this modal.
 const normalizeConfig = (raw: unknown): QuizGlobalConfig => {
   const config = raw as QuizGlobalConfig | undefined;
   return { ...config, buildingDefaults: config?.buildingDefaults ?? {} };
@@ -86,8 +83,6 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
     setConfig(normalizeConfig(permission.config));
   }
 
-  // useAdminBuildings() can hand back a legacy long-form id, so read and write
-  // buildingDefaults under the canonical id like every other building reader.
   const canonicalId = selectedBuildingId
     ? canonicalBuildingId(selectedBuildingId)
     : '';
@@ -116,10 +111,8 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
     JSON.stringify(config) !==
     JSON.stringify(normalizeConfig(permission.config));
   const isDirty = configDirty || languagesDirty || featuresDirty;
-  // The Languages tab owns its own Save; the footer saves there only for switch edits.
   const showFooterSave = tab !== 'languages' || featuresDirty;
 
-  // Same discard prompt the generic admin config modal path uses.
   const requestClose = async () => {
     if (isDirty) {
       const confirmed = await showConfirm(
@@ -152,7 +145,6 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
         return;
       }
       addToast(t('quizAdmin.saved', 'Quiz configuration saved.'), 'success');
-      // Closing would drop an unsaved languages draft.
       if (!languagesDirty) onClose();
     } catch (err) {
       console.error('Failed to save quiz config:', err);
@@ -204,26 +196,25 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
           </p>
         </div>
       </div>
-      <button
+      <IconButton
+        icon={<X className="w-6 h-6" />}
+        label={t('quizAdmin.close', 'Close')}
+        variant="on-dark"
         {...tourTypeAttr('admin.widget-config.close', 'quiz')}
         onClick={() => void requestClose()}
-        aria-label={t('quizAdmin.close', 'Close')}
-        className="p-2 hover:bg-white/15 rounded-full text-white/80 transition-colors"
-      >
-        <X className="w-6 h-6" />
-      </button>
+      />
     </div>
   );
 
   const footer = (
     <div className="flex items-center justify-between w-full">
-      <p className="text-xxs text-slate-400 font-bold uppercase tracking-widest">
+      <SectionLabel as="p" tone="faint" space="none">
         {tab === 'behavior'
           ? `${t('quizAdmin.building', 'Building')}: ${
               BUILDINGS.find((b) => b.id === selectedBuildingId)?.name ?? '—'
             }`
           : ''}
-      </p>
+      </SectionLabel>
       <div className="flex gap-3">
         <button
           {...tourTypeAttr('admin.widget-config.close', 'quiz')}
@@ -233,19 +224,17 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
           {t('quizAdmin.cancel', 'Cancel')}
         </button>
         {showFooterSave && (
-          <button
+          <Button
             {...tourTypeAttr('admin.widget-config.save', 'quiz')}
             onClick={() => void handleSave()}
             disabled={saving}
-            className="px-8 py-2.5 bg-brand-blue-primary text-white rounded-2xl text-sm font-black shadow-lg hover:bg-brand-blue-dark transition-all flex items-center gap-2 disabled:opacity-50"
+            type="button"
+            textCase="sentence"
+            shape="xl"
           >
-            {saving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
+            {saving ? <Spinner size="sm" /> : <Save className="w-4 h-4" />}
             {t('quizAdmin.save', 'Save Configuration')}
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -343,10 +332,17 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
               </div>
 
               <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
-                <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
-                  <Hand className="w-4 h-4 text-brand-blue-primary" />
+                <SectionLabel
+                  as="h4"
+                  size="sm"
+                  weight="black"
+                  tone="strong"
+                  space="none"
+                  icon={Hand}
+                  iconClassName="text-brand-blue-primary"
+                >
                   {t('quizAdmin.handRaise.heading', 'Raise hand')}
-                </h4>
+                </SectionLabel>
                 <div className="space-y-2">
                   {QUIZ_HAND_RAISE_MODES.map((mode) => (
                     <label
@@ -382,40 +378,37 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
               </div>
 
               <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
-                <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                <SectionLabel
+                  as="h4"
+                  size="sm"
+                  weight="black"
+                  tone="strong"
+                  block={false}
+                  className="flex items-center gap-2"
+                >
                   <Eye className="w-4 h-4 text-brand-blue-primary" />
                   {t('quizAdmin.liveView.heading', 'Live view')}
-                </h4>
-                <label className="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
-                  <span className="text-sm font-semibold text-slate-700">
-                    {t(
-                      'quizAdmin.liveView.alwaysNotify',
-                      'Always tell students when a teacher opens Live view'
-                    )}
-                  </span>
-                  <span
-                    {...tourFieldAttr(
+                </SectionLabel>
+                <SettingsRow
+                  className="bg-white p-3 rounded-xl border border-slate-200"
+                  labelClassName="text-sm font-semibold text-slate-700"
+                  label={t(
+                    'quizAdmin.liveView.alwaysNotify',
+                    'Always tell students when a teacher opens Live view'
+                  )}
+                  toggle={{
+                    checked:
+                      currentBuildingConfig.liveViewAlwaysNotify === true,
+                    onChange: (v) =>
+                      updateBuilding({ liveViewAlwaysNotify: v }),
+                    showLabels: false,
+                    anchor: tourFieldAttr(
                       'admin.widget-config.field',
                       'quiz',
                       'liveViewAlwaysNotify'
-                    )}
-                  >
-                    <Toggle
-                      checked={
-                        currentBuildingConfig.liveViewAlwaysNotify === true
-                      }
-                      onChange={(v) =>
-                        updateBuilding({ liveViewAlwaysNotify: v })
-                      }
-                      size="sm"
-                      showLabels={false}
-                      label={t(
-                        'quizAdmin.liveView.alwaysNotify',
-                        'Always tell students when a teacher opens Live view'
-                      )}
-                    />
-                  </span>
-                </label>
+                    ),
+                  }}
+                />
               </div>
             </>
           )}

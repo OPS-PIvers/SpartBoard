@@ -22,11 +22,6 @@ import { useLiveSession } from '@/hooks/useLiveSession';
 import { Z_INDEX } from '@/config/zIndex';
 import { Dashboard } from '@/types';
 
-// The canvas hot path (BoardCanvas's group overlay, DraggableWindow) reads
-// the hot slice via useDashboardCanvasSelector, which without
-// DashboardProvider's store falls back to the legacy DashboardContext — so
-// every render mounts under a bare provider, the same alternate-host
-// pattern as SubsDashboardProvider/StudentContexts.
 const legacyCtxValue = {
   activeDashboard: null,
   selectedWidgetId: null,
@@ -43,9 +38,6 @@ const renderView = () =>
     </DashboardContext.Provider>
   );
 
-// DashboardView's global Escape/Delete handlers only act on a widget that
-// actually holds focus (see resolveTargetWidgetId). Mount a stand-in .widget
-// root and focus it so a test can exercise the dispatch branch.
 const focusWidgetRoot = (widgetId: string): HTMLDivElement => {
   const root = document.createElement('div');
   root.className = 'widget';
@@ -75,7 +67,6 @@ const { mockUseGesture, gestureState } = vi.hoisted(() => {
   return { mockUseGesture: vi.fn(), gestureState: { handlers } };
 });
 
-// Mock context
 vi.mock('@/hooks/useImportConversionSettings', async () => {
   const { normalizeImportConversionSettings } =
     await import('@/config/importConversion');
@@ -170,7 +161,6 @@ vi.mock('@use-gesture/react', () => ({
   useGesture: mockUseGesture,
 }));
 
-// Mock child components
 vi.mock('@/components/layout/sidebar/Sidebar', () => ({
   Sidebar: () => <div data-testid="sidebar">Sidebar</div>,
 }));
@@ -180,7 +170,6 @@ vi.mock('@/components/layout/Dock', () => ({
 vi.mock('@/components/announcements/AnnouncementOverlay', () => ({
   AnnouncementOverlay: () => <div data-testid="announcement-overlay" />,
 }));
-// Its own suite covers the ink surface; here it would only drag in Drive/canvas I/O.
 vi.mock('@/components/layout/AnnotationOverlay', () => ({
   AnnotationOverlay: () => null,
 }));
@@ -405,9 +394,6 @@ describe('DashboardView Gestures & Navigation', () => {
 
   it('renders correctly', async () => {
     renderView();
-    // Sidebar and Dock are code-split (React.lazy) out of DashboardView's
-    // synchronous mount, so they stream in behind a Suspense boundary on the
-    // next microtask — findByTestId waits for that resolution.
     expect(await screen.findByTestId('sidebar')).toBeInTheDocument();
     expect(await screen.findByTestId('dock')).toBeInTheDocument();
   });
@@ -415,10 +401,8 @@ describe('DashboardView Gestures & Navigation', () => {
   it('does NOT toggle minimize on Alt + M (now handled by widgets)', () => {
     renderView();
 
-    // Fire Alt+M
     fireEvent.keyDown(window, { key: 'm', altKey: true });
 
-    // Let's verify loadDashboard is NOT called (indirect check)
     expect(mockLoadDashboard).not.toHaveBeenCalled();
   });
 
@@ -532,7 +516,6 @@ describe('DashboardView Gestures & Navigation', () => {
       setCollectionMetadata: vi.fn(),
       setCollectionDefaultBoard: vi.fn(),
     };
-    // Case 1: First board, navigate left -> should go to last board
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       activeDashboard: mockDashboards[0],
       dashboards: mockDashboards,
@@ -553,7 +536,6 @@ describe('DashboardView Gestures & Navigation', () => {
     expect(mockLoadDashboard).toHaveBeenCalledWith('db-3');
     unmount();
 
-    // Case 2: Last board, navigate right -> should go to first board
     mockLoadDashboard.mockClear();
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       activeDashboard: mockDashboards[2],
@@ -677,7 +659,6 @@ describe('DashboardView Gestures & Navigation', () => {
     });
     fireEvent(root, dropEvent);
 
-    // Base size is 200. Ratio = 2 > 1, so h = 200 / 2 = 100, w = 200.
     expect(mockAddWidget).toHaveBeenCalledWith(
       'sticker',
       expect.objectContaining({
@@ -717,7 +698,6 @@ describe('DashboardView Gestures & Navigation', () => {
     });
     fireEvent(root, dropEvent);
 
-    // Base size is 200. Fallback ratio = 1, so w = 200, h = 200.
     expect(mockAddWidget).toHaveBeenCalledWith(
       'sticker',
       expect.objectContaining({
@@ -757,7 +737,6 @@ describe('DashboardView Gestures & Navigation', () => {
     });
     fireEvent(root, dropEvent);
 
-    // Base size is 200. Invalid ratio defaults to 1, so w = 200, h = 200.
     expect(mockAddWidget).toHaveBeenCalledWith(
       'sticker',
       expect.objectContaining({
@@ -774,12 +753,6 @@ describe('DashboardView Gestures & Navigation', () => {
   });
 
   it('unprojects the drop point through the current zoom when placing a spart-sticker', () => {
-    // The widget surface renders inside translate(pan) scale(zoom) (see
-    // DashboardView's "ZOOMABLE WIDGET SURFACE"), so a raw clientX/clientY
-    // is a screen point, not the board-space coordinate widgets live in.
-    // At zoom=1 the two coincide, which is why every other drop test in
-    // this file (all at the default zoom: 1 mock) can't catch a regression
-    // here — this test is the one that actually exercises the projection.
     Object.defineProperty(window, 'innerWidth', {
       value: 1024,
       writable: true,
@@ -837,11 +810,6 @@ describe('DashboardView Gestures & Navigation', () => {
       }),
     };
 
-    // React's synthetic 'drop' handler doesn't reliably pick up
-    // clientX/clientY from fireEvent.drop's plain event-properties object
-    // under jsdom, so build the native Event directly and mutate it —
-    // matching the pattern the (passing) application/sticker drop tests
-    // below already use.
     const dropEvent = Object.assign(new Event('drop', { bubbles: true }), {
       clientX: 500,
       clientY: 500,
@@ -849,11 +817,6 @@ describe('DashboardView Gestures & Navigation', () => {
     });
     fireEvent(dashboardRoot, dropEvent);
 
-    // vw=1024, vh=768, zoom=2, pan={0,0}, w=h=150:
-    //   wx = 512 + (500 − 512) / 2 = 506  →  x = 506 − 75 = 431
-    //   wy = 384 + (500 − 384) / 2 = 442  →  y = 442 − 75 = 367
-    // (Unfixed code would call addWidget with x: 425, y: 425 — the raw
-    // clientX/clientY minus half the sticker size, ignoring zoom entirely.)
     expect(mockAddWidget).toHaveBeenCalledWith(
       'sticker',
       expect.objectContaining({ x: 431, y: 367 })
@@ -923,11 +886,6 @@ describe('DashboardView Gestures & Navigation', () => {
     });
     fireEvent(root, dropEvent);
 
-    // Base size 200, ratio 2 > 1 → w=200, h=100.
-    // vw=1024, vh=768, zoom=2, pan={0,0}:
-    //   wx = 512 + (500 − 512) / 2 = 506  →  x = 506 − 100 = 406
-    //   wy = 384 + (500 − 384) / 2 = 442  →  y = 442 − 50  = 392
-    // (Unfixed code would call addWidget with x: 400, y: 450.)
     expect(mockAddWidget).toHaveBeenCalledWith(
       'sticker',
       expect.objectContaining({ x: 406, y: 392, w: 200, h: 100 })
@@ -995,10 +953,6 @@ describe('DashboardView Gestures & Navigation', () => {
     });
     fireEvent(dashboardRoot, dropEvent);
 
-    // vw=1024, vh=768, zoom=2, pan={0,0}, w=600, h=750:
-    //   wx = 512 + (500 − 512) / 2 = 506  →  x = max(0, 506 − 300) = 206
-    //   wy = 384 + (500 − 384) / 2 = 442  →  y = max(0, 442 − 375) = 67
-    // (Unfixed code would call addWidget with x: 200, y: 125.)
     await waitFor(() =>
       expect(mockAddWidget).toHaveBeenCalledWith(
         'pdf',
@@ -1161,11 +1115,6 @@ describe('DashboardView Gestures & Navigation', () => {
     expect(mockLoadDashboard).not.toHaveBeenCalled();
   });
 
-  // Regression: a two-finger swipe down minimized the widget under the fingers
-  // (or every widget, over the background). On a touchscreen that is just an
-  // ordinary two-finger scroll, so teachers saw Notes and Timers vanish
-  // mid-lesson — a minimized widget renders at opacity 0. Gated off behind
-  // SWIPE_MINIMIZE_ENABLED until the interaction is visible and undoable.
   describe('two-finger swipe-down no longer minimizes (SWIPE_MINIMIZE_ENABLED)', () => {
     const mockUpdateWidget = vi.fn();
     const mockMinimizeAllWidgets = vi.fn();
@@ -1309,34 +1258,17 @@ describe('DashboardView Gestures & Navigation', () => {
       Object.defineProperty(scrollable, 'clientHeight', { value: 100 });
       root.appendChild(scrollable);
 
-      // Gesture 1 starts inside the scrollable widget — the browser scrolls it.
       touch(root, 'touchstart', 1, scrollable);
       expect(touch(root, 'touchmove', 1, scrollable).defaultPrevented).toBe(
         false
       );
       touch(root, 'touchend', 0, scrollable);
 
-      // Gesture 2 begins with two fingers on the board itself.
       touch(root, 'touchstart', 2, root);
       expect(touch(root, 'touchmove', 2, root).defaultPrevented).toBe(true);
     });
   });
 
-  // Regression: when focus is on a child element inside a widget (e.g., a
-  // button rendered inside a widget's content area), the global Escape/Delete/
-  // Alt+P keyboard handlers in DashboardView must still resolve the containing
-  // widget's id and dispatch a widget-keyboard-action event with the correct
-  // widgetId.
-  //
-  // Bug: the original code called
-  //   (document.activeElement as HTMLElement).getAttribute('data-widget-id')
-  // after confirming the element is inside a .widget ancestor.  data-widget-id
-  // lives on the .widget root (GlassCard), NOT on every child button/input, so
-  // getAttribute always returned null for focused child elements, silently
-  // dropping the keyboard action.
-  //
-  // Fix: call getAttribute on closest('.widget') — the ancestor that actually
-  // carries the attribute.
   describe('widget-keyboard-action dispatches correct widgetId when a child element is focused', () => {
     const WIDGET_ID = 'widget-focused-child';
 
@@ -1344,7 +1276,6 @@ describe('DashboardView Gestures & Navigation', () => {
     let childButton: HTMLButtonElement;
 
     beforeEach(() => {
-      // Set up an active dashboard with one widget so the handler has a target.
       (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
         activeDashboard: {
           ...mockDashboards[1],
@@ -1393,9 +1324,6 @@ describe('DashboardView Gestures & Navigation', () => {
         },
       });
 
-      // Simulate a widget root with class "widget" and data-widget-id, plus a
-      // child button that is what actually gets keyboard focus (e.g., a
-      // settings button inside the widget content area).
       widgetRoot = document.createElement('div');
       widgetRoot.className = 'widget';
       widgetRoot.setAttribute('data-widget-id', WIDGET_ID);
@@ -1408,8 +1336,6 @@ describe('DashboardView Gestures & Navigation', () => {
 
       document.body.appendChild(widgetRoot);
 
-      // Focus the child button — document.activeElement is now the button,
-      // NOT the widget root that carries data-widget-id.
       childButton.focus();
     });
 
@@ -1426,16 +1352,13 @@ describe('DashboardView Gestures & Navigation', () => {
       const handler = (e: Event) => dispatched.push(e as CustomEvent);
       window.addEventListener('widget-keyboard-action', handler);
 
-      // Sanity: the focused element is the child button, not the widget root.
       expect(document.activeElement).toBe(childButton);
-      // And the child button itself does NOT carry data-widget-id.
       expect(childButton.getAttribute('data-widget-id')).toBeNull();
 
       fireEvent.keyDown(window, { key: 'Escape' });
 
       window.removeEventListener('widget-keyboard-action', handler);
 
-      // Must have dispatched exactly one event with the correct widgetId.
       expect(dispatched).toHaveLength(1);
       const detail0 = (
         dispatched[0] as CustomEvent<{ widgetId: string; key: string }>
@@ -1488,12 +1411,6 @@ describe('DashboardView Gestures & Navigation', () => {
       expect(detail2.key).toBe('Pin');
     });
 
-    // Regression: Alt+P must fire even when CapsLock is active (e.key === 'P').
-    // Previously the guard used a case-sensitive `e.key === 'p'` comparison, so
-    // the shortcut was silently swallowed whenever CapsLock was on and no widget
-    // held keyboard focus (the DraggableWindow path was unaffected because it
-    // uses e.key.toLowerCase()).  Fix: normalize the key with .toLowerCase()
-    // before comparing.
     it('dispatches Pin action with correct widgetId when Alt+P is pressed with CapsLock active (e.key === "P")', () => {
       renderView();
 
@@ -1504,7 +1421,6 @@ describe('DashboardView Gestures & Navigation', () => {
       try {
         expect(document.activeElement).toBe(childButton);
 
-        // Simulate CapsLock-active Alt+P: browsers produce key === 'P' (uppercase).
         fireEvent.keyDown(window, { key: 'P', altKey: true });
       } finally {
         window.removeEventListener('widget-keyboard-action', handler);
@@ -1519,17 +1435,6 @@ describe('DashboardView Gestures & Navigation', () => {
     });
   });
 
-  // Regression: SettingsPanel is portalled to document.body via
-  // createPortal, tagged data-widget-portal="" but (until this fix) with no
-  // data-widget-id — so focus landing on a non-form control inside an open
-  // settings panel (a Toggle/SegmentedControl button, not an INPUT/
-  // TEXTAREA/SELECT) can't be resolved back to its owning widget via
-  // closest('.widget'). The fallback silently targets whatever widget is
-  // topmost by z-index instead — which is a DIFFERENT widget than the one
-  // whose settings panel is actually open whenever that widget isn't also
-  // the top one. Escape then dispatches to the wrong widget (e.g. silently
-  // minimizing an unrelated widget instead of just closing the settings
-  // panel already closing via SettingsPanel's own document-level handler).
   describe('widget-keyboard-action targets the owning widget when focus is inside a settings-panel portal', () => {
     const TOP_WIDGET_ID = 'widget-topmost';
     const SETTINGS_WIDGET_ID = 'widget-settings-open';
@@ -1597,10 +1502,6 @@ describe('DashboardView Gestures & Navigation', () => {
         },
       });
 
-      // Simulate SettingsPanel's portal: appended directly to document.body
-      // (outside any .widget ancestor), tagged data-widget-portal="" like
-      // the real component, holding a non-form control (e.g. a Toggle) that
-      // receives focus when the teacher interacts with a setting.
       portalRoot = document.createElement('div');
       portalRoot.setAttribute('data-widget-portal', '');
       portalRoot.setAttribute('data-widget-id', SETTINGS_WIDGET_ID);
@@ -1732,9 +1633,6 @@ describe('DashboardView Gestures & Navigation', () => {
         },
       });
 
-      // Simulate a non-SettingsPanel [data-widget-portal] consumer (e.g. a
-      // Drawing tool popover or TextWidget formatting toolbar) — these carry
-      // the portal marker but no data-widget-id, unlike SettingsPanel.
       portalRoot = document.createElement('div');
       portalRoot.setAttribute('data-widget-portal', '');
 
@@ -1753,13 +1651,6 @@ describe('DashboardView Gestures & Navigation', () => {
       }
     });
 
-    // Regression: teachers reported the Timer and Note widgets "disappearing
-    // while being used". resolveTargetWidgetId fell back to the topmost widget
-    // whenever focus was nowhere near one — and bringToFront makes the topmost
-    // widget the one the teacher just clicked. So a stray Escape (e.g. the
-    // second of two presses, after the first blurred a Note's editor back to
-    // <body>) minimized it to opacity 0, and a stray Delete opened its
-    // close-confirm. Focus outside every widget must now be a no-op.
     it('REGRESSION: Escape with focus outside any widget dispatches nothing', () => {
       renderView();
       portalButton.blur();
@@ -1832,10 +1723,6 @@ describe('DashboardView Gestures & Navigation', () => {
     });
   });
 
-  // Toast accessibility: the ToastContainer must expose live-region roles so
-  // screen readers announce toasts (assertive for errors, polite otherwise) and
-  // provide an explicit Dismiss control so SR/keyboard users can close a toast
-  // before it auto-dismisses.
   describe('ToastContainer accessibility', () => {
     const collectionsStub = {
       collections: [],
@@ -1867,12 +1754,10 @@ describe('DashboardView Gestures & Navigation', () => {
 
       renderView();
 
-      // Normal toast announces politely via its own role="status".
       const statusToast = screen.getByText('Saved').closest('[role="status"]');
       expect(statusToast).not.toBeNull();
       expect(statusToast).toHaveAttribute('aria-live', 'polite');
 
-      // Error toast announces assertively via role="alert".
       const alertToast = screen
         .getByText('Save failed')
         .closest('[role="alert"]');
@@ -1902,19 +1787,6 @@ describe('DashboardView Gestures & Navigation', () => {
     });
   });
 
-  // Regression: groupBuildMode Escape handler lacked a typing-field guard.
-  //
-  // Bug: when groupBuildMode was active, the first `if (e.key === 'Escape' &&
-  // groupBuildMode)` branch ran unconditionally — it called e.preventDefault()
-  // and setGroupBuildMode(false) even when the user had an INPUT/TEXTAREA/SELECT
-  // focused and was pressing Escape intending only to dismiss/blur that field.
-  // The "blur the input" path in the second `if (e.key === 'Escape')` block was
-  // never reached because the first branch returned early, so the input kept
-  // focus and the user was left with group-build mode silently cancelled.
-  //
-  // Fix: add a typing-field guard at the top of the groupBuildMode branch so
-  // that Escape inside a form field blurs the field and leaves groupBuildMode
-  // active, consistent with all other keyboard shortcut branches.
   describe('groupBuildMode Escape does not exit group-build when a typing field is focused', () => {
     const collectionsStub = {
       collections: [],
@@ -1955,7 +1827,6 @@ describe('DashboardView Gestures & Navigation', () => {
         setSelectedWidgetId: vi.fn(),
         zoom: 1,
         setZoom: vi.fn(),
-        // group-build state
         groupBuildMode: true,
         setGroupBuildMode: mockSetGroupBuildMode,
         selectedWidgetIds: [],
@@ -1963,7 +1834,6 @@ describe('DashboardView Gestures & Navigation', () => {
         collectionsApi: collectionsStub,
       });
 
-      // Create and focus an input element so document.activeElement is an INPUT.
       inputEl = document.createElement('input');
       inputEl.type = 'text';
       document.body.appendChild(inputEl);
@@ -1977,23 +1847,17 @@ describe('DashboardView Gestures & Navigation', () => {
     });
 
     it('should NOT call setGroupBuildMode when Escape is pressed inside an input', () => {
-      // renderView (not bare render): groupBuildMode=true mounts BoardCanvas's
-      // GroupBoundingBoxLayer, whose canvas-store selector needs the legacy
-      // DashboardContext provider the helper supplies.
       renderView();
 
-      // Sanity: the focused element is our input.
       expect(document.activeElement).toBe(inputEl);
 
       fireEvent.keyDown(window, { key: 'Escape' });
 
-      // The typing-field guard must prevent group-build exit.
       expect(mockSetGroupBuildMode).not.toHaveBeenCalled();
       expect(mockSetSelectedWidgetIds).not.toHaveBeenCalled();
     });
 
     it('should NOT call setGroupBuildMode when Escape is pressed inside a textarea', () => {
-      // Replace the input with a textarea.
       if (inputEl.parentNode) inputEl.parentNode.removeChild(inputEl);
       const textarea = document.createElement('textarea');
       document.body.appendChild(textarea);
@@ -2009,12 +1873,10 @@ describe('DashboardView Gestures & Navigation', () => {
     });
 
     it('DOES call setGroupBuildMode when Escape is pressed with no typing field focused', () => {
-      // Move focus away from the input (to body or a non-typing element).
       inputEl.blur();
 
       renderView();
 
-      // document.activeElement is now body (not a typing field).
       expect(
         ['INPUT', 'TEXTAREA', 'SELECT'].includes(
           (document.activeElement as HTMLElement)?.tagName || ''
@@ -2023,29 +1885,13 @@ describe('DashboardView Gestures & Navigation', () => {
 
       fireEvent.keyDown(window, { key: 'Escape' });
 
-      // Without a focused typing field, group-build mode should exit.
       expect(mockSetGroupBuildMode).toHaveBeenCalledWith(false);
       expect(mockSetSelectedWidgetIds).toHaveBeenCalledWith([]);
     });
   });
 
-  // Regression: the global Escape handler's widget-minimize fallback fired
-  // even when a portalled `Modal` (or anything nested inside one — a
-  // confirm/prompt dialog, an in-modal dropdown) was open. `Modal` and
-  // `DashboardView` both register plain bubble-phase `keydown` listeners on
-  // `window`; since `DashboardView`'s listener mounts once at teacher-app
-  // start (always first) and `Modal`'s mounts later (whenever a modal opens),
-  // same-phase-same-target listeners fire in registration order — so
-  // `DashboardView`'s fallback always ran BEFORE the modal's own Escape
-  // handler had a chance to run, minimizing the topmost widget on every
-  // Escape press meant to dismiss (or interact with something inside) a
-  // modal. Fix: `DashboardView` now bails via `useHasOpenModal()` (the
-  // `Modal` component's own open-count tracker in
-  // `components/common/modalStore.ts`) before touching any widget.
   describe('global Escape defers to an open Modal', () => {
     beforeEach(() => {
-      // A widget must exist for the dispatch branch to have a target at all
-      // (mirrors the "widget-keyboard-action dispatches..." describe above).
       (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
         activeDashboard: {
           ...mockDashboards[1],
@@ -2116,25 +1962,6 @@ describe('DashboardView Gestures & Navigation', () => {
     });
   });
 
-  // Regression history (#2430): SettingsPanel.tsx's own document-level
-  // Escape handler already closes an open settings panel (document fires
-  // before window in the bubble phase). An earlier fix attempt called
-  // stopPropagation() inside SettingsPanel to stop DashboardView's
-  // window-level fallback from ALSO dispatching a redundant
-  // widget-keyboard-action Escape at the same widget — but that also
-  // silenced Shift+Escape (minimize all), group-build mode exit, and
-  // AnnotationOverlay's own Escape handler whenever a settings panel
-  // happened to be open. A second attempt skipped the dispatch here in
-  // DashboardView specifically when the target widget was flipped — but
-  // DashboardView can't see DraggableWindow's local `showConfirm` state, so
-  // that also left an open delete-confirm dialog on a flipped widget stuck
-  // (Escape blocked before it could reach handleCustomKeyboard's
-  // showConfirm branch). The correct fix: DashboardView ALWAYS dispatches;
-  // DraggableWindow avoids the redundant write itself via a ref set
-  // synchronously by SettingsPanel's onClose (see
-  // justClosedSettingsRef in DraggableWindow.tsx, and
-  // "handleCustomKeyboard Escape priority" in DraggableWindow.test.tsx for
-  // that side of the fix).
   describe('global Escape always dispatches widget-keyboard-action, even when a widget is flipped (settings open)', () => {
     const widgetsWithFlipped = (flipped: boolean) => [
       {
@@ -2230,18 +2057,6 @@ describe('DashboardView Gestures & Navigation', () => {
     });
   });
 
-  // Regression: Ctrl+/ (Open Cheat Sheet) lacked a typing-field guard.
-  //
-  // Bug: the `if ((e.ctrlKey || e.metaKey) && e.key === '/')` branch in the
-  // global keydown handler unconditionally called e.preventDefault() and
-  // toggled the Cheat Sheet even when the user had focus inside an INPUT,
-  // TEXTAREA, SELECT, or contentEditable element.  Ctrl+/ is a common
-  // "comment/uncomment" shortcut in code editors and rich-text widgets, so
-  // typing it inside any text field was silently hijacked: the browser's
-  // default action was suppressed and the Cheat Sheet opened instead.
-  //
-  // Fix: add the same isTypingField guard that every other shortcut branch
-  // (Escape, Delete/Backspace, Alt+P, Alt+Left/Right) already carries.
   describe('Ctrl+/ does not open Cheat Sheet when a typing field is focused', () => {
     const collectionsStub = {
       collections: [],
@@ -2305,8 +2120,6 @@ describe('DashboardView Gestures & Navigation', () => {
 
       window.removeEventListener('spart:cheatsheet-opened', spy);
 
-      // The typing-field guard must prevent the Cheat Sheet from opening —
-      // no spart:cheatsheet-opened event should have been dispatched.
       expect(openedEvents).toHaveLength(0);
     });
 
@@ -2345,7 +2158,6 @@ describe('DashboardView Gestures & Navigation', () => {
     });
 
     it('DOES dispatch spart:cheatsheet-opened when Ctrl+/ is pressed with no typing field focused', async () => {
-      // Make sure no typing field holds focus — body is the default.
       (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
         activeDashboard: mockDashboards[1],
         dashboards: mockDashboards,
@@ -2370,7 +2182,6 @@ describe('DashboardView Gestures & Navigation', () => {
 
       renderView();
 
-      // Ensure no typing field is active.
       expect(
         ['INPUT', 'TEXTAREA', 'SELECT'].includes(
           (document.activeElement as HTMLElement)?.tagName || ''
@@ -2386,7 +2197,6 @@ describe('DashboardView Gestures & Navigation', () => {
 
       fireEvent.keyDown(window, { key: '/', ctrlKey: true });
 
-      // Allow useEffects (the CheatSheetModal's open-notification effect) to flush.
       await waitFor(() => expect(openedEvents).toHaveLength(1));
 
       window.removeEventListener('spart:cheatsheet-opened', spy);
@@ -2434,8 +2244,6 @@ describe('DashboardView Gestures & Navigation', () => {
       return { undoWidgets, redoWidgets, undoAnnotation, redoAnnotation };
     };
 
-    // Regression: Ctrl+Z while the annotation toolbar was open ran the board's
-    // widget undo, so a teacher correcting a stroke lost a widget instead.
     it('REGRESSION: Ctrl+Z undoes ink, not widgets, while annotating', () => {
       const { undoWidgets, undoAnnotation } = annotationCtx(true);
       renderView();
@@ -2461,10 +2269,6 @@ describe('DashboardView Gestures & Navigation', () => {
       expect(undoAnnotation).not.toHaveBeenCalled();
     });
 
-    // Regression: lifting the whole zoom surface over the fixed chrome put the
-    // world-sized, pointer-events-auto ink canvas on top of the Dock, Sidebar
-    // pill and FAB, so nothing in the chrome could be clicked all session.
-    // Ink now lives in its own sibling layer and the surface stays unlayered.
     it('REGRESSION: the ink layer is a sibling of the zoom surface, not the surface itself', () => {
       annotationCtx(true);
       const { container } = renderView();
@@ -2491,9 +2295,6 @@ describe('DashboardView Gestures & Navigation', () => {
       expect(surface?.style.transform).toContain('scale(');
     });
 
-    // A maximized widget carries Z_INDEX.maximized, a bigger number than the
-    // ink layer's — but it is trapped inside the zoom surface's transform
-    // (its own stacking context), so the later sibling still paints above it.
     it('the ink layer paints over maximized widgets and under modals', () => {
       annotationCtx(true);
       const { container } = renderView();
@@ -2525,9 +2326,6 @@ describe('DashboardView Gestures & Navigation', () => {
       expect(surface?.style.zIndex).toBe('');
     });
 
-    // Regression: the ink layer kept annotationSurface with the toolbar closed
-    // while the chrome lift did not, so a board's saved ink painted over the
-    // Dock, Sidebar pill and FABs. Both now share one condition.
     it('REGRESSION: the ink layer is unlayered when the toolbar is closed', () => {
       annotationCtx(false);
       const { container } = renderView();
@@ -2549,8 +2347,6 @@ describe('DashboardView Gestures & Navigation', () => {
       await waitFor(() => expect(selectedTab()).toBe('help-tab-shortcuts'));
     });
 
-    // Regression: Help autofocuses its search box, so the typing-field guard on
-    // Ctrl+/ made the shortcut one-way — it could open Help but never close it.
     it('closes Help with Ctrl+/ while the Help search box holds focus', async () => {
       renderView();
       fireEvent.keyDown(window, { key: '/', ctrlKey: true });

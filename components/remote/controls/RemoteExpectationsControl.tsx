@@ -1,5 +1,6 @@
 import React from 'react';
 import { WidgetData, ExpectationsConfig } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteExpectationsControlProps {
   widget: WidgetData;
@@ -90,9 +91,9 @@ export const RemoteExpectationsControl: React.FC<
       <div className="p-4 flex flex-col gap-5">
         {/* Voice Level */}
         <div>
-          <div className="text-white/60 text-xs uppercase tracking-widest font-bold mb-3">
+          <SectionLabel as="div" size="xs" tone="onDark" space="lg">
             Voice Level
-          </div>
+          </SectionLabel>
           <div className="flex gap-2">
             {VOICE_LEVELS.map(({ level, label, color }) => {
               const isActive = config.voiceLevel === level;
@@ -120,9 +121,9 @@ export const RemoteExpectationsControl: React.FC<
 
         {/* Work Mode */}
         <div>
-          <div className="text-white/60 text-xs uppercase tracking-widest font-bold mb-3">
+          <SectionLabel as="div" size="xs" tone="onDark" space="lg">
             Work Mode
-          </div>
+          </SectionLabel>
           <div className="flex gap-2">
             {WORK_MODES.map(({ value, label, icon }) => {
               const isActive = config.workMode === value;
@@ -147,9 +148,9 @@ export const RemoteExpectationsControl: React.FC<
 
         {/* Interaction Mode */}
         <div>
-          <div className="text-white/60 text-xs uppercase tracking-widest font-bold mb-3">
+          <SectionLabel as="div" size="xs" tone="onDark" space="lg">
             Interaction
-          </div>
+          </SectionLabel>
           <div className="flex flex-wrap gap-2">
             {INTERACTION_MODES.map(({ value, label, icon }) => {
               const isActive = config.interactionMode === value;

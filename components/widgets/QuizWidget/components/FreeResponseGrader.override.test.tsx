@@ -94,7 +94,9 @@ describe('FreeResponseGrader score override (D6)', () => {
       initialTarget: { questionId: 'q1', responseKey: 'ada' },
     });
     expect(await screen.findByText('Question 1 of 2')).toBeTruthy();
-    expect(screen.getByText('Auto score: 0 / 2')).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>(/^Score$/).placeholder).toBe(
+      '0'
+    );
     expect(screen.getAllByText('Auto-scored').length).toBeGreaterThan(0);
     fireEvent.change(screen.getByLabelText(/^Score$/), {
       target: { value: '1' },
@@ -107,24 +109,7 @@ describe('FreeResponseGrader score override (D6)', () => {
     expect(grade).toMatchObject({ pointsAwarded: 1, override: true });
   });
 
-  it('fills full credit from the shortcut', async () => {
-    const { onSaveGrade } = renderGrader({
-      responses: [response()],
-      overrideAutoScores: true,
-      initialTarget: { questionId: 'q1', responseKey: 'ada' },
-    });
-    fireEvent.click(await screen.findByRole('button', { name: 'Full credit' }));
-    expect(screen.getByLabelText<HTMLInputElement>(/^Score$/).value).toBe('2');
-    await waitFor(() => expect(onSaveGrade).toHaveBeenCalled(), {
-      timeout: 4000,
-    });
-    expect(onSaveGrade.mock.calls[0][2]).toMatchObject({
-      pointsAwarded: 2,
-      override: true,
-    });
-  });
-
-  it('strikes the auto score and resets an override', async () => {
+  it('clears an override from the undo icon', async () => {
     const { onClearGrade } = renderGrader({
       responses: [
         response({
@@ -139,10 +124,10 @@ describe('FreeResponseGrader score override (D6)', () => {
       overrideAutoScores: true,
       initialTarget: { questionId: 'q1', responseKey: 'ada' },
     });
-    const auto = await screen.findByText('Auto score: 0 / 2');
-    expect(auto.className).toContain('line-through');
-    expect(screen.getAllByText('Overridden').length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Reset to auto' }));
+    expect((await screen.findAllByText('Overridden')).length).toBeGreaterThan(
+      0
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Clear override' }));
     await waitFor(() => expect(onClearGrade).toHaveBeenCalledWith('ada', 'q1'));
   });
 });
@@ -181,7 +166,9 @@ describe('FreeResponseGrader auto score', () => {
         overridesByStudentUid: { 'u-ada': { language: 'es' } },
       },
     });
-    expect(await screen.findByText('Auto score: 2 / 2')).toBeTruthy();
+    expect(
+      (await screen.findByLabelText<HTMLInputElement>(/^Score$/)).placeholder
+    ).toBe('2');
   });
 
   it('shows 0 for the same answer without the translated keys', async () => {
@@ -191,6 +178,8 @@ describe('FreeResponseGrader auto score', () => {
       overrideAutoScores: true,
       initialTarget: { questionId: 'q3', responseKey: 'ada' },
     });
-    expect(await screen.findByText('Auto score: 0 / 2')).toBeTruthy();
+    expect(
+      (await screen.findByLabelText<HTMLInputElement>(/^Score$/)).placeholder
+    ).toBe('0');
   });
 });

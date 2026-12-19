@@ -5,10 +5,8 @@ import type {
 } from '@/types';
 import { deriveVaLiveState } from '@/utils/videoActivityState';
 
-/** Mirrors QUESTION_CLOSED_REASON in functions/src/videoActivityKey.ts. */
 export const QUESTION_CLOSED_REASON = 'question-closed';
 
-/** checkVideoActivityAnswerV1 refused a live answer because its question is not open (D20). */
 export function isQuestionClosedError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const details = (err as { details?: unknown }).details;
@@ -32,12 +30,10 @@ export type LiveStudentScreen =
   | {
       kind: 'revealed';
       question: VideoActivityPublicQuestion;
-      /** Null when the student missed the question. */
       answer: VideoActivityAnswer | null;
     }
   | { kind: 'closed'; question: VideoActivityPublicQuestion };
 
-/** What a live student sees, from session state and their own answers only (§6). */
 export function liveStudentScreen(
   session: Pick<VideoActivitySession, 'status' | 'live'>,
   questions: VideoActivityPublicQuestion[],

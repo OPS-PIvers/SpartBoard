@@ -1,15 +1,3 @@
-/**
- * BulkActionBar — floating contextual bar shown above the grid when one or
- * more library items are selected. Surfaces count + per-action buttons +
- * Clear. Rendered by each manager above its LibraryGrid so the shell stays
- * agnostic of selection state.
- *
- * v2 (Phase 4): the `actions: BulkAction[]` prop lets callers compose
- * arbitrary multi-action toolbars (delete, duplicate, move, archive,
- * etc.). The legacy `folders + onMove + onDelete` props remain supported
- * for back-compat — they're synthesized into actions internally.
- */
-
 import React, { useRef, useState } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { FolderInput, Trash2, X, type LucideIcon } from 'lucide-react';
@@ -17,18 +5,12 @@ import type { LibraryFolder } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { FolderPickerPopover } from './FolderPickerPopover';
 
-/**
- * A single bulk action surfaced in the toolbar. The toolbar renders these
- * left-to-right between the count and the Clear button. Use `destructive`
- * for the danger styling that delete used to get exclusively.
- */
 export interface BulkAction {
   id: string;
   label: string;
   icon?: LucideIcon;
   onClick: () => void | Promise<void>;
   destructive?: boolean;
-  /** Disables this individual action (in addition to the toolbar-wide busy). */
   disabled?: boolean;
   anchor?: TourAnchorAttrs;
 }
@@ -36,20 +18,11 @@ export interface BulkAction {
 export interface BulkActionBarProps {
   count: number;
   onClear: () => void;
-  /**
-   * v2 multi-action API. When provided, takes precedence over the legacy
-   * folders/onMove/onDelete props; mixing both is allowed and they
-   * concatenate (legacy actions append after `actions`).
-   */
   actions?: BulkAction[];
-  /** Folder picker data. When omitted, the legacy "Move" button is hidden. */
   folders?: LibraryFolder[];
   onMove?: (folderId: string | null) => void | Promise<void>;
-  /** Delete handler. When omitted, the legacy "Delete" button is hidden. */
   onDelete?: () => void | Promise<void>;
-  /** Optional busy flag that disables actions while a batch is in-flight. */
   busy?: boolean;
-  /** Anchors for the bar and its built-in buttons. */
   anchors?: {
     bar?: TourAnchorAttrs;
     move?: TourAnchorAttrs;
@@ -69,8 +42,6 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
   anchors,
 }) => {
   const [showFolderPicker, setShowFolderPicker] = useState(false);
-  // Anchors the picker so it portals to <body> instead of stacking inside the
-  // bar, where the grid rows below paint over it.
   const moveButtonRef = useRef<HTMLButtonElement>(null);
 
   if (count === 0) return null;
@@ -103,20 +74,16 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
         {/* New multi-action API: render in declaration order. */}
         {actions?.map((action) => {
           const Icon = action.icon;
-          // Either the toolbar-wide `busy` or the action's own `disabled`
-          // flag should disable the button. Logical OR (not ??) — both are
-          // booleans where `true` should win.
           const disabled = Boolean(busy) || Boolean(action.disabled);
           return (
             <button
-              {...action.anchor}
               key={action.id}
               type="button"
               onClick={() => {
                 if (!disabled) void action.onClick();
               }}
               disabled={disabled}
-              {...tourAttr('library-shell.bulk-action')}
+              {...(action.anchor ?? tourAttr('library-shell.bulk-action'))}
               className={`inline-flex items-center rounded-lg bg-white font-bold uppercase tracking-wider shadow-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 action.destructive
                   ? 'text-brand-red-dark ring-1 ring-brand-red-primary/20 hover:bg-brand-red-lighter/30 hover:ring-brand-red-primary/40'

@@ -28,7 +28,6 @@ const writePos = (key: string, pos: Pos | null) => {
   }
 };
 
-/** Keeps the whole element inside the viewport. */
 export const clampPos = (
   pos: Pos,
   size: { w: number; h: number },
@@ -38,7 +37,6 @@ export const clampPos = (
   y: Math.round(Math.min(Math.max(pos.y, 0), Math.max(view.h - size.h, 0))),
 });
 
-/** A floating toolbar moved by its grip, remembered under `storageKey` (null: not remembered); a null pos is its default spot. */
 export function useDraggablePosition<T extends HTMLElement>(
   storageKey: string | null
 ) {
@@ -58,7 +56,6 @@ export function useDraggablePosition<T extends HTMLElement>(
     if (persist && storageKey) writePos(storageKey, clamped);
   };
 
-  // A remembered spot from a larger window is pulled back on screen.
   const placed = pos !== null;
   useEffect(() => {
     if (!placed) return;

@@ -14,11 +14,9 @@ import {
 } from './pickAnchor';
 
 interface Props {
-  /** Tour slot to widget id, so a widget-scoped pick records its slot. */
   slots?: TourSlots;
   onPick: (pick: TourAnchorPick) => void;
   onCancel: () => void;
-  /** Opens the anchor list for controls that aren't on screen. */
   onChooseFromList?: () => void;
 }
 
@@ -29,7 +27,6 @@ interface Box {
   h: number;
 }
 
-// Every pointer event on the board is swallowed while picking, so a click binds instead of acting.
 const SWALLOW = [
   'pointerdown',
   'pointerup',
@@ -51,10 +48,8 @@ const isMac = (): boolean =>
   typeof navigator !== 'undefined' &&
   /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
-// Ctrl (Cmd on a Mac) clicks act on the board instead of binding; Alt is kept from the older hint.
 const passesThrough = (e: MouseEvent) => e.ctrlKey || e.metaKey || e.altKey;
 
-// The real control under the pointer, looking through the tour's dim layer.
 const elementBelow = (e: MouseEvent): Element | null => {
   const stack =
     typeof document.elementsFromPoint === 'function'
@@ -67,10 +62,8 @@ const elementBelow = (e: MouseEvent): Element | null => {
     : null;
 };
 
-// Re-sends the click without its modifier, so the app opens its menu as for a plain click.
 const passThrough = (e: MouseEvent, type = e.type) => {
   const el = elementBelow(e);
-  // A link would navigate away from the editor.
   if (!el || el.closest('a[href]')) return;
   const init: PointerEventInit = {
     bubbles: true,
@@ -106,7 +99,6 @@ const passThrough = (e: MouseEvent, type = e.type) => {
   asScriptedClick(() => el.dispatchEvent(copy));
 };
 
-// A synthetic click can't open a native dropdown, so the modifier click opens its list directly.
 const openNativeSelect = (e: MouseEvent): boolean => {
   const select = elementBelow(e)?.closest('select');
   if (!select || select.disabled) return false;
@@ -120,7 +112,6 @@ const openNativeSelect = (e: MouseEvent): boolean => {
   return true;
 };
 
-// The tour's dim layer sits over the board, so look through it at what is underneath.
 const pickAt = (e: MouseEvent, slots: TourSlots | undefined) => {
   const stack =
     typeof document.elementsFromPoint === 'function'
@@ -133,10 +124,8 @@ const pickAt = (e: MouseEvent, slots: TourSlots | undefined) => {
     );
   let layer: Element | null | undefined;
   for (const el of stack) {
-    // The dim and ring are see-through; real editor UI blocks.
     if (el.closest(SEE_THROUGH)) continue;
     if (el.closest('[data-tour-ignore]')) return null;
-    // A dialog on top hides what is behind it.
     layer ??= el.closest(LAYER);
     if (layer && !layer.contains(el)) return null;
     const found = resolvePickTarget(el, slots);
@@ -145,7 +134,6 @@ const pickAt = (e: MouseEvent, slots: TourSlots | undefined) => {
   return null;
 };
 
-/** Outlines registered anchors under the pointer and binds the one clicked. */
 export const TourAnchorPicker: React.FC<Props> = ({
   slots,
   onPick,
@@ -155,7 +143,6 @@ export const TourAnchorPicker: React.FC<Props> = ({
   const { t } = useTranslation();
   const [hover, setHover] = useState<PickTarget | null>(null);
   const [box, setBox] = useState<Box | null>(null);
-  // Whether the current press started with the modifier, kept across listener re-subscriptions.
   const pressRef = useRef<{ pass: boolean | null; clicked: boolean }>({
     pass: null,
     clicked: false,
@@ -181,7 +168,6 @@ export const TourAnchorPicker: React.FC<Props> = ({
     };
     const onSwallow = (event: Event) => {
       const e = event as MouseEvent;
-      // Fast-forward's own clicks still reach the board.
       if (isScriptedClick() || ignored(e.target)) return;
       e.preventDefault();
       e.stopPropagation();
@@ -199,11 +185,9 @@ export const TourAnchorPicker: React.FC<Props> = ({
         return;
       }
       if (e.type === 'contextmenu') {
-        // A Mac Ctrl-click fires contextmenu instead of click, so send the click after the release.
         if (isMac() && e.ctrlKey && e.button === 0) press.clicked = true;
         return;
       }
-      // Cancelling pointerdown stops the browser's own mousedown and mouseup, so send them here.
       if (e.type === 'mousedown' || e.type === 'mouseup') return;
       if (e.type === 'pointerdown' && openNativeSelect(e)) return;
       passThrough(e);
@@ -213,7 +197,6 @@ export const TourAnchorPicker: React.FC<Props> = ({
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      // Escape would otherwise minimise the selected widget.
       e.preventDefault();
       e.stopPropagation();
       onCancel();
@@ -230,7 +213,6 @@ export const TourAnchorPicker: React.FC<Props> = ({
     };
   }, [slots, onPick, onCancel]);
 
-  // Follows the hovered control through scrolls, drags and resizes.
   useEffect(() => {
     const el = hover?.element;
     if (!el) return;
@@ -255,6 +237,7 @@ export const TourAnchorPicker: React.FC<Props> = ({
   const shown = hover && box;
   const labelAbove = shown ? box.y > 32 : true;
 
+  // allow-popover: hover highlight overlay, not an anchored panel
   return createPortal(
     <>
       <style>

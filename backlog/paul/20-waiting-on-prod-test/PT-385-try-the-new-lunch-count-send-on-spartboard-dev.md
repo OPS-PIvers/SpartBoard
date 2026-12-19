@@ -1,0 +1,1 @@
+- [ ] **PT-385 You: try the new Lunch Count send on spartboard-dev** (#7202, the server submit). Send a real report for Schumann, and one for Intermediate with pizza. Try Review and Resend, and send one from the substitute portal. Check each row lands in the right sheet. Tell an agent if one doesn't.

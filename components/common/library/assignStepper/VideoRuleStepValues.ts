@@ -1,4 +1,3 @@
-// Values and collapsed summaries for the Video Activity rule steps (VA_QUIZ_ALIGNMENT V4, V5).
 import type {
   VideoActivityBehaviorSettings,
   VideoActivitySessionOptions,
@@ -6,19 +5,16 @@ import type {
 } from '@/types';
 import { sessionRequiresFullscreen } from '@/utils/pageProtections';
 
-/** The player honors shuffle, right and wrong, and reveal answer on sessions stamped `answerRulesSet`. */
 export const VIDEO_ANSWER_ROWS_READY = true;
 
 export type VideoBehaviorOptions =
   VideoActivityBehaviorSettings['sessionOptions'];
 
-/** Everything the VA rule steps edit: assignment policy plus the player rules. */
 export interface VideoAssignRules {
   behavior: VideoActivityBehaviorSettings;
   player: VideoActivitySessionSettings;
 }
 
-/** Matches the widget drawer's read defaults in settings.schema.ts. */
 export const DEFAULT_VIDEO_PLAYER_SETTINGS: Readonly<VideoActivitySessionSettings> =
   Object.freeze({
     autoPlay: false,
@@ -26,7 +22,6 @@ export const DEFAULT_VIDEO_PLAYER_SETTINGS: Readonly<VideoActivitySessionSetting
     allowSkipping: false,
   });
 
-/** Prefill for the answer rows: Quiz's defaults (a shuffle per student, right and wrong, reveal). */
 export const VIDEO_ANSWER_ROW_DEFAULTS: Readonly<
   Pick<
     VideoBehaviorOptions,
@@ -56,7 +51,6 @@ export const patchVideoPlayer = (
   patch: Partial<VideoActivitySessionSettings>
 ): VideoAssignRules => ({ ...value, player: { ...value.player, ...patch } });
 
-/** Collapsed value for "Attempts and order". */
 export function formatVideoAttemptsValue(
   value: VideoAssignRules,
   answerRows: boolean = VIDEO_ANSWER_ROWS_READY
@@ -75,7 +69,6 @@ export function formatVideoAttemptsValue(
   return parts.join(', ');
 }
 
-/** Rewind needs right and wrong and the answer shown; mirrors utils/videoActivityAnswerRules.ts. */
 export function videoRewindAllowed(
   value: VideoAssignRules,
   answerRows: boolean = VIDEO_ANSWER_ROWS_READY
@@ -87,7 +80,6 @@ export function videoRewindAllowed(
   );
 }
 
-/** Collapsed value for "Video". */
 export function formatVideoPlaybackValue(
   value: VideoAssignRules,
   answerRows: boolean = VIDEO_ANSWER_ROWS_READY
@@ -101,7 +93,6 @@ export function formatVideoPlaybackValue(
   return parts.join(', ') || 'Off';
 }
 
-/** Collapsed value for "Integrity". */
 export function formatVideoIntegrityValue(
   value: VideoAssignRules,
   pageProtectionsOn = false
@@ -116,17 +107,15 @@ export function formatVideoIntegrityValue(
   return parts.join(', ') || 'Off';
 }
 
-/** Collapsed value for "What students see". */
 export function formatVideoFeedbackValue(value: VideoAssignRules): string {
   const o = value.behavior.sessionOptions;
   const rightWrong = o.showResultToStudent ?? true;
   const reveal = rightWrong && (o.showCorrectAnswerToStudent ?? true);
   if (rightWrong && reveal) return 'Right and wrong, and the correct answers';
   if (rightWrong) return 'Which answers were right';
-  return 'Nothing until I release results';
+  return 'When published manually';
 }
 
-/** Stepper value from saved behavior; saved shuffle/feedback values never took effect, so they deliberately reset to what the player does today. */
 export function videoRulesFromBehavior(
   behavior: VideoActivityBehaviorSettings,
   player: VideoActivitySessionSettings = DEFAULT_VIDEO_PLAYER_SETTINGS
@@ -143,7 +132,6 @@ export function videoRulesFromBehavior(
   };
 }
 
-/** Stepper value from the teacher's last-used rows on top of this activity's behavior, so hidden fields never travel between activities. */
 export function videoRulesFromLastUsed(
   behavior: VideoActivityBehaviorSettings,
   lastUsed: VideoAssignRules
@@ -162,7 +150,6 @@ export function videoRulesFromLastUsed(
   };
 }
 
-/** Drops keys set at assign time that an old saved behavior may still carry. */
 export function withoutAssignTimeOptions(
   options: VideoBehaviorOptions
 ): VideoBehaviorOptions {
@@ -176,7 +163,6 @@ export function withoutAssignTimeOptions(
   return rest;
 }
 
-/** Rule-step prefill (V3): the teacher's last-used rows, else the activity's saved behavior. */
 export function videoRulesPrefill(
   behavior: VideoActivityBehaviorSettings,
   lastUsed: VideoAssignRules | null,
@@ -187,7 +173,6 @@ export function videoRulesPrefill(
     : videoRulesFromBehavior(behavior, player);
 }
 
-/** The session options and player settings an assignment with these rules writes; the caller adds the due date. */
 export function videoRulesSessionFields(rules: VideoAssignRules): {
   sessionOptions: VideoActivitySessionOptions;
   sessionSettings: VideoActivitySessionSettings;

@@ -1,3 +1,6 @@
+import { Button } from '@/components/common/Button';
+import { SettingsRow } from '@/components/common/SettingsRow';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { AlertTriangle, Printer, X } from 'lucide-react';
@@ -13,7 +16,6 @@ import type {
   WrittenReturnMode,
 } from '@/types';
 import { Modal } from '@/components/common/Modal';
-import { Toggle } from '@/components/common/Toggle';
 import { useCourses } from '@/hooks/useCourses';
 import { useResultsPrintChoice } from '@/hooks/useResultsPrintChoice';
 import type { Course } from '@/utils/course/contract';
@@ -22,20 +24,19 @@ import { PrintStudentTree, type PrintTreeStudent } from './PrintStudentTree';
 import { getResponseDocKey } from '@/hooks/useQuizSession';
 import { useAuth } from '@/context/useAuth';
 import { getPaperBatch } from '@/utils/paperBatchStore';
+import { useKeptPageLoader } from '@/hooks/useKeptPageLoader';
 import { logError } from '@/utils/logError';
 import { planSheetReprint, printedPageOf } from '@/utils/paperSheetReprint';
-import { httpsCallable } from 'firebase/functions';
-import { functions } from '@/config/firebase';
-import { createDriveTakeUrlResolver } from '@/utils/quizMediaPlayback';
 import {
-  createKeptPageLoader,
-  driveBlobReader,
   fetchKeptPages,
   keptPageRefs,
   type KeptPageLoader,
   type KeptPageRef,
 } from '@/utils/paperPageFetch';
-import { printedChoiceOrder } from '@/utils/paperImportPlan';
+import {
+  printedChoiceOrder,
+  readsThroughEditorOrder,
+} from '@/utils/paperImportPlan';
 import { selectRepresentativeAnswers } from '@/utils/answerTakeOrdering';
 import {
   paperPrivateKey,
@@ -45,9 +46,6 @@ import {
   DEFAULT_WRITTEN_RETURN_MODE,
   handwritingArtifact,
   isPaperWrittenAnswer,
-  PAPER_PAGE_CALLABLE,
-  type GetPaperPageRequest,
-  type GetPaperPageResponse,
 } from '@/utils/paperWritten';
 import type { QuestionGradeFn } from '@/utils/quizQuestionStats';
 import {
@@ -71,56 +69,38 @@ import {
   type ResultsPrintStudent,
   type StudentReportTarget,
 } from '@/utils/quizStudentReportPrint';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface ResultsPrintModalProps {
   quiz: QuizData;
-  /** Every student the Results list shows in the current period filter. */
   responses: QuizResponse[];
-  /** Response keys ticked on open; null ticks everyone. */
   initialSelection: readonly string[] | null;
-  /** Real name, or the PIN / "Student" fallback when none resolves. */
   resolveName: (response: QuizResponse) => string;
-  /** What the board shows: a "Student n" label while names are hidden. */
   resolveShownName: (response: QuizResponse) => string;
-  /** Family name first, for the print order. */
   sortNameFor: (response: QuizResponse) => string;
   targetsFor: (response: QuizResponse) => StudentReportTarget[];
   gradeFn: QuestionGradeFn;
-  /** Assignment overrides; a modified student's random-number answer is their typed-number one. */
   modified?: ModifiedSource | null;
   rubricFor: (
     response: QuizResponse,
     question: QuizQuestion
   ) => Rubric | undefined;
-  /** Bank session: list each student's questions in the order they drew them. */
   drawOrder?: boolean;
   periodOrder: readonly string[];
-  /** The assignment is still taking answers. */
   sessionLive: boolean;
-  /** Paper answer sheets are on for this teacher, so reprints are offered (D26). */
   sheetsAvailable?: boolean;
-  /** Leads with a Full report / Missed only choice, other settings folded away. */
   reportChoice?: boolean;
   teacherUid: string | null;
-  /** Session the responses belong to; crops are fetched by it. */
   sessionId?: string;
-  /** The published written-answers mode; the print starts from it. */
   writtenReturnMode?: WrittenReturnMode;
-  /** Fetches handwriting crops; without it paper written answers print typed only. */
   resolvePaperCrop?: PaperCropResolver;
-  /** Earlier finished attempts by response key, oldest first; offers "Every attempt" when any exist. */
   earlierAttempts?: ReadonlyMap<string, readonly QuizResponse[]>;
-  /** Switches that don't apply here, hidden and printed off (Flashcards has no targets or written answers). */
   hiddenOptions?: readonly ResultsPrintToggle[];
-  /** The session's rosters; a student's class period is matched to one by name. */
   rosters?: readonly Pick<ClassRoster, 'id' | 'name'>[];
-  /** Courses to group classes by; the teacher's own when absent and Courses are on. */
   courses?: readonly Course[];
-  /** Student list label, "Last, First"; the shown name when absent. */
   listNameFor?: (response: QuizResponse) => string;
-  /** Loads a kept scan page; the teacher's Drive and `getPaperPageV1` when absent. */
   loadKeptPage?: KeptPageLoader;
-  /** Reads a paper stack; the teacher's own store when absent. */
   loadPaperBatch?: typeof getPaperBatch;
   onClose: () => void;
   onError: (message: string) => void;
@@ -185,10 +165,8 @@ const WRITTEN_MODES: { id: WrittenReturnMode; label: string }[] = [
   { id: 'both', label: 'Both' },
 ];
 
-/** Parallel crop fetches, so a class set does not flood the callable. */
 const CROP_FETCH_LIMIT = 6;
 
-/** The print window and the sandboxed preview can't read this page's `blob:` URLs. */
 async function toDataUrl(url: string, keep = false): Promise<string> {
   if (!url.startsWith('blob:')) return url;
   try {
@@ -204,7 +182,6 @@ async function toDataUrl(url: string, keep = false): Promise<string> {
   }
 }
 
-/** Kept page object URLs outlive the modal this long, so a print window still decoding them keeps its pictures. */
 const KEPT_PAGE_URL_GRACE_MS = 60_000;
 
 const keptPageKey = (responseKey: string, page: number) =>
@@ -217,7 +194,6 @@ type PaperAnswer = Pick<
   'answer' | 'paperTranscript' | 'artifacts'
 >;
 
-/** A response's handwritten paper answers, by question id. */
 function paperAnswersOf(response: QuizResponse): Map<string, PaperAnswer> {
   const out = new Map<string, PaperAnswer>();
   if (!response.paperBatchId) return out;
@@ -235,7 +211,6 @@ const KEY_MODES: { id: ResultsKeyMode; label: string }[] = [
   { id: 'all', label: 'Every question' },
 ];
 
-/** Print quiz results to hand back, for one student or the whole list (docs/plans/shipped/QUIZ_RESULTS_PRINT.md). */
 export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
   quiz,
   responses,
@@ -266,7 +241,7 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
   onClose,
   onError,
 }) => {
-  const { canAccessFeature, googleAccessToken, refreshGoogleToken } = useAuth();
+  const { canAccessFeature } = useAuth();
   const imageMarkup = canAccessFeature('paper-image-markup');
   const keptPagesOn = canAccessFeature('paper-kept-pages') && !!sessionId;
   const [everyAttempt, setEveryAttempt] = useState(false);
@@ -275,11 +250,9 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     teacherUid,
     reportChoice ? 'full-report' : undefined,
     (saved: SavedResultsPrintChoice): SavedResultsPrintChoice => {
-      // Without the report choice, a saved missed-only scope would have no visible control.
       if (!reportChoice && saved.options.questionScope === 'missed') {
         return { preset: 'student-copy', options: applyPreset('student-copy') };
       }
-      // Full report and Missed only aren't listed without the report choice, so show Custom.
       if (
         !reportChoice &&
         saved.preset &&
@@ -287,7 +260,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
       ) {
         return { ...saved, preset: null };
       }
-      // Without paper sheets the picker offers Report only (D26).
       return !sheetsAvailable && saved.options.layout !== 'report'
         ? { preset: 'student-copy', options: applyPreset('student-copy') }
         : saved;
@@ -324,7 +296,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     () => new Set(initialSelection ?? responses.map(keyOf))
   );
 
-  // Paper students' options print in their batch's lettered order (D14).
   const batchIds = useMemo(
     () =>
       Array.from(
@@ -340,7 +311,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     byId: Map<string, PaperBatch>;
   } | null>(null);
   useEffect(() => {
-    // Keyed on the joined ids, since `batchIds` is rebuilt on every snapshot.
     const ids = batchIdsKey ? batchIdsKey.split('|') : [];
     if (ids.length === 0 || !teacherUid) return undefined;
     let cancelled = false;
@@ -386,7 +356,10 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
           choiceOrder: batch
             ? printedChoiceOrder(batch, quiz.questions)
             : undefined,
-          recordedChoices: batch?.choiceOrder,
+          recordedChoices:
+            batch && !readsThroughEditorOrder(batch)
+              ? batch.choiceOrder
+              : undefined,
           rubricFor: (q) => rubricFor(r, q),
           drawOrder,
         }),
@@ -421,7 +394,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
   ]);
 
   const chosen = students.filter((s) => selected.has(s.student.key));
-  // Each student's earlier attempts print ahead of the latest, headed "Attempt n".
   const printed =
     !everyAttempt || !earlierAttempts
       ? chosen
@@ -469,13 +441,11 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
   const online = wantsSheets
     ? chosen.filter((s) => !s.response.paperBatchId).length
     : 0;
-  // Until the batches load, every paper student would read as a lost sheet.
   const lostSheets =
     wantsSheets && batchesReady
       ? chosen.filter((s) => s.response.paperBatchId && !s.student.sheet).length
       : 0;
 
-  // Handwritten paper answers, by response key (D41).
   const paperByKey = useMemo(() => {
     const out = new Map<string, Map<string, PaperAnswer>>();
     for (const r of responses) {
@@ -563,7 +533,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     (c) => crops.has(c.key) && crops.get(c.key) === null
   ).length;
 
-  // Kept scan pages: only the live response's sheet, only with the flag (K8, K19).
   const neededPages = useMemo(() => {
     const out: KeptPageRef[] = [];
     if (!keptPagesOn || !wantsSheets) return out;
@@ -579,27 +548,9 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     return out;
   }, [keptPagesOn, wantsSheets, students, selected]);
 
-  const loader = useMemo<KeptPageLoader>(
-    () =>
-      loadKeptPage ??
-      createKeptPageLoader({
-        fetchDriveBlob: driveBlobReader(
-          createDriveTakeUrlResolver({
-            getToken: () => googleAccessToken ?? null,
-            refreshToken: refreshGoogleToken,
-          })
-        ),
-        callPage: async (req) =>
-          (
-            await httpsCallable<GetPaperPageRequest, GetPaperPageResponse>(
-              functions,
-              PAPER_PAGE_CALLABLE
-            )(req)
-          ).data,
-        onFailure: (_ref, err) =>
-          logError('ResultsPrintModal.loadKeptPage', err),
-      }),
-    [loadKeptPage, googleAccessToken, refreshGoogleToken]
+  const loader = useKeptPageLoader(
+    loadKeptPage,
+    'ResultsPrintModal.loadKeptPage'
   );
   const [keptUrls, setKeptUrls] = useState<ReadonlyMap<string, string | null>>(
     () => new Map()
@@ -612,7 +563,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     const urls = madeUrls.current;
     return () => {
       urlsMounted.current = false;
-      // StrictMode remounts at once in dev; only a modal that stayed closed frees its pages.
       setTimeout(() => {
         if (urlsMounted.current) return;
         for (const url of urls) URL.revokeObjectURL(url);
@@ -660,7 +610,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     return out;
   };
 
-  // One line under the layout: how many sheets print on the student's own scan.
   const sheetStudents = neededPages.length
     ? chosen.filter((s) => s.student.sheet).length
     : 0;
@@ -682,7 +631,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     }
   }
 
-  // The sandboxed preview can't read object URLs, so its one student gets data URLs.
   const previewKey = printed[0]?.student.key ?? null;
   const previewUrlsKey = previewKey
     ? Object.values(keptPagesFor(previewKey) ?? {})
@@ -747,7 +695,6 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     compactMarks: true,
   });
 
-  // The board may be projected, so the preview wears the on-screen name (D10).
   const first = printed[0];
   let previewDoc: string | null = null;
   if (first) {
@@ -906,49 +853,38 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     onPick: (id: T) => void,
     anchor: (id: T) => ReturnType<typeof tourFieldAttr>
   ) => (
-    <div className="flex items-center justify-between gap-3 py-2">
-      <span className="text-sm text-slate-700">{label}</span>
-      <div
-        className="flex shrink-0 overflow-hidden rounded-lg border border-slate-200"
-        role="radiogroup"
-        aria-label={label}
-      >
-        {items.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            role="radio"
-            aria-checked={value === m.id}
-            onClick={() => onPick(m.id)}
-            {...anchor(m.id)}
-            className={`px-2.5 py-1 text-xs font-semibold transition-colors ${
-              value === m.id
-                ? 'bg-brand-blue-primary text-white'
-                : 'bg-white text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
-    </div>
+    <SettingsRow<T>
+      className="py-2"
+      labelClassName="text-sm text-slate-700"
+      label={label}
+      choice={{
+        value,
+        onChange: onPick,
+        options: items.map((m) => ({
+          value: m.id,
+          label: m.label,
+          anchor: anchor(m.id),
+        })),
+      }}
+    />
   );
 
   const toggleRow = (t: { key: BooleanOption; label: string }) => (
-    <div key={t.key} className="flex items-center justify-between gap-3 py-2">
-      <span className="text-sm text-slate-700">{t.label}</span>
-      <Toggle
-        checked={options[t.key]}
-        onChange={(v) => setOption(t.key, v)}
-        anchor={tourFieldAttr(
+    <SettingsRow
+      key={t.key}
+      className="py-2"
+      labelClassName="text-sm text-slate-700"
+      label={t.label}
+      toggle={{
+        checked: options[t.key],
+        onChange: (v) => setOption(t.key, v),
+        anchor: tourFieldAttr(
           'quiz-print.results-option-toggle',
           'quiz',
           t.key
-        )}
-        label={t.label}
-        size="sm"
-      />
-    </div>
+        ),
+      }}
+    />
   );
 
   const shownToggles = TOGGLES.filter((t) => !hiddenOptions.includes(t.key));
@@ -956,9 +892,9 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
   const duplexToggle = shownToggles.find((t) => t.key === 'duplexPadding');
 
   const sectionHead = (text: string) => (
-    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+    <SectionLabel as="h3" size="xs" tracking="wider" space="none">
       {text}
-    </h3>
+    </SectionLabel>
   );
 
   const writtenControl =
@@ -1052,19 +988,19 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
           )}
           {writtenControl}
           {hasEarlier && (
-            <div className="flex items-center justify-between gap-3 py-2">
-              <span className="text-sm text-slate-700">Every attempt</span>
-              <Toggle
-                checked={everyAttempt}
-                onChange={setEveryAttempt}
-                anchor={tourTypeAttr(
+            <SettingsRow
+              className="py-2"
+              labelClassName="text-sm text-slate-700"
+              label="Every attempt"
+              toggle={{
+                checked: everyAttempt,
+                onChange: setEveryAttempt,
+                anchor: tourTypeAttr(
                   'quiz-print.results-every-attempt',
                   'quiz'
-                )}
-                label="Every attempt"
-                size="sm"
-              />
-            </div>
+                ),
+              }}
+            />
           )}
           {duplexToggle && toggleRow(duplexToggle)}
         </div>
@@ -1085,9 +1021,9 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
 
   const preview = (
     <div className="flex min-h-96 flex-1 flex-col md:min-h-0">
-      <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+      <SectionLabel as="span" size="xs" tracking="wider" block={false}>
         Preview
-      </span>
+      </SectionLabel>
       {previewDoc ? (
         <iframe
           title="Print preview"
@@ -1111,34 +1047,23 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
       className={`grid gap-5 px-5 pt-4 md:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] ${columnHeight}`}
     >
       <div className="flex min-h-0 flex-col">
-        <div
-          role="tablist"
-          aria-label="Print results"
-          className="flex shrink-0 overflow-hidden rounded-lg border border-slate-200"
-        >
-          {(
+        <SegmentedControl
+          fullWidth
+          className="shrink-0"
+          ariaLabel="Print results"
+          value={tab}
+          onChange={setTab}
+          options={(
             [
               ['settings', 'Settings'],
               ['students', `Students (${chosen.length})`],
             ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              {...tourFieldAttr('quiz-print.results-tab', 'quiz', id)}
-              className={`flex-1 px-3 py-1.5 text-sm font-semibold transition-colors ${
-                tab === id
-                  ? 'bg-brand-blue-primary text-white'
-                  : 'bg-white text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+          ).map(([id, label]) => ({
+            value: id,
+            label,
+            anchor: tourFieldAttr('quiz-print.results-tab', 'quiz', id),
+          }))}
+        />
         {tab === 'settings' ? (
           <div className={`mt-4 flex-1 ${scrollCol}`}>{settings}</div>
         ) : (
@@ -1171,15 +1096,16 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="h-5 w-5" />}
+            label="Close"
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0"
             onClick={onClose}
-            aria-label="Close"
             {...tourTypeAttr('quiz-print.results-close', 'quiz')}
-            className="shrink-0 rounded-lg p-1 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          />
         </div>
       }
       footer={
@@ -1192,20 +1118,21 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
                 : `${plural(chosen.length)}, each starting on a new page`}
           </p>
           <div className="flex gap-2">
-            <button
+            <Button
               type="button"
               onClick={onClose}
               {...tourTypeAttr('quiz-print.results-cancel', 'quiz')}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+              variant="quiet"
+              textCase="sentence"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={handlePrint}
               {...tourTypeAttr('quiz-print.results-print', 'quiz')}
               disabled={chosen.length === 0 || !ready}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+              textCase="sentence"
             >
               <Printer className="h-4 w-4" />
               {!batchesReady
@@ -1215,7 +1142,7 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
                   : pagesLoading > 0
                     ? 'Loading scanned pages…'
                     : 'Print'}
-            </button>
+            </Button>
           </div>
         </div>
       }

@@ -1,25 +1,15 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 
 interface ResultsTabWarningModalProps {
-  /** Visible only when the student just returned from a tab switch. */
   open: boolean;
   warningCount: number;
   threshold: number;
   onDismiss: () => void;
 }
 
-/**
- * Shown after the student returns to the results tab. Modal copy reveals the
- * current count and threshold ("Warning 2 of 3") so the student can self-correct
- * rather than treating lockout as a black-box gotcha.
- *
- * Backdrop click does NOT dismiss — the student must acknowledge the warning by
- * clicking the button. Focus trap is deliberately omitted (this is a notice-style
- * modal with nothing dangerous behind it), but the dismiss button receives
- * initial focus so keyboard users can confirm with Enter immediately.
- */
 export const ResultsTabWarningModal: React.FC<ResultsTabWarningModalProps> = ({
   open,
   warningCount,
@@ -51,15 +41,17 @@ export const ResultsTabWarningModal: React.FC<ResultsTabWarningModalProps> = ({
             ? ` — ${remaining} more will lock you out.`
             : ' — next time you leave, you will be locked out.'}
         </p>
-        <button
+        <Button
           {...tourAttr('student.quiz.results-tab-warning-dismiss')}
           type="button"
           autoFocus
           onClick={onDismiss}
-          className="mt-5 w-full rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-blue-dark"
+          textCase="sentence"
+          fullWidth
+          className="mt-5"
         >
           I understand
-        </button>
+        </Button>
       </div>
     </Modal>
   );

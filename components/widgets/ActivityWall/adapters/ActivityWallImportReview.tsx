@@ -1,9 +1,11 @@
 import React, { useId } from 'react';
+import { TextAreaField } from '@/components/common/TextField';
 import { tourAttr } from '@/config/tourAnchors';
 import type { WallConversionLayout } from '@/utils/import/aiConversion';
 import { LAYOUT_OPTIONS } from '../editor/layoutOptions';
 import { SectionsEditor } from '../editor/SectionsEditor';
 import type { ActivityWallImportData } from './activityWallImportAdapter';
+import { Select } from '@/components/common/Select';
 
 const REVIEW_LAYOUTS: readonly WallConversionLayout[] = [
   'wall',
@@ -11,15 +13,11 @@ const REVIEW_LAYOUTS: readonly WallConversionLayout[] = [
   'wordcloud',
 ];
 
-const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
-
 interface ActivityWallImportReviewProps {
   data: ActivityWallImportData;
   onChange: (next: ActivityWallImportData) => void;
 }
 
-/** Review step for an AI-made Activity Wall: the prompt, the layout and, for columns, their labels. */
 export const ActivityWallImportReview: React.FC<
   ActivityWallImportReviewProps
 > = ({ data, onChange }) => {
@@ -34,15 +32,12 @@ export const ActivityWallImportReview: React.FC<
         >
           Prompt
         </label>
-        <textarea
+        <TextAreaField
           id={promptId}
-          {...tourAttr('import-review.wall-prompt')}
+          anchor={tourAttr('import-review.wall-prompt')}
           rows={3}
-          className={inputClass}
           value={data.prompt}
-          onChange={(event) =>
-            onChange({ ...data, prompt: event.target.value })
-          }
+          onChange={(v) => onChange({ ...data, prompt: v })}
         />
       </div>
       <div>
@@ -52,26 +47,18 @@ export const ActivityWallImportReview: React.FC<
         >
           Layout
         </label>
-        <select
+        <Select<WallConversionLayout>
           id={layoutId}
-          {...tourAttr('import-review.wall-layout')}
-          className={inputClass}
+          anchor={tourAttr('import-review.wall-layout')}
           value={data.layout}
-          onChange={(event) =>
-            onChange({
-              ...data,
-              layout: event.target.value as WallConversionLayout,
-            })
-          }
-        >
-          {LAYOUT_OPTIONS.filter((o) =>
+          onChange={(layout) => onChange({ ...data, layout })}
+          options={LAYOUT_OPTIONS.filter((o) =>
             REVIEW_LAYOUTS.includes(o.layout as WallConversionLayout)
-          ).map((o) => (
-            <option key={o.layout} value={o.layout}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+          ).map((o) => ({
+            value: o.layout as WallConversionLayout,
+            label: o.label,
+          }))}
+        />
       </div>
       {data.layout === 'columns' && (
         <SectionsEditor

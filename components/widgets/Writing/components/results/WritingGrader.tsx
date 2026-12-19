@@ -1,4 +1,4 @@
-// Writing grades in Quiz's own grader (each draft is a step), with Return and Return for revision in its footer (D11-D14).
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import type {
   WritingAssignmentSession,
@@ -36,6 +36,7 @@ import type {
   SaveWritingFeedbackInput,
   WritingDraftWithId,
 } from '@/hooks/useWritingResults';
+import { Checkbox } from '@/components/common/Checkbox';
 
 export interface WritingGraderProps {
   session: Pick<
@@ -47,17 +48,12 @@ export interface WritingGraderProps {
     | 'studentCanViewRecord'
     | 'peerReview'
   >;
-  /** "Last, First" for any student in the class, for partner comments. */
   nameOf?: (uid: string) => string;
-  /** Dev harness only: partner comments built in memory. */
   peerNotesFixture?: (uid: string) => WritingPeerMark[] | undefined;
-  /** Students with at least one turned-in copy. */
   rows: WritingResultRow[];
-  /** Opens on this student's latest copy. */
   initialUid: string | null;
   draftsByStudent: ReadonlyMap<string, WritingDraftWithId[]>;
   teacherUid: string;
-  /** Scoring-guide examples from the teacher's record; the session's rubric has none. */
   rubricExamples?: Record<string, string[]>;
   onSaveFeedback: (
     input: SaveWritingFeedbackInput
@@ -68,7 +64,6 @@ export interface WritingGraderProps {
     studentCanViewRecord: boolean
   ) => Promise<void>;
   onClose: () => void;
-  /** Dev harness only: a record built in memory instead of read from Firestore. */
   recordFixture?: (uid: string) =>
     | {
         chunks: readonly WritingRecordChunk[];
@@ -127,7 +122,6 @@ export const WritingGrader: React.FC<WritingGraderProps> = ({
 
   const draftFor = (uid: string, questionId: string | undefined) =>
     draftAtStep(draftsByStudent.get(uid), questionId);
-  // Step 1 is each student's latest copy, so the step shows that student's own draft number.
   const labels = {
     questionLabel: 'Draft',
     modeQuestion: 'Draft',
@@ -214,12 +208,10 @@ export const WritingGrader: React.FC<WritingGraderProps> = ({
     return (
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={studentView}
-            onChange={(e) => setStudentView(e.target.checked)}
-            {...tourTypeAttr('writing-grading.student-record', 'writing')}
-            className="h-4 w-4 accent-brand-blue-primary"
+            onChange={(checked) => setStudentView(checked)}
+            anchor={tourTypeAttr('writing-grading.student-record', 'writing')}
           />
           Students can replay their own writing
         </label>
@@ -232,15 +224,16 @@ export const WritingGrader: React.FC<WritingGraderProps> = ({
         >
           Return for revision
         </button>
-        <button
+        <Button
           type="button"
           onClick={() => void doReturn(false)}
           disabled={!canReturn || busy !== null}
           {...tourTypeAttr('writing-grading.return', 'writing')}
-          className="rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+          textCase="sentence"
+          size="sm"
         >
           Return
-        </button>
+        </Button>
         {shown && (
           <span
             role={shown.tone === 'error' ? 'alert' : 'status'}

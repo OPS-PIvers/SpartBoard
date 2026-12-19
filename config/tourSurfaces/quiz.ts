@@ -13,21 +13,14 @@ export const SURFACES: TourSurfaceMap = {
     inner: {
       'quiz-library.bulk-merge': 'quiz.select-mode',
       'quiz-library.bulk-share-plc': 'quiz.select-mode',
-      'quiz-library.preview-close': 'library-shell.card-open:quiz#row-1',
-      'quiz-library.preview-open-editor': 'library-shell.card-open:quiz#row-1',
-      'quiz-library.preview-check-answers':
-        'library-shell.card-open:quiz#row-1',
       'library-shell.new-menu-item': 'library-shell.new:quiz',
       'library-shell.archive-primary-action': 'library-shell.tab:quiz#archive',
       'quiz-library.assign-paper':
         'library-shell.card-primary-action:quiz#row-1',
       'quiz-library.import-stack': 'library-shell.card-menu:quiz#row-1',
+      'quiz-library.export': 'library-shell.card-menu:quiz#row-1',
       'quiz-library.import-responses': [
         'library-shell.tab:quiz#active',
-        'quiz-library.archive-paper-menu:quiz',
-      ],
-      'quiz-library.reprint-sheets': [
-        'library-shell.archive-menu:quiz#row-1',
         'quiz-library.archive-paper-menu:quiz',
       ],
       'quiz-library.import-written-answers': [
@@ -42,20 +35,20 @@ export const SURFACES: TourSurfaceMap = {
         'library-shell.archive-menu:quiz#row-1',
         'quiz-library.archive-paper-menu:quiz',
       ],
-      'quiz-library.reprint-paper-copies': [
-        'library-shell.archive-menu:quiz#row-1',
-        'quiz-library.archive-paper-menu:quiz',
-      ],
       'quiz-library.print-paper-copies': [
         'library-shell.archive-menu:quiz#row-1',
         'quiz-library.archive-paper-menu:quiz',
       ],
       'quiz-library.import-questions': 'library-shell.card-menu:quiz#row-1',
+      'quiz-library.card-share': 'library-shell.card-menu:quiz#row-1',
+      'quiz-library.card-share-menu': 'library-shell.card-menu:quiz#row-1',
+      'quiz-library.card-share-plc': 'quiz-library.card-share-menu:quiz',
       'quiz-library.make-own-copy': 'library-shell.card-menu:quiz#row-1',
       'quiz-library.archive-monitor': 'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-student-view':
         'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-settings': 'library-shell.archive-menu:quiz#row-1',
+      'library-shell.assigned-merge': 'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-plc-results': [
         'library-shell.archive-menu:quiz#row-1',
         'quiz-library.archive-share-menu:quiz',
@@ -87,7 +80,6 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-library.archive-delete': 'library-shell.archive-menu:quiz#row-1',
     },
   },
-  // Owns no anchors (the face lists the manager first): the In Progress tab, where a live row's primary action is Monitor.
   'quiz.in-progress': {
     label: 'Quiz In Progress tab',
     kind: 'panel',
@@ -102,7 +94,6 @@ export const SURFACES: TourSurfaceMap = {
         'library-shell.archive-menu:quiz#row-1',
     },
   },
-  // Review widget shares the Quiz folder; this hook file is the only Review-only file.
   'quiz.review-face': {
     label: 'Review widget library',
     kind: 'widget',
@@ -172,6 +163,8 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-stimuli.add-word-bank': 'quiz-editor.tab-stimuli:quiz',
       'quiz-stimuli.word-bank-text': 'quiz-editor.tab-stimuli:quiz',
       'quiz-stimuli.word-bank-columns': 'quiz-editor.tab-stimuli:quiz',
+      'quiz-stimuli.calculator-kind': 'quiz-editor.tab-stimuli:quiz',
+      'quiz-stimuli.calculator-switch': 'quiz-editor.tab-stimuli:quiz',
       'quiz-stimuli.play-limit': 'quiz-editor.tab-stimuli:quiz',
       'quiz-stimuli.tab-label': 'quiz-editor.tab-stimuli:quiz',
       'quiz-stimuli.placement': 'quiz-editor.tab-stimuli:quiz',
@@ -216,7 +209,6 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'quiz-editor.whiteboard-preview:quiz',
     files: [`${C}WhiteboardStartingPagePreviewModal.tsx`],
   },
-  // Opens from the editor and the library card menu, only for imported keyless questions, so it has no single opener.
   'quiz.answer-key-fill': {
     label: 'Fill answer key dialog',
     kind: 'shared',
@@ -228,7 +220,6 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'quiz-editor.bulk-save-bank:quiz',
     files: [`${C}SaveToBankModal.tsx`],
   },
-  // Also hosted by the Projects editor, so it has no single opener.
   'quiz.rubric-builder': {
     label: 'Rubric builder panel',
     kind: 'shared',
@@ -275,11 +266,14 @@ export const SURFACES: TourSurfaceMap = {
     parent: 'quiz.face',
     needs: ['widget-on-stage'],
     files: [`${C}QuizBanksTab.tsx`],
+    inner: {
+      'quiz-banks.bulk-share-plc': 'quiz-banks.select-mode:quiz',
+    },
   },
   'quiz.preview': {
     label: 'Quiz check-answers preview',
     kind: 'panel',
-    opensWith: 'quiz-library.preview-check-answers:quiz',
+    opensWith: 'library-shell.card-menu:quiz#row-1',
     needs: ['library-item'],
     files: [`${C}QuizPreview.tsx`],
   },
@@ -306,7 +300,7 @@ export const SURFACES: TourSurfaceMap = {
   'quiz.paper-reprint': {
     label: 'Print response sheets again dialog',
     kind: 'modal',
-    opensWith: 'quiz-library.reprint-sheets:quiz',
+    opensWith: 'quiz-library.reprint-written-sheets:quiz',
     parent: 'quiz.face',
     needs: ['library-item'],
     files: [`${C}PaperReprintModal.tsx`],
@@ -314,7 +308,7 @@ export const SURFACES: TourSurfaceMap = {
   'quiz.paper-copies-reprint': {
     label: 'Print paper copies again dialog',
     kind: 'modal',
-    opensWith: 'quiz-library.reprint-paper-copies:quiz',
+    opensWith: 'quiz-library.print-paper-copies:quiz',
     parent: 'quiz.face',
     needs: ['library-item'],
     files: [`${C}PaperGroupReprintModal.tsx`],
@@ -335,7 +329,6 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['library-item'],
     files: [`${C}PaperQuestionTextModal.tsx`],
   },
-  // Archive (Completed) tab: a row's primary action is Results.
   'quiz.results': {
     label: 'Quiz results',
     kind: 'panel',
@@ -369,6 +362,7 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-results.students-select-all': 'quiz-results.drill-students:quiz',
       'quiz-results.students-sort': 'quiz-results.drill-students:quiz',
       'quiz-results.students-score-display': 'quiz-results.drill-students:quiz',
+      'quiz-results.students-levels': 'quiz-results.drill-students:quiz',
       'quiz-results.student-delete-confirm': 'quiz-results.drill-students:quiz',
       'quiz-results.student-delete-cancel': 'quiz-results.drill-students:quiz',
       'quiz-results.student-select': 'quiz-results.drill-students:quiz',
@@ -385,6 +379,12 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-results.bulk-submit': 'quiz-results.drill-students:quiz',
       'quiz-results.bulk-clear': 'quiz-results.drill-students:quiz',
     },
+  },
+  'quiz.export': {
+    label: 'Export quiz dialog',
+    kind: 'modal',
+    opensWith: 'quiz-library.export:quiz',
+    files: [`${C}QuizExportModal.tsx`],
   },
   'quiz.results.print': {
     label: 'Print results dialog',
@@ -413,6 +413,7 @@ export const SURFACES: TourSurfaceMap = {
       `${C}AudioAnnotatedResponseView.tsx`,
       `${C}BackTranslationPanel.tsx`,
       `${C}RubricStrandChips.tsx`,
+      `${C}CommentBankControls.tsx`,
       `${C}TimedNotesList.tsx`,
       `${C}WhiteboardAnnotatedResponseView.tsx`,
       `${C}ResponseQuotesFrame.tsx`,
@@ -475,7 +476,6 @@ export const SURFACES: TourSurfaceMap = {
   'quiz.monitor': {
     label: 'Quiz live monitor',
     kind: 'panel',
-    // On the In Progress tab a live row's primary action is Monitor.
     opensWith: 'library-shell.archive-primary-action:quiz#row-1',
     parent: 'quiz.in-progress',
     needs: ['widget-on-stage', 'library-item', 'live-session'],
@@ -500,6 +500,10 @@ export const SURFACES: TourSurfaceMap = {
         'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-print-copy': 'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-remove': 'quiz-monitor.roster-row-actions:quiz',
+      'quiz-monitor.student-delete-attempt':
+        'quiz-monitor.roster-row-actions:quiz',
+      'quiz-monitor.student-delete-attempt-pick':
+        'quiz-monitor.student-delete-attempt:quiz',
     },
   },
   'quiz.monitor.live-view': {

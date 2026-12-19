@@ -1,5 +1,6 @@
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { tourAttr } from '@/config/tourAnchors';
 import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
 import type { StudentGradesState } from '@/hooks/useStudentGrades';
@@ -20,17 +21,16 @@ import {
 import type { GradebookView } from '../grades/GradebookViewTabs';
 import { StudentTargetsView } from '../grades/StudentTargetsView';
 import { DoneRow, EmptyBox, ListBox } from './LandingRows';
+import { Spinner } from '@/components/common/Spinner';
 
 interface LandingGradebookProps {
   grades: StudentGradesState;
   partition: LandingPartition;
   checks: TurnInMap;
   nowMs: number;
-  /** Null keeps New marks out of browser storage (dev harness). */
   studentUid: string | null;
   classId: string;
   teachers: string;
-  /** Marks to compare against when there is no stored copy. */
   initialSeen?: SeenMarks;
   onLockedClick: (a: AssignmentSummary) => void;
   onOpenGradeOnly: (item: DoneItem) => void;
@@ -41,7 +41,6 @@ const VIEWS: ReadonlyArray<{ id: GradebookView; label: string }> = [
   { id: 'targets', label: 'Learning targets' },
 ];
 
-/** D16 to D18: the Gradebook tab, Completed rows with scores, Late, comments and New. */
 export const LandingGradebook: React.FC<LandingGradebookProps> = ({
   grades,
   partition,
@@ -55,7 +54,6 @@ export const LandingGradebook: React.FC<LandingGradebookProps> = ({
   onOpenGradeOnly,
 }) => {
   const [view, setView] = useState<GradebookView>('scores');
-  // Read once per visit so New stays up while the student looks.
   const [seenAtOpen] = useState<SeenMarks>(() =>
     studentUid ? readSeenMarks(studentUid, classId) : (initialSeen ?? {})
   );
@@ -76,10 +74,7 @@ export const LandingGradebook: React.FC<LandingGradebookProps> = ({
   if (grades.status === 'loading') {
     return (
       <div className="flex min-h-[200px] items-center justify-center">
-        <Loader2
-          className="h-8 w-8 animate-spin text-brand-blue-primary"
-          aria-label="Loading grades"
-        />
+        <Spinner size="lg" tone="brand" label="Loading grades" />
       </div>
     );
   }
@@ -97,29 +92,14 @@ export const LandingGradebook: React.FC<LandingGradebookProps> = ({
   return (
     <div className="flex flex-col gap-3">
       {hasTargets && (
-        <div
-          role="tablist"
-          aria-label="Gradebook view"
-          {...tourAttr('gradebook.student-view.tab')}
-          className="inline-flex self-end rounded-lg bg-slate-200/70 p-0.5 text-xs font-semibold"
-        >
-          {VIEWS.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              role="tab"
-              aria-selected={view === v.id}
-              onClick={() => setView(v.id)}
-              className={`rounded-md px-2.5 py-1 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${
-                view === v.id
-                  ? 'bg-white text-slate-800 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              {v.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          className="self-end"
+          ariaLabel="Gradebook view"
+          anchor={tourAttr('gradebook.student-view.tab')}
+          value={view}
+          onChange={setView}
+          options={VIEWS.map((v) => ({ value: v.id, label: v.label }))}
+        />
       )}
       {hasTargets && view === 'targets' ? (
         <StudentTargetsView data={grades.data} />

@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// In-memory Firestore: paths are joined segments, queries filter on one equality.
 const store = vi.hoisted(() => ({
   docs: new Map<string, Record<string, unknown>>(),
   callable: vi.fn(),

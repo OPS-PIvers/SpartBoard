@@ -1,18 +1,4 @@
-/**
- * ImportWizard — shared, adapter-driven three-step (Source → Preview → Confirm)
- * import flow for Quiz, Video Activity, Guided Learning, and MiniApp widgets.
- *
- * The wizard itself has no knowledge of column layouts, Google Sheets APIs,
- * Drive, or AI models — all widget-specific logic flows through `ImportAdapter`.
- *
- * Modal base: we use the plain `Modal` primitive (not `EditorModalShell`)
- * because this flow has per-step footers (Back / Next / Save) rather than a
- * single persistent Save button, and the discard-prompt guard in
- * `EditorModalShell` doesn't map cleanly onto a parse-preview-confirm flow.
- * The wizard is self-contained: parse/save errors surface inline here as
- * red banners, not toasts.
- */
-
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AiRetryLink } from './AiRetryLink';
 import {
@@ -28,7 +14,6 @@ import {
   FileSpreadsheet,
   FileUp,
   Info,
-  Loader2,
   Wand2,
   X,
 } from 'lucide-react';
@@ -43,6 +28,11 @@ import type {
   ImportWizardProps,
 } from '../types';
 import { copyText } from '@/utils/copyText';
+import { UrlAddRow } from '@/components/common/fileAdd/FileAddSources';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Spinner } from '@/components/common/Spinner';
 
 type Step = 'source' | 'preview' | 'confirm';
 
@@ -67,12 +57,9 @@ function acceptExtensionsForSources(sources: ImportSourceKind[]): string {
     exts.add('.json');
     exts.add('.txt');
   }
-  // Not the test-document extensions: the dedicated tile owns those, and
-  // offering them here too would put them behind a button labelled "CSV".
   return Array.from(exts).join(',');
 }
 
-/** True when `fileName` ends with one of the comma-separated extensions in `accept`. */
 function matchesAccept(fileName: string, accept: string): boolean {
   const lower = fileName.toLowerCase();
   return accept
@@ -86,7 +73,10 @@ const DOCUMENT_EXTENSIONS = '.pdf,.docx,.odt,.tst,.rtf,.imscc';
 function inferKindFromFileName(
   fileName: string,
   supported: ImportSourceKind[]
-): Exclude<ImportSourceKind, 'sheet' | 'cards' | 'form' | 'discussion'> {
+): Exclude<
+  ImportSourceKind,
+  'sheet' | 'cards' | 'form' | 'discussion' | 'link'
+> {
   const lower = fileName.toLowerCase();
   if (
     matchesAccept(lower, DOCUMENT_EXTENSIONS) &&
@@ -125,10 +115,8 @@ export function ImportWizard<TData>({
   const [warnings, setWarnings] = useState<string[]>(
     initialParse?.warnings ?? []
   );
-  // True when what is under review came from the Source Import handed over.
   const [parsedFromInitial, setParsedFromInitial] = useState(false);
   const [note, setNote] = useState(initialParse?.note ?? '');
-  // The plain read that can be redone with AI from the preview step.
   const [aiRetrySource, setAiRetrySource] =
     useState<ImportSourcePayload | null>(null);
   const [title, setTitle] = useState(
@@ -144,17 +132,13 @@ export function ImportWizard<TData>({
   const [loading, setLoading] = useState(false);
   const [loadingLabel, setLoadingLabel] = useState('Importing…');
   const [saving, setSaving] = useState(false);
-  // True while the Google Picker dialog is open (sheet import via pickSheet).
   const [picking, setPicking] = useState(false);
 
-  // AI-assist overlay state.
   const [aiOpen, setAiOpen] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiGenerating, setAiGenerating] = useState(false);
 
-  // Template helper UI state.
   const [showFormat, setShowFormat] = useState(false);
-  // The document uploader renders its Import button into the footer.
   const [submitSlot, setSubmitSlot] = useState<HTMLDivElement | null>(null);
   const [creatingTemplate, setCreatingTemplate] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'copying' | 'copied'>(
@@ -164,10 +148,8 @@ export function ImportWizard<TData>({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bulkInputRef = useRef<HTMLInputElement>(null);
 
-  // Bumped on every open/close transition; in-flight handlers check it to drop results from a cancelled session.
   const sessionRef = useRef(0);
 
-  // Adjust-state-while-rendering: reset on open without useEffect.
   const [prevOpen, setPrevOpen] = useState(isOpen);
   if (prevOpen !== isOpen) {
     setPrevOpen(isOpen);
@@ -241,12 +223,12 @@ export function ImportWizard<TData>({
   const runParse = async (
     payload: ImportSourcePayload,
     fromInitial = false
-  ): Promise<void> => {
+  ): Promise<boolean> => {
     const session = sessionRef.current;
     setLoadingLabel(
       payload.kind === 'conversion'
         ? 'Converting…'
-        : payload.kind === 'document'
+        : payload.kind === 'document' || payload.kind === 'link'
           ? 'Importing…'
           : 'Importing your file…'
     );
@@ -254,17 +236,17 @@ export function ImportWizard<TData>({
     setParseError(null);
     try {
       const result = await adapter.parse(payload);
-      // Stale session — wizard closed/reopened while this parse was in flight.
-      if (session !== sessionRef.current) return;
+      if (session !== sessionRef.current) return false;
+      if (adapter.handOff) {
+        adapter.handOff(result.data, result.warnings);
+        onClose();
+        return true;
+      }
       setParsed(result.data);
       setParsedFromInitial(fromInitial);
       setWarnings(result.warnings);
       setNote(result.note ?? '');
       setAiRetrySource(result.aiRetry ? payload : null);
-      // If the adapter can extract a title from the parsed data (e.g. an
-      // HTML `<title>` tag) and the user hasn't typed one, prefill it so
-      // the derived title isn't wasted. We only overwrite empty input —
-      // any title the user has already supplied wins.
       if (adapter.suggestTitle && !title.trim()) {
         const suggestion = adapter.suggestTitle(result.data);
         if (suggestion && suggestion.trim()) {
@@ -272,11 +254,13 @@ export function ImportWizard<TData>({
         }
       }
       setStep('preview');
+      return true;
     } catch (err) {
-      if (session !== sessionRef.current) return;
+      if (session !== sessionRef.current) return false;
       setParseError(
         err instanceof Error ? err.message : 'Failed to parse import source.'
       );
+      return false;
     } finally {
       if (session === sessionRef.current) setLoading(false);
     }
@@ -298,8 +282,6 @@ export function ImportWizard<TData>({
     try {
       const picked = await adapter.pickSheet();
       if (session !== sessionRef.current) return;
-      // Null = the user dismissed the Picker — stay on the source step with no
-      // error. Otherwise parse the picked sheet (it's now drive.file-readable).
       if (picked) {
         await runParse({ kind: 'sheet', url: picked.url });
       }
@@ -317,7 +299,6 @@ export function ImportWizard<TData>({
 
   const readTestAndKey = ({ test, key }: TestAndKeySelection): void => {
     if (!test) return;
-    // A whole-collection export goes to the bulk import, which reads every item in it.
     const bulk = adapter.bulkSource;
     if (bulk && matchesAccept(test.fileName, bulk.accept)) {
       bulk.onFile(
@@ -351,7 +332,6 @@ export function ImportWizard<TData>({
 
   const importFile = async (file: File, fromInitial = false): Promise<void> => {
     const session = sessionRef.current;
-    // A collection export picked or dropped on the main zone goes to the bulk import.
     if (bulkSource && matchesAccept(file.name, bulkSource.accept)) {
       bulkSource.onFile(file);
       return;
@@ -363,7 +343,6 @@ export function ImportWizard<TData>({
     const uploadAccept = acceptExtensionsForSources(adapter.supportedSources);
     const isDocument =
       supportsDocument && matchesAccept(file.name, DOCUMENT_EXTENSIONS);
-    // Reading a zip or a Word file as CSV text only produces garbled questions.
     if (
       !isDocument &&
       uploadAccept &&
@@ -380,7 +359,6 @@ export function ImportWizard<TData>({
       return;
     }
     if (kind === 'document') {
-      // A test document is bytes, never text — the reader opens it itself.
       await runParse(
         {
           kind: 'document',
@@ -416,7 +394,6 @@ export function ImportWizard<TData>({
 
   const bulkDrop = useFileDrop(handBulkFile, loading || !bulkSource);
 
-  // Read a Source handed over by Import once per open; the parse itself is async work.
   const readInitial = useEffectEvent((): void => {
     if (!initialSource) return;
     const { file, text, conversion } = initialSource;
@@ -458,12 +435,10 @@ export function ImportWizard<TData>({
       void runParse({ kind: 'csv', text }, true);
     }
   });
-  // The session the initial Source was read in; guards StrictMode's second effect run.
   const initialReadSession = useRef(-1);
   useEffect(() => {
     if (!isOpen || initialReadSession.current === sessionRef.current) return;
     initialReadSession.current = sessionRef.current;
-    // Starts the async read after this commit, like a picked file would.
     void Promise.resolve().then(readInitial);
   }, [isOpen]);
 
@@ -472,8 +447,6 @@ export function ImportWizard<TData>({
     const session = sessionRef.current;
     setCreatingTemplate(true);
     setParseError(null);
-    // Open blank tab synchronously to preserve the user gesture
-    // (avoids popup blockers).
     const newTab = window.open('about:blank', '_blank', 'noopener,noreferrer');
     try {
       const { url } = await adapter.templateHelper.createTemplate();
@@ -570,7 +543,6 @@ export function ImportWizard<TData>({
       await adapter.save(parsed, trimmed, {
         fromInitialSource: parsedFromInitial,
       });
-      // Stale session — don't close or report "saved" against a freshly-reopened wizard.
       if (session !== sessionRef.current) return;
       onSaved?.(trimmed);
       onClose();
@@ -584,8 +556,6 @@ export function ImportWizard<TData>({
     }
   };
 
-  // Ignore close attempts (Escape, backdrop click, X) while a read or a save is
-  // in flight — both leave the wizard with nothing to show if they are dropped.
   const busy = loading || saving;
   const handleClose = (): void => {
     if (busy) return;
@@ -640,33 +610,28 @@ export function ImportWizard<TData>({
         >
           Import {adapter.widgetLabel}
         </h3>
-        <div className="mt-2">{stepIndicator}</div>
+        {!adapter.handOff && <div className="mt-2">{stepIndicator}</div>}
       </div>
-      <button
-        type="button"
+      <IconButton
+        icon={<X size={20} />}
+        label="Close import wizard"
+        variant="on-dark"
+        size="sm"
+        className="shrink-0"
         onClick={handleClose}
         disabled={busy}
-        className="p-1.5 hover:bg-white/15 rounded-full text-white/80 transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-        aria-label="Close import wizard"
         {...tourAttr('import-wizard.close')}
-      >
-        <X size={20} />
-      </button>
+      />
     </div>
   );
-
-  /* ─── Source step ───────────────────────────────────────────────────── */
-
-  const sourceButtonClass =
-    'inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:opacity-40';
 
   const sourceStep = (
     <div className="space-y-4">
       {supportsDocument && (
         <div className="space-y-2">
-          <p className="text-xs font-black uppercase tracking-widest text-slate-500">
+          <SectionLabel as="p" size="xs" weight="black" space="none">
             Import an existing assessment
-          </p>
+          </SectionLabel>
           <TestAndKeyUploader
             zones={supportsKeyFile ? 'both' : 'test'}
             allowCartridge
@@ -698,16 +663,19 @@ export function ImportWizard<TData>({
               </p>
               <p className="text-xs text-slate-500">{bulkSource.description}</p>
               {bulkSource.guide}
-              <button
+              <Button
                 type="button"
                 onClick={() => bulkInputRef.current?.click()}
                 {...tourAttr('import-wizard.bulk-file')}
                 disabled={loading}
-                className={`mt-auto ${sourceButtonClass}`}
+                variant="outline"
+                textCase="sentence"
+                size="sm"
+                className="mt-auto"
               >
                 <FileUp className="h-3.5 w-3.5" />
                 Choose file
-              </button>
+              </Button>
               <input
                 type="file"
                 ref={bulkInputRef}
@@ -724,8 +692,6 @@ export function ImportWizard<TData>({
           )}
 
           {(canPickSheet || supportsAnyUpload) && (
-            // A disabled control receives no drag events, and the buttons are
-            // disabled while a parse runs, so the zone carries them.
             <div
               {...(supportsAnyUpload ? uploadDrop.dropProps : {})}
               data-testid="import-source-zone"
@@ -749,33 +715,37 @@ export function ImportWizard<TData>({
               )}
               <div className="mt-auto flex flex-wrap justify-center gap-2">
                 {canPickSheet && (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => void handlePickSheet()}
                     disabled={picking || loading}
-                    className={sourceButtonClass}
+                    variant="outline"
+                    textCase="sentence"
+                    size="sm"
                     aria-label="Choose a Google Sheet from Google Drive"
                     {...tourAttr('import-wizard.pick-sheet')}
                   >
                     {picking ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Spinner size="xs" />
                     ) : (
                       <FileSpreadsheet className="h-3.5 w-3.5" />
                     )}
                     Choose Google Sheet
-                  </button>
+                  </Button>
                 )}
                 {supportsAnyUpload && (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     {...tourAttr('import-wizard.choose-file')}
                     disabled={loading}
-                    className={sourceButtonClass}
+                    variant="outline"
+                    textCase="sentence"
+                    size="sm"
                   >
                     <FileUp className="h-3.5 w-3.5" />
                     Choose file
-                  </button>
+                  </Button>
                 )}
               </div>
               {supportsAnyUpload && (
@@ -797,17 +767,23 @@ export function ImportWizard<TData>({
             </div>
           )}
 
+          {adapter.sourceNote && (
+            <p className="text-xs font-medium text-slate-500">
+              {adapter.sourceNote}
+            </p>
+          )}
           {adapter.templateHelper && (
-            <button
-              type="button"
+            <TextLinkButton
               onClick={() => setShowFormat((v) => !v)}
-              {...tourAttr('import-wizard.format-help')}
+              anchor={tourAttr('import-wizard.format-help')}
               aria-expanded={showFormat}
-              className={`inline-flex items-center gap-1 justify-self-start text-xs font-bold text-brand-blue-primary hover:underline ${pairedSources ? 'sm:col-start-2' : ''}`}
+              tone="brand"
+              icon={Info}
+              underline
+              className={`justify-self-start ${pairedSources ? 'sm:col-start-2' : ''}`}
             >
-              <Info className="h-3.5 w-3.5 shrink-0" />
               Template &amp; format help
-            </button>
+            </TextLinkButton>
           )}
         </div>
       )}
@@ -826,7 +802,7 @@ export function ImportWizard<TData>({
               className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-1.5 py-2 bg-white border-2 border-brand-blue-primary/20 hover:border-brand-blue-primary/40 rounded-xl text-brand-blue-primary font-black transition-all shadow-xs active:scale-95 disabled:opacity-50 text-xs uppercase tracking-widest"
             >
               {creatingTemplate ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Spinner size="xs" />
               ) : (
                 <FileSpreadsheet className="w-3.5 h-3.5" />
               )}
@@ -841,7 +817,7 @@ export function ImportWizard<TData>({
               className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-1.5 py-2 bg-white border-2 border-brand-blue-primary/20 hover:border-brand-blue-primary/40 rounded-xl text-brand-blue-primary font-black transition-all shadow-xs active:scale-95 disabled:opacity-50 text-xs uppercase tracking-widest"
             >
               {copyState === 'copying' ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Spinner size="xs" />
               ) : (
                 <Copy className="w-3.5 h-3.5" />
               )}
@@ -852,14 +828,15 @@ export function ImportWizard<TData>({
       )}
 
       {supportsSheet && !adapter.pickSheet && (
-        // Fallback paste-URL path (requires the broad `spreadsheets` scope).
         <div className="space-y-2">
-          <label
+          <SectionLabel
+            size="xs"
+            weight="black"
+            space="none"
             htmlFor="import-wizard-sheet-url"
-            className="block text-xs font-black uppercase tracking-widest text-slate-500"
           >
             Google Sheet URL
-          </label>
+          </SectionLabel>
           <div className="flex gap-2">
             <input
               id="import-wizard-sheet-url"
@@ -870,19 +847,21 @@ export function ImportWizard<TData>({
               placeholder="https://docs.google.com/spreadsheets/…"
               className="flex-1 px-4 py-2 bg-white border-2 border-slate-200 rounded-xl text-slate-800 font-medium placeholder-slate-400 focus:outline-hidden focus:border-brand-blue-primary transition-colors"
             />
-            <button
+            <Button
               type="button"
               onClick={handleSheetSubmit}
               {...tourAttr('import-wizard.sheet-url-submit')}
               disabled={loading || !sheetUrl.trim()}
-              className="px-4 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:bg-slate-300 text-white font-bold rounded-xl transition-colors shadow-xs active:scale-95 flex items-center justify-center"
+              textCase="sentence"
+              size="sm"
+              shape="xl"
             >
               {loading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Spinner size="sm" />
               ) : (
                 <FileSpreadsheet className="w-4 h-4" />
               )}
-            </button>
+            </Button>
           </div>
           {sheetUrl.trim() !== '' &&
             !GOOGLE_SHEET_URL_PATTERN.test(sheetUrl) && (
@@ -893,14 +872,34 @@ export function ImportWizard<TData>({
         </div>
       )}
 
+      {adapter.linkSource && (
+        <div className="space-y-2">
+          <SectionLabel as="p" size="xs" weight="black" space="none">
+            {adapter.linkSource.label}
+          </SectionLabel>
+          <UrlAddRow
+            busy={loading}
+            placeholder={adapter.linkSource.placeholder}
+            ariaLabel={adapter.linkSource.label}
+            addLabel="Import"
+            anchors={{
+              input: tourAttr('import-wizard.link'),
+              add: tourAttr('import-wizard.link-submit'),
+            }}
+            onAdd={(text) => runParse({ kind: 'link', text: text.trim() })}
+          />
+        </div>
+      )}
       {supportsJsonPaste && (
         <div className="space-y-2">
-          <label
+          <SectionLabel
+            size="xs"
+            weight="black"
+            space="none"
             htmlFor="import-wizard-paste-json"
-            className="block text-xs font-black uppercase tracking-widest text-slate-500"
           >
             Or paste JSON
-          </label>
+          </SectionLabel>
           <textarea
             id="import-wizard-paste-json"
             {...tourAttr('import-wizard.paste-json')}
@@ -909,29 +908,33 @@ export function ImportWizard<TData>({
             placeholder='{ "title": "…", "imageUrls": […], "steps": […] }'
             className="w-full h-24 px-4 py-2 bg-white border-2 border-slate-200 rounded-xl text-slate-800 font-mono text-xs placeholder-slate-400 focus:outline-hidden focus:border-brand-blue-primary transition-colors resize-none"
           />
-          <button
+          <Button
             type="button"
             onClick={() => void runParse({ kind: 'json', text: pasteText })}
             {...tourAttr('import-wizard.paste-json-submit')}
             disabled={loading || !pasteText.trim()}
-            className="w-full py-2 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:bg-slate-300 text-white text-sm font-bold rounded-xl transition-colors shadow-xs active:scale-95"
+            textCase="sentence"
+            shape="xl"
+            fullWidth
           >
             Import pasted JSON
-          </button>
+          </Button>
         </div>
       )}
 
       {adapter.aiAssist && (
-        <button
+        <Button
           type="button"
           onClick={() => setAiOpen(true)}
-          className={sourceButtonClass}
+          variant="outline"
+          textCase="sentence"
+          size="sm"
           aria-label={`AI-assist import for ${adapter.widgetLabel}`}
           {...tourAttr('import-wizard.ai-assist')}
         >
           <Wand2 className="h-3.5 w-3.5" />
           Draft with AI
-        </button>
+        </Button>
       )}
 
       {parseError && (
@@ -946,14 +949,10 @@ export function ImportWizard<TData>({
     </div>
   );
 
-  /* ─── Preview step ──────────────────────────────────────────────────── */
-
   const previewStep = (
     <div className="space-y-4">
       <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
         {parsed != null ? (
-          // An adapter with a review step owns this pane and hands back the
-          // teacher's corrections; everything else keeps the read-only preview.
           adapter.renderReview ? (
             adapter.renderReview(parsed, setParsed)
           ) : (
@@ -984,17 +983,16 @@ export function ImportWizard<TData>({
     </div>
   );
 
-  /* ─── Confirm step ──────────────────────────────────────────────────── */
-
   const confirmStep = (
     <div className="space-y-4">
       <div>
-        <label
+        <SectionLabel
+          size="xs"
+          weight="black"
           htmlFor="import-wizard-title-input"
-          className="block text-xs font-black uppercase tracking-widest text-slate-500 mb-1.5"
         >
           Title
-        </label>
+        </SectionLabel>
         <input
           id="import-wizard-title-input"
           {...tourAttr('import-wizard.title')}
@@ -1034,22 +1032,22 @@ export function ImportWizard<TData>({
     </div>
   );
 
-  /* ─── Footer ────────────────────────────────────────────────────────── */
-
   const footer = (
     <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-white">
       {step === 'source' ? (
-        <button
+        <Button
           type="button"
           onClick={handleClose}
           {...tourAttr('import-wizard.cancel')}
           disabled={busy}
-          className="px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          variant="quiet"
+          textCase="sentence"
+          shape="xl"
         >
           Cancel
-        </button>
+        </Button>
       ) : (
-        <button
+        <Button
           type="button"
           onClick={() => {
             setSaveError(null);
@@ -1058,11 +1056,13 @@ export function ImportWizard<TData>({
           }}
           disabled={saving}
           {...tourAttr('import-wizard.back')}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          variant="quiet"
+          textCase="sentence"
+          shape="xl"
         >
           <ArrowLeft className="w-4 h-4" />
           Back
-        </button>
+        </Button>
       )}
 
       {step === 'source' && supportsDocument && (
@@ -1083,27 +1083,29 @@ export function ImportWizard<TData>({
       )}
       <div className="flex items-center gap-2">
         {step === 'preview' && (
-          <button
+          <Button
             type="button"
             onClick={() => setStep('confirm')}
             {...tourAttr('import-wizard.continue')}
             disabled={parsed == null}
-            className="inline-flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+            textCase="sentence"
+            shape="xl"
           >
             Continue
-          </button>
+          </Button>
         )}
         {step === 'confirm' && (
-          <button
+          <Button
             type="button"
             onClick={() => void handleConfirmSave()}
             {...tourAttr('import-wizard.save')}
             disabled={saving || parsed == null}
-            className="inline-flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+            textCase="sentence"
+            shape="xl"
           >
             {saving ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Spinner size="sm" />
                 Saving…
               </>
             ) : (
@@ -1112,7 +1114,7 @@ export function ImportWizard<TData>({
                 Save to library
               </>
             )}
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -1136,10 +1138,6 @@ export function ImportWizard<TData>({
       className="font-sans"
       contentClassName="px-6 py-5 bg-slate-50"
       ariaLabelledby="import-wizard-title"
-      // Every host widget can be opened maximized; the default z-modal
-      // (10000) sits below a maximized widget (z-maximized, 10500), so the
-      // wizard would render invisibly behind it. Same fix as
-      // SpotifyPremiumDialog.tsx.
       zIndex="z-dialog"
       overlay={
         loading ? (
@@ -1148,7 +1146,7 @@ export function ImportWizard<TData>({
             aria-live="polite"
             className="absolute inset-0 z-20 rounded-2xl bg-white/80 backdrop-blur-xs flex flex-col items-center justify-center gap-3 animate-in fade-in duration-150"
           >
-            <Loader2 className="w-8 h-8 text-brand-blue-primary animate-spin" />
+            <Spinner size="lg" tone="brand" />
             <p className="font-bold text-slate-700 text-sm">{loadingLabel}</p>
             <p className="text-xs text-slate-500 font-medium">
               This can take a moment. Please keep this window open.
@@ -1179,8 +1177,6 @@ export function ImportWizard<TData>({
   );
 }
 
-/* ─── AI-assist overlay ──────────────────────────────────────────────── */
-
 interface AiAssistOverlayProps {
   widgetLabel: string;
   placeholder: string;
@@ -1200,13 +1196,10 @@ const AiAssistOverlay: React.FC<AiAssistOverlayProps> = ({
   onCancel,
   onGenerate,
 }) => {
-  // onCancel is read via a ref so the listener isn't torn down/re-added on every keystroke (onCancel is an inline arrow function at the call site).
   const onCancelRef = useRef(onCancel);
   // eslint-disable-next-line react-hooks/refs -- intentional render-body ref sync to avoid stale-closure without re-subscribing the effect (CLAUDE.md pattern)
   onCancelRef.current = onCancel;
 
-  // Escape must be caught here regardless of focus — nothing moves focus into
-  // this overlay on open, so a div-level onKeyDown never fires for it.
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -1231,15 +1224,14 @@ const AiAssistOverlay: React.FC<AiAssistOverlayProps> = ({
               Describe the {widgetLabel.toLowerCase()} you want to create.
             </p>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label="Close AI-assist"
+            size="sm"
+            className="shrink-0"
             onClick={onCancel}
-            className="p-1.5 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors shrink-0"
-            aria-label="Close AI-assist"
             {...tourAttr('import-wizard.ai-close')}
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
         <textarea
           value={prompt}
@@ -1250,27 +1242,26 @@ const AiAssistOverlay: React.FC<AiAssistOverlayProps> = ({
           {...tourAttr('import-wizard.ai-prompt')}
         />
         <div className="flex justify-center">
-          <button
+          <Button
             type="button"
             onClick={onGenerate}
             {...tourAttr('import-wizard.ai-generate')}
             disabled={isGenerating || !prompt.trim()}
-            className="flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+            textCase="sentence"
+            shape="xl"
           >
             {isGenerating ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Generating…
+                <Spinner size="sm" /> Generating…
               </>
             ) : (
               'Generate'
             )}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
   );
 };
 
-// Re-export the adapter/type contract at the import point for consumer
-// convenience — this keeps Wave 2 migration imports tidy.
 export type { ImportAdapter, ImportWizardProps };

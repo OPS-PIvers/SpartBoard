@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useLibraryPageChrome } from './LibraryPageChromeContext';
 import {
   BookOpen,
   Activity,
@@ -19,7 +21,6 @@ import {
   LibraryFolderPanelContext,
   type FolderPanelMode,
 } from './LibraryFolderPanelContext';
-import { LibraryPreviewSlotContext } from './LibraryPreviewSlotContext';
 import { LibraryRowWidthContext } from './LibraryRowWidthContext';
 import { SegmentedTabs } from '@/components/common/sessionViews/SegmentedTabs';
 import { TOOLS } from '@/config/tools';
@@ -33,15 +34,25 @@ import {
   resolveHeaderLabels,
 } from './libraryShellLayout';
 
+const PAGE_FOLDER_PANEL = { mode: 'full' as FolderPanelMode };
+
 const cycleFolderPanelSetting = (
   current: FolderPanelMode
 ): LibraryFolderPanelSetting => {
-  // Toggle progression: full ↔ rail ↔ hidden. Always lands on an explicit
-  // setting so the user's choice sticks (instead of reverting to 'auto').
   if (current === 'full') return 'rail';
   if (current === 'rail') return 'hidden';
   return 'full';
 };
+
+const lightVariantClass = (
+  variant: 'primary' | 'secondary',
+  accented: boolean
+): string =>
+  variant === 'primary'
+    ? accented
+      ? 'bg-(--library-accent) hover:brightness-95 text-white'
+      : 'bg-brand-blue-primary hover:bg-brand-blue-dark text-white'
+    : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-300';
 
 interface TabDef {
   key: LibraryTab;
@@ -61,15 +72,15 @@ const renderActionButton = (
   key?: string,
   extraClass = '',
   accented = false,
-  tourProps: Record<string, string> = {}
+  tourProps: Record<string, string> = {},
+  onLight = false
 ): React.ReactElement => {
   const Icon = action.icon;
   const base =
     'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl font-bold transition-all shadow-xs active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed';
-  // Buttons sit on the solid blue header bar: primary inverts to a white
-  // chip; secondary is a translucent white ghost.
-  const variantClass =
-    variant === 'primary'
+  const variantClass = onLight
+    ? lightVariantClass(variant, accented)
+    : variant === 'primary'
       ? accented
         ? 'bg-white hover:bg-slate-100 text-(--library-accent)'
         : 'bg-white hover:bg-brand-blue-lighter text-brand-blue-primary'
@@ -131,11 +142,12 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
   folderView,
   folderViewMode = 'list',
   assignedLayout = false,
+  pageTitle: pageTitleProp,
 }) => {
+  const pageChrome = useLibraryPageChrome();
+  const pageTitle = pageChrome?.title ?? pageTitleProp;
   const activeFolderView =
     tab === 'library' || tab === 'banks' ? (folderView ?? null) : null;
-  // When the caller doesn't wire a controlled setting, fall back to internal
-  // state so the chevron toggle still works (just won't persist across mounts).
   const [uncontrolledMode, setUncontrolledMode] =
     useState<LibraryFolderPanelSetting>('auto');
   const folderPanelSetting = folderPanelModeProp ?? uncontrolledMode;
@@ -154,7 +166,6 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
       icon: widgetTool?.icon ?? BookOpen,
       count: counts?.library,
     },
-    // Banks is Quiz-only: managers that never pass `counts.banks` are unchanged.
     ...(counts?.banks !== undefined
       ? [
           {
@@ -182,20 +193,12 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
           },
         ]),
   ];
-  // Embedded callers (e.g. PLC dashboard tile) pass `visibleTabs` to drop
-  // chrome they don't need. Empty array would be a footgun (renders no
-  // nav at all), so we treat undefined/null as "show all" but respect
-  // an explicit empty array if a caller really wants to suppress the
-  // tab bar.
-  const tabs =
-    visibleTabs == null
+  const tabs = pageTitle
+    ? []
+    : visibleTabs == null
       ? allTabs
       : allTabs.filter((tabDef) => visibleTabs.includes(tabDef.key));
 
-  // If the active tab is filtered out by `visibleTabs`, redirect to the
-  // first visible tab so the chrome doesn't render an empty nav with a
-  // mismatched tabpanel below. Adjust state during render — same pattern
-  // we use across the codebase for derived-from-props state.
   const firstVisibleTab = tabs[0]?.key;
   if (
     firstVisibleTab &&
@@ -205,11 +208,7 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
     onTabChange(firstVisibleTab);
   }
 
-  // Collapse header action labels to icon-only when the widget is narrow so
-  // buttons never push off-screen. A crude width threshold based on the number
-  // of buttons keeps parity with the inline/overflow logic on library cards.
   const rootRef = useRef<HTMLElement>(null);
-  const [previewSlot, setPreviewSlot] = useState<HTMLDivElement | null>(null);
   const [rootWidth, setRootWidth] = useState<number | null>(null);
   const [rootHeight, setRootHeight] = useState<number | null>(null);
   useEffect(() => {
@@ -239,10 +238,17 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
     ...(secondaryActions ?? []).map((action) => action.label),
     ...(primaryAction ? [primaryAction.label] : []),
   ];
-  const { actionLabelsHidden: labelsHidden, tabLabelsHidden } =
+  const { actionLabelsHidden: shellLabelsHidden, tabLabelsHidden } =
     resolveHeaderLabels(rootWidth, tabs, actionLabels);
+  const pageRowWidth = pageTitle
+    ? 48 +
+      pageTitle.length * 11 +
+      actionLabels.reduce((sum, label) => sum + 52 + label.length * 8.5, 0)
+    : 0;
+  const labelsHidden =
+    shellLabelsHidden ||
+    (pageTitle != null && rootWidth != null && rootWidth < pageRowWidth);
 
-  // The auto band a toggled setting was chosen in; 'expired' once the widget leaves it.
   const autoMode = autoFolderPanelMode(rootWidth);
   const [choiceBand, setChoiceBand] = useState<
     FolderPanelMode | 'expired' | null
@@ -270,10 +276,12 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
     [effectiveFolderPanelMode]
   );
   const shouldRenderFolderPanel =
-    filterSidebarSlot != null && effectiveFolderPanelMode !== 'hidden';
+    !pageChrome &&
+    filterSidebarSlot != null &&
+    effectiveFolderPanelMode !== 'hidden';
 
   const showFoldersButton =
-    !shouldRenderFolderPanel && filterSidebarSlot != null ? (
+    !pageChrome && !shouldRenderFolderPanel && filterSidebarSlot != null ? (
       <button
         type="button"
         onClick={() => chooseFolderPanelSetting('full')}
@@ -312,11 +320,11 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
         primaryAction != null ||
         (secondaryActions != null && secondaryActions.length > 0)) && (
         <div
-          className={`flex items-center justify-between shrink-0 ${accent ? '' : 'bg-brand-blue-primary'}`}
+          className={`flex items-center justify-between shrink-0 ${pageTitle ? 'bg-white' : accent ? '' : 'bg-brand-blue-primary'}`}
           style={{
             ...(accent
               ? ({
-                  backgroundColor: accent,
+                  ...(pageTitle ? {} : { backgroundColor: accent }),
                   '--library-accent': accent,
                 } as React.CSSProperties)
               : {}),
@@ -326,7 +334,11 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
             paddingBlock: 'min(8px, 1.8cqmin)',
           }}
         >
-          {tabs.length > 0 ? (
+          {pageTitle ? (
+            <h2 className="min-w-0 wrap-break-word text-lg font-bold text-slate-800">
+              {pageTitle}
+            </h2>
+          ) : tabs.length > 0 ? (
             <SegmentedTabs
               tabs={tabs}
               value={tab}
@@ -362,7 +374,11 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
                     triggerAnchor={anchor}
                     tourId="library-shell.secondary-menu-item"
                     tourScope={widgetType ?? 'library'}
-                    triggerClassName="gap-1.5 rounded-xl font-bold shadow-xs active:scale-95 bg-white/15 hover:bg-white/25 text-white border border-white/30"
+                    triggerClassName={`gap-1.5 rounded-xl font-bold shadow-xs active:scale-95 ${
+                      pageTitle
+                        ? lightVariantClass('secondary', false)
+                        : 'bg-white/15 hover:bg-white/25 text-white border border-white/30'
+                    }`}
                     triggerStyle={{
                       paddingInline: labelsHidden ? '0' : 'min(14px, 3cqmin)',
                       paddingBlock: 'min(8px, 1.8cqmin)',
@@ -396,7 +412,8 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
                     `secondary-${i}`,
                     '',
                     false,
-                    anchor
+                    anchor,
+                    !!pageTitle
                   )
                 );
               })}
@@ -416,9 +433,11 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
                     tourId="library-shell.new-menu-item"
                     tourScope={widgetType ?? 'library'}
                     triggerClassName={`gap-1.5 rounded-xl font-bold shadow-xs active:scale-95 ${
-                      accent
-                        ? 'bg-white hover:bg-slate-100 text-(--library-accent)'
-                        : 'bg-white hover:bg-brand-blue-lighter text-brand-blue-primary'
+                      pageTitle
+                        ? lightVariantClass('primary', accent != null)
+                        : accent
+                          ? 'bg-white hover:bg-slate-100 text-(--library-accent)'
+                          : 'bg-white hover:bg-brand-blue-lighter text-brand-blue-primary'
                     }`}
                     triggerStyle={{
                       paddingInline: labelsHidden ? '0' : 'min(14px, 3cqmin)',
@@ -457,7 +476,8 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
                     accent != null,
                     widgetType
                       ? tourTypeAttr('library-shell.new', widgetType)
-                      : tourAttr('library-shell.new')
+                      : tourAttr('library-shell.new'),
+                    !!pageTitle
                   )
                 ))}
             </div>
@@ -492,16 +512,20 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
         </div>
       )}
 
+      {pageChrome?.folderSlot &&
+        filterSidebarSlot != null &&
+        createPortal(
+          <LibraryFolderPanelContext.Provider value={PAGE_FOLDER_PANEL}>
+            {filterSidebarSlot}
+          </LibraryFolderPanelContext.Provider>,
+          pageChrome.folderSlot
+        )}
       <div className="flex flex-1 min-h-0">
         {shouldRenderFolderPanel && (
           <LibraryFolderPanelContext.Provider value={folderPanelContextValue}>
             <aside
               className="shrink-0 bg-white border-r border-brand-gray-lightest overflow-y-auto flex flex-col"
               style={{
-                // Width-based (cqw) sizing, not cqmin: the panel competes for
-                // horizontal space, so the widget's height shouldn't shrink
-                // it. With cqmin, a wide-but-short widget got a needlessly
-                // narrow panel and folder names truncated next to empty space.
                 width:
                   effectiveFolderPanelMode === 'rail'
                     ? 'clamp(44px, 10cqw, 56px)'
@@ -572,34 +596,31 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
         <div
           role="tabpanel"
           aria-label={`${widgetLabel} ${tab} tab content`}
-          className="flex flex-1 min-w-0 min-h-0"
+          className="relative flex flex-1 min-w-0 min-h-0"
         >
           <div
             ref={setScrollEl}
-            className="flex-1 min-w-0 overflow-y-auto"
+            // The Assigned split scrolls its list and detail panes on their own, so this box stops scrolling.
+            className="flex-1 min-w-0 overflow-y-auto [&:has(>[data-assigned-split])]:flex [&:has(>[data-assigned-split])]:flex-col [&:has(>[data-assigned-split])]:overflow-hidden"
             style={{
               paddingInline: 'min(16px, 3.5cqmin)',
               paddingBlock: 'min(14px, 3cqmin)',
             }}
             data-testid="library-scroll"
           >
-            <LibraryPreviewSlotContext.Provider value={previewSlot}>
-              <LibraryRowWidthContext.Provider value={rowWidth}>
-                <LibraryFolderViewContext.Provider value={activeFolderView}>
-                  {activeFolderView && (
-                    <FolderViewHeader
-                      model={activeFolderView}
-                      viewMode={folderViewMode}
-                      includeRows={false}
-                    />
-                  )}
-                  {children}
-                </LibraryFolderViewContext.Provider>
-              </LibraryRowWidthContext.Provider>
-            </LibraryPreviewSlotContext.Provider>
+            <LibraryRowWidthContext.Provider value={rowWidth}>
+              <LibraryFolderViewContext.Provider value={activeFolderView}>
+                {activeFolderView && (
+                  <FolderViewHeader
+                    model={activeFolderView}
+                    viewMode={folderViewMode}
+                    includeRows={false}
+                  />
+                )}
+                {children}
+              </LibraryFolderViewContext.Provider>
+            </LibraryRowWidthContext.Provider>
           </div>
-          {/* Preview panes portal here so they sit outside the scroller at full height. */}
-          <div ref={setPreviewSlot} className="contents" />
         </div>
       </div>
     </section>

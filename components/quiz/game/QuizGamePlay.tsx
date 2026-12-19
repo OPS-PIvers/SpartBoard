@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useEffect,
@@ -15,7 +16,6 @@ import {
   Check,
   Flame,
   Hand,
-  Loader2,
   Pause,
   Timer,
   Trophy,
@@ -69,7 +69,11 @@ import { CollapsibleStimuli } from '../QuizStimulusView';
 import { FibMultiBlankInput, NumberedBlanksText } from '../FibMultiBlankInput';
 import { FibChoiceBlanksInput } from '../FibChoiceBlanksInput';
 import { hasChoiceBlanks } from '@/utils/quizBlankTypes';
-import { AnswerImageZoomButton, AnswerLabel } from '../AnswerImage';
+import {
+  AnswerImageReloadArea,
+  AnswerImageZoomButton,
+  AnswerLabel,
+} from '../AnswerImage';
 import { pictureOnlyName } from '../pictureOnlyName';
 import { AnswerPictureText } from '../AnswerPictureText';
 import { publicImageOnlyPictures } from '@/utils/quizAnswerImages';
@@ -78,6 +82,8 @@ import { OrderingResponseInput } from '../OrderingResponseInput';
 import { loadGamePicks, saveGamePicks } from './gamePicks';
 import { effectivePageProtections } from '@/utils/pageProtections';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface GameAnswerResult {
   isCorrect: boolean;
@@ -114,7 +120,6 @@ const refusalOf = (err: unknown): GameRefusal | null => {
     : null;
 };
 
-/** Newer of the server's score and the one this device just got back. */
 const newerGame = (
   server: QuizGameState | undefined,
   local: QuizGameState | null
@@ -185,7 +190,6 @@ const structuredComplete = (q: QuizPublicQuestion, answer: string): boolean => {
 export interface QuizGamePlayProps {
   session: QuizSession;
   myResponse: QuizResponse;
-  /** This student's served questions (bank draws applied), in session order. */
   servedQuestions: QuizPublicQuestion[];
   override?: StudentOverride;
   pin: string;
@@ -193,7 +197,6 @@ export interface QuizGamePlayProps {
   reportTabSwitch: () => Promise<number>;
 }
 
-/** The self-paced Review game on a student device (plan D17, D18, D22-D25). */
 export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
   session,
   myResponse,
@@ -222,7 +225,6 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
     [servedQuestions]
   );
 
-  // Choose-N picks (D18): stored on the device, rebuilt from answered questions on a new one.
   const [picks, setPicks] = useState<Record<string, string[]>>(() => {
     const stored = loadGamePicks(session.id, myResponse.studentUid);
     for (const section of session.sections ?? []) {
@@ -261,7 +263,6 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
     startedAt: number;
   } | null>(null);
   const [pauseMark, setPauseMark] = useState<number | null>(null);
-  // Questions the grader won't take (not in the key or the draw); never served again.
   const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set());
   const [skipped, setSkipped] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -282,7 +283,6 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
 
   const running = clock.phase === 'running';
 
-  // Freeze the question's own timer while the game is paused.
   if (clock.phase === 'paused' && pauseMark === null)
     setPauseMark(gameStampMillis(session.gamePausedAt) ?? now);
   if (clock.phase !== 'paused' && pauseMark !== null) {
@@ -294,7 +294,6 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
     setPauseMark(null);
   }
 
-  // Pick the next question once the previous one is settled.
   const upcoming =
     !current && !feedback && running
       ? nextGameQuestion(
@@ -403,7 +402,6 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
     [current, question, submitting, session.id, myResponse.game, t]
   );
 
-  // A question's own timer running out sends what's there; empty counts as a miss (D22).
   const timedOut = questionLeftMs === 0;
   const timedOutFor = useRef<string | null>(null);
   const timeoutAnswer = displayQuestion
@@ -421,7 +419,6 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
     void submit(timeoutAnswer);
   }, [timedOut, running, current, submitting, submit, timeoutAnswer]);
 
-  // Focus mode: report each tab exit to the teacher's monitor.
   const tabWarnings = session.tabWarningsEnabled !== false;
   useEffect(() => {
     if (!tabWarnings || !running) return;
@@ -573,7 +570,6 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
       <GameQuestion
         key={`${current.id}:${current.servedAt}`}
         question={shownQuestion}
-        // Same number the read-aloud says: the session's order, not this student's shuffle.
         pictureNumbers={displayQuestion?.choices?.map((c, i) => {
           const at = question?.choices?.indexOf(c) ?? -1;
           return at >= 0 ? at + 1 : i + 1;
@@ -623,9 +619,9 @@ const Stat: React.FC<{ label: string; value: React.ReactNode }> = ({
   value,
 }) => (
   <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-    <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+    <SectionLabel as="p" size="xs" tracking="wide" space="none">
       {label}
-    </p>
+    </SectionLabel>
     <p className="text-2xl font-black tabular-nums text-slate-900">{value}</p>
   </div>
 );
@@ -651,9 +647,9 @@ const GameHeader: React.FC<{
         {clockLabel}
       </span>
       <span className="ml-auto text-right">
-        <span className="block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+        <SectionLabel as="span" size="micro" tracking="wide" space="none">
           {t('quizGame.points', 'Points')}
-        </span>
+        </SectionLabel>
         <span
           data-testid="game-points"
           className="block text-xl font-black tabular-nums text-brand-blue-primary"
@@ -771,78 +767,26 @@ const GameQuestion: React.FC<{
       </h2>
 
       {question.type === 'MC' && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {choices.map((choice, i) => (
-            <div key={choice} className="relative flex">
-              <button
-                {...tourFieldAttr(
-                  'student.quiz.game-choice',
-                  'quiz-student',
-                  `row-${i + 1}`
-                )}
-                type="button"
-                disabled={submitting}
-                onClick={() => onSubmit(choice)}
-                className="min-h-14 flex-1 rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-left font-bold text-slate-800 transition-colors hover:border-brand-blue-primary hover:bg-brand-blue-lighter disabled:opacity-60"
-              >
-                <AnswerLabel
-                  label={choiceName(i) ?? <MathText text={choice} />}
-                  image={choiceImages?.[i]}
-                  layout="tile"
-                  pictureOnly={!!choiceName(i)}
-                />
-              </button>
-              {choiceImages?.[i] && (
-                <AnswerImageZoomButton
-                  src={choiceImages[i]}
-                  label={choiceName(i) ?? choice}
-                  className="absolute right-5 top-4"
-                />
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {question.type === 'MA' && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {choices.map((choice, i) => {
-            const on = picked.has(choice);
-            return (
+        <AnswerImageReloadArea light>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {choices.map((choice, i) => (
               <div key={choice} className="relative flex">
-                <button
+                <Button
                   {...tourFieldAttr(
                     'student.quiz.game-choice',
                     'quiz-student',
                     `row-${i + 1}`
                   )}
                   type="button"
-                  role="checkbox"
-                  aria-checked={on}
                   disabled={submitting}
-                  onClick={() => {
-                    const next = new Set(picked);
-                    if (on) next.delete(choice);
-                    else next.add(choice);
-                    onDraft(encodeMultiAnswer(next, choices));
-                  }}
-                  className={`flex min-h-14 flex-1 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left font-bold transition-colors disabled:opacity-60 ${
-                    on
-                      ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-dark'
-                      : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
-                  }`}
+                  onClick={() => onSubmit(choice)}
+                  variant="outline"
+                  textCase="sentence"
+                  size="lg"
+                  shape="xl"
+                  className="min-h-14 flex-1 justify-start! text-left"
                 >
-                  <span
-                    aria-hidden
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 ${
-                      on
-                        ? 'border-brand-blue-primary bg-brand-blue-primary text-white'
-                        : 'border-slate-300'
-                    }`}
-                  >
-                    {on && <Check className="h-3.5 w-3.5" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
+                  <span className="block w-full min-w-0 wrap-break-word">
                     <AnswerLabel
                       label={choiceName(i) ?? <MathText text={choice} />}
                       image={choiceImages?.[i]}
@@ -850,7 +794,7 @@ const GameQuestion: React.FC<{
                       pictureOnly={!!choiceName(i)}
                     />
                   </span>
-                </button>
+                </Button>
                 {choiceImages?.[i] && (
                   <AnswerImageZoomButton
                     src={choiceImages[i]}
@@ -859,9 +803,71 @@ const GameQuestion: React.FC<{
                   />
                 )}
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        </AnswerImageReloadArea>
+      )}
+
+      {question.type === 'MA' && (
+        <AnswerImageReloadArea light>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {choices.map((choice, i) => {
+              const on = picked.has(choice);
+              return (
+                <div key={choice} className="relative flex">
+                  <button
+                    {...tourFieldAttr(
+                      'student.quiz.game-choice',
+                      'quiz-student',
+                      `row-${i + 1}`
+                    )}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={on}
+                    disabled={submitting}
+                    onClick={() => {
+                      const next = new Set(picked);
+                      if (on) next.delete(choice);
+                      else next.add(choice);
+                      onDraft(encodeMultiAnswer(next, choices));
+                    }}
+                    className={`flex min-h-14 flex-1 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left font-bold transition-colors disabled:opacity-60 ${
+                      on
+                        ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-dark'
+                        : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
+                    }`}
+                  >
+                    <span
+                      aria-hidden
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 ${
+                        on
+                          ? 'border-brand-blue-primary bg-brand-blue-primary text-white'
+                          : 'border-slate-300'
+                      }`}
+                    >
+                      {on && <Check className="h-3.5 w-3.5" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <AnswerLabel
+                        label={choiceName(i) ?? <MathText text={choice} />}
+                        image={choiceImages?.[i]}
+                        layout="tile"
+                        pictureOnly={!!choiceName(i)}
+                      />
+                    </span>
+                  </button>
+                  {choiceImages?.[i] && (
+                    <AnswerImageZoomButton
+                      src={choiceImages[i]}
+                      label={choiceName(i) ?? choice}
+                      className="absolute right-5 top-4"
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </AnswerImageReloadArea>
       )}
 
       {question.type === 'FIB' &&
@@ -931,24 +937,25 @@ const GameQuestion: React.FC<{
       )}
 
       {question.type !== 'MC' && (
-        <button
+        <Button
           {...tourAttr('student.quiz.game-submit')}
           type="button"
           onClick={() => onSubmit(answer || draft)}
           disabled={!ready || submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-blue-primary py-4 text-lg font-black text-white shadow-lg transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+          textCase="sentence"
+          size="lg"
+          shape="xl"
+          fullWidth
         >
-          {submitting ? (
-            <Loader2 className="h-5 w-5 animate-spin" />
-          ) : (
-            t('quizGame.submit', 'Submit')
-          )}
-        </button>
+          {submitting ? <Spinner size="md" /> : t('quizGame.submit', 'Submit')}
+        </Button>
       )}
       {question.type === 'MC' && submitting && (
-        <Loader2
-          className="mx-auto h-6 w-6 animate-spin text-brand-blue-primary"
-          aria-label={t('quizGame.checking', 'Checking')}
+        <Spinner
+          size="ml"
+          tone="brand"
+          label={t('quizGame.checking', 'Checking')}
+          className="mx-auto"
         />
       )}
     </div>
@@ -1020,9 +1027,9 @@ const GameFeedback: React.FC<{
       )}
       {correctAnswer && (
         <p className="max-w-md text-slate-700">
-          <span className="block text-xs font-bold uppercase tracking-wide text-slate-500">
+          <SectionLabel as="span" size="xs" tracking="wide" space="none">
             {t('quizGame.answerWas', 'Answer')}
-          </span>
+          </SectionLabel>
           <span className="font-bold">
             <AnswerPictureText
               text={correctAnswer}
@@ -1032,16 +1039,20 @@ const GameFeedback: React.FC<{
           </span>
         </p>
       )}
-      <button
+      <Button
         {...tourAttr('student.quiz.game-next')}
         ref={nextRef}
         type="button"
         onClick={onNext}
-        className="mt-2 flex w-full max-w-xs items-center justify-center gap-2 rounded-2xl bg-brand-blue-primary py-4 text-lg font-black text-white shadow-lg transition-colors hover:bg-brand-blue-dark"
+        textCase="sentence"
+        size="lg"
+        shape="xl"
+        fullWidth
+        className="mt-2 max-w-xs"
       >
         {t('quizGame.next', 'Next')}
         <ArrowRight className="h-5 w-5" aria-hidden />
-      </button>
+      </Button>
     </div>
   );
 };
@@ -1050,7 +1061,6 @@ const SectionDivider: React.FC<{
   title: string;
   directions?: string;
   questions: QuizPublicQuestion[];
-  /** Set when the student still has to pick which questions to play. */
   chooseCount?: number;
   onContinue: (picked?: string[]) => void;
 }> = ({ title, directions, questions, chooseCount, onContinue }) => {
@@ -1122,16 +1132,19 @@ const SectionDivider: React.FC<{
           </div>
         </>
       )}
-      <button
+      <Button
         {...tourAttr('student.quiz.game-continue')}
         type="button"
         disabled={!ready}
         onClick={() => onContinue(needsPick ? picked : undefined)}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-blue-primary py-4 text-lg font-black text-white shadow-lg transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+        textCase="sentence"
+        size="lg"
+        shape="xl"
+        fullWidth
       >
         {t('quizGame.start', 'Start')}
         <ArrowRight className="h-5 w-5" aria-hidden />
-      </button>
+      </Button>
     </div>
   );
 };

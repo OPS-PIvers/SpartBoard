@@ -4,6 +4,7 @@ import type {
   QuizQuestion,
   QuizResponse,
 } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import {
   parentTagFromBenchmarkTag,
   type MasteryCutoffs,
@@ -31,9 +32,7 @@ export interface TargetStat {
   target: QuestionTargetTag;
   questionIds: string[];
   questions: TargetQuestionStat[];
-  /** Number of student-question pairs that received a question in this group. */
   servedCount: number;
-  /** Number of student-question pairs with a final, scoreable result. */
   attempted: number;
   correctPercent: number | null;
   lowSample: boolean;
@@ -48,11 +47,8 @@ export interface StudentTargetStat {
 }
 
 export interface QuizTargetStats {
-  /** Every directly applied tag, including standard tags. */
   targets: TargetStat[];
-  /** Standards reached directly or through LearningTarget.standardIds. */
   standards: TargetStat[];
-  /** Direct-tag stats for the student grid, keyed by response document key. */
   byStudent: Map<string, Map<string, StudentTargetStat>>;
 }
 
@@ -127,7 +123,6 @@ function collectGroups(questions: QuizQuestion[]): {
       addQuestionToGroup(targets, target, question.id);
       if (target.kind === 'standard') {
         addQuestionToGroup(standards, target, question.id, true);
-        // A benchmark also counts toward its parent standard (union, once per question).
         const parent = parentTagFromBenchmarkTag(target);
         if (parent) addQuestionToGroup(standards, parent, question.id);
       } else {
@@ -154,14 +149,13 @@ function countServedByQuestion(
   for (const id of questionIds) served.set(id, 0);
 
   for (const response of responses) {
-    // A lobby-only student has not received an attempt yet.
     if (response.status === 'joined') continue;
     const ids =
       response.servedQuestionIds && response.servedQuestionIds.length > 0
         ? response.servedQuestionIds
         : questions.map((question) => question.id);
     for (const id of new Set(ids)) {
-      if (!questionIds.has(id) || response._notChosen?.includes(id)) continue;
+      if (!questionIds.has(id) || response[NOT_CHOSEN]?.includes(id)) continue;
       served.set(id, (served.get(id) ?? 0) + 1);
     }
   }
@@ -241,17 +235,10 @@ function buildGroupStats(
     );
 }
 
-/**
- * Compute direct-target, standard-rollup and per-student mastery from the
- * canonical question scorer. A question contributes at most once to any one
- * target/standard, even when duplicate snapshots or several child targets
- * point at the same standard.
- */
 export function computeTargetStats(
   questions: QuizQuestion[],
   responses: QuizResponse[],
   cutoffs: MasteryCutoffs,
-  /** Translated FIB answer keys + served-locale overrides from the assignment. */
   fibGrading?: FibGradingContext | null
 ): QuizTargetStats {
   const groups = collectGroups(questions);
@@ -273,7 +260,6 @@ export function computeTargetStats(
     cutoffs
   );
 
-  // Untagged quiz: the grid never renders, so skip the per-response rescan.
   const byStudent = new Map<string, Map<string, StudentTargetStat>>();
   for (const response of groups.targets.size > 0 ? responses : []) {
     const responseQuestionStats = computeQuestionStats(
@@ -313,7 +299,6 @@ export function quoteCsvCell(value: string): string {
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-/** Build the Student × Target grid as RFC-4180-compatible CSV. */
 export function buildTargetGridCsv(
   columns: readonly TargetStat[],
   rows: readonly TargetGridCsvRow[]
@@ -331,10 +316,6 @@ export function buildTargetGridCsv(
   return lines.map((line) => line.map(quoteCsvCell).join(',')).join('\r\n');
 }
 
-/**
- * Group student-safe questions by their exact direct-tag set. This keeps each
- * answer card on screen once even when a question carries several targets.
- */
 export function groupQuestionsByTargets<
   T extends Pick<QuizPublicQuestion, 'id' | 'targets'>,
 >(questions: readonly T[]): TaggedQuestionGroup<T>[] {

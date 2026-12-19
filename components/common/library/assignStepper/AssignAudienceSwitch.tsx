@@ -1,4 +1,3 @@
-// Students / Staff choice at the top of the Classes step, shown only with the staff-audience flag.
 import React from 'react';
 import { GraduationCap, UsersRound } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';

@@ -1,5 +1,3 @@
-// DEV-only: a page-map batch with score bubbles under its written boxes, for /paper-test-dev?view=import-scores.
-
 import type { ClassRoster, PaperBatch, PaperPageItem, QuizData } from '@/types';
 import { planPaperPages } from '@/utils/paperPageMap';
 import { placeScoreRow, scoreRowLayout } from '@/utils/paperScoreRow';

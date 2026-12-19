@@ -1,17 +1,3 @@
-/**
- * FolderTree — recursive folder tree renderer used inside `FolderSidebar`.
- *
- * Wave 3-B UI: renders a keyboard-navigable tree with expand/collapse per
- * branch, per-folder item counts, inline rename, and a context-menu-style
- * overflow button for Rename / Delete / Move-to-Root. The tree is pure —
- * all state (selection, expansion, rename modes) is owned by the parent
- * `FolderSidebar`, which wires up the CRUD callbacks coming from
- * `useFolders`.
- *
- * Kept separate from `FolderSidebar` so Wave 3-B can unit-test the
- * recursive rendering + expand/collapse behavior in isolation.
- */
-
 import React, {
   createContext,
   useContext,
@@ -22,7 +8,6 @@ import React, {
 } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
-// Folder rows share one pseudo type so a tour step can follow the folder picked earlier.
 const FOLDER_TOUR_TYPE = 'folders';
 import {
   Folder,
@@ -30,6 +15,7 @@ import {
   ChevronRight,
   ChevronDown,
   MoreHorizontal,
+  Users2,
 } from 'lucide-react';
 import { useDroppable } from '@dnd-kit/core';
 import type { LibraryFolder, LibraryFolderColor } from '@/types';
@@ -41,6 +27,7 @@ import { folderColorSwatch } from './folderColors';
 import { FolderColorPicker } from './FolderColorPicker';
 import { FolderNameInput } from './FolderNameInput';
 import { isSourceFolderId } from './sourceFolders';
+import { useLibraryPageChrome } from './LibraryPageChromeContext';
 import {
   buildFolderIndex,
   folderDropIndex,
@@ -48,50 +35,34 @@ import {
 } from './folderView';
 
 export interface FolderTreeProps {
-  /** Flat folder list — the tree shape is derived from `parentId`. */
   folders: LibraryFolder[];
-  /** Which subtree to render. `null` = start from root-level folders. */
   parentId?: string | null;
-  /** Current depth — used for indentation. Defaults to 0 at the root. */
   depth?: number;
 
-  /** Currently-selected folder id (`null` = root). */
   selectedFolderId: string | null;
   onSelectFolder: (folderId: string | null) => void;
 
-  /** Expand/collapse state, keyed by folder id. */
   expanded: Record<string, boolean>;
   onToggleExpanded: (folderId: string) => void;
 
-  /** Optional item count per folder id, rendered as a trailing badge. */
   itemCounts?: Record<string, number>;
 
-  /** Which folder id currently has its overflow menu open. */
   openMenuId: string | null;
   onOpenMenu: (folderId: string | null) => void;
 
-  /** Which folder id is in inline-rename mode. */
   renamingId: string | null;
   onStartRename: (folderId: string) => void;
   onCommitRename: (folderId: string, nextName: string) => void;
   onCancelRename: () => void;
 
-  /** Triggers the delete flow in the parent sidebar. */
   onRequestDelete: (folder: LibraryFolder) => void;
-  /** Create a child folder under this folder. */
   onCreateChild: (parentId: string) => void;
-  /** Move a folder up to the root (null parent). */
   onMoveToRoot: (folderId: string) => void;
-  /** Set or clear a folder's colour; omit to hide the colour row in the menu. */
   onSetColor?: (folderId: string, color: LibraryFolderColor | null) => void;
-  /** Move a folder to a slot among its movable siblings; omit to hide Move up, Move down and drag. */
   onReorder?: (folderId: string, toIndex: number) => void;
+  onShare?: (folder: LibraryFolder) => void;
+  onCopyLink?: (folder: LibraryFolder) => void;
 
-  /**
-   * When true, each folder row becomes a `useDroppable` target. Must be
-   * rendered inside a `DndContext` (see `LibraryDndContext`). Drops fire via
-   * the parent context's `onDropOnFolder` callback, not through this prop.
-   */
   enableDrop?: boolean;
 }
 
@@ -104,7 +75,6 @@ interface FolderDragState {
   setHint: (hint: FolderDropHint | null) => void;
 }
 
-// Owned by the top-level tree so nested subtrees share one drag.
 const FolderDragContext = createContext<FolderDragState | null>(null);
 
 interface FolderRowProps {
@@ -127,17 +97,14 @@ interface FolderRowProps {
   onCreateChild: (parentId: string) => void;
   onMoveToRoot: (folderId: string) => void;
   onSetColor?: (folderId: string, color: LibraryFolderColor | null) => void;
+  onShare?: (folder: LibraryFolder) => void;
+  onCopyLink?: (folder: LibraryFolder) => void;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
-  /** Sibling ids this row can be dragged among; omit to make the row not draggable. */
   dragSiblings?: readonly string[];
   onDropFolder?: (folderId: string, toIndex: number) => void;
 }
 
-/**
- * Single folder row. Extracted into a component so we can call the
- * `useDroppable` hook per-row without violating the Rules of Hooks.
- */
 const FolderRow: React.FC<FolderRowProps> = ({
   folder,
   depth,
@@ -158,6 +125,8 @@ const FolderRow: React.FC<FolderRowProps> = ({
   onCreateChild,
   onMoveToRoot,
   onSetColor,
+  onShare,
+  onCopyLink,
   onMoveUp,
   onMoveDown,
   dragSiblings,
@@ -166,8 +135,15 @@ const FolderRow: React.FC<FolderRowProps> = ({
   const panelMode = useFolderPanelMode();
   const drag = useContext(FolderDragContext);
   const isRail = panelMode === 'rail';
-  const iconTint = folderColorSwatch(folder.color)?.icon;
-  // Source folders can't be renamed, recoloured, nested into or deleted (D21).
+  const onPage = useLibraryPageChrome() != null;
+  const iconTint =
+    folderColorSwatch(folder.color)?.icon ??
+    (onPage
+      ? isSelected
+        ? 'text-brand-blue-primary'
+        : 'text-slate-400'
+      : undefined);
+  const folderIconSize = onPage ? 16 : 14;
   const locked = isSourceFolderId(folder.id);
   const dropData = useMemo<FolderDropData>(
     () => ({ type: 'folder', folderId: folder.id }),
@@ -180,12 +156,6 @@ const FolderRow: React.FC<FolderRowProps> = ({
   });
   const isOver = enableDrop && droppable.isOver;
 
-  // The overflow popover has no backdrop, so a click anywhere else on the
-  // page (another folder row, the item grid, a different widget) must
-  // dismiss it — every other kebab/overflow menu in this codebase does this
-  // (e.g. SidebarPlcs's PlcRow). `menuRef` is only attached while the popover
-  // is rendered, so `useClickOutside` is a no-op (ref.current is null) when
-  // the menu is closed.
   const menuRef = useRef<HTMLDivElement>(null);
   const kebabRef = useRef<HTMLButtonElement>(null);
   useClickOutside(menuRef, () => onOpenMenu(null), [kebabRef]);
@@ -194,7 +164,6 @@ const FolderRow: React.FC<FolderRowProps> = ({
     const handleKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (isEscapeFromWidgetInput(e)) return;
-      // Prevent DashboardView's global Escape handler from minimizing the focused widget (see #2266).
       e.stopPropagation();
       onOpenMenu(null);
     };
@@ -211,7 +180,6 @@ const FolderRow: React.FC<FolderRowProps> = ({
     draggingSibling && drag?.hint?.folderId === folder.id
       ? drag.hint.place
       : null;
-  // dragend never reaches a row that unmounts or loses draggable mid-drag, so clear on that.
   const setDraggingId = drag?.setDraggingId;
   const setDragHint = drag?.setHint;
   const dragActive = draggable && drag?.draggingId === folder.id;
@@ -264,9 +232,6 @@ const FolderRow: React.FC<FolderRowProps> = ({
       }
     : {};
 
-  // Rail mode: render a single icon button per folder so the tiny rail is
-  // still navigable. Nesting/rename/menu affordances are suppressed; the
-  // user can expand the panel to access them.
   if (isRail) {
     return (
       <div
@@ -316,12 +281,16 @@ const FolderRow: React.FC<FolderRowProps> = ({
       {...dragHandlers}
       {...dropHandlers}
       data-testid={draggable ? 'folder-drag-row' : undefined}
-      className={`group relative flex items-center font-medium select-none rounded-lg transition-colors ${
-        drag?.draggingId === folder.id ? 'opacity-50' : ''
-      } ${
+      className={`group relative flex items-center select-none transition-colors ${
+        onPage ? 'min-h-8 rounded-md' : 'font-medium rounded-lg'
+      } ${drag?.draggingId === folder.id ? 'opacity-50' : ''} ${
         isSelected
-          ? 'bg-brand-blue-primary/10 text-brand-blue-dark'
-          : 'text-slate-700 hover:bg-slate-100'
+          ? onPage
+            ? 'bg-brand-blue-primary/10 font-semibold text-brand-blue-primary'
+            : 'bg-brand-blue-primary/10 text-brand-blue-dark'
+          : onPage
+            ? 'font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            : 'text-slate-700 hover:bg-slate-100'
       } ${
         isOver
           ? 'ring-2 ring-brand-blue-primary/60 bg-brand-blue-lighter/40'
@@ -329,8 +298,10 @@ const FolderRow: React.FC<FolderRowProps> = ({
       }`}
       style={{
         paddingLeft: depth * INDENT_PX + 4,
-        gap: 'min(4px, 1cqmin)',
-        fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+        gap: onPage ? 4 : 'min(4px, 1cqmin)',
+        fontSize: onPage
+          ? 13
+          : 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {hintPlace && (
@@ -374,9 +345,9 @@ const FolderRow: React.FC<FolderRowProps> = ({
             className={`shrink-0 ${iconTint ?? 'text-brand-blue-primary/80'}`}
           >
             {isExpanded && hasChildren ? (
-              <FolderOpen size={14} />
+              <FolderOpen size={folderIconSize} />
             ) : (
-              <Folder size={14} />
+              <Folder size={folderIconSize} />
             )}
           </span>
           <FolderNameInput
@@ -402,9 +373,12 @@ const FolderRow: React.FC<FolderRowProps> = ({
               onStartRename(folder.id);
             }
           }}
-          className="flex-1 min-w-0 flex items-center gap-1 py-1 text-left cursor-pointer"
+          className={`flex-1 min-w-0 flex items-center py-1 text-left cursor-pointer ${
+            onPage ? 'gap-2.5' : 'gap-1'
+          }`}
           aria-label={`${folder.name}, ${count} items`}
           aria-pressed={isSelected}
+          data-closes-sheet={onPage || undefined}
           {...tourFieldAttr(
             'library-shell.folder-tree-item',
             FOLDER_TOUR_TYPE,
@@ -415,12 +389,17 @@ const FolderRow: React.FC<FolderRowProps> = ({
             className={`shrink-0 ${iconTint ?? 'text-brand-blue-primary/80'}`}
           >
             {isExpanded && hasChildren ? (
-              <FolderOpen size={14} />
+              <FolderOpen size={folderIconSize} />
             ) : (
-              <Folder size={14} />
+              <Folder size={folderIconSize} />
             )}
           </span>
           <span className="flex-1 min-w-0 wrap-break-word">{folder.name}</span>
+          {onShare && (folder.plcSync?.length ?? 0) > 0 && (
+            <span title="Syncs with a PLC" className="shrink-0 text-slate-400">
+              <Users2 aria-label="Syncs with a PLC" size={folderIconSize - 2} />
+            </span>
+          )}
         </button>
       )}
 
@@ -441,10 +420,12 @@ const FolderRow: React.FC<FolderRowProps> = ({
           {count > 0 && (
             <span
               aria-hidden="true"
-              className={`inline-flex items-center justify-center rounded-full font-bold leading-none transition-opacity ${
-                isSelected
-                  ? 'bg-brand-blue-primary/20 text-brand-blue-dark'
-                  : 'bg-slate-200 text-slate-600'
+              className={`inline-flex items-center justify-center leading-none transition-opacity ${
+                onPage
+                  ? 'text-xs tabular-nums text-slate-400'
+                  : isSelected
+                    ? 'rounded-full font-bold bg-brand-blue-primary/20 text-brand-blue-dark'
+                    : 'rounded-full font-bold bg-slate-200 text-slate-600'
               } ${
                 locked
                   ? ''
@@ -457,8 +438,9 @@ const FolderRow: React.FC<FolderRowProps> = ({
               }
               style={{
                 paddingInline: 'min(6px, 1.5cqmin)',
-                fontSize:
-                  'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+                fontSize: onPage
+                  ? 12
+                  : 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {count}
@@ -525,6 +507,34 @@ const FolderRow: React.FC<FolderRowProps> = ({
           >
             New subfolder
           </button>
+          {onShare && (
+            <button
+              type="button"
+              role="menuitem"
+              className="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-slate-100 text-slate-700"
+              {...tourAttr('library-shell.folder-menu-share-plc')}
+              onClick={() => {
+                onOpenMenu(null);
+                onShare(folder);
+              }}
+            >
+              Share with PLC
+            </button>
+          )}
+          {onCopyLink && (
+            <button
+              type="button"
+              role="menuitem"
+              className="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-slate-100 text-slate-700"
+              {...tourAttr('library-shell.folder-menu-copy-link')}
+              onClick={() => {
+                onOpenMenu(null);
+                onCopyLink(folder);
+              }}
+            >
+              Copy folder link
+            </button>
+          )}
           {folder.parentId != null && (
             <button
               type="button"
@@ -616,6 +626,8 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
   onMoveToRoot,
   onSetColor,
   onReorder,
+  onShare,
+  onCopyLink,
   enableDrop = false,
 }) => {
   const parentDrag = useContext(FolderDragContext);
@@ -625,8 +637,6 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
     () => ({ draggingId, setDraggingId, hint, setHint }),
     [draggingId, hint]
   );
-  // Group children by parentId once per render. Sorted input is expected
-  // (the hook orders by `order` asc); still, sort defensively.
   const children = useMemo(
     () =>
       [...(buildFolderIndex(folders).childrenOf.get(parentId) ?? [])].sort(
@@ -636,7 +646,6 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
   );
 
   if (children.length === 0) return null;
-  // Source folders keep their fixed slots (D21), so only teacher folders move.
   const movable = children.filter((f) => !isSourceFolderId(f.id));
   const movableIds = movable.map((f) => f.id);
 
@@ -677,6 +686,8 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
               onCreateChild={onCreateChild}
               onMoveToRoot={onMoveToRoot}
               onSetColor={onSetColor}
+              onShare={onShare}
+              onCopyLink={onCopyLink}
               onMoveUp={
                 onReorder && slot > 0
                   ? () => onReorder(folder.id, slot - 1)
@@ -716,6 +727,8 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
                 onMoveToRoot={onMoveToRoot}
                 onSetColor={onSetColor}
                 onReorder={onReorder}
+                onShare={onShare}
+                onCopyLink={onCopyLink}
                 enableDrop={enableDrop}
               />
             )}

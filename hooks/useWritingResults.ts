@@ -1,4 +1,3 @@
-// Teacher side of one Writing session: the session, every response, one student's frozen copies, and the grading callables.
 import { useEffect, useMemo, useState } from 'react';
 import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
@@ -79,7 +78,6 @@ export function useWritingResults(
   };
 }
 
-/** The teacher's record of the session, for its student targeting. */
 export function useWritingRecord(
   teacherUid: string | undefined,
   sessionId: string
@@ -109,7 +107,6 @@ export function useWritingRecord(
 
 export type WritingDraftWithId = WritingDraft & { id: string };
 
-/** One student's frozen copies, live, in no particular order. */
 export function useWritingDrafts(
   sessionId: string | null,
   studentUid: string | null
@@ -145,13 +142,11 @@ export function useWritingDrafts(
   };
 }
 
-/** Every listed student's frozen copies, live, keyed by student uid; for the grader's whole rail. */
 export function useWritingAllDrafts(
   sessionId: string | null,
   studentUids: readonly string[]
 ): { byStudent: ReadonlyMap<string, WritingDraftWithId[]>; loading: boolean } {
   const uidsKey = [...studentUids].sort().join(',');
-  // Keyed by session only, so a student turning in mid-grading keeps everyone else's copies.
   const key = sessionId;
   const [state, setState] = useState<{
     key: string | null;
@@ -227,7 +222,6 @@ export async function saveWritingFeedback(
 export interface ReturnWritingInput {
   sessionId: string;
   studentUid: string;
-  /** D11: changes the session's student's-view switch with this return. */
   studentCanViewRecord?: boolean;
 }
 
@@ -239,4 +233,25 @@ export async function returnWriting(
     functions,
     revise ? 'returnWritingForRevisionV1' : 'returnWritingV1'
   )(input);
+}
+
+export interface SetWritingResultsInput {
+  sessionId: string;
+  studentUids: string[];
+  action: 'show' | 'hide' | 'clear';
+  visibility?: 'score-only' | 'score-and-responses';
+  expiresAt?: number | null;
+}
+
+export async function setWritingResults(
+  input: SetWritingResultsInput
+): Promise<{ responsesUpdated: number; skipped: number }> {
+  const res = await httpsCallable<
+    SetWritingResultsInput,
+    { responsesUpdated: number; skipped: number }
+  >(
+    functions,
+    'setWritingResultsV1'
+  )(input);
+  return res.data;
 }

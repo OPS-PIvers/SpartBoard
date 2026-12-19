@@ -1,5 +1,3 @@
-// Ends a departed PLC member's co-edit seat on the synced groups that PLC granted it.
-
 import * as logger from 'firebase-functions/logger';
 import type * as admin from './firebaseAdmin';
 import {
@@ -33,7 +31,6 @@ const isDocId = (id: string): boolean =>
 const strUids = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((u): u is string => typeof u === 'string') : [];
 
-/** Uids in `before.memberUids` that are missing from `after.memberUids`. */
 export function departedMemberUids(
   before: Data | undefined,
   after: Data | undefined
@@ -43,7 +40,6 @@ export function departedMemberUids(
   return [...new Set(strUids(before.memberUids))].filter((u) => !kept.has(u));
 }
 
-/** Group id -> this PLC's headers naming it, unshared ones included. */
 async function plcHeaders(
   db: admin.firestore.Firestore,
   plcId: string,
@@ -61,10 +57,29 @@ async function plcHeaders(
   return groups;
 }
 
+const isPathSafeUid = (uid: string): boolean =>
+  /^[A-Za-z0-9_-]{1,128}$/.test(uid);
+
+async function stampedGroupIds(
+  db: admin.firestore.Firestore,
+  kind: PlcHeaderGroupKind,
+  uid: string,
+  plcId: string
+): Promise<string[]> {
+  if (!isPathSafeUid(uid)) {
+    logger.warn('Departed sync seat lookup skipped an unusual uid', { plcId });
+    return [];
+  }
+  const snap = await db
+    .collection(GROUP_COLLECTION[kind])
+    .where(`participants.${uid}.plcId`, '==', plcId)
+    .get();
+  return snap.docs.map((d) => d.id).filter(isDocId);
+}
+
 const createdAt = (s: LinkSnap): number =>
   s.createTime?.toMillis() ?? Number.POSITIVE_INFINITY;
 
-/** Where a seat came from, judged only from server-written facts; `stamped-elsewhere` names another PLC's join. */
 export type SeatSource = 'this-plc' | 'not-this-plc' | 'stamped-elsewhere';
 
 export function seatSource(
@@ -75,19 +90,15 @@ export function seatSource(
   uid: string,
   seat: Data
 ): SeatSource {
-  // Joins since the provenance stamp record exactly how the seat was granted.
   if (seat.via === 'share') return 'not-this-plc';
   if (seat.via === 'plc') {
     return seat.plcId === plcId ? 'this-plc' : 'stamped-elsewhere';
   }
-  // Older seats: in scope only when the server can verify the PLC link.
   if (!headers.some((h) => isGroupLinkedToPlc(plcId, plc, h, group))) {
     return 'not-this-plc';
   }
   const first = headers.reduce((a, b) => (createdAt(b) < createdAt(a) ? b : a));
-  // The member who first brought the group here held it before the PLC did.
   if (first.data()?.sharedBy === uid) return 'not-this-plc';
-  // Creators and share-link joiners from before every header here keep the seat; every real seat has a numeric joinedAt.
   const joinedAt = seat.joinedAt;
   if (typeof joinedAt !== 'number' || joinedAt < createdAt(first)) {
     return 'not-this-plc';
@@ -95,7 +106,6 @@ export function seatSource(
   return 'this-plc';
 }
 
-/** Mirrors `assertPlcContentEditor`: a non-viewer, non-removed member could join through this PLC. */
 function canJoinThrough(plc: Data | undefined, uid: string): boolean {
   if (!strUids(plc?.memberUids).includes(uid)) return false;
   const members = plc?.members;
@@ -105,7 +115,6 @@ function canJoinThrough(plc: Data | undefined, uid: string): boolean {
   return entry.role !== 'viewer' && entry.status !== 'removed';
 }
 
-/** Id of another PLC the member can still join through whose teammate's live header verifiably links the group, else null. */
 async function vouchingPlc(
   db: admin.firestore.Firestore,
   kind: PlcHeaderGroupKind,
@@ -126,7 +135,6 @@ async function vouchingPlc(
         .collection(coll)
         .where('syncGroupId', '==', groupId)
         .get();
-      // The member's own header there proves nothing they didn't already hold.
       const vouched = hit.docs.some((h) => {
         const d = h.data();
         return (
@@ -149,7 +157,6 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Removes each departed uid's seat on every synced group this PLC granted it, unless another PLC still verifiably grants it. */
 export async function revokeDepartedSyncSeats(
   db: admin.firestore.Firestore,
   plcId: string,
@@ -167,7 +174,6 @@ export async function revokeDepartedSyncSeats(
         .where('memberUids', 'array-contains', uid)
         .get()
         .then((snap) => snap.docs);
-      // A failed lookup is retried on the next call instead of being cached.
       snaps.catch(() => plcsOf.delete(uid));
       plcsOf.set(uid, snaps);
     }
@@ -176,6 +182,20 @@ export async function revokeDepartedSyncSeats(
   let removed = 0;
   for (const kind of KINDS) {
     const groups = await withRetry(() => plcHeaders(db, plcId, kind));
+    for (const uid of departedUids) {
+      let stamped: string[] = [];
+      try {
+        stamped = await withRetry(() => stampedGroupIds(db, kind, uid, plcId));
+      } catch (err) {
+        logger.warn('Departed sync seat stamp lookup failed', {
+          plcId,
+          err: err instanceof Error ? err.message : String(err),
+        });
+      }
+      for (const groupId of stamped) {
+        if (!groups.has(groupId)) groups.set(groupId, []);
+      }
+    }
     for (const [groupId, headers] of groups) {
       const groupRef = db.collection(GROUP_COLLECTION[kind]).doc(groupId);
       const group = await withRetry(() => groupRef.get());
@@ -190,7 +210,6 @@ export async function revokeDepartedSyncSeats(
           let stale: boolean;
           try {
             const mine = await withRetry(memberOf(uid));
-            // A stamp naming a PLC the member has left (or that is gone) no longer backs the seat.
             stale = !mine.some(
               (p) => p.id === seat.plcId && canJoinThrough(p.data(), uid)
             );
@@ -213,7 +232,6 @@ export async function revokeDepartedSyncSeats(
             vouchingPlc(db, kind, group, groupId, uid, plcId, memberOf(uid))
           );
         } catch (err) {
-          // The seat came from this PLC; another PLC's verified header lets them re-join.
           logger.warn('Departed sync seat check failed; seat removed', {
             plcId,
             groupId,
@@ -225,7 +243,6 @@ export async function revokeDepartedSyncSeats(
           const snap = await tx.get(groupRef);
           const current: unknown = snap.data()?.participants;
           const cur = isRecord(current) ? current[uid] : undefined;
-          // Leave a seat that changed since the check (e.g. a fresh share-link join).
           if (
             !isRecord(current) ||
             !isRecord(cur) ||
@@ -237,7 +254,6 @@ export async function revokeDepartedSyncSeats(
           }
           const next = { ...current };
           if (vouch) {
-            // Kept through another PLC: restamp so leaving that PLC ends it.
             next[uid] = { ...cur, via: 'plc', plcId: vouch };
             tx.update(groupRef, { participants: next });
             return false;

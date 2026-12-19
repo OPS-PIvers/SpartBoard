@@ -1,11 +1,8 @@
-// Team page shell (T8, T10): header with the What's new / My items pair, search and gear; avatar sub-header; rail.
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   Bell,
-  ChevronRight,
   Inbox,
   Search,
   Settings as SettingsIcon,
@@ -18,6 +15,7 @@ import {
   type HomeAvatarPerson,
 } from '@/components/plc/home/HomeAvatarCluster';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface TeamRailItem {
   id: string;
@@ -40,29 +38,21 @@ export interface TeamShellViewProps {
   myItems: number;
   people: HomeAvatarPerson[];
   memberCount: number;
-  /** "Lead" or "Co-lead" next to the member count. */
   roleLabel?: string | null;
   pages: TeamRailItem[];
-  /** Rail page to highlight; null on off-rail sections like Members. */
   activePage: string | null;
-  /** Label for the current page on phones. */
   activeLabel?: string;
   overlay: TeamOverlay;
   onOverlay: (next: TeamOverlay) => void;
   onPage: (id: string) => void;
   onClose: () => void;
-  /** Rendered in place of the search button while search is open. */
   searchSlot?: React.ReactNode;
-  /** Under the sub-header, e.g. the meeting banner. */
   banner?: React.ReactNode;
   headerPopover?: React.ReactNode;
   subHeaderPopover?: React.ReactNode;
-  /** Pages with their own scroll regions, like Notes. */
   fullBleed?: boolean;
-  /** Phones show the page list instead of the page. */
   showMobileMenu?: boolean;
   onMobileMenu?: () => void;
-  /** Panel id suffix; matches the rail tab. */
   panelId: string;
   children: React.ReactNode;
 }
@@ -137,9 +127,16 @@ export const TeamShellView: React.FC<TeamShellViewProps> = ({
         >
           {name}
         </h2>
-        <span className="hidden shrink-0 text-xs font-semibold uppercase tracking-widest text-white/70 md:inline">
+        <SectionLabel
+          as="span"
+          size="xs"
+          weight="semibold"
+          tone="onDarkMid"
+          block={false}
+          className="hidden shrink-0 md:inline"
+        >
           {typeLabel}
-        </span>
+        </SectionLabel>
         <span className="flex-1" />
         <button
           type="button"
@@ -227,19 +224,31 @@ export const TeamShellView: React.FC<TeamShellViewProps> = ({
             })}
           />
         </span>
-        <span className="font-semibold uppercase tracking-widest">
+        <SectionLabel
+          as="span"
+          size="inherit"
+          weight="semibold"
+          tone="inherit"
+          block={false}
+        >
           {t('plcDashboard.meta.members', {
             count: memberCount,
             defaultValue: '{{count}} Member',
             defaultValue_other: '{{count}} Members',
           })}
-        </span>
+        </SectionLabel>
         {roleLabel && (
           <>
             <span className="text-slate-300">•</span>
-            <span className="font-semibold uppercase tracking-widest text-brand-blue-primary">
+            <SectionLabel
+              as="span"
+              size="inherit"
+              weight="semibold"
+              tone="brand"
+              block={false}
+            >
               {roleLabel}
-            </span>
+            </SectionLabel>
           </>
         )}
         {!showMobileMenu && activeLabel && (
@@ -260,34 +269,12 @@ export const TeamShellView: React.FC<TeamShellViewProps> = ({
           activeSection={activePage ?? ''}
           onSelect={onPage}
           visibleSections={pages}
+          showOnPhone={showMobileMenu}
         />
-        {showMobileMenu && (
-          <nav className="flex flex-1 flex-col overflow-y-auto py-2 pb-8 md:hidden">
-            {pages.map((page) => (
-              <button // no-tour-anchor: mobile-only control, tours run on the board
-                key={page.id}
-                type="button"
-                onClick={() => onPage(page.id)}
-                className="flex min-h-[60px] w-full items-center justify-between border-b border-slate-100 p-4 text-left transition-colors last:border-b-0 hover:bg-slate-100 active:bg-slate-200"
-              >
-                <span className="flex items-center gap-4">
-                  <page.icon className="h-5 w-5 text-slate-500" />
-                  <span className="text-base font-semibold text-slate-700">
-                    {page.label}
-                  </span>
-                </span>
-                <ChevronRight
-                  className="h-5 w-5 text-slate-400"
-                  aria-hidden="true"
-                />
-              </button>
-            ))}
-          </nav>
-        )}
         <div
-          role="tabpanel"
+          role="region"
           id={`plc-panel-${panelId}`}
-          aria-labelledby={activePage ? `plc-tab-${activePage}` : undefined}
+          aria-label={activeLabel}
           className={`${panelClass} ${showMobileMenu ? (fullBleed ? 'hidden md:flex' : 'hidden md:block') : ''}`}
           data-scroll-root={fullBleed ? undefined : true}
         >

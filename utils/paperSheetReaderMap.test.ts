@@ -47,7 +47,6 @@ const written = (
 });
 
 const plan = (entries: PaperSheetEntry[], grid: PaperGrid): PaperPageMap[] => {
-  // One-line stems pack question-text rows as tightly as they print.
   const result = planPaperPages({
     entries,
     grid,
@@ -349,7 +348,6 @@ describe.each<PaperBoxStyle>(['lines', 'blank', 'graph', 'coordinate'])(
           {
             questionId: 'q2',
             density: 1,
-            // Between rule lines, or inside one 5 mm grid cell.
             strokes: [
               style === 'lines' || style === 'blank'
                 ? { x: 6, y: 1.5, w: 0.6, h: 5 }
@@ -388,7 +386,6 @@ describe('cropWrittenBox', () => {
   ): number => {
     let sum = 0;
     let n = 0;
-    // Crop coordinates include the 2 mm margin.
     for (
       let y = Math.ceil((yMm + 2) * scale);
       y < (yMm + hMm + 2) * scale;
@@ -420,7 +417,6 @@ describe('cropWrittenBox', () => {
     const crop = cropWrittenBox(page, result.mmToPx, box.boxMm);
     expect(crop.width).toBe(Math.round((box.boxMm.w + 4) * scale));
     expect(crop.height).toBe(Math.round((box.boxMm.h + 4) * scale));
-    // The writing sits at the box's top-left, never mirrored to another corner.
     expect(mean(crop, 3, 2, 8, 3)).toBeLessThan(60);
     expect(mean(crop, box.boxMm.w - 12, 2, 8, 3)).toBeGreaterThan(200);
     expect(mean(crop, 3, box.boxMm.h - 6, 8, 3)).toBeGreaterThan(200);

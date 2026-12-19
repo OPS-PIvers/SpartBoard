@@ -42,7 +42,7 @@ export const getTitle = (
   if (widget.type === 'miniApp') return 'App Manager';
   if (widget.type === 'sticker') return 'Sticker';
   if (widget.type === 'seating-chart') return 'Seating Chart';
-  if (widget.type === 'talking-tool') return 'Talking Tool';
+  if (widget.type === 'talking-tool') return 'Student Discourse';
   if (widget.type === 'smartNotebook') return 'Notebook Viewer';
   if (widget.type === 'catalyst-instruction') {
     const cfg = widget.config as CatalystInstructionConfig;
@@ -71,16 +71,11 @@ export const getTitle = (
   return widget.type.charAt(0).toUpperCase() + widget.type.slice(1);
 };
 
-/**
- * Get the default configuration for a widget type.
- * Returns an empty object for widgets that don't require configuration.
- */
 export const getDefaultWidgetConfig = (type: WidgetType): WidgetConfig => {
   const config = WIDGET_DEFAULTS[type].config ?? {};
   return structuredClone(config);
 };
 
-/** A starter pack or Catalyst copy of these widgets, with student names left out. */
 export const createBoardSnapshot = (
   widgets: WidgetData[]
 ): Omit<WidgetData, 'id'>[] => {

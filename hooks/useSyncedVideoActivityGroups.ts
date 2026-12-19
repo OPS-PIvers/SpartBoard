@@ -1,18 +1,4 @@
-/**
- * useSyncedVideoActivityGroups — counterpart to `useSyncedQuizGroups` for
- * Video Activity. Bridges the canonical docs at
- * `/synced_video_activities/{groupId}` and the teacher's UI.
- *
- * Architectural decisions mirror the Quiz hook:
- *   - Per-doc `onSnapshot` listeners (vs. an `in`-query) so list changes
- *     diff naturally and we don't hit the 30-id `in` cap.
- *   - Adjust-state-while-rendering when the id set changes — prunes the
- *     map of stale entries before the effect re-runs.
- *   - Transactional publish that asserts `expectedVersion` and bumps by
- *     exactly one. The Firestore rule mirrors the +1 invariant; concurrent
- *     losers retry against the new base version.
- */
-
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { useEffect, useState } from 'react';
 import {
   collection,
@@ -56,11 +42,9 @@ export interface PublishSyncedVideoActivityInput {
   questions: VideoActivityQuestion[];
   expectedVersion: number;
   uid: string;
-  /** Behavior settings to publish alongside content (optional). */
   behavior?: VideoActivityBehaviorSettings;
   clip?: VideoActivityClip;
   notes?: VideoActivityNote[];
-  /** Leaves the canonical clip and notes untouched (restoring a snapshot that predates synced playback). */
   keepPlayback?: boolean;
 }
 
@@ -94,10 +78,6 @@ export function useSyncedVideoActivityGroupsByIds(
     () => (syncGroupIds?.length ?? 0) > 0
   );
 
-  // Dedupe before sorting so `total` in the effect's `markResolved`
-  // counter matches the number of unique listeners we'll actually
-  // create. Otherwise a duplicate id would inflate `total` and the
-  // hook's `loading` flag would hang at `true` forever.
   const idsKey = Array.from(new Set(syncGroupIds ?? []))
     .sort()
     .join(',');
@@ -169,17 +149,12 @@ export function useSyncedVideoActivityGroupsByIds(
   return { groups, loading };
 }
 
-/**
- * Read the latest canonical content for a single synced group. Used by the
- * "Sync available" pull path on activity library cards.
- */
 export async function pullSyncedVideoActivityContent(groupId: string): Promise<{
   title: string;
   youtubeUrl: string;
   questions: VideoActivityQuestion[];
   behavior?: VideoActivityBehaviorSettings;
   clip?: VideoActivityClip;
-  /** Undefined when the doc predates synced playback; callers then keep their own. */
   notes?: VideoActivityNote[];
   version: number;
 }> {
@@ -208,12 +183,10 @@ export async function pullSyncedVideoActivityContent(groupId: string): Promise<{
   };
 }
 
-/** True when `uid` is a current participant of the synced video activity group (a share may only invite to such a group). */
 export async function isSyncedVideoActivityGroupParticipant(
   groupId: string,
   uid: string
 ): Promise<boolean> {
-  // A teacher outside the group, its PLC and staff can't read it; treat that as not offerable.
   const snap = await getDoc(doc(db, SYNCED_COLLECTION, groupId)).catch(
     (err: unknown) => {
       if ((err as { code?: string }).code === 'permission-denied') return null;
@@ -228,11 +201,6 @@ export async function isSyncedVideoActivityGroupParticipant(
   );
 }
 
-/**
- * Create the canonical doc for a brand-new synced group. Used by
- * `shareAssignment` when the source activity has no `syncGroupId` yet —
- * the sharer is the sole initial participant.
- */
 export async function createSyncedVideoActivityGroup(input: {
   groupId: string;
   uid: string;
@@ -259,14 +227,12 @@ export async function createSyncedVideoActivityGroup(input: {
     updatedAt: now,
     updatedBy: input.uid,
   };
-  await setDoc(doc(db, SYNCED_COLLECTION, input.groupId), payload);
+  await setDoc(doc(db, SYNCED_COLLECTION, input.groupId), {
+    ...payload,
+    ...(await sessionDistrictStamp()),
+  });
 }
 
-/**
- * Transactionally publish a content edit to a synced group. Asserts the
- * caller's `expectedVersion` is still the canonical doc's `version`,
- * increments by 1, and stamps `updatedBy`.
- */
 export async function publishSyncedVideoActivity(
   groupId: string,
   input: PublishSyncedVideoActivityInput
@@ -278,7 +244,6 @@ export async function publishSyncedVideoActivity(
       throw new Error('Synced video activity group not found.');
     }
     const current = snap.data() as SyncedVideoActivityGroup;
-    // Checked before the version: a teacher removed from the group (e.g. after leaving the PLC) saves standalone.
     if (
       !current.participants ||
       !Object.prototype.hasOwnProperty.call(current.participants, input.uid)
@@ -306,8 +271,6 @@ export async function publishSyncedVideoActivity(
         ? {}
         : { clip: playback.clip ?? deleteField(), notes: playback.notes }),
     });
-    // Capture the PRE-edit content so the post-commit snapshot writer can
-    // archive the version this publish is about to overwrite.
     return {
       version: nextVersion,
       preEditContent: buildVideoActivityVersionContent(current),
@@ -315,8 +278,6 @@ export async function publishSyncedVideoActivity(
     };
   });
 
-  // Fire-and-forget the version snapshot AFTER the canonical commit so
-  // versioning never blocks (or fails) the publish.
   void writeVideoActivityVersionSnapshot(groupId, {
     version: result.preEditVersion,
     content: result.preEditContent,
@@ -327,10 +288,6 @@ export async function publishSyncedVideoActivity(
   return { version: result.version };
 }
 
-/**
- * Normalize a canonical VA doc into the snapshot `content` payload — drops the
- * `behavior` key when absent so we never persist `undefined`.
- */
 export function buildVideoActivityVersionContent(
   source: Pick<
     SyncedVideoActivityGroup,
@@ -342,7 +299,6 @@ export function buildVideoActivityVersionContent(
     youtubeUrl: source.youtubeUrl ?? '',
     questions: source.questions ?? [],
     ...(source.behavior ? { behavior: source.behavior } : {}),
-    // A canonical doc without `notes` predates synced playback, so its snapshot carries none either.
     ...(Array.isArray(source.notes)
       ? {
           ...(source.clip ? { clip: source.clip } : {}),
@@ -352,11 +308,6 @@ export function buildVideoActivityVersionContent(
   };
 }
 
-/**
- * Write one snapshot to `versions/{version}` and prune to the newest
- * `VERSION_HISTORY_LIMIT`. Keyed by canonical version for idempotency.
- * Best-effort; invoked fire-and-forget after the canonical commit.
- */
 async function writeVideoActivityVersionSnapshot(
   groupId: string,
   snapshot: SyncedVideoActivityVersionSnapshot
@@ -380,9 +331,6 @@ async function writeVideoActivityVersionSnapshot(
   }
 }
 
-/**
- * Delete any snapshots beyond the newest `VERSION_HISTORY_LIMIT`.
- */
 async function pruneVideoActivityVersions(groupId: string): Promise<void> {
   const versionsRef = collection(
     db,
@@ -396,10 +344,6 @@ async function pruneVideoActivityVersions(groupId: string): Promise<void> {
   await Promise.all(snap.docs.slice(0, overflow).map((d) => deleteDoc(d.ref)));
 }
 
-/**
- * List the bounded version history for a synced video activity group,
- * newest-first. Used by the "Restore version" UI.
- */
 export async function listSyncedVideoActivityVersions(
   groupId: string
 ): Promise<SyncedVideoActivityVersionSnapshot[]> {
@@ -413,12 +357,6 @@ export async function listSyncedVideoActivityVersions(
   return snap.docs.map((d) => d.data() as SyncedVideoActivityVersionSnapshot);
 }
 
-/**
- * Restore a snapshot's content back to the canonical doc via the normal
- * version-precondition publish path (bumps `version`, snapshots the
- * pre-restore content), reusing `SyncedVideoActivityVersionConflictError` on a
- * concurrent edit.
- */
 export async function restoreSyncedVideoActivityVersion(
   groupId: string,
   version: number,
@@ -483,14 +421,6 @@ export async function callLeaveSyncedVideoActivityGroup(
   return result.data;
 }
 
-/**
- * Phase 4 sibling of `callJoinPlcQuizSyncGroup`. Resolves `syncGroupId`
- * via `plcs/{plcId}/video_activities/{plcVideoActivityId}` instead of
- * the personal `shared_video_activity_assignments/{shareId}` route. Used
- * by the PLC Video Activity Library "Add to my library (Sync)" path; the
- * Cloud Function performs Admin-SDK membership validation before joining
- * the caller to the canonical `synced_video_activities` group.
- */
 export async function callJoinPlcVideoActivitySyncGroup(
   plcId: string,
   plcVideoActivityId: string

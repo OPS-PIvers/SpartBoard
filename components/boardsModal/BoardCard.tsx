@@ -1,5 +1,5 @@
 import React from 'react';
-import { Star, Pin, Folder, Copy, Share2, Loader2, Pencil } from 'lucide-react';
+import { Star, Pin, Folder, Copy, Share2, Pencil } from 'lucide-react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { useTranslation } from 'react-i18next';
 import { tourAttr } from '@/config/tourAnchors';
@@ -10,25 +10,18 @@ import { hexToRgba, pickReadableForeground } from '@/utils/collectionColor';
 import { BoardThumbnail } from './BoardThumbnail';
 import { DropInsertionBar } from './DropInsertionBar';
 import { useDropMode } from './dropIndicator';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface BoardCardProps {
   board: Dashboard;
   isSelected: boolean;
-  // Set when the card is rendered inside the "All Boards" view and the
-  // Board lives in a Collection. Renders a small folder-icon + name badge
-  // so the user can see at a glance which Collection each Board belongs to.
-  // null when in a Collection-scoped view (every Board there shares the
-  // header Collection already) or when the Board is at root.
   collectionBadge?: { name: string; color?: string } | null;
   canShare: boolean;
-  // True while a duplicate of this board is in-flight. Disables the
-  // Duplicate button and swaps its icon for a spinner so rapid clicks
-  // don't queue multiple copies.
   isDuplicating?: boolean;
   onClick: () => void;
   onToggleSelect: () => void;
   onContextMenu: (e: React.MouseEvent) => void;
-  /** Opens the board's action menu under the Edit button. */
   onEdit: (anchor: HTMLElement) => void;
   onDuplicate: () => void;
   onShare: () => void;
@@ -58,7 +51,6 @@ export const BoardCard: React.FC<BoardCardProps> = ({
     setNodeRef: setDragRef,
     isDragging,
   } = useDraggable({ id: dndId });
-  // Droppable too, so other boards can be dropped before/after this one.
   const { setNodeRef: setDropRef } = useDroppable({ id: dndId });
   const setNodeRef = (node: HTMLDivElement | null) => {
     setDragRef(node);
@@ -71,10 +63,6 @@ export const BoardCard: React.FC<BoardCardProps> = ({
     ? new Date(board.updatedAt).toLocaleDateString()
     : '—';
 
-  // Border accent for boards that live in a Collection — visually ties
-  // the card to its parent. Multi-select still wins outright (deliberate
-  // in-modal user action). Active state intentionally has no border
-  // treatment — the active board is implicit context the user already has.
   const borderColor =
     !isSelected && collectionBadge?.color ? collectionBadge.color : undefined;
   const useCollectionBorder = Boolean(borderColor);
@@ -188,6 +176,7 @@ export const BoardCard: React.FC<BoardCardProps> = ({
               <span className="truncate">{collectionBadge.name}</span>
             </div>
           ) : (
+            // allow-chip: matches the collection button beside it
             <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 text-xxs text-slate-600 max-w-full">
               <Folder className="w-2.5 h-2.5 shrink-0" />
               <span className="truncate">{collectionBadge.name}</span>
@@ -201,37 +190,36 @@ export const BoardCard: React.FC<BoardCardProps> = ({
           Each button stops propagation on click + pointerdown so it doesn't
           trigger card-open or dnd-kit drag-start. */}
       <div className="absolute bottom-2 right-2 flex items-center gap-0.5">
-        <button
-          type="button"
+        <IconButton
+          icon={<Pencil className="w-3.5 h-3.5" />}
+          label={t('boardsModal.editBoard', {
+            defaultValue: 'Edit board',
+          })}
+          size="xs"
+          shape="tight"
           onClick={(e) => {
             e.stopPropagation();
             onEdit(e.currentTarget);
           }}
           onPointerDown={(e) => e.stopPropagation()}
-          aria-label={t('boardsModal.editBoard', {
-            defaultValue: 'Edit board',
-          })}
           title={t('boardsModal.editBoard', { defaultValue: 'Edit board' })}
           aria-haspopup="menu"
           {...tourAttr('boards-modal.board-edit')}
-          className="p-1 rounded-sm text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
-        >
-          <Pencil className="w-3.5 h-3.5" />
-        </button>
+        />
         {canShare && (
-          <button
-            type="button"
+          <IconButton
+            icon={<Share2 className="w-3.5 h-3.5" />}
+            label={t('boardsModal.share', { defaultValue: 'Share' })}
+            variant="brand-hover"
+            size="xs"
+            shape="tight"
             onClick={(e) => {
               e.stopPropagation();
               onShare();
             }}
             onPointerDown={(e) => e.stopPropagation()}
-            aria-label={t('boardsModal.share', { defaultValue: 'Share' })}
             {...tourAttr('boards.share-board')}
-            className="p-1 rounded-sm text-slate-300 hover:text-brand-blue-primary hover:bg-brand-blue-lighter transition"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-          </button>
+          />
         )}
         <button
           type="button"
@@ -248,7 +236,7 @@ export const BoardCard: React.FC<BoardCardProps> = ({
           className="p-1 rounded-sm text-slate-300 hover:text-slate-700 hover:bg-slate-100 transition disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-300"
         >
           {isDuplicating ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <Spinner size="xs" />
           ) : (
             <Copy className="w-3.5 h-3.5" />
           )}
@@ -257,8 +245,6 @@ export const BoardCard: React.FC<BoardCardProps> = ({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            // Action toasts + rolls back on failure; .catch keeps the
-            // rethrow from surfacing as an unhandled rejection.
             const op = board.isPinned
               ? unpinBoard(board.id)
               : pinBoard(board.id);
@@ -282,10 +268,6 @@ export const BoardCard: React.FC<BoardCardProps> = ({
   );
 };
 
-// Lightweight visual stand-in rendered inside DndContext's <DragOverlay>
-// while a Board is being dragged. Mirrors the real card's silhouette
-// (border + name + optional Collection badge) without any DnD wiring,
-// click handlers, or buttons — those would be inert and confusing here.
 export const BoardCardDragPreview: React.FC<{
   board: Dashboard;
   collectionBadge?: { name: string; color?: string } | null;
@@ -318,6 +300,7 @@ export const BoardCardDragPreview: React.FC<{
             <span className="truncate">{collectionBadge.name}</span>
           </div>
         ) : (
+          // allow-chip: matches the collection button beside it
           <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 text-xxs text-slate-600 max-w-full">
             <Folder className="w-2.5 h-2.5 shrink-0" />
             <span className="truncate">{collectionBadge.name}</span>

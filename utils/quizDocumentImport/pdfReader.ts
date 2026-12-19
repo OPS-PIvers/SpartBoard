@@ -1,14 +1,3 @@
-/**
- * Reads a PDF into lines, text layer first (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md
- * D2). Most tests teachers hand us were printed from Word and carry a perfect
- * text layer; only a page that was genuinely scanned needs OCR, which is slow
- * and guesses at characters. `utils/paperQuestionOcr.ts`'s caller rasters and
- * OCRs every page unconditionally — that is the behaviour this replaces.
- *
- * pdf.js hands back positioned text fragments, not lines, so the fragments are
- * grouped back into lines by their y coordinate before anything is parsed.
- */
-
 import { assertWithinPageLimit } from './limits';
 import {
   hasUnreadableMath,
@@ -40,37 +29,27 @@ import {
 } from './pdfPictures';
 import { lineSegments, type DocLine } from './types';
 
-/** Below this many characters a page is treated as having no text layer. */
 const MIN_TEXT_LAYER_CHARS = 16;
 
 export interface PdfTextItem {
   str: string;
-  /** pdf.js transform: [a, b, c, d, x, y]. */
   transform: number[];
   hasEOL?: boolean;
-  /** Advance width in points, as pdf.js reports it. */
   width?: number;
-  /** Glyph height in points, as pdf.js reports it. */
   height?: number;
-  /** pdf.js's id for the font, like `g_d0_f2`. */
   fontName?: string;
-  /** Set in a bold font, which is one way a teacher marks the answer. */
   bold?: boolean;
-  /** Underlined or highlighted, which are the other ways. */
   marked?: boolean;
 }
 
-/** A font's real name says bold: `Arial-BoldMT`, `Calibri,Bold`, `Roboto-Black`. */
 export const isBoldFontName = (name: string | undefined): boolean =>
   /bold|black|heavy|demi/i.test(name ?? '');
 
-/** What finding a page's bold fonts needs of pdf.js. */
 export interface PdfFontPage {
   getOperatorList: () => Promise<unknown>;
   commonObjs: { get: (id: string) => unknown };
 }
 
-/** The items with their bold, underline and highlight marks. */
 export async function markBoldItems(
   page: PdfFontPage,
   items: PdfTextItem[],
@@ -79,12 +58,6 @@ export async function markBoldItems(
   return (await readPageText(page, items, drawing)).items;
 }
 
-/**
- * Marks the items set in a bold font and, given pdf.js's `OPS`, the ones
- * underlined or highlighted, and returns the page's thin rules for the
- * layout to find fraction bars among. The document must be opened with
- * `fontExtraProperties`.
- */
 export async function readPageText(
   page: PdfFontPage,
   items: PdfTextItem[],
@@ -103,7 +76,6 @@ async function markedItems(
   const bold = new Set<string>();
   let marks: TextMarks | null = null;
   try {
-    // Fonts resolve as the page's drawing is read.
     const list = await page.getOperatorList();
     for (const id of ids) {
       const font = page.commonObjs.get(id as string) as { name?: string };
@@ -135,15 +107,11 @@ async function markedItems(
 }
 
 export interface PdfPageLike {
-  /** `rules` are the page's thin horizontal lines in points, when the wiring reads them. */
   getTextContent: () => Promise<{ items: PdfTextItem[]; rules?: MarkRect[] }>;
-  /** Page height in points; places the header and footer zones (R4). */
   height?: number;
-  /** The page's pictures and its viewport; absent means pictures are skipped. */
   getPictures?: (items: readonly PdfTextItem[]) => Promise<{
     pictures: PageBox[];
     viewport: PdfViewportLike;
-    /** Images too small to be pictures of their own. */
     inline?: PageBox[];
   }>;
 }
@@ -156,34 +124,24 @@ export interface PdfDocumentLike {
 
 export interface PdfReaderDeps {
   loadPdf: (file: Blob) => Promise<PdfDocumentLike>;
-  /** OCR for a page with no text layer: positioned words, or plain text. */
   recognizePage?: (pageNumber: number) => Promise<OcrPage | string>;
 }
 
 export interface PdfContent {
   lines: DocLine[];
-  /** The document's own page count, whether or not a page yielded text. */
   pageCount: number;
-  /** Pages that had no text layer, 1-based. */
   scannedPages: number[];
-  /** True once any page needed OCR. */
   usedOcr: boolean;
-  /** Pictures placed among `lines`; their `figureKey`s are the lines' image ids. */
   pictures: FigureBox[];
-  /** Each page's top lines before running headers are stripped, where version headings sit. */
   pageHeads: string[][];
 }
 
 export interface ReadPdfOptions {
-  /** Refuse a longer document before any page is read. */
   maxPages?: number;
-  /** Find each text page's pictures and place them among its lines. */
   pictures?: boolean;
-  /** Read bold, underlined and highlighted text as emphasis, which marks an answer or a heading. */
   marks?: boolean;
 }
 
-/** A laid-out line's baseline and horizontal span as fractions of the viewport. */
 function positionLine(
   line: DocLine,
   viewport: PdfViewportLike
@@ -211,10 +169,8 @@ function positionLine(
   };
 }
 
-/** A line's text reaches this far above its baseline, as a share of the page. */
 const INLINE_REACH = 0.02;
 
-/** The line with room for what is stacked over and under it, as fractions of the viewport. */
 function mathBox(line: LayoutLine, viewport: PdfViewportLike): PageBox | null {
   const xs = line.segments.flatMap((s) =>
     s.x === undefined ? [] : [s.x, s.xEnd ?? s.x]
@@ -246,25 +202,17 @@ const toLayoutItem = (item: PdfTextItem): LayoutItem => ({
   ...(item.bold || item.marked ? { bold: true } : {}),
 });
 
-/** The fragment with its bold, underline and highlight left out. */
 const toUnmarkedItem = (item: PdfTextItem): LayoutItem => {
   const { bold: _bold, ...plain } = toLayoutItem(item);
   return plain;
 };
 
-/** How far down a page a version heading may sit. */
 const HEAD_LINES = 3;
 
-/** Group positioned fragments back into lines, top-to-bottom. */
 export function groupItemsIntoLines(items: readonly PdfTextItem[]): string[] {
   return layoutPage(items.map(toLayoutItem)).map((l) => l.text);
 }
 
-/**
- * Text for every page. A page whose text layer is empty or near-empty is
- * handed to OCR when the caller supplied a recognizer, and otherwise reported
- * in `scannedPages` so the review table can say what was missed.
- */
 export async function readPdf(
   file: Blob,
   deps: PdfReaderDeps,
@@ -273,7 +221,6 @@ export async function readPdf(
   const pdf = await deps.loadPdf(file);
   const pageCount = pdf.numPages;
   const pages: PageLines[] = [];
-  /** Plain-text OCR has no positions, so it skips the layout passes. */
   const plainOcr = new Map<number, DocLine[]>();
   const scannedPages: number[] = [];
   let usedOcr = false;
@@ -283,8 +230,6 @@ export async function readPdf(
   >();
 
   try {
-    // The page count is known as soon as the document opens, so an over-long
-    // one is refused before a single page is parsed or OCR'd.
     if (options.maxPages !== undefined) {
       assertWithinPageLimit(pageCount, options.maxPages);
     }
@@ -307,7 +252,6 @@ export async function readPdf(
           try {
             picturesByPage.set(n, await page.getPictures(content.items));
           } catch (err) {
-            // A page whose drawing won't read still gives its text.
             console.warn('[quizDocumentImport] could not find pictures', err);
           }
         }
@@ -393,7 +337,6 @@ export async function readPdf(
               : { ...s, left: (a * s.x + c * line.y + e) / viewport.width }
           );
         });
-        // An equation set as an image belongs to the last line that starts above its middle.
         for (const box of picturesByPage.get(n)?.inline ?? []) {
           const middle = box.y + box.height / 2;
           let at = -1;
@@ -413,7 +356,6 @@ export async function readPdf(
             { x: box.x, y: box.y, width: box.width, height: box.height },
           ];
         }
-        // Math that plain text gets wrong also comes in as a picture of the line.
         page.lines.forEach((line, i) => {
           const box = hasUnreadableMath(line.text)
             ? mathBox(line, viewport)

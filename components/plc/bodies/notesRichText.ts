@@ -1,5 +1,3 @@
-// Markdown <-> editor DOM bridge for the rich PLC notes editor. Notes stay
-// stored as Markdown; each Markdown line maps to one editor block.
 import {
   BULLET_RE,
   CHECK_RE,
@@ -141,7 +139,6 @@ function isItalicEl(el: HTMLElement): boolean {
   );
 }
 
-// Splits inline content into lines (at <br> and nested blocks) of marked runs.
 function collectInlineLines(nodes: Node[]): Run[][] {
   const lines: Run[][] = [[]];
   const walk = (node: Node, marks: Marks) => {
@@ -172,7 +169,6 @@ function collectInlineLines(nodes: Node[]): Run[][] {
     if (block && lines[lines.length - 1].length > 0) lines.push([]);
   };
   nodes.forEach((n) => walk(n, { bold: false, italic: false, code: false }));
-  // A trailing <br> is the browser's placeholder, not a real line.
   if (lines.length > 1 && lines[lines.length - 1].length === 0) lines.pop();
   return lines;
 }
@@ -199,7 +195,6 @@ const ESCAPE_ALL_RE = /[\\`*_]/g;
 
 function escapeText(text: string, all: boolean): string {
   if (all) return text.replace(ESCAPE_ALL_RE, (c) => `\\${c}`);
-  // Only a backslash that would otherwise escape the next character.
   return text.replace(/\\(?=[\\`*_#>.\-+[\]])/g, '\\\\');
 }
 
@@ -226,8 +221,6 @@ function runsToMarkdown(runs: Run[], escapeAll: boolean): string {
     .join('');
 }
 
-// Per-character mark signature (whitespace ignored) used to prove a
-// serialized line parses back to what the editor shows.
 function markSignature(runs: Run[]): string {
   let sig = '';
   for (const run of runs) {
@@ -269,7 +262,6 @@ function inlineMarkdown(runs: Run[]): string {
   return runsToMarkdown(merged, true);
 }
 
-// Stops a paragraph or list item from re-parsing as a different block.
 function escapeParagraphStart(md: string): string {
   if (HEADING_RE.test(md) || QUOTE_RE.test(md) || /^[-*]\s/.test(md)) {
     return ESCAPABLE_CHARS.includes(md[0]) ? `\\${md}` : md;

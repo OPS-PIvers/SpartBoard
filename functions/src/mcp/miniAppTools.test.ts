@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
@@ -15,11 +15,6 @@ import {
 } from '../miniAppGrading';
 import { MINI_APP_BASIC_SPEC, MINI_APP_RESULTS_SPEC } from '../miniAppSpec';
 import { MINI_APP_PREVIEW_SCRIPT } from '../miniAppPreview';
-
-const flag = vi.hoisted(() => ({ granted: true }));
-vi.mock('../featureGrant', () => ({
-  isGlobalFeatureGranted: vi.fn(() => Promise.resolve(flag.granted)),
-}));
 
 type Data = Record<string, unknown>;
 
@@ -125,10 +120,6 @@ const MANIFEST = {
 };
 const KEY = { questions: { q1: { correct: 15 }, q2: { correct: true } } };
 
-beforeEach(() => {
-  flag.granted = true;
-});
-
 describe('Mini App spec', () => {
   it('has a worked example that passes the check and grades as written', () => {
     expect(EXAMPLE_HTML).toBeTruthy();
@@ -163,15 +154,20 @@ describe('Mini App spec', () => {
 
 describe('get_mini_app_spec', () => {
   it('gives the results spec only when results are on for the teacher', async () => {
-    const { db } = fakeDb();
-    const call = await connect(db);
+    const call = await connect(fakeDb().db);
     expect(await call('get_mini_app_spec', {})).toEqual({
       results_scoring: true,
       spec: MINI_APP_RESULTS_SPEC,
       preview_script: MINI_APP_PREVIEW_SCRIPT,
     });
-    flag.granted = false;
-    expect(await call('get_mini_app_spec', {})).toEqual({
+    const off = await connect(
+      fakeDb({
+        'global_permissions/assignment-modes': {
+          config: { miniApp: 'view-only' },
+        },
+      }).db
+    );
+    expect(await off('get_mini_app_spec', {})).toEqual({
       results_scoring: false,
       spec: MINI_APP_BASIC_SPEC,
       preview_script: MINI_APP_PREVIEW_SCRIPT,
@@ -245,6 +241,128 @@ describe('mini-apps built in the chat', () => {
   });
 });
 
+describe('large mini-apps', () => {
+  const big = (n: number) => `<p>${'x'.repeat(n - 7)}</p>`;
+  const seed = (html: string) => ({
+    'users/u1/miniapps/a1': { title: 'Big', html, createdAt: 1, order: 0 },
+  });
+
+  it('saves an app over the old 120k limit and refuses one over 300k', async () => {
+    const { db, docs } = fakeDb();
+    const call = await connect(db);
+    const ok = await call('create_mini_app', {
+      title: 'Big',
+      html: big(250_000),
+    });
+    expect(ok.error).toBeUndefined();
+    const tooBig = await call('create_mini_app', {
+      title: 'Huge',
+      html: big(300_001),
+    });
+    expect(tooBig.error).toMatch(/limit through Claude is 300k/);
+    expect(tooBig.error).toMatch(/base64 images/);
+    expect(
+      [...docs.keys()].filter((k) => k.startsWith('users/u1/miniapps/'))
+    ).toHaveLength(1);
+  });
+
+  it('refuses multibyte html past the byte cap', async () => {
+    const { db } = fakeDb();
+    const call = await connect(db);
+    const res = await call('create_mini_app', {
+      title: 'Chinese',
+      html: '中'.repeat(290_000),
+    });
+    expect(res.error).toMatch(/Not saved/);
+  });
+
+  it('reads a long app in parts that join back to the whole', async () => {
+    const html = `<p>${'a'.repeat(99_998)}😀${'b'.repeat(150_000)}</p>`;
+    const { db } = fakeDb(seed(html));
+    const call = await connect(db);
+    const first = await call('get_mini_app', { app_id: 'a1' });
+    expect(first).toMatchObject({ html_part: 1, html_parts: 3 });
+    expect(first.note).toMatch(/part 2/);
+    const rest = await Promise.all(
+      [2, 3].map((part) => call('get_mini_app', { app_id: 'a1', part }))
+    );
+    expect(rest[1].note).toMatch(/last part/);
+    expect([first, ...rest].map((r) => String(r.html)).join('')).toBe(html);
+    const over = await call('get_mini_app', { app_id: 'a1', part: 4 });
+    expect(over.error).toMatch(/3 parts/);
+  });
+
+  it('returns a short app whole with no part fields', async () => {
+    const { db } = fakeDb(seed('<p>hi</p>'));
+    const call = await connect(db);
+    const res = await call('get_mini_app', { app_id: 'a1' });
+    expect(res.html).toBe('<p>hi</p>');
+    expect(res).not.toHaveProperty('html_parts');
+  });
+
+  it('applies html_edits in order and keeps a revision', async () => {
+    const { db, docs } = fakeDb(seed('<h1>Title</h1><p>one</p><p>two</p>'));
+    const call = await connect(db);
+    const res = await call('update_mini_app', {
+      app_id: 'a1',
+      html_edits: [
+        { find: '<h1>Title</h1>', replace: '<h1>New $& title</h1>' },
+        { find: '<p>two</p>', replace: '' },
+      ],
+    });
+    expect(res.error).toBeUndefined();
+    expect(docs.get('users/u1/miniapps/a1')?.html).toBe(
+      '<h1>New $& title</h1><p>one</p>'
+    );
+    expect(res.previous_version_revision_id).toBeTruthy();
+  });
+
+  it('refuses html_edits that miss or match twice, and saves nothing', async () => {
+    const html = '<p>one</p><p>one</p>';
+    const { db, docs } = fakeDb(seed(html));
+    const call = await connect(db);
+    const twice = await call('update_mini_app', {
+      app_id: 'a1',
+      html_edits: [{ find: '<p>one</p>', replace: 'x' }],
+    });
+    expect(twice.error).toMatch(/Edit 1: .*more than once/);
+    const missing = await call('update_mini_app', {
+      app_id: 'a1',
+      html_edits: [
+        { find: '<p>one</p><p>one</p>', replace: '<p>ok</p>' },
+        { find: 'nope', replace: 'x' },
+      ],
+    });
+    expect(missing.error).toMatch(/Edit 2: .*not in the app/);
+    const both = await call('update_mini_app', {
+      app_id: 'a1',
+      html: '<p>x</p>',
+      html_edits: [{ find: 'one', replace: 'two' }],
+    });
+    expect(both.error).toMatch(/not both/);
+    expect(docs.get('users/u1/miniapps/a1')?.html).toBe(html);
+  });
+
+  it('edits an app pasted in SpartBoard past the cap as long as it does not grow', async () => {
+    const html = big(400_000);
+    const { db, docs } = fakeDb(seed(html));
+    const call = await connect(db);
+    const shrink = await call('update_mini_app', {
+      app_id: 'a1',
+      html_edits: [{ find: '<p>x', replace: '<p>' }],
+    });
+    expect(shrink.error).toBeUndefined();
+    expect(String(docs.get('users/u1/miniapps/a1')?.html)).toHaveLength(
+      399_999
+    );
+    const grow = await call('update_mini_app', {
+      app_id: 'a1',
+      html_edits: [{ find: '<p>', replace: '<p>more' }],
+    });
+    expect(grow.error).toMatch(/already over the limit/);
+  });
+});
+
 describe('create_mini_app with results', () => {
   it('refuses an app that cannot send results and writes nothing', async () => {
     const { db, docs } = fakeDb();
@@ -296,8 +414,11 @@ describe('create_mini_app with results', () => {
   });
 
   it('drops results fields when results are off for the teacher', async () => {
-    flag.granted = false;
-    const { db, docs } = fakeDb();
+    const { db, docs } = fakeDb({
+      'global_permissions/assignment-modes': {
+        config: { miniApp: 'view-only' },
+      },
+    });
     const call = await connect(db);
     const res = await call('create_mini_app', {
       title: 'Inert',

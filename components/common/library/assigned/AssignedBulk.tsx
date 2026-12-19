@@ -10,7 +10,6 @@ import type { AssignedBulkAction } from './assignedBulkContext';
 const BOX = { width: 'min(20px, 5.5cqmin)', height: 'min(20px, 5.5cqmin)' };
 const MARK = { width: 'min(14px, 4cqmin)', height: 'min(14px, 4cqmin)' };
 
-/** The square checkbox used by Assigned rows and the select-all box. */
 export const AssignedCheckbox: React.FC<{
   state: 'on' | 'off' | 'some';
   onToggle: () => void;
@@ -39,7 +38,6 @@ export const AssignedCheckbox: React.FC<{
   </button>
 );
 
-/** The selection bar: select-all box, count, actions and Cancel. */
 export const AssignedBulkBar: React.FC<{
   count: number;
   allState: 'on' | 'off' | 'some';
@@ -63,7 +61,6 @@ export const AssignedBulkBar: React.FC<{
     role="region"
     aria-label="Selected assignments"
     className="sticky z-10 flex flex-wrap items-center border-b border-slate-200 bg-white"
-    // Sits over the scroller's own padding so no row shows past the bar.
     style={{
       top: 'calc(-1 * min(14px, 3cqmin))',
       gap: 'min(8px, 2cqmin)',

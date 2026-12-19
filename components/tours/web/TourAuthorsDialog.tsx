@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useState } from 'react';
-import { Loader2, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import {
   iconBtn,
@@ -15,10 +15,9 @@ import {
   watchTourAuthors,
   type TourAuthor,
 } from './tourAuthors';
+import { Spinner } from '@/components/common/Spinner';
 
-/** The people who may record and publish web tours without being admins; admins add and remove them here. */
 export const TourAuthorsDialog: React.FC<{
-  /** The signed-in admin's email, recorded on each person they add. */
   adminEmail: string;
   onClose: () => void;
 }> = ({ adminEmail, onClose }) => {
@@ -121,9 +120,7 @@ export const TourAuthorsDialog: React.FC<{
             disabled={busy || !email.trim()}
             className={`${primaryBtn} inline-flex min-h-10 items-center gap-1.5 disabled:opacity-60`}
           >
-            {busy && (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            )}
+            {busy && <Spinner size="sm" />}
             Add
           </button>
         </form>
@@ -134,10 +131,7 @@ export const TourAuthorsDialog: React.FC<{
         )}
         {authors === null ? (
           <div className="flex justify-center py-6">
-            <Loader2
-              className="h-6 w-6 animate-spin text-slate-400"
-              aria-label="Loading"
-            />
+            <Spinner size="ml" tone="muted" label="Loading" />
           </div>
         ) : authors.length === 0 ? (
           <p className="text-sm text-slate-600">No authors yet.</p>

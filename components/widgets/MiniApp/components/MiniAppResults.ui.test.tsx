@@ -1,9 +1,8 @@
-// Mini App results UI (MINI_APP_RESULTS.md D8-D10): the assign step and the results table.
 import '@testing-library/jest-dom';
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { MiniAppAssignStepper } from './MiniAppAssignStepper';
+import { MiniAppAssignStepper, NO_SUBMIT_REASON } from './MiniAppAssignStepper';
 import { MiniAppResultsView } from './MiniAppResultsView';
 import { SAMPLE_ROSTERS } from '@/components/common/library/assignStepper/assignStepperTestRosters';
 
@@ -53,6 +52,30 @@ describe('MiniAppAssignStepper results step', () => {
       attemptLimit: null,
       showCorrectAnswers: true,
     });
+  });
+});
+
+describe('MiniAppAssignStepper for an app that cannot collect results', () => {
+  it('locks Students submit work and assigns a study resource', async () => {
+    const onSubmit = vi.fn((..._args: unknown[]) => Promise.resolve());
+    stepper({
+      onSubmit,
+      canSubmit: false,
+      resultsDefault: { attemptLimit: 1, showCorrectAnswers: true },
+    });
+    const work = screen.getByRole('radio', { name: /students submit work/i });
+    expect(work).toHaveAttribute('aria-disabled', 'true');
+    expect(work).toHaveAttribute('title', NO_SUBMIT_REASON);
+    fireEvent.click(work);
+    expect(work).toHaveAttribute('aria-checked', 'false');
+    expect(
+      screen.getByRole('radio', { name: /study resource/i })
+    ).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByText('Attempts and results')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^assign$/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ kind: 'resource' });
+    expect(onSubmit.mock.calls[0][1]).toBeUndefined();
   });
 });
 
@@ -118,5 +141,55 @@ describe('MiniAppResultsView', () => {
     expect(screen.getByText('3/4')).toBeInTheDocument();
     expect(screen.getByText('12')).toBeInTheDocument();
     expect(loadAttempts).toHaveBeenCalledWith('a');
+  });
+
+  it('hides one student and shows their badge', async () => {
+    const hide = vi.fn(() => Promise.resolve());
+    const addToast = vi.fn();
+    const view = (hidden: boolean) => (
+      <MiniAppResultsView
+        title="Fraction Pizza"
+        onBack={() => undefined}
+        rows={[
+          {
+            id: 'a',
+            name: 'Ava',
+            attemptCount: 1,
+            best: { score: 1, maxScore: 2, attemptNo: 1, gradedBy: 'server' },
+            lastSubmittedAt: 1,
+            doneOnly: false,
+          },
+        ]}
+        questions={[]}
+        attemptLimit={null}
+        loadAttempts={() => Promise.resolve([])}
+        studentResults={{
+          actions: {
+            publish: vi.fn(() =>
+              Promise.resolve({ responsesUpdated: 1, skipped: 0 })
+            ),
+            hide,
+            clear: vi.fn(() => Promise.resolve()),
+          },
+          classVisibility: 'score-only',
+          overrideFor: () =>
+            hidden ? { mode: 'hidden', publishedAt: 1 } : undefined,
+          addToast,
+        }}
+      />
+    );
+    const { rerender } = render(view(false));
+    fireEvent.click(screen.getByRole('button', { name: /Students/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Results options for Ava' })
+    );
+    fireEvent.click(await screen.findByText('Hide results from student'));
+    await waitFor(() => expect(hide).toHaveBeenCalledWith(['a']));
+    expect(addToast).toHaveBeenCalledWith(
+      'Results hidden from Ava.',
+      'success'
+    );
+    rerender(view(true));
+    expect(screen.getByText('Hidden')).toBeInTheDocument();
   });
 });

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { History, Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
 import type { InputSignals } from '@/types';
@@ -16,11 +17,12 @@ import {
   type ParsedWritingLog,
   type WritingEdit,
 } from '@/utils/writingLog';
-import { BadgePopover } from './BadgePopover';
+import { Popover } from './Popover';
 import { Modal } from './Modal';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const SPEEDS = [1, 2, 5, 10] as const;
-/** A pause this long gets a timeline marker and a Skip pause button. */
 const LONG_PAUSE_MS = 10_000;
 
 const formatSpan = (ms: number): string => {
@@ -58,12 +60,9 @@ const EDIT_LABEL: Record<WritingEdit['kind'], string | null> = {
   peer: 'Accepted from a partner',
 };
 
-/** A Writing record's facts-only playback (D9): no stats or signs of its own, plus marks like each turn in. */
 export interface WritingPlayerFacts {
   marks: { at: number; label: string }[];
-  /** Shown once playback reaches the end, such as where recording stopped. */
   endNote?: string;
-  /** Jumps playback to an edit; a new `n` jumps again to the same place. */
   seek?: { at: number; n: number };
 }
 
@@ -72,12 +71,10 @@ const FACT_LABEL: Record<WritingEdit['kind'], string | null> = {
   sync: 'Added without typing',
 };
 
-/** Replays one written answer edit by edit; `hidePasted` and `hideUnkeyed` follow signs an admin switched off. */
 export const WritingPlayer: React.FC<{
   log: string | ParsedWritingLog;
   hidePasted?: boolean;
   hideUnkeyed?: boolean;
-  /** Height of the replayed text box. */
   boxHeight?: string;
   facts?: WritingPlayerFacts;
 }> = ({
@@ -91,7 +88,6 @@ export const WritingPlayer: React.FC<{
     () => (typeof log === 'string' ? parseWritingLog(log) : log),
     [log]
   );
-  // Facts mode shows no stats, so it never pays for the summary.
   const showStats = !facts;
   const summary = useMemo(
     () => (showStats ? summarizeWriting(edits) : null),
@@ -101,7 +97,6 @@ export const WritingPlayer: React.FC<{
     () => writingSessions(edits, stamps),
     [edits, stamps]
   );
-  // Where a later session picks up; playback goes straight on instead of waiting out the break.
   const sessionAt = useMemo(
     () => new Map(sessions.slice(1).map((x, i) => [x.at, i + 2])),
     [sessions]
@@ -123,7 +118,6 @@ export const WritingPlayer: React.FC<{
   const atEnd = index >= edits.length;
   useEffect(() => {
     if (!playing || atEnd) return;
-    // A break of a session or longer (or one in a log from before session stamps) passes in a beat.
     const wait =
       sessionAt.has(index) || edits[index].dt >= SESSION_GAP_MS
         ? 600
@@ -151,7 +145,6 @@ export const WritingPlayer: React.FC<{
     shownKind(last.kind)
       ? last.ins.length
       : 0;
-  // Dictated text is a fact about an accommodation, so it never takes the amber of a paste.
   const dictatedNow = last?.kind === 'dictated';
   const peerNow = last?.kind === 'peer';
   const next = atEnd ? undefined : edits[index];
@@ -199,9 +192,9 @@ export const WritingPlayer: React.FC<{
             ['Full words replaced', summary.wordsReplaced.toLocaleString()],
           ].map(([label, value]) => (
             <div key={label}>
-              <dt className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="dt" size="xs" tracking="wider" space="none">
                 {label}
-              </dt>
+              </SectionLabel>
               <dd className="font-semibold text-slate-800">{value}</dd>
             </div>
           ))}
@@ -282,11 +275,13 @@ export const WritingPlayer: React.FC<{
       </div>
       <div className="flex items-center gap-3">
         {/* no-tour-anchor: playback of one student's answer, nothing a tour walks to */}
-        <button
+        <Button
           type="button"
           onClick={toggle}
           aria-label={isPlaying ? 'Pause' : atEnd ? 'Play again' : 'Play'}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-blue-primary text-white hover:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2"
+          size="icon"
+          shape="pill"
+          className="h-9 w-9 shrink-0"
         >
           {isPlaying ? (
             <Pause aria-hidden className="h-4 w-4" />
@@ -295,7 +290,7 @@ export const WritingPlayer: React.FC<{
           ) : (
             <Play aria-hidden className="h-4 w-4" />
           )}
-        </button>
+        </Button>
         <div className="min-w-0 flex-1">
           {/* no-tour-anchor: playback of one student's answer, nothing a tour walks to */}
           <input
@@ -373,20 +368,21 @@ export const WritingPlayer: React.FC<{
           </div>
         </div>
         {/* no-tour-anchor: playback of one student's answer, nothing a tour walks to */}
-        <select
-          value={speed}
-          onChange={(e) =>
-            setSpeed(Number(e.target.value) as (typeof SPEEDS)[number])
+        <Select
+          value={String(speed)}
+          onChange={(value) =>
+            setSpeed(Number(value) as (typeof SPEEDS)[number])
           }
           aria-label="Playback speed"
-          className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-800"
+          size="sm"
+          className="w-auto"
         >
           {SPEEDS.map((s) => (
             <option key={s} value={s}>
               {s}x
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       {cutOff && !facts && (
         <p className="text-xs text-slate-600">
@@ -400,13 +396,10 @@ export const WritingPlayer: React.FC<{
 interface WritingPlaybackBadgeProps {
   signals: InputSignals | undefined;
   studentName: string;
-  /** Question ids in the quiz's own order, to number them. */
   questionOrder?: readonly string[];
-  /** Renders the badge for a count of written answers. */
   children: (count: number) => React.ReactNode;
 }
 
-/** The grader's inline playback of the answer being graded. */
 export const AnswerWritingPlayback: React.FC<{
   playback: AnswerWritingLog;
 }> = ({ playback }) => (
@@ -425,7 +418,6 @@ export const AnswerWritingPlayback: React.FC<{
   </div>
 );
 
-/** One answer in the badge list; its stats are worked out only once the list is open. */
 const PlaybackAnswerRow: React.FC<{
   answer: WrittenAnswerLog;
   label: string;
@@ -459,7 +451,6 @@ const PlaybackAnswerRow: React.FC<{
   );
 };
 
-/** A badge that lists a student's written answers and replays how each was written; nothing without the flag or a log. */
 export const WritingPlaybackBadge: React.FC<WritingPlaybackBadgeProps> = ({
   signals,
   studentName,
@@ -483,35 +474,33 @@ export const WritingPlaybackBadge: React.FC<WritingPlaybackBadgeProps> = ({
 
   return (
     <>
-      <BadgePopover
+      <Popover
         triggerLabel={`Show writing playback for ${studentName}`}
-        dialogLabel={`Writing playback for ${studentName}`}
-        panel={
-          <>
-            <p className="mb-2 flex items-center gap-1.5 font-bold text-slate-800">
-              <History aria-hidden className="h-4 w-4 shrink-0" />
-              Writing playback
-            </p>
-            {hidden && (
-              <p className="mb-2 text-xs font-semibold text-slate-500">
-                Hidden from teachers
-              </p>
-            )}
-            <ul className="space-y-1">
-              {answers.map((a) => (
-                <PlaybackAnswerRow
-                  key={`${a.attempt}-${a.questionId}`}
-                  answer={a}
-                  label={`${label(a)}${manyAttempts ? `, attempt ${a.attempt + 1}` : ''}`}
-                  onOpen={setOpen}
-                />
-              ))}
-            </ul>
-          </>
-        }
+        label={`Writing playback for ${studentName}`}
+        trigger={children(answers.length)}
       >
-        {children(answers.length)}
-      </BadgePopover>
+        <>
+          <p className="mb-2 flex items-center gap-1.5 font-bold text-slate-800">
+            <History aria-hidden className="h-4 w-4 shrink-0" />
+            Writing playback
+          </p>
+          {hidden && (
+            <p className="mb-2 text-xs font-semibold text-slate-500">
+              Hidden from teachers
+            </p>
+          )}
+          <ul className="space-y-1">
+            {answers.map((a) => (
+              <PlaybackAnswerRow
+                key={`${a.attempt}-${a.questionId}`}
+                answer={a}
+                label={`${label(a)}${manyAttempts ? `, attempt ${a.attempt + 1}` : ''}`}
+                onOpen={setOpen}
+              />
+            ))}
+          </ul>
+        </>
+      </Popover>
       {open && (
         <Modal
           isOpen

@@ -1,4 +1,8 @@
-// The question as one student was given it: their random numbers attached for grading and display.
+import {
+  servedLevelOf,
+  withModificationLevel,
+  type ServedModificationLevel,
+} from '@/utils/quizModificationLevels';
 import type { QuizResponse } from '@/types';
 import { getResponseDocKey } from '@/hooks/quizSession/responseKeys';
 import {
@@ -13,25 +17,23 @@ import {
   type CalcVariable,
 } from '@/utils/quizCalculated';
 
-/** Per-student overrides from the assignment doc; only "modified questions" matters here, read by uid as the server grades it. */
 export interface ModifiedSource {
   overridesByStudentUid?: Record<
     string,
-    { modifiedQuestions?: boolean }
+    { modifiedQuestions?: boolean; modificationLevel?: 1 | 2 }
   > | null;
-  /** Only a student-paced session shows the modified prompt. */
   sessionMode?: string;
+  extraPickScoring?: boolean;
 }
 
-/** True when the teacher gave this student the modified version of each question. */
-export function isModifiedStudent(
-  response: Pick<QuizResponse, 'studentUid'>,
+export function modificationLevelForResponse(
+  response: Pick<QuizResponse, 'studentUid' | 'modificationLevel'>,
   source: ModifiedSource | null | undefined
-): boolean {
-  if (source?.sessionMode !== 'student') return false;
-  return (
-    source.overridesByStudentUid?.[response.studentUid]?.modifiedQuestions ===
-    true
+): ServedModificationLevel {
+  if (source?.sessionMode !== 'student') return 0;
+  return servedLevelOf(
+    response,
+    source.overridesByStudentUid?.[response.studentUid]
   );
 }
 
@@ -42,30 +44,41 @@ export function questionForResponse<
     calc?: CalcSpec;
     modifiedText?: string;
     text?: string;
+    modifiedLevel2?: { text?: string; answer?: string; promptAudio?: unknown };
   },
 >(
-  q: Q,
+  base: Q,
   response: QuizResponse | undefined,
   modified?: ModifiedSource | null
 ): Q & { calcValues?: Record<string, number> } {
+  const q =
+    modified?.extraPickScoring === true && base.type === 'MA'
+      ? { ...base, extraPickScoring: true }
+      : base;
   if (!response) return q;
+  const level = modificationLevelForResponse(response, modified);
+  const levelled = level === 2 && q.calc ? withModificationLevel(q, 2) : q;
   const fixed =
-    !!q.calc &&
-    calcModifiedNeedsAnswer(q.modifiedText, q.calc, q.text) &&
-    isModifiedStudent(response, modified);
+    !!levelled.calc &&
+    level > 0 &&
+    calcModifiedNeedsAnswer(
+      levelled.modifiedText,
+      levelled.calc,
+      levelled.text
+    );
   return withCalcValues(
-    q,
+    levelled,
     calcAttemptKey(getResponseDocKey(response), response),
     fixed
   );
 }
 
-/** A student's public question with their own numbers written into its prompt; other questions unchanged. */
 export function fillCalcPublicQuestion<
   Q extends {
     id: string;
     text: string;
     modifiedText?: string;
+    modifiedLevel2?: { text?: string };
     calcVariables?: CalcVariable[];
     calcSeed?: string;
     localized?: Record<string, { text: string }>;
@@ -80,6 +93,14 @@ export function fillCalcPublicQuestion<
     calcUnfilled: q,
     text: fill(q.text),
     ...(q.modifiedText ? { modifiedText: fill(q.modifiedText) } : {}),
+    ...(q.modifiedLevel2?.text
+      ? {
+          modifiedLevel2: {
+            ...q.modifiedLevel2,
+            text: fill(q.modifiedLevel2.text),
+          },
+        }
+      : {}),
     ...(q.localized
       ? {
           localized: Object.fromEntries(
@@ -93,7 +114,6 @@ export function fillCalcPublicQuestion<
   };
 }
 
-/** A published key with each random-number answer swapped for an earlier attempt's own, or dropped. */
 export function withAttemptCalcAnswers(
   revealed: Record<string, string> | undefined,
   questions: { id: string; calcVariables?: CalcVariable[] }[] | undefined,
@@ -109,7 +129,6 @@ export function withAttemptCalcAnswers(
   return out;
 }
 
-/** A random-number question as one sample student sees it: numbers in the prompt, its own answer as the key. */
 export function sampleCalcQuestion<
   Q extends {
     id: string;

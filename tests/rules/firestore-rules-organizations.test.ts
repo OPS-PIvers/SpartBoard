@@ -1,16 +1,3 @@
-// Firestore security-rules tests for the Organization hierarchy.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-// which wraps this file in `firebase emulators:exec --only firestore`.
-//
-// Covers:
-//   Reads: org members can read sub-collections; outsiders blocked (except own
-//   member-doc probe); legacy /admins/{email} still works.
-//   Writes: orgAdminV1 owns every org, building, domain, role, member and
-//   tombstone write, so every client tier is denied except a member's own
-//   lastActive stamp; invitations stay fully locked; testClasses stay admin-only.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -44,8 +31,6 @@ const OUT_OF_SCOPE_MEMBER_EMAIL = 'other.building@orono.k12.mn.us';
 const OUTSIDER_EMAIL = 'outsider@example.com';
 const SUPER_EMAIL = 'super@spartboard.io';
 
-// ESM-safe path resolution — the repo is `"type": "module"`, so __dirname is
-// not defined and we locate firestore.rules via import.meta.url instead.
 const RULES_PATH = fileURLToPath(
   new URL('../../firestore.rules', import.meta.url)
 );
@@ -72,10 +57,6 @@ afterAll(async () => {
 beforeEach(async () => {
   await testEnv.clearFirestore();
 
-  // Seed org, members, roles, buildings, domains, super-admin list using
-  // privileged context. Membership shape mirrors what the Phase 1 migration
-  // script writes: domain admin + building admin scoped to 'high', a teacher
-  // in 'middle', and an "out of scope" member in 'elementary'.
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await setDoc(doc(db, `organizations/${ORG_ID}`), {
@@ -100,7 +81,6 @@ beforeEach(async () => {
       aiEnabled: false,
     });
 
-    // Members
     await setDoc(
       doc(db, `organizations/${ORG_ID}/members/${DOMAIN_ADMIN_EMAIL}`),
       {
@@ -139,7 +119,6 @@ beforeEach(async () => {
       }
     );
 
-    // Roles — system + a custom one used by Phase 3 update tests.
     await setDoc(doc(db, `organizations/${ORG_ID}/roles/domain_admin`), {
       id: 'domain_admin',
       name: 'Domain admin',
@@ -165,7 +144,6 @@ beforeEach(async () => {
       perms: {},
     });
 
-    // Buildings
     await setDoc(doc(db, `organizations/${ORG_ID}/buildings/high`), {
       id: 'high',
       orgId: ORG_ID,
@@ -182,7 +160,6 @@ beforeEach(async () => {
       name: 'Orono Elementary',
     });
 
-    // Domains + student page config
     await setDoc(doc(db, `organizations/${ORG_ID}/domains/primary`), {
       id: 'primary',
       orgId: ORG_ID,
@@ -193,7 +170,6 @@ beforeEach(async () => {
       heroText: 'Hi',
     });
 
-    // Super admin: an operator-org super_admin member doc.
     await setDoc(doc(db, `organizations/${ORG_ID}/members/${SUPER_EMAIL}`), {
       email: SUPER_EMAIL,
       orgId: ORG_ID,
@@ -201,16 +177,12 @@ beforeEach(async () => {
       buildingIds: [],
       status: 'active',
     });
-    // Legacy admin record used by the unchanged isAdmin() rule.
     await setDoc(doc(db, `admins/${DOMAIN_ADMIN_EMAIL}`), {
       email: DOMAIN_ADMIN_EMAIL,
     });
   });
 });
 
-// email_verified: true on every legitimate actor below — a real Google
-// Sign-In always sets it; only an unverified/self-reported claim is denied
-// (see isDomainAdmin()/isBuildingAdmin()/isOrgMember()/isSuperAdmin() fixes).
 const asDomainAdmin = () =>
   testEnv
     .authenticatedContext('member-uid', {
@@ -453,6 +425,17 @@ describe('organizations — client writes are denied (orgAdminV1 owns them)', ()
     await assertFails(
       updateDoc(own(asSuper(), SUPER_EMAIL), { status: 'inactive' })
     );
+    await assertFails(
+      updateDoc(own(asTeacher(), TEACHER_EMAIL), {
+        buildingIds: ['high', 'elementary'],
+      })
+    );
+    await assertFails(
+      updateDoc(own(asTeacher(), TEACHER_EMAIL), {
+        lastActive: 'now',
+        roleId: 'domain_admin',
+      })
+    );
     await assertFails(deleteDoc(own(asTeacher(), TEACHER_EMAIL)));
     await assertFails(
       updateDoc(
@@ -505,12 +488,6 @@ describe('organizations/studentPageConfig — retired, no client access', () => 
 });
 
 describe('organizations/invitations — fully locked from every client role (Phase 4)', () => {
-  // The invitations collection is owned entirely by Cloud Functions. The
-  // `createOrganizationInvites` and `claimOrganizationInvite` callables use
-  // the Admin SDK which bypasses rules; every client path must hit these
-  // denies. If anyone ever adds a client-visible path to invitations, this
-  // suite catches it.
-
   it('domain admin cannot read, write, or delete invitations from the client', async () => {
     await assertFails(
       getDoc(
@@ -531,10 +508,6 @@ describe('organizations/invitations — fully locked from every client role (Pha
   });
 
   it('super admin cannot read or write invitations from the client', async () => {
-    // Super admins have bypass-level access almost everywhere else, but
-    // invitations stay CF-only so the contract is simple: invite lifecycle
-    // is never half-managed across client + CF. Anything super admins need
-    // to do goes through the callable.
     await assertFails(
       getDoc(doc(asSuper(), `organizations/${ORG_ID}/invitations/token-super`))
     );
@@ -562,10 +535,6 @@ describe('organizations/invitations — fully locked from every client role (Pha
 });
 
 describe('organizations/members — email case normalization (F15)', () => {
-  // Every membership read keys off `request.auth.token.email.lower()`, which is
-  // always lowercase. If a member doc were stored with a mixed-case email/id it
-  // would be orphaned and the matching member would get permission-denied.
-  // orgAdminV1 lowercases on write; this pins the read side.
   const validMember = (email: string) => ({
     email,
     orgId: ORG_ID,
@@ -574,8 +543,6 @@ describe('organizations/members — email case normalization (F15)', () => {
     buildingIds: ['high'],
   });
 
-  // An auth context whose token email is mixed-case; `.lower()` in the rules
-  // normalizes it to the lowercase member-doc id when reading.
   const asMixedCaseTeacher = () =>
     testEnv
       .authenticatedContext('mixedcase-uid', {
@@ -585,7 +552,6 @@ describe('organizations/members — email case normalization (F15)', () => {
       .firestore();
 
   it('a lowercase-stored member can self-read via a mixed-case auth email (lower() normalizes both sides)', async () => {
-    // Seed the canonical lowercase member doc directly.
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(
         doc(
@@ -596,8 +562,6 @@ describe('organizations/members — email case normalization (F15)', () => {
       );
     });
 
-    // The self-read branch compares `request.auth.token.email.lower()` to the
-    // (lowercase) doc id, so a mixed-case token email still resolves.
     await assertSucceeds(
       getDoc(
         doc(
@@ -610,11 +574,6 @@ describe('organizations/members — email case normalization (F15)', () => {
 });
 
 describe('organizations/members — uid write restricted to Cloud Functions (Phase 4)', () => {
-  // Phase 4 first-sign-in links a member's uid to their Google auth uid. This
-  // MUST go through the `claimOrganizationInvite` callable — the Admin SDK
-  // bypasses rules and can legally write `uid`. A client-writable path would
-  // let any writer reassign a member's uid, hijacking the linked account.
-
   it('teacher cannot write uid on their own member doc', async () => {
     await assertFails(
       updateDoc(
@@ -652,9 +611,6 @@ describe('no regression on legacy /admins/{email}', () => {
 });
 
 describe('organizations/testClasses — admin-only read/write', () => {
-  // Mock-class allowlist consumed by studentLoginV1 (Admin SDK bypass) and
-  // the admin-gated teacher assignment class pickers. Invisible to non-admin
-  // teachers so it's safe to leave in prod.
   const TEST_CLASS_PATH = `organizations/${ORG_ID}/testClasses/mock-period-1`;
   const MOCK_CLASS_DATA = {
     title: 'Mock Period 1',

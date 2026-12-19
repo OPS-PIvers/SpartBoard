@@ -1,8 +1,5 @@
-/**
- * Languages tab (plan §8): pick a target language, generate, review question by
- * question, mark reviewed. Only reviewed + hash-fresh questions ever publish.
- */
-
+import { TextAreaField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
 import { imageOnlyPictures } from '@/utils/quizAnswerImages';
 import { MathText } from '@/components/common/MathText';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -10,7 +7,7 @@ import { isMultiBlank, joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
 import { useTranslation } from 'react-i18next';
-import { Languages, Loader2 } from 'lucide-react';
+import { Languages } from 'lucide-react';
 import type { QuestionTranslation, QuizData, QuizMetadata } from '@/types';
 import { QUIZ_TRANSLATION_LANGUAGES } from '@/config/quizTranslation';
 import { useQuizTranslationSettings } from '@/hooks/useQuizTranslationSettings';
@@ -20,6 +17,10 @@ import type { UseQuizTranslations } from '@/hooks/useQuizTranslations';
 import { fibTranslationIssue } from '@/utils/quizFibTranslation';
 import { QuizAuthoringAdvisory } from './QuizAuthoringAdvisory';
 import { multiAnswerOptions } from '@/utils/quizMultiAnswer';
+import { Checkbox } from '@/components/common/Checkbox';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface QuizLanguagesPaneProps {
   quiz: QuizData;
@@ -31,7 +32,6 @@ export interface QuizLanguagesPaneProps {
   onSelectQuestion: (questionId: string) => void;
 }
 
-/** Empty-state card shared by both no-language and nothing-reviewed states. */
 const EmptyState: React.FC<{ title: string; body?: string }> = ({
   title,
   body,
@@ -54,7 +54,6 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
 }) => {
   const { t } = useTranslation();
   const { languages: enabledLanguages } = useQuizTranslationSettings();
-  // A locale the admin later disabled stays reviewable while a sidecar for it exists.
   const languages = useMemo(() => {
     const codes = new Set(enabledLanguages.map((l) => l.code));
     for (const code of Object.keys(metadata?.translations ?? {}))
@@ -66,10 +65,8 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
     () => new Set(api.translatableIds),
     [api.translatableIds]
   );
-  // Only translatable rows are reviewable; FIB joined them in PR4.
   const rows = quiz.questions.filter((q) => translatableSet.has(q.id));
   const requested = useRef<Set<string>>(new Set());
-  // Rehydrate a saved sidecar from Drive the first time its chip is selected.
   useEffect(() => {
     if (!selectedLocale) return;
     if (!metadata?.translations?.[selectedLocale]?.driveFileId) return;
@@ -78,7 +75,6 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
     requested.current.add(selectedLocale);
     void api.load(selectedLocale);
   }, [api, metadata, selectedLocale]);
-  // A failed load must not latch: re-selecting the chip retries it.
   const selectLocale = (code: string) => {
     onSelectLocale(code);
     if (api.loadFailed[code]) {
@@ -90,7 +86,6 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
   const staleSet = new Set(stale);
   const busy = selectedLocale ? api.loading[selectedLocale] === true : false;
 
-  // Exactly one disabled reason, in precedence order (§8 copy table).
   const disabledReason = quiz.bankSlots?.length
     ? t('quizTranslation.editor.disabled.bankSlots')
     : isNonEnglishSource(quiz)
@@ -104,7 +99,6 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
   const servedCount = (locale: string): number => {
     const entry = api.byLocale[locale];
     if (!entry) {
-      // Unloaded sidecar: the index row is the only truth we have.
       const indexed = metadata?.translations?.[locale];
       if (!indexed) return 0;
       return Math.max(0, indexed.reviewedCount - indexed.staleCount);
@@ -125,9 +119,9 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
           ids={['stimulus-text']}
         />
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="p" size="xs" tracking="wider" space="md">
             {t('quizTranslation.editor.pickLanguage')}
-          </p>
+          </SectionLabel>
           <div className="flex flex-wrap gap-2">
             {languages.map((language) => {
               const active = selectedLocale === language.code;
@@ -165,21 +159,19 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
         {selectedLocale && (
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <button
+              <Button
                 type="button"
                 disabled={!!disabledReason || busy}
                 onClick={() => void api.generate(selectedLocale)}
                 {...tourTypeAttr('quiz-library.language-generate', 'quiz')}
-                className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:bg-slate-300"
+                textCase="sentence"
+                size="sm"
               >
                 {busy && (
-                  <Loader2
-                    className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
-                    aria-hidden
-                  />
+                  <Spinner size="xs" className="motion-reduce:animate-none" />
                 )}
                 {t('quizTranslation.editor.generate')}
-              </button>
+              </Button>
               {payload && stale.length > 0 && (
                 <button
                   type="button"
@@ -230,8 +222,6 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
                 question.id
               );
               const isStale = staleSet.has(question.id);
-              // A FIB with no translated answer key (or the wrong number of
-              // blanks) would publish a stem students can't be graded against.
               const blocker = fibTranslationIssue(
                 question,
                 payload.questions[question.id]
@@ -261,30 +251,24 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
                       </span>
                     </button>
                     <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xxs font-bold text-slate-600">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={reviewed && !blocker}
                         disabled={!!blocker}
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'quiz-library.language-reviewed',
                           'quiz',
                           String(index + 1)
                         )}
-                        onChange={(e) =>
-                          api.setReviewed(
-                            selectedLocale,
-                            question.id,
-                            e.target.checked
-                          )
+                        onChange={(checked) =>
+                          api.setReviewed(selectedLocale, question.id, checked)
                         }
-                        className="h-4 w-4 accent-brand-blue-primary disabled:cursor-not-allowed"
                       />
                       {t('quizTranslation.editor.reviewed')}
                     </label>
                     {isStale && (
-                      <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xxs font-bold uppercase tracking-wider text-amber-700">
+                      <StatusBadge tone="warn" className="shrink-0">
                         {t('quizTranslation.editor.stale')}
-                      </span>
+                      </StatusBadge>
                     )}
                   </div>
                   {blocker && (
@@ -318,7 +302,6 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
   selectedQuestionId,
 }) => {
   const { t } = useTranslation();
-  // Detail pane labels a locale the teacher already picked, so the catalog (not the enabled subset) is the source.
   const language = QUIZ_TRANSLATION_LANGUAGES.find(
     (l) => l.code === selectedLocale
   );
@@ -374,7 +357,6 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
     translated: string,
     onChange: (value: string) => void
   ) => {
-    // A picture-only answer has nothing to translate; both sides show the picture.
     const picture = pictures.get(english.trim());
     if (picture) {
       const cell = (
@@ -398,16 +380,16 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
         <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
           <MathText text={english} format={key === 'text'} />
         </p>
-        <textarea
+        <TextAreaField
           value={translated}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={onChange}
           rows={2}
-          {...tourFieldAttr(
+          anchor={tourFieldAttr(
             'quiz-library.language-translated-text',
             'quiz',
             key
           )}
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-brand-blue-primary focus:outline-hidden"
+          size="sm"
         />
       </div>
     );
@@ -416,9 +398,9 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
   return (
     <div className="custom-scrollbar h-full overflow-y-auto bg-white px-6 py-5">
       <div className="mb-4 flex items-baseline justify-between">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="h4" size="xs" tracking="wider" space="none">
           {languageDisplayLabel(selectedLocale)}
-        </h4>
+        </SectionLabel>
         {language && !isAppLocale(language.code) && (
           <p className="text-xxs text-slate-500">
             {t('quizTranslation.editor.chromeNote')}
@@ -470,9 +452,14 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
           })}
         {question.type === 'FIB' && (
           <>
-            <p className="text-xxs font-semibold uppercase tracking-wider text-slate-500">
+            <SectionLabel
+              as="p"
+              weight="semibold"
+              tracking="wider"
+              space="none"
+            >
               {t('quizTranslation.editor.answerKey')}
-            </p>
+            </SectionLabel>
             {isMultiBlank(question)
               ? splitBlanks(question.correctAnswer).map((english, i) => {
                   const parts = splitBlanks(entry?.answer ?? '');

@@ -9,9 +9,8 @@ const VIDEO_PLAYER_HOSTS = new Set([
 ]);
 
 const VIDEO_PLAYER_SRC =
-  /^[^>]+?src=["']?(?:https?:)?\/\/(?:www\.)?(?:youtube\.com\/embed\/|youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)/;
+  /^[^>]*?\ssrc=["']?(?:https?:)?\/\/(?:(?:www|m)\.)?(?:youtube\.com\/embed\/|youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)/;
 
-/** Linear scan: each iframe tag is read once, up to its closing bracket. */
 const hasVideoPlayerIframe = (html: string): boolean => {
   const lower = html.toLowerCase();
   let pos = 0;
@@ -26,7 +25,6 @@ const hasVideoPlayerIframe = (html: string): boolean => {
   }
 };
 
-// Video players pick their quality from the iframe's real size, so a CSS zoom only blurs them.
 export const isVideoEmbed = (
   mode: string,
   embedUrl: string,

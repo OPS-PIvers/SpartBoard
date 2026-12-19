@@ -19,7 +19,6 @@ interface UseQuizDeleteArgs {
 
 const plural = (n: number) => `${n} quiz${n === 1 ? '' : 'zes'}`;
 
-/** Quiz's delete policy: live assignments block a delete because the monitor and results need the library record. */
 export const useQuizDelete = ({
   quizzes,
   user,
@@ -46,7 +45,6 @@ export const useQuizDelete = ({
         assignments,
         metas.map((m) => m.id)
       ),
-    // The live-assignment check is only trustworthy once assignments have loaded.
     notReady: () =>
       assignmentsError
         ? "Couldn't check assignments. Try again in a moment."
@@ -56,7 +54,6 @@ export const useQuizDelete = ({
     remove: async (meta) => {
       await deleteQuiz(meta.id, meta.driveFileId);
       if (user?.uid) {
-        // Best-effort: the quiz is already gone, so a failure leaves only an unreachable batch record.
         await deletePaperBatchesForQuiz(user.uid, meta.id).catch(
           (batchErr: unknown) => {
             console.warn('[QuizWidget] paper batch cleanup:', batchErr);

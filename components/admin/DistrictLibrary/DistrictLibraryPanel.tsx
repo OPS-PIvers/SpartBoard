@@ -1,6 +1,6 @@
-// Admin Settings > District library (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M29, M31).
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
-import { Library, Loader2, Upload } from 'lucide-react';
+import { Library, Upload } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
@@ -37,6 +37,8 @@ import {
   useDistrictFolders,
 } from '@/hooks/useDistrictLibraryFolders';
 import { childFolders, folderChain } from '@/utils/districtLibraryFolders';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const formatDate = (ms: number): string =>
   new Date(ms).toLocaleDateString(undefined, {
@@ -48,9 +50,7 @@ const formatDate = (ms: number): string =>
 interface PendingUpload {
   fileName: string;
   pkg: ReadDistrictPackage;
-  /** Set for Replace: only this item is updated. */
   onlyId?: string;
-  /** Question ids each replaced item loses and gains. */
   changes: QuestionChanges;
 }
 
@@ -73,6 +73,7 @@ export const DistrictLibraryPanel: React.FC = () => {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [failed, setFailed] = useState<UploadProblem[]>([]);
+  const unmovedIds = useRef<string[]>([]);
 
   const byId = useMemo(
     () => new Map(items.map((item) => [item.id, item])),
@@ -83,6 +84,7 @@ export const DistrictLibraryPanel: React.FC = () => {
 
   const pickFile = (onlyId?: string) => {
     replaceTarget.current = onlyId ?? null;
+    unmovedIds.current = [];
     setMessage(null);
     setProblems(null);
     setFailed([]);
@@ -148,15 +150,20 @@ export const DistrictLibraryPanel: React.FC = () => {
       ].filter(Boolean);
       setMessage(parts.length > 0 ? `${parts.join(', ')}.` : null);
       setFailed(result.failed);
-      if (uploadFolder && result.addedIds.length > 0) {
-        await moveDistrictItems(result.addedIds, uploadFolder, {
-          folders,
-          audiences,
-          items,
-          uid: user.uid,
-        });
+      if (uploadFolder) {
+        unmovedIds.current = [
+          ...new Set([...unmovedIds.current, ...result.addedIds]),
+        ];
+        if (unmovedIds.current.length > 0) {
+          await moveDistrictItems(unmovedIds.current, uploadFolder, {
+            folders,
+            audiences,
+            items,
+            uid: user.uid,
+          });
+          unmovedIds.current = [];
+        }
       }
-      // Keep the review open on failure so Add to library retries with the same ids.
       if (result.failed.length === 0) setPending(null);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Upload failed');
@@ -227,7 +234,6 @@ export const DistrictLibraryPanel: React.FC = () => {
         pending.onlyId ? new Set([pending.onlyId]) : undefined
       )
     : [];
-  // Rows in the package being saved can't be published, retargeted or replaced until it finishes.
   const uploadingIds = new Set(progress ? plan.map((p) => p.entry.id) : []);
   const folderOptions: { id: string; label: string }[] = [];
   const addOptions = (parentId: string | null) => {
@@ -248,16 +254,17 @@ export const DistrictLibraryPanel: React.FC = () => {
       <div className="flex flex-wrap items-center gap-3 mb-2">
         <Library className="w-5 h-5 text-brand-blue-primary" aria-hidden />
         <h3 className="text-lg font-bold text-slate-900">District library</h3>
-        <button
+        <Button
           type="button"
           onClick={() => pickFile()}
           disabled={!!pending || !!progress}
           {...tourAttr('admin.district-library.upload')}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+          textCase="sentence"
+          className="ml-auto"
         >
           <Upload className="w-4 h-4" aria-hidden />
           Upload package file
-        </button>
+        </Button>
         {/* no-tour-anchor: hidden file input opened by the Upload and Replace buttons */}
         <input
           ref={fileInput}
@@ -408,12 +415,12 @@ export const DistrictLibraryPanel: React.FC = () => {
           {plan.some((p) => p.action === 'add') && (
             <label className="mt-3 flex items-center gap-2 text-sm text-slate-700">
               Put new items in
-              <select
+              <Select
                 value={uploadFolder ?? ''}
-                onChange={(e) => setUploadFolder(e.target.value || null)}
+                onChange={(next) => setUploadFolder(next || null)}
                 disabled={!!progress}
-                {...tourAttr('admin.district-library.upload-folder')}
-                className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"
+                anchor={tourAttr('admin.district-library.upload-folder')}
+                className="w-auto"
               >
                 <option value="">Top level</option>
                 {folderOptions.map((o) => (
@@ -421,40 +428,39 @@ export const DistrictLibraryPanel: React.FC = () => {
                     {o.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
           <div className="mt-3 flex items-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => void runUpload()}
               disabled={!!progress || blocked.length > 0}
               {...tourAttr('admin.district-library.confirm-upload')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
             >
-              {progress && (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
-              )}
+              {progress && <Spinner size="sm" />}
               {progress
                 ? `Saving ${Math.min(progress.done + 1, progress.total)} of ${progress.total}`
                 : 'Add to library'}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => setPending(null)}
               disabled={!!progress}
               {...tourAttr('admin.district-library.cancel-upload')}
-              className="rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-200"
+              variant="quiet"
+              textCase="sentence"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </section>
       )}
 
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           Loading…
         </div>
       ) : error ? (

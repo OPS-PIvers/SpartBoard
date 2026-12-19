@@ -16,8 +16,6 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 
-// --- Constants & Data ---
-
 import { WidgetLayout } from '../WidgetLayout';
 import { getNamedLucideIcon } from '@/utils/lucideIconMap';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -26,8 +24,8 @@ import {
   GROUP_OPTIONS,
   INTERACTION_OPTIONS,
 } from '@/config/expectationsData';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
-// Shrinks a value so the whole word fits beside the icon on one line.
 const valueFontSize = (label: string): string =>
   `min(32px, 10cqmin, calc((100cqw - 34cqmin - 4px) / ${(Math.max(label.length, 1) * 0.74).toFixed(2)}))`;
 
@@ -40,19 +38,16 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
   const config = widget.config as ExpectationsConfig;
   const { voiceLevel = null, workMode = null, interactionMode = null } = config;
 
-  // Get global expectations config
   const expectationsPermission = featurePermissions.find(
     (p) => p.widgetType === 'expectations'
   );
   const globalConfig = expectationsPermission?.config as
     ExpectationsGlobalConfig | undefined;
 
-  // Get current building's config
   const buildingConfig = buildingId
     ? globalConfig?.buildings?.[buildingId]
     : undefined;
 
-  // Compute active options based on overrides and category toggles
   const activeVolumeOptions =
     buildingConfig?.showVolume === false
       ? []
@@ -102,8 +97,6 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
       config: { ...config, ...newConfig },
     });
   };
-
-  // --- Render Sub-views ---
 
   const renderSubViewHeader = (label: string) => (
     <div
@@ -327,15 +320,20 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
                     className={workMode === g.id ? g.color : 'text-slate-600'}
                   />
                 </div>
-                <span
-                  className="font-black uppercase tracking-wide"
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  weight="black"
+                  tracking="wide"
+                  tone="inherit"
+                  block={false}
                   style={{
                     fontSize:
                       'calc(min(24px, 8cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {g.label}
-                </span>
+                </SectionLabel>
                 {workMode === g.id && (
                   <CheckCircle2
                     className="ml-auto"
@@ -414,15 +412,20 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
                     }
                   />
                 </div>
-                <span
-                  className="font-black uppercase tracking-wide"
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  weight="black"
+                  tracking="wide"
+                  tone="inherit"
+                  block={false}
                   style={{
                     fontSize:
                       'calc(min(24px, 8cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {i.label}
-                </span>
+                </SectionLabel>
                 {interactionMode === i.id && (
                   <CheckCircle2
                     className="ml-auto"
@@ -440,8 +443,6 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
     />
   );
 
-  // --- Main Category Picker ---
-
   if (activeCategory === 'volume') return renderVolumeView();
   if (activeCategory === 'groups') return renderGroupsView();
   if (activeCategory === 'interaction') return renderInteractionView();
@@ -456,21 +457,24 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
   const showGroup = buildingConfig?.showGroup !== false;
   const showInteraction = buildingConfig?.showInteraction !== false;
 
-  // If no categories are enabled, show an empty state
   if (!showVolume && !showGroup && !showInteraction) {
     return (
       <WidgetLayout
         padding="p-0"
         content={
-          <div
-            className="h-full w-full flex items-center justify-center text-slate-400 font-bold uppercase tracking-widest text-center"
+          <SectionLabel
+            as="div"
+            size="inherit"
+            tone="faint"
+            block={false}
+            className="h-full w-full flex items-center justify-center text-center"
             style={{
               fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(24px, 5cqmin)',
             }}
           >
             No expectation categories enabled for this building.
-          </div>
+          </SectionLabel>
         }
       />
     );

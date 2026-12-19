@@ -1,11 +1,7 @@
-/**
- * QuizEditor — context + detail pane components plus the AI generator
- * overlay. Mounted inside an `EditorWorkspace` by `QuizEditorModal`.
- *
- * State is owned by `useQuizEditorState`; both panes read and write
- * through the controller object the modal hands them.
- */
-
+import { TextField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
+import { SplitButton } from '@/components/common/SplitButton';
+import { AiActionButton } from '@/components/common/AiActionButton';
 import { AUDIO_QUESTION_LABEL } from '@/utils/quizPromptText';
 import { MathText } from '@/components/common/MathText';
 import { accentSetForLanguage, answerAccents } from '@/config/studentKeyboards';
@@ -22,7 +18,6 @@ import React, {
 } from 'react';
 import {
   AlertCircle,
-  ChevronDown,
   Copy,
   GripVertical,
   Heading,
@@ -32,20 +27,23 @@ import {
   MousePointerClick,
   Plus,
   Shuffle,
-  Wand2,
   Tag,
   Trash2,
 } from 'lucide-react';
 import {
   QuestionTargetTag,
   QuizOrderEntry,
+  QuizModifiedLevel2,
   QuizQuestion,
   QuizQuestionType,
   Rubric,
   isFreeResponseType,
 } from '@/types';
-import { useClickOutside } from '@/hooks/useClickOutside';
-import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import {
+  tourFieldAttr,
+  tourTypeAttr,
+  type TourAnchorId,
+} from '@/config/tourAnchors';
 import { BankSlotDetail, BankSlotRow } from './BankSlotRow';
 import { SectionRow } from './SectionRow';
 import { sectionQuestionCounts } from '@/utils/quizSections';
@@ -64,7 +62,7 @@ import {
   OrderingAnswerEditor,
   type MatchingAnswerEditorProps,
 } from './MatchingOrderingEditor';
-import { labelClass, inputClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { DraftNumberInput } from './DraftNumberInput';
 import {
   ModifiedStimulusSection,
@@ -108,59 +106,51 @@ import {
   QuestionTypeSelect,
 } from './QuestionFields';
 import { questionTypeChangeUpdates } from './questionFieldUpdates';
-import { MetaInlineContext } from './questionFieldContexts';
+import { MetaInlineContext } from '@/components/common/metaInlineContext';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { withOwnCriterionIds } from '@/utils/rubricOverrideResolution';
+import {
+  MODIFICATION_LEVELS_FEATURE,
+  compactLevel2,
+  hasLevel2Version,
+  hasModifiedVersion,
+} from '@/utils/quizModificationLevels';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import {
   countQuestionsNeedingKey,
   questionNeedsKey,
 } from '@/utils/quizNeedsKey';
 import type { QuizEditorController } from './useQuizEditorState';
 import type { QuizGenType } from '@/utils/ai';
+import { Checkbox } from '@/components/common/Checkbox';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PaneProps {
   state: QuizEditorController;
   aiEnabled: boolean;
-  /** Question-bank access; omitted when banks are unavailable. */
   bankApi?: QuizEditorBankApi;
-  /** Rendered at the top of the pane (bank editor's targets strip). */
   titleSlot?: React.ReactNode;
-  /** Bank-level tags every question inherits; rows render them muted. */
   inheritedTargets?: QuestionTargetTag[];
-  /** Opens "Add answer key"; shown beside the needs-answer count when set (R31). */
   onAddAnswerKey?: () => void;
-  /** Off in the bank editor, which doesn't save sections. */
   allowSections?: boolean;
-  /** Assignments that grade against this quiz as it is now, so an edit changes their scores. */
   rescoredAssignmentCount?: number;
 }
 
-/** Stable empty array reused as the matchingDistractors fallback. */
 const EMPTY_DISTRACTORS: readonly string[] = Object.freeze([]);
 
-/** Hoisted so SortableList's memoized id array survives re-renders. */
 const getEntryId = (e: QuizOrderEntry) => e.id;
 
 const TYPE_BADGE: Record<QuizQuestionType, string> = {
   MC: 'bg-blue-100 text-blue-700',
   FIB: 'bg-amber-100 text-amber-800',
-  Matching: 'bg-purple-100 text-purple-700',
+  Matching: 'bg-orange-100 text-orange-700',
   Ordering: 'bg-teal-100 text-teal-700',
   MA: 'bg-emerald-100 text-emerald-700',
   'free-response': 'bg-rose-100 text-rose-700',
 };
 
-// ─── Context pane ────────────────────────────────────────────────────────────
-
-/**
- * Slice comparator for the context pane. The controller object from
- * `useQuizEditorState` is rebuilt on every render, so the pane memoizes on
- * the specific slices it consumes (all controller callbacks are
- * referentially stable). This keeps chrome-only modal renders — isDirty /
- * saving flips, AI-overlay state — from re-rendering the question list.
- * If the pane starts consuming a new controller field, add it here or the
- * pane will render stale data.
- */
 const quizContextPanePropsEqual = (prev: PaneProps, next: PaneProps): boolean =>
   prev.aiEnabled === next.aiEnabled &&
   prev.bankApi === next.bankApi &&
@@ -188,9 +178,8 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
   allowSections = true,
   rescoredAssignmentCount = 0,
 }: PaneProps) {
-  const { canAccessQuizMediaResponse, canAccessFeature } = useAuth();
+  const { canAccessQuizMediaResponse } = useAuth();
   const mediaResponseAllowed = canAccessQuizMediaResponse();
-  const sectionOrderOn = canAccessFeature('quiz-section-order');
   const {
     questions,
     stimuli,
@@ -220,10 +209,7 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
   const [bulkPickerOpen, setBulkPickerOpen] = useState(false);
   const [bankPickerOpen, setBankPickerOpen] = useState(false);
   const [saveToBankOpen, setSaveToBankOpen] = useState(false);
-  const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [bankNotice, setBankNotice] = useState<string | null>(null);
-  const addMenuRef = useRef<HTMLDivElement>(null);
-  useClickOutside(addMenuRef, () => setAddMenuOpen(false));
 
   const questionsById = useMemo(
     () => new Map(questions.map((q) => [q.id, q])),
@@ -245,11 +231,9 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
       ),
     [order, bankSlots]
   );
-  // A Stop on the last section has nothing after it, so that row offers none.
   const lastSectionId = [...order]
     .reverse()
     .find((e) => e.kind === 'section')?.id;
-  // Question numbers skip slot rows so "Question 3" matches the detail pane.
   const questionNumberById = useMemo(() => {
     const map = new Map<string, number>();
     let n = 0;
@@ -347,50 +331,56 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
       {/* Question list */}
       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar bg-slate-50 px-5 pb-5 pt-4">
         <div className="flex items-center justify-between mb-2">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="h4" size="xs" tracking="wider" space="none">
             Questions ({questions.length})
             {bankSlots.length > 0 && (
-              <span className="ml-1.5 normal-case tracking-normal font-semibold text-indigo-600">
+              <span className="ml-1.5 normal-case tracking-normal font-semibold text-brand-blue-primary">
                 + {bankSlots.length} bank{' '}
                 {bankSlots.length === 1 ? 'draw' : 'draws'}
               </span>
             )}
-          </h4>
+          </SectionLabel>
           <div className="flex items-center gap-2">
             {checkedIds.size > 0 && (
               <>
                 <span className="text-xs font-semibold text-slate-600">
                   {checkedIds.size} selected
                 </span>
-                <button
+                <Button
                   type="button"
                   onClick={() => setBulkPickerOpen(true)}
                   {...tourTypeAttr('quiz-editor.bulk-tag', 'quiz')}
-                  className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-colors"
+                  variant="outline"
+                  textCase="sentence"
+                  size="xs"
                 >
                   <Tag className="w-3.5 h-3.5" />
                   Tag
-                </button>
+                </Button>
                 {bankApi && (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setSaveToBankOpen(true)}
                     {...tourTypeAttr('quiz-editor.bulk-save-bank', 'quiz')}
-                    className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-colors"
+                    variant="outline"
+                    textCase="sentence"
+                    size="xs"
                   >
                     <Library className="w-3.5 h-3.5" />
                     Save to bank…
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   type="button"
                   onClick={deleteChecked}
                   {...tourTypeAttr('quiz-editor.bulk-delete', 'quiz')}
-                  className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-red-50 border border-slate-300 text-red-600 rounded-lg text-xs font-bold transition-colors"
+                  variant="outline"
+                  textCase="sentence"
+                  size="xs"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Delete
-                </button>
+                </Button>
                 <button
                   type="button"
                   onClick={() => setAllChecked(false)}
@@ -402,107 +392,65 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
               </>
             )}
             {aiEnabled && (
-              <button
+              <AiActionButton
                 onClick={() => setShowAiPrompt(true)}
-                {...tourTypeAttr('quiz-editor.draft-ai', 'quiz')}
-                className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-colors"
+                anchor={tourTypeAttr('quiz-editor.draft-ai', 'quiz')}
                 title="Generate questions with AI"
-              >
-                <Wand2 className="w-3.5 h-3.5 text-slate-500" />
-                Draft with AI
-              </button>
+              />
             )}
-            {bankApi || allowSections ? (
-              <div ref={addMenuRef} className="relative flex items-stretch">
-                <button
-                  type="button"
-                  onClick={addQuestion}
-                  className="flex items-center gap-1 pl-2.5 pr-2 py-1 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-l-lg text-xs font-bold transition-colors"
-                  {...tourTypeAttr('quiz-editor.add-question', 'quiz')}
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAddMenuOpen((v) => !v)}
-                  aria-label="More ways to add"
-                  aria-haspopup="menu"
-                  aria-expanded={addMenuOpen}
-                  className="flex items-center px-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-r-lg border-l border-white/25 transition-colors"
-                  {...tourTypeAttr('quiz-editor.add-menu', 'quiz')}
-                >
-                  <ChevronDown className="w-3.5 h-3.5" />
-                </button>
-                {addMenuOpen && (
-                  <div
-                    role="menu"
-                    className="absolute right-0 top-full mt-1 w-56 rounded-lg border border-slate-200 bg-white shadow-lg py-1 z-20"
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setAddMenuOpen(false);
-                        addQuestion();
-                      }}
-                      {...tourTypeAttr('quiz-editor.add-blank', 'quiz')}
-                      className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      Blank question
-                    </button>
-                    {allowSections && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setAddMenuOpen(false);
-                          addSection();
-                        }}
-                        {...tourTypeAttr('quiz-editor.add-section', 'quiz')}
-                        className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                      >
-                        <Heading className="w-3.5 h-3.5" />
-                        Section
-                      </button>
-                    )}
-                    {bankApi && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        disabled={!banksAvailable}
-                        {...tourTypeAttr('quiz-editor.add-from-bank', 'quiz')}
-                        onClick={() => {
-                          setAddMenuOpen(false);
-                          setBankPickerOpen(true);
-                        }}
-                        className="w-full flex items-start gap-2 px-3 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-white"
-                      >
-                        <Shuffle className="w-3.5 h-3.5 mt-px shrink-0" />
-                        <span>
-                          From question bank…
-                          {!banksAvailable && (
-                            <span className="block font-normal text-slate-500">
-                              Create a bank in the Banks tab first
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <button
-                onClick={addQuestion}
-                className="flex items-center gap-1 px-2.5 py-1 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-lg text-xs font-bold transition-colors"
-                {...tourTypeAttr('quiz-editor.add-question', 'quiz')}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Add
-              </button>
-            )}
+            <SplitButton
+              label="Add"
+              icon={Plus}
+              onClick={addQuestion}
+              anchor={tourTypeAttr('quiz-editor.add-question', 'quiz')}
+              menuLabel="More ways to add"
+              menuAnchor={tourTypeAttr('quiz-editor.add-menu', 'quiz')}
+              items={
+                bankApi || allowSections
+                  ? [
+                      {
+                        key: 'blank',
+                        label: 'Blank question',
+                        icon: Plus,
+                        onClick: addQuestion,
+                        anchor: tourTypeAttr('quiz-editor.add-blank', 'quiz'),
+                      },
+                      ...(allowSections
+                        ? [
+                            {
+                              key: 'section',
+                              label: 'Section',
+                              icon: Heading,
+                              onClick: addSection,
+                              anchor: tourTypeAttr(
+                                'quiz-editor.add-section',
+                                'quiz'
+                              ),
+                            },
+                          ]
+                        : []),
+                      ...(bankApi
+                        ? [
+                            {
+                              key: 'bank',
+                              label: 'From question bank',
+                              icon: Shuffle,
+                              onClick: () => setBankPickerOpen(true),
+                              anchor: tourTypeAttr(
+                                'quiz-editor.add-from-bank',
+                                'quiz'
+                              ),
+                              disabled: !banksAvailable,
+                              hint: banksAvailable
+                                ? undefined
+                                : 'Create a bank in the Banks tab first',
+                            },
+                          ]
+                        : []),
+                    ]
+                  : undefined
+              }
+            />
           </div>
         </div>
 
@@ -524,7 +472,6 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
                     section={section}
                     questionCount={sectionCounts.get(section.id) ?? 0}
                     canStop={section.id !== lastSectionId}
-                    canKeepOrder={sectionOrderOn}
                     onUpdate={updateSection}
                     onRemove={removeSection}
                     dragHandleAttributes={handle.attributes}
@@ -608,8 +555,6 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
   );
 }, quizContextPanePropsEqual);
 
-// ─── Question row ────────────────────────────────────────────────────────────
-
 interface QuestionRowProps {
   question: QuizQuestion;
   index: number;
@@ -624,14 +569,6 @@ interface QuestionRowProps {
   inheritedTargets?: QuestionTargetTag[];
 }
 
-/**
- * Memo comparator for QuestionRow. Compares the question by reference (an
- * edit replaces the question object, so the edited row still re-renders its
- * preview text) and intentionally EXCLUDES the drag-handle props: dnd-kit
- * recreates `attributes`/`listeners` objects on every render, but for a
- * given sortable id they are functionally equivalent, so comparing them
- * would defeat the memo without changing behavior.
- */
 const questionRowPropsEqual = (
   prev: QuestionRowProps,
   next: QuestionRowProps
@@ -663,6 +600,9 @@ const QuestionRow = React.memo(function QuestionRow({
   const mutedTargets = (inheritedTargets ?? []).filter(
     (t) => !ownIds.has(t.id)
   );
+  const shownNumber = question.sourceLabel?.trim()
+    ? question.sourceLabel
+    : String(index + 1);
   return (
     <div
       onClick={() => onSelect(question.id)}
@@ -691,34 +631,29 @@ const QuestionRow = React.memo(function QuestionRow({
       >
         <GripVertical className="w-4 h-4" />
       </button>
-      <input
-        type="checkbox"
+      <Checkbox
         checked={isChecked}
         onClick={(e) => e.stopPropagation()}
-        onChange={(e) =>
+        onChange={(_checked, e) =>
           onToggleChecked(
             question.id,
             (e.nativeEvent as MouseEvent).shiftKey === true
           )
         }
-        aria-label={`Select question ${index + 1}`}
-        {...tourFieldAttr(
+        ariaLabel={`Select question ${shownNumber}`}
+        anchor={tourFieldAttr(
           'quiz-editor.question-select',
           'quiz',
           String(index + 1)
         )}
-        className={`shrink-0 accent-brand-blue-primary transition-opacity ${
+        className={`transition-opacity ${
           isChecked ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
         }`}
       />
-      <span className="text-slate-400 font-mono font-bold text-xs w-5 shrink-0 text-center">
-        {index + 1}
+      {/* An imported question shows the number the test printed, so the list matches the paper. */}
+      <span className="text-slate-400 font-mono font-bold text-xs min-w-5 shrink-0 text-center whitespace-nowrap">
+        {shownNumber}
       </span>
-      {question.sourceLabel && (
-        <span className="shrink-0 text-slate-400 font-mono text-xxs">
-          · printed {question.sourceLabel}
-        </span>
-      )}
       <span
         className={`shrink-0 flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm text-xxs font-bold uppercase tracking-wider ${TYPE_BADGE[question.type]}`}
       >
@@ -731,10 +666,10 @@ const QuestionRow = React.memo(function QuestionRow({
         )}
       </span>
       {questionNeedsKey(question) && (
-        <span className="shrink-0 flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-xxs font-bold uppercase tracking-wider bg-amber-100 text-amber-800">
+        <StatusBadge tone="warn" shape="tag" className="shrink-0">
           <AlertCircle className="w-2.5 h-2.5" aria-hidden />
           Needs answer
-        </span>
+        </StatusBadge>
       )}
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className="text-sm text-slate-700 truncate">
@@ -759,52 +694,44 @@ const QuestionRow = React.memo(function QuestionRow({
           </span>
         )}
       </span>
-      <button
-        type="button"
+      <IconButton
+        icon={<Copy className="w-3.5 h-3.5" />}
+        label="Duplicate question"
+        variant="brand-hover"
+        size="xs"
+        shape="tight"
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
         onClick={(e) => {
           e.stopPropagation();
           onDuplicate(question.id);
         }}
-        aria-label="Duplicate question"
-        title="Duplicate question"
         {...tourFieldAttr(
           'quiz-editor.question-duplicate',
           'quiz',
           String(index + 1)
         )}
-        className="text-slate-300 hover:text-brand-blue-primary hover:bg-slate-100 rounded-sm p-1 transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-      >
-        <Copy className="w-3.5 h-3.5" />
-      </button>
-      <button
-        type="button"
+      />
+      <IconButton
+        icon={<Trash2 className="w-3.5 h-3.5" />}
+        label="Delete question"
+        variant="danger-hover"
+        size="xs"
+        shape="tight"
+        className="opacity-0 group-hover:opacity-100"
         onClick={(e) => {
           e.stopPropagation();
           onDelete(question.id);
         }}
-        aria-label="Delete question"
-        title="Delete question"
         {...tourFieldAttr(
           'quiz-editor.question-delete',
           'quiz',
           String(index + 1)
         )}
-        className="text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-sm p-1 transition-colors opacity-0 group-hover:opacity-100"
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-      </button>
+      />
     </div>
   );
 }, questionRowPropsEqual);
 
-// ─── Detail pane ─────────────────────────────────────────────────────────────
-
-/**
- * Slice comparator for the detail pane — same contract as
- * `quizContextPanePropsEqual`: `questions` / `selectedQuestion` cover
- * everything the pane renders; the per-question
- * handlers it consumes are all referentially stable.
- */
 const quizDetailPanePropsEqual = (prev: PaneProps, next: PaneProps): boolean =>
   prev.bankApi === next.bankApi &&
   prev.state.questions === next.state.questions &&
@@ -826,9 +753,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   } = state;
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  // Stable per-selection callbacks so the memoized Matching/Ordering answer
-  // editors don't re-render on every prompt keystroke (their `onChange` prop
-  // would otherwise be a fresh closure each render).
   const selectedQuestionId = selectedQuestion?.id ?? null;
   const handleMatchingChange = useCallback(
     (next: Parameters<MatchingAnswerEditorProps['onChange']>[0]) => {
@@ -860,8 +784,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
 
   const { user, canAccessQuizMediaResponse, canAccessFeature } = useAuth();
   const paperSheetsOn = usePaperAnswerSheetsGate();
-  // Fail-closed: no permission record means the controls never mount, so the
-  // editor is pixel-identical to today for everyone else.
   const mediaResponseAllowed = canAccessQuizMediaResponse();
   const whiteboardAllowed = canAccessQuizWhiteboardResponse({
     canAccessQuizMediaResponse,
@@ -872,7 +794,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   const defaultAccents = accentSetForLanguage(state.language) ?? 'es';
   const uploadAnswerImage = useCallback(
     async (file: File): Promise<string | null> => {
-      // A neutral name and fixed Drive times: upload order could give away the answer order.
       const uploaded = await uploadWhiteboardImage(
         file,
         `quiz-answer-${crypto.randomUUID()}`,
@@ -886,7 +807,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   const modifiedPromptRef = useRef<HTMLTextAreaElement>(null);
   const paneRef = useRef<HTMLDivElement>(null);
   const promptTextRef = useRef(selectedQuestion?.text);
-  // The formatted prompt box has no textarea, so fall back to the saved text.
   const readPrompt = useCallback(
     () => promptRef.current?.value ?? promptTextRef.current,
     []
@@ -905,12 +825,15 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   const [calcSample, setCalcSample] = useState(0);
   const randomNumbersOn = canAccessFeature('quiz-random-numbers');
   const [rubricBuilder, setRubricBuilder] = useState<
-    'base' | 'modified' | null
+    'base' | 'modified' | 'level2' | null
   >(null);
-  // Manual points held aside per question while a rubric owns its points.
+  const levelsOn = canAccessFeature(MODIFICATION_LEVELS_FEATURE);
+  const [modifiedLevel, setModifiedLevel] = useState<1 | 2>(1);
+  const [writingLevel2, setWritingLevel2] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
   const manualPointsByQuestion = useRef<Map<string, number>>(new Map());
 
-  // Adjusting state while rendering: close the builder when the selection moves.
   const [lastSelectedId, setLastSelectedId] = useState(selectedQuestionId);
   if (lastSelectedId !== selectedQuestionId) {
     setLastSelectedId(selectedQuestionId);
@@ -924,12 +847,27 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       if (!selectedQuestionId) return;
       if (rubricBuilder === 'modified') {
         const modified = withOwnCriterionIds(
-          rubric,
-          selectedQuestion?.rubricSnapshot
+          withOwnCriterionIds(rubric, selectedQuestion?.rubricSnapshot),
+          selectedQuestion?.modifiedLevel2?.rubricSnapshot
         );
         updateQuestion(selectedQuestionId, {
           modifiedRubricId: rubricId ?? rubric.id,
           modifiedRubricSnapshot: modified,
+        });
+        setRubricBuilder(null);
+        return;
+      }
+      if (rubricBuilder === 'level2') {
+        const level2 = withOwnCriterionIds(
+          withOwnCriterionIds(rubric, selectedQuestion?.rubricSnapshot),
+          selectedQuestion?.modifiedRubricSnapshot
+        );
+        updateQuestion(selectedQuestionId, {
+          modifiedLevel2: {
+            ...selectedQuestion?.modifiedLevel2,
+            rubricId: rubricId ?? rubric.id,
+            rubricSnapshot: level2,
+          },
         });
         setRubricBuilder(null);
         return;
@@ -942,14 +880,26 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       }
       const points = rubricTotalPoints(rubric);
       const modified = selectedQuestion?.modifiedRubricSnapshot;
-      // The modified rubric has to keep the same total as the main one.
+      const level2 = selectedQuestion?.modifiedLevel2;
       const dropModified = !!modified && rubricTotalPoints(modified) !== points;
+      const dropLevel2 =
+        !!level2?.rubricSnapshot &&
+        rubricTotalPoints(level2.rubricSnapshot) !== points;
       updateQuestion(selectedQuestionId, {
         rubricId: rubricId ?? rubric.id,
         rubricSnapshot: rubric,
         points,
         ...(dropModified
           ? { modifiedRubricId: undefined, modifiedRubricSnapshot: undefined }
+          : {}),
+        ...(dropLevel2
+          ? {
+              modifiedLevel2: compactLevel2({
+                ...level2,
+                rubricId: undefined,
+                rubricSnapshot: undefined,
+              }),
+            }
           : {}),
       });
       setRubricBuilder(null);
@@ -960,6 +910,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       selectedHasRubric,
       selectedQuestion?.points,
       selectedQuestion?.modifiedRubricSnapshot,
+      selectedQuestion?.modifiedLevel2,
       selectedQuestion?.rubricSnapshot,
       updateQuestion,
     ]
@@ -974,9 +925,20 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
     setRubricBuilder(null);
   }, [selectedQuestionId, updateQuestion]);
 
+  const handleDetachLevel2Rubric = useCallback(() => {
+    if (!selectedQuestionId) return;
+    updateQuestion(selectedQuestionId, {
+      modifiedLevel2: compactLevel2({
+        ...selectedQuestion?.modifiedLevel2,
+        rubricId: undefined,
+        rubricSnapshot: undefined,
+      }),
+    });
+    setRubricBuilder(null);
+  }, [selectedQuestionId, selectedQuestion?.modifiedLevel2, updateQuestion]);
+
   const handleDetachRubric = useCallback(() => {
     if (!selectedQuestionId) return;
-    // No stash (rubric attached in an earlier session) — keep current points.
     const stashed = manualPointsByQuestion.current.get(selectedQuestionId);
     updateQuestion(selectedQuestionId, {
       rubricId: undefined,
@@ -984,11 +946,21 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       rubricVisibleToStudents: undefined,
       modifiedRubricId: undefined,
       modifiedRubricSnapshot: undefined,
+      modifiedLevel2: compactLevel2({
+        ...selectedQuestion?.modifiedLevel2,
+        rubricId: undefined,
+        rubricSnapshot: undefined,
+      }),
       points: stashed ?? selectedQuestion?.points ?? 1,
     });
     manualPointsByQuestion.current.delete(selectedQuestionId);
     setRubricBuilder(null);
-  }, [selectedQuestionId, selectedQuestion?.points, updateQuestion]);
+  }, [
+    selectedQuestionId,
+    selectedQuestion?.points,
+    selectedQuestion?.modifiedLevel2,
+    updateQuestion,
+  ]);
 
   if (selectedSlot) {
     return (
@@ -1029,7 +1001,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
 
   const q = selectedQuestion;
   const timeLimitLockedByRecording = mediaResponseAllowed && !!q.recording;
-  // Spoken answers on: Type, Format, Time limit and Points share one compact line.
   const compactRow = mediaResponseAllowed;
   const stimulusField = (
     <QuestionStimulusSection
@@ -1052,21 +1023,78 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       onPickerOpenChange={setPickerOpen}
     />
   );
+  const level2 = q.modifiedLevel2;
+  const editLevel: 1 | 2 = levelsOn ? modifiedLevel : 1;
+  const level2Started = hasLevel2Version(q) || writingLevel2.has(q.id);
+  const setLevel2 = (patch: Partial<QuizModifiedLevel2>) =>
+    updateQuestion(q.id, {
+      modifiedLevel2: compactLevel2({ ...q.modifiedLevel2, ...patch }),
+    });
+  const levelPrompt =
+    editLevel === 2
+      ? { text: level2?.text ?? '', promptAudio: level2?.promptAudio }
+      : { text: q.modifiedText ?? '', promptAudio: q.modifiedPromptAudio };
   const modifiedField = (
     <QuestionModifiedField
       key={q.id}
       question={q}
       onChange={(modifiedText) => updateQuestion(q.id, { modifiedText })}
+      level={editLevel}
+      added={hasModifiedVersion(q)}
+      levelSwitch={
+        levelsOn ? (
+          <SegmentedControl<'1' | '2'>
+            role="radiogroup"
+            ariaLabel="Modified level"
+            value={editLevel === 2 ? '2' : '1'}
+            onChange={(v) => setModifiedLevel(v === '2' ? 2 : 1)}
+            anchor={tourTypeAttr('quiz-editor.modified-level', 'quiz')}
+            options={[
+              { value: '1', label: 'Level 1' },
+              { value: '2', label: 'Level 2' },
+            ]}
+          />
+        ) : undefined
+      }
+      sameAsLevel1={
+        editLevel === 2 && !level2Started ? (
+          <div className="flex flex-wrap items-center gap-3 py-1">
+            <span className="text-xs text-slate-500">Same as Level 1</span>
+            <Button
+              variant="outline"
+              size="xs"
+              textCase="sentence"
+              onClick={() => {
+                setWritingLevel2((prev) => new Set(prev).add(q.id));
+                setLevel2({
+                  text: q.modifiedText?.trim() ? q.modifiedText : undefined,
+                  answer: q.calc?.modifiedAnswer,
+                });
+              }}
+              {...tourTypeAttr('quiz-editor.modified-level2-write', 'quiz')}
+            >
+              Write Level 2
+            </Button>
+          </div>
+        ) : undefined
+      }
       parts={{
         prompt: (
           <QuestionPromptField
-            key={`${q.id}:modified`}
-            question={{
-              ...q,
-              text: q.modifiedText ?? '',
-              promptAudio: q.modifiedPromptAudio,
-            }}
-            onChange={(updates) =>
+            key={`${q.id}:modified:${editLevel}`}
+            question={{ ...q, ...levelPrompt }}
+            onChange={(updates) => {
+              if (editLevel === 2) {
+                setLevel2({
+                  ...('text' in updates
+                    ? { text: updates.text?.length ? updates.text : undefined }
+                    : {}),
+                  ...('promptAudio' in updates
+                    ? { promptAudio: updates.promptAudio }
+                    : {}),
+                });
+                return;
+              }
               updateQuestion(q.id, {
                 ...('text' in updates
                   ? {
@@ -1078,8 +1106,8 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                 ...('promptAudio' in updates
                   ? { modifiedPromptAudio: updates.promptAudio }
                   : {}),
-              })
-            }
+              });
+            }}
             textareaRef={modifiedPromptRef}
             allowBlanks={false}
             anchor={tourTypeAttr('quiz-editor.modified-text', 'quiz')}
@@ -1096,27 +1124,36 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           <ModifiedStimulusSection
             state={state}
             questionId={q.id}
+            level={editLevel}
             calculatorAvailable={canAccessFeature('quiz-calculator-stimulus')}
             wordBankAvailable={canAccessFeature('quiz-word-bank')}
             paperPlacement={paperSheetsOn}
           />
         ),
-        hasPrompt: !!q.modifiedText || !!q.modifiedPromptAudio,
-        hasStimuli: (q.modifiedStimulusIds?.length ?? 0) > 0,
+        hasPrompt: !!levelPrompt.text || !!levelPrompt.promptAudio,
+        hasStimuli:
+          ((editLevel === 2 ? level2?.stimulusIds : q.modifiedStimulusIds)
+            ?.length ?? 0) > 0,
         onClearPrompt: () =>
-          updateQuestion(q.id, {
-            modifiedText: undefined,
-            modifiedPromptAudio: undefined,
-          }),
+          editLevel === 2
+            ? setLevel2({
+                text: undefined,
+                promptAudio: undefined,
+                answer: undefined,
+              })
+            : updateQuestion(q.id, {
+                modifiedText: undefined,
+                modifiedPromptAudio: undefined,
+              }),
         onClearStimuli: () =>
-          updateQuestion(q.id, { modifiedStimulusIds: undefined }),
+          editLevel === 2
+            ? setLevel2({ stimulusIds: undefined })
+            : updateQuestion(q.id, { modifiedStimulusIds: undefined }),
       }}
     />
   );
 
   return (
-    // Not `relative`: the rubric builder anchors to the modal body so it can span both panes.
-    // Focusable so a click on empty space still aims a paste at this question.
     <div
       ref={paneRef}
       tabIndex={-1}
@@ -1125,7 +1162,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       <div className="flex-1 overflow-y-auto custom-scrollbar px-5 py-4 space-y-4">
         {/* Question prompt */}
         <QuestionPromptField
-          key={q.id}
+          key={`${q.id}:prompt`}
           question={q}
           onChange={(updates) => updateQuestion(q.id, updates)}
           onBlur={() =>
@@ -1138,7 +1175,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           toolbarTools
           promptAudio={canAccessFeature('quiz-question-audio')}
           extras={
-            // Stimuli and Modified sit in the prompt box footer.
             <>
               {stimulusField}
               {modifiedField}
@@ -1267,16 +1303,12 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
             <label className={labelClass} htmlFor="question-source-label">
               Printed number
             </label>
-            <input
+            <TextField
               id="question-source-label"
-              type="text"
               value={q.sourceLabel ?? ''}
-              onChange={(e) =>
-                updateQuestion(q.id, { sourceLabel: e.target.value })
-              }
+              onChange={(v) => updateQuestion(q.id, { sourceLabel: v })}
               placeholder="e.g. 2·3"
-              className={inputClass}
-              {...tourTypeAttr('quiz-editor.printed-number', 'quiz')}
+              anchor={tourTypeAttr('quiz-editor.printed-number', 'quiz')}
             />
           </div>
         )}
@@ -1304,16 +1336,14 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                     : 'Award partial points based on the longest correctly-ordered sequence.'
               }
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={q.allowPartialCredit === true}
-                onChange={(e) =>
+                onChange={(checked) =>
                   updateQuestion(q.id, {
-                    allowPartialCredit: e.target.checked,
+                    allowPartialCredit: checked,
                   })
                 }
-                className="w-4 h-4 accent-brand-blue-primary"
-                {...tourTypeAttr('quiz-editor.partial-credit', 'quiz')}
+                anchor={tourTypeAttr('quiz-editor.partial-credit', 'quiz')}
               />
               <span className="font-bold text-xs text-slate-700 whitespace-nowrap">
                 Partial credit
@@ -1352,7 +1382,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           </div>
         ) : q.type === 'Matching' ? (
           <MatchingAnswerEditor
-            key={q.id}
+            key={`${q.id}:matching`}
             correctAnswer={q.correctAnswer}
             answerImages={q.answerImages}
             termImages={q.matchingTermImages}
@@ -1365,7 +1395,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           />
         ) : q.type === 'Ordering' ? (
           <OrderingAnswerEditor
-            key={q.id}
+            key={`${q.id}:ordering`}
             correctAnswer={q.correctAnswer}
             orderingImages={q.orderingImages}
             imageOnlyAnswers={q.imageOnlyAnswers}
@@ -1378,17 +1408,13 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
               <>
                 <div>
                   <label className={labelClass}>Placeholder (optional)</label>
-                  <input
-                    type="text"
+                  <TextField
                     value={q.placeholder ?? ''}
-                    onChange={(e) =>
-                      updateQuestion(q.id, {
-                        placeholder: e.target.value || undefined,
-                      })
+                    onChange={(v) =>
+                      updateQuestion(q.id, { placeholder: v || undefined })
                     }
                     placeholder="e.g. Cite at least two pieces of evidence."
-                    className={inputClass}
-                    {...tourTypeAttr('quiz-editor.placeholder', 'quiz')}
+                    anchor={tourTypeAttr('quiz-editor.placeholder', 'quiz')}
                   />
                 </div>
                 <WordLimitFields
@@ -1397,16 +1423,14 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                 />
                 <div className="flex items-center justify-between gap-3">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={q.noSpellCheck !== true}
-                      onChange={(e) =>
+                      onChange={(checked) =>
                         updateQuestion(q.id, {
-                          noSpellCheck: e.target.checked ? undefined : true,
+                          noSpellCheck: checked ? undefined : true,
                         })
                       }
-                      className="w-4 h-4 accent-brand-blue-primary"
-                      {...tourTypeAttr('quiz-editor.spell-check', 'quiz')}
+                      anchor={tourTypeAttr('quiz-editor.spell-check', 'quiz')}
                     />
                     <span className="font-bold text-xs text-slate-700">
                       Spell check
@@ -1456,18 +1480,14 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                     Detach
                   </button>
                   <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={q.rubricVisibleToStudents === true}
-                      onChange={(e) =>
+                      onChange={(checked) =>
                         updateQuestion(q.id, {
-                          rubricVisibleToStudents: e.target.checked
-                            ? true
-                            : undefined,
+                          rubricVisibleToStudents: checked ? true : undefined,
                         })
                       }
-                      className="w-4 h-4 accent-brand-blue-primary"
-                      {...tourTypeAttr(
+                      anchor={tourTypeAttr(
                         'quiz-editor.rubric-show-students',
                         'quiz'
                       )}
@@ -1487,49 +1507,29 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                 </button>
               )}
               {q.rubricSnapshot && (
-                <div className="mt-2 flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-bold text-slate-500">
-                    Modified rubric
-                  </span>
-                  {q.modifiedRubricSnapshot ? (
-                    <>
-                      <span className="text-sm text-slate-700 font-bold">
-                        {q.modifiedRubricSnapshot.title || 'Untitled rubric'}
-                      </span>
-                      <button
-                        onClick={() => setRubricBuilder('modified')}
-                        className="px-2.5 py-1 border border-slate-300 rounded-lg text-xs font-bold text-slate-700"
-                        {...tourTypeAttr(
-                          'quiz-editor.modified-rubric-edit',
-                          'quiz'
-                        )}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={handleDetachModifiedRubric}
-                        className="px-2.5 py-1 border border-rose-200 rounded-lg text-xs font-bold text-rose-700"
-                        {...tourTypeAttr(
-                          'quiz-editor.modified-rubric-detach',
-                          'quiz'
-                        )}
-                      >
-                        Detach
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      onClick={() => setRubricBuilder('modified')}
-                      className="px-2.5 py-1 border border-slate-300 rounded-lg text-xs font-bold text-slate-700"
-                      {...tourTypeAttr(
-                        'quiz-editor.modified-rubric-attach',
-                        'quiz'
-                      )}
-                    >
-                      Attach
-                    </button>
-                  )}
-                </div>
+                <ModifiedRubricRow
+                  label={
+                    levelsOn ? 'Modified rubric: Level 1' : 'Modified rubric'
+                  }
+                  rubric={q.modifiedRubricSnapshot}
+                  onOpen={() => setRubricBuilder('modified')}
+                  onDetach={handleDetachModifiedRubric}
+                  editTourId="quiz-editor.modified-rubric-edit"
+                  detachTourId="quiz-editor.modified-rubric-detach"
+                  attachTourId="quiz-editor.modified-rubric-attach"
+                />
+              )}
+              {q.rubricSnapshot && levelsOn && (
+                <ModifiedRubricRow
+                  label="Modified rubric: Level 2"
+                  rubric={q.modifiedLevel2?.rubricSnapshot}
+                  emptyValue="Same as Level 1"
+                  onOpen={() => setRubricBuilder('level2')}
+                  onDetach={handleDetachLevel2Rubric}
+                  editTourId="quiz-editor.level2-rubric-edit"
+                  detachTourId="quiz-editor.level2-rubric-detach"
+                  attachTourId="quiz-editor.level2-rubric-attach"
+                />
               )}
             </div>
           </div>
@@ -1593,26 +1593,37 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           existingSnapshot={
             rubricBuilder === 'modified'
               ? q.modifiedRubricSnapshot
-              : q.rubricSnapshot
+              : rubricBuilder === 'level2'
+                ? q.modifiedLevel2?.rubricSnapshot
+                : q.rubricSnapshot
           }
           onAttach={handleAttachRubric}
           onDetach={
             rubricBuilder === 'modified'
               ? handleDetachModifiedRubric
-              : handleDetachRubric
+              : rubricBuilder === 'level2'
+                ? handleDetachLevel2Rubric
+                : handleDetachRubric
           }
           requiredTotal={
-            rubricBuilder === 'modified' && q.rubricSnapshot
+            rubricBuilder !== 'base' && q.rubricSnapshot
               ? rubricTotalPoints(q.rubricSnapshot)
               : undefined
           }
           onClose={() => setRubricBuilder(null)}
           {...(rubricBuilder === 'modified'
             ? {
-                heading: 'Modified rubric',
+                heading: levelsOn
+                  ? 'Modified rubric: Level 1'
+                  : 'Modified rubric',
                 attachLabel: 'Attach as modified rubric',
               }
-            : {})}
+            : rubricBuilder === 'level2'
+              ? {
+                  heading: 'Modified rubric: Level 2',
+                  attachLabel: 'Attach as Level 2 rubric',
+                }
+              : {})}
           teacherUid={user?.uid ?? ''}
         />
       )}
@@ -1620,7 +1631,63 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   );
 }, quizDetailPanePropsEqual);
 
-// ─── AI overlay ──────────────────────────────────────────────────────────────
+const ModifiedRubricRow: React.FC<{
+  label: string;
+  rubric: Rubric | undefined;
+  emptyValue?: string;
+  onOpen: () => void;
+  onDetach: () => void;
+  editTourId: TourAnchorId;
+  detachTourId: TourAnchorId;
+  attachTourId: TourAnchorId;
+}> = ({
+  label,
+  rubric,
+  emptyValue,
+  onOpen,
+  onDetach,
+  editTourId,
+  detachTourId,
+  attachTourId,
+}) => (
+  <div className="mt-2 flex items-center gap-2 flex-wrap">
+    <span className="text-xs font-bold text-slate-500">{label}</span>
+    {rubric ? (
+      <>
+        <span className="text-sm text-slate-700 font-bold">
+          {rubric.title || 'Untitled rubric'}
+        </span>
+        <button
+          onClick={onOpen}
+          className="px-2.5 py-1 border border-slate-300 rounded-lg text-xs font-bold text-slate-700"
+          {...tourTypeAttr(editTourId, 'quiz')}
+        >
+          Edit
+        </button>
+        <button
+          onClick={onDetach}
+          className="px-2.5 py-1 border border-rose-200 rounded-lg text-xs font-bold text-rose-700"
+          {...tourTypeAttr(detachTourId, 'quiz')}
+        >
+          Detach
+        </button>
+      </>
+    ) : (
+      <>
+        {emptyValue && (
+          <span className="text-sm text-slate-400">{emptyValue}</span>
+        )}
+        <button
+          onClick={onOpen}
+          className="px-2.5 py-1 border border-slate-300 rounded-lg text-xs font-bold text-slate-700"
+          {...tourTypeAttr(attachTourId, 'quiz')}
+        >
+          Attach
+        </button>
+      </>
+    )}
+  </div>
+);
 
 interface AiOverlayProps {
   state: QuizEditorController;
@@ -1679,10 +1746,16 @@ export const QuizAiOverlay: React.FC<AiOverlayProps> = ({ state }) => {
         {...tourTypeAttr('quiz-editor.ai-prompt', 'quiz')}
       />
       <div>
-        <div className="flex items-center justify-between text-xxs font-black text-slate-400 uppercase tracking-widest mb-1">
+        <SectionLabel
+          as="div"
+          weight="black"
+          tone="faint"
+          block={false}
+          className="flex items-center justify-between mb-1"
+        >
           <span>Question Mix</span>
           <span>Total: {aiTotalCount}</span>
-        </div>
+        </SectionLabel>
         <ul className="divide-y divide-slate-100 border-y border-slate-200">
           {QUIZ_TYPE_STEPPER_ROWS.map((row) => {
             const value = aiTypeCounts[row.type];

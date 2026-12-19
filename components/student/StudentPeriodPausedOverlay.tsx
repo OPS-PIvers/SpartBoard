@@ -2,11 +2,10 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Lock, PauseCircle } from 'lucide-react';
 
-/** Covers the player when the student's class or own window closes or pauses mid-activity. */
 export const StudentPeriodPausedOverlay: React.FC<{
-  /** The student's own close passed, so nothing resumes. */
   closed?: boolean;
-}> = ({ closed = false }) => {
+  alone?: boolean;
+}> = ({ closed = false, alone = false }) => {
   const { t } = useTranslation();
   const Icon = closed ? Lock : PauseCircle;
   return (
@@ -18,7 +17,9 @@ export const StudentPeriodPausedOverlay: React.FC<{
       <h2 className="mb-2 text-2xl font-bold text-white">
         {closed
           ? t('glStudent.closed.title')
-          : t('glStudent.pausedOverlay.title')}
+          : alone
+            ? t('glStudent.pausedOverlay.aloneTitle')
+            : t('glStudent.pausedOverlay.title')}
       </h2>
       {!closed && (
         <p className="max-w-sm text-sm text-slate-300">

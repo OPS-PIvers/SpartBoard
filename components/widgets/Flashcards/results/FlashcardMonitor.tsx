@@ -1,17 +1,12 @@
+import { isPausedAlone } from '@/hooks/useStudentPause';
 import React, { useMemo, useState } from 'react';
-import {
-  BarChart3,
-  ChevronDown,
-  Loader2,
-  Mic,
-  Settings,
-  Square,
-} from 'lucide-react';
+import { BarChart3, ChevronDown, Mic, Settings, Square } from 'lucide-react';
 import type {
   FlashcardAssignment,
   FlashcardSession,
   SpeakLanguage,
 } from '@/types';
+import { StudentNamesList } from '@/components/widgets/QuizWidget/components/monitor/StudentNamesList';
 import {
   StatusBuckets,
   type BucketKey,
@@ -35,6 +30,8 @@ import { BucketBar, BucketSummary } from './resultsShared';
 import { relativeTime } from './resultsFormat';
 import { STUCK_THRESHOLD_MS } from '@/components/widgets/QuizWidget/components/monitor/monitorUtils';
 import {
+  RosterPauseButton,
+  RosterDoorNote,
   RosterRowMenu,
   RosterScorePill,
   RosterToolbar,
@@ -44,6 +41,7 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { FlashcardCheckRoster } from './FlashcardCheckRoster';
 import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
 import {
+  type FlashcardRowAction,
   FLASHCARD_TOOLBAR_ANCHORS,
   cardLabel,
   flashcardMenuItems,
@@ -55,6 +53,7 @@ import {
   FlashcardCardDetail,
   FlashcardCardList,
 } from './FlashcardCardResults';
+import { Spinner } from '@/components/common/Spinner';
 
 const STUDY_BUCKET_LABELS: Partial<Record<BucketKey, string>> = {
   done: 'Mastered',
@@ -62,36 +61,30 @@ const STUDY_BUCKET_LABELS: Partial<Record<BucketKey, string>> = {
 
 interface FlashcardMonitorProps {
   assignment: FlashcardAssignment;
-  /** Opens the assignment's Settings dialog. */
   onEditSettings?: () => void;
   session: FlashcardSession;
-  /** Already narrowed to the picked class. */
   results: FlashcardResultRecord[];
   tests: Record<string, { at: number; count: number; score: number }[]>;
   nameFor: (studentUid: string) => string;
-  /** "Last, First" from the class list, for the last-name sort. */
   sortNameFor?: (studentUid: string) => string | undefined;
   now: number;
   speakLanguage: SpeakLanguage | null;
   onBack: () => void;
   onResetStudent: (studentUid: string) => void;
-  /** Unlock results for a student locked out of them. */
   unlockFor?: (studentUid: string) => (() => void) | undefined;
-  /** Unlock attempt for a submitted student who has none left. */
-  unlockAttemptFor?: (studentUid: string) => (() => void) | undefined;
-  /** Lowers a raised hand. */
+  unlockAttemptFor?: (studentUid: string) => FlashcardRowAction | undefined;
   onClearHand?: (studentUid: string) => void;
   onResolveFlag: (
     studentUid: string,
     cardId: string,
     accept: boolean
   ) => Promise<void>;
-  letInFor: (studentUid: string) => (() => void) | undefined;
-  /** Confirms, then ends the assignment for every class; `onConfirmed` fires once the teacher agrees. */
+  letInFor: (studentUid: string) => FlashcardRowAction | undefined;
+  onPause?: (studentUid: string, paused: boolean) => void;
   onEnd?: (onConfirmed: () => void) => Promise<void>;
-  /** Class picker row, or null with a single class. */
   classControls: React.ReactNode;
   launchedBy: React.ReactNode;
+  pageViews?: React.ReactNode;
   prefs?: MonitorRosterPrefs;
   onUpdatePrefs?: (updates: Partial<MonitorRosterPrefs>) => void;
 }
@@ -99,7 +92,6 @@ interface FlashcardMonitorProps {
 type Screen = 'home' | 'cards' | 'speaking';
 
 const NO_PREFS: MonitorRosterPrefs = {};
-// Same header colour as the Flashcards library, so the widget reads as one piece.
 const FLASHCARDS_ACCENT = LIBRARY_HEADER_ACCENTS.flashcards ?? '#be185d';
 const noop = () => undefined;
 
@@ -176,8 +168,10 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
   onClearHand,
   onResolveFlag,
   letInFor,
+  onPause,
   onEnd,
   classControls,
+  pageViews,
   launchedBy,
   prefs = NO_PREFS,
   onUpdatePrefs = noop,
@@ -192,7 +186,6 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
   const isCheck = session.kind === 'check';
   const handOn =
     isCheck && session.rules?.sessionOptions.handRaiseEnabled === true;
-  // Speak answers have no typed text, so Speak checks keep the per-card pass rates.
   const quizCards = isCheck && session.checkMode !== 'speak';
   const ended = session.status === 'ended' || assignment.status === 'ended';
 
@@ -239,7 +232,6 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
     return out;
   }, [checkRows, results]);
   const byBucket = isCheck ? checkByBucket : studyByBucket;
-  // As in Quiz: an In progress Check student with no saved answer for 2 minutes.
   const idleCount = useMemo(() => {
     if (!isCheck) return 0;
     const inProgress = new Set(
@@ -303,6 +295,9 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
   const renderStudyRow = (row: FlashcardStudyRow, rowIndex: number) => {
     const open = openStudent === row.studentUid;
     const name = nameFor(row.studentUid);
+    const letIn = letInFor(row.studentUid);
+    const doorResume = !!onPause && !!letIn?.resumes;
+    const pausedNow = isPausedAlone(session, row.studentUid) || doorResume;
     const studentTests = (tests[row.studentUid] ?? [])
       .slice()
       .sort((a, b) => b.at - a.at)
@@ -355,6 +350,27 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
               score={Math.round(row.masteredPercent)}
               suffix="%"
             />
+            {letIn?.note && <RosterDoorNote text={letIn.note} />}
+            {onPause && (
+              <RosterPauseButton
+                name={name}
+                paused={pausedNow}
+                onToggle={() => onPause(row.studentUid, !pausedNow)}
+                anchor={
+                  pausedNow
+                    ? tourFieldAttr(
+                        'assignment-monitor.student-resume',
+                        'flashcards',
+                        `row-${rowIndex + 1}`
+                      )
+                    : tourFieldAttr(
+                        'assignment-monitor.student-pause',
+                        'flashcards',
+                        `row-${rowIndex + 1}`
+                      )
+                }
+              />
+            )}
             <RosterRowMenu
               ariaLabel={`Actions for ${name}`}
               triggerAnchor={tourFieldAttr(
@@ -362,7 +378,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                 'flashcards',
                 `row-${rowIndex + 1}`
               )}
-              items={flashcardMenuItems(letInFor(row.studentUid), () =>
+              items={flashcardMenuItems(doorResume ? undefined : letIn, () =>
                 onResetStudent(row.studentUid)
               )}
             />
@@ -434,10 +450,11 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
           </p>
         </div>
         {busyFlag === key ? (
-          <Loader2
-            className="shrink-0 animate-spin text-brand-gray-light"
-            aria-label="Saving"
+          <Spinner
+            size="ml"
+            label="Saving"
             style={icon}
+            className="shrink-0 text-brand-gray-light"
           />
         ) : (
           <div
@@ -544,6 +561,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
         }
         backAnchor={tourTypeAttr('flashcards.results-back', 'flashcards')}
       />
+      {screen === 'home' && pageViews}
 
       <div
         className="flex-1 overflow-y-auto"
@@ -594,6 +612,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                 prefs={prefs}
                 onUpdatePrefs={onUpdatePrefs}
                 letInFor={letInFor}
+                onPause={onPause}
                 onRemove={onResetStudent}
                 unlockFor={unlockFor}
                 unlockAttemptFor={unlockAttemptFor}
@@ -630,6 +649,20 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                   openStudyRows.map(renderStudyRow)
                 )}
               </div>
+            )}
+            {!openBucket && (
+              <StudentNamesList
+                rows={(['notStarted', 'inProgress', 'done'] as const).flatMap(
+                  (bucket) =>
+                    byBucket[bucket].map((row) => ({
+                      key: row.studentUid,
+                      name: nameFor(row.studentUid),
+                      sortName: sortNameFor?.(row.studentUid),
+                      bucket,
+                    }))
+                )}
+                labels={isCheck ? undefined : STUDY_BUCKET_LABELS}
+              />
             )}
           </div>
         )}
@@ -715,7 +748,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
               style={footerButtonStyle}
             >
               {ending ? (
-                <Loader2 className="animate-spin" style={icon} />
+                <Spinner size="ml" style={icon} />
               ) : (
                 <Square aria-hidden style={icon} />
               )}

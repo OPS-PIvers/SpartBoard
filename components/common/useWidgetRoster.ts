@@ -8,7 +8,6 @@ import { resolveBoardClassId } from '@/components/widgets/Projects/boardHelpers'
 
 const switchOthersTourId = 'class.switch-others' satisfies TourAnchorId;
 
-/** Widgets that read a class continuously and keep their own `rosterId` (S2). */
 export const LIVE_ROSTER_TYPES: readonly WidgetType[] = [
   'random',
   'seating-chart',
@@ -22,7 +21,6 @@ type RosterIds = Pick<ClassRoster, 'id'>[];
 const has = (rosters: RosterIds, id: string | null | undefined): id is string =>
   !!id && rosters.some((r) => r.id === id);
 
-/** Whether this widget is showing a class at all (not a typed list or a task list). */
 export function usesClass(widget: Pick<WidgetData, 'type' | 'config'>) {
   if (!LIVE_ROSTER_TYPES.includes(widget.type)) return false;
   const config = widget.config as { rosterMode?: string; mode?: string };
@@ -30,7 +28,6 @@ export function usesClass(widget: Pick<WidgetData, 'type' | 'config'>) {
   return config.rosterMode !== 'custom';
 }
 
-/** The class a widget with no class of its own starts on (S3, S8). */
 export function startingRosterId(
   rosters: RosterIds,
   defaultRosterId: string | null | undefined
@@ -39,7 +36,6 @@ export function startingRosterId(
   return rosters.length === 1 ? rosters[0].id : null;
 }
 
-/** Resolves a widget's class; the viewer's pick counts only on a view-only board. */
 export function resolveWidgetRosterId(args: {
   own: string | null | undefined;
   rosters: RosterIds;
@@ -49,16 +45,13 @@ export function resolveWidgetRosterId(args: {
 }): string | null {
   const { own, rosters, defaultRosterId, viewerId, readOnly } = args;
   if (own) {
-    // An empty list is still loading; a missing id after load is a deleted class.
     if (rosters.length === 0 || has(rosters, own)) return own;
-    // A view-only board names the owner's class, which this viewer can't see.
     if (!readOnly) return null;
   }
   if (readOnly && has(rosters, viewerId)) return viewerId;
   return startingRosterId(rosters, defaultRosterId);
 }
 
-/** Everything a class switch clears, per widget type (S7). */
 export const CLASS_SCOPED_CLEARS: Partial<
   Record<WidgetType, Record<string, unknown>>
 > = {
@@ -80,7 +73,6 @@ export const CLASS_SCOPED_CLEARS: Partial<
   stations: { rosterPoolGroupId: null, lockedRosterGroupIds: [] },
 };
 
-/** The patch that moves a widget to another class. */
 export function classSwitchPatch(
   type: WidgetType,
   rosterId: string
@@ -88,7 +80,6 @@ export function classSwitchPatch(
   return { ...(CLASS_SCOPED_CLEARS[type] ?? {}), rosterId };
 }
 
-/** Projects boards whose run has this class but that show another one (S13). */
 export function projectsOnOtherClass(
   dashboard: Pick<Dashboard, 'widgets'> | null | undefined,
   classId: string | null
@@ -103,7 +94,6 @@ export function projectsOnOtherClass(
   });
 }
 
-/** Other class-showing widgets on the board that are on a different class (S6). */
 export function widgetsOnOtherClass(
   dashboard: Pick<Dashboard, 'widgets'> | null | undefined,
   selfId: string,
@@ -117,16 +107,13 @@ export function widgetsOnOtherClass(
   );
 }
 
-/** The board's class, else the teacher's only class. */
 export function useStartingRosterId(): string | null {
   const { rosters, activeDashboard } = useDashboard();
   return startingRosterId(rosters, activeDashboard?.defaultRosterId);
 }
 
 interface UseWidgetRosterOptions {
-  /** Front faces stamp a class on an older widget; settings fields don't. */
   stamp?: boolean;
-  /** A better first guess for an older widget, such as the class its groups came from. */
   preferredRosterId?: string | null;
 }
 
@@ -159,7 +146,6 @@ export function useWidgetRoster(
   });
   const roster = rosters.find((r) => r.id === rosterId) ?? null;
 
-  // S8: an older widget keeps the class it shows today, and the board remembers it.
   const stampId =
     stamp && active && !readOnly && !own && rosters.length > 0
       ? has(rosters, preferredRosterId)
@@ -180,7 +166,6 @@ export function useWidgetRoster(
 
   const selectRoster = useCallback(
     (nextId: string, extra: Record<string, unknown> = {}) => {
-      // A view-only board can't save a widget's class, so switch the viewer's own instead.
       if (readOnly) {
         if (nextId !== viewerRosterId) setViewerRoster(nextId);
         return;

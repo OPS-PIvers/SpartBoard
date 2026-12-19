@@ -30,9 +30,7 @@ export const PointField: React.FC<{
   onChange: (point: AvailabilityPoint) => void;
   cqScaled?: boolean;
   wideLabel?: boolean;
-  /** Offers an X that drops the date, e.g. back to Now. */
   clear?: { label: string; onClear: () => void };
-  /** Tour field key; defaults to the side. */
   fieldKey?: string;
 }> = ({
   label,
@@ -172,7 +170,6 @@ export const PointField: React.FC<{
       )}
     </div>
   );
-  // On a narrow card the time field wraps under the date instead of running past the edge.
   return cqScaled ? (
     row
   ) : (
@@ -180,16 +177,13 @@ export const PointField: React.FC<{
   );
 };
 
-/** A study resource point with no date: opens now, or stays until the teacher ends it. */
 export const OpenEndedField: React.FC<{
   label: string;
   side: Side;
   valueLabel: string;
   onSetDate: () => void;
   wideLabel?: boolean;
-  /** The menu's other choice; defaults to "Set a date". */
   setDateLabel?: string;
-  /** Tour anchor; defaults to the open-ended field's. */
   anchor?: Record<string, string>;
 }> = ({
   label,
@@ -237,19 +231,16 @@ export const SpecRows: React.FC<{
   spec: AvailabilitySpec;
   bellAvailable: boolean;
   backwards: boolean;
-  /** The close is already in the past, so students would never see it. */
   closed?: boolean;
   onChange: (spec: AvailabilitySpec) => void;
   cqScaled?: boolean;
   resource?: boolean;
   noEnd?: boolean;
   hideOpens?: boolean;
-  /** A study resource that opens as soon as it's assigned. */
   opensNow?: boolean;
-  /** Offers Now / Manually ended in place of the dates; absent keeps the dates fixed. */
   onOpenEnded?: (next: { opensNow: boolean; noEnd: boolean }) => void;
-  /** Only Opens offers Now; Closes keeps its date. */
-  opensOnly?: boolean;
+  closesOnly?: boolean;
+  endedLabel?: string;
 }> = ({
   spec,
   bellAvailable,
@@ -262,11 +253,12 @@ export const SpecRows: React.FC<{
   hideOpens,
   opensNow,
   onOpenEnded,
-  opensOnly,
+  closesOnly,
+  endedLabel,
 }) => {
   const { t } = useTranslation();
   const openEnded = !!onOpenEnded;
-  const closesOpenEnded = openEnded && !opensOnly;
+  const opensOpenEnded = openEnded && !closesOnly;
   const setOpenEnded = (next: { opensNow?: boolean; noEnd?: boolean }) =>
     onOpenEnded?.({
       opensNow: next.opensNow ?? !!opensNow,
@@ -276,10 +268,11 @@ export const SpecRows: React.FC<{
     ? t('assignAvailability.availableUntil', 'Available until')
     : t('assignAvailability.closes', 'Closes');
   const nowLabel = t('assignAvailability.now', 'Now');
-  const endsLabel = t('assignAvailability.manuallyEnded', 'Manually ended');
+  const endsLabel =
+    endedLabel ?? t('assignAvailability.manuallyEnded', 'Manually ended');
   return (
     <div className="space-y-2">
-      {!hideOpens && openEnded && opensNow && (
+      {!hideOpens && opensOpenEnded && opensNow && (
         <OpenEndedField
           label={t('assignAvailability.opens', 'Opens')}
           side="opens"
@@ -288,7 +281,7 @@ export const SpecRows: React.FC<{
           wideLabel={resource}
         />
       )}
-      {!hideOpens && !(openEnded && opensNow) && (
+      {!hideOpens && !(opensOpenEnded && opensNow) && (
         <PointField
           label={t('assignAvailability.opens', 'Opens')}
           side="opens"
@@ -304,7 +297,7 @@ export const SpecRows: React.FC<{
           }}
           cqScaled={cqScaled}
           clear={
-            openEnded
+            opensOpenEnded
               ? {
                   label: nowLabel,
                   onClear: () => setOpenEnded({ opensNow: true }),
@@ -313,7 +306,7 @@ export const SpecRows: React.FC<{
           }
         />
       )}
-      {closesOpenEnded && noEnd && (
+      {openEnded && noEnd && (
         <OpenEndedField
           label={untilLabel}
           side="closes"
@@ -333,7 +326,7 @@ export const SpecRows: React.FC<{
           onChange={(closes) => onChange({ ...spec, closes })}
           cqScaled={cqScaled}
           clear={
-            closesOpenEnded
+            openEnded
               ? {
                   label: endsLabel,
                   onClear: () => setOpenEnded({ noEnd: true }),
@@ -421,21 +414,15 @@ const WorkKindToggle: React.FC<{
   );
 };
 
-/** Opens, closes and late work for an assignment, for all checked classes or each one. */
 export const AssignAvailabilitySection: React.FC<{
   value: AssignAvailability;
   onChange: (next: AssignAvailability) => void;
-  /** The checked classes. */
   rosters: ClassRoster[];
   periodAccess?: AssignPeriodAccessContext;
-  /** False hides "All classes / Each class". */
   eachClass?: boolean;
-  /** Each class keeps one Opens for all classes, where only one open time can be saved. */
   sharedOpens?: boolean;
   cqScaled?: boolean;
-  /** The kind this assignment saves as. */
   workKind?: WorkKind;
-  /** Set when the teacher may switch; also receives the availability that fits the new kind. */
   onWorkKindChange?: (next: WorkKind, availability: AssignAvailability) => void;
 }> = ({
   value,
@@ -454,6 +441,8 @@ export const AssignAvailabilitySection: React.FC<{
   const noEnd = resource && !!value.noEnd;
   const scoped = eachClassAllowed && rosters.length > 1;
   const eachClass = !!value.byRoster && scoped;
+  const endedOffered = !resource && !eachClass;
+  const closesEnded = endedOffered && !!value.closesManually;
   const usesBell = (spec: AvailabilitySpec) =>
     spec.opens.time === 'bell' || spec.closes.time === 'bell';
   const bellWindow = periodAccess?.bellWindow;
@@ -587,12 +576,28 @@ export const AssignAvailabilitySection: React.FC<{
         <SpecRows
           spec={value.all}
           bellAvailable={bellAvailable}
-          backwards={closesBeforeOpens(value.all, rosters, bellWindow)}
-          closed={closesInPast(value.all, rosters, bellWindow, openedAt)}
+          backwards={
+            !closesEnded && closesBeforeOpens(value.all, rosters, bellWindow)
+          }
+          closed={
+            !closesEnded &&
+            closesInPast(value.all, rosters, bellWindow, openedAt)
+          }
           onChange={(all) => onChange({ ...value, all })}
           cqScaled={cqScaled}
           resource={resource}
-          noEnd={noEnd}
+          noEnd={noEnd || closesEnded}
+          onOpenEnded={
+            endedOffered
+              ? (next) => onChange({ ...value, closesManually: next.noEnd })
+              : undefined
+          }
+          closesOnly={endedOffered}
+          endedLabel={
+            endedOffered
+              ? t('assignWhen.dueWhenEnded', { defaultValue: 'When ended' })
+              : undefined
+          }
         />
       )}
 
@@ -606,44 +611,46 @@ export const AssignAvailabilitySection: React.FC<{
           />
         ))}
 
-      <div className="flex items-center justify-between gap-2 pt-1">
-        <span
-          className={`font-semibold text-slate-700 ${cqScaled ? '' : 'text-sm'}`}
-          style={scaledFont(cqScaled, 14, 5.5)}
-        >
-          {resource
-            ? t('assignAvailability.noEndDate', 'No end date')
-            : t(
+      {!closesEnded && (
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <span
+            className={`font-semibold text-slate-700 ${cqScaled ? '' : 'text-sm'}`}
+            style={scaledFont(cqScaled, 14, 5.5)}
+          >
+            {resource
+              ? t('assignAvailability.noEndDate', 'No end date')
+              : t(
+                  'assignAvailability.allowLate',
+                  'Allow submissions after close'
+                )}
+          </span>
+          {resource ? (
+            <Toggle
+              size="xs"
+              showLabels={false}
+              checked={noEnd}
+              onChange={(next) => {
+                const { noEnd: _noEnd, ...rest } = value;
+                onChange(next ? { ...rest, noEnd: true } : rest);
+              }}
+              label={t('assignAvailability.noEndDate', 'No end date')}
+              anchor={tourAttr('assign-availability.no-end')}
+            />
+          ) : (
+            <Toggle
+              size="xs"
+              showLabels={false}
+              checked={value.allowLate}
+              onChange={(allowLate) => onChange({ ...value, allowLate })}
+              label={t(
                 'assignAvailability.allowLate',
                 'Allow submissions after close'
               )}
-        </span>
-        {resource ? (
-          <Toggle
-            size="xs"
-            showLabels={false}
-            checked={noEnd}
-            onChange={(next) => {
-              const { noEnd: _noEnd, ...rest } = value;
-              onChange(next ? { ...rest, noEnd: true } : rest);
-            }}
-            label={t('assignAvailability.noEndDate', 'No end date')}
-            anchor={tourAttr('assign-availability.no-end')}
-          />
-        ) : (
-          <Toggle
-            size="xs"
-            showLabels={false}
-            checked={value.allowLate}
-            onChange={(allowLate) => onChange({ ...value, allowLate })}
-            label={t(
-              'assignAvailability.allowLate',
-              'Allow submissions after close'
-            )}
-            anchor={tourAttr('assign-availability.allow-late')}
-          />
-        )}
-      </div>
+              anchor={tourAttr('assign-availability.allow-late')}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 };

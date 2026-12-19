@@ -4,6 +4,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import { hexToRgba } from '@/utils/styles';
 import { BLOOMS_COLORS, type BloomsLevel } from './constants';
 import { BLOOMS_QUESTION_STARTERS } from './questionStarters';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const BloomsQuestionStarters: React.FC<{
   widgetType: string;
@@ -32,8 +33,12 @@ export const BloomsQuestionStarters: React.FC<{
           className="border-b border-slate-200"
           style={{ padding: '2cqmin' }}
         >
-          <span
-            className="font-black uppercase text-slate-400 tracking-widest block"
+          <SectionLabel
+            as="span"
+            size="inherit"
+            weight="black"
+            tone="faint"
+            space="none"
             style={{
               fontSize:
                 'calc(max(9px, 2.2cqmin) * min(var(--widget-text-scale, 1), 1))',
@@ -41,7 +46,7 @@ export const BloomsQuestionStarters: React.FC<{
             }}
           >
             Bloom&apos;s
-          </span>
+          </SectionLabel>
           <div
             className="flex items-center text-slate-700 font-bold uppercase tracking-tight"
             style={{
@@ -184,15 +189,19 @@ export const BloomsQuestionStarters: React.FC<{
               paddingTop: '0.71em',
             }}
           >
-            <div
-              className="font-black uppercase text-slate-400 tracking-widest"
+            <SectionLabel
+              as="div"
+              size="inherit"
+              weight="black"
+              tone="faint"
+              space="none"
               style={{
                 fontSize: '0.77em',
                 marginBottom: '0.36em',
               }}
             >
               Key words
-            </div>
+            </SectionLabel>
             <p
               className="text-slate-700 leading-relaxed"
               style={{ fontSize: '0.81em' }}

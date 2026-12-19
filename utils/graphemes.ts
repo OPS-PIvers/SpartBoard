@@ -5,7 +5,6 @@ const isSkinTone = (cp: number) => cp >= 0x1f3fb && cp <= 0x1f3ff;
 const isRegionalIndicator = (cp: number) => cp >= 0x1f1e6 && cp <= 0x1f1ff;
 const isTagChar = (cp: number) => cp >= 0xe0020 && cp <= 0xe007f;
 
-// Manual emoji cluster walk for engines without Intl.Segmenter: base + VS16/VS15 + skin tone + ZWJ joins + keycap + flag pairs + tag sequences.
 function emojiClusterEnd(text: string, start: number): number {
   const at = (index: number): number | undefined => text.codePointAt(index);
   const width = (cp: number) => (cp > 0xffff ? 2 : 1);
@@ -42,7 +41,6 @@ function emojiClusterEnd(text: string, start: number): number {
   return end;
 }
 
-/** Lazily yields grapheme clusters, with a manual emoji walk where Intl.Segmenter is missing. */
 export function* iterateGraphemes(text: string): Generator<string> {
   if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
     const segmenter = new Intl.Segmenter(undefined, {
@@ -58,7 +56,6 @@ export function* iterateGraphemes(text: string): Generator<string> {
   }
 }
 
-/** The first grapheme cluster of the text, or an empty string. */
 export function firstGraphemeOf(text: string): string {
   for (const cluster of iterateGraphemes(text)) return cluster;
   return '';

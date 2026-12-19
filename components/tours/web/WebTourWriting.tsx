@@ -1,8 +1,8 @@
 import React from 'react';
-import { Loader2, MessageCircleQuestion, Undo2, X } from 'lucide-react';
+import { MessageCircleQuestion, Undo2, X } from 'lucide-react';
 import type { GuidedLearningSet, GuidedLearningStep } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
-import { focusRing, secondaryBtn } from '@/components/common/lightChrome';
+import { secondaryBtn } from '@/components/common/lightChrome';
 import {
   cardInput,
   cardLabel,
@@ -11,12 +11,13 @@ import { MAX_GOAL_CHARS, MAX_NOTE_CHARS } from './recorderProtocol';
 import { scrubCapturedText } from './studentData';
 import { dismissQuestion } from './writeWithClaude';
 import type { WebTourWriting } from './useWebTourWriting';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 type Change = (update: (s: GuidedLearningSet) => GuidedLearningSet) => void;
 
 const disabledLook = 'disabled:cursor-not-allowed disabled:opacity-50';
 
-/** Under the header after a run: Run again for questions, and Undo writing. */
 export const WebWritingStrip: React.FC<{ writing: WebTourWriting }> = ({
   writing,
 }) => {
@@ -32,10 +33,7 @@ export const WebWritingStrip: React.FC<{ writing: WebTourWriting }> = ({
           role="status"
           className="flex flex-1 items-center gap-1.5 px-1 font-semibold text-brand-blue-dark"
         >
-          <Loader2
-            className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
-            aria-hidden="true"
-          />
+          <Spinner size="xs" className="motion-reduce:animate-none" />
           Claude is writing...
         </span>
       )}
@@ -67,7 +65,6 @@ export const WebWritingStrip: React.FC<{ writing: WebTourWriting }> = ({
   );
 };
 
-/** The tour's goal, which Claude reads before writing. */
 export const WebTourGoalField: React.FC<{
   set: GuidedLearningSet;
   change: Change;
@@ -95,7 +92,6 @@ export const WebTourGoalField: React.FC<{
   </label>
 );
 
-/** Claude's question about a step, shown on its card until answered or dismissed. */
 export const WebClaudeQuestion: React.FC<{
   step: GuidedLearningStep;
   onChange: (step: GuidedLearningStep) => void;
@@ -110,20 +106,19 @@ export const WebClaudeQuestion: React.FC<{
       />
       <span className="min-w-0 flex-1 wrap-break-word">{question}</span>
       {/* no-tour-anchor: per-step controls repeat on every step */}
-      <button
-        type="button"
-        className={`-m-1 shrink-0 rounded-sm p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 ${focusRing}`}
-        aria-label="Dismiss question"
-        title="Dismiss question"
+      <IconButton
+        icon={<X className="h-4 w-4" aria-hidden="true" />}
+        label="Dismiss question"
+        variant="muted"
+        size="xs"
+        shape="tight"
+        className="-m-1 shrink-0"
         onClick={() => onChange(dismissQuestion(step))}
-      >
-        <X className="h-4 w-4" aria-hidden="true" />
-      </button>
+      />
     </p>
   );
 };
 
-/** The admin's private note for Claude on a step. */
 export const WebClaudeNote: React.FC<{
   step: GuidedLearningStep;
   onChange: (step: GuidedLearningStep) => void;

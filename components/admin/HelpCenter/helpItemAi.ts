@@ -23,7 +23,6 @@ const AUDIENCE_NAMES: Record<HelpAudience, string> = {
   students: 'students',
 };
 
-/** The prompt an admin pastes into a Claude chat with the SpartBoard connector. */
 export function buildClaudePrompt(opts: {
   item: HelpResourceItem;
   categories: readonly HelpCategory[];
@@ -55,7 +54,6 @@ export function buildClaudePrompt(opts: {
   ].join('\n');
 }
 
-/** The fields Generate with AI changes, limited to values this admin can pick. */
 export function detailsPatch(
   item: HelpResourceItem,
   result: HelpDetailsResult,
@@ -77,7 +75,6 @@ export function detailsPatch(
   )
     patch.categoryId = result.categoryId;
   const was = helpAudienceOf(item);
-  // A published item moving to or from students would be hidden, so only the admin makes that change.
   const hides =
     item.visible && (was === 'students' || result.audience === 'students');
   if (

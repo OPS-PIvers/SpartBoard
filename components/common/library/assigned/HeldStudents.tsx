@@ -1,36 +1,41 @@
-import React, { useState } from 'react';
-import { CalendarClock } from 'lucide-react';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Button } from '@/components/common/Button';
+import React from 'react';
+import { CalendarClock, Pencil, Trash2 } from 'lucide-react';
+import { OverflowMenu } from '@/components/common/OverflowMenu';
+import { libraryMenuProps } from '../libraryMenuProps';
+import { PANEL_GRID } from './assignedGrid';
 import { Modal } from '@/components/common/Modal';
 import type { HeldStudent } from '@/utils/assignedStatus';
 import type { StudentName } from '@/hooks/useAssignmentPseudonyms';
 import type { PassHold } from '@/types';
-import { useDialog } from '@/context/useDialog';
-import { setHeldStudentTime } from '@/utils/heldStudentTime';
-import { logError } from '@/utils/logError';
-import { SetStudentTimeDialog } from '@/components/widgets/QuizWidget/components/monitor/SetStudentTimeDialog';
-import { heldRows, useHeldStudentNames } from './heldStudentsData';
+import type { PassDocs } from '@/utils/heldStudentTime';
+import { useHeldEditor, type HeldEditor } from './useHeldEditor';
+import {
+  heldCountLabel,
+  heldRows,
+  useHeldStudentNames,
+  type HeldRun,
+} from './heldStudentsData';
+import { Popover } from '@/components/common/Popover';
+import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
-/** Where an edit or removal of a held student's time is written. */
 export interface HeldStudentEditTarget {
   teacherUid: string;
   assignmentId: string;
   hold: PassHold | null | undefined;
   dueAt?: number | null;
+  docs?: PassDocs;
+  noun?: string;
 }
 
-const LINK =
-  'touch-target-expand relative rounded font-semibold text-brand-blue-primary hover:underline disabled:opacity-40';
-
-/** Hairline rows of held students and their times, each with Edit and Remove when `edit` is given. */
 export const HeldStudentsList: React.FC<{
   students: readonly HeldStudent[];
   names: ReadonlyMap<string, StudentName> | null;
-  /** Font size; the Assigned row passes a container-scaled one. */
   fontSize?: string;
-  /** Lines the time up under the row's status column. */
   rowColumns?: boolean;
   edit?: HeldStudentEditTarget | null;
-  /** Reports a failed write, as the caller shows errors. */
+  editor?: HeldEditor | null;
   onError?: (message: string) => void;
 }> = ({
   students,
@@ -38,169 +43,182 @@ export const HeldStudentsList: React.FC<{
   fontSize = '14px',
   rowColumns = false,
   edit,
+  editor,
   onError,
 }) => {
-  const { showConfirm } = useDialog();
-  const [editing, setEditing] = useState<{ uid: string; name: string } | null>(
-    null
-  );
-  const [busy, setBusy] = useState<string | null>(null);
-  const write = async (
-    uid: string,
-    time: { from: number; until: number } | null
-  ) => {
-    if (!edit) return;
-    await setHeldStudentTime(
-      edit.teacherUid,
-      edit.assignmentId,
-      edit.hold,
-      uid,
-      time
-    );
-  };
-  const remove = async (uid: string, name: string) => {
-    const ok = await showConfirm(`${name} loses access to this quiz.`, {
-      title: 'Remove scheduled time',
-      variant: 'warning',
-      confirmLabel: 'Remove',
-    });
-    if (!ok) return;
-    setBusy(uid);
-    try {
-      await write(uid, null);
-    } catch (err) {
-      logError('HeldStudents.remove', err);
-      onError?.('Could not remove the time. Try again.');
-    } finally {
-      setBusy(null);
-    }
-  };
-  const current = editing
-    ? students.find((s) => s.uid === editing.uid)
-    : undefined;
+  const own = useHeldEditor(students, editor ? null : edit, onError);
+  const ed = editor ?? own;
   return (
     <>
-      {editing && edit && (
-        <SetStudentTimeDialog
-          studentName={editing.name}
-          current={
-            current?.from != null
-              ? { from: current.from, until: current.until }
-              : null
-          }
-          dueAt={edit.dueAt}
-          onClose={() => setEditing(null)}
-          onSave={async (time) => {
-            try {
-              await write(editing.uid, time);
-            } catch (err) {
-              logError('HeldStudents.edit', err);
-              onError?.('Could not save the time. Try again.');
-              throw err;
-            }
-          }}
-        />
-      )}
+      {!editor && own?.dialog}
       <ul className="divide-y divide-slate-200" style={{ fontSize }}>
-        {heldRows(students, names).map((r) => (
-          <li
-            key={r.uid}
-            className={
-              rowColumns
-                ? 'grid grid-cols-[minmax(0,2fr)_minmax(0,2.4fr)] items-baseline [@container(max-width:600px)]:grid-cols-1'
-                : 'flex flex-col'
-            }
-            style={{
-              columnGap: rowColumns ? 'var(--asg-gap)' : '0.75em',
-              rowGap: '0.15em',
-              padding: '0.45em 0',
-            }}
-          >
+        {heldRows(students, names).map((r) => {
+          const menu = ed && (
+            // no-tour-anchor: rows exist only for real scheduled students, so no tour can count on one
+            <OverflowMenu
+              items={[
+                {
+                  id: 'edit',
+                  label: 'Edit time',
+                  icon: Pencil,
+                  disabled: ed.busy === r.uid,
+                  onClick: () => ed.onEdit(r.uid, r.name),
+                },
+                {
+                  id: 'remove',
+                  label: 'Remove time',
+                  icon: Trash2,
+                  destructive: true,
+                  disabled: ed.busy === r.uid,
+                  onClick: () => ed.onRemove(r.uid, r.name),
+                },
+              ]}
+              ariaLabel={`Actions for ${r.name}`}
+              {...libraryMenuProps({ widgetType: '', archive: true })}
+            />
+          );
+          const time = (
+            <span
+              className="inline-flex items-center text-slate-600 tabular-nums"
+              style={{ gap: '0.35em' }}
+            >
+              <CalendarClock
+                aria-hidden
+                className="shrink-0"
+                style={{ width: '1.05em', height: '1.05em' }}
+              />
+              {r.time}
+            </span>
+          );
+          const name = (
             <span className="min-w-0 font-semibold text-slate-800 [overflow-wrap:anywhere]">
               {r.name}
             </span>
-            <span
-              className="flex flex-wrap items-center justify-between"
-              style={{ columnGap: '0.75em', rowGap: '0.15em' }}
+          );
+          return rowColumns ? (
+            <li
+              key={r.uid}
+              className={PANEL_GRID}
+              style={{
+                columnGap: 'var(--asg-gap)',
+                rowGap: '0.15em',
+                padding: '0.3em 0',
+              }}
             >
               <span
-                className="inline-flex items-center text-slate-600 tabular-nums"
-                style={{ gap: '0.35em' }}
+                className="min-w-0"
+                style={{ paddingLeft: 'min(14px, 3.2cqmin)' }}
               >
-                <CalendarClock
-                  aria-hidden
-                  className="shrink-0"
-                  style={{ width: '1.05em', height: '1.05em' }}
-                />
-                {r.time}
+                {name}
               </span>
-              {edit && (
-                <span className="inline-flex" style={{ gap: '0.9em' }}>
-                  {/* no-tour-anchor: rows exist only for real scheduled students, so no tour can count on one */}
-                  <button
-                    type="button"
-                    disabled={busy === r.uid}
-                    onClick={() => setEditing({ uid: r.uid, name: r.name })}
-                    aria-label={`Edit the time for ${r.name}`}
-                    className={LINK}
-                  >
-                    Edit
-                  </button>
-                  {/* no-tour-anchor: rows exist only for real scheduled students, so no tour can count on one */}
-                  <button
-                    type="button"
-                    disabled={busy === r.uid}
-                    onClick={() => void remove(r.uid, r.name)}
-                    aria-label={`Remove the time for ${r.name}`}
-                    className={`${LINK} !text-brand-red-primary`}
-                  >
-                    Remove
-                  </button>
+              <span
+                className="col-span-2 min-w-0 [@container(max-width:600px)]:col-span-full [@container(max-width:600px)]:row-start-2"
+                style={{ paddingLeft: 'min(14px, 3.2cqmin)' }}
+              >
+                {time}
+              </span>
+              <span className="flex justify-end [@container(max-width:600px)]:col-start-2 [@container(max-width:600px)]:row-start-1">
+                <span
+                  className="flex justify-center"
+                  style={{ width: 'var(--asg-ic)' }}
+                >
+                  {menu}
                 </span>
-              )}
-            </span>
-          </li>
-        ))}
+              </span>
+            </li>
+          ) : (
+            <li
+              key={r.uid}
+              className="flex items-center justify-between"
+              style={{ gap: '0.75em', padding: '0.45em 0' }}
+            >
+              <span className="flex min-w-0 flex-col" style={{ gap: '0.15em' }}>
+                {name}
+                {time}
+              </span>
+              {menu}
+            </li>
+          );
+        })}
       </ul>
     </>
   );
 };
 
-/** The Assigned row's always-visible list of students scheduled for later. */
-export const AssignedHeldStudents: React.FC<{
-  assignmentId: string;
-  classIds?: string[];
+export const HeldPopover: React.FC<{
   students: readonly HeldStudent[];
+  names: ReadonlyMap<string, StudentName> | null;
+  anchor?: TourAnchorAttrs;
   edit?: HeldStudentEditTarget | null;
   onError?: (message: string) => void;
-}> = ({ assignmentId, classIds, students, edit, onError }) => {
-  const names = useHeldStudentNames(assignmentId, classIds, true);
+}> = ({ students, names, anchor, edit, onError }) => {
+  const label = heldCountLabel(students.length);
+  const editor = useHeldEditor(students, edit, onError);
   return (
-    <div className="border-t border-slate-200/70">
-      <div
-        className="font-semibold text-slate-600"
-        style={{
-          fontSize: 'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
-          paddingTop: 'min(4px, 1cqmin)',
-        }}
+    <>
+      {editor?.dialog}
+      <Popover
+        triggerLabel={label}
+        label="Scheduled for later"
+        triggerClassName="touch-target-expand relative min-w-0 text-left"
+        triggerAnchor={anchor}
+        width={360}
+        trigger={
+          <span className="min-w-0 font-semibold text-brand-blue-primary underline decoration-current/40 underline-offset-2 hover:decoration-current">
+            {label}
+          </span>
+        }
       >
-        Scheduled for later
-      </div>
-      <HeldStudentsList
-        students={students}
-        names={names}
-        fontSize="min(12.5px, 3.6cqmin)"
-        rowColumns
-        edit={edit}
-        onError={onError}
-      />
-    </div>
+        {(close) => (
+          <div>
+            <SectionLabel as="p" size="xs" tracking="wide">
+              Scheduled for later
+            </SectionLabel>
+            <HeldStudentsList
+              students={students}
+              names={names}
+              fontSize="13px"
+              editor={
+                editor && {
+                  ...editor,
+                  onEdit: (uid, name) => {
+                    close();
+                    editor.onEdit(uid, name);
+                  },
+                  onRemove: (uid, name) => {
+                    close();
+                    editor.onRemove(uid, name);
+                  },
+                }
+              }
+            />
+          </div>
+        )}
+      </Popover>
+    </>
   );
 };
 
-/** Shown after a Close leaves students scheduled for later: who they are and when. */
+export const AssignedHeldStudents: React.FC<{
+  run: HeldRun;
+  students: readonly HeldStudent[];
+  anchor?: TourAnchorAttrs;
+  edit?: HeldStudentEditTarget | null;
+  onError?: (message: string) => void;
+}> = ({ run, students, anchor, edit, onError }) => {
+  const names = useHeldStudentNames(run, true);
+  return (
+    <HeldPopover
+      students={students}
+      names={names}
+      anchor={anchor}
+      edit={edit}
+      onError={onError}
+    />
+  );
+};
+
 export const HeldStudentsDialog: React.FC<{
-  /** "Period 3", or null when every class closed at once. */
   classLabel: string | null;
   students: readonly HeldStudent[];
   names: ReadonlyMap<string, StudentName> | null;
@@ -220,13 +238,9 @@ export const HeldStudentsDialog: React.FC<{
     footer={
       <div className="flex justify-center">
         {/* no-tour-anchor: OK only dismisses this notice */}
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-xl bg-brand-blue-primary px-5 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark"
-        >
+        <Button type="button" onClick={onClose} textCase="sentence" shape="xl">
           OK
-        </button>
+        </Button>
       </div>
     }
   >
@@ -244,17 +258,15 @@ export const HeldStudentsDialog: React.FC<{
   </Modal>
 );
 
-/** The Close notice outside the monitor, resolving names itself. */
 export const AssignedHeldDialog: React.FC<{
-  assignmentId: string;
-  classIds?: string[];
+  run: HeldRun;
   classLabel: string | null;
   students: readonly HeldStudent[];
   accent?: string;
   edit?: HeldStudentEditTarget | null;
   onError?: (message: string) => void;
   onClose: () => void;
-}> = ({ assignmentId, classIds, ...rest }) => {
-  const names = useHeldStudentNames(assignmentId, classIds, true);
+}> = ({ run, ...rest }) => {
+  const names = useHeldStudentNames(run, true);
   return <HeldStudentsDialog names={names} {...rest} />;
 };

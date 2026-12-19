@@ -10,9 +10,7 @@ interface SurfaceColorSettingsProps<T extends WidgetConfig> {
   updateConfig: (updates: Partial<T>) => void;
   label?: string;
   icon?: LucideIcon | React.ElementType;
-  /** Suppresses the heading when the caller already renders a label. */
   hideLabel?: boolean;
-  /** Id of the caller's own heading; labels the group when `hideLabel` is set. */
   labelId?: string;
   describedBy?: string;
 }
@@ -32,13 +30,6 @@ export const SurfaceColorSettings = <
   const cardOpacity = config.cardOpacity ?? 1;
   const generatedLabelId = useId();
   const surfaceLabelId = labelId ?? generatedLabelId;
-  // Callers are inconsistent about whether `label` already names a color:
-  // DiceWidget passes "Die Color"/"Pip Color", while others pass "Surface"
-  // or "Card surface". The aria-labels below all append the word "color", so
-  // without stripping a trailing one the Dice groups announce "Die Color
-  // color" and "Select die color color #ffffff". Strip it here rather than
-  // renaming the props, so both calling conventions stay valid. The `||
-  // label` fallback keeps a label of exactly "Color" from stripping to ''.
   const colorSubject = label.replace(/\s*colou?rs?\s*$/i, '') || label;
 
   return (

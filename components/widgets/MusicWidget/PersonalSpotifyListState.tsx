@@ -1,13 +1,3 @@
-/**
- * Shared list-state primitives for the personal-Spotify browse lists:
- *  - SpotifyRowSkeleton — pulse placeholder while recents/playlists load.
- *  - SpotifyReconnectBanner — shown when scope rotation requires a reconnect
- *    (error.kind === 'scope').
- *
- * Used by the Default layout's Songs/Playlists views. Kept cq-scaled so they
- * render correctly inside the container-query widget surface.
- */
-
 import React from 'react';
 import { tourTypeAttr } from '@/config/tourAnchors';
 

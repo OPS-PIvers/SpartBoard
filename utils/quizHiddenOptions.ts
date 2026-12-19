@@ -1,20 +1,7 @@
-/**
- * Teacher-side translation of the B2 override editor's structured MC option
- * ids into the literal option TEXT the student side matches on (M17 §5 C3).
- *
- * The B2 editor (`QuizManager.toOverrideEditorQuestions`) labels options
- * `{questionId}-correct` / `{questionId}-incorrect-{i}` so the UI can mark the
- * key. Those ids must never reach `/student_assignments` — an id encoding
- * `-correct` on a student-readable pointer doc is an answer-key leak. The
- * teacher client holds the full quiz body at save time, so it resolves each id
- * to its option text here and the pointer doc carries text only.
- */
-
 import type { QuizQuestion, StudentOverride } from '@/types';
 
 export interface HiddenOptionTranslationResult {
   overridesByKey: Record<string, StudentOverride>;
-  /** Teacher-facing messages for options that could not be hidden. */
   warnings: string[];
 }
 
@@ -28,13 +15,6 @@ function buildOptionTextById(question: QuizQuestion): Map<string, string> {
   return byId;
 }
 
-/**
- * Rewrite every `hiddenOptionIdsByQuestion` entry from structured option ids
- * to option texts. Refuses to hide an option whose text equals the question's
- * correct answer (a duplicate-text distractor would take the key down with
- * it), drops unresolvable ids, and dedupes. Questions left with nothing to
- * hide are removed; overrides left with no hidden options drop the field.
- */
 export function translateHiddenOptionIdsToText(
   questions: QuizQuestion[],
   overridesByKey: Record<string, StudentOverride>

@@ -8,6 +8,7 @@
       "createOrganizationInvites",
       "deleteOrganizationUser",
       "deleteQuizMediaForOrgAdmin",
+      "devSyncExportV1",
       "expireSubShares",
       "featurePermissionsMirror",
       "getActiveStudentsV1",
@@ -26,6 +27,7 @@
       "organizationMembersSync",
       "recomputeAdminAnalytics",
       "recordPreviewUseV1",
+      "recordTourPromptsV1",
       "resetOrganizationUserPassword",
       "resolveOrgForUser",
       "revertViewAsChangeV1",
@@ -60,9 +62,11 @@
       "retryPaperTranscriptionV1",
       "sweepPaperTranscriptionJobs",
       "sweepPaperWrittenCrops",
+      "archivePaperKeptPagesV1",
       "getPaperWrittenCropV1",
       "getPaperPageV1",
       "updatePaperTranscriptV1",
+      "setPaperBubbleAnswerV1",
       "applyPaperNewerScanV1",
       "transcribePaperBlankV1",
       "archiveQuizMediaArtifact",
@@ -207,9 +211,14 @@
       "markPlcAssessmentDirtyOnFlashcardSet",
       "markPlcAssessmentDirtyOnResponse",
       "markPlcAssessmentDirtyOnSession",
+      "markPlcAssessmentDirtyOnVideoResponse",
+      "markPlcAssessmentDirtyOnVideoSession",
       "migratePlcs",
       "mirrorPlcIndex",
       "cascadePlcDeleteV1",
+      "stampPlcSeatsOnQuizHeaderDelete",
+      "stampPlcSeatsOnAssignmentHeaderDelete",
+      "stampPlcSeatsOnVideoHeaderDelete",
       "onPlcMeetingSegmentUploaded",
       "onUserProfileBuildingsChangedV1",
       "plcContentWriteV1",
@@ -244,7 +253,9 @@
       "pollCodePointer",
       "reportStudentLoadIssueV1",
       "resolvePollCodeV1",
-      "studentLoginV1"
+      "setQuizPasswordsV1",
+      "studentLoginV1",
+      "unlockQuizWithPasswordV1"
     ]
   }
 }

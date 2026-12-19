@@ -1,9 +1,3 @@
-// Admin-side CRUD hook for short links.
-//
-// The public resolve/click helpers live in `utils/shortLinksApi.ts` so the
-// `/r/:code` resolver doesn't have to import `useAuth` or any React hook
-// machinery. This file is React-only — admin management surface.
-
 import { useCallback, useEffect, useState } from 'react';
 import {
   collection,
@@ -32,26 +26,12 @@ import {
   validateSlug,
 } from '@/utils/shortLinkValidation';
 
-// Re-export the public helpers so existing call sites keep working. The
-// implementations live in the non-React module to keep the resolver bundle
-// lean.
 export { resolveShortLink, recordShortLinkClick } from '@/utils/shortLinksApi';
 
 const COLLECTION = SHORT_LINKS_COLLECTION;
-// Exported so tests can assert the random-code retry budget against the
-// source of truth rather than a hardcoded literal.
 export const MAX_CODE_GENERATION_RETRIES = 5;
-// Cap admin listings — keeps the read quota predictable and the table
-// responsive once a district has hundreds of links. Pagination/search UI
-// for larger sets is a phase 2 concern. Exported so analytics surfaces can
-// flag when a listing is truncated at this cap.
 export const ADMIN_LIST_LIMIT = 100;
 
-/**
- * Thrown inside the create transaction when the target slug already
- * exists. Using a typed Error (rather than a sentinel symbol) keeps the
- * lint rule against non-Error throws happy.
- */
 class CodeTakenError extends Error {
   constructor() {
     super('CODE_TAKEN');
@@ -89,11 +69,6 @@ interface UseShortLinksResult {
   refresh: () => Promise<void>;
 }
 
-/**
- * Atomic "claim this code" write. Inside the transaction we read the doc
- * and bail (via a sentinel) if it already exists, so concurrent admins
- * creating the same slug can't clobber each other's links.
- */
 export const createShortLinkAtomic = async (
   code: string,
   link: ShortLink
@@ -116,13 +91,6 @@ export const createShortLinkAtomic = async (
   }
 };
 
-/**
- * Subscription-free create helper. Carved out of `useShortLinks` so callers
- * that only ever create a link (e.g. the inline `ShortenUrlButton`) don't pay
- * for the `onSnapshot` listener over up to `ADMIN_LIST_LIMIT` docs — and don't
- * trigger a 100-doc re-delivery to a listener that discards it every time they
- * write. `useShortLinks` reuses this so the create logic lives in one place.
- */
 export const useCreateShortLink = (): {
   createShortLink: (input: CreateShortLinkInput) => Promise<CreateResult>;
 } => {
@@ -133,9 +101,6 @@ export const useCreateShortLink = (): {
       if (!user) {
         return { ok: false, reason: 'You must be signed in.' };
       }
-      // Fail fast for non-admins. Firestore rules would also reject this,
-      // but a clean, immediate error message beats a confusing
-      // permission-denied in the console.
       if (!isAdmin) {
         return { ok: false, reason: 'Only admins can create short links.' };
       }
@@ -160,9 +125,6 @@ export const useCreateShortLink = (): {
       });
 
       try {
-        // Custom slug: validate once, then try to claim atomically. A
-        // collision means another admin grabbed the slug between us
-        // validating and writing — surface the error so they pick again.
         if (input.slug && input.slug.trim()) {
           const slugResult = validateSlug(input.slug);
           if (!slugResult.ok) {
@@ -181,9 +143,6 @@ export const useCreateShortLink = (): {
           return { ok: true, link: buildLink(slugResult.slug) };
         }
 
-        // Random code: spin up to N candidates and try each transactionally.
-        // A "taken" outcome means we lost the race; just regenerate and
-        // try again until we either succeed or exhaust retries.
         for (
           let attempt = 0;
           attempt < MAX_CODE_GENERATION_RETRIES;
@@ -203,9 +162,6 @@ export const useCreateShortLink = (): {
           reason: 'Could not generate a unique code. Try again.',
         };
       } catch (err) {
-        // Anything else (network, permission, quota) lands here so the
-        // form sees a clean `{ ok: false, reason }` instead of an
-        // unhandled rejection.
         logError('useShortLinks.create', err);
         return {
           ok: false,
@@ -220,10 +176,6 @@ export const useCreateShortLink = (): {
   return { createShortLink };
 };
 
-/**
- * Admin-side hook. Subscribes to all short links (small collection,
- * admin-only audience) and exposes create/update/delete helpers.
- */
 export const useShortLinks = (): UseShortLinksResult => {
   const { isAdmin } = useAuth();
   const { createShortLink } = useCreateShortLink();
@@ -236,8 +188,6 @@ export const useShortLinks = (): UseShortLinksResult => {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- clears admin-only Firestore data when admin access drops
       setLinks([]);
       setLoading(false);
-      // Clear any stale admin-only error so it doesn't linger after a
-      // sign-out / role drop.
       setError(null);
       return;
     }
@@ -308,10 +258,6 @@ export const useShortLinks = (): UseShortLinksResult => {
         }
         const existing = snap.data() as ShortLink;
 
-        // Mixed type: most fields are plain values, but `label` may carry
-        // a Firestore `FieldValue` sentinel (`deleteField()`) when an
-        // admin clears the label — Firestore's `updateDoc` accepts that
-        // mixed shape but `Partial<ShortLink>` alone does not.
         const updates: { [K in keyof ShortLink]?: ShortLink[K] | FieldValue } =
           { updatedAt: Date.now() };
 
@@ -325,16 +271,10 @@ export const useShortLinks = (): UseShortLinksResult => {
 
         if (patch.label !== undefined) {
           const trimmed = patch.label.trim();
-          // Match `createShortLink`: an empty label is treated as "no
-          // label". Using `deleteField()` removes the property entirely
-          // instead of leaving a `label: ''` ghost field, which keeps
-          // the two write paths semantically symmetric.
           updates.label = trimmed ? trimmed : deleteField();
         }
 
         await updateDoc(ref, updates);
-        // For the returned link we drop the FieldValue sentinel and
-        // surface the resolved shape (label removed) for the caller.
         const resolved: ShortLink = {
           ...existing,
           updatedAt: updates.updatedAt as number,

@@ -12,12 +12,9 @@ const inRange = (value, min, max) =>
 const fail = (message) => {
   throw new Error(message);
 };
-// Rounding slack for regions measured from pixel bounds, in image-%.
 const EDGE_SLACK = 0.01;
 const BBOX_SLACK = 0.5;
-// Callout size and colour fields; any of them requires schemaVersion 4.
 const CALLOUT_STYLE_FIELDS = ['calloutWidthPct', 'calloutScale', 'calloutTone'];
-// Dark is the default and is stored as an absent field.
 const CALLOUT_TONES = ['light', 'accent'];
 
 const hasCallout = (step) =>
@@ -57,7 +54,6 @@ function validateCalloutStyle(step, path) {
   return true;
 }
 
-// Fields an explicit calloutBox replaces; the app clears them when it writes a box.
 const BOX_REPLACED_FIELDS = [
   'calloutPin',
   'calloutWidthPct',
@@ -155,7 +151,6 @@ function validateRegion(step, path) {
   }
 }
 
-// Tour bindings: the recorder writes `unmapped`; widget content never travels with a tour.
 const TOUR_KEYS = new Set([
   'anchor',
   'action',
@@ -168,14 +163,11 @@ const TOUR_KEYS = new Set([
   'showWhen',
   'doneWhen',
 ]);
-// The runner measures a drag on the widget window and a resize on its corner handle.
 const MEASURED_ANCHOR = {
   drag: 'widget.window',
   resize: 'widget.resize-handle',
 };
-// Proportional layouts are fractions of the safe board; allow rounding at the edges.
 const PROP_SLACK = 0.01;
-// row-<n> and list.<n>.field refs point at whatever sits in that position on the teacher's board.
 const POSITIONAL_FIELD = /(^|\.)row-\d+$|\.\d+(\.|$)/;
 
 const isSlot = (value) => Number.isInteger(value) && value >= 0;
@@ -242,7 +234,6 @@ function validateTourSetup(setup, ctx) {
   });
 }
 
-// The same rules as anchorProblem() in components/tours/tourHealth.ts.
 function anchorProblem(ref, ctx) {
   const { TOUR_ANCHORS, parseTourAnchorRef } = ctx.tourAnchors;
   const { id, widgetType, fieldKey } = parseTourAnchorRef(ref);
@@ -274,7 +265,6 @@ function validateTour(step, path, ctx) {
   if (typeof tour.anchor !== 'string') {
     fail(`${path}.tour.anchor must be an anchor ref`);
   }
-  // An empty anchor is an untagged control: the runner finds it by fallback role and name.
   const untagged = tour.anchor === '';
   if (untagged) {
     if (!isObject(tour.fallback)) {
@@ -342,7 +332,6 @@ function validateTour(step, path, ctx) {
   const def = TOUR_ANCHORS[id] ?? {};
   if (tour.slot !== undefined) {
     if (!isSlot(tour.slot)) fail(`${path}.tour.slot must be an integer from 0`);
-    // findTourAnchor matches a bound slot on data-tour-widget, which only per-widget anchors carry.
     if (!def.perWidget) {
       fail(
         `${path}.tour.slot only binds per-widget anchors; "${id}" has no widget id, so the step would never resolve`
@@ -402,7 +391,6 @@ function validateTour(step, path, ctx) {
     if (ctx.slots.has(tour.spawns.slot)) {
       fail(`${path}.tour.spawns.slot ${tour.spawns.slot} is already used`);
     }
-    // Later steps can bind the spawned widget; this one cannot, it is not open yet.
     ctx.slots.set(tour.spawns.slot, tour.spawns.type);
   }
 }
@@ -429,12 +417,10 @@ function validateNarration(step, path, warn) {
   );
 }
 
-// Studio slider ranges (StudioStepFields.tsx).
 const PAN_ZOOM_RANGE = [1.5, 6];
 const SPOTLIGHT_RANGE = [5, 50];
 const OVERLAYS = ['none', 'popover', 'tooltip', 'banner'];
 const TOOLTIP_POSITIONS = ['above', 'below', 'left', 'right', 'auto'];
-// Writing rules in SKILL.md; warnings, since a few can be legitimate.
 const BANNED = [
   /\blet's\b/i,
   /\bsimply\b/i,
@@ -561,7 +547,6 @@ function validateQuestion(step, path, warn) {
   }
 }
 
-// Steps play in array order, so a slide index that goes back jumps the learner backwards.
 function checkStepOrder(steps, warn) {
   steps.forEach((step, i) => {
     if (i > 0 && step.imageIndex < steps[i - 1].imageIndex) {
@@ -579,7 +564,6 @@ const regionBox = (step) => ({
   y1: step.yPct + step.region.hPct / 2,
 });
 
-// Two consecutive steps on one slide that light mostly the same box usually mean one is aimed wrong.
 function checkRegionOverlap(steps, warn) {
   steps.forEach((step, i) => {
     const prev = steps[i - 1];
@@ -602,7 +586,6 @@ function checkRegionOverlap(steps, warn) {
   });
 }
 
-// Markup the player renders: **bold** and [label](https://...) count as their visible words.
 const plainText = (text) =>
   text
     .replace(/\*\*([^*\n]+?)\*\*/g, '$1')
@@ -895,7 +878,6 @@ export function validateGlSet(
   return { images: decodedImages, warnings };
 }
 
-// Indirect so bundlers leave the runtime import alone.
 const importModule = new Function('href', 'return import(href)');
 const REPO_ROOT = resolve(
   dirname(fileURLToPath(import.meta.url)),

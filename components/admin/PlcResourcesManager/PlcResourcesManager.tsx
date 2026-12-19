@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '@/context/useDialog';
@@ -12,9 +14,10 @@ import { PlcTargetPicker, PlcTargetPickerValue } from './PlcTargetPicker';
 import { PlcRecoveryPanel } from './PlcRecoveryPanel';
 import { PlcResourceKind } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
-// English fallbacks only — the real, localized strings live at
-// plcDashboard.resources.kindBadge.<kind> in locales/*.json.
 const KIND_LABELS: Record<PlcResourceKind, string> = {
   quiz: 'Quiz',
   'video-activity': 'Video Activity',
@@ -39,9 +42,6 @@ const EMPTY_FORM: CreatePlcResourceInput = {
 
 type FormState = CreatePlcResourceInput & { editingId?: string };
 
-/**
- * Admin panel tab for curating and pushing resources to specific or all PLCs.
- */
 export const PlcResourcesManager: React.FC = () => {
   const { t } = useTranslation();
   const { showConfirm } = useDialog();
@@ -182,16 +182,17 @@ export const PlcResourcesManager: React.FC = () => {
           </p>
         </div>
         {!showForm && (
-          <button
+          <Button
             {...tourAttr('admin-plc.resource-new')}
             onClick={() => setShowForm(true)}
-            className="flex items-center gap-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
+            type="button"
+            textCase="sentence"
           >
             <Plus className="w-4 h-4" />
             {t('plcDashboard.resources.addResource', {
               defaultValue: 'Add Resource',
             })}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -220,67 +221,79 @@ export const PlcResourcesManager: React.FC = () => {
                     defaultValue: 'New Resource',
                   })}
             </span>
-            <button
-              {...tourAttr('admin-plc.resource-close')}
-              type="button"
-              onClick={resetForm}
-              className="p-1 text-slate-400 hover:text-slate-600 rounded-sm"
-              aria-label={t('plcDashboard.resources.cancelForm', {
+            <IconButton
+              icon={<X className="w-4 h-4" />}
+              label={t('plcDashboard.resources.cancelForm', {
                 defaultValue: 'Cancel',
               })}
-            >
-              <X className="w-4 h-4" />
-            </button>
+              size="xs"
+              shape="tight"
+              {...tourAttr('admin-plc.resource-close')}
+              onClick={resetForm}
+            />
           </div>
 
           {/* Kind */}
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wide">
+            <SectionLabel
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              tone="secondary"
+              space="xs"
+            >
               {t('plcDashboard.resources.kindLabel', { defaultValue: 'Kind' })}
-            </label>
-            <select
-              {...tourFieldAttr('admin-plc.resource-field', 'plc', 'kind')}
+            </SectionLabel>
+            <Select
+              anchor={tourFieldAttr('admin-plc.resource-field', 'plc', 'kind')}
               value={form.kind}
-              onChange={(e) =>
+              onChange={(next) =>
                 setForm((f) => ({
                   ...f,
-                  kind: e.target.value as PlcResourceKind,
+                  kind: next,
                 }))
               }
-              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
             >
               {(Object.keys(KIND_LABELS) as PlcResourceKind[]).map((k) => (
                 <option key={k} value={k}>
                   {getKindLabel(t, k)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Title */}
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wide">
+            <SectionLabel
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              tone="secondary"
+              space="xs"
+            >
               {t('plcDashboard.resources.titleLabel', {
                 defaultValue: 'Title',
               })}
-            </label>
-            <input
-              {...tourFieldAttr('admin-plc.resource-field', 'plc', 'title')}
-              type="text"
+            </SectionLabel>
+            <TextField
+              anchor={tourFieldAttr('admin-plc.resource-field', 'plc', 'title')}
               value={form.title}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, title: e.target.value }))
-              }
+              onChange={(v) => setForm((f) => ({ ...f, title: v }))}
               placeholder={t('plcDashboard.resources.titlePlaceholder', {
                 defaultValue: 'e.g. Unit 3 Planning Doc',
               })}
-              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
             />
           </div>
 
           {/* Source ref — label changes by kind */}
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wide">
+            <SectionLabel
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              tone="secondary"
+              space="xs"
+            >
               {form.kind === 'doc'
                 ? t('plcDashboard.resources.refUrlLabel', {
                     defaultValue: 'Google Docs URL',
@@ -288,7 +301,7 @@ export const PlcResourcesManager: React.FC = () => {
                 : t('plcDashboard.resources.refIdLabel', {
                     defaultValue: 'Source ID (synced group / shared board)',
                   })}
-            </label>
+            </SectionLabel>
             <input
               {...tourFieldAttr('admin-plc.resource-field', 'plc', 'reference')}
               type={form.kind === 'doc' ? 'url' : 'text'}
@@ -307,26 +320,30 @@ export const PlcResourcesManager: React.FC = () => {
 
           {/* Description */}
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wide">
+            <SectionLabel
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              tone="secondary"
+              space="xs"
+            >
               {t('plcDashboard.resources.descriptionLabel', {
                 defaultValue: 'Notes for PLC members (optional)',
               })}
-            </label>
-            <textarea
-              {...tourFieldAttr(
+            </SectionLabel>
+            <TextAreaField
+              anchor={tourFieldAttr(
                 'admin-plc.resource-field',
                 'plc',
                 'description'
               )}
               value={form.description}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, description: e.target.value }))
-              }
+              onChange={(v) => setForm((f) => ({ ...f, description: v }))}
               rows={2}
               placeholder={t('plcDashboard.resources.descriptionPlaceholder', {
                 defaultValue: 'Context or instructions…',
               })}
-              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 resize-none"
+              resize="none"
             />
           </div>
 
@@ -346,11 +363,11 @@ export const PlcResourcesManager: React.FC = () => {
 
           {/* Actions */}
           <div className="flex gap-2 pt-1">
-            <button
+            <Button
               {...tourAttr('admin-plc.resource-save')}
               type="submit"
               disabled={submitting}
-              className="flex items-center gap-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-60 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
+              textCase="sentence"
             >
               <Check className="w-4 h-4" />
               {submitting
@@ -360,15 +377,16 @@ export const PlcResourcesManager: React.FC = () => {
                 : t('plcDashboard.resources.save', {
                     defaultValue: 'Save',
                   })}
-            </button>
-            <button
+            </Button>
+            <Button
               {...tourAttr('admin-plc.resource-cancel')}
               type="button"
               onClick={resetForm}
-              className="text-slate-500 hover:text-slate-700 text-sm px-3 py-2 rounded-lg hover:bg-slate-100 transition-colors"
+              variant="quiet"
+              textCase="sentence"
             >
               {t('plcDashboard.resources.cancel', { defaultValue: 'Cancel' })}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -431,32 +449,34 @@ export const PlcResourcesManager: React.FC = () => {
                   )}
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  <button
-                    {...tourFieldAttr('admin-plc.resource-edit', 'plc', res.id)}
-                    onClick={() => handleEdit(res)}
-                    className="p-1.5 text-slate-400 hover:text-brand-blue-primary rounded-lg hover:bg-slate-100 transition-colors"
-                    aria-label={t('plcDashboard.resources.editAction', {
+                  <IconButton
+                    icon={<Pencil className="w-4 h-4" />}
+                    label={t('plcDashboard.resources.editAction', {
                       title: res.title,
                       defaultValue: `Edit ${res.title}`,
                     })}
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </button>
-                  <button
+                    variant="brand-hover"
+                    size="sm"
+                    shape="square"
+                    {...tourFieldAttr('admin-plc.resource-edit', 'plc', res.id)}
+                    onClick={() => handleEdit(res)}
+                  />
+                  <IconButton
+                    icon={<Trash2 className="w-4 h-4" />}
+                    label={t('plcDashboard.resources.deleteAction', {
+                      title: res.title,
+                      defaultValue: `Delete ${res.title}`,
+                    })}
+                    variant="danger-hover"
+                    size="sm"
+                    shape="square"
                     {...tourFieldAttr(
                       'admin-plc.resource-delete',
                       'plc',
                       res.id
                     )}
                     onClick={() => handleDelete(res.id)}
-                    className="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
-                    aria-label={t('plcDashboard.resources.deleteAction', {
-                      title: res.title,
-                      defaultValue: `Delete ${res.title}`,
-                    })}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  />
                 </div>
               </li>
             ))}

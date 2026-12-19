@@ -1,17 +1,3 @@
-/**
- * useGuidedLearningAssignments hook
- *
- * Per-teacher archive of guided learning assignments. An assignment is the
- * durable record of a GuidedLearningSession the teacher handed out to
- * students — it lives under /users/{teacherUid}/guided_learning_assignments/
- * and is paired 1:1 with a /guided_learning_sessions/{sessionId} doc.
- *
- * Guided Learning doesn't have the same join-code / lifecycle surface as
- * Quiz, so this hook is intentionally small: record new assignments when the
- * teacher "assigns" a set, archive them to remove from the In Progress tab,
- * and delete them (plus the session + responses) permanently.
- */
-
 import { useCallback, useMemo } from 'react';
 import {
   collection,
@@ -30,6 +16,7 @@ import {
   type QuerySnapshot,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import {
   externalClassIds,
   stageAssignmentClassEdit,
@@ -74,38 +61,23 @@ const GL_SESSIONS_COLLECTION = 'guided_learning_sessions';
 const GL_SESSION_RESPONSES_SUBCOLLECTION = 'responses';
 
 export interface CreateAssignmentInput extends AudienceSessionFields {
-  /** The session id (also becomes the assignment id). */
   sessionId: string;
-  /** The set that was assigned. */
   setId: string;
   setTitle: string;
-  /** Whether the set came from the personal (Drive) or building library. */
   source?: 'personal' | 'building';
-  /** Unified roster targeting (rosters are the single source of truth for
-   *  assignments; ClassLink-imported rosters carry `classlinkClassId` so the
-   *  student SSO gate resolves via session derivation). */
   rosterIds?: string[];
-  /** Frozen at creation from the org-wide `assignment-modes` admin setting.
-   *  Stored under `assignmentMode` (not `mode`) to avoid colliding with the
-   *  GL session's existing play-mode field. Defaults to `'submissions'`. */
   assignmentMode?: AssignmentMode;
-  /** Individual-student targeting (spec §5 B3): `targetMode` and
-   *  `targetStudents` are persisted server-side only, by
-   *  `setAssignmentTargetsV1` — the client never writes them. */
   targetGroupIds?: string[];
-  /** Keyed by `studentTargetRefKey` — see `utils/studentTargetRef.ts`. */
   overridesBySourcedId?: Record<string, StudentOverride>;
   openAt?: number;
   closeAt?: number;
   dueAt?: number;
-  /** Per-period gate mirrored from the session for the hub. */
   periodGate?: Pick<GuidedLearningSession, 'accessMode' | 'periodAccess'>;
   answerKeys?: GuidedLearningAssignment['answerKeys'];
   stepTargets?: GuidedLearningAssignment['stepTargets'];
 }
 
 export interface UseGuidedLearningAssignmentsResult {
-  /** Retargets an in-progress assignment to new classes on both docs. */
   setAssignmentClasses: (
     assignmentId: string,
     edit: AssignmentClassEdit
@@ -113,53 +85,23 @@ export interface UseGuidedLearningAssignmentsResult {
   assignments: GuidedLearningAssignment[];
   loading: boolean;
   error: string | null;
-  /** True when closed assignments older than the loaded pages may exist. */
   hasOlder: boolean;
-  /** Loads the next page of closed assignments. */
   showOlder: () => void;
-  /** Persist a new assignment entry (usually right after createSession). */
   createAssignment: (
     input: CreateAssignmentInput
   ) => Promise<GuidedLearningAssignment>;
-  /** Move an assignment to the Archive tab (session stays queryable). */
   archiveAssignment: (assignmentId: string) => Promise<void>;
-  /** Move an archived assignment back into In Progress. */
   unarchiveAssignment: (assignmentId: string) => Promise<void>;
-  /** Delete assignment + session + all responses permanently. */
   deleteAssignment: (assignmentId: string) => Promise<void>;
-  /**
-   * Publish student-facing score visibility for an archived assignment.
-   * Mirrors `useQuizAssignments.publishAssignmentScores`: recomputes
-   * per-response `isCorrect` + `score`, mirrors the visibility flag onto
-   * the session doc, and writes `revealedAnswers` onto each submitted
-   * response iff the teacher chose `'score-responses-and-answers'`
-   * (never the session doc). Pre-existing
-   * per-response values are overwritten so the operation is idempotent
-   * and self-correcting (responses submitted in student-mode are
-   * written with `isCorrect: null`).
-   *
-   * The signature deliberately excludes `'none'` — use
-   * {@link UseGuidedLearningAssignmentsResult.unpublishAssignmentScores}
-   * for the rollback path, which is a cheap two-write batch that
-   * doesn't require fabricating a placeholder `GuidedLearningSet`.
-   */
   publishAssignmentScores: (
     assignmentId: string,
     glData: GuidedLearningSet,
     visibility: Exclude<GuidedLearningScoreVisibility, 'none'>,
     protection?: ResultsProtection
   ) => Promise<{ responsesUpdated: number }>;
-  /**
-   * Revoke published score visibility for an assignment. Clears
-   * `scoreVisibility` + `scorePublishedAt` on the assignment doc (via
-   * `deleteField()`) and wipes `revealedAnswers` on the mirrored
-   * session doc and on every response. Per-response `score` / `isCorrect` are left intact —
-   * student-side rendering gates on `session.scoreVisibility`.
-   */
   unpublishAssignmentScores: (assignmentId: string) => Promise<void>;
 }
 
-/** Closed assignments listed before "Show older"; open ones are always listed in full. */
 export const GL_ASSIGNMENTS_PAGE_SIZE = 50;
 const GL_MARKED_LIMIT = 200;
 
@@ -172,7 +114,6 @@ interface AssignmentsState {
   error: string | null;
 }
 
-// Per teacher: raises the recent listener's limit by one page.
 const olderLoaders = new Map<string, () => void>();
 
 const toAssignments = (snap: QuerySnapshot): GuidedLearningAssignment[] =>
@@ -199,7 +140,6 @@ const assignmentsSource: SharedSource<AssignmentsState> = {
         error: 'Failed to load guided learning assignments',
       }));
     };
-    // Equality-only, so no composite index; open assignments are never capped.
     const openUnsub = onSnapshot(
       query(ref, where('status', '==', 'active')),
       (snap) =>
@@ -240,12 +180,10 @@ const assignmentsSource: SharedSource<AssignmentsState> = {
   },
 };
 
-// Rows closed through the Assigned tab, which may still wait on publishing past the recent page.
 const markedSource: SharedSource<GuidedLearningAssignment[]> = {
   id: 'gl-assignments-marked',
   initial: [],
   start: (userId, update) =>
-    // Single-field range, so no composite index.
     onSnapshot(
       query(
         collection(db, 'users', userId, GL_ASSIGNMENTS_COLLECTION),
@@ -259,7 +197,6 @@ const markedSource: SharedSource<GuidedLearningAssignment[]> = {
     ),
 };
 
-/** Open and recent listeners overlap; keep the fresher copy of each doc, newest first. */
 export const mergeAssignments = (
   open: GuidedLearningAssignment[],
   recent: GuidedLearningAssignment[]
@@ -377,7 +314,6 @@ export const useGuidedLearningAssignments = (
         updatedAt: now,
         archivedAt: now,
       };
-      // Archive also closes the session, the same closeAt write as Close now; an earlier close stands.
       const sessionRef = doc(db, GL_SESSIONS_COLLECTION, assignmentId);
       const sessionSnap = await getDoc(sessionRef);
       const closeAt: unknown = sessionSnap.data()?.closeAt;
@@ -397,15 +333,11 @@ export const useGuidedLearningAssignments = (
     [userId]
   );
 
-  // Unarchive leaves the session closed; the teacher reopens it with Edit window in the Assignments hub.
   const unarchiveAssignment = useCallback<
     UseGuidedLearningAssignmentsResult['unarchiveAssignment']
   >(
     async (assignmentId) => {
       await setStatus(assignmentId, 'active');
-      // Drop any cached view count so the Shared row re-issues the
-      // aggregation query on next mount; the cache is module-scoped and
-      // would otherwise hold the pre-archive count forever.
       invalidateSessionViewCount('guided_learning_sessions', assignmentId);
     },
     [setStatus]
@@ -417,9 +349,6 @@ export const useGuidedLearningAssignments = (
     async (assignmentId) => {
       if (!userId) throw new Error('Not authenticated');
 
-      // Delete response documents in batches of 500 (Firestore batch limit).
-      // Read in bounded pages so a session with thousands of responses can't
-      // pull the whole subcollection into memory in a single unbounded read.
       const responseDocs = await readAllDocsPaged(
         collection(
           db,
@@ -437,7 +366,6 @@ export const useGuidedLearningAssignments = (
         await batch.commit();
       }
 
-      // Its own write, and it must land first: once the session goes, no rule can reach it.
       const sessionSnap = await getDoc(
         doc(db, GL_SESSIONS_COLLECTION, assignmentId)
       );
@@ -453,7 +381,6 @@ export const useGuidedLearningAssignments = (
         );
       }
 
-      // Delete session doc and the per-teacher assignment doc together.
       const finalBatch = writeBatch(db);
       finalBatch.delete(doc(db, GL_SESSIONS_COLLECTION, assignmentId));
       finalBatch.delete(
@@ -478,12 +405,6 @@ export const useGuidedLearningAssignments = (
         assignmentId
       );
       const sessionRef = doc(db, GL_SESSIONS_COLLECTION, assignmentId);
-      // Wipe visibility flags via deleteField on both docs and clear
-      // the revealed-answers map. Per-response `score` / `isCorrect`
-      // are left intact: the student app gates on
-      // `session.scoreVisibility`, so numbers behind a closed gate are
-      // harmless and a re-publish at the same level avoids a multi-
-      // batch recompute.
       const batch = writeBatch(db);
       batch.update(assignmentRef, {
         scoreVisibility: deleteField(),
@@ -493,15 +414,11 @@ export const useGuidedLearningAssignments = (
       });
       batch.update(sessionRef, {
         scoreVisibility: deleteField(),
-        // Mirror `scorePublishedAt` removal on the session so the student's
-        // `parsePublicationFields` (which requires BOTH fields) doesn't
-        // see a stale timestamp lingering after unpublish.
         scorePublishedAt: deleteField(),
         revealedAnswers: deleteField(),
         protection: deleteField(),
       });
       await batch.commit();
-      // Publishes since the key moved to each response leave it there; clear it too.
       const keyed = (
         await readAllDocsPaged(
           collection(
@@ -527,8 +444,6 @@ export const useGuidedLearningAssignments = (
   >(
     async (assignmentId, glData, visibility, protection) => {
       if (!userId) throw new Error('Not authenticated');
-      // Belt-and-suspenders against a future caller bypassing the
-      // type-level `Exclude<…, 'none'>` (matches Quiz/VA pattern).
       if ((visibility as string) === 'none') {
         throw new Error(
           'publishAssignmentScores: visibility "none" is not allowed — use unpublishAssignmentScores instead.'
@@ -545,10 +460,6 @@ export const useGuidedLearningAssignments = (
       );
       const sessionRef = doc(db, GL_SESSIONS_COLLECTION, assignmentId);
 
-      // Index steps by id for O(1) grading lookups. `glData.steps` is the
-      // canonical set loaded by the caller — `session.publicSteps` strips
-      // answer keys for student safety, so we can't grade off the session.
-      // Dedupe first-wins (matches createSession) — last-wins can grade against a duplicate's differing correctAnswer.
       const dedupedSteps = dedupeStepsById(glData.steps);
       const stepsById = new Map<string, GuidedLearningStep>();
       for (const s of dedupedSteps) {
@@ -559,11 +470,6 @@ export const useGuidedLearningAssignments = (
         if (s.question) gradableStepIds.add(s.id);
       }
 
-      // Read responses in bounded pages (limit + documentId cursor) rather
-      // than one unbounded `getDocs` so a PLC-shared assignment with
-      // thousands of submissions can't pull the whole subcollection in a
-      // single read. Grading still visits every response — the page loop
-      // only changes how the reads are bounded, not the scoring math.
       const responseDocs = await readAllDocsPaged(
         collection(
           db,
@@ -573,11 +479,9 @@ export const useGuidedLearningAssignments = (
         )
       );
 
-      // The key goes on each submitted response, never the session (as Quiz does).
       const revealedAnswers: Record<string, string> | null =
         visibility === 'score-responses-and-answers' ? {} : null;
       if (revealedAnswers) {
-        // First-wins, matching the grading dedup above — the revealed answer must match what the student was graded against.
         for (const s of dedupedSteps) {
           const formatted = formatCanonicalAnswer(s);
           if (formatted !== null) revealedAnswers[s.id] = formatted;
@@ -594,11 +498,9 @@ export const useGuidedLearningAssignments = (
         };
       }
       const updates: ResponseUpdate[] = [];
-      // Only students already started at publish may get the key when they turn in later.
       const lateRevealIds: string[] = [];
       for (const d of responseDocs) {
         const data = d.data() as GuidedLearningResponse;
-        // Answers saved mid-activity aren't a submission until completedAt is set.
         if (typeof data.completedAt !== 'number') {
           if (Array.isArray(data.answers) && data.answers.length > 0)
             lateRevealIds.push(d.ref.id);
@@ -610,7 +512,6 @@ export const useGuidedLearningAssignments = (
             stepsById,
             gradableStepIds.size
           );
-        // A per-student override still gates what the student sees (resolveResultsVisibility), as in Quiz.
         updates.push({
           ref: d.ref,
           patch: {
@@ -621,31 +522,20 @@ export const useGuidedLearningAssignments = (
         });
       }
 
-      // First batch carries the assignment + session writes so the
-      // visibility flip lands atomically with at least the first chunk
-      // of response updates. Subsequent chunks are independent; a
-      // re-publish safely overwrites if any chunk fails.
       const MAX_BATCH_WRITES = 400;
       const firstBatch = writeBatch(db);
       firstBatch.update(assignmentRef, {
         scoreVisibility: visibility,
         scorePublishedAt: now,
-        // Teacher-only copy the server gives students who submit after this publish.
         revealedAnswers: revealedAnswers ?? deleteField(),
         lateRevealIds: revealedAnswers ? lateRevealIds : deleteField(),
         updatedAt: now,
       });
       const sessionPatch: Record<string, unknown> = {
         scoreVisibility: visibility,
-        // Mirror `scorePublishedAt` onto the session so the student's
-        // `/my-assignments` row can flip from "Not graded" to
-        // "View results". `parsePublicationFields` requires BOTH fields,
-        // and the student listener only subscribes to the session doc.
         scorePublishedAt: now,
-        // Republishing without protection must not keep a stale one.
         protection: protection ?? deleteField(),
       };
-      // Clears a key older publishes left on the session, which any signed-in user can read.
       sessionPatch.revealedAnswers = deleteField();
       firstBatch.update(sessionRef, sessionPatch);
 
@@ -656,11 +546,6 @@ export const useGuidedLearningAssignments = (
       await firstBatch.commit();
       let responsesCommitted = firstChunkSize;
 
-      // Mirror Quiz/VA chunked-failure recovery: if a subsequent chunk
-      // fails partway, the visibility flag is already flipped — some
-      // students will see graded reviews while the remaining responses
-      // still carry pre-publish state. Throw a structured error so the
-      // caller can tell the teacher "X of Y graded, re-run Publish."
       try {
         for (
           let cursor = firstChunkSize;
@@ -695,23 +580,30 @@ export const useGuidedLearningAssignments = (
       if (!userId) throw new Error('Not authenticated');
       const sessionRef = doc(db, GL_SESSIONS_COLLECTION, assignmentId);
       const session = await getDoc(sessionRef);
-      const batch = writeBatch(db);
-      stageAssignmentClassEdit(batch, {
-        assignmentRef: doc(
-          db,
-          'users',
-          userId,
-          GL_ASSIGNMENTS_COLLECTION,
-          assignmentId
-        ),
-        sessionRef,
-        keepClassIds: externalClassIds(session.data()?.classIds as unknown[]),
-        currentSession: session.data(),
-        edit: classEdit,
-        now: Date.now(),
-        sessionFields: ['classId', 'periodNames'],
-      });
-      await batch.commit();
+      const commitEdit = () => {
+        const batch = writeBatch(db);
+        stageAssignmentClassEdit(batch, {
+          assignmentRef: doc(
+            db,
+            'users',
+            userId,
+            GL_ASSIGNMENTS_COLLECTION,
+            assignmentId
+          ),
+          sessionRef,
+          keepClassIds: externalClassIds(session.data()?.classIds as unknown[]),
+          currentSession: session.data(),
+          edit: classEdit,
+          now: Date.now(),
+          sessionFields: ['classId', 'periodNames'],
+        });
+        return batch.commit();
+      };
+      await withVerifiedClassesRetry(
+        userId,
+        classEdit.classIds.length > 0,
+        commitEdit
+      );
     },
     [userId]
   );

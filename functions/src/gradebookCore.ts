@@ -1,6 +1,4 @@
-// Server mirror of utils/gradebook/gradebookCore.ts; utils/gradebook/gradebookCore.test.ts fails if the body below drifts.
 // ---- shared body ----
-
 export type GradebookKind =
   | 'quiz'
   | 'video-activity'
@@ -22,13 +20,11 @@ export const GRADEBOOK_KINDS: readonly GradebookKind[] = [
   'writing',
 ];
 
-/** D6: columns that only show a check when work exists and never count. */
 export const COMPLETION_ONLY_KINDS: readonly GradebookKind[] = [
   'mini-app',
   'activity-wall',
 ];
 
-/** Session collection per kind; every one carries `teacherUid`. */
 export const GRADEBOOK_SESSION_COLLECTIONS: Record<GradebookKind, string> = {
   quiz: 'quiz_sessions',
   'video-activity': 'video_activity_sessions',
@@ -40,7 +36,6 @@ export const GRADEBOOK_SESSION_COLLECTIONS: Record<GradebookKind, string> = {
   writing: 'writing_assignment_sessions',
 };
 
-/** RR-06 grade state: awaiting-grade is never shown or pushed as 0. */
 export type GradeState = 'scored' | 'awaiting-grade' | 'not-attempted';
 
 export type AttemptPolicy = 'latest' | 'highest' | 'average';
@@ -49,7 +44,6 @@ export type ProficiencyMethod = 'mean' | 'recent' | 'highest' | 'decaying';
 
 export type TargetKind = 'standard' | 'plc' | 'personal';
 
-/** Structural copy of `QuestionTargetTag` so the server mirror needs no root import. */
 export interface GradebookTargetTag {
   id: string;
   kind: TargetKind;
@@ -61,14 +55,12 @@ export interface GradebookTargetTag {
 }
 
 export interface GradeAttempt {
-  /** Epoch ms the attempt was submitted. */
   at: number;
   points: number | null;
   max: number | null;
   state: GradeState;
 }
 
-/** One target's share of a row's score; `earned`/`possible` are points. */
 export interface TargetEvidence {
   targetId: string;
   kind: TargetKind;
@@ -80,7 +72,6 @@ export interface TargetEvidence {
   possible: number;
 }
 
-/** D10 `grade_index/{sessionId}__{studentUid}`, server-written only. Times are epoch ms. */
 export interface GradeIndexRow {
   kind: GradebookKind;
   sessionId: string;
@@ -89,7 +80,6 @@ export interface GradeIndexRow {
   editorUids: string[];
   rosterIds: string[];
   classIds: string[];
-  /** Assignment title, so the grid can build columns from rows alone. */
   title: string;
   rawPct: number | null;
   points: number | null;
@@ -103,13 +93,9 @@ export interface GradeIndexRow {
   attempts: GradeAttempt[];
   targetEvidence: TargetEvidence[];
   published: boolean;
-  /** False when the student is outside the assignment's targeting (D25). */
   assigned: boolean;
-  /** Mini App results v2: who scored the best attempt; absent on completion rows. */
   gradedBy?: 'server' | 'app';
-  /** Writing: the teacher excused this piece, shown as the Excused flag. */
   excused?: true;
-  /** Quiz: scanned from a printed group copy, so never auto Late or Missing. */
   onPaper?: true;
   updatedAt: number;
 }
@@ -125,22 +111,17 @@ export interface GradebookComment {
   at: number;
 }
 
-/** D9 overlay `gradebook_marks/{sessionId}__{studentUid}`, teacher-written. */
 export interface GradebookMark {
   kind: GradebookKind;
   sessionId: string;
   studentUid: string;
   ownerUid: string;
   editorUids: string[];
-  /** Copied from the index row so a class query can find its marks. */
   rosterIds: string[];
   override: GradebookOverride | null;
   comment: GradebookComment | null;
-  /** Flag ids set by hand. */
   flags: string[];
-  /** Auto flag ids the teacher cleared (D15). */
   suppressedAuto: string[];
-  /** Per-student publish (D7); null follows the session. */
   publishOverride: 'published' | 'unpublished' | null;
   updatedAt: number;
 }
@@ -148,7 +129,6 @@ export interface GradebookMark {
 export type GradebookHistoryField =
   'override' | 'comment' | 'flags' | 'publish' | 'fill';
 
-/** D24 `gradebook_marks/{id}/history/{autoId}`, append-only. */
 export interface GradebookHistoryEntry {
   ownerUid: string;
   byUid: string;
@@ -156,22 +136,18 @@ export interface GradebookHistoryEntry {
   field: GradebookHistoryField;
   before: unknown;
   after: unknown;
-  /** Shared by every entry of one bulk action so it undoes as one. */
   batchId: string | null;
 }
 
-/** D22 `gradebook_columns/{sessionId}`, teacher-written. */
 export interface GradebookColumnConfig {
   kind: GradebookKind;
   sessionId: string;
   ownerUid: string;
   editorUids: string[];
-  /** Category id from the class's settings; null means the first category. */
   category: string | null;
   countsTowardOverall: boolean;
   maxPointsOverride: number | null;
   attemptPolicy: AttemptPolicy;
-  /** Column-level tags: the column's percent counts as evidence (D29). */
   targets: GradebookTargetTag[];
   hiddenInRosterIds: string[];
   updatedAt: number;
@@ -179,27 +155,19 @@ export interface GradebookColumnConfig {
 
 export type FlagVisibility = 'off' | 'teacher' | 'students';
 
-/** Built-in ids that auto flags and Excused depend on (D14). */
 export type BuiltInFlagId = 'missing' | 'excused' | 'late';
 
-/** Work in the minute after the bell (the class-close cushion) is on time. */
 export const ON_TIME_CUSHION_MS = 60 * 1000;
 
-/** Whether a numeric flag value sets an unscored cell's percent or takes points off a scored one. */
 export type FlagValueMode = 'score' | 'deduct';
 
 export interface GradebookFlagDef {
-  /** Stable id; built-ins use their name, custom flags a generated id. */
   id: string;
   name: string;
-  /** One uppercase letter; never P (privacy shortcut). */
   key: string;
   color: string;
-  /** Percent given to an unscored cell, 'excluded' (Excused only), or null for no effect. */
   value: number | 'excluded' | null;
-  /** Missing means 'score'. */
   mode?: FlagValueMode;
-  /** Drop the flag once the cell has a score; missing means false. */
   removeWhenScored?: boolean;
   visibility: FlagVisibility;
   builtIn: boolean;
@@ -208,14 +176,12 @@ export interface GradebookFlagDef {
 export interface GradebookCategory {
   id: string;
   name: string;
-  /** Percent, 0-100. */
   weight: number;
 }
 
 export type ScaleColor =
   'emerald' | 'teal' | 'sky' | 'blue' | 'amber' | 'orange' | 'rose' | 'slate';
 
-/** Picker order; no purples (same family as flag colors). */
 export const SCALE_COLORS: readonly ScaleColor[] = [
   'emerald',
   'teal',
@@ -229,17 +195,14 @@ export const SCALE_COLORS: readonly ScaleColor[] = [
 
 export interface ScaleLevel {
   name: string;
-  /** Lowest percent in the level; always 0 for the bottom level. */
   min: number;
   color: ScaleColor;
 }
 
 export interface ProficiencyScale {
-  /** Top first. */
   levels: ScaleLevel[];
 }
 
-/** Three-level fields older clients read; written next to `levels`. */
 export interface LegacyScaleFields {
   proficient: number;
   approaching: number;
@@ -261,7 +224,6 @@ export interface StudentVisibility {
   standards: boolean;
 }
 
-/** D16 settings configuration body, shared by personal, PLC and district docs. */
 export interface GradebookSettingsBody {
   name: string;
   flags: GradebookFlagDef[];
@@ -364,12 +326,10 @@ export function isCompletionOnly(kind: GradebookKind): boolean {
   return COMPLETION_ONLY_KINDS.includes(kind);
 }
 
-/** A scored Mini App row (results v2) counts like any graded work. */
 export function isScoredMiniAppRow(row: GradeIndexRow | null): boolean {
   return (
     row?.kind === 'mini-app' &&
     row.gradedBy !== undefined &&
-    // App-graded rows await the teacher's mark, so they stay markable.
     ((row.max !== null && row.max > 0) ||
       (row.gradedBy === 'app' && row.state === 'awaiting-grade'))
   );
@@ -380,7 +340,6 @@ export interface ActiveFlag {
   auto: boolean;
 }
 
-/** D15: manual flags plus auto Late/Missing, minus suppressed and switched-off flags. */
 export function activeFlags(
   row: GradeIndexRow | null,
   mark: GradebookMark | null,
@@ -431,18 +390,13 @@ export type FinalScoreStatus =
 
 export interface FinalScore {
   status: FinalScoreStatus;
-  /** Null unless status is 'scored'. */
   points: number | null;
   max: number | null;
   pct: number | null;
-  /** Where a scored value came from. */
   source: 'raw' | 'override' | 'flag' | null;
-  /** The flag whose value produced the score, when source is 'flag'. */
   flagId: string | null;
-  /** The computed score an override replaced (shown struck through, D21). */
   rawPoints: number | null;
   flags: ActiveFlag[];
-  /** False for anything that must not enter an average. */
   counts: boolean;
 }
 
@@ -457,7 +411,6 @@ function pctOf(points: number | null, max: number | null): number | null {
   return (points / max) * 100;
 }
 
-/** D11: the row's points under the column's attempt policy. */
 export function policyPoints(
   row: GradeIndexRow,
   policy: AttemptPolicy
@@ -477,7 +430,6 @@ export function policyPoints(
   return frac * row.max;
 }
 
-/** D9: the one resolver every consumer uses for a cell's final score. */
 export function resolveFinalScore(
   raw: GradeIndexRow | null,
   mark: GradebookMark | null,
@@ -570,7 +522,6 @@ export function resolveFinalScore(
   return base;
 }
 
-/** Manual flags a new score removes (the flags marked Remove when scored). */
 export function flagsRemovedByScore(
   mark: Pick<GradebookMark, 'flags'>,
   flagDefs: GradebookFlagDef[]
@@ -583,7 +534,6 @@ export function flagsRemovedByScore(
 
 export interface OverallCell {
   final: FinalScore;
-  /** Resolved category id, or null for the first category. */
   category: string | null;
   countsTowardOverall: boolean;
 }
@@ -594,7 +544,6 @@ export interface OverallResult {
   max: number;
 }
 
-/** D13: total points, or weighted categories renormalized over those with counted work. */
 export function computeOverall(
   cells: OverallCell[],
   categoriesEnabled: boolean,
@@ -647,7 +596,6 @@ export interface EvidencePoint {
   at: number;
 }
 
-/** D17: evidence a cell contributes; flag-valued, excused, awaiting and empty cells give none. */
 export function evidenceForCell(
   row: GradeIndexRow | null,
   final: FinalScore,
@@ -675,7 +623,6 @@ export function evidenceForCell(
   return out;
 }
 
-/** D17: combine one target's evidence with the chosen method. */
 export function combineEvidence(
   points: { pct: number; at: number }[],
   method: ProficiencyMethod,
@@ -700,10 +647,8 @@ export function combineEvidence(
   }
 }
 
-/** Index into `scale.levels`; 0 is the top level. */
 export type ProficiencyLevel = number;
 
-/** The level a percent falls in; null with no evidence. */
 export function proficiencyLevel(
   pct: number | null,
   scale: ProficiencyScale
@@ -713,14 +658,12 @@ export function proficiencyLevel(
   return i === -1 ? scale.levels.length - 1 : i;
 }
 
-/** The top level's cutoff, which "proficient" counts use. */
 export const topCutoff = (scale: ProficiencyScale): number =>
   scale.levels[0]?.min ?? 0;
 
 const roundPct = (v: number, lo: number, hi: number): number =>
   Math.min(hi, Math.max(lo, Math.round(v)));
 
-/** 2-6 levels, named, top-first with strictly falling cutoffs and a bottom at 0. */
 export function normalizeScale(scale: ProficiencyScale): ProficiencyScale {
   const levels = scale.levels.slice(0, MAX_SCALE_LEVELS);
   if (levels.length < MIN_SCALE_LEVELS) return DEFAULT_PROFICIENCY_SCALE;
@@ -743,7 +686,6 @@ export function normalizeScale(scale: ProficiencyScale): ProficiencyScale {
   return { levels: out };
 }
 
-/** A stored scale: `levels` when present, else the older three-level fields. */
 export function parseScale(raw: unknown): ProficiencyScale | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
@@ -781,7 +723,6 @@ export function parseScale(raw: unknown): ProficiencyScale | null {
   });
 }
 
-/** `levels` plus the three-level fields, for a write older clients can still read. */
 export function storedScale(
   scale: ProficiencyScale
 ): ProficiencyScale & LegacyScaleFields {
@@ -798,7 +739,51 @@ export function storedScale(
   };
 }
 
-/** D17: the scale a configuration names, falling back to the district scale. */
+export interface CourseProficiency {
+  scale: GradebookScaleChoice;
+  method: ProficiencyMethod;
+  updatedAt: number;
+}
+
+const PROFICIENCY_METHODS: readonly ProficiencyMethod[] = [
+  'mean',
+  'recent',
+  'highest',
+  'decaying',
+];
+
+export function parseCourseProficiency(raw: unknown): CourseProficiency | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const method = PROFICIENCY_METHODS.find((m) => m === r.method);
+  const s = r.scale as Record<string, unknown> | null | undefined;
+  if (!method || typeof s !== 'object' || s === null) return null;
+  let scale: GradebookScaleChoice | null = null;
+  if (s.source === 'district') scale = { source: 'district' };
+  else if (
+    s.source === 'plc' &&
+    typeof s.plcId === 'string' &&
+    s.plcId.length > 0 &&
+    !s.plcId.includes('/')
+  )
+    scale = { source: 'plc', plcId: s.plcId };
+  else if (s.source === 'custom') {
+    const custom = parseScale(s.scale);
+    if (custom) scale = { source: 'custom', scale: custom };
+  }
+  if (!scale) return null;
+  const updatedAt = typeof r.updatedAt === 'number' ? r.updatedAt : 0;
+  return { scale, method, updatedAt };
+}
+
+export function withCourseProficiency<
+  T extends { scale: GradebookScaleChoice; method: ProficiencyMethod },
+>(body: T, course: CourseProficiency | null): T {
+  return course
+    ? { ...body, scale: course.scale, method: course.method }
+    : body;
+}
+
 export function resolveScale(
   choice: GradebookScaleChoice,
   district: ProficiencyScale,
@@ -814,7 +799,6 @@ export function resolveScale(
   return district;
 }
 
-/** D7: per-student publish wins over the session's publish state. */
 export function isPublishedFor(
   row: GradeIndexRow,
   mark: GradebookMark | null
@@ -835,7 +819,6 @@ export interface StudentGradeEntry {
   kind: GradebookKind;
   title: string;
   dueAt: number | null;
-  /** 'hidden' until published, or when the section is switched off. */
   status: FinalScoreStatus | 'hidden';
   points: number | null;
   max: number | null;
@@ -850,7 +833,6 @@ export interface StudentStandardEntry {
   label?: string;
   pct: number;
   level: ProficiencyLevel;
-  /** Oldest first, from published work. */
   evidence: StudentStandardEvidence[];
 }
 
@@ -866,7 +848,6 @@ export interface StudentStandardInput {
   column: GradebookColumnConfig | null;
 }
 
-/** D35: per-target proficiency from one student's published work in one class. */
 export function buildStudentStandards(
   inputs: StudentStandardInput[],
   settings: GradebookSettingsBody,
@@ -915,24 +896,18 @@ export function buildStudentStandards(
   return out.sort((a, b) => (a.targetId < b.targetId ? -1 : 1));
 }
 
-/** D37 `student_grades/{studentUid}/classes/{classId}`, server-written, read by that student only. */
 export interface StudentGradesDoc {
   studentUid: string;
   classId: string;
   ownerUid: string;
-  /** Keyed by sessionId. */
   entries: Record<string, StudentGradeEntry>;
-  /** Null unless the class's settings show standards. */
   standards: StudentStandardEntry[] | null;
   levelNames: [string, string, string];
-  /** The full scale; absent on docs written before configurable levels. */
   levels?: ScaleLevel[];
-  /** The scale's cutoffs; absent on docs written before the Learning targets view. */
   cutoffs?: { proficient: number; approaching: number };
   updatedAt: number;
 }
 
-/** D35-D37: what one cell may show its student; null when the student is not assigned. */
 export function buildStudentGradeEntry(
   row: GradeIndexRow,
   mark: GradebookMark | null,
@@ -992,26 +967,21 @@ export const GRADEBOOK_COLLECTIONS = {
   studentClasses: 'classes',
 } as const;
 
-/** `plcs/{plcId}/meta/{id}` and `admin_settings/{id}` doc ids. */
 export const PLC_GRADEBOOK_META_ID = 'gradebookSettings';
 export const ORG_GRADEBOOK_SETTINGS_ID = 'gradebook';
 
-/** `users/{uid}/gradebook_settings/{configId}`. */
 export interface GradebookSettingsDoc extends GradebookSettingsBody {
   ownerUid: string;
   editorUids: string[];
-  /** The configuration new classes start on. */
   isDefault?: boolean;
   updatedAt: number;
 }
 
-/** `plcs/{plcId}/meta/gradebookSettings`; cutoffs stay on `meta/learningTargets`. */
 export interface PlcGradebookSettingsDoc extends GradebookSettingsBody {
   updatedAt: number;
   updatedBy: string;
 }
 
-/** `gradebook_district_configs/{configId}`, admin-written. */
 export interface DistrictGradebookConfigDoc extends GradebookSettingsBody {
   orgId: string;
   buildingIds: string[];
@@ -1030,21 +1000,17 @@ export type GradebookSortKey =
 export interface GradebookSort {
   key: GradebookSortKey;
   dir: 'asc' | 'desc';
-  /** sessionId, flag id or group id when the key needs one. */
   ref: string | null;
 }
 
-/** `users/{uid}/gradebook_classes/{rosterId}`: per-class view state. */
 export interface GradebookClassStateDoc {
   rosterId: string;
   ownerUid: string;
   editorUids: string[];
-  /** Null uses the built-in defaults. */
   configRef: GradebookConfigRef | null;
   sort: GradebookSort | null;
   nameFormat: 'last-first' | 'first-last' | 'last-only' | 'first-only';
   cellFormat: 'percent' | 'points';
-  /** Card ids in order, per surface ('student', 'analysis'). */
   cardLayouts: Record<string, string[]>;
   updatedAt: number;
 }
@@ -1052,12 +1018,10 @@ export interface GradebookClassStateDoc {
 export interface GradingPeriod {
   id: string;
   label: string;
-  /** Inclusive local dates, YYYY-MM-DD. */
   start: string;
   end: string;
 }
 
-/** `grading_period_sets/{setId}`, admin-written (D18). */
 export interface GradingPeriodSetDoc {
   name: string;
   orgId: string;
@@ -1066,23 +1030,19 @@ export interface GradingPeriodSetDoc {
   updatedAt: number;
 }
 
-/** `admin_settings/gradebook`: the organization's district scale (D17). */
 export interface GradebookOrgSettingsDoc
   extends ProficiencyScale, LegacyScaleFields {
   updatedAt: number;
 }
 
-/** D8: Work is turned in and graded; a Resource is only there to study. */
 export type WorkKind = 'work' | 'resource';
 
-/** Kinds that default to Resource; flashcards depend on the set's own `kind` (see `resolveWorkKind`). */
 const RESOURCE_BY_DEFAULT: readonly GradebookKind[] = [
   'guided-learning',
   'mini-app',
   'activity-wall',
 ];
 
-/** The session's explicit `workKind`, else its kind default: Study flashcards, guided learning, mini-apps and walls are Resources. */
 export function resolveWorkKind(
   kind: GradebookKind,
   session: { workKind?: unknown; kind?: unknown } | null | undefined
@@ -1094,7 +1054,6 @@ export function resolveWorkKind(
   return RESOURCE_BY_DEFAULT.includes(kind) ? 'resource' : 'work';
 }
 
-/** D11: a Resource has no gradebook column and never triggers Late or Missing. */
 export function isResourceSession(
   kind: GradebookKind,
   session: { workKind?: unknown; kind?: unknown } | null | undefined
@@ -1102,7 +1061,6 @@ export function isResourceSession(
   return resolveWorkKind(kind, session) === 'resource';
 }
 
-/** One LMS grade: the student's pseudonym uid and points on the LMS scale. */
 export interface GradebookPushEntry {
   pseudonymUid: string;
   pointsEarned: number;
@@ -1115,15 +1073,11 @@ export interface GradebookPushCell {
 
 export interface GradebookPushPlan {
   entries: GradebookPushEntry[];
-  /** Students whose cell shows the Missing flag and no score; only tool columns send these. */
   missing: string[];
-  /** Awaiting a teacher grade: left out so a partial score never lands (RR-06). */
   awaiting: number;
-  /** Excused or otherwise excluded: never sent, not even a 0. */
   excluded: number;
 }
 
-/** D22 push payload from final scores: raw or override only; a flag value such as Missing = 0 never pushes. */
 export function buildGradebookPushPlan(
   cells: readonly GradebookPushCell[],
   maxPoints: number
@@ -1149,7 +1103,6 @@ export function buildGradebookPushPlan(
       Number.isFinite(final.pct) &&
       (final.source === 'raw' || final.source === 'override');
     if (!raw) {
-      // Tool columns send Schoology's own Missing flag for these (SCHOOLOGY_TOOL_COLUMNS.md D12).
       if (
         final.status !== 'not-assigned' &&
         final.flags.some((f) => f.id === 'missing')
@@ -1172,7 +1125,6 @@ export function buildGradebookPushPlan(
   return plan;
 }
 
-/** Schoology's scale: the column's Out of, else the assignment total (the largest per-student max). */
 export function schoologyMaxPoints(
   cells: readonly { final: FinalScore }[],
   config: GradebookColumnConfig | null
@@ -1191,7 +1143,6 @@ export function schoologyMaxPoints(
   return max;
 }
 
-/** A column's settings before the teacher saves any. */
 export function newColumnConfig(
   base: Pick<GradebookColumnConfig, 'kind' | 'sessionId' | 'ownerUid'>
 ): GradebookColumnConfig {

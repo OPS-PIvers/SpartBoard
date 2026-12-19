@@ -1,5 +1,3 @@
-// PR4: the assign-time FIB answer-key snapshot and the grader's accepted list.
-
 import { describe, it, expect } from 'vitest';
 import type { QuizQuestion, QuizTranslation } from '@/types';
 import {

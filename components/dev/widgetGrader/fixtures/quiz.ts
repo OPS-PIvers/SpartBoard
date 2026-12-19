@@ -1,10 +1,11 @@
 import { defineFixtures } from './types';
 import { STRESS } from './stress';
+import { QUIZ_STRESS_DOCS, QUIZ_TYPICAL_DOCS } from './assignmentLibraries';
 
-// The library comes from the teacher's Drive, so the manager shows its empty lists.
 export const quizFixtures = defineFixtures<'quiz'>({
   empty: { config: {} },
   typical: {
+    firestoreDocs: QUIZ_TYPICAL_DOCS,
     config: {
       view: 'manager',
       managerTab: 'active',
@@ -13,6 +14,7 @@ export const quizFixtures = defineFixtures<'quiz'>({
   },
   stress: {
     customTitle: STRESS.title,
+    firestoreDocs: QUIZ_STRESS_DOCS,
     config: {
       view: 'manager',
       managerTab: 'library',

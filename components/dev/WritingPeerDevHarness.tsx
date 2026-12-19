@@ -1,4 +1,3 @@
-// `/writing-peer-dev`: Writing peer review on fixtures. `?view=` setup | partner | writer, `&access=` view | comment | edit.
 import React, { useState } from 'react';
 import type { WritingPeerAccess, WritingPeerMark } from '@/types';
 import {
@@ -61,7 +60,6 @@ const STUDENTS = peerStudentList(
   )
 );
 
-// A fixed shuffle so screenshots stay the same between runs.
 let seed = 7;
 const seeded = () => {
   seed = (seed * 9301 + 49297) % 233280;
@@ -116,7 +114,7 @@ const MARKS: WritingPeerMark[] = [
 const nameOf = (uid: string) =>
   STUDENTS.find((s) => s.uid === uid)?.name ?? 'Your partner';
 
-const StudentView: React.FC<{ start: WritingPeerTab }> = ({ start }) => {
+export const StudentView: React.FC<{ start: WritingPeerTab }> = ({ start }) => {
   const [tab, setTab] = useState<WritingPeerTab>(start);
   const [notes, setNotes] = useState(MARKS);
   const [mine, setMine] = useState<WritingPeerMark[]>(
@@ -170,22 +168,26 @@ const StudentView: React.FC<{ start: WritingPeerTab }> = ({ start }) => {
   );
 };
 
+export const PeerPairingPreview: React.FC = () => (
+  <PeerPairingModal
+    isOpen
+    onClose={() => undefined}
+    students={STUDENTS}
+    initialGroups={SOME_GROUPS}
+    initialAccess="comment"
+    onSave={() => Promise.resolve(true)}
+    onEnd={() => Promise.resolve(true)}
+    running={params.has('running')}
+  />
+);
+
 export const WritingPeerDevHarness: React.FC = () => {
   if (VIEW === 'partner') return <StudentView start="partner" />;
   if (VIEW === 'writer') return <StudentView start="feedback" />;
   return (
     <>
       <WritingMonitorDev />
-      <PeerPairingModal
-        isOpen
-        onClose={() => undefined}
-        students={STUDENTS}
-        initialGroups={SOME_GROUPS}
-        initialAccess="comment"
-        onSave={() => Promise.resolve(true)}
-        onEnd={() => Promise.resolve(true)}
-        running={params.has('running')}
-      />
+      <PeerPairingPreview />
     </>
   );
 };

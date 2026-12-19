@@ -1,5 +1,3 @@
-// Per-period GL assignments: the hub mirror carries the gate, and a delete removes the
-// content doc first, on its own, since no rule can reach it once the session is gone.
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {

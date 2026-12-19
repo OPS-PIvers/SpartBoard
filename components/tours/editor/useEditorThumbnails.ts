@@ -8,7 +8,6 @@ import { frameSize } from '@/components/widgets/GuidedLearning/components/record
 import { onTourEditShot, type TourEditShot } from './tourEditStore';
 import type { TourEditorSession } from './useTourEditorSession';
 
-/** The recorded centre and size, in percent, as a 0-1 box in the picture. */
 export function targetOf(placement: RecordedPlacement) {
   const { xPct, yPct, region } = placement;
   const w = region.wPct / 100;
@@ -20,7 +19,6 @@ export function targetOf(placement: RecordedPlacement) {
   return fits ? { x, y, w, h } : null;
 }
 
-/** Uploads each picture the runner takes in the editor and stores it as that step's thumbnail. */
 export function useEditorThumbnails(session: TourEditorSession | null): void {
   const { user } = useAuth();
   const { uploadGuidedLearningImage } = useStorage();
@@ -36,7 +34,6 @@ export function useEditorThumbnails(session: TourEditorSession | null): void {
         prepareImageForUpload(file),
         frameSize(shot.frame),
       ]);
-      // Tour pictures are district content, so they live on Storage.
       const uploaded = await uploadGuidedLearningImage(
         uid,
         prepared,

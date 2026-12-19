@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eraser, MoreHorizontal, Trash2, Undo2 } from 'lucide-react';
@@ -39,17 +40,14 @@ export const WidgetAnnotateToolbar: React.FC<WidgetAnnotateToolbarProps> = ({
 
   const tourRunning = useTourRunning();
   const fitted = getAnnotateToolbarLayout(availableWidth);
-  // Live tours point at the inline tool anchors, so tools never fold away during one.
   const layout =
     tourRunning && fitted === 'compact' ? 'colors-collapsed' : fitted;
-  // A popover the current layout no longer renders counts as closed.
   const open: OpenPopover =
     (requested === 'colors' && layout !== 'full') ||
     (requested === 'tools' && layout === 'compact')
       ? requested
       : null;
 
-  // Tapped buttons don't take focus on Safari/touch, so catch Escape on window before the widget exits annotate mode.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -186,16 +184,20 @@ export const WidgetAnnotateToolbar: React.FC<WidgetAnnotateToolbarProps> = ({
         toolButtons
       )}
       {divider}
-      <button
+      <Button
         {...tourAttr('widget.annotate-toolbar.done', widgetId, widgetType)}
         onClick={(e) => {
           e.stopPropagation();
           onDone();
         }}
-        className="shrink-0 px-2 py-0.5 text-xxs font-bold bg-brand-blue-primary text-white rounded-full hover:bg-brand-blue-dark transition-colors"
+        type="button"
+        textCase="sentence"
+        size="xs"
+        shape="pill"
+        className="shrink-0"
       >
         {t('widgetWindow.done')}
-      </button>
+      </Button>
     </div>
   );
 };

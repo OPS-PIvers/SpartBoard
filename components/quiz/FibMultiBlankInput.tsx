@@ -23,7 +23,6 @@ const BlankBadge: React.FC<{ n: number; light: boolean }> = ({ n, light }) => (
   </span>
 );
 
-/** Question text with each blank numbered to match its answer box. */
 export const NumberedBlanksText: React.FC<{ text: string; light: boolean }> = ({
   text,
   light,
@@ -40,7 +39,6 @@ export const NumberedBlanksText: React.FC<{ text: string; light: boolean }> = ({
   />
 );
 
-/** Compact Dictate mic for one blank: takes a single phrase and hands it over as the blank's answer. */
 export const FibDictateMic: React.FC<{
   dictation: EditorDictation;
   onPhrase: (text: string) => void;
@@ -63,12 +61,11 @@ export const FibDictateMic: React.FC<{
       const field = blankField();
       if (field) dispatchDictation(field, 'after', [...phrase].length);
     },
-    // The paid engine heard it better: fix the blank only if it still holds the dictated phrase.
     onRevise: (previous, next) => {
       const phrase = blankPhrase(next);
       const field = blankField();
       if (!phrase || !field || field.value !== blankPhrase(previous)) return;
-      dictation.onInsert?.(phrase);
+      dictation.onInsert?.(phrase, true);
       onPhrase(phrase);
       dispatchDictation(field, 'after', 0);
     },
@@ -86,7 +83,6 @@ export const FibDictateMic: React.FC<{
   );
 };
 
-/** One text box per blank; the value is the blanks joined by `FIB_BLANK_SEP`. */
 export const FibMultiBlankInput: React.FC<{
   count: number;
   value: string;
@@ -95,9 +91,7 @@ export const FibMultiBlankInput: React.FC<{
   disabled: boolean;
   light: boolean;
   inputClassName: string;
-  /** Each blank is an equation box. */
   math?: boolean;
-  /** Speech to text: a Dictate mic on the blank the student is in; a phrase replaces that blank. */
   dictation?: EditorDictation;
 }> = ({
   count,

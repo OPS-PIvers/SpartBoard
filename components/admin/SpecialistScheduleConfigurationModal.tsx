@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { TextField } from '@/components/common/TextField';
 import {
   X,
   CalendarDays,
   Settings2,
   Save,
-  Loader2,
   ChevronLeft,
   ChevronRight,
   Plus,
@@ -44,6 +44,9 @@ import {
   formatRotationDayLabel,
   countPreStartSchoolDays,
 } from '@/components/widgets/SpecialistSchedule/utils';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SpecialistScheduleConfigurationModalProps {
   isOpen: boolean;
@@ -84,7 +87,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
   const [saving, setSaving] = useState(false);
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // Canonicalize once so all buildingDefaults reads/writes agree on one key, even if selectedBuildingId is a legacy long-form ID.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [newOption, setNewOption] = useState('');
@@ -107,7 +109,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
       }
     } catch (err) {
       console.error('Failed to fetch specialist schedule config:', err);
-      // Never offer defaults after a failed read: Save would overwrite the real doc.
       setLoadFailed(true);
     } finally {
       setLoading(false);
@@ -152,7 +153,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
   };
 
   const currentBuildingConfig = useMemo(() => {
-    // Canonicalize the whole record so a legacy-long-form-keyed entry is still found under the canonical id.
     const buildingDefaults = canonicalizeBuildingKeyedRecord(
       config.buildingDefaults ?? {}
     );
@@ -257,7 +257,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
     });
   };
 
-  // Calendar Helpers
   const daysInMonth = useMemo(() => {
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth();
@@ -314,7 +313,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
     updateBuilding({ schoolDays: filtered });
   };
 
-  // Rotation Preview
   const currentPreviewDay = useMemo(() => {
     if (
       !currentBuildingConfig.blocks?.length &&
@@ -334,7 +332,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
     );
   }, [currentBuildingConfig]);
 
-  // Marked days before the start date are ignored — surface them so a stray click is fixable.
   const preStartDayCount = countPreStartSchoolDays(
     currentBuildingConfig.schoolDays,
     currentBuildingConfig.startDate
@@ -367,21 +364,21 @@ export const SpecialistScheduleConfigurationModal: React.FC<
           </p>
         </div>
       </div>
-      <button
+      <IconButton
+        icon={<X className="w-6 h-6" />}
+        label="Close"
+        variant="on-dark"
         onClick={onClose}
         {...tourTypeAttr('admin.widget-config.close', 'specialist-schedule')}
-        className="p-2 hover:bg-white/15 rounded-full text-white/80 transition-colors"
-      >
-        <X className="w-6 h-6" />
-      </button>
+      />
     </div>
   );
 
   const footer = (
     <div className="flex items-center justify-between w-full">
-      <p className="text-xxs text-slate-400 font-bold uppercase tracking-widest">
+      <SectionLabel as="p" tone="faint" space="none">
         Building: {BUILDINGS.find((b) => b.id === selectedBuildingId)?.name}
-      </p>
+      </SectionLabel>
       <div className="flex gap-3">
         <button
           onClick={onClose}
@@ -402,7 +399,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
         >
           {saving ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" /> Saving...
+              <Spinner size="sm" /> Saving...
             </>
           ) : (
             <>
@@ -428,10 +425,10 @@ export const SpecialistScheduleConfigurationModal: React.FC<
       <div className="p-6 space-y-8">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <Loader2 className="w-10 h-10 text-teal-500 animate-spin" />
-            <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">
+            <Spinner size="xl" className="text-teal-500" />
+            <SectionLabel as="p" size="sm" tone="faint" space="none">
               Loading Configuration...
-            </p>
+            </SectionLabel>
           </div>
         ) : loadFailed ? (
           <div
@@ -470,7 +467,6 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                 <BuildingSelector
                   selectedId={selectedBuildingId}
                   onSelect={setSelectedBuildingId}
-                  activeClassName="bg-teal-500 text-white border-teal-500 shadow-xs"
                 />
               </div>
 
@@ -478,10 +474,17 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                 {/* Left: Rotation Settings */}
                 <div className="space-y-6">
                   <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-6">
-                    <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                    <SectionLabel
+                      as="h4"
+                      size="sm"
+                      weight="black"
+                      tone="strong"
+                      block={false}
+                      className="flex items-center gap-2"
+                    >
                       <Settings2 className="w-4 h-4 text-teal-500" /> Rotation
                       Settings
-                    </h4>
+                    </SectionLabel>
 
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium text-slate-700">
@@ -543,19 +546,16 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                       <span className="text-sm font-medium text-slate-700">
                         Default Day Label
                       </span>
-                      <input
-                        type="text"
-                        {...tourFieldAttr(
+                      <TextField
+                        anchor={tourFieldAttr(
                           'admin.widget-config.field',
                           'specialist-schedule',
                           'dayLabel'
                         )}
                         value={currentBuildingConfig.dayLabel ?? ''}
-                        onChange={(e) =>
-                          updateBuilding({ dayLabel: e.target.value })
-                        }
-                        className="w-24 px-2 py-1 text-sm border border-slate-200 rounded-lg text-right font-bold text-teal-700 focus:ring-2 focus:ring-teal-500 outline-hidden"
+                        onChange={(v) => updateBuilding({ dayLabel: v })}
                         placeholder="e.g. Day"
+                        className="w-24 text-right font-bold"
                       />
                     </div>
 
@@ -611,10 +611,17 @@ export const SpecialistScheduleConfigurationModal: React.FC<
 
                   {/* Custom Day Names */}
                   <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
-                    <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                    <SectionLabel
+                      as="h4"
+                      size="sm"
+                      weight="black"
+                      tone="strong"
+                      block={false}
+                      className="flex items-center gap-2"
+                    >
                       <Settings2 className="w-4 h-4 text-teal-500" /> Custom Day
                       Names
-                    </h4>
+                    </SectionLabel>
                     <div className="grid grid-cols-2 gap-2">
                       {Array.from(
                         { length: currentBuildingConfig.cycleLength },
@@ -650,27 +657,34 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                 {/* Middle: Specialist Options */}
                 <div className="space-y-6">
                   <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4 h-full flex flex-col">
-                    <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                    <SectionLabel
+                      as="h4"
+                      size="sm"
+                      weight="black"
+                      tone="strong"
+                      block={false}
+                      className="flex items-center gap-2"
+                    >
                       <Settings2 className="w-4 h-4 text-teal-500" /> Specialist
                       Classes
-                    </h4>
+                    </SectionLabel>
                     <p className="text-xxs text-slate-400 font-bold uppercase">
                       Predefined options for teachers
                     </p>
 
                     <div className="flex gap-2">
-                      <input
-                        type="text"
-                        {...tourFieldAttr(
+                      <TextField
+                        anchor={tourFieldAttr(
                           'admin.widget-config.field',
                           'specialist-schedule',
                           'newOption'
                         )}
                         value={newOption}
-                        onChange={(e) => setNewOption(e.target.value)}
+                        onChange={setNewOption}
                         onKeyDown={(e) => e.key === 'Enter' && addOption()}
                         placeholder="e.g. 🎨 Art"
-                        className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 outline-hidden font-bold"
+                        size="sm"
+                        className="flex-1 font-bold"
                       />
                       <button
                         onClick={addOption}
@@ -755,10 +769,17 @@ export const SpecialistScheduleConfigurationModal: React.FC<
                       className="overflow-hidden flex flex-col h-full max-h-[500px]"
                     >
                       <div className="bg-slate-50 p-4 border-b border-slate-200">
-                        <h4 className="font-black text-slate-700 uppercase tracking-widest text-xs flex items-center gap-2">
+                        <SectionLabel
+                          as="h4"
+                          size="xs"
+                          weight="black"
+                          tone="strong"
+                          block={false}
+                          className="flex items-center gap-2"
+                        >
                           <CalendarDays className="w-4 h-4 text-teal-500" />{' '}
                           Block Date Ranges
-                        </h4>
+                        </SectionLabel>
                       </div>
                       <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
                         {Array.from(

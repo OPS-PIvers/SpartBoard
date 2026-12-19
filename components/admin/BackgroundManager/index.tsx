@@ -5,6 +5,7 @@ import React, {
   useRef,
   useMemo,
 } from 'react';
+import { TextField } from '@/components/common/TextField';
 import {
   collection,
   doc,
@@ -30,7 +31,6 @@ import { BoardBackgroundDefaultsPanel } from './BoardBackgroundDefaultsPanel';
 import { canonicalizeBuildingIds } from '@/config/buildings';
 import {
   Image as ImageIcon,
-  Loader2,
   Shield,
   Users,
   Globe,
@@ -53,6 +53,8 @@ import { StockPhotoPicker, type StockPhotoSelection } from './StockPhotoPicker';
 import { isPexelsConfigured } from '@/utils/pexelsService';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import type { BatchResult } from '@/components/common/imagePicker/useImageSources';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const DEFAULT_PRESETS = [
   {
@@ -101,13 +103,11 @@ const DEFAULT_PRESETS = [
   },
 ];
 
-/** A file name without its extension, with dashes and underscores as spaces. */
 const labelFromName = (name: string): string => {
   const dot = name.lastIndexOf('.');
   return (dot > 0 ? name.substring(0, dot) : name).replace(/[-_]/g, ' ');
 };
 
-/** An image link's file name, or its site when the path has none. */
 const labelFromUrl = (raw: string): string => {
   try {
     const url = new URL(raw);
@@ -134,7 +134,6 @@ export const BackgroundManager: React.FC = () => {
   const [youtubeLabel, setYoutubeLabel] = useState('');
   const [addingYoutube, setAddingYoutube] = useState(false);
 
-  // View state
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const effectiveViewMode = isMobile ? 'grid' : viewMode;
   const [showFilters, setShowFilters] = useState(false);
@@ -142,7 +141,6 @@ export const BackgroundManager: React.FC = () => {
     'all'
   );
 
-  // Filter state
   const [filterActive, setFilterActive] = useState<'all' | 'on' | 'off'>('all');
   const [filterAvailability, setFilterAvailability] = useState<
     'all' | AccessLevel
@@ -150,7 +148,6 @@ export const BackgroundManager: React.FC = () => {
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [filterBuilding, setFilterBuilding] = useState<string>('all');
 
-  // Category management
   const [categoryManagerName, setCategoryManagerName] = useState('');
   const [editingCategoryValue, setEditingCategoryValue] = useState('');
   const [showCategoryManager, setShowCategoryManager] = useState(false);
@@ -204,7 +201,6 @@ export const BackgroundManager: React.FC = () => {
         setPresets(
           snapshot.docs.map((d) => {
             const preset = d.data() as BackgroundPreset;
-            // buildingIds may hold a legacy long-form id that would never match building.id's canonical form.
             return preset.buildingIds
               ? {
                   ...preset,
@@ -234,7 +230,6 @@ export const BackgroundManager: React.FC = () => {
     try {
       setActionLoading(true);
       for (const item of DEFAULT_PRESETS) {
-        // Query by URL to avoid duplicates (IDs are random so we check against Firestore)
         const q = query(
           collection(db, 'admin_backgrounds'),
           where('url', '==', item.url)
@@ -279,7 +274,6 @@ export const BackgroundManager: React.FC = () => {
     );
   };
 
-  // URLs the picker's upload already saved as presets; anything else it hands back is an image link.
   const savedUploadsRef = useRef(new Set<string>());
 
   const savePreset = async (id: string, url: string, label: string) => {
@@ -411,7 +405,6 @@ export const BackgroundManager: React.FC = () => {
       return;
     }
 
-    // Then, best-effort delete file from Storage if it's not a stock image (Unsplash)
     if (preset.url.includes('firebasestorage.googleapis.com')) {
       try {
         const fileRef = ref(storage, preset.url);
@@ -486,7 +479,6 @@ export const BackgroundManager: React.FC = () => {
     }
   };
 
-  // Derive all unique categories from presets
   const allCategories = useMemo(
     () =>
       Array.from(
@@ -495,7 +487,6 @@ export const BackgroundManager: React.FC = () => {
     [presets]
   );
 
-  // Derive all unique tags from presets for quick-add suggestions
   const allTags = useMemo(
     () => Array.from(new Set(presets.flatMap((p) => p.tags ?? []))).sort(),
     [presets]
@@ -521,7 +512,6 @@ export const BackgroundManager: React.FC = () => {
     return counts;
   }, [presets]);
 
-  // Filtered & typed presets
   const filteredPresets = useMemo(
     () =>
       presets.filter((preset) => {
@@ -546,7 +536,6 @@ export const BackgroundManager: React.FC = () => {
         }
         if (filterBuilding !== 'all') {
           const buildingIds = preset.buildingIds ?? [];
-          // empty means all buildings, so passes filter
           if (buildingIds.length > 0 && !buildingIds.includes(filterBuilding))
             return false;
         }
@@ -670,7 +659,7 @@ export const BackgroundManager: React.FC = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
+        <Spinner size="lg" tone="muted" />
       </div>
     );
   }
@@ -723,10 +712,13 @@ export const BackgroundManager: React.FC = () => {
             )}
           </div>
 
-          <button
+          <Button
             {...tourAttr('admin.backgrounds.manage-categories')}
             onClick={() => setShowCategoryManager((v) => !v)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-brand-blue-light text-xs font-semibold transition-all"
+            type="button"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
           >
             <Tag size={14} />
             Manage Categories
@@ -735,7 +727,7 @@ export const BackgroundManager: React.FC = () => {
             ) : (
               <ChevronDown size={12} />
             )}
-          </button>
+          </Button>
         </div>
 
         {/* Category Manager */}
@@ -773,12 +765,11 @@ export const BackgroundManager: React.FC = () => {
               })}
             </div>
             <div className="flex gap-2 max-w-xs">
-              <input
-                type="text"
+              <TextField
                 placeholder="New category name..."
                 value={categoryManagerName}
-                {...tourAttr('admin.backgrounds.category-name-input')}
-                onChange={(e) => setCategoryManagerName(e.target.value)}
+                anchor={tourAttr('admin.backgrounds.category-name-input')}
+                onChange={setCategoryManagerName}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && categoryManagerName.trim()) {
                     showMessage(
@@ -788,9 +779,10 @@ export const BackgroundManager: React.FC = () => {
                     setCategoryManagerName('');
                   }
                 }}
-                className="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                size="sm"
+                className="flex-1"
               />
-              <button
+              <Button
                 {...tourAttr('admin.backgrounds.category-note')}
                 onClick={() => {
                   if (categoryManagerName.trim()) {
@@ -801,10 +793,12 @@ export const BackgroundManager: React.FC = () => {
                     setCategoryManagerName('');
                   }
                 }}
-                className="px-3 py-1.5 bg-brand-blue-primary text-white rounded-lg text-xs font-semibold hover:bg-brand-blue-dark transition-colors"
+                type="button"
+                textCase="sentence"
+                size="sm"
               >
                 Note
-              </button>
+              </Button>
             </div>
             <p className="text-xxs text-slate-400 mt-2">
               Name a background&apos;s category to add one.
@@ -825,9 +819,15 @@ export const BackgroundManager: React.FC = () => {
             aria-controls="bg-mgr-mobile-filters"
           >
             <Filter className="w-4 h-4" />
-            <span className="text-xs font-bold uppercase tracking-wide">
+            <SectionLabel
+              as="span"
+              size="xs"
+              tracking="wide"
+              tone="inherit"
+              block={false}
+            >
               Filters
-            </span>
+            </SectionLabel>
             <ChevronDown
               className={`w-3 h-3 transition-transform ${showFilters ? 'rotate-180' : ''}`}
             />
@@ -837,9 +837,15 @@ export const BackgroundManager: React.FC = () => {
           <div className="hidden md:flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5 text-slate-500">
               <Filter className="w-4 h-4" />
-              <span className="text-xs font-bold uppercase tracking-wide">
+              <SectionLabel
+                as="span"
+                size="xs"
+                tracking="wide"
+                tone="inherit"
+                block={false}
+              >
                 Filter
-              </span>
+              </SectionLabel>
             </div>
             {renderActiveFilter()}
             <div className="w-px h-5 bg-slate-200" />
@@ -979,21 +985,20 @@ export const BackgroundManager: React.FC = () => {
           Add Ambient YouTube Video
         </h3>
         <div className="flex flex-col sm:flex-row gap-3">
-          <input
+          <TextField
             type="url"
             placeholder="YouTube URL (e.g. https://www.youtube.com/watch?v=...)"
             value={youtubeUrl}
-            {...tourAttr('admin.backgrounds.youtube-url')}
-            onChange={(e) => setYoutubeUrl(e.target.value)}
-            className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+            anchor={tourAttr('admin.backgrounds.youtube-url')}
+            onChange={setYoutubeUrl}
+            className="flex-1"
           />
-          <input
-            type="text"
+          <TextField
             placeholder='Label (e.g. "Cozy Rain Cafe")'
             value={youtubeLabel}
-            {...tourAttr('admin.backgrounds.youtube-label')}
-            onChange={(e) => setYoutubeLabel(e.target.value)}
-            className="w-full sm:max-w-[200px] px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+            anchor={tourAttr('admin.backgrounds.youtube-label')}
+            onChange={setYoutubeLabel}
+            className="sm:max-w-[200px]"
           />
           <Button
             variant="primary"
@@ -1033,7 +1038,6 @@ export const BackgroundManager: React.FC = () => {
             )}
           </div>
         ) : effectiveViewMode === 'list' ? (
-          /* List View */
           <div className="space-y-2">
             {filteredPresets.map((preset) => (
               <ListPresetRow
@@ -1062,7 +1066,6 @@ export const BackgroundManager: React.FC = () => {
             ))}
           </div>
         ) : (
-          /* Grid View */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-4 items-start">
             {filteredPresets.map((preset) => (
               <GridPresetCard

@@ -1,4 +1,3 @@
-// Gives a student who submits after a Guided Learning answers-level publish the key, from the teacher-only assignment doc.
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
@@ -11,7 +10,6 @@ const ANSWERS_LEVEL = 'score-responses-and-answers';
 const isRecord = (v: unknown): v is Doc =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Writes the key onto a response that just turned in while the class sees answers; true when it wrote. */
 export async function applyLateRevealKey(
   db: admin.firestore.Firestore,
   sessionId: string,
@@ -42,7 +40,6 @@ export async function applyLateRevealKey(
     assignment.scoreVisibility !== ANSWERS_LEVEL ||
     !isRecord(key) ||
     Object.keys(key).length === 0 ||
-    // Only a response already started at publish; a fresh identity must not get the key.
     !Array.isArray(lateRevealIds) ||
     !lateRevealIds.includes(docId)
   )

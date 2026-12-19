@@ -5,6 +5,7 @@ vi.mock('./firebaseAdmin', () => ({
   initializeApp: vi.fn(),
   firestore: Object.assign(vi.fn(), {
     Timestamp: { fromMillis: (ms: number) => ms },
+    FieldPath: { documentId: () => '__name__' },
   }),
 }));
 vi.mock('firebase-functions/logger', () => ({
@@ -124,7 +125,6 @@ describe('quizAttemptDeadline', () => {
     expect(
       quizAttemptDeadline(session, { ...r, studentUid: 'u1' }, 1, at)
     ).toBe(T + 16 * MIN);
-    // Started before a Schedule pass: the closed time up to the pass's start is skipped.
     expect(
       quizAttemptDeadline(
         session,
@@ -133,25 +133,21 @@ describe('quizAttemptDeadline', () => {
         at
       )
     ).toBe(T + 14 * MIN);
-    // A recorded Let in runs like a Schedule pass, scaled for extended time.
     expect(
       quizAttemptDeadline(session, { ...r, studentUid: 'u4' }, 1.5, at)
     ).toBe(T + 21 * MIN);
-    // A Let in with no record (an older tab), or no pass: the closed class still holds the clock.
     expect(
       quizAttemptDeadline(session, { ...r, studentUid: 'u2' }, 1, at)
     ).toBe(T + 70 * MIN);
     expect(
       quizAttemptDeadline(session, { ...r, studentUid: 'u3' }, 1, at)
     ).toBe(T + 70 * MIN);
-    // After the pass ends the closed class holds again, without crediting the pass back.
     expect(
       quizAttemptDeadline(session, { ...r, studentUid: 'u1' }, 1, T + 400 * MIN)
     ).toBe(T + 116 * MIN);
   });
 
   it('charges only the time a class pause held before a Let in, and not the pass after it ends', () => {
-    // 30-minute quiz, started at 0, class paused at 10, Let in at 40.
     const letIn = {
       ...timed,
       timeLimitMinutes: 30,
@@ -161,7 +157,6 @@ describe('quizAttemptDeadline', () => {
     };
     const r = { studentUid: 'u1', classId: 'c1', attemptStartedAt: T };
     expect(quizAttemptDeadline(letIn, r, 1, T + 45 * MIN)).toBe(T + 60 * MIN);
-    // Pass 40-90, class resumed at 100.
     const resumed = {
       ...letIn,
       periodAccess: {
@@ -177,7 +172,6 @@ describe('quizAttemptDeadline', () => {
   });
 
   it("runs the clock through Support staff's pass for a held student", () => {
-    // run.ts letInIfHeld writes this shape for a student whose class is closed.
     const held = {
       ...timed,
       periodAccess: { c1: { state: 'closed', pausedAt: T + 2 * MIN } },
@@ -523,7 +517,6 @@ describe('runFinalizeExpiredQuizAttempts', () => {
     expect(late.turnIn).toEqual({ at: T + 10 * MIN, claimed: T + 10 * MIN });
     const quiet = stub.get('quiz_sessions/qs1/responses/u2') ?? {};
     expect(quiet.submittedAt).toBe(T + 4 * MIN);
-    // The trigger leaves the server's own stamp alone.
     await stampTurnIn(
       stub.db as unknown as Db,
       'quiz',

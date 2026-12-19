@@ -29,7 +29,6 @@ const set = (over: Partial<GuidedLearningSet> = {}) =>
     ...over,
   }) as GuidedLearningSet;
 
-// What Firestore hands back: key order not guaranteed, undefined dropped.
 const stored = (s: GuidedLearningSet, publishedAt = 5) =>
   parsePublishedTour(s.id, {
     set: Object.fromEntries(Object.entries(buildTourContent(s)).reverse()),
@@ -143,6 +142,7 @@ describe('buildTourContent', () => {
             locator: { role: 'textbox', name: 'Title' },
             noPress: false,
             checkValue: 'Test class',
+            written: true,
           },
         },
       ],
@@ -150,6 +150,7 @@ describe('buildTourContent', () => {
     const published = buildTourContent(web).steps[0].web;
     expect(published).not.toHaveProperty('noPress');
     expect(published).not.toHaveProperty('checkValue');
+    expect(published).not.toHaveProperty('written');
     expect(published?.locator).toEqual({ role: 'textbox', name: 'Title' });
   });
 
@@ -187,7 +188,6 @@ describe('buildTourContent', () => {
       ],
     });
     expect(buildTourContent(web).steps[0].web?.picture).toEqual(picture);
-    // The capture alone never makes a published tour look changed.
     expect(tourPublishStatus(web, stored(web))).toBe('published');
   });
 

@@ -27,7 +27,6 @@ import {
 } from '@/utils/gradebook/settingsConfig';
 import { tourAttr } from '@/config/tourAnchors';
 
-/** Members link their own classes to the PLC set (D16 "Use in my gradebook"). */
 const UseInMyGradebook: React.FC<{
   plcId: string;
   notify: ReturnType<typeof useUndoToast>['notify'];
@@ -94,11 +93,9 @@ export interface PlcGradebookSectionViewProps {
   }) => Promise<void>;
   notify: ReturnType<typeof useUndoToast>['notify'];
   fail: (err: unknown) => void;
-  /** The member's class picker, shown once the set exists. */
   children?: React.ReactNode;
 }
 
-/** Presentational PLC Gradebook subsection; `PlcGradebookSection` wires it to Firestore. */
 export const PlcGradebookSectionView: React.FC<
   PlcGradebookSectionViewProps
 > = ({
@@ -238,7 +235,6 @@ export const PlcGradebookSectionView: React.FC<
   );
 };
 
-/** PLC Settings > Gradebook: the shared configuration leads edit and members apply (D16). */
 export const PlcGradebookSection: React.FC<{ plc: Plc }> = ({ plc }) => {
   const { user, orgId } = useAuth();
   const { organization } = useOrganization(orgId);

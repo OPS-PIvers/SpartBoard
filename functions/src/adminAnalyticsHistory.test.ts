@@ -13,23 +13,18 @@ import {
 
 describe('adminAnalyticsHistory', () => {
   it('keys dates in Central time and reports a 5 AM run as the previous day', () => {
-    // 2026-03-03 02:00 UTC is still March 2 in Minnesota.
     expect(chicagoDateKey(Date.UTC(2026, 2, 3, 2))).toBe('2026-03-02');
-    // 5 AM CDT on Oct 2 = 10:00 UTC.
     expect(measuredDateKey(Date.UTC(2026, 9, 2, 10))).toBe('2026-10-01');
   });
 
   it('finds the next 5 AM, 12 PM or 3 PM run in Central time', () => {
     const hours = [5, 12, 15];
-    // 5:00:30 AM CDT -> noon CDT.
     expect(nextChicagoHourMs(Date.UTC(2026, 9, 2, 10, 0, 30), hours)).toBe(
       Date.UTC(2026, 9, 2, 17)
     );
-    // 3 PM CDT -> 5 AM CDT next day.
     expect(nextChicagoHourMs(Date.UTC(2026, 9, 2, 20, 1), hours)).toBe(
       Date.UTC(2026, 9, 3, 10)
     );
-    // 3 PM CST in January -> 5 AM CST = 11:00 UTC.
     expect(nextChicagoHourMs(Date.UTC(2026, 0, 15, 21, 1), hours)).toBe(
       Date.UTC(2026, 0, 16, 11)
     );
@@ -45,12 +40,24 @@ describe('adminAnalyticsHistory', () => {
     expect(series[1]).toEqual({
       date: '2026-01-02',
       dau: 0,
+      wau: 2,
       mau: 2,
       estimated: true,
     });
-    expect(series[2]).toMatchObject({ dau: 1, mau: 3, estimated: false });
-    // Jan 1 has left the window by Feb 1; Jan 3 has not.
-    expect(series[31]).toMatchObject({ date: '2026-02-01', dau: 1, mau: 2 });
+    expect(series[2]).toMatchObject({
+      dau: 1,
+      wau: 3,
+      mau: 3,
+      estimated: false,
+    });
+    expect(series[7]).toMatchObject({ date: '2026-01-08', wau: 1, mau: 3 });
+    expect(series[9]).toMatchObject({ date: '2026-01-10', wau: 0, mau: 3 });
+    expect(series[31]).toMatchObject({
+      date: '2026-02-01',
+      dau: 1,
+      wau: 1,
+      mau: 2,
+    });
   });
 
   it('counts sign-ups per month including empty months', () => {
@@ -131,7 +138,6 @@ describe('adminAnalyticsHistory', () => {
     if (!retention) throw new Error('expected retention');
     expect(retention.currentMonth).toBe('2026-10');
     const april = retention.byMonth.find((r) => r.key === '2026-04');
-    // Apr, May, Aug, Sep, Oct: June activity never counts.
     expect(april?.cells.map((c) => c?.pct)).toEqual([100, 50, 50, 50, 50]);
     expect(april?.cells.map((c) => c?.partial)).toEqual([
       false,
@@ -146,7 +152,6 @@ describe('adminAnalyticsHistory', () => {
       returned: 1,
       partial: false,
     });
-    // A July sign-up starts counting in August.
     const july = retention.byMonth.find((r) => r.key === '2026-07');
     expect(july?.cells).toEqual([
       { pct: 100, active: 1, n: 1, partial: false },
@@ -158,7 +163,6 @@ describe('adminAnalyticsHistory', () => {
       ['2026-spring', 3],
       ['2026-fall', 2],
     ]);
-    // Each teacher's own school month k; October counts only where nothing else does.
     const spring = retention.bySeason[0];
     expect(spring.cells[0]).toEqual({
       pct: 100,

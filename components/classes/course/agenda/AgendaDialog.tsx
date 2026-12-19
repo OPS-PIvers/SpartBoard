@@ -1,4 +1,3 @@
-// The Agenda dialog for one class or Course: deck, who can open it, links and the Class page link.
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -21,15 +20,14 @@ import type { CourseAgenda, CoursePinnedLink } from '@/utils/course/contract';
 import { PinnedLinksEditor } from './PinnedLinksEditor';
 import { DeckChooser } from './DeckChooser';
 import { deckUrl, type SharingProblem } from './agendaLogic';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface AgendaDialogProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
   agenda: CourseAgenda | null;
-  /** Null while the deck's sharing is fine or not read yet. */
   problem: SharingProblem;
-  /** True once a reading says students (and families, when needed) can open it. */
   sharingOk: boolean;
   needed: 'domain' | 'anyone';
   canFix: boolean;
@@ -38,7 +36,6 @@ interface AgendaDialogProps {
   copied: boolean;
   busy: boolean;
   error: string | null;
-  /** Each resolves true once a deck is saved. */
   onPick: () => Promise<boolean>;
   onPaste: (text: string) => Promise<boolean>;
   onRemove: () => void;
@@ -46,9 +43,6 @@ interface AgendaDialogProps {
   onSaveLinks: (links: CoursePinnedLink[]) => Promise<boolean>;
   onCopy: () => void;
 }
-
-const sectionLabel =
-  'text-xxs font-bold uppercase tracking-widest text-slate-400';
 
 export const AgendaDialog: React.FC<AgendaDialogProps> = ({
   isOpen,
@@ -117,9 +111,9 @@ export const AgendaDialog: React.FC<AgendaDialogProps> = ({
     >
       <div className="divide-y divide-slate-200 text-sm">
         <section className="pb-4">
-          <h3 className={sectionLabel}>
+          <SectionLabel as="h3" tone="faint" space="none">
             {t('course.agenda.label', { defaultValue: 'Agenda' })}
-          </h3>
+          </SectionLabel>
           {agenda ? (
             <div className="mt-2 flex items-center gap-2">
               <a
@@ -229,20 +223,20 @@ export const AgendaDialog: React.FC<AgendaDialogProps> = ({
         </section>
 
         <section className="py-4">
-          <h3 className={sectionLabel}>
+          <SectionLabel as="h3" tone="faint" space="none">
             {t('course.agenda.links', { defaultValue: 'Links' })}
-          </h3>
+          </SectionLabel>
           <PinnedLinksEditor links={links} busy={busy} onSave={onSaveLinks} />
         </section>
 
         {pageLink && (
           <section className="flex items-center gap-2 pt-4">
             <div className="min-w-0 flex-1">
-              <h3 className={sectionLabel}>
+              <SectionLabel as="h3" tone="faint" space="none">
                 {t('course.agenda.pageLinkLabel', {
                   defaultValue: 'Class page link',
                 })}
-              </h3>
+              </SectionLabel>
               <p className={`mt-1 truncate text-xs ${chromeMuted}`}>
                 {pageLink}
               </p>

@@ -1,22 +1,18 @@
 import type { ArtifactArchiveEntry, ResponseArtifact } from '@/types';
 import type { TakeUrlResolver } from '@/utils/quizMediaPlayback';
 
-/** Key for a response's `paperPrivate/{questionId}` record in lookup maps. */
 export const paperPrivateKey = (responseKey: string, questionId: string) =>
   `${responseKey}::${questionId}`;
 
-/** One written answer's crop on a session; the grader and the add-on grader ask by this. */
 export interface PaperCropRequest {
   sessionId: string;
   responseKey: string;
   questionId: string;
   artifact: ResponseArtifact | null;
   archive?: ArtifactArchiveEntry;
-  /** `'newer'` previews a kept answer's unapplied rescan. */
   scan?: 'current' | 'newer';
 }
 
-/** A displayable image URL; `blob:` URLs must be revoked by the caller. */
 export type PaperCropResolver = (req: PaperCropRequest) => Promise<string>;
 
 export type PaperCropUnavailableReason =
@@ -60,7 +56,6 @@ export function cropDataUrl(
   return new PaperCropUnavailableError(res.reason);
 }
 
-/** Where the browser should look first; `null` when the crop is gone for good. */
 export function paperCropSource(
   artifact: ResponseArtifact | null,
   archive: ArtifactArchiveEntry | undefined
@@ -74,12 +69,10 @@ export function paperCropSource(
 }
 
 export interface PaperCropResolverDeps {
-  /** Owner-authenticated Drive fetch (D35); the audio take resolver works unchanged. */
   resolveDriveFile?: TakeUrlResolver;
   callCrop: GetPaperWrittenCropCall;
 }
 
-/** Drive first once archived, the owner-only callable before that or when Drive fails. */
 export function createPaperCropResolver(
   deps: PaperCropResolverDeps
 ): PaperCropResolver {
@@ -118,7 +111,6 @@ interface AnswerRef {
   questionId: string;
 }
 
-/** The 3A/2E teacher callables the crop panel drives. */
 export interface PaperWrittenActions {
   updateTranscript: (
     req: AnswerRef & {
@@ -132,6 +124,7 @@ export interface PaperWrittenActions {
   ) => Promise<{ scanId: string; paperTranscript: 'pending' | 'blank' }>;
   transcribeBlank: (req: AnswerRef) => Promise<unknown>;
   retry: (req: AnswerRef) => Promise<unknown>;
+  setBubble?: (req: AnswerRef & { answer: string }) => Promise<unknown>;
 }
 
 export const PAPER_WRITTEN_CALLABLES = {
@@ -139,9 +132,9 @@ export const PAPER_WRITTEN_CALLABLES = {
   applyNewerScan: 'applyPaperNewerScanV1',
   transcribeBlank: 'transcribePaperBlankV1',
   retry: 'retryPaperTranscriptionV1',
+  setBubble: 'setPaperBubbleAnswerV1',
 } as const;
 
-/** `updatePaperTranscriptV1` refuses until the teacher confirms dropping highlights. */
 export function needsSnapshotConfirm(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const e = err as { code?: string; details?: { reason?: string } };
@@ -152,13 +145,11 @@ export function needsSnapshotConfirm(err: unknown): boolean {
   );
 }
 
-/** A rescan landed between loading the answer and saving the edit. */
 export function isScanSuperseded(err: unknown): boolean {
   const code = (err as { code?: string } | null)?.code;
   return code === 'functions/aborted' || code === 'aborted';
 }
 
-/** Plain text for the edit box: one blank line between paragraphs. */
 export function transcriptHtmlToEditText(html: string): string {
   if (!html) return '';
   const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -181,7 +172,6 @@ export interface UncertainSnippet {
 
 const CONTEXT_WORDS = 3;
 
-/** Each uncertain span with a few words either side, for the "Check transcript" list. */
 export function uncertainSnippets(
   raw: string | undefined,
   spans: { start: number; end: number }[] | undefined

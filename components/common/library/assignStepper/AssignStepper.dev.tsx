@@ -1,4 +1,3 @@
-// DEV-only: the assign stepper shell with placeholder step bodies, for /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import { Play } from 'lucide-react';
@@ -42,6 +41,7 @@ const VALUES: Record<AssignStepId, string> = {
   sheets: '2 spares, answer key',
   written: 'On paper, 3 questions',
   writing: 'Paste off, spell check on',
+  wall: 'Moderation',
   sharing: 'Not shared',
 };
 

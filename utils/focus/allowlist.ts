@@ -1,4 +1,3 @@
-// Focus allowlist parsing and matching (docs/plans/CHROME_EXTENSION.md F9); copied into functions/src/focus/shared.gen.ts.
 import {
   FOCUS_ALWAYS_ALLOWED_HOSTS,
   FOCUS_MAX_SITES,
@@ -13,11 +12,9 @@ const GOOGLE_FILE_HOSTS = new Set([
   'jamboard.google.com',
 ]);
 
-// Docs editors and Drive files: everything after the file id (/edit, /view, /preview, ...) is the same file.
 const GOOGLE_FILE_PATH =
   /^(\/(?:document|spreadsheets|presentation|drawings|forms)\/d\/(?:e\/)?[^/]+|\/file\/d\/[^/]+)(?:\/|$)/;
 
-// Google links that name the file only in the query; the entry would cover every file, so they are refused.
 const GOOGLE_QUERY_ID_PATHS = new Set(['/open', '/uc', '/viewer']);
 
 const HOST_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -28,14 +25,11 @@ function cleanHost(raw: string): string | null {
   const labels = host.split('.');
   if (labels.length < 2 || !labels.every((l) => HOST_LABEL.test(l)))
     return null;
-  // A bare number host is an IP address; sessions allow named sites only.
   if (labels.every((l) => /^\d+$/.test(l))) return null;
   return host;
 }
 
-/** Path in the form matching uses: Google's /u/N/ account segment dropped, Google file paths cut at the file id, no trailing '/'. */
 export function canonicalFocusPath(host: string, rawPath: string): string {
-  // Both sides come from URL.pathname, so percent-encoding already agrees; never decode (that would widen a prefix).
   let path = rawPath.replace(/\/{2,}/g, '/');
   if (GOOGLE_FILE_HOSTS.has(host)) {
     path = path.replace(/\/u\/\d+(?=\/|$)/g, '');
@@ -46,7 +40,6 @@ export function canonicalFocusPath(host: string, rawPath: string): string {
   return path === '' || path === '/' ? '' : path;
 }
 
-/** Parses what a teacher typed ("desmos.com", "https://docs.google.com/document/d/abc/edit") into a site, or null. */
 export function parseFocusSite(input: string): FocusSite | null {
   const text = input.trim().replace(/^\*\./, '');
   if (!text || /\s/.test(text)) return null;
@@ -70,7 +63,6 @@ export function parseFocusSite(input: string): FocusSite | null {
   return { host, path };
 }
 
-/** True for a well-formed stored site: what parseFocusSite would return for it. */
 export function isFocusSite(value: unknown): value is FocusSite {
   if (!value || typeof value !== 'object') return false;
   const { host, path } = value as Record<string, unknown>;
@@ -79,7 +71,6 @@ export function isFocusSite(value: unknown): value is FocusSite {
   return parsed?.host === host && parsed.path === path;
 }
 
-/** Drops invalid and duplicate sites and caps the list at FOCUS_MAX_SITES. */
 export function normalizeFocusSites(values: readonly unknown[]): FocusSite[] {
   const out: FocusSite[] = [];
   const seen = new Set<string>();
@@ -106,7 +97,6 @@ function pathCovers(entryPath: string, path: string): boolean {
 
 export type FocusUrlVerdict = 'allowed' | 'blocked' | 'not-web';
 
-/** Checks a top-level address against a session's sites; `alwaysAllowedOrigins` are the listing's SpartBoard origins (D5). */
 export function matchFocusUrl(
   address: string,
   sites: readonly FocusSite[],

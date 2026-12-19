@@ -96,21 +96,13 @@ function seed(over: Record<string, StubData | undefined> = {}) {
   return makeStubFirestore(docs);
 }
 
-const deps = (
-  stub: ReturnType<typeof seed>,
-  finalScoreOn = true
-): MyAttemptsDeps => ({
+const deps = (stub: ReturnType<typeof seed>): MyAttemptsDeps => ({
   db: stub.db as unknown as MyAttemptsDeps['db'],
   now: () => T + 1000,
-  finalScoreOn: () => Promise.resolve(finalScoreOn),
 });
 
-const call = (
-  stub: ReturnType<typeof seed>,
-  uid: string | null = 'u1',
-  finalScoreOn = true
-) =>
-  handleGetMyQuizAttempts(deps(stub, finalScoreOn), uid, {
+const call = (stub: ReturnType<typeof seed>, uid: string | null = 'u1') =>
+  handleGetMyQuizAttempts(deps(stub), uid, {
     sessionId: 'qs1',
     responseKey: 'u1',
   });
@@ -353,11 +345,6 @@ describe('Final score in getMyQuizAttemptsV1', () => {
       const res = await call(seed({ [ROW]: row(), ...over }));
       expect(res.finalScore).toBeUndefined();
     }
-  });
-
-  it("leaves it out when the teacher doesn't have the preview", async () => {
-    const res = await call(withPolicy('highest'), 'u1', false);
-    expect(res.finalScore).toBeUndefined();
   });
 
   it('leaves it out when results are hidden', async () => {

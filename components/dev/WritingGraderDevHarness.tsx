@@ -1,4 +1,4 @@
-// `/writing-grader-dev?view=results|grader|student|table[&structure=1]&grading=points|rubric|dreamhome|ungraded[&order=low-first][&jump=1][&opennext=0]`: Writing results, grader and feedback on fixtures.
+import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import React, { useMemo, useState } from 'react';
 import type {
   Rubric,
@@ -7,6 +7,7 @@ import type {
   WritingPeerMark,
   WritingResponse,
   WritingResponseStatus,
+  WritingResultsOverride,
 } from '@/types';
 import { DashboardContext } from '@/context/DashboardContextValue';
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
@@ -16,8 +17,14 @@ import type { AuthContextType } from '@/context/AuthContextValue';
 import { mockAuth } from '@/components/student/studentMocks';
 import { DialogContainer } from '@/components/common/DialogContainer';
 import { WritingResultsView } from '@/components/widgets/Writing/components/results/WritingResultsView';
+import { CommentBankContext } from '@/hooks/useCommentBank';
+import { useFixtureCommentBank } from './commentBankFixture';
 import { WritingGrader } from '@/components/widgets/Writing/components/results/WritingGrader';
-import { WritingReturnedFeedbackView } from '@/components/student/writing/WritingReturnedFeedback';
+import {
+  WritingReturnedFeedbackView,
+  WritingScoreOnlyView,
+} from '@/components/student/writing/WritingReturnedFeedback';
+import type { StudentResultsActions } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 import type { WritingDraftWithId } from '@/hooks/useWritingResults';
 import {
   buildWritingRows,
@@ -25,6 +32,7 @@ import {
   writingMaxPoints,
 } from '@/utils/writingGrading';
 import { buildWritingRecordSample } from './writingRecordSample';
+import type { UseRubricsResult } from '@/hooks/useRubrics';
 import { RubricBuilderPanel } from '@/components/widgets/QuizWidget/components/RubricBuilderPanel';
 import { RubricTableModal } from '@/components/widgets/QuizWidget/components/RubricTableModal';
 
@@ -131,6 +139,21 @@ const DBQ = {
         level('so0', 'Not yet', 0),
       ],
     },
+    {
+      id: 'outside',
+      name: 'D. Outside evidence',
+      levels: [level('out1', 'Earned', 1), level('out0', 'Not yet', 0)],
+    },
+    {
+      id: 'thesis',
+      name: 'E. Thesis and claim',
+      levels: [level('th1', 'Earned', 1), level('th0', 'Not yet', 0)],
+    },
+    {
+      id: 'reasoning',
+      name: 'F. Analysis and reasoning',
+      levels: [level('re1', 'Earned', 1), level('re0', 'Not yet', 0)],
+    },
   ],
 } as unknown as Rubric;
 
@@ -227,6 +250,33 @@ const DREAM_HOME = {
   ],
 } as Rubric;
 
+const PROFICIENCY: Rubric = {
+  id: 'r-proficiency',
+  title: 'Argument writing',
+  createdAt: 0,
+  updatedAt: 0,
+  criteria: [
+    ['claim', 'Claim'],
+    ['evidence', 'Evidence'],
+    ['reasoning', 'Reasoning'],
+  ].map(([id, name]) => ({
+    id,
+    name,
+    levels: [
+      level(`${id}1`, 'Beginning', 1),
+      level(`${id}2`, 'Developing', 2),
+      level(`${id}3`, 'Proficient', 3),
+      level(`${id}4`, 'Advanced', 4),
+    ],
+  })),
+};
+
+const BUILDER_RUBRICS: Record<string, Rubric> = {
+  dbq: DBQ,
+  dreamhome: DREAM_HOME,
+  proficiency: PROFICIENCY,
+};
+
 const GRADINGS: Record<string, WritingGrading> = {
   points: { mode: 'points', points: 20 },
   rubric: { mode: 'rubric', rubricId: 'r1', rubricSnapshot: RUBRIC },
@@ -235,6 +285,7 @@ const GRADINGS: Record<string, WritingGrading> = {
     rubricId: 'r-dream',
     rubricSnapshot: DREAM_HOME,
   },
+  dbq: { mode: 'rubric', rubricId: 'r-dbq', rubricSnapshot: DBQ },
   ungraded: { mode: 'ungraded' },
 };
 
@@ -357,6 +408,7 @@ const draft = (
               to: 69,
               comment: 'Strong first line.',
               highlightColor: 'green',
+              rubricCriteria: [{ criterionId: 'ideas', name: 'Ideas' }],
               authorUid: 't',
               createdAt: T0,
             },
@@ -388,9 +440,12 @@ const draft = (
     : {}),
 });
 
-export const WritingGraderDevHarness: React.FC = () => {
+export const WritingGraderDevHarness: React.FC<{
+  view?: string;
+  fill?: boolean;
+}> = ({ view: viewProp, fill = false }) => {
   const params = new URLSearchParams(window.location.search);
-  const view = params.get('view') ?? 'results';
+  const view = viewProp ?? params.get('view') ?? 'results';
   const grading =
     GRADINGS[params.get('grading') ?? 'points'] ?? GRADINGS.points;
   const max = writingMaxPoints(grading);
@@ -403,6 +458,23 @@ export const WritingGraderDevHarness: React.FC = () => {
       }) as unknown as DashboardContextValue,
     []
   );
+  const builderLibrary = useMemo<UseRubricsResult>(
+    () => ({
+      rubrics: [
+        DBQ,
+        DREAM_HOME,
+        { ...DREAM_HOME, id: 'r-opinion', title: '3rd grade opinion writing' },
+      ],
+      loading: false,
+      error: null,
+      saveRubric: () => Promise.resolve(),
+      deleteRubric: () => Promise.resolve(),
+      shareRubric: () => Promise.resolve('fixture-share'),
+      importSharedRubric: () =>
+        Promise.reject(new Error('Not on the dev page')),
+    }),
+    []
+  );
   const [rubricLevelOrder, setRubricLevelOrder] = useState<RubricLevelOrder>(
     params.get('order') === 'low-first' ? 'low-first' : 'high-first'
   );
@@ -412,6 +484,13 @@ export const WritingGraderDevHarness: React.FC = () => {
   const [rubricOpenNext, setRubricOpenNext] = useState(
     params.get('opennext') !== '0'
   );
+  const flagsOff = params.get('flags') === 'off';
+  const bankParam = params.get('bank');
+  const fixtureBank = useFixtureCommentBank(
+    bankParam === 'empty',
+    bankParam === 'large'
+  );
+  const commentBank = bankParam && !flagsOff ? fixtureBank : null;
   const auth = useMemo<AuthContextType>(
     () => ({
       ...mockAuth,
@@ -428,8 +507,55 @@ export const WritingGraderDevHarness: React.FC = () => {
     }),
     [rubricLevelOrder, rubricAutoAdvance, rubricOpenNext]
   );
+  const [overrides, setOverrides] = useState<
+    Record<string, WritingResultsOverride>
+  >(() => ({
+    u2: { mode: 'hidden', publishedAt: 1 },
+    u3: {
+      mode: 'shown',
+      visibility: 'score-and-responses',
+      publishedAt: 1,
+      expiresAt: null,
+    },
+  }));
+  const resultsActions: StudentResultsActions = {
+    publish: (keys, visibility, expiresAt) => {
+      setOverrides((o) => ({
+        ...o,
+        ...Object.fromEntries(
+          keys.map((k) => [
+            k,
+            { mode: 'shown', visibility, publishedAt: 1, expiresAt },
+          ])
+        ),
+      }));
+      return Promise.resolve({ responsesUpdated: keys.length, skipped: 0 });
+    },
+    hide: (keys) => {
+      setOverrides((o) => ({
+        ...o,
+        ...Object.fromEntries(
+          keys.map((k) => [k, { mode: 'hidden', publishedAt: 1 }])
+        ),
+      }));
+      return Promise.resolve();
+    },
+    clear: (keys) => {
+      setOverrides((o) =>
+        Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)))
+      );
+      return Promise.resolve();
+    },
+  };
   const responses = NAMES.flatMap(([uid, , , status]) =>
-    status ? [response(uid, status, grading)] : []
+    status
+      ? [
+          {
+            ...response(uid, status, grading),
+            ...(overrides[uid] ? { resultsOverride: overrides[uid] } : {}),
+          },
+        ]
+      : []
   );
   const rows = buildWritingRows(
     responses,
@@ -463,31 +589,62 @@ export const WritingGraderDevHarness: React.FC = () => {
     <AuthContext.Provider value={auth}>
       <DashboardContext.Provider value={dashboard}>
         <DialogProvider>
-          <div className="flex h-screen [height:100dvh] items-start justify-center overflow-y-auto bg-slate-700 p-8 pb-16">
+          <div
+            className={
+              fill
+                ? 'absolute inset-0 overflow-y-auto bg-white'
+                : 'flex h-screen [height:100dvh] items-start justify-center overflow-y-auto bg-slate-700 p-8 pb-16'
+            }
+          >
             {view === 'student' ? (
-              <div className="w-full max-w-3xl">
-                <WritingReturnedFeedbackView
-                  drafts={[draft('2', 2, true, max), draft('1', 1, true, max)]}
-                  grading={grading}
-                />
+              <div className={fill ? 'w-full p-4 pb-12' : 'w-full max-w-3xl'}>
+                {params.has('scoreonly') ? (
+                  <WritingScoreOnlyView
+                    grade={draft('2', 2, true, max).grade}
+                    grading={grading}
+                  />
+                ) : (
+                  <WritingReturnedFeedbackView
+                    drafts={[
+                      draft('2', 2, true, max),
+                      draft('1', 1, true, max),
+                    ]}
+                    grading={grading}
+                  />
+                )}
               </div>
             ) : (
               <div
-                className="overflow-hidden rounded-2xl bg-white shadow-xl"
+                className={
+                  fill
+                    ? 'h-full w-full overflow-hidden'
+                    : 'overflow-hidden rounded-2xl bg-white shadow-xl'
+                }
                 style={{
-                  width: Number(params.get('w') ?? 640),
-                  height: Number(params.get('h') ?? 480),
+                  width: fill ? undefined : Number(params.get('w') ?? 640),
+                  height: fill ? undefined : Number(params.get('h') ?? 480),
                   containerType: 'size',
                 }}
               >
                 <WritingResultsView
                   title={session.title}
+                  pageViews={
+                    new URLSearchParams(window.location.search).has('page') ? (
+                      <AssignmentPageViews
+                        view="results"
+                        onView={() => undefined}
+                        tourWidgetType="writing"
+                      />
+                    ) : undefined
+                  }
                   rows={rows}
                   maxPoints={max}
                   loading={false}
                   error={false}
                   onBack={noop}
                   onGrade={noop}
+                  resultsActions={flagsOff ? undefined : resultsActions}
+                  onReturn={() => Promise.resolve()}
                   canExport
                   sheet={{
                     exporting: false,
@@ -506,33 +663,34 @@ export const WritingGraderDevHarness: React.FC = () => {
             )}
           </div>
           {view === 'grader' && (
-            <WritingGrader
-              session={session}
-              rows={gradable}
-              initialUid="u1"
-              draftsByStudent={draftsByStudent}
-              teacherUid="t"
-              onSaveFeedback={() => Promise.resolve({ counts: true })}
-              onReturn={() => Promise.resolve()}
-              onClose={noop}
-              recordFixture={() => RECORD}
-              nameOf={(uid) => {
-                const n = NAMES.find(([u]) => u === uid);
-                return n ? `${n[2]}, ${n[1]}` : '';
-              }}
-              peerNotesFixture={(uid) => (uid === 'u1' ? PEER_NOTES : [])}
-            />
+            <CommentBankContext value={commentBank}>
+              <WritingGrader
+                session={session}
+                rows={gradable}
+                initialUid="u1"
+                draftsByStudent={draftsByStudent}
+                teacherUid="t"
+                onSaveFeedback={() => Promise.resolve({ counts: true })}
+                onReturn={() => Promise.resolve()}
+                onClose={noop}
+                recordFixture={() => RECORD}
+                nameOf={(uid) => {
+                  const n = NAMES.find(([u]) => u === uid);
+                  return n ? `${n[2]}, ${n[1]}` : '';
+                }}
+                peerNotesFixture={(uid) => (uid === 'u1' ? PEER_NOTES : [])}
+              />
+            </CommentBankContext>
           )}
           {view === 'builder' && (
             <RubricBuilderPanel
               questionId="q1"
-              existingSnapshot={
-                params.get('rubric') === 'dbq' ? DBQ : undefined
-              }
+              existingSnapshot={BUILDER_RUBRICS[params.get('rubric') ?? '']}
               onAttach={noop}
               onDetach={noop}
               onClose={noop}
               teacherUid="mock-user-id"
+              source={builderLibrary}
             />
           )}
           {view === 'table' && (

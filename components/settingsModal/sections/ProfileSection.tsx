@@ -1,9 +1,3 @@
-/**
- * ProfileSection — who the teacher is: building(s), grades taught, content
- * areas taught. Grades default from the buildings and drive grade-gated
- * widgets plus the standards picker; subjects only filter standards/targets.
- */
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Building2, GraduationCap, Library, UserCircle } from 'lucide-react';
@@ -14,6 +8,7 @@ import { ALL_GRADES } from '@/utils/gradeMatch';
 import { SettingsSectionHeader } from '@/components/settingsModal/SettingsSectionHeader';
 import { tourAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 const chipClass = (selected: boolean) =>
   `min-w-10 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${
     selected
@@ -138,18 +133,20 @@ export const ProfileSection: React.FC = () => {
           })}
           action={
             gradesTaught !== null && (
-              <button
-                type="button"
-                {...tourAttr('profile.reset-grades')}
+              <TextLinkButton
                 onClick={() =>
                   void updateTeachingProfile({ gradesTaught: null })
                 }
-                className="text-xxs font-bold text-brand-blue-primary hover:underline whitespace-nowrap"
+                anchor={tourAttr('profile.reset-grades')}
+                tone="brand"
+                size="xxs"
+                underline
+                className="whitespace-nowrap"
               >
                 {t('settings.profile.resetGrades', {
                   defaultValue: 'Reset to building default',
                 })}
-              </button>
+              </TextLinkButton>
             )
           }
         />

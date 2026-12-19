@@ -9,14 +9,6 @@ import {
   waitFor,
 } from '@testing-library/react';
 
-// Ported from ShareLinkCreatorModal.test.tsx when substitute mode moved into
-// this dialog (docs/plans/shipped/SUB_SHARE_COLLECTIONS.md §3.2). The sub-email
-// regressions guarded there are this component's now: every other "add an
-// email" call site in the app lowercases before storing and de-duping, because
-// `.includes()` and Firestore array membership are case-sensitive, and the
-// de-dupe has to happen inside the functional updater or a double-click
-// appends twice.
-
 vi.mock('lucide-react', () => {
   function icon(name: string) {
     const Stub = (props: React.HTMLAttributes<HTMLSpanElement>) =>
@@ -61,8 +53,6 @@ const dashboardRosters: Array<{
 
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({
-    // The board flows in as the dialog's `target`; this list only matters to
-    // the collection path.
     dashboards: [],
     collectionsApi: { collections: [] },
     rosters: dashboardRosters,
@@ -92,9 +82,6 @@ vi.mock('@/hooks/useAdminBuildings', () => ({
   useAdminBuildings: () => [{ id: 'high', name: 'High School' }],
 }));
 
-// usePresetSubEmails normalizes (trim + lowercase) at its own source — see
-// tests/hooks/usePresetSubEmails.test.ts. This mock returns a canonical value,
-// matching the real hook's contract.
 const usePresetSubEmailsMock = vi.fn(() => ({
   emails: ['sub@orono.k12.mn.us'] as string[],
   loading: false,
@@ -139,7 +126,6 @@ const addEmail = (value: string) => {
   fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 };
 
-/** The emails the dialog would write, read off the share call. */
 const savedEmails = (): string[] | undefined =>
   (
     shareSubstituteCollection.mock.calls[0]?.[0] as {
@@ -172,8 +158,6 @@ describe('ShareWithSubModal — sub emails', () => {
     addEmail('Cover@Orono.K12.MN.US');
     addEmail('COVER@ORONO.K12.MN.US');
 
-    // Scoped to `listitem` so the preset chip (also labeled with an email) is
-    // never counted here.
     const items = screen.getAllByRole('listitem').map((li) => li.textContent);
     expect(items).toEqual(['cover@orono.k12.mn.us']);
   });
@@ -185,8 +169,6 @@ describe('ShareWithSubModal — sub emails', () => {
       target: { value: 'cover@orono.k12.mn.us' },
     });
     const addButton = screen.getByRole('button', { name: 'Add' });
-    // Both clicks in one act() batch React's updates, so the second handler
-    // reads the same pre-click state as the first — the double-click race.
     act(() => {
       fireEvent.click(addButton);
       fireEvent.click(addButton);
@@ -282,8 +264,6 @@ describe('ShareWithSubModal — an existing share', () => {
     cleanup();
   });
 
-  // A second share of the same board would leave the sub choosing between two
-  // links, so the dialog updates the live one instead.
   it('updates the live share rather than creating a second one', async () => {
     openModal([existing]);
 
@@ -300,12 +280,9 @@ describe('ShareWithSubModal — an existing share', () => {
       subEmails?: string[];
     };
     expect(input.shareId).toBe('share-existing');
-    // The sub the teacher already named stays named.
     expect(input.subEmails).toEqual(['named@orono.k12.mn.us']);
   });
 
-  // Taking every named sub off is an edit like any other; it used to read as
-  // "left alone" downstream, so the sub stayed on the share.
   it('sends an empty list when the teacher takes every sub off', async () => {
     openModal([existing]);
 
@@ -428,8 +405,6 @@ describe('ShareWithSubModal — opening it again', () => {
     cleanup();
   });
 
-  // The Boards screen keeps one dialog around, so the second board must not
-  // open on the first board's "here is the link" screen.
   it('shows the form again when it opens on another board', async () => {
     const view = render(
       <ShareWithSubModal
@@ -458,8 +433,6 @@ describe('ShareWithSubModal — opening it again', () => {
     expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy();
   });
 
-  // "same end time unless you change it" has to be true: the field starts on
-  // the share's real expiry, not 48 hours from whenever the dialog mounted.
   it('starts on the end time the live share already has', () => {
     const expiresAt = Date.UTC(2026, 9, 9, 15, 30);
     render(
@@ -495,7 +468,6 @@ describe('ShareWithSubModal — opening it again', () => {
     );
   });
 
-  // The presets arrive from Firestore a beat after the first render.
   it('ticks the building presets when they arrive after the first render', async () => {
     usePresetSubEmailsMock.mockReturnValue({ emails: [], loading: true });
     const view = render(
@@ -563,8 +535,6 @@ describe('ShareWithSubModal — how long it runs', () => {
   });
 });
 
-// A widget whose content could not be collected reaches the sub empty, so the
-// teacher has to be told at share time — that is the whole point of bundling.
 describe('ShareWithSubModal — what could not be collected', () => {
   beforeEach(() => {
     shareSubstituteCollection.mockClear();

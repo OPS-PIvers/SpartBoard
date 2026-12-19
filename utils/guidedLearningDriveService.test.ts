@@ -52,7 +52,6 @@ afterEach(() => {
 
 const service = () => new GuidedLearningDriveService('token-1');
 
-// Folder lookups find both folders; no file with the set's name exists yet.
 const driveWithFolders =
   (overrides: (url: string, method: string) => Response | null): Handler =>
   (url, init) => {

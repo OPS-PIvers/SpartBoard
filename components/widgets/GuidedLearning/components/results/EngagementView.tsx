@@ -1,12 +1,12 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+
 import type { GuidedLearningSet } from '@/types';
 import type { EngagementSummary } from '../../utils/progress';
 import { StepFunnel } from './StepFunnel';
 import { MisclickHeatmap } from './MisclickHeatmap';
-
-const sectionHeading = 'text-slate-500 font-semibold uppercase tracking-wider';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 const headingStyle = {
   fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
   marginBottom: 'min(8px, 2cqmin)',
@@ -14,7 +14,6 @@ const headingStyle = {
 
 interface Props {
   set: GuidedLearningSet;
-  /** Null while the first snapshot loads. */
   summary: EngagementSummary | null;
   failed: boolean;
 }
@@ -36,10 +35,10 @@ export const EngagementView: React.FC<Props> = ({ set, summary, failed }) => {
     }
     if (!summary) {
       return (
-        <Loader2
-          className="text-slate-500 animate-spin mx-auto"
-          aria-hidden="true"
+        <Spinner
+          size="ml"
           style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
+          className="text-slate-500 mx-auto"
         />
       );
     }
@@ -71,9 +70,16 @@ export const EngagementView: React.FC<Props> = ({ set, summary, failed }) => {
           })}
         </div>
         <div>
-          <h4 className={sectionHeading} style={headingStyle}>
+          <SectionLabel
+            as="h4"
+            size="inherit"
+            weight="semibold"
+            tracking="wider"
+            space="none"
+            style={headingStyle}
+          >
             {t('glEngagement.funnelTitle')}
-          </h4>
+          </SectionLabel>
           <StepFunnel
             steps={set.steps}
             funnel={summary.funnel}
@@ -81,9 +87,16 @@ export const EngagementView: React.FC<Props> = ({ set, summary, failed }) => {
           />
         </div>
         <div>
-          <h4 className={sectionHeading} style={headingStyle}>
+          <SectionLabel
+            as="h4"
+            size="inherit"
+            weight="semibold"
+            tracking="wider"
+            space="none"
+            style={headingStyle}
+          >
             {t('glEngagement.heatmapTitle')}
-          </h4>
+          </SectionLabel>
           <MisclickHeatmap
             set={set}
             misclicksBySlide={summary.misclicksBySlide}
@@ -95,7 +108,14 @@ export const EngagementView: React.FC<Props> = ({ set, summary, failed }) => {
 
   return (
     <section>
-      <h3 className={sectionHeading} style={headingStyle}>
+      <SectionLabel
+        as="h3"
+        size="inherit"
+        weight="semibold"
+        tracking="wider"
+        space="none"
+        style={headingStyle}
+      >
         {t('glEngagement.title')}
         {summary && summary.viewers > 0 && (
           <span className="normal-case tracking-normal font-normal">
@@ -103,7 +123,7 @@ export const EngagementView: React.FC<Props> = ({ set, summary, failed }) => {
             {t('glEngagement.viewers', { count: summary.viewers })}
           </span>
         )}
-      </h3>
+      </SectionLabel>
       {body}
     </section>
   );

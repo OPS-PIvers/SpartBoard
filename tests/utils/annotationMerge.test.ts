@@ -27,7 +27,6 @@ describe('mergeAnnotationObjects', () => {
   it('honors a remote delete of untouched ink and keeps a local delete', () => {
     const A = rect('A');
     const B = rect('B');
-    // Local deleted B; remote deleted A.
     const out = mergeAnnotationObjects([X], [X, B], [X, A, B]);
     expect(ids(out)).toEqual(['X']);
   });
@@ -48,12 +47,10 @@ describe('mergeAnnotationObjects', () => {
   });
 
   it('recognizes untouched ink after a stableStringify baseline round trip', () => {
-    // Mirrors parseAnnotationBaseline: the baseline is alphabetized, not a literal copy.
     const local = rect('X', 5);
     const baseline = JSON.parse(stableStringify(local)) as DrawableObject;
     const remoteEdit = rect('X', 99);
     const out = mergeAnnotationObjects([local], [remoteEdit], [baseline]);
-    // Untouched locally, so the remote edit should win.
     expect(out.find((o) => o.id === 'X')).toMatchObject({ x: 99 });
   });
 

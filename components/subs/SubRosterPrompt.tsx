@@ -1,8 +1,10 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { AlertCircle, Loader2, Users } from 'lucide-react';
+import { AlertCircle, Users } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import type { SubRosterStatus } from '@/hooks/useSubstituteRosters';
+import { Spinner } from '@/components/common/Spinner';
 
 type PromptStatus = Extract<SubRosterStatus, 'locked' | 'partial' | 'error'>;
 
@@ -39,13 +41,11 @@ interface SubRosterPromptProps {
   onLoad: () => void;
 }
 
-/** The sub's way to unlock the share's class lists: a dialog on arrival, then a pill. */
 export const SubRosterPrompt: React.FC<SubRosterPromptProps> = ({
   status,
   teacherName,
   onLoad,
 }) => {
-  // Remembered per status, so a pick that missed files asks again.
   const [dismissed, setDismissed] = useState<SubRosterStatus | null>(null);
 
   if (status === 'none' || status === 'ready') return null;
@@ -55,7 +55,7 @@ export const SubRosterPrompt: React.FC<SubRosterPromptProps> = ({
         role="status"
         className="flex items-center gap-2 rounded-full bg-white/85 backdrop-blur-xl border border-slate-200/70 shadow-md px-3 py-1.5 text-xs text-slate-600"
       >
-        <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
+        <Spinner size="xs" />
         Loading class lists…
       </div>
     );
@@ -89,25 +89,26 @@ export const SubRosterPrompt: React.FC<SubRosterPromptProps> = ({
         <p className="text-sm text-slate-600">{copy.body}</p>
         <p className="mt-2 text-xs text-slate-500">Shared by {teacherName}.</p>
         <div className="mt-5 flex justify-end gap-2">
-          <button
+          <Button
             type="button"
             onClick={() => setDismissed(status)}
             {...tourAttr('subs.load-classes-later')}
-            className="px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 rounded-sm cursor-pointer"
+            variant="quiet"
+            textCase="sentence"
           >
             Not now
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => {
               setDismissed(status);
               onLoad();
             }}
             {...tourAttr('subs.load-classes-confirm')}
-            className="px-3 py-1.5 text-sm font-bold bg-brand-blue-primary text-white rounded-sm hover:bg-brand-blue-dark cursor-pointer"
+            textCase="sentence"
           >
             {copy.action}
-          </button>
+          </Button>
         </div>
       </Modal>
     </>

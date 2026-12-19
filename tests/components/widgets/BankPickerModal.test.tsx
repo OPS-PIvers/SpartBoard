@@ -76,7 +76,6 @@ describe('BankPickerModal random mode', () => {
     );
     expect(add).toBeDisabled();
 
-    // Narrow by target: only one question carries t1.
     fireEvent.change(count, { target: { value: '1' } });
     fireEvent.click(screen.getByRole('button', { name: /F1/ }));
     expect(screen.getByRole('status')).toHaveTextContent(

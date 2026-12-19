@@ -1,16 +1,5 @@
-/**
- * VideoActivityManager — teacher's video activity library built on the shared
- * Wave-1 library primitives (`LibraryShell`, `LibraryGrid`, `LibraryToolbar`,
- * `useLibraryView`, `useSortableReorder`, `VideoAssignStepper`).
- *
- * Three tabs (Library / In Progress / Archive) mirror QuizManager's proven
- * pattern. The In Progress + Archive tabs render the persisted assignments
- * surfaced by `useVideoActivityAssignments()`; the assignment runtime itself
- * (the live monitor / student join-URL flow) isn't shipped here — it will
- * follow in a later wave. This component only surfaces the list states so
- * teachers can copy URLs, pause/resume, and delete archived rows.
- */
-
+import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
+import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { EDIT_CLASSES_LABEL } from '@/components/common/library/AssignmentClassesModal';
 import {
@@ -30,7 +19,6 @@ import {
   EyeOff,
   FileUp,
   Link2,
-  Loader2,
   Monitor,
   PlayCircle,
   Plus,
@@ -79,7 +67,12 @@ import { latestAssignedAt } from '@/components/common/library/folderView';
 import { useLibrarySelection } from '@/components/common/library/useLibrarySelection';
 import { useSortableReorder } from '@/components/common/library/useSortableReorder';
 import { BulkActionBar } from '@/components/common/library/BulkActionBar';
-import { LibraryPreviewPane } from '@/components/common/library/LibraryPreviewPane';
+import {
+  syncGroupFolderAdapter,
+  type FolderPlcShareProp,
+} from '@/components/common/library/folderShare';
+import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
+import { loadPlcEntries } from '@/hooks/usePlcLibraryEntries';
 import { countItemsByFolder } from '@/components/common/library/folderFilters';
 import { useFolders } from '@/hooks/useFolders';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -109,117 +102,59 @@ import {
   type AssignClassPickerValue,
 } from '@/components/common/AssignClassPicker.helpers';
 import { mapLegacyClassIdsToRosterIds } from '@/utils/resolveAssignmentTargets';
-import { extractYouTubeId } from '@/utils/youtube';
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
 import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import type { VideoActivityLifecycle } from '../videoActivityLifecycle';
 import { VideoActivityAssignedTab } from './VideoActivityAssignedTab';
+import { Spinner } from '@/components/common/Spinner';
 
-/* ─── Props ───────────────────────────────────────────────────────────────── */
-
-/** What only the assign stepper sends (docs/plans/shipped/ASSIGN_STEPPER.md). */
 export interface VideoActivityAssignExtras {
-  /** Picked classes with per-class student picks (D5b). */
   classes: AssignClassesValue;
-  /** Manual: every class starts closed until the teacher starts it. */
   manualStart: boolean;
-  /** Each picked class's own due date by roster id. */
   dueAtByRosterId?: Record<string, number>;
-  /** Share results with this PLC (D10). */
   plc: Plc | null;
-  /** The assignment's own rules; null keeps the activity's and the board's. */
   rules?: VideoAssignRules | null;
-  /** Staff: the link needs district Google sign-in. */
   audience?: AssignmentAudience;
 }
 
-/** A self-paced assign to open pre-filled, e.g. a live session's make-up (D18). */
 export interface VideoActivityPendingAssign {
-  /** Changes per request so the same activity can be re-opened. */
   key: string;
   activityId: string;
   rosterIds: string[];
-  /** Empty keeps class-wide targeting. */
   targetStudents: StudentTargetRef[];
-  /** Keep the teacher's last pacing rather than the make-up default. */
   keepLastPacing?: boolean;
 }
 
 export interface VideoActivityManagerProps {
-  /** Teacher's Firebase UID — scopes the folders subcollection. */
+  initialTab?: LibraryTab;
+  libraryOnly?: boolean;
   userId?: string;
-  // Library (activity templates)
   activities: VideoActivityMetadata[];
   loading: boolean;
   error: string | null;
   onNew: () => void;
   onImport: () => void;
   onEdit: (activity: VideoActivityMetadata) => void;
-  /** Confirms and deletes one activity (the widget's library delete policy). */
   onDelete: (activity: VideoActivityMetadata) => unknown;
-  /** Confirms and deletes the selection; resolves true when a delete was attempted. */
   onBulkDelete?: (activities: VideoActivityMetadata[]) => Promise<boolean>;
-  /** The widget's delete path for the folder delete dialog's "delete everything" choice. */
   folderDeleteActions?: FolderDeleteActions;
-  /**
-   * Phase 5 — duplicate kebab item. Owns the actual `duplicateActivity`
-   * call. When omitted, the entry is hidden (view-only / test
-   * harnesses).
-   */
   onDuplicate?: (activity: VideoActivityMetadata) => void | Promise<void>;
-  /**
-   * Phase 4 — "Share with PLC". Invoked when the teacher picks the new
-   * kebab item on a library card. The Widget owns the PLC picker modal
-   * + the actual share write (creating the synced group + the PLC
-   * subcoll doc); this prop is the seam. The kebab entry is hidden when
-   * omitted (e.g. test harnesses).
-   */
   onShareWithPlc?: (activity: VideoActivityMetadata) => void;
-  /**
-   * Optional busy-state probe. When provided, the Duplicate kebab item
-   * disables itself for any activity id whose duplicate is currently
-   * in-flight. Prevents rapid double-click → two identical copies.
-   */
+  folderPlcShare?: FolderPlcShareProp<VideoActivityMetadata>;
   isDuplicating?: (activityId: string) => boolean;
-  /**
-   * Optional per-activity results view. New work prefers the assignment-
-   * archive tab; kept for backwards-compatibility while the legacy Widget
-   * still wires a per-activity session history modal.
-   */
   onResults?: (activity: VideoActivityMetadata) => void;
-  /**
-   * Slimmed assign callback (VA Task 9 parity with Quiz Task 9).
-   * Behavior settings (sessionOptions, attemptLimit) are now on the activity
-   * itself and sourced via `getVideoActivityBehavior(meta)` in Widget.tsx at
-   * confirm time. This shape only carries targeting + due-date.
-   *
-   * Args: activity meta, selected roster IDs, optional due-date (epoch ms) or null.
-   */
   onAssign: (
     activity: VideoActivityMetadata,
-    /** Selected roster IDs (unified picker output). */
     rosterIds: string[],
-    /** Optional due date (epoch ms). null = no due date. */
     dueAt: number | null,
-    /** M17 B3 — individual targeting/overrides/window (spec §5 B3). */
     targeting: AssignTargetingValue,
-    /** 'teacher' opens a live, board-paced session (one class, no schedule). */
     sessionMode: VideoActivitySessionMode,
-    /** Set only by the assign stepper. */
     extras?: VideoActivityAssignExtras
   ) => Promise<string>;
-  /** The teacher's PLCs, for the stepper's Sharing step. */
   plcs?: readonly Plc[];
-  /** This board's player rules; prefill the Video step when nothing was used before (VA_QUIZ_ALIGNMENT V4). */
   boardPlayerSettings?: VideoActivitySessionSettings;
-  /** Rosters to populate the picker. */
   rosters: ClassRoster[];
-  /** Per-period access choices in the assign modal; undefined while the flag is off. */
   periodAccess?: AssignPeriodAccessContext;
-  /**
-   * Per-activity memory of the last roster selection. Pre-selects the picker
-   * on re-launch.
-   */
   lastRosterIdsByActivityId?: Record<string, string[]>;
   /**
    * @deprecated Read-only fallback for pre-unification widget configs.
@@ -229,103 +164,46 @@ export interface VideoActivityManagerProps {
   lastClassIdsByActivityId?: Record<string, string[]>;
   /** @deprecated See `lastClassIdsByActivityId`. */
   lastClassIdByActivityId?: Record<string, string>;
-  /**
-   * Optional persistence hook for manual drag-reorder of the library. Drag
-   * reordering is only enabled when this callback is provided; otherwise the
-   * library order remains fixed for the current session.
-   */
   onReorderActivities?: (orderedIds: string[]) => Promise<void> | void;
 
-  // Assignments (persisted archive)
   assignments: VideoActivityAssignment[];
   assignmentsLoading: boolean;
   onArchiveCopyUrl?: (assignment: VideoActivityAssignment) => void;
   onArchivePauseResume?: (assignment: VideoActivityAssignment) => Promise<void>;
   onArchiveDeactivate?: (assignment: VideoActivityAssignment) => Promise<void>;
-  /**
-   * Re-open a previously deactivated view-only share. Required for the
-   * archive-tab "Reactivate" action to render; omit if the parent doesn't
-   * implement reactivation.
-   */
   onArchiveReactivate?: (assignment: VideoActivityAssignment) => Promise<void>;
   onArchiveDelete?: (assignment: VideoActivityAssignment) => Promise<void>;
-  /** Assigned tab bulk delete, already confirmed; resolves to how many failed. */
   onArchiveDeleteMany?: (
     assignments: VideoActivityAssignment[]
   ) => Promise<number>;
-  /** Opens the publish dialog once for several closed assignments. */
-  onArchivePublishMany?: (assignments: VideoActivityAssignment[]) => void;
+  onArchivePublishMany?: (
+    assignments: VideoActivityAssignment[]
+  ) => void | Promise<boolean>;
   onArchiveResults?: (assignment: VideoActivityAssignment) => void;
-  /**
-   * PR3 PLC sharing — invoked when the teacher picks "Share with PLC" on an
-   * assignment's kebab menu. Implementation lives in `Widget.tsx` and calls
-   * `useVideoActivityAssignments.shareAssignment` after hydrating the
-   * activity from Drive. The handler is responsible for copying the
-   * resulting share URL to the clipboard and surfacing toasts.
-   */
   onArchiveShare?: (assignment: VideoActivityAssignment) => Promise<void>;
-  /**
-   * Open the "Assign to Google Classroom" flow for a submission assignment. Only
-   * provided (and the kebab action only rendered) when CLASSROOM_ASSIGN_ENABLED
-   * is on, so the gating lives entirely in the host widget. View-only shares are
-   * excluded (no grade passback).
-   */
   onArchiveAssignToClassroom?: (assignment: VideoActivityAssignment) => void;
-  /**
-   * Open the live teacher monitor for an active assignment. Surfaced as the
-   * In Progress tab's primary CTA when wired; mirrors the Quiz manager.
-   */
   onArchiveMonitor?: (
     assignment: VideoActivityAssignment
   ) => void | Promise<void>;
-  /**
-   * PR3c — open the publish-scores modal for this assignment. Set ⇒ the
-   * archive kebab gains a "Publish scores" / "Update published scores"
-   * entry that calls back through to `Widget.tsx`'s
-   * `useVideoActivityAssignments.publishAssignmentScores` hook.
-   */
   onArchivePublishScores?: (assignment: VideoActivityAssignment) => void;
-  /**
-   * Revoke published score visibility in one click (skips the picker
-   * modal). Only surfaced when `assignment.scoreVisibility` is published.
-   */
   onArchiveUnpublishScores?: (
     assignment: VideoActivityAssignment
   ) => void | Promise<void>;
-  /** Opens the Edit classes dialog for an in-progress assignment. */
   onArchiveEditClasses?: (assignment: VideoActivityAssignment) => void;
-  /** Adds classes to an open assignment, from Assign's "Add to the X assignment". */
   onAddClassesToAssignment?: (
     assignmentId: string,
     rosterIds: string[]
   ) => Promise<boolean>;
-  /** Opens Settings (When and the rule steps) for a self-paced assignment. */
   onArchiveEditSettings?: (assignment: VideoActivityAssignment) => void;
 
-  // Legacy per-activity session view (one-off session history). Kept for
-  // backwards compatibility with existing Widget.tsx wiring; new work should
-  // prefer the assignment archive instead.
   onSessionResults?: (session: VideoActivitySession) => void;
 
-  /** Org-wide assignment mode. Drives Assign-vs-Share button labels and the
-   *  In-Progress-vs-Shared tab label. Defaults to `'submissions'`. */
   assignmentMode?: AssignmentMode;
-  /** Surfaces a failed folder move (drag or bulk) as a toast. */
   onError?: (message: string) => void;
-  /** Opens the self-paced Assign dialog pre-filled once its activity is in the library. */
   pendingAssign?: VideoActivityPendingAssign | null;
-  /** Called when the pre-filled dialog closes, assigned or not. */
   onPendingAssignDone?: () => void;
-  /** Whole-assignment writes the Assigned tab's class actions drive (ASSIGNED_TAB.md D21). */
   classLifecycle?: VideoActivityLifecycle;
 }
-
-/* ─── Library hook option constants (module-level for referential stability) ─
-
- * Passing these as inline literals inside the component causes `useLibraryView`
- * to re-derive `visibleItems` on every render, which in turn triggers a
- * re-render loop through `useSortableReorder`. Keeping them at module scope
- * makes the references stable. */
 
 const LIBRARY_SEARCH_FIELDS = (a: VideoActivityMetadata): string[] => [
   a.title,
@@ -373,8 +251,6 @@ const ACTIVITY_GET_ID = (a: VideoActivityMetadata): string => a.id;
 const NO_PLCS: readonly Plc[] = [];
 const ACTIVITY_NOUN = ['activity', 'activities'] as const;
 
-/* ─── Assignment status → badge mapping ───────────────────────────────────── */
-
 function statusToBadge(
   status: VideoActivityAssignmentStatus,
   isViewOnly = false
@@ -387,24 +263,17 @@ function statusToBadge(
         dot: true,
       };
     case 'paused':
-      // View-only shares don't expose pause/resume — keeping the active
-      // badge label consistent ("Shared") prevents a "Paused" chip from
-      // implying the link is dead.
       return isViewOnly
         ? { label: 'Shared', tone: 'success', dot: true }
         : { label: 'Paused', tone: 'warn', dot: true };
     case 'inactive':
     default:
       return {
-        // Single-word "Closed" reads cleaner and is consistent across
-        // widgets; cf. MiniAppManager.statusBadge / QuizManager.resolveStatus.
         label: isViewOnly ? 'Closed' : 'Ended',
         tone: 'neutral',
       };
   }
 }
-
-/* ─── Archive row wrapper (per-row hooks for view-count fetch) ────────────── */
 
 interface VideoActivityArchiveRowProps {
   assignment: VideoActivityAssignment;
@@ -419,11 +288,6 @@ interface VideoActivityArchiveRowProps {
   tourIndex?: number;
 }
 
-/**
- * Per-row hook host for view-count fetch. Owns the primary-action selection
- * and the meta-line layout for both Active and Archive tabs across
- * submissions and view-only modes.
- */
 const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
   assignment,
   mode,
@@ -437,15 +301,8 @@ const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
   const assignmentIsViewOnly = assignment.mode === 'view-only';
   const status = statusToBadge(assignment.status, assignmentIsViewOnly);
 
-  // Primary action priority:
-  //   - View-only + active: Copy link (the link is the entire UX).
-  //   - View-only + archive: omit — link is dead, Reactivate lives in kebab.
-  //   - Submissions + active+live: Monitor when wired.
-  //   - Submissions + active+paused or no monitor wired: Copy link.
-  //   - Submissions + archive: Results.
   const isLiveActive = mode === 'active' && assignment.status === 'active';
   const { canAccessFeature } = useAuth();
-  // No-sign-in join links are gated; view-only shares are not joins.
   const canCopyLink =
     assignmentIsViewOnly || canAccessFeature('anonymous-join');
   const primaryAction: { label: string; icon: typeof Copy } | null =
@@ -461,9 +318,6 @@ const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
             : null
         : { label: 'Results', icon: BarChart3 };
 
-  // Admin-only by default — view-count display fires one Firestore
-  // aggregation per visible card per dashboard tab-focus, gated behind the
-  // `share-link-tracking` global permission.
   const trackingEnabled = canAccessFeature('share-link-tracking');
   const { count } = useSessionViewCount(
     'video_activity_sessions',
@@ -530,9 +384,9 @@ const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
   );
 };
 
-/* ─── Main component ──────────────────────────────────────────────────────── */
-
 export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
+  initialTab = 'library',
+  libraryOnly = false,
   userId,
   activities,
   loading,
@@ -545,6 +399,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   folderDeleteActions,
   onDuplicate,
   onShareWithPlc,
+  folderPlcShare,
   isDuplicating,
   onResults,
   onAssign,
@@ -594,27 +449,23 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
         kindOf: (a) => (a.sessionMode === 'teacher' ? 'teacher' : 'student'),
       }
     );
-  const canAssignLive = canAccessFeature('video-activity-live');
+  const canAssignLive = !libraryOnly && canAccessFeature('video-activity-live');
   const lastPacing = useLastVideoAssignPacing(userId, canAssignLive);
   const lastRules = useLastVideoAssignSettings(userId, true);
   const claudeReview = useClaudeReview('video_activities');
   const isViewOnly = assignmentMode === 'view-only';
   const primaryActionLabel = isViewOnly ? 'Share' : 'Assign';
-  const [tabState, setTab] = useState<LibraryTab>('library');
-  // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
-  const assignedOn = !!classLifecycle && canAccessFeature('assigned-tab');
+  const [tabState, setTab] = useState<LibraryTab>(initialTab);
+  const pageOn = !!classLifecycle && canAccessFeature('assignment-page');
+  const assignedOn =
+    pageOn || (!!classLifecycle && canAccessFeature('assigned-tab'));
   const tab: LibraryTab =
     assignedOn && tabState === 'archive' ? 'active' : tabState;
   const [lastAssignedId, setLastAssignedId] = useState<string | null>(null);
 
-  // Assign modal state (submissions mode)
   const [assignTarget, setAssignTarget] =
     useState<VideoActivityMetadata | null>(null);
 
-  // View-only Share modal state — bypasses the assign stepper entirely
-  // because class targeting has no functional effect on view-only sessions
-  // (rules don't gate views by class; sessions are filtered out of
-  // /my-assignments anyway).
   const [viewOnlyShareTarget, setViewOnlyShareTarget] =
     useState<VideoActivityMetadata | null>(null);
   const [viewOnlyShareLink, setViewOnlyShareLink] = useState<string | null>(
@@ -625,18 +476,13 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   );
   const [isCreatingViewOnlyShare, setIsCreatingViewOnlyShare] = useState(false);
   const [assignError, setAssignError] = useState<string | null>(null);
-  // Unified roster picker state. Seeded from the per-activity roster memory
-  // on open so repeated assignments don't require re-picking.
   const [pickerValue, setPickerValue] = useState<AssignClassPickerValue>(() =>
     makeEmptyPickerValue()
   );
 
-  // Adjust state during render when the assign target changes — avoids the
-  // set-state-in-effect anti-pattern while keeping form fields reset per open.
   const [prevAssignTargetId, setPrevAssignTargetId] = useState<string | null>(
     null
   );
-  // A pending pre-filled assign opens once its activity is in the library.
   const [openedPendingKey, setOpenedPendingKey] = useState<string | null>(null);
   const pendingMeta = pendingAssign
     ? activities.find((a) => a.id === pendingAssign.activityId)
@@ -660,9 +506,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   if (assignTarget && assignTarget.id !== prevAssignTargetId) {
     setPrevAssignTargetId(assignTarget.id);
     setAssignError(null);
-    // Prefer unified roster memory; fall back to legacy ClassLink-sourcedId
-    // maps so teachers upgrading from pre-unification configs don't lose
-    // their per-activity preselection on first launch.
     let rememberedRosters = lastRosterIdsByActivityId?.[assignTarget.id] ?? [];
     if (rememberedRosters.length === 0) {
       const legacyMulti = lastClassIdsByActivityId?.[assignTarget.id];
@@ -684,31 +527,13 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     setPrevAssignTargetId(null);
   }
 
-  // NOTE: The legacy `classLinkService.getRosters()` fetch was removed when
-  // the picker moved to roster-only targeting. Imported ClassLink rosters
-  // carry their own metadata (classlinkClassId) so the student SSO gate
-  // still works; live ClassLink data is now reached only via the Import
-  // dialog.
-
-  /* ─── Folder navigation (Wave 3-B-3) ──────────────────────────────────── */
   const folderState = useFolders(userId, 'video_activity');
   const [folderPickerTarget, setFolderPickerTarget] =
     useState<VideoActivityMetadata | null>(null);
 
-  /* ─── Bulk selection (Step 8) ─────────────────────────────────────────── */
   const selection = useLibrarySelection();
   const [selectionMode, setSelectionMode] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
-  // Phase 5 follow-up — preview pane state. Stores id only so the pane
-  // always reflects the latest snapshot in `activities` (subagent
-  // review flag on PR #1588).
-  const [previewActivityId, setPreviewActivityId] = useState<string | null>(
-    null
-  );
-  const previewActivity =
-    previewActivityId != null
-      ? (activities.find((a) => a.id === previewActivityId) ?? null)
-      : null;
   const [prevManagerTab, setPrevManagerTab] = useState(tab);
   if (prevManagerTab !== tab) {
     setPrevManagerTab(tab);
@@ -730,6 +555,27 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     ...folderDeleteActions,
   });
 
+  const folderPlcAdapter = useMemo(
+    () =>
+      folderPlcShare && userId
+        ? syncGroupFolderAdapter({
+            plcs: folderPlcShare.plcs,
+            items: activities,
+            folderOf: (a) => a.folderId ?? null,
+            syncGroupOf: (a) => a.sync?.groupId,
+            loadEntries: (plc) => loadPlcEntries(plc.id, 'video_activities'),
+            shareOne: (a, plc) => folderPlcShare.shareOne(a, plc.id),
+            logScope: 'VideoActivityFolderShare',
+          })
+        : undefined,
+    [folderPlcShare, userId, activities]
+  );
+  const folderShare = useLibraryFolderShare({
+    folders: folderState.folders,
+    setFolderPlcSync: folderState.setFolderPlcSync,
+    adapter: folderPlcAdapter,
+  });
+
   const lastAssignedAt = useMemo(
     () => latestAssignedAt(assignments, (a) => a.activityId),
     [assignments]
@@ -739,8 +585,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       Math.max(a.updatedAt ?? a.createdAt ?? 0, lastAssignedAt.get(a.id) ?? 0),
     [lastAssignedAt]
   );
-
-  /* ─── Library (activities) view state ─────────────────────────────────── */
 
   const libraryView = useFolderLibraryView<VideoActivityMetadata>({
     items: activities,
@@ -755,7 +599,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       itemNoun: ACTIVITY_NOUN,
     },
     initialSort: LIBRARY_INITIAL_SORT,
-    // Phase 2 redesign: the library is list-only (monitor row idiom).
     initialViewMode: 'list',
     searchFields: LIBRARY_SEARCH_FIELDS,
     sortComparators: LIBRARY_SORT_COMPARATORS,
@@ -776,7 +619,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     onCommit: onReorderCommit,
   });
 
-  /* ─── Drop-to-folder handler ──────────────────────────────────────────── */
   const { moveItem } = folderState;
   const handleDropOnFolder = useCallback(
     async (itemId: string, folderId: string | null): Promise<void> => {
@@ -790,7 +632,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     [userId, moveItem, onError]
   );
 
-  /* ─── Bulk handlers (Step 8) ──────────────────────────────────────────── */
   const handleBulkMove = useCallback(
     async (folderId: string | null): Promise<void> => {
       if (!userId || selection.count === 0) return;
@@ -838,8 +679,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     [libraryView, onReorderActivities, reorder]
   );
 
-  /* ─── Assignment splits ───────────────────────────────────────────────── */
-
   const activeAssignments = useMemo(
     () => assignments.filter((a) => a.status !== 'inactive'),
     [assignments]
@@ -849,16 +688,11 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     [assignments]
   );
 
-  /* ─── Tab counts ──────────────────────────────────────────────────────── */
-
   const tabCounts = {
     library: activities.length,
-    // The Assigned tab's Active section depends on grading, so it shows no count.
     active: assignedOn ? undefined : activeAssignments.length,
     archive: assignedOn ? undefined : inactiveAssignments.length,
   };
-
-  /* ─── Handlers ────────────────────────────────────────────────────────── */
 
   const handleStepperSubmit = async (
     result: VideoAssignStepperResult
@@ -886,7 +720,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       );
       if (canAssignLive) lastPacing.save(result.pacing);
       if (result.rules) lastRules.save(result.rules);
-      // D17: a self-paced assign lands on Assigned with the new row on top.
       if (assignedOn && !live) {
         setLastAssignedId(assignedId);
         setTab('active');
@@ -899,20 +732,11 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     }
   };
 
-  // View-only share confirm: mints the session via the same `onAssign`
-  // callback the parent already wires for submissions, with default settings
-  // and an auto-generated share name. The session/assignment docs carry
-  // the org-wide view-only mode (the parent reads `assignmentMode` via
-  // useAuth), so the rules block submissions and the URL serves as a
-  // read-only share link.
   const handleConfirmViewOnlyShare = async (): Promise<void> => {
     if (!viewOnlyShareTarget) return;
     setIsCreatingViewOnlyShare(true);
     setViewOnlyShareError(null);
     try {
-      // View-only shares: no class targeting (rosterIds=[]) and no due date.
-      // The session/assignment carry the org-wide view-only mode so rules
-      // block submissions; class targeting has no functional effect here.
       const sessionId = await onAssign(
         viewOnlyShareTarget,
         [],
@@ -938,16 +762,14 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     setViewOnlyShareError(null);
   };
 
-  /* ─── Loading state ───────────────────────────────────────────────────── */
-
   if (loading) {
     return (
       <div
         className="flex items-center justify-center h-full text-brand-blue-primary"
         style={{ gap: 'min(8px, 2cqmin)' }}
       >
-        <Loader2
-          className="animate-spin"
+        <Spinner
+          size="ml"
           style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
         />
         <span
@@ -961,8 +783,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       </div>
     );
   }
-
-  /* ─── Library tab content ─────────────────────────────────────────────── */
 
   const activityBadges = (a: VideoActivityMetadata): LibraryBadge[] => {
     const review = claudeReview.badge(a, () => onEdit(a));
@@ -978,18 +798,20 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       title="No Activities"
       subtitle="Create your first interactive video activity to get started."
       action={
-        <button
+        <Button
           {...tourAttr('video-activity.empty-create')}
           type="button"
           onClick={onNew}
-          className="inline-flex items-center justify-center rounded-xl bg-brand-blue-primary text-white font-bold shadow-xs hover:bg-brand-blue-dark transition-colors"
+          textCase="sentence"
+          size="sm"
+          shape="xl"
           style={{
             padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
             fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           Create Activity
-        </button>
+        </Button>
       }
     />
   );
@@ -1067,8 +889,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
                     } satisfies LibraryMenuAction,
                   ]
                 : []),
-              // Phase 5 — Duplicate. Stacked below Edit (and Results when
-              // wired) so the destructive Delete remains the last entry.
               ...(onDuplicate
                 ? [
                     buildDuplicateAction(
@@ -1122,7 +942,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
                   icon: Link2,
                   onClick: () => {
                     if (isViewOnly) {
-                      // View-only: skip the AssignModal/picker flow entirely.
                       setViewOnlyShareTarget(activity);
                       setViewOnlyShareLink(null);
                       setViewOnlyShareError(null);
@@ -1134,10 +953,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
                   },
                 }}
                 secondaryActions={secondaryActions}
-                // Phase 5 follow-up — single-click opens preview pane,
-                // double-click opens editor. See QuizManager for rationale.
-                onClick={() => setPreviewActivityId(activity.id)}
-                onDoubleClick={() => onEdit(activity)}
+                onClick={() => onEdit(activity)}
                 viewMode={libraryView.state.viewMode}
                 meta={activity}
                 selectionMode={selectionMode}
@@ -1150,39 +966,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
           }}
         />
       </div>
-      {previewActivity && (
-        <LibraryPreviewPane
-          isOpen={true}
-          onClose={() => setPreviewActivityId(null)}
-          closeAnchor={tourAttr('video-activity.preview-close')}
-          title={previewActivity.title}
-          subtitle={
-            <>
-              {previewActivity.questionCount}{' '}
-              {previewActivity.questionCount === 1 ? 'question' : 'questions'}
-              {previewActivity.updatedAt
-                ? ` · Updated ${new Date(previewActivity.updatedAt).toLocaleDateString()}`
-                : ''}
-            </>
-          }
-          primaryAction={{
-            label: 'Open editor',
-            icon: Edit2,
-            anchor: tourAttr('video-activity.preview-open-editor'),
-            onClick: () => {
-              const a = previewActivity;
-              setPreviewActivityId(null);
-              onEdit(a);
-            },
-          }}
-        >
-          <VideoActivityPreviewPaneContent activity={previewActivity} />
-        </LibraryPreviewPane>
-      )}
     </div>
   );
-
-  /* ─── In Progress / Archive tab content ──────────────────────────────── */
 
   const renderAssignmentList = (
     list: VideoActivityAssignment[],
@@ -1194,8 +979,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
           className="flex items-center justify-center text-brand-blue-primary"
           style={{ padding: 'min(40px, 10cqmin) 0', gap: 'min(8px, 2cqmin)' }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
           />
           <span
@@ -1248,11 +1033,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     );
   };
 
-  /**
-   * Build the per-assignment overflow-menu action list. Extracted from the
-   * render loop so the pause/resume/deactivate/results/delete wiring lives
-   * in one place and the list-render stays declarative.
-   */
   function buildAssignmentSecondaryActions(
     assignment: VideoActivityAssignment,
     mode: 'active' | 'archive'
@@ -1262,11 +1042,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     const assignmentIsViewOnly = assignment.mode === 'view-only';
 
     if (mode === 'active') {
-      // Submissions cards keep "Copy link" in the kebab as a stable
-      // secondary surface (the primary may be Monitor/Start/Results
-      // depending on state). View-only Shared cards already pin "Copy
-      // link" as the primary action — duplicating it in the kebab is just
-      // visual noise.
       if (onArchiveCopyUrl && !assignmentIsViewOnly && canOfferAnonymousJoin) {
         actions.push({
           id: 'copy-url',
@@ -1275,9 +1050,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
           onClick: () => onArchiveCopyUrl(assignment),
         });
       }
-      // Pause/Resume is meaningful only for submission assignments — view-only
-      // shares are either live or ended, with no "paused while collecting" state.
-      // Live runs are board-paced: pausing would end the session for the class.
       if (
         onArchivePauseResume &&
         !assignmentIsViewOnly &&
@@ -1312,18 +1084,13 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       if (onArchiveDeactivate) {
         actions.push({
           id: 'deactivate',
-          label: assignmentIsViewOnly ? 'End share' : 'End assignment',
+          label: assignmentIsViewOnly ? 'End share' : CLOSE_ALL_LABEL,
           icon: Ban,
           onClick: () => {
             void onArchiveDeactivate(assignment);
           },
         });
       }
-      // PR3 cross-teacher sharing — works for any submission assignment
-      // (PLC linkage is optional in PR3a; the share doc carries the
-      // teacher's settings either way and peers can import it). Label
-      // says "peers" rather than "PLC" because the button isn't gated
-      // on `assignment.plc` — it's a generic peer-handoff affordance.
       if (onArchiveShare && !assignmentIsViewOnly) {
         actions.push({
           id: 'share-with-peers',
@@ -1334,8 +1101,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
           },
         });
       }
-      // "Assign to Google Classroom" — only when the host provides the handler
-      // (CLASSROOM_ASSIGN_ENABLED) and the assignment collects submissions.
       if (onArchiveAssignToClassroom && !assignmentIsViewOnly) {
         actions.push({
           id: 'assign-to-classroom',
@@ -1346,8 +1111,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       }
     }
 
-    // Reactivate is view-only-only, archive-only — flips status back to
-    // active so the URL works again. Cf. MiniAppManager.assignmentSecondary.
     if (
       mode === 'archive' &&
       assignmentIsViewOnly &&
@@ -1363,7 +1126,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       });
     }
 
-    // Rules belong to the assignment once they leave the editor (VA_QUIZ_ALIGNMENT V2).
     if (
       onArchiveEditSettings &&
       !assignmentIsViewOnly &&
@@ -1378,7 +1140,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       });
     }
 
-    // View-only shares have no responses to surface.
     if (onArchiveResults && !assignmentIsViewOnly) {
       actions.push({
         id: 'results',
@@ -1388,10 +1149,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       });
     }
 
-    // PR3c — surface "Publish scores" on the archive kebab when the
-    // assignment carries submissions. Label flips to "Update published
-    // scores" once a level is set so the teacher sees that re-opening
-    // the modal will replace, not stack.
     if (onArchivePublishScores && !assignmentIsViewOnly) {
       const isPublished =
         assignment.scoreVisibility !== undefined &&
@@ -1449,8 +1206,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
 
     return actions;
   }
-
-  /* ─── Toolbar (library tab only) ─────────────────────────────────────── */
 
   const toolbar =
     tab === 'library' ? (
@@ -1511,8 +1266,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       />
     ) : null;
 
-  /* ─── Render ──────────────────────────────────────────────────────────── */
-
   const folderSidebarSlot =
     tab === 'library' && userId ? (
       <FolderSidebar
@@ -1529,6 +1282,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
         onMoveFolder={folderState.moveFolder}
         onDeleteFolder={folderState.deleteFolder}
         {...folderView}
+        onShareFolder={folderShare.onShareFolder}
         enableDrop
         anchors={{
           newFolder: tourAttr('video-activity.folder-new'),
@@ -1580,8 +1334,9 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       counts={tabCounts}
       tabLabels={isViewOnly ? { active: 'Shared' } : undefined}
       assignedLayout={assignedOn}
+      visibleTabs={libraryOnly ? [] : undefined}
       primaryAction={{
-        label: 'New',
+        label: libraryOnly ? 'New activity' : 'New',
         icon: Plus,
         onClick: onNew,
       }}
@@ -1598,6 +1353,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       {tab === 'library' && renderLibraryTab()}
       {tab === 'active' && assignedOn && classLifecycle && (
         <VideoActivityAssignedTab
+          split={pageOn}
           assignments={assignments}
           loading={assignmentsLoading}
           rosters={rosters}
@@ -1703,6 +1459,17 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
                 },
               }
             : {})}
+          {...((onArchiveEditClasses ?? onArchiveEditSettings) && !activePending
+            ? {
+                onEditOpen: (id: string) => {
+                  const target = assignments.find((a) => a.id === id);
+                  const open = onArchiveEditClasses ?? onArchiveEditSettings;
+                  if (!target || !open) return;
+                  closeAssign();
+                  open(target);
+                },
+              }
+            : {})}
         />
       )}
 
@@ -1716,93 +1483,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
           onClose={closeViewOnlyShareModal}
         />
       )}
+      {folderShare.dialog}
     </>
   );
 };
-
-/* ─── Helpers ─────────────────────────────────────────────────────────────── */
-
-/**
- * Lightweight preview pane content for the VideoActivityManager.
- * Renders metadata + an embedded YouTube thumbnail. Activity authoring
- * uses Google Drive for the full question data, which would require a
- * Drive load to render here — keeping the pane to metadata-only keeps
- * it responsive on click.
- */
-const VideoActivityPreviewPaneContent: React.FC<{
-  activity: VideoActivityMetadata;
-}> = ({ activity }) => {
-  const created = activity.createdAt
-    ? new Date(activity.createdAt).toLocaleDateString()
-    : null;
-  const updated = activity.updatedAt
-    ? new Date(activity.updatedAt).toLocaleDateString()
-    : null;
-  // Reuse the canonical YouTube-URL helper so the pane recognises the
-  // full URL set the Creator path accepts (watch?v=, youtu.be/, embed/,
-  // v/, shorts/, watch?…&v=). Returns null on anything else — pane
-  // falls back to a neutral placeholder.
-  const youtubeId = activity.youtubeUrl
-    ? extractYouTubeId(activity.youtubeUrl)
-    : null;
-  return (
-    <div
-      className="flex flex-col text-slate-700"
-      style={{
-        gap: 'min(12px, 3cqmin)',
-        fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-      }}
-    >
-      {youtubeId ? (
-        <img
-          src={`https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`}
-          alt=""
-          className="w-full rounded-lg border border-slate-200 bg-slate-100"
-          loading="lazy"
-        />
-      ) : (
-        <div
-          className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400"
-          style={{
-            fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          No video preview
-        </div>
-      )}
-      <div className="grid grid-cols-2" style={{ gap: 'min(12px, 3cqmin)' }}>
-        <VAStat label="Questions" value={String(activity.questionCount)} />
-        {created && <VAStat label="Created" value={created} />}
-        {updated && <VAStat label="Last updated" value={updated} />}
-      </div>
-    </div>
-  );
-};
-
-const VAStat: React.FC<{ label: string; value: string }> = ({
-  label,
-  value,
-}) => (
-  <div
-    className="rounded-lg border border-slate-200 bg-white"
-    style={{ padding: 'min(8px, 2cqmin) min(12px, 3cqmin)' }}
-  >
-    <div
-      className="font-bold uppercase tracking-wider text-slate-400"
-      style={{
-        fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-      }}
-    >
-      {label}
-    </div>
-    <div
-      className="font-semibold text-slate-800"
-      style={{
-        fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-        marginTop: 'min(2px, 0.5cqmin)',
-      }}
-    >
-      {value}
-    </div>
-  </div>
-);

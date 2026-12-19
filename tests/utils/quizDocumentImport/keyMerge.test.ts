@@ -1,8 +1,3 @@
-/**
- * Regression tests for the answer-key failures measured on real teacher files
- * (docs/plans/shipped/QUIZ_IMPORT_RELIABILITY.md "What fails today", R10–R13, R26,
- * R29). Fixtures are synthetic and copy only the layout.
- */
 import { describe, it, expect } from 'vitest';
 import { parseDocument } from '@/utils/quizDocumentImport/parseQuestions';
 import { findAnswerKey } from '@/utils/quizDocumentImport/answerKey';
@@ -49,7 +44,6 @@ const read = (text: string, multiAnswer = false) =>
   parseDocument(plain(text), { multiAnswer });
 
 describe('publisher answer guide (Great Minds layout)', () => {
-  // Stem and Answer Key | Distractor Analysis | Scoring Rules, as a PDF table.
   const guide: DocLine[] = [
     pdfLine(
       760,
@@ -196,7 +190,6 @@ b. Down`;
 2. A`);
     expect(questions.map((q) => q.correctAnswer)).toEqual(['Second', 'Up']);
     expect(questions[0].points).toBe(2);
-    // The key is never appended to the last option (R8).
     expect(questions[1].options.at(-1)?.text).toBe('Down');
   });
 

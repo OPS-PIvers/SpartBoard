@@ -1,4 +1,3 @@
-// Google Sheets export for Mini App results v2, through the Quiz exporter (docs/plans/shipped/MINI_APP_RESULTS.md D10).
 import { QuizDriveService } from '@/utils/quizDriveService';
 import type {
   MiniAppBestAttempt,
@@ -16,7 +15,6 @@ export interface MiniAppExportRow extends StaffResponseFields {
   lastSubmittedAt: number;
 }
 
-/** Creates a results sheet and returns its URL; each question cell is the best attempt's mark. */
 export function exportMiniAppResults(
   token: string,
   title: string,
@@ -25,7 +23,6 @@ export function exportMiniAppResults(
   names?: Map<string, { givenName: string; familyName: string }>,
   refreshToken?: () => Promise<string | null>
 ): Promise<string> {
-  // An app with no question list gets one Score column out of 100.
   const scoreOnly = questions.length === 0;
   const answersFor = (best: MiniAppBestAttempt | null) => {
     if (!best) return [];

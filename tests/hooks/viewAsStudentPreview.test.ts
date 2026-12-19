@@ -1,4 +1,3 @@
-// View as student (docs/plans/shipped/ADMIN_VIEW_AS.md D15): a preview loads the student's work and writes nothing.
 import {
   describe,
   it,
@@ -184,7 +183,12 @@ describe('Quiz preview', () => {
     renderHook(() =>
       useQuizScoreOnSubmit(
         { id: 's1', showScoreOnSubmit: true },
-        { status: 'completed', score: null, completedAttempts: 1 }
+        {
+          status: 'completed',
+          score: null,
+          completedAttempts: 1,
+          submittedAt: 1000,
+        }
       )
     );
     expectNoWrites();

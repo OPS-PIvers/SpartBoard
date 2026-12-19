@@ -1,10 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-/**
- * Minimal harness mirroring studentIdentity.test.ts's pattern: onCall is
- * mocked to return the bare handler, secrets are stubbed with dummy values,
- * and axios is a controllable fake so ClassLink itself is never hit.
- */
 const h: {
   axiosGet: ((url: string, cfg?: unknown) => Promise<unknown>) | null;
 } = { axiosGet: null };
@@ -36,7 +31,6 @@ vi.mock('firebase-functions/v2/https', () => {
     }
   }
   return {
-    // Return the bare handler so tests invoke it directly.
     onCall: (_options: unknown, handler: unknown) => handler,
     HttpsError,
   };
@@ -62,7 +56,6 @@ const callRoster = getClassLinkRosterV1 as unknown as (req: {
   studentsByClass: Record<string, unknown[]>;
 }>;
 
-/** Assert a callable rejects with an HttpsError carrying `code`. */
 async function expectCode(promise: Promise<unknown>, code: string) {
   await expect(promise).rejects.toMatchObject({ code });
 }
@@ -78,7 +71,6 @@ describe('getClassLinkRosterV1 — caller identity verification', () => {
       data: {},
     });
     await expectCode(promise, 'permission-denied');
-    // The gate must fire before any ClassLink lookup is attempted.
     expect(h.axiosGet).toBeNull();
   });
 
@@ -141,7 +133,6 @@ describe('getClassLinkRosterV1 — caller identity verification', () => {
     });
   });
 
-  // A student's own Google session shares the staff domain; their record must never list classmates.
   it('SECURITY: returns nothing for a ClassLink student or role-less record', async () => {
     for (const user of [
       { sourcedId: 'kid-1', role: 'student' },
@@ -166,7 +157,6 @@ describe('getClassLinkRosterV1 — caller identity verification', () => {
 });
 
 describe('getClassLinkRosterV1 — paging past ClassLink default page size', () => {
-  // ClassLink returns 100 rows unless asked for more, and pages with limit/offset.
   const paged = (rows: unknown[], cfg: unknown) => {
     const params = (cfg as { params?: Record<string, string> } | undefined)
       ?.params;
@@ -224,5 +214,40 @@ describe('getClassLinkRosterV1 — paging past ClassLink default page size', () 
 
     await expectCode(callRoster({ auth: verified, data: {} }), 'internal');
     expect(writeVerifiedClasses).not.toHaveBeenCalled();
+  });
+
+  it('puts a timeout on the teacher lookup request', async () => {
+    const cfgs: unknown[] = [];
+    h.axiosGet = vi.fn((url: string, cfg?: unknown) => {
+      if (url.endsWith('/users')) cfgs.push(cfg);
+      return Promise.resolve({ data: { users: [] } });
+    });
+    await callRoster({ auth: verified, data: {} });
+    expect((cfgs[0] as { timeout?: number }).timeout).toBeGreaterThan(0);
+  });
+
+  it('fails instead of returning empty rosters once the time budget is spent', async () => {
+    const now = vi.spyOn(Date, 'now');
+    let t = 1_000_000;
+    now.mockImplementation(() => t);
+    h.axiosGet = vi.fn((url: string, cfg?: unknown) => {
+      if (url.endsWith('/users')) {
+        return Promise.resolve({
+          data: { users: [{ sourcedId: 'teacher-1', role: 'teacher' }] },
+        });
+      }
+      if (url.endsWith('/users/teacher-1/classes')) {
+        t += 100_000;
+        return Promise.resolve({
+          data: { classes: paged(rows('cl', 3), cfg) },
+        });
+      }
+      return Promise.resolve({ data: { users: [] } });
+    });
+    try {
+      await expectCode(callRoster({ auth: verified, data: {} }), 'internal');
+    } finally {
+      now.mockRestore();
+    }
   });
 });

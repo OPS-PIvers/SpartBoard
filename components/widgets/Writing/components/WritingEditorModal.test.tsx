@@ -2,16 +2,43 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { WritingAssignmentDefinition } from '@/types';
 import { WritingEditorModal } from './WritingEditorModal';
+import { editedFields } from '../writingEditedFields';
 
+vi.mock('@/hooks/useRubricAiImport', () => ({
+  FIXTURE_RUBRIC_AI: { available: false, confirm: () => Promise.resolve(true) },
+  useRubricAiImport: () => ({
+    available: false,
+    confirm: () => Promise.resolve(true),
+  }),
+}));
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({
     showConfirm: vi.fn().mockResolvedValue(true),
     showAlert: vi.fn(),
   }),
 }));
+const flags = vi.hoisted(() => ({ analysis: true }));
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ ensureGoogleScope: vi.fn() }),
+  useAuth: () => ({
+    ensureGoogleScope: vi.fn(),
+    canAccessFeature: (id: string) => id === 'analysis' && flags.analysis,
+  }),
 }));
+vi.mock('@/components/quiz/targets/TargetPicker', () => ({
+  TargetPicker: ({ onApply }: { onApply: (next: unknown[]) => void }) => (
+    <button
+      type="button"
+      onClick={() =>
+        onApply([
+          { id: 'std-1', kind: 'standard', code: 'A.1', label: 'Standard A.1' },
+        ])
+      }
+    >
+      Apply tag
+    </button>
+  ),
+}));
+
 vi.mock('@/hooks/useGoogleDrive', () => ({
   useGoogleDrive: () => ({ driveService: null, userDomain: null }),
 }));
@@ -59,7 +86,6 @@ const renderEditor = (overrides: Partial<WritingAssignmentDefinition> = {}) => {
   return onSave;
 };
 
-// The editor autosaves; closing flushes what the quiet period has not written.
 const closeEditor = () =>
   fireEvent.click(
     screen.getAllByRole('button', { name: 'Close' }).slice(-1)[0]
@@ -68,8 +94,36 @@ const closeEditor = () =>
 const saved = (onSave: ReturnType<typeof vi.fn>) =>
   onSave.mock.calls[0][0] as WritingAssignmentDefinition;
 
+describe('editedFields', () => {
+  it('treats an empty targets list as no targets', () => {
+    expect(editedFields(assignment({ targets: [] }))).toBe(
+      editedFields(assignment())
+    );
+  });
+});
+
 describe('WritingEditorModal', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    flags.analysis = true;
+  });
+
+  it('saves learning targets from the editor', async () => {
+    const onSave = renderEditor();
+    fireEvent.click(screen.getByRole('button', { name: /Learning targets/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply tag' }));
+    closeEditor();
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    expect(saved(onSave).targets).toEqual([
+      { id: 'std-1', kind: 'standard', code: 'A.1', label: 'Standard A.1' },
+    ]);
+  });
+
+  it('hides learning targets while the analysis flag is off', () => {
+    flags.analysis = false;
+    renderEditor();
+    expect(screen.queryByText('Learning targets')).not.toBeInTheDocument();
+  });
 
   it('shows the prompt in the prompt box', () => {
     renderEditor();
@@ -110,12 +164,11 @@ describe('WritingEditorModal', () => {
   it('opens the rubric builder for Rubric and attaches the rubric built', async () => {
     const onSave = renderEditor();
     fireEvent.click(screen.getByRole('radio', { name: 'Rubric' }));
-    // Nothing is graded by rubric until one is attached.
     expect(screen.getByRole('radio', { name: 'Ungraded' })).toBeChecked();
     fireEvent.change(screen.getByLabelText('Rubric title'), {
       target: { value: 'Essay rubric' },
     });
-    fireEvent.change(screen.getByLabelText('Criterion 1 name'), {
+    fireEvent.change(screen.getByLabelText('Category 1 name'), {
       target: { value: 'Claim' },
     });
     fireEvent.change(screen.getByLabelText('Level 1 name'), {
@@ -158,7 +211,7 @@ describe('WritingEditorModal', () => {
 
   it('adds a passage on the Stimuli tab without quiz question controls', async () => {
     const onSave = renderEditor();
-    fireEvent.click(screen.getByRole('button', { name: 'Stimuli' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Stimuli' }));
     fireEvent.click(screen.getByRole('button', { name: /Add text/ }));
     expect(screen.queryByText('Shown on')).not.toBeInTheDocument();
     expect(screen.queryByText('unassigned')).not.toBeInTheDocument();

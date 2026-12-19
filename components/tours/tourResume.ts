@@ -1,11 +1,8 @@
-/** What a reload needs to offer the teacher their tour back. */
 export interface SavedTour {
   setId: string;
   index: number;
-  /** The step on screen, so a resume lands on it even when show conditions shift the list. */
   stepId?: string;
   addedIds: string[];
-  /** A Studio test run of the unpublished draft. */
   draft?: boolean;
 }
 
@@ -27,7 +24,6 @@ const isSavedTour = (v: unknown): v is SavedTour => {
   );
 };
 
-/** The tour a reload interrupted, or null when storage is empty, blocked or corrupt. */
 export function readSavedTour(): SavedTour | null {
   try {
     const raw = window.sessionStorage.getItem(SAVED_TOUR_KEY);
@@ -55,7 +51,6 @@ export function clearSavedTour(): void {
   }
 }
 
-/** Where a resume starts in the steps that apply now: the saved step by id, else the saved index. */
 export function resumeIndex(
   steps: readonly { id: string }[],
   saved: { index: number; stepId?: string }

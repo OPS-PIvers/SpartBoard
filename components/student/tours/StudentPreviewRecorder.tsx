@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { Modal } from '@/components/common/Modal';
 import React, { useEffect, useState } from 'react';
 import { TourRecorder } from '@/components/widgets/GuidedLearning/components/recorder/TourRecorder';
@@ -12,15 +13,12 @@ import { StudentHelpButton } from './StudentHelpButton';
 
 type Phase = 'idle' | 'recording' | 'sending' | 'sent' | 'lost';
 
-// The admin tab answers at once; no answer means it closed or moved on.
 const RECEIPT_TIMEOUT_MS = 5000;
 
-/** View as student: records a tour of this page and hands it to the admin's own tab, which saves it. */
 export const StudentPreviewRecorder: React.FC = () => {
   const [ready, setReady] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
 
-  // Record shows only once the admin's own tab answers that it takes student recordings.
   useEffect(() => {
     const admin = adminTabOf();
     if (!admin) return;
@@ -84,13 +82,14 @@ export const StudentPreviewRecorder: React.FC = () => {
                 ? 'Finish in your SpartBoard tab. Review the pictures and save there.'
                 : "This recording couldn't be saved. Keep your SpartBoard tab open and record again."}
             </p>
-            <button
+            <Button
               type="button"
               onClick={() => setPhase('idle')}
-              className="self-center rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark"
+              textCase="sentence"
+              className="self-center"
             >
               OK
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

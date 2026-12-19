@@ -1,5 +1,5 @@
-// Fixture docs for the Assignments hub in /library-managers-dev?view=assignments-hub (dev only).
 import type {
+  ActivityWallAssignment,
   FlashcardAssignment,
   GuidedLearningAssignment,
   MiniAppAssignment,
@@ -78,6 +78,10 @@ const miniApp = [
     status: 'active',
     createdAt: now - 3 * DAY,
     periodAccess: Object.fromEntries(KEYS.map((k, i) => [k, access(i, {})])),
+    overridesBySourcedId: {
+      [`classlink:${KEYS[0]}-sid1`]: { timeMultiplier: 2 },
+      [`classlink:${KEYS[0]}-sid3`]: { modificationLevel: 2 },
+    },
   },
 ] as unknown as MiniAppAssignment[];
 
@@ -106,6 +110,35 @@ const writing = [
   },
 ] as unknown as WritingAssignmentRecord[];
 
+const walls = [
+  {
+    id: 'aw-intro',
+    teacherUid: 'mock-user-id',
+    activityId: 'wall-intro',
+    title: 'Introductions',
+    wallMode: 'shared',
+    sessionId: 'mock-user-id_wall-intro',
+    status: 'active',
+    createdAt: now - 2 * DAY,
+    rosterIds: [],
+    classIds: [],
+    className: 'Period 1, Period 3',
+  },
+  {
+    id: 'aw-goals-p2',
+    teacherUid: 'mock-user-id',
+    activityId: 'wall-goals',
+    title: 'Cohort goals',
+    wallMode: 'per-class',
+    sessionId: 'mock-user-id_wall-goals__aw-goals-p2',
+    status: 'active',
+    createdAt: now - DAY,
+    rosterIds: [],
+    classIds: [],
+    className: 'Period 2',
+  },
+] as unknown as ActivityWallAssignment[];
+
 const listResult = <T>(assignments: T[]) => ({
   assignments,
   loading: false,
@@ -129,6 +162,7 @@ export const HUB_FIXTURE = {
     miniApp: listResult(miniApp),
     flashcards: listResult(flashcards),
     writing: { records: writing, loading: false },
+    activityWall: listResult(walls),
   } as unknown as UnifiedAssignmentSources,
   quizzes: ASSIGNED_QUIZZES,
   loadQuizData: (driveFileId: string) => {

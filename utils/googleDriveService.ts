@@ -11,24 +11,17 @@ import {
   type DriveTokenRefresher,
 } from './driveRequest';
 
-// Re-export so existing imports of `isDriveAuthError` from this module keep
-// working — the canonical home is now `./driveAuthErrors`.
 export { isDriveAuthError } from './driveAuthErrors';
 
-/** A Google Doc, which must be exported rather than downloaded. */
 const GOOGLE_DOC_MIME_TYPE = 'application/vnd.google-apps.document';
-/** Word's own format, and what a Google Doc is exported as. */
 const DOCX_MIME_TYPE =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-const DEFAULT_TIMEOUT = 15000; // 15 seconds
-// Uploading or exporting a whole slide deck can take minutes on school Wi-Fi.
+const DEFAULT_TIMEOUT = 15000;
 const UPLOAD_TIMEOUT = 5 * 60 * 1000;
 const DRIVE_RECONNECT_MESSAGE =
   'Google Drive needs you to sign in again. Reconnect Google Drive and try again.';
 
-// Consumer email domains that don't support Google Workspace domain-level sharing.
-// Files shared with these domains fall back to anyone-with-link.
 const CONSUMER_DOMAINS = new Set([
   'gmail.com',
   'yahoo.com',
@@ -39,13 +32,11 @@ const CONSUMER_DOMAINS = new Set([
   'me.com',
 ]);
 
-/** One Drive permission, as `listFilePermissions` returns it. */
 export interface DrivePermission {
   id: string;
   emailAddress?: string;
   role?: string;
   type?: string;
-  /** Set on `domain` permissions. */
   domain?: string;
 }
 
@@ -67,15 +58,11 @@ interface DriveFileCreateResponse {
   name: string;
 }
 
-// Board backups already checked for domain/anyone grants this page load.
 const privateBackupIds = new Set<string>();
-// Backups whose broad grant Drive won't let this account remove (inherited); skipped for the rest of the page load.
 const stuckSharedBackupIds = new Set<string>();
 
-/** Drive refused a permission change (403) that reconnecting can't fix. */
 class DrivePermissionForbiddenError extends Error {}
 
-/** Only a rate-limit 403 is transient; every other 403 means the grant can't be changed and stays stuck. */
 const quietForbiddenError = async (
   response: Response,
   message: string
@@ -120,11 +107,6 @@ export class GoogleDriveService {
     return this.session.request(url, options, { timeoutMs });
   }
 
-  /**
-   * List files in the user's Google Drive.
-   * @param query Google Drive API Q parameter (e.g., "mimeType = 'image/jpeg'")
-   * @param orderBy Google Drive API orderBy parameter (e.g., "createdTime desc")
-   */
   async listFiles(query?: string, orderBy?: string): Promise<DriveFile[]> {
     const url = new URL(`${DRIVE_API_URL}/files`);
     url.searchParams.append(
@@ -144,8 +126,6 @@ export class GoogleDriveService {
 
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
-        // 403 with no Drive scope == revoked token / scope-downgrade,
-        // which is functionally an auth failure from the teacher's POV.
         throw authError('Google Drive access expired. Please sign in again.');
       }
       throw new Error(
@@ -157,10 +137,6 @@ export class GoogleDriveService {
     return data.files ?? [];
   }
 
-  /**
-   * Look up a folder by name without creating it if it doesn't exist.
-   * Returns the folder ID, or null if not found.
-   */
   async findFolder(
     folderName: string,
     parentId?: string
@@ -168,9 +144,6 @@ export class GoogleDriveService {
     return this.session.findFolder(folderName, parentId);
   }
 
-  /**
-   * Create a new Google Sheet in a specific Drive folder.
-   */
   async createSpreadsheet(name: string, folderId?: string): Promise<DriveFile> {
     const metadata: { name: string; mimeType: string; parents?: string[] } = {
       name,
@@ -203,33 +176,18 @@ export class GoogleDriveService {
     };
   }
 
-  /**
-   * Search for a folder by name within a parent folder.
-   */
   getOrCreateFolder(folderName: string, parentId?: string): Promise<string> {
     return this.session.getOrCreateFolder(folderName, parentId);
   }
 
-  /**
-   * Get the main app folder.
-   */
   async getAppFolder(): Promise<string> {
     return this.getOrCreateFolder(DRIVE_APP_FOLDER);
   }
 
-  /**
-   * Read-only probe: does the user already have an APP_NAME folder in their
-   * Drive root? Used at sign-in to distinguish a returning user (existing
-   * Drive data) from a genuinely new user, so the setup wizard isn't
-   * re-shown on a new device. Resolves to false on Drive errors so a Drive
-   * outage never blocks sign-in.
-   */
   async hasExistingAppFolder(): Promise<boolean> {
     try {
       const folderId = await this.findFolder(DRIVE_APP_FOLDER, 'root');
       if (folderId) return true;
-      // Fall back to the legacy folder name in case the rename migration
-      // hasn't run yet for this user.
       const legacyFolderId = await this.findFolder('SPART Board', 'root');
       return !!legacyFolderId;
     } catch (e) {
@@ -241,9 +199,6 @@ export class GoogleDriveService {
     }
   }
 
-  /**
-   * Rename a Drive file or folder by ID.
-   */
   async renameFile(fileId: string, newName: string): Promise<void> {
     const response = await this.fetchWithRetry(
       `${DRIVE_API_URL}/files/${fileId}`,
@@ -263,13 +218,6 @@ export class GoogleDriveService {
     }
   }
 
-  /**
-   * One-time migration helper: if a root-level folder named `oldName` exists,
-   * rename it to `newName`. No-ops when the old folder is absent (new user or
-   * already migrated) or when `newName` already exists at root. Safe to call
-   * repeatedly. Scoped to root to avoid matching same-named folders in
-   * subfolders or Shared Drives.
-   */
   async migrateAppFolderName(oldName: string, newName: string): Promise<void> {
     const existingNewFolderId = await this.findFolder(newName, 'root');
     if (existingNewFolderId) {
@@ -281,9 +229,6 @@ export class GoogleDriveService {
     }
   }
 
-  /**
-   * Get a specific subfolder path (e.g., "Assets/Backgrounds")
-   */
   getFolderPath(path: string): Promise<string> {
     return this.session.getOrCreateFolderPath(
       DRIVE_APP_FOLDER,
@@ -291,9 +236,6 @@ export class GoogleDriveService {
     );
   }
 
-  /**
-   * Export a dashboard to Google Drive as a .spart file.
-   */
   async exportDashboard(dashboard: Dashboard): Promise<string> {
     const folderId = await this.getFolderPath('Dashboards');
     const fileName = `${dashboard.name}.spart`;
@@ -306,11 +248,9 @@ export class GoogleDriveService {
 
     const fileContent = JSON.stringify(dashboard, null, 2);
 
-    // If we already have a driveFileId, try to update it directly
     if (dashboard.driveFileId) {
       try {
         await this.keepBackupPrivate(dashboard.driveFileId);
-        // Update content
         const uploadResponse = await this.fetchWithRetry(
           `${UPLOAD_API_URL}/files/${dashboard.driveFileId}?uploadType=media`,
           {
@@ -327,20 +267,17 @@ export class GoogleDriveService {
           return dashboard.driveFileId;
         }
 
-        // If 404, the file might have been deleted from Drive, fallback to search/create
         if (uploadResponse.status !== 404) {
           const errorBody = await uploadResponse.text();
           console.error('Drive API Error (Update Content):', errorBody);
           throw new Error('Failed to update dashboard in Drive');
         }
       } catch (e) {
-        // A backup that can't be made private is skipped, not looked up again by name.
         if (stuckSharedBackupIds.has(dashboard.driveFileId)) throw e;
         console.warn('Direct Drive update failed, falling back to search:', e);
       }
     }
 
-    // Fallback: Check if file exists by name to update or create
     const existingFiles = (
       await this.listFiles(
         `name = '${driveQueryEscape(fileName)}' and '${driveQueryEscape(folderId)}' in parents and trashed = false`
@@ -348,18 +285,15 @@ export class GoogleDriveService {
     ).filter((f) => f.name === fileName);
 
     if (existingFiles.length > 0) {
-      // Update existing
       const fileId = existingFiles[0].id;
       await this.keepBackupPrivate(fileId);
 
-      // Update metadata (name might have changed)
       await this.fetchWithRetry(`${DRIVE_API_URL}/files/${fileId}`, {
         method: 'PATCH',
         headers: this.headers,
         body: JSON.stringify({ name: fileName }),
       });
 
-      // Update content
       const uploadResponse = await this.fetchWithRetry(
         `${UPLOAD_API_URL}/files/${fileId}?uploadType=media`,
         {
@@ -379,8 +313,6 @@ export class GoogleDriveService {
       }
       return fileId;
     } else {
-      // Create new
-      // First create metadata
       const createResponse = await this.fetchWithRetry(
         `${DRIVE_API_URL}/files`,
         {
@@ -397,7 +329,6 @@ export class GoogleDriveService {
       }
       const file = (await createResponse.json()) as DriveFileCreateResponse;
 
-      // Then upload content
       const uploadResponse = await this.fetchWithRetry(
         `${UPLOAD_API_URL}/files/${file.id}?uploadType=media`,
         {
@@ -419,7 +350,6 @@ export class GoogleDriveService {
     }
   }
 
-  /** Create a Google Doc from HTML; Drive converts it on upload. */
   async createGoogleDocFromHtml(
     name: string,
     html: string,
@@ -454,9 +384,6 @@ export class GoogleDriveService {
     return (await response.json()) as { id: string; webViewLink: string };
   }
 
-  /**
-   * Upload a general file to a specific Drive folder path.
-   */
   async uploadFile(
     file: File | Blob,
     fileName: string,
@@ -479,7 +406,6 @@ export class GoogleDriveService {
         body: JSON.stringify(body),
       });
 
-    // Create metadata; a fixed time hides upload order, and a refusal falls back to a plain create.
     let createResponse = await createFile(
       fixedTime
         ? { ...metadata, createdTime: fixedTime, modifiedTime: fixedTime }
@@ -489,14 +415,12 @@ export class GoogleDriveService {
       createResponse = await createFile(metadata);
 
     if (!createResponse.ok) {
-      // A stale cached folder (deleted by the teacher) is looked up again next time.
       this.session.forgetFolders();
       throw new Error('Failed to create file metadata in Drive');
     }
 
     const driveFile = (await createResponse.json()) as DriveFile;
 
-    // Upload content
     const uploadResponse = await this.fetchWithRetry(
       `${UPLOAD_API_URL}/files/${driveFile.id}?uploadType=media`,
       {
@@ -513,7 +437,6 @@ export class GoogleDriveService {
       throw new Error('Failed to upload file content to Drive');
     }
 
-    // Writing the content stamps a fresh modified time, so put the fixed one back.
     if (fixedTime) {
       await this.fetchWithRetry(`${DRIVE_API_URL}/files/${driveFile.id}`, {
         method: 'PATCH',
@@ -522,7 +445,6 @@ export class GoogleDriveService {
       }).catch(() => undefined);
     }
 
-    // Get full file details (including links)
     const detailResponse = await this.fetchWithRetry(
       `${DRIVE_API_URL}/files/${driveFile.id}?fields=id,name,mimeType,webViewLink,webContentLink,thumbnailLink`,
       {
@@ -533,7 +455,6 @@ export class GoogleDriveService {
     return (await detailResponse.json()) as DriveFile;
   }
 
-  /** Revokes the domain/anyone reader grant the old board share put on a backup; throws rather than write names to a shared file. */
   async keepBackupPrivate(fileId: string): Promise<void> {
     if (privateBackupIds.has(fileId)) return;
     const stuck = () =>
@@ -547,7 +468,6 @@ export class GoogleDriveService {
         await this.deletePermission(fileId, p.id, { quietForbidden: true });
       }
     } catch (err) {
-      // An inherited grant can't be removed here; stop the write without a reconnect prompt.
       if (err instanceof DrivePermissionForbiddenError) {
         stuckSharedBackupIds.add(fileId);
         throw Object.assign(stuck(), { cause: err });
@@ -557,10 +477,6 @@ export class GoogleDriveService {
     privateBackupIds.add(fileId);
   }
 
-  /**
-   * Share a file with users in a Google Workspace domain, or with anyone
-   * if no domain is provided or the domain is a consumer email provider.
-   */
   async makePublic(fileId: string, domain?: string): Promise<void> {
     const permission =
       domain && !CONSUMER_DOMAINS.has(domain.toLowerCase())
@@ -583,25 +499,12 @@ export class GoogleDriveService {
     }
   }
 
-  /**
-   * List the permissions currently set on a Drive file. Used by the
-   * substitute-share flow to dedupe — Drive's `permissions.create` is
-   * idempotent server-side and returns the EXISTING permissionId when the
-   * same (file, email) pair is granted twice, but we still want to know
-   * about it up front so we can refcount the permission across multiple
-   * concurrent substitute shares (only the last share to expire should
-   * actually call delete).
-   *
-   * Returns the raw permissions array with `id`, `emailAddress`, and
-   * `role` populated. Filters down to user-type permissions in callers.
-   */
   async listFilePermissions(
     fileId: string,
     { quietForbidden = false }: { quietForbidden?: boolean } = {}
   ): Promise<DrivePermission[]> {
     const out: DrivePermission[] = [];
     let pageToken: string | undefined;
-    // A deck shared with each student by name has more than one page of permissions.
     do {
       const url = new URL(`${DRIVE_API_URL}/files/${fileId}/permissions`);
       url.searchParams.set(
@@ -643,7 +546,6 @@ export class GoogleDriveService {
     return out;
   }
 
-  /** Adds a reader permission for everyone in `domain` with the link, or for anyone with the link; never falls back between them. */
   async addLinkReaderPermission(
     fileId: string,
     target: { type: 'domain'; domain: string } | { type: 'anyone' }
@@ -671,7 +573,6 @@ export class GoogleDriveService {
     }
   }
 
-  /** The file's last-modified time in ms, or null when Drive gives none. */
   async getFileModifiedTime(fileId: string): Promise<number | null> {
     const response = await this.fetchWithRetry(
       `${DRIVE_API_URL}/files/${fileId}?fields=modifiedTime&supportsAllDrives=true`,
@@ -691,20 +592,6 @@ export class GoogleDriveService {
     return Number.isFinite(ms) ? ms : null;
   }
 
-  /**
-   * Grant a single user `reader` access to a Drive file. Used by the
-   * substitute-teacher share flow to surface a teacher's roster files to
-   * specific @orono.k12.mn.us sub accounts for the lifetime of the share.
-   *
-   * Returns the Drive `permissionId` so callers can persist it on the share
-   * doc and revoke later (Phase 5 cloud function or manual cleanup).
-   *
-   * NOTE: Drive's `permissions.create` is idempotent — calling this twice
-   * for the same (fileId, email) returns the SAME permissionId rather than
-   * erroring. Callers that need to refcount across concurrent shares
-   * should call `listFilePermissions` first and check for an existing
-   * grant.
-   */
   async grantUserReaderPermission(
     fileId: string,
     email: string
@@ -739,10 +626,6 @@ export class GoogleDriveService {
     return data.id;
   }
 
-  /**
-   * Revoke a previously granted Drive permission by id. Mirrors
-   * `grantUserReaderPermission`. Idempotent on 404 (already gone).
-   */
   async deletePermission(
     fileId: string,
     permissionId: string,
@@ -772,7 +655,6 @@ export class GoogleDriveService {
     }
   }
 
-  /** One permission on a file, or null when it (or the file) is already gone. */
   async getPermission(
     fileId: string,
     permissionId: string
@@ -804,7 +686,6 @@ export class GoogleDriveService {
     };
   }
 
-  /** A file's name, or null when the file is already gone. */
   async getFileNameIfExists(fileId: string): Promise<string | null> {
     const response = await this.fetchWithRetry(
       `${DRIVE_API_URL}/files/${fileId}?fields=name`,
@@ -823,11 +704,6 @@ export class GoogleDriveService {
     return data.name ?? '';
   }
 
-  /**
-   * Update the content of an existing Drive file in-place (PATCH media upload).
-   * Use this instead of uploadFile when the file already exists to avoid
-   * accumulating duplicate/orphaned files in Drive.
-   */
   async updateFileContent(fileId: string, content: Blob): Promise<void> {
     const response = await this.fetchWithRetry(
       `${UPLOAD_API_URL}/files/${fileId}?uploadType=media`,
@@ -848,7 +724,6 @@ export class GoogleDriveService {
     }
   }
 
-  /** Copy a file the app can open into the user's Drive under a new name. */
   async copyFile(
     fileId: string,
     name: string,
@@ -873,7 +748,6 @@ export class GoogleDriveService {
   }
 
   async getShareableLink(fileId: string): Promise<string> {
-    // First ensure the file is shared (reader/anyone)
     await this.makePublic(fileId);
 
     const response = await this.fetchWithRetry(
@@ -891,9 +765,6 @@ export class GoogleDriveService {
     return data.webViewLink;
   }
 
-  /**
-   * Delete a file from Google Drive.
-   */
   async deleteFile(fileId: string): Promise<void> {
     const response = await this.fetchWithRetry(
       `${DRIVE_API_URL}/files/${fileId}`,
@@ -912,9 +783,6 @@ export class GoogleDriveService {
     }
   }
 
-  /**
-   * Move a file to the Drive trash (recoverable for 30 days).
-   */
   async trashFile(fileId: string): Promise<void> {
     const response = await this.fetchWithRetry(
       `${DRIVE_API_URL}/files/${fileId}`,
@@ -932,9 +800,6 @@ export class GoogleDriveService {
     }
   }
 
-  /**
-   * Import a dashboard from a Google Drive file.
-   */
   async importDashboard(fileId: string): Promise<Dashboard> {
     const response = await this.fetchWithRetry(
       `${DRIVE_API_URL}/files/${fileId}?alt=media`,
@@ -956,9 +821,6 @@ export class GoogleDriveService {
     };
   }
 
-  /**
-   * Download a file from Drive as a Blob.
-   */
   async downloadFile(fileId: string): Promise<Blob> {
     const response = await this.fetchWithRetry(
       `${DRIVE_API_URL}/files/${fileId}?alt=media`,
@@ -978,17 +840,45 @@ export class GoogleDriveService {
     return response.blob();
   }
 
-  /**
-   * Get image files from Drive for backgrounds.
-   */
+  async listAppFolderFiles(folderPath: string): Promise<
+    (DriveFile & {
+      appProperties?: Record<string, string>;
+      modifiedTime?: string;
+    })[]
+  > {
+    const folderId = await this.getFolderPath(folderPath);
+    const url = new URL(`${DRIVE_API_URL}/files`);
+    url.searchParams.append(
+      'q',
+      `'${driveQueryEscape(folderId)}' in parents and trashed = false`
+    );
+    url.searchParams.append(
+      'fields',
+      'files(id, name, mimeType, appProperties, modifiedTime)'
+    );
+    url.searchParams.append('orderBy', 'modifiedTime desc');
+    url.searchParams.append('pageSize', '1000');
+    const response = await this.fetchWithRetry(url.toString(), {
+      headers: this.headers,
+    });
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403)
+        throw authError('Google Drive access expired. Please sign in again.');
+      throw new Error(`Failed to list Drive files (${response.status})`);
+    }
+    const data = (await response.json()) as {
+      files?: (DriveFile & {
+        appProperties?: Record<string, string>;
+        modifiedTime?: string;
+      })[];
+    };
+    return data.files ?? [];
+  }
+
   async getBackgroundImages(): Promise<DriveFile[]> {
     return this.listFiles("mimeType contains 'image/' and trashed = false");
   }
 
-  /**
-   * Automatically shares a Drive file with a specific email address as an Editor.
-   * `sendNotificationEmail=false` ensures the teacher isn't spammed.
-   */
   async addEditorPermission(
     fileId: string,
     emailAddress: string
@@ -1036,7 +926,6 @@ export class GoogleDriveService {
     }
   }
 
-  /** True when the file sits directly in one of the given app folders, by Drive metadata. */
   async isInAppFolder(
     fileId: string,
     folderPaths: readonly string[],
@@ -1056,9 +945,6 @@ export class GoogleDriveService {
     );
   }
 
-  /**
-   * Get metadata for a specific file ID.
-   */
   async getFileMetadata(fileId: string): Promise<DriveFile> {
     const response = await this.fetchWithRetry(
       `${DRIVE_API_URL}/files/${fileId}?fields=id,name,mimeType,webViewLink,webContentLink`,
@@ -1074,9 +960,6 @@ export class GoogleDriveService {
     return (await response.json()) as DriveFile;
   }
 
-  /**
-   * Export or download a file's content as text.
-   */
   async exportFileText(fileId: string, mimeType: string): Promise<string> {
     let exportMimeType = '';
     let isExport = true;
@@ -1108,13 +991,8 @@ export class GoogleDriveService {
     return response.text();
   }
 
-  /**
-   * Download a binary file from Drive (e.g. a JPEG/PNG image) as a Blob.
-   * Uses `alt=media` so the raw bytes come back, not metadata.
-   */
   async downloadFileAsBlob(
     fileId: string,
-    /** Pass it when the caller already fetched it, to save a round trip. */
     knownMetadata?: DriveFile
   ): Promise<{ blob: Blob; mimeType: string; name: string }> {
     const metadata = knownMetadata ?? (await this.getFileMetadata(fileId));
@@ -1141,18 +1019,8 @@ export class GoogleDriveService {
     };
   }
 
-  /**
-   * Fetch a test document as bytes the quiz document reader can open.
-   *
-   * A Google Doc has no bytes of its own, so it is exported as .docx rather
-   * than the plain text `exportFileText` produces: the reader needs the Word
-   * XML to see which answer a teacher marked in bold
-   * (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D4). A PDF or an uploaded .docx
-   * already has bytes and is downloaded as-is.
-   */
   async downloadDocumentAsBlob(
     fileId: string,
-    /** `pdf` reads a Google Doc as printed: figures whole, with their labels. */
     googleDocAs: 'docx' | 'pdf' = 'docx'
   ): Promise<{ blob: Blob; mimeType: string; name: string }> {
     const metadata = await this.getFileMetadata(fileId);
@@ -1171,7 +1039,6 @@ export class GoogleDriveService {
           name: title.toLowerCase().endsWith('.pdf') ? title : `${title}.pdf`,
         };
       } catch (err) {
-        // Drive won't convert a very large doc; the Word export still reads.
         console.warn('[googleDrive] PDF export failed, reading as Word', err);
       }
     }
@@ -1189,17 +1056,10 @@ export class GoogleDriveService {
     return {
       blob: await response.blob(),
       mimeType: DOCX_MIME_TYPE,
-      // The export has no extension of its own; the reader routes on type,
-      // but the name becomes the quiz title so give it the right suffix.
       name: name.toLowerCase().endsWith('.docx') ? name : `${name}.docx`,
     };
   }
 
-  /**
-   * Upload an Office file so Drive converts it to its Google equivalent (a
-   * .pptx becomes Google Slides). Resumable, so a large deck isn't capped at
-   * multipart's 5 MB.
-   */
   async importAsGoogleFile(
     file: Blob,
     name: string,
@@ -1250,7 +1110,6 @@ export class GoogleDriveService {
     return ((await upload.json()) as { id: string }).id;
   }
 
-  /** Export a Google Docs, Sheets or Slides file as a PDF. */
   async exportAsPdf(fileId: string): Promise<Blob> {
     const response = await this.fetchWithRetry(
       `${DRIVE_API_URL}/files/${fileId}/export?mimeType=application%2Fpdf`,
@@ -1259,7 +1118,6 @@ export class GoogleDriveService {
     );
     if (!response.ok) {
       const body = await response.text().catch(() => '');
-      // Drive refuses exports over 10 MB with this reason.
       if (body.includes('exportSizeLimitExceeded')) {
         throw new Error(
           'These slides are too large for Google Drive to convert. Save them as a PDF and import the PDF.'

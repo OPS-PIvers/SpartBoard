@@ -1,8 +1,3 @@
-// Rules for web tours (docs/plans/CHROME_EXTENSION.md T6, WEB_TOUR_AUTHORS.md): drafts at building_web_tours for admins and tour authors,
-// web snapshots in building_guided_learning_tours for district staff only, and staff-only pictures.
-//
-// Requires the Firestore and Storage emulators. Invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -82,7 +77,6 @@ const asUnverifiedStaff = () =>
     email_verified: false,
     firebase: { sign_in_provider: 'password' },
   });
-// Students and staff share the district domain, so only the member doc tells them apart.
 const asStudentGoogle = () =>
   testEnv.authenticatedContext(
     'student-google-uid',
@@ -145,7 +139,6 @@ const boardSnapshot = {
 
 const picture = (setId: string, name: string) =>
   `web_tour_pictures/${setId}/${name}`;
-// Unique object names, seeded right before use: other Storage suites call clearStorage() in parallel.
 let seq = 0;
 const seedPicture = async (): Promise<string> => {
   seq += 1;
@@ -361,6 +354,30 @@ describe('tour authors', () => {
     await assertSucceeds(deleteDoc(doc(asAdmin().firestore(), `${DRAFTS}/w1`)));
   });
 
+  it('never lets an author claim a SpartBoard tour’s id for a draft (6L8Vk)', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'building_guided_learning/g1'), {
+        title: 'Live draft',
+      });
+    });
+    const db = asAuthor().firestore();
+    await assertFails(setDoc(doc(db, `${DRAFTS}/s1`), { ...mine, id: 's1' }));
+    await assertFails(setDoc(doc(db, `${DRAFTS}/g1`), { ...mine, id: 'g1' }));
+    await assertSucceeds(
+      setDoc(doc(db, `${DRAFTS}/w2`), { ...mine, id: 'w2' })
+    );
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore(), `${DRAFTS}/w1`));
+    });
+    await assertSucceeds(
+      setDoc(doc(db, `${DRAFTS}/w1`), { ...mine, id: 'w1' })
+    );
+    const admin = asAdmin().firestore();
+    await assertSucceeds(
+      setDoc(doc(admin, `${DRAFTS}/s1`), { ...draft, id: 's1' })
+    );
+  });
+
   it('gives nothing to a listed account that is not active district staff', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
@@ -461,9 +478,29 @@ describe('tour authors', () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), `${LINKS}/w1`), link(ADMIN_EMAIL));
     });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `${DRAFTS}/a1`), {
+        ...mine,
+        id: 'a1',
+      });
+    });
     const db = asAuthor().firestore();
     await assertSucceeds(getDoc(doc(db, `${LINKS}/w1`)));
     await assertSucceeds(setDoc(doc(db, `${LINKS}/a1`), link(AUTHOR_EMAIL)));
+    await assertFails(setDoc(doc(db, `${LINKS}/s2`), link(AUTHOR_EMAIL)));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'building_guided_learning/g1'), {
+        title: 'Live draft',
+      });
+    });
+    await assertFails(setDoc(doc(db, `${LINKS}/g1`), link(AUTHOR_EMAIL)));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `${DRAFTS}/g1`), { ...mine, id: 'g1' });
+      await setDoc(doc(ctx.firestore(), `${DRAFTS}/s3`), { ...mine, id: 's3' });
+      await setDoc(doc(ctx.firestore(), `${TOURS}/s3`), boardSnapshot);
+    });
+    await assertFails(setDoc(doc(db, `${LINKS}/g1`), link(AUTHOR_EMAIL)));
+    await assertFails(setDoc(doc(db, `${LINKS}/s3`), link(AUTHOR_EMAIL)));
     await assertFails(setDoc(doc(db, `${LINKS}/a2`), link(ADMIN_EMAIL)));
     await assertSucceeds(
       setDoc(doc(db, `${LINKS}/w1`), {
@@ -475,7 +512,6 @@ describe('tour authors', () => {
       setDoc(doc(db, `${LINKS}/w1`), link('someone@orono.k12.mn.us'))
     );
     await assertFails(deleteDoc(doc(db, `${LINKS}/w1`)));
-    // Someone else's link: an author can't switch it back on, move its address or change its kind.
     const off = { reason: 'admin', at: 2 };
     await assertFails(setDoc(doc(db, `${LINKS}/w1`), link(ADMIN_EMAIL)));
     await assertFails(
@@ -488,7 +524,6 @@ describe('tour authors', () => {
         kind: 'live',
       })
     );
-    // An author never confirms a link for a SpartBoard tour, though they can switch one off.
     await assertFails(
       setDoc(doc(db, `${LINKS}/a3`), { ...link(AUTHOR_EMAIL), kind: 'live' })
     );
@@ -508,7 +543,6 @@ describe('tour authors', () => {
         off,
       })
     );
-    // Nor do they take over a SpartBoard tour's record by relabelling it a web tour.
     await assertFails(setDoc(doc(db, `${LINKS}/s1`), link(AUTHOR_EMAIL)));
     await assertSucceeds(
       setDoc(doc(asAdmin().firestore(), `${LINKS}/s1`), {
@@ -523,13 +557,11 @@ describe('tour authors', () => {
     );
   });
 
-  // The emulator cannot resolve storage's firestore.exists(), so the author test is pinned by source.
   it('pins the storage author test to the same list and staff check', () => {
     const rules = readFileSync(STORAGE_RULES, 'utf8');
     const body =
       /function isTourAuthor\(\) \{([\s\S]*?)\n {4}\}/.exec(rules)?.[1] ?? '';
     expect(body).toContain('isAdmin();');
-    // Storage rules allow two Firestore reads: the list check runs before the member lookup, and admin last.
     expect(body.indexOf('tour_authors')).toBeLessThan(
       body.indexOf('isDistrictStaff()')
     );
@@ -545,7 +577,6 @@ describe('tour authors', () => {
 });
 
 describe('web_tour_pictures storage', () => {
-  // The emulator cannot resolve storage's firestore.get() member lookup either, so the staff allow is pinned by source.
   it('lets only staff with an active, non-student member doc get a picture', () => {
     const rules = readFileSync(STORAGE_RULES, 'utf8');
     expect(rules).toContain(
@@ -581,7 +612,6 @@ describe('web_tour_pictures storage', () => {
     }
   });
 
-  // The emulator cannot resolve storage's firestore.exists() admin lookup, so admin allows are pinned by source.
   it('gives admins list, delete and capped image uploads', () => {
     const rules = readFileSync(STORAGE_RULES, 'utf8');
     const body =
@@ -589,10 +619,12 @@ describe('web_tour_pictures storage', () => {
         rules
       )?.[1] ?? '';
     expect(body).toContain(
-      'allow get: if (isDistrictStaff() && viewAsReadOk()) || isAdmin();'
+      'allow get: if (fileInMyDistrict() && ownDistrictStaff() && viewAsReadOk()) || isAdmin();'
     );
     expect(body).toContain('allow list, delete: if isTourAuthor();');
-    expect(body).toContain('allow create: if isTourAuthor() &&');
+    expect(body).toContain(
+      'allow create: if uploadStampOk() && isTourAuthor() &&'
+    );
     expect(body).not.toContain('update');
     expect(body).toContain('request.resource.size <= 5 * 1024 * 1024');
     expect(body).toContain("contentType.matches('image/(png|jpeg|webp)')");

@@ -2,6 +2,7 @@ import { copyText } from '@/utils/copyText';
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, Plus, RefreshCcw, Trash2, Users } from 'lucide-react';
 import { doc, setDoc, updateDoc } from 'firebase/firestore';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import type { NextUpConfig, NextUpQueueItem, NextUpSession } from '@/types';
 import { db } from '@/config/firebase';
@@ -23,6 +24,7 @@ import {
   NEXTUP_FOLDER_NAME,
   nextUpSessionId,
 } from './nextUpDriveFile';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const SESSIONS_COLLECTION = 'nextup_sessions';
 const THEME_COLORS = [
@@ -129,6 +131,7 @@ export const NextUpSessionField: React.FC<{ ctx: CustomRenderCtx }> = ({
         createdAt: Date.now(),
         lastUpdated: Date.now(),
         ...(activeDashboard ? { boardId: activeDashboard.id } : {}),
+        ...(await sessionDistrictStamp()),
       };
       await setDoc(
         doc(db, SESSIONS_COLLECTION, `${user.uid}_${safeWidgetId}`),
@@ -320,6 +323,7 @@ export const NextUpSessionField: React.FC<{ ctx: CustomRenderCtx }> = ({
           <label className="relative flex flex-col items-center justify-center rounded-xl border-2 border-blue-100 bg-blue-50 p-3 text-xs font-bold text-blue-700">
             <RefreshCcw className="mb-1 h-5 w-5" />
             {ctx.t('widgetSettings.nextUp.loadExisting')}
+            {/* allow-select: invisible overlay that opens the file list from the Load existing button */}
             <select
               {...tourAttr(
                 'widget-settings.next-up.load-existing',
@@ -349,9 +353,15 @@ export const NextUpSessionField: React.FC<{ ctx: CustomRenderCtx }> = ({
         <>
           <div className="flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50 p-3">
             <div className="min-w-0">
-              <p className="text-xxs font-black uppercase tracking-wider text-emerald-700">
+              <SectionLabel
+                as="p"
+                weight="black"
+                tracking="wider"
+                tone="success"
+                space="none"
+              >
                 {ctx.t('widgetSettings.nextUp.liveSession')}
-              </p>
+              </SectionLabel>
               <p className="truncate text-sm font-bold text-emerald-900">
                 {config.sessionName}
               </p>

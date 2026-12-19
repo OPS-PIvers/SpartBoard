@@ -1,4 +1,4 @@
-// One-time reads behind View Student Page's Open: each assignment's student content, read as its teacher.
+import { loadMiniAppHtml } from '@/utils/miniAppHtmlFile';
 import {
   collection,
   doc,
@@ -106,7 +106,6 @@ const readContent = <T>(
     ? (readDoc(kind, sessionId, 'content', contentDoc) as Promise<T | null>)
     : Promise.resolve(null);
 
-/** Null when the session is gone. */
 export async function loadStudentPagePreviewItem(
   kind: SessionKind,
   sessionId: string
@@ -180,14 +179,16 @@ export async function loadStudentPagePreviewItem(
       return {
         kind,
         title: session.appTitle,
-        html: session.appHtml ?? '',
+        html:
+          !session.appHtml && session.appHtmlFile
+            ? await loadMiniAppHtml(session.appHtmlFile)
+            : (session.appHtml ?? ''),
         manifest: session.manifest ?? { questions: [] },
         answerKey: (key as MiniAppAnswerKey | null) ?? { questions: {} },
       };
     }
     case 'activity-wall': {
       const session = normalizeActivityWallSession(sessionId, data);
-      // Legacy walls (no layout) show students only their own posts unless shared publicly.
       const hidden =
         session.studentsCanSeePosts === false ||
         (!('layout' in data) && data.publiclyShared !== true);
@@ -200,12 +201,7 @@ export async function loadStudentPagePreviewItem(
                 where('status', '==', 'approved')
               )
             )
-          ).docs.map((d) =>
-            normalizeActivityWallSubmission(
-              d.id,
-              d.data() as Partial<ActivityWallSubmission>
-            )
-          );
+          ).docs.map((d) => normalizeActivityWallSubmission(d.id, d.data()));
       return { kind, session, posts };
     }
     case 'flashcards': {

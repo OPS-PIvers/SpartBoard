@@ -5,7 +5,8 @@ import { AnnotatedResponseView } from '@/components/widgets/QuizWidget/component
 import { AudioAnnotatedResponseView } from '@/components/widgets/QuizWidget/components/AudioAnnotatedResponseView';
 import { getAudioCtx } from '@/utils/timeToolAudio';
 import { toggleStrandTag } from '@/utils/rubricStrandTags';
-import type { Rubric, WrittenAnswerAnnotation } from '@/types';
+import { CommentBankContext } from '@/hooks/useCommentBank';
+import type { CommentBank, Rubric, WrittenAnswerAnnotation } from '@/types';
 
 vi.mock('@/utils/timeToolAudio', () => ({
   getAudioCtx: vi.fn(),
@@ -15,11 +16,6 @@ vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
 const mockedGetAudioCtx = vi.mocked(getAudioCtx);
 
-/**
- * Controlled wrapper for the edit-mode tests. The component now requires
- * the parent to own `activeId`; this harness handles that so tests can
- * focus on observable behavior (popover open/close, comment edits).
- */
 const EditHarness: React.FC<{
   snapshot: string;
   annotations: WrittenAnswerAnnotation[];
@@ -93,7 +89,6 @@ describe('AnnotatedResponseView — read mode', () => {
       />
     );
     expect(screen.queryByText('Teacher notes')).not.toBeInTheDocument();
-    // The highlighted text is present.
     expect(screen.getByText(/hello/)).toBeInTheDocument();
   });
 
@@ -138,7 +133,6 @@ describe('AnnotatedResponseView — edit mode', () => {
     expect(
       screen.queryByRole('group', { name: /edit annotation/i })
     ).not.toBeInTheDocument();
-    // The article content renders.
     expect(screen.getByText(/hello/)).toBeInTheDocument();
   });
 
@@ -150,16 +144,18 @@ describe('AnnotatedResponseView — edit mode', () => {
         onChange={vi.fn()}
       />
     );
-    // Click the highlighted mark in the article — the parent harness
-    // surfaces the popover.
     const mark = document.querySelector('mark[data-annotation-id="a1"]');
     if (!mark) throw new Error('Expected a <mark> for the annotation');
     fireEvent.click(mark);
-    // Popover renders with the comment pre-filled.
     expect(
       screen.getByRole('group', { name: /edit annotation/i })
     ).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/margin comment/i)).toHaveValue('note');
+    expect(screen.getByTestId('annotation-note-text')).toHaveTextContent(
+      'note'
+    );
+    expect(screen.queryByPlaceholderText(/type a note/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.getByPlaceholderText(/type a note/i)).toHaveValue('note');
   });
 
   it('updates the annotation list when the popover textarea changes', () => {
@@ -172,7 +168,7 @@ describe('AnnotatedResponseView — edit mode', () => {
         initialActiveId="a1"
       />
     );
-    const ta = screen.getByPlaceholderText(/margin comment/i);
+    const ta = screen.getByPlaceholderText(/type a note/i);
     fireEvent.change(ta, { target: { value: 'edited' } });
     const last = onChange.mock.calls.at(-1)?.[0] as WrittenAnswerAnnotation[];
     expect(last[0].comment).toBe('edited');
@@ -188,7 +184,7 @@ describe('AnnotatedResponseView — edit mode', () => {
         initialActiveId="a1"
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: /delete annotation/i }));
+    fireEvent.click(screen.getByRole('button', { name: /delete highlight/i }));
     const last = onChange.mock.calls.at(-1)?.[0] as WrittenAnswerAnnotation[];
     expect(last).toEqual([]);
   });
@@ -206,6 +202,155 @@ describe('AnnotatedResponseView — edit mode', () => {
     fireEvent.click(screen.getByRole('button', { name: /pink highlight/i }));
     const last = onChange.mock.calls.at(-1)?.[0] as WrittenAnswerAnnotation[];
     expect(last[0].highlightColor).toBe('pink');
+  });
+});
+
+describe('AnnotatedResponseView — closing the popover', () => {
+  const open = (onChange = vi.fn()) => {
+    render(
+      <EditHarness
+        snapshot="<p>hello world</p>"
+        annotations={[ann(0, 5, { id: 'a1', comment: '' })]}
+        onChange={onChange}
+        initialActiveId="a1"
+      />
+    );
+    return screen.getByPlaceholderText(/type a note/i);
+  };
+
+  it('saves and closes on Enter', () => {
+    const ta = open();
+    fireEvent.keyDown(ta, { key: 'Enter' });
+    expect(screen.queryByTestId('annotation-popover')).toBeNull();
+  });
+
+  it('keeps the popover open on Shift+Enter for a new line', () => {
+    const ta = open();
+    fireEvent.keyDown(ta, { key: 'Enter', shiftKey: true });
+    expect(screen.getByPlaceholderText(/type a note/i)).toBeInTheDocument();
+  });
+
+  it('closes on a click anywhere outside it', () => {
+    open();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId('annotation-popover')).toBeNull();
+  });
+
+  it('stays open on a click inside it', () => {
+    const ta = open();
+    fireEvent.pointerDown(ta);
+    expect(screen.getByTestId('annotation-popover')).toBeInTheDocument();
+  });
+});
+
+describe('AnnotatedResponseView — Comment bank under the note', () => {
+  const bank: CommentBank = {
+    groups: [],
+    items: [
+      {
+        id: 'b1',
+        name: 'Add an example',
+        text: 'Give an example.',
+        color: 'blue',
+      },
+    ],
+  };
+
+  it('lists the bank under the note and fills the note and color in one click', () => {
+    const onChange = vi.fn();
+    render(
+      <CommentBankContext value={{ bank, loading: false, update: vi.fn() }}>
+        <EditHarness
+          snapshot="<p>hello world</p>"
+          annotations={[ann(0, 5, { id: 'a1', comment: '' })]}
+          onChange={onChange}
+          initialActiveId="a1"
+        />
+      </CommentBankContext>
+    );
+    expect(screen.getByPlaceholderText(/type a note/i)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('menuitemcheckbox', { name: /Add an example/ })
+    );
+    const last = onChange.mock.calls.at(-1)?.[0] as WrittenAnswerAnnotation[];
+    expect(last[0]).toMatchObject({
+      comment: 'Give an example.',
+      highlightColor: 'blue',
+      bankComments: [{ itemId: 'b1', name: 'Add an example' }],
+    });
+    expect(screen.getByPlaceholderText(/type a note/i)).toBeInTheDocument();
+  });
+});
+
+describe('AnnotatedResponseView — typing in the note searches the Comment bank', () => {
+  const bank: CommentBank = {
+    groups: [],
+    items: [
+      { id: 'b1', name: 'Add an example', text: 'Give an example.' },
+      { id: 'b2', name: 'Strong claim', text: 'Clear claim.', uses: 3 },
+    ],
+  };
+
+  it('narrows the list and Enter tags the top match in place of the typed words', () => {
+    const onChange = vi.fn();
+    const update = vi.fn();
+    render(
+      <CommentBankContext value={{ bank, loading: false, update }}>
+        <EditHarness
+          snapshot="<p>hello world</p>"
+          annotations={[ann(0, 5, { id: 'a1', comment: '' })]}
+          onChange={onChange}
+          initialActiveId="a1"
+        />
+      </CommentBankContext>
+    );
+    expect(screen.getByText('Most used')).toBeInTheDocument();
+    const box = screen.getByPlaceholderText(/search comments/i);
+    fireEvent.change(box, { target: { value: 'examp' } });
+    expect(
+      screen.queryByRole('menuitemcheckbox', { name: /Strong claim/ })
+    ).toBeNull();
+    fireEvent.keyDown(box, { key: 'Enter' });
+    const last = onChange.mock.calls.at(-1)?.[0] as WrittenAnswerAnnotation[];
+    expect(last[0]).toMatchObject({
+      comment: 'Give an example.',
+      bankComments: [{ itemId: 'b1', name: 'Add an example' }],
+    });
+    expect(update).toHaveBeenCalled();
+    expect(screen.getByTestId('annotation-popover')).toBeInTheDocument();
+  });
+});
+
+describe('AnnotatedResponseView — hiding the Comment bank list', () => {
+  const bank: CommentBank = {
+    groups: [],
+    items: [{ id: 'b1', name: 'Add an example', text: 'Give an example.' }],
+  };
+
+  it('hides the list, stops note search and remembers the choice', () => {
+    window.localStorage.clear();
+    const onChange = vi.fn();
+    const view = () =>
+      render(
+        <CommentBankContext value={{ bank, loading: false, update: vi.fn() }}>
+          <EditHarness
+            snapshot="<p>hello world</p>"
+            annotations={[ann(0, 5, { id: 'a1', comment: '' })]}
+            onChange={onChange}
+            initialActiveId="a1"
+          />
+        </CommentBankContext>
+      );
+    const { unmount } = view();
+    fireEvent.click(screen.getByRole('button', { name: /Comment bank/ }));
+    expect(screen.queryByRole('menuitemcheckbox')).toBeNull();
+    expect(screen.getByPlaceholderText('Type a note')).toBeInTheDocument();
+    unmount();
+    view();
+    expect(
+      screen.getByRole('button', { name: /Comment bank/ })
+    ).toHaveAttribute('aria-expanded', 'false');
+    window.localStorage.clear();
   });
 });
 
@@ -267,6 +412,43 @@ describe('AnnotatedResponseView — rubric strand tagging', () => {
     ]);
   });
 
+  it('shows each criterion by its full name', () => {
+    render(
+      <EditHarness
+        snapshot="<p>hello world</p>"
+        annotations={[ann(0, 5, { id: 'a1' })]}
+        onChange={vi.fn()}
+        initialActiveId="a1"
+        rubric={rubric}
+      />
+    );
+    const a = screen.getByRole('button', {
+      name: /tag as evidence for thesis/i,
+    });
+    expect(a).toHaveTextContent('Thesis');
+  });
+
+  it('tags a criterion with its number key', () => {
+    const onChange = vi.fn();
+    render(
+      <EditHarness
+        snapshot="<p>hello world</p>"
+        annotations={[ann(0, 5, { id: 'a1' })]}
+        onChange={onChange}
+        initialActiveId="a1"
+        rubric={rubric}
+      />
+    );
+    fireEvent.keyDown(
+      screen.getByRole('button', { name: /tag as evidence for thesis/i }),
+      { key: '2' }
+    );
+    const last = onChange.mock.calls.at(-1)?.[0] as WrittenAnswerAnnotation[];
+    expect(last[0].rubricCriteria).toEqual([
+      { criterionId: 'c2', name: 'Evidence' },
+    ]);
+  });
+
   it('omits the field entirely when the last tag is toggled off', () => {
     const onChange = vi.fn();
     render(
@@ -315,8 +497,6 @@ describe('AnnotatedResponseView — rubric strand tagging', () => {
   });
 
   it('commits a pending selection in yellow, carrying the typed comment and the tag', () => {
-    // jsdom gives every rect zeros, which the selection handler treats as
-    // "nothing was selected". Stub just enough geometry to get past it.
     const rangeProto = Range.prototype as unknown as {
       getBoundingClientRect?: () => DOMRect;
     };
@@ -354,7 +534,7 @@ describe('AnnotatedResponseView — rubric strand tagging', () => {
     selection?.addRange(range);
     fireEvent.mouseUp(article);
 
-    fireEvent.change(screen.getByPlaceholderText(/margin comment/i), {
+    fireEvent.change(screen.getByPlaceholderText(/type a note/i), {
       target: { value: 'strong opening' },
     });
     fireEvent.click(
@@ -392,8 +572,6 @@ describe('AnnotatedResponseView — rubric strand tagging', () => {
 });
 
 describe('AnnotatedResponseView — jumping to a tagged passage', () => {
-  // jsdom has no scrollIntoView; the jump brings the mark into the grader's
-  // scrolled column, which `block: 'nearest'` resolves natively.
   let scrollIntoView: ReturnType<typeof vi.fn>;
   let original: PropertyDescriptor | undefined;
 
@@ -430,9 +608,6 @@ describe('AnnotatedResponseView — jumping to a tagged passage', () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
   });
 
-  // The edit feeds back into the annotation list, so the layout effect
-  // re-runs — which is what a missing once-per-activation guard would
-  // turn into a second scroll.
   const StatefulHarness: React.FC = () => {
     const [annotations, setAnnotations] = React.useState([
       ann(0, 5, { id: 'a1', comment: '' }),
@@ -451,7 +626,7 @@ describe('AnnotatedResponseView — jumping to a tagged passage', () => {
   it('does not re-scroll while the teacher types in the popover', () => {
     render(<StatefulHarness />);
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    fireEvent.change(screen.getByPlaceholderText(/margin comment/i), {
+    fireEvent.change(screen.getByPlaceholderText(/type a note/i), {
       target: { value: 'still here' },
     });
     expect(scrollIntoView).toHaveBeenCalledTimes(1);

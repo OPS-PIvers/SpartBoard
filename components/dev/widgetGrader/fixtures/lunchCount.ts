@@ -4,7 +4,6 @@ import { STRESS, STRESS_ROSTER, TYPICAL_ROSTER } from './stress';
 const names = (r: { students: { firstName: string; lastName: string }[] }) =>
   r.students.map((s) => `${s.firstName} ${s.lastName}`);
 
-// A menu cached today (or manual mode) keeps the widget off the Nutrislice network sync.
 const menu = (hot: string, bento: string) => ({
   cachedMenu: {
     hotLunch: { name: hot },

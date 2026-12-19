@@ -1,9 +1,11 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import type { CustomWidgetConfig, CustomWidgetSettingDef } from '@/types';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { useCustomWidgets } from '@/context/useCustomWidgets';
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
 type SettingValue = string | number | boolean;
 
@@ -72,20 +74,18 @@ const CustomWidgetSettingsForm: React.FC<SettingsFormProps> = ({
                 </label>
                 {definition.type === 'boolean' ? (
                   <label className="flex cursor-pointer items-center gap-2">
-                    <input
+                    <Checkbox
                       id={`${ctx.id}-${definition.key}`}
-                      type="checkbox"
                       checked={Boolean(value)}
-                      onChange={(event) =>
-                        change(definition.key, event.target.checked)
-                      }
-                      {...tourFieldAttr(
-                        'widget-settings.custom-widget.definition-input',
-                        ctx.widget.type,
-                        definition.key
-                      )}
-                      data-tour-widget={ctx.widget.id}
-                      className="h-4 w-4 accent-brand-blue-primary"
+                      onChange={(checked) => change(definition.key, checked)}
+                      anchor={{
+                        ...tourFieldAttr(
+                          'widget-settings.custom-widget.definition-input',
+                          ctx.widget.type,
+                          definition.key
+                        ),
+                        'data-tour-widget': ctx.widget.id,
+                      }}
                     />
                     <span className="text-xs text-slate-600">
                       {label(value ? 'enabled' : 'disabled')}
@@ -149,10 +149,11 @@ const CustomWidgetSettingsForm: React.FC<SettingsFormProps> = ({
               </div>
             );
           })}
-          <button
+          <Button
             type="button"
             onClick={() => ctx.updateConfig({ adminSettings: localValues })}
-            className="self-start rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-light"
+            textCase="sentence"
+            className="self-start"
             {...tourAttr(
               'widget-settings.custom-widget.save-settings',
               ctx.widget.id,
@@ -160,7 +161,7 @@ const CustomWidgetSettingsForm: React.FC<SettingsFormProps> = ({
             )}
           >
             {label('saveSettings')}
-          </button>
+          </Button>
         </div>
       ) : (
         <p className="text-sm text-slate-600">{label('noSettings')}</p>

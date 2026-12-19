@@ -1,4 +1,4 @@
-// One accordion row of the assign stepper: numbered header, closed value, open body with Continue (D1, D14).
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
@@ -28,12 +28,9 @@ export interface AssignStepProps {
   title: string;
   value: string;
   open: boolean;
-  /** Greyed out and can't be opened; the value says why. */
   disabled?: boolean;
   onOpen: () => void;
-  /** Omitted on the last step, which has no Continue button. */
   onContinue?: () => void;
-  /** Header button anchor; defaults to the Assign dialog step's. */
   anchor?: TourAnchorAttrs;
   continueAnchor?: TourAnchorAttrs;
   children: React.ReactNode;
@@ -95,15 +92,16 @@ export const AssignStep = React.forwardRef<HTMLDivElement, AssignStepProps>(
             {children}
             {onContinue && (
               <div className="flex justify-end">
-                <button
+                <Button
                   {...continueAnchor}
                   type="button"
                   onClick={onContinue}
-                  className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs"
+                  textCase="sentence"
+                  shape="xl"
                 >
                   Continue
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             )}
           </div>

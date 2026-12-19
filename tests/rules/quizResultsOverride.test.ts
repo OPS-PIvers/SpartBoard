@@ -1,7 +1,3 @@
-// Rules tests: per-student results publication (`resultsOverride`) and the
-// per-response answer key (`revealedAnswers`) are teacher-written only.
-// Requires a running Firestore emulator (pnpm run test:rules).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -299,7 +295,6 @@ describe('quiz response retake — the published key stays behind (#5811)', () =
     );
   });
 
-  // AB-250 refuses this once old clients are gone; until then it lands as before.
   it('a retake that leaves the key in place is still allowed', async () => {
     await seedResponse(keyed);
     await assertSucceeds(
@@ -366,6 +361,74 @@ describe('quiz response retake — the published key stays behind (#5811)', () =
         ...retake,
         ...strip,
         'resultsOverride.visibility': 'score-only',
+      })
+    );
+  });
+
+  it('a retake that clears the grades and picks succeeds', async () => {
+    await seedResponse({
+      ...keyed,
+      grading: { q1: { pointsAwarded: 2, gradedBy: TEACHER_UID, gradedAt: 1 } },
+      countedChoices: { attempt: 1, bySection: { s1: ['q1'] } },
+    });
+    await assertSucceeds(
+      updateDoc(doc(asAnonStudent(), RESPONSE_PATH), {
+        ...retake,
+        ...strip,
+        grading: deleteField(),
+        countedChoices: deleteField(),
+      })
+    );
+  });
+
+  it('an older client retake that leaves grades and picks in place still succeeds', async () => {
+    await seedResponse({
+      ...keyed,
+      grading: { q1: { pointsAwarded: 2, gradedBy: TEACHER_UID, gradedAt: 1 } },
+      countedChoices: { attempt: 1, bySection: { s1: ['q1'] } },
+    });
+    await assertSucceeds(
+      updateDoc(doc(asAnonStudent(), RESPONSE_PATH), { ...retake, ...strip })
+    );
+  });
+
+  it('a retake that rewrites the grades is REJECTED', async () => {
+    await seedResponse({
+      ...keyed,
+      grading: { q1: { pointsAwarded: 0, gradedBy: TEACHER_UID, gradedAt: 1 } },
+    });
+    await assertFails(
+      updateDoc(doc(asAnonStudent(), RESPONSE_PATH), {
+        ...retake,
+        ...strip,
+        'grading.q1.pointsAwarded': 2,
+      })
+    );
+  });
+
+  it('a retake that writes its own grades is REJECTED', async () => {
+    await seedResponse({ completedAttempts: 1 });
+    await assertFails(
+      updateDoc(doc(asAnonStudent(), RESPONSE_PATH), {
+        ...retake,
+        grading: { q1: { pointsAwarded: 2, gradedBy: 'x', gradedAt: 1 } },
+      })
+    );
+  });
+
+  it('a student cannot clear grades or picks outside a retake', async () => {
+    await seedResponse({
+      grading: { q1: { pointsAwarded: 0, gradedBy: TEACHER_UID, gradedAt: 1 } },
+      countedChoices: { attempt: 1, bySection: { s1: ['q1'] } },
+    });
+    await assertFails(
+      updateDoc(doc(asAnonStudent(), RESPONSE_PATH), {
+        grading: deleteField(),
+      })
+    );
+    await assertFails(
+      updateDoc(doc(asAnonStudent(), RESPONSE_PATH), {
+        countedChoices: deleteField(),
       })
     );
   });

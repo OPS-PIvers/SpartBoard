@@ -1,0 +1,1 @@
+- Background pickers read once when opened (#6131): an admin's new background, or a load that failed offline, shows after the picker is reopened.

@@ -11,7 +11,6 @@ interface WheelPickerProps {
   onChange: (value: string) => void;
 }
 
-// iOS-style scroll wheel: swipe or drag to spin, the row that snaps to the center band is picked.
 export const WheelPicker: React.FC<WheelPickerProps> = ({
   label,
   options,

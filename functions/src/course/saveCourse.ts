@@ -1,4 +1,3 @@
-// saveCourseV1 logic (docs/plans/COURSE_AND_AGENDA.md D21, §4.1): the only writer of Courses and their student and family copies.
 import { randomBytes } from 'node:crypto';
 import { HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from '../firebaseAdmin';
@@ -33,17 +32,15 @@ export const COURSE_FEATURE_ID = 'course-agenda';
 
 export interface CourseCaller {
   uid: string;
-  /** Verified staff address (staffEmailFromToken), or null. */
   email: string | null;
   name: string | null;
+  orgId?: string | null;
 }
 
 export interface CourseDeps {
   now: () => number;
   newId: () => string;
-  /** ClassLink classes the address teaches; null when not ClassLink staff; throws when ClassLink can't answer. */
   taughtClassIds: (email: string) => Promise<Set<string> | null>;
-  /** The mock-class gate Focus and assignments use (isTestClassAuthority). */
   isTestClassAuthority: (
     db: Firestore,
     email: string,
@@ -55,11 +52,9 @@ export interface CourseDeps {
     email: string,
     uid: string
   ) => Promise<boolean>;
-  /** True for an active, non-student member doc in the address's org, or a live admin. */
   isStaff: (db: Firestore, email: string) => Promise<boolean>;
 }
 
-/** 22 URL-safe characters, unguessable; used for Course, link and share ids. */
 export function newCourseId(): string {
   return randomBytes(16).toString('base64url');
 }
@@ -76,7 +71,6 @@ const linkPath = (linkId: string) =>
   `${COURSE_PAGE_LINKS_COLLECTION}/${linkId}`;
 const familyPath = (shareId: string) => `${FAMILY_PAGES_COLLECTION}/${shareId}`;
 
-/** Firestore paths can't hold '/', and ClassLink ids never do. */
 const isClassId = (id: unknown): id is string =>
   typeof id === 'string' &&
   id.length > 0 &&
@@ -125,8 +119,12 @@ function readCourse(id: string, data: Data | undefined): Course | null {
 
 const classIdsOf = (c: Course) => [...new Set(Object.values(c.rosterClassIds))];
 
-/** Every doc a Course puts outside the teacher's own folder, as path to data. */
-function copiesOf(uid: string, c: Course, now: number): Map<string, Data> {
+function copiesOf(
+  uid: string,
+  c: Course,
+  now: number,
+  orgId = ''
+): Map<string, Data> {
   const teacherName = c.teacherName;
   const out = new Map<string, Data>();
   const ids = classIdsOf(c);
@@ -139,7 +137,10 @@ function copiesOf(uid: string, c: Course, now: number): Map<string, Data> {
       linkId: c.linkId,
       updatedAt: now,
     };
-    out.set(classPagePath(classId, uid), copy as unknown as Data);
+    out.set(classPagePath(classId, uid), {
+      ...copy,
+      ...(orgId && orgId !== 'orono' ? { orgId } : {}),
+    });
   }
   const link: CoursePageLink = { classIds: ids };
   for (const linkId of [c.linkId, ...c.formerLinkIds])
@@ -158,16 +159,22 @@ function copiesOf(uid: string, c: Course, now: number): Map<string, Data> {
   return out;
 }
 
+interface Teacher {
+  uid: string;
+  email: string;
+  name: string;
+  orgId: string;
+}
+
 async function requireTeacher(
   db: Firestore,
   caller: CourseCaller | null,
   deps: CourseDeps,
   gated: boolean
-): Promise<{ uid: string; email: string; name: string }> {
+): Promise<Teacher> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in first.');
   if (!caller.email)
     throw new HttpsError('permission-denied', 'Teacher account required.');
-  // Delete skips both checks, so a teacher can always take a Course down.
   if (gated && !(await deps.isStaff(db, caller.email)))
     throw new HttpsError('permission-denied', 'Teacher account required.');
   if (gated && !(await deps.featureGranted(db, caller.email, caller.uid)))
@@ -179,10 +186,13 @@ async function requireTeacher(
     uid: caller.uid,
     email: caller.email,
     name: cleanCourseText(caller.name, COURSE_MAX_NAME_LENGTH),
+    orgId:
+      caller.orgId ??
+      (await deps.resolveOrgId(db, caller.email).catch(() => null)) ??
+      '',
   };
 }
 
-/** Class ids the server confirms for each roster; rosters it can't confirm are left out. */
 async function confirmClasses(
   db: Firestore,
   teacher: { uid: string; email: string },
@@ -215,7 +225,6 @@ async function confirmClasses(
   for (const [rosterId, r] of rosters) {
     if (isClassId(r.classlinkClassId)) {
       const id = r.classlinkClassId;
-      // An outage keeps a class ClassLink already confirmed for this roster.
       if (taught?.has(id) || (classLinkUnavailable && known[rosterId] === id))
         map[rosterId] = id;
     } else if (isClassId(r.testClassId) && testOrg) {
@@ -230,7 +239,6 @@ async function confirmClasses(
   return { map, classLinkUnavailable };
 }
 
-/** One write per path: a copy some Course still wants wins over a delete. */
 function plan(
   before: Map<string, Data>[],
   after: Map<string, Data>[]
@@ -291,7 +299,6 @@ function assertOneCoursePerClass(courses: Iterable<Course>) {
   }
 }
 
-/** Every Course the teacher has, read outside a transaction (for the ClassLink step). */
 async function readAllCourses(db: Firestore, uid: string): Promise<Course[]> {
   const snap = await db
     .collection(`users/${uid}/${COURSES_SUBCOLLECTION}`)
@@ -302,7 +309,6 @@ async function readAllCourses(db: Firestore, uid: string): Promise<Course[]> {
     .filter((c): c is Course => c !== null);
 }
 
-/** Rosters that still exist, with their data; a deleted roster is simply left out. */
 async function loadRosters(
   db: Firestore,
   uid: string,
@@ -319,13 +325,13 @@ async function loadRosters(
   return out;
 }
 
-/** Courses after `rosterIds` leave every Course but `keepId`: emptied ones are deleted. Returns the writes and what was emptied. */
 function takeRostersOut(
   uid: string,
   courses: Iterable<Course>,
   rosterIds: readonly string[],
   keepId: string | null,
-  now: number
+  now: number,
+  orgId = ''
 ): {
   finals: Map<string, Course>;
   emptied: Course[];
@@ -345,7 +351,7 @@ function takeRostersOut(
       finals.set(c.id, c);
       continue;
     }
-    before.push(copiesOf(uid, c, now));
+    before.push(copiesOf(uid, c, now, orgId));
     if (kept.length === 0) {
       emptied.push(c);
       courseWrites.set(coursePath(uid, c.id), null);
@@ -360,7 +366,7 @@ function takeRostersOut(
       updatedAt: now,
     };
     finals.set(c.id, moved);
-    after.push(copiesOf(uid, moved, now));
+    after.push(copiesOf(uid, moved, now, orgId));
     courseWrites.set(coursePath(uid, c.id), courseData(moved));
   }
   return { finals, emptied, before, after, courseWrites };
@@ -368,7 +374,6 @@ function takeRostersOut(
 
 class StaleRead extends Error {}
 
-/** Merged-in addresses without the primary one or repeats, the most recent kept. */
 function keepFormer(ids: string[], primary: string | null): string[] {
   const out: string[] = [];
   for (const id of ids)
@@ -378,7 +383,7 @@ function keepFormer(ids: string[], primary: string | null): string[] {
 
 async function save(
   db: Firestore,
-  teacher: { uid: string; email: string; name: string },
+  teacher: Teacher,
   input: Record<string, unknown>,
   deps: CourseDeps
 ): Promise<SaveCourseReply> {
@@ -398,7 +403,7 @@ async function save(
 
 async function saveOnce(
   db: Firestore,
-  teacher: { uid: string; email: string; name: string },
+  teacher: Teacher,
   input: Record<string, unknown>,
   deps: CourseDeps
 ): Promise<SaveCourseReply> {
@@ -424,7 +429,6 @@ async function saveOnce(
 
   const all = await readAllCourses(db, teacher.uid);
   const stored = courseId ? all.find((c) => c.id === courseId) : undefined;
-  // A deleted roster drops out of the Course instead of failing the save.
   const rosters = await loadRosters(
     db,
     teacher.uid,
@@ -432,7 +436,6 @@ async function saveOnce(
   );
   const rosterIds = [...rosters.keys()];
   if (rosterIds.length === 0) bad('A course needs at least one class.');
-  // Any Course's earlier confirmation counts during a ClassLink outage, so a moved class keeps its page.
   const known: Record<string, string> = {};
   for (const c of all) Object.assign(known, c.rosterClassIds);
   const confirmed = await confirmClasses(db, teacher, rosters, known, deps);
@@ -440,7 +443,6 @@ async function saveOnce(
 
   const savedId = await db.runTransaction(async (tx) => {
     const courses = await loadCourses(tx, db, teacher.uid);
-    // Rosters and ClassLink were read before the transaction; any Course changed since means read again.
     if (
       courses.size !== all.length ||
       all.some((c) => courses.get(c.id)?.updatedAt !== c.updatedAt)
@@ -466,9 +468,9 @@ async function saveOnce(
       courses.values(),
       rosterIds,
       id,
-      now
+      now,
+      teacher.orgId
     );
-    // D14, D18: every address already shared from a merged-away Course keeps working on this one.
     const merged = out.emptied;
     const primaryFamily =
       prev?.familyLink ?? merged.find((c) => c.familyLink)?.familyLink ?? null;
@@ -484,14 +486,12 @@ async function saveOnce(
     const formerShareIds = keepFormer(
       [
         ...(prev?.formerShareIds ?? []),
-        // A switched-off address stays off: it is dropped rather than republished under this Course.
         ...merged.flatMap((c) =>
           c.familyLink?.on ? [c.familyLink.shareId, ...c.formerShareIds] : []
         ),
       ],
       familyShareId
     );
-    // D10: only an explicit familyLinkOn makes content public; a merge never switches it on.
     const famOn =
       typeof input.familyLinkOn === 'boolean'
         ? input.familyLinkOn
@@ -526,8 +526,8 @@ async function saveOnce(
     };
     out.finals.set(id, next);
     assertOneCoursePerClass(out.finals.values());
-    if (prev) out.before.push(copiesOf(teacher.uid, prev, now));
-    out.after.push(copiesOf(teacher.uid, next, now));
+    if (prev) out.before.push(copiesOf(teacher.uid, prev, now, teacher.orgId));
+    out.after.push(copiesOf(teacher.uid, next, now, teacher.orgId));
     out.courseWrites.set(coursePath(teacher.uid, id), courseData(next));
     applyWrites(
       db,
@@ -546,7 +546,7 @@ async function saveOnce(
 
 async function unlink(
   db: Firestore,
-  teacher: { uid: string; email: string; name: string },
+  teacher: Teacher,
   courseId: unknown,
   rosterId: unknown,
   deps: CourseDeps
@@ -562,7 +562,6 @@ async function unlink(
     courseId as string,
     (await db.doc(coursePath(teacher.uid, courseId as string)).get()).data()
   );
-  // Asked again, so a class the teacher no longer teaches gets no copy.
   const confirmed = await confirmClasses(
     db,
     teacher,
@@ -588,7 +587,6 @@ async function unlink(
       rosterClassIds: rest,
       updatedAt: now,
     };
-    // D5: the class keeps a copy of the Agenda and pinned links; the family link stays with the old Course.
     const alone: Course = {
       id: deps.newId(),
       name: rosterName || c.name,
@@ -607,8 +605,11 @@ async function unlink(
     };
     assertOneCoursePerClass([remaining, alone]);
     const writes = plan(
-      [copiesOf(teacher.uid, c, now)],
-      [copiesOf(teacher.uid, remaining, now), copiesOf(teacher.uid, alone, now)]
+      [copiesOf(teacher.uid, c, now, teacher.orgId)],
+      [
+        copiesOf(teacher.uid, remaining, now, teacher.orgId),
+        copiesOf(teacher.uid, alone, now, teacher.orgId),
+      ]
     );
     writes.set(coursePath(teacher.uid, c.id), courseData(remaining));
     writes.set(coursePath(teacher.uid, alone.id), courseData(alone));
@@ -621,16 +622,25 @@ async function unlink(
   });
 }
 
-/** A deleted class leaves its Course (the roster-delete trigger); an emptied Course goes with its copies. */
 export async function dropDeletedRoster(
   db: Firestore,
   uid: string,
   rosterId: string,
-  now: number
+  now: number,
+  orgId = ''
 ): Promise<void> {
   await db.runTransaction(async (tx) => {
+    if ((await tx.get(db.doc(`users/${uid}/rosters/${rosterId}`))).exists)
+      return;
     const courses = await loadCourses(tx, db, uid);
-    const out = takeRostersOut(uid, courses.values(), [rosterId], null, now);
+    const out = takeRostersOut(
+      uid,
+      courses.values(),
+      [rosterId],
+      null,
+      now,
+      orgId
+    );
     if (out.courseWrites.size === 0) return;
     applyWrites(
       db,
@@ -710,7 +720,6 @@ export async function handleSaveCourse(
     string,
     unknown
   > & { action?: SaveCourseRequest['action'] };
-  // Delete never needs the flag, so a teacher can always take a Course down.
   const teacher = await requireTeacher(
     db,
     caller,
@@ -734,12 +743,10 @@ export async function handleSaveCourse(
   }
 }
 
-/** Removes each Course with its copies outside users/{uid}; account deletion runs it before deleting the folder. */
 export async function deleteAllCourseCopies(
   db: Firestore,
   uid: string
 ): Promise<void> {
-  // Saves write a Course and its copies together, so deleting them together leaves no copy behind a racing save.
   for (let pass = 0; pass < 5; pass++) {
     const snap = await db
       .collection(`users/${uid}/${COURSES_SUBCOLLECTION}`)

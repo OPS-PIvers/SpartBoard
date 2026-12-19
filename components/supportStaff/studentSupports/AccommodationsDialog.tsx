@@ -1,0 +1,199 @@
+import React from 'react';
+import { SettingsRow } from '@/components/common/SettingsRow';
+import { Check } from 'lucide-react';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { AssignStepper } from '@/components/common/library/assignStepper/AssignStepper';
+import type { AssignStepDef } from '@/components/common/library/assignStepper/assignSteps';
+import { StandingAccommodationRules } from '@/components/classes/StandingAccommodationRules';
+import { AccommodationChanges } from '@/components/classes/AccommodationChanges';
+import { useSharedAccommodationsDraft } from '@/hooks/supportStaff/useSharedAccommodationsDraft';
+import {
+  sectionValue,
+  setAccommodations,
+  type AccommodationSection,
+} from '@/utils/supportStaff/accommodationSummary';
+import type { StudentSupportsSource } from '@/utils/supportStaff/studentSupports';
+
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Spinner } from '@/components/common/Spinner';
+export interface AccommodationsDialogProps {
+  studentSourcedId: string;
+  studentName: string;
+  classNames: Record<string, string>;
+  initialScope?: string;
+  readAloudAvailable: boolean;
+  speechToTextAvailable: boolean;
+  accommodations: StudentSupportsSource['accommodations'];
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+const SECTIONS: Array<{
+  id: AssignStepDef['id'];
+  section: AccommodationSection;
+}> = [
+  { id: 'acc-questions', section: 'Questions' },
+  { id: 'acc-time', section: 'Time' },
+  { id: 'acc-help', section: 'Help' },
+  { id: 'acc-focus', section: 'Focus' },
+];
+
+export const AccommodationsDialog: React.FC<AccommodationsDialogProps> = ({
+  studentSourcedId,
+  studentName,
+  classNames,
+  initialScope,
+  readAloudAvailable,
+  speechToTextAvailable,
+  accommodations,
+  onClose,
+  onSaved,
+}) => {
+  const draft = useSharedAccommodationsDraft({
+    studentSourcedId,
+    classOnly: true,
+    initialScope,
+    load: accommodations.load,
+    save: accommodations.save,
+    setStartHold: accommodations.setStartHold,
+  });
+  const rows = setAccommodations(draft.value, draft.canHold && draft.hold);
+  const classes = draft.sets?.classes ?? [];
+  const className = (id: string) => classNames[id] ?? id;
+
+  const steps: AssignStepDef[] = [];
+  if (classes.length > 1)
+    steps.push({
+      id: 'acc-class',
+      title: 'Class',
+      value: className(draft.scope),
+      anchor: tourFieldAttr(
+        'student-supports.accommodations-step',
+        'student-supports',
+        'class'
+      ),
+      continueAnchor: tourAttr('student-supports.accommodations-continue'),
+      body: (
+        <ul
+          role="radiogroup"
+          aria-label="Class"
+          className="divide-y divide-slate-100 border-y border-slate-100"
+        >
+          {classes.map((c, i) => (
+            <li key={c.classlinkClassId}>
+              <label className="flex min-h-[44px] items-center gap-3 py-2 text-sm text-slate-800">
+                <input
+                  type="radio"
+                  name="accommodations-class"
+                  checked={draft.scope === c.classlinkClassId}
+                  onChange={() => draft.selectScope(c.classlinkClassId)}
+                  {...tourFieldAttr(
+                    'student-supports.accommodations-class',
+                    'student-supports',
+                    `row-${i}`
+                  )}
+                  className="h-4 w-4 accent-brand-blue-primary"
+                />
+                <span className="min-w-0 break-words">
+                  {className(c.classlinkClassId)}
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      ),
+    });
+  for (const { id, section } of SECTIONS)
+    steps.push({
+      id,
+      title: section,
+      value: sectionValue(rows, section),
+      anchor: tourFieldAttr(
+        'student-supports.accommodations-step',
+        'student-supports',
+        section.toLowerCase()
+      ),
+      continueAnchor: tourAttr('student-supports.accommodations-continue'),
+      body: (
+        <div>
+          <StandingAccommodationRules
+            override={draft.value}
+            onUpdate={draft.update}
+            readAloudAvailable={readAloudAvailable}
+            speechToTextAvailable={speechToTextAvailable}
+            only={section}
+          />
+          {section === 'Focus' && draft.canHold && (
+            <SettingsRow
+              className="mt-2 border-t border-slate-100 pt-3"
+              labelClassName="text-sm font-semibold text-slate-800"
+              label="Takes tests with Support staff"
+              toggle={{
+                checked: draft.hold,
+                onChange: draft.setHold,
+                anchor: tourAttr('caseload.accommodations-start-hold'),
+              }}
+            />
+          )}
+          {section === 'Focus' && (
+            <AccommodationChanges changes={draft.changes} />
+          )}
+        </div>
+      ),
+    });
+
+  let top: React.ReactNode = null;
+  if (draft.loadError)
+    top = (
+      <div className="flex flex-col items-center gap-2 py-6 text-center">
+        <p className="text-sm font-semibold text-slate-600">
+          Could not load accommodations.
+        </p>
+        <TextLinkButton
+          onClick={draft.reload}
+          anchor={tourAttr('caseload.accommodations-retry')}
+          tone="brand"
+          size="sm"
+          underline
+        >
+          Try again
+        </TextLinkButton>
+      </div>
+    );
+  else if (!draft.sets)
+    top = (
+      <div className="flex justify-center py-10 text-slate-400">
+        <Spinner size="md" label="Loading" />
+      </div>
+    );
+  else if (draft.saveError)
+    top = (
+      <p role="alert" className="text-sm font-semibold text-brand-red-primary">
+        Could not save. Try again.
+      </p>
+    );
+
+  return (
+    <AssignStepper
+      isOpen
+      onClose={onClose}
+      eyebrow="Accommodations"
+      title={studentName}
+      topSwitch={top}
+      steps={draft.sets ? steps : []}
+      submitLabel="Save"
+      submitIcon={Check}
+      submitAnchor={tourAttr('caseload.accommodations-save')}
+      onSubmit={async () => {
+        if (await draft.submit()) {
+          onSaved();
+          onClose();
+        }
+      }}
+      submitting={draft.saving}
+      disabled={!draft.sets || !draft.dirty}
+      viewAsGuard={false}
+      zIndex="z-modal-nested"
+    />
+  );
+};

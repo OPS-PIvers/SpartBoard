@@ -1,14 +1,6 @@
-/**
- * useVideoActivitySession hooks
- *
- * Two hooks — one for teachers (create/view sessions), one for students
- * (join and submit answers). Mirrors the pattern in useQuizSession.ts.
- *
- * Firestore structure:
- *   /video_activity_sessions/{sessionId}              — VideoActivitySession
- *   /video_activity_sessions/{sessionId}/responses/{studentUid} — VideoActivityResponse
- */
-
+import { warningTakeBack, type UnlockOpts } from '@/utils/unlockWarning';
+import { districtOf, sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import {
   useState,
   useEffect,
@@ -39,6 +31,7 @@ import { signInWithCustomToken } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
 import { db, auth, functions } from '@/config/firebase';
 import { logError } from '@/utils/logError';
+import { resolveAllowAnonymousJoin } from '@/utils/anonymousJoinStamp';
 import {
   sessionClassPredicate,
   targetingKey,
@@ -117,13 +110,6 @@ import {
 
 const SESSIONS_COLLECTION = 'video_activity_sessions';
 const RESPONSES_SUBCOLLECTION = 'responses';
-/**
- * Top-level cross-launch attempt ledger for Video Activity. Mirrors the Quiz
- * ledger — see `QUIZ_ATTEMPT_LEDGER_COLLECTION` in `useQuizSession.ts`. Scoped
- * per (assignment, student): keyed by the session id (= assignmentId), NOT the
- * activity template, so each assignment built from an activity is independently
- * completable.
- */
 const VIDEO_ACTIVITY_ATTEMPT_LEDGER_COLLECTION =
   'video_activity_attempt_ledger';
 
@@ -134,31 +120,7 @@ function videoActivityLedgerKey(
   return `${assignmentId}__${studentUid}`;
 }
 
-// ---------------------------------------------------------------------------
-// Teacher hook
-// ---------------------------------------------------------------------------
-
 export interface UseVideoActivitySessionTeacherResult {
-  /**
-   * Create a session for a class and return the sessionId (used as the share link).
-   *
-   * Post-unification, `rosterIds` is the canonical input — callers derive
-   * it from the shared `AssignClassPicker` selection. `classIds` and
-   * `periodNames` are denormalised outputs the caller computes via
-   * `deriveSessionTargetsFromRosters(selectedRosters)`:
-   *
-   * - `classIds`: ClassLink `sourcedId`s drawn from the selected rosters'
-   *   `classlinkClassId` metadata. Drives the student SSO gate
-   *   (`passesStudentClassGate` in firestore.rules). `classIds[0]` is also
-   *   mirrored onto the session's legacy `classId` field so pre-Phase-5A
-   *   rules keep working.
-   * - `periodNames`: roster names (de-duped) used for the student app's
-   *   post-PIN period picker.
-   * - `rosterIds`: written onto the session doc for reverse lookup.
-   *
-   * All three are optional and independent for backwards compatibility
-   * with callers that still target the legacy shapes directly.
-   */
   createSession: (
     activity: VideoActivityData,
     teacherUid: string,
@@ -168,73 +130,30 @@ export interface UseVideoActivitySessionTeacherResult {
     classIds?: string[],
     periodNames?: string[],
     rosterIds?: string[],
-    /** Org-wide assignment mode frozen onto the session. Defaults to
-     *  `'submissions'`. */
     mode?: AssignmentMode,
-    /** Map of ClassLink classId -> period name. Lets the SSO student-app
-     *  auto-join path resolve the joining student's period without a
-     *  picker. Optional; falls back to `periodNames[0]` when absent. */
     classPeriodByClassId?: Record<string, string>,
-    /** Assignment-policy options (security, feedback, attempt limits,
-     *  scoring). Optional — when omitted the session doc carries player-
-     *  behavior settings only and grading falls back to legacy semantics. */
     sessionOptions?: VideoActivitySessionOptions,
     periodGate?: Pick<VideoActivitySession, 'accessMode' | 'periodAccess'>,
-    /** 'teacher' opens a live session in the lobby; self-paced-only behaviors are forced off. */
     sessionMode?: VideoActivitySessionMode,
-    /** Staff: the link needs district Google sign-in. */
     audience?: AssignmentAudience,
-    /** Opens, closes, due date and work kind, written with the session. */
     window?: VideoActivitySessionWindow
   ) => Promise<string>;
-  /** Sessions created by the current teacher for the selected activity. */
   sessions: VideoActivitySession[];
   sessionsLoading: boolean;
-  /** Subscribe to sessions for a single activity. Cleans up any previous listener. */
   subscribeToActivitySessions: (activityId: string, teacherUid: string) => void;
-  /** Unsubscribe from the current activity session list. */
   unsubscribeFromActivitySessions: () => void;
-  /** Rename a previously created session. */
   renameSession: (sessionId: string, assignmentName: string) => Promise<void>;
-  /** End a session so the join link is no longer valid. */
   endSession: (sessionId: string) => Promise<void>;
-  /** Real-time responses for a specific session. */
   responses: VideoActivityResponse[];
-  /**
-   * Real-time snapshot of the session document the responses listener is
-   * scoped to. Populated by `subscribeToSession`. Lets the live monitor
-   * reflect pause/resume state changes without an extra fetch round-trip.
-   */
   liveSession: VideoActivitySession | null;
-  /**
-   * Subscribe to a specific session's session doc + responses subcollection.
-   * Cleans up any previous listeners.
-   */
   subscribeToSession: (sessionId: string) => void;
-  /** Unsubscribe from the current session listeners. */
   unsubscribeFromSession: () => void;
-  /**
-   * Unlock a student's locked/auto-submitted response so they can resume
-   * the in-flight attempt. Preserves `answers`, refunds one
-   * `completedAttempts` on both the response and the cross-launch
-   * ledger, and stamps `unlocked: true` + `unlockedAt` so the
-   * student-side visibility handler finalizes the attempt on the next
-   * tab-switch without showing the "Warning N of 3" modal.
-   *
-   * `responseKey` is the Firestore doc key — pass the row's
-   * `_responseKey` (snapshot doc id), not `studentUid`.
-   */
   unlockStudentAttempt: (
     sessionId: string,
-    responseKey: string
+    responseKey: string,
+    opts?: UnlockOpts
   ) => Promise<void>;
   loading: boolean;
-  /**
-   * Set when either the responses or session-doc `onSnapshot` listener armed
-   * by `subscribeToSession` fires its error callback (permission/network
-   * failure). Cleared on a successful (re)subscribe. Lets consumers surface a
-   * terminal error state instead of spinning on "Loading…" forever.
-   */
   error: string | null;
 }
 
@@ -251,7 +170,6 @@ export const useVideoActivitySessionTeacher =
     const unsubRef = useRef<Unsubscribe | null>(null);
     const sessionDocUnsubRef = useRef<Unsubscribe | null>(null);
     const sessionsUnsubRef = useRef<Unsubscribe | null>(null);
-    // Read via context so a provider-less caller denies instead of throwing.
     const authContext = useContext(AuthContext);
     const tabAwayTimerOn =
       authContext?.canAccessFeature?.('tab-away-timer') === true;
@@ -259,9 +177,10 @@ export const useVideoActivitySessionTeacher =
       authContext?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
     const schoolProfileOn =
       authContext?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
-    // Stamped so the student app and pinLoginV1 can honor the teacher's gate.
-    const allowAnonymousJoin =
-      authContext?.canAccessFeature?.('anonymous-join') !== false;
+    const authRef = useRef(authContext);
+    useEffect(() => {
+      authRef.current = authContext;
+    }, [authContext]);
 
     const createSession = useCallback(
       async (
@@ -282,6 +201,11 @@ export const useVideoActivitySessionTeacher =
         window?: VideoActivitySessionWindow
       ): Promise<string> => {
         const sessionId = crypto.randomUUID();
+        const allowAnonymousJoin = await resolveAllowAnonymousJoin(
+          () => authRef.current,
+          teacherUid,
+          rosterIds
+        );
         const trimmedAssignmentName = assignmentName?.trim();
         const docs = buildVideoActivitySessionDoc({
           sessionId,
@@ -317,13 +241,16 @@ export const useVideoActivitySessionTeacher =
           window,
         });
 
-        const batch = writeBatch(db);
-        setVideoActivitySessionDocs(batch, db, docs);
-        await batch.commit();
+        const district = await sessionDistrictStamp();
+        await withVerifiedClassesRetry(teacherUid, classIds.length > 0, () => {
+          const batch = writeBatch(db);
+          setVideoActivitySessionDocs(batch, db, docs, district);
+          return batch.commit();
+        });
 
         return sessionId;
       },
-      [tabAwayTimerOn, pageProtectionsOn, allowAnonymousJoin, schoolProfileOn]
+      [tabAwayTimerOn, pageProtectionsOn, schoolProfileOn]
     );
 
     const subscribeToActivitySessions = useCallback(
@@ -391,7 +318,6 @@ export const useVideoActivitySessionTeacher =
     }, []);
 
     const subscribeToSession = useCallback((sessionId: string) => {
-      // Clean up any existing listeners before creating new ones
       if (unsubRef.current) {
         unsubRef.current();
         unsubRef.current = null;
@@ -401,21 +327,10 @@ export const useVideoActivitySessionTeacher =
         sessionDocUnsubRef.current = null;
       }
 
-      // Clear stale state from any prior subscription so consumers don't
-      // briefly render the previous session's roster / status while the
-      // first snapshot for the new session is in flight.
       setResponses([]);
       setLiveSession(null);
       setLoading(true);
-      // Clear any error from a prior subscription — we're (re)arming the
-      // listeners and shouldn't carry a stale failure into the new session.
       setError(null);
-      // Throttle the snapshot-driven `setResponses` so a burst of submissions
-      // within RESPONSES_THROTTLE_MS collapses into a single render. Leading
-      // edge fires immediately; a trailing timer flushes the last snapshot in
-      // the window so the final state is never stale. `setLoading(false)` is
-      // intentionally left un-throttled so the monitor leaves its loading
-      // spinner on the first snapshot.
       const throttle = createLeadingTrailingThrottle<VideoActivityResponse[]>(
         setResponses,
         RESPONSES_THROTTLE_MS
@@ -424,10 +339,6 @@ export const useVideoActivitySessionTeacher =
       const responsesUnsub = onSnapshot(
         collection(db, SESSIONS_COLLECTION, sessionId, RESPONSES_SUBCOLLECTION),
         (snap) => {
-          // Carry the Firestore doc id through as `_responseKey` so the
-          // live monitor can target the actual response doc when invoking
-          // teacher actions (e.g. unlock) — for PIN joiners the key is
-          // `pin-{period}-{pin}` and differs from `studentUid`.
           const list = snap.docs.map((d) => {
             const data = d.data() as VideoActivityResponse;
             return {
@@ -452,17 +363,11 @@ export const useVideoActivitySessionTeacher =
         }
       );
 
-      // Wrap the Firestore unsubscribe so the throttle timer is cleared (and
-      // any buffered snapshot flushed) whenever the listener is torn down via
-      // `unsubscribeFromSession`, a re-`subscribeToSession`, or unmount —
-      // without those call sites needing to know about the throttle.
       unsubRef.current = () => {
         throttle.flush();
         responsesUnsub();
       };
 
-      // Mirror the session doc so consumers (e.g. the live monitor) reflect
-      // pause/resume state changes in real time.
       sessionDocUnsubRef.current = onSnapshot(
         doc(db, SESSIONS_COLLECTION, sessionId),
         (snap) => {
@@ -484,7 +389,11 @@ export const useVideoActivitySessionTeacher =
     }, []);
 
     const unlockStudentAttempt = useCallback(
-      async (sessionId: string, responseKey: string): Promise<void> => {
+      async (
+        sessionId: string,
+        responseKey: string,
+        opts?: UnlockOpts
+      ): Promise<void> => {
         const responseRef = doc(
           db,
           SESSIONS_COLLECTION,
@@ -494,21 +403,12 @@ export const useVideoActivitySessionTeacher =
         );
         const snap = await getDoc(responseRef);
         if (!snap.exists()) {
-          // Snapshot races: the row was already removed by the time the
-          // teacher clicked. Surface as an error so the monitor can
-          // toast — silent success would be misleading.
           throw new Error(
             'Student response not found — they may have already been removed or rejoined.'
           );
         }
         const existing = snap.data() as VideoActivityResponse;
 
-        // Probe the ledger BEFORE writing so we don't blindly create a
-        // partial doc via `set(merge:true)` on a missing ledger entry
-        // (which would land without the required identity fields). For
-        // anonymous-PIN students or any student whose cross-launch ledger
-        // hasn't been touched yet there's simply nothing to refund. Keyed by
-        // the session id (= assignmentId), matching the student's write.
         const ledgerRef =
           sessionId && existing.studentUid
             ? doc(
@@ -520,11 +420,10 @@ export const useVideoActivitySessionTeacher =
         const ledgerSnap = ledgerRef ? await getDoc(ledgerRef) : null;
 
         const batch = writeBatch(db);
-        // `completedAt: null` is the canonical "not finished" signal for
-        // VA. Without this the student-side visibility handler bails
-        // out on `myResponse?.completedAt != null` and the
-        // instant-finalize-on-next-strike rule never engages.
-        batch.update(responseRef, unlockPatch(existing, Date.now()));
+        batch.update(responseRef, {
+          ...unlockPatch(existing, Date.now()),
+          ...warningTakeBack(existing, opts?.takeBackWarning),
+        });
         if (ledgerRef && ledgerSnap?.exists()) {
           const ledgerCurrent =
             (ledgerSnap.data() as VideoActivityAttemptLedger | undefined)
@@ -552,7 +451,6 @@ export const useVideoActivitySessionTeacher =
       setError(null);
     }, []);
 
-    // Clean up on unmount
     useEffect(() => {
       return () => {
         if (sessionsUnsubRef.current) {
@@ -570,7 +468,6 @@ export const useVideoActivitySessionTeacher =
       };
     }, []);
 
-    // A class removed from the assignment drops out of every teacher view; its docs stay.
     const classTargets = targetingKey(liveSession);
     const keepClass = useMemo(
       () => sessionClassPredicate(targetsFromKey(classTargets)),
@@ -599,10 +496,6 @@ export const useVideoActivitySessionTeacher =
     });
   };
 
-// ---------------------------------------------------------------------------
-// Student hook
-// ---------------------------------------------------------------------------
-
 export type StudentJoinStatus =
   'idle' | 'loading' | 'joined' | 'error' | 'not-found' | 'pin-rejected';
 
@@ -611,71 +504,36 @@ export interface UseVideoActivitySessionStudentResult {
   myResponse: VideoActivityResponse | null;
   joinStatus: StudentJoinStatus;
   error: string | null;
-  /**
-   * Look up a session by id without creating a response — used by the
-   * student-app join flow to decide whether to show a post-PIN period
-   * picker before committing the join.
-   */
   lookupSession: (sessionId: string) => Promise<VideoActivitySession | null>;
-  /**
-   * Join a session and create the response document.
-   *
-   * Calling conventions mirror `useQuizSession.joinQuizSession`:
-   *   - Anonymous PIN students:  pass `pin` and `classPeriod`. Response
-   *     doc is keyed `pin-{period}-{pin}` so the same PIN in different
-   *     periods doesn't collide and attempt limits survive device resets.
-   *   - SSO `studentRole` joiners: pass `pin = undefined`. The hook reads
-   *     the auth UID and keys the response doc by it. `classPeriod` is
-   *     derived from `session.classPeriodByClassId` if available.
-   *
-   * The student's name is no longer collected — Results UI uses
-   * `useAssignmentPseudonyms` for display.
-   */
   joinSession: (
     sessionId: string,
     pin: string | undefined,
     classPeriod?: string
   ) => Promise<void>;
-  /** View as student (D15): loads an existing response without joining; writes stay no-ops. */
   previewResponse: (sessionId: string, responseDocId: string) => Promise<void>;
-  /** `isCorrect` is the server check's verdict, kept for the student's own summary only. */
   submitAnswer: (
     questionId: string,
     answer: string,
     isCorrect?: boolean
   ) => Promise<void>;
-  /** Server-grades one answer; the key never reaches the student client. */
   checkAnswer: (
     questionId: string,
     answer: string
   ) => Promise<VideoActivityCheckResult>;
   completeActivity: () => Promise<void>;
-  /**
-   * Atomically increment the student's `tabSwitchWarnings` counter on
-   * the response doc and return the new total. The student-side
-   * visibility tracker calls this from the `visibilitychange` / `blur`
-   * handler. Mirrors `useQuizSession.reportTabSwitch`.
-   */
   reportTabSwitch: () => Promise<number>;
-  /** Writes the whole tab-away exit log; rules allow one append or one close per write. */
   saveTabExits: (exits: TabExit[]) => Promise<void>;
-  /** The student's periods on a per-period session (empty otherwise), for `studentCanEnter`. */
   periodKeys: string[];
-  /** True while a per-period session's questions are hidden or still loading. */
   contentPending: boolean;
-  /** A retake reset is waiting for the student's period to open (the rules freeze it until then). */
   retakePending: boolean;
-  /** Doc id of the student's own response, once joined. */
   responseDocId: string | null;
 }
 
-/** `video_activity_sessions/{id}/content/questions`: what a per-period session hides until the period opens. */
 type VideoActivitySessionContent = Pick<
   VideoActivitySession,
   'publicQuestions'
 >;
 
-/** `seats/{uid}` points the content rule at the caller's response (anonymous keys aren't the uid). */
 function seatRef(sessionId: string, uid: string) {
   return doc(db, SESSIONS_COLLECTION, sessionId, 'seats', uid);
 }
@@ -689,14 +547,9 @@ export const useVideoActivitySessionStudent =
     const [joinStatus, setJoinStatus] = useState<StudentJoinStatus>('idle');
     const [error, setError] = useState<string | null>(null);
     const [sessionId, setSessionId] = useState<string | null>(null);
-    // responseDocId is the deterministic Firestore doc id for the student's
-    // response — `auth.uid` for SSO `studentRole` joiners, or
-    // `pin-{period}-{pin}` for anonymous PIN joiners. Computed at join time
-    // via `computeResponseKey`; see `useQuizSession.ts`.
     const [responseDocId, setResponseDocId] = useState<string | null>(null);
     const [periodKeys, setPeriodKeys] = useState<string[]>([]);
     const [retakePending, setRetakePending] = useState(false);
-    // A rejoin reset the rules would refuse while the period is shut; run once it opens.
     const deferredResetRef = useRef<{
       ref: DocumentReference;
       updates: Record<string, unknown>;
@@ -714,7 +567,6 @@ export const useVideoActivitySessionStudent =
       updateDoc(pending.ref, pending.updates).then(
         () => setRetakePending(false),
         (err: unknown) => {
-          // Put it back so the next session snapshot retries.
           deferredResetRef.current = pending;
           logError('useVideoActivitySessionStudent.deferredReset', err, {
             responseDocId: pending.ref.id,
@@ -723,7 +575,6 @@ export const useVideoActivitySessionStudent =
       );
     }, []);
 
-    // Listen to session document
     useEffect(() => {
       if (!sessionId) return;
 
@@ -746,7 +597,6 @@ export const useVideoActivitySessionStudent =
       return unsub;
     }, [sessionId, runDeferredReset]);
 
-    // Listen to own response document
     useEffect(() => {
       if (!sessionId || !responseDocId) return;
 
@@ -774,9 +624,6 @@ export const useVideoActivitySessionStudent =
       return unsub;
     }, [sessionId, responseDocId]);
 
-    // Per-period sessions keep their questions in content/questions, readable
-    // once the student's period is open. A denied read retries whenever the
-    // gate fields change or a scheduled open arrives.
     const [content, setContent] = useState<VideoActivitySessionContent | null>(
       null
     );
@@ -787,12 +634,18 @@ export const useVideoActivitySessionStudent =
       ? JSON.stringify([
           periodKeys.map((k) => session?.periodAccess?.[k] ?? null),
           gateUid ? (session?.studentAccess?.[gateUid] ?? null) : null,
+          gateUid ? (session?.studentAccessFrom?.[gateUid] ?? null) : null,
           session?.status === 'ended',
         ])
       : '';
     useEffect(() => {
       if (!session || !hasPeriodAccess(session)) return;
-      const nextOpen = nextScheduledOpen(session, periodKeys, getServerNow());
+      const nextOpen = nextScheduledOpen(
+        session,
+        periodKeys,
+        getServerNow(),
+        gateUid
+      );
       if (nextOpen == null) return;
       const id = setTimeout(
         () => {
@@ -802,7 +655,7 @@ export const useVideoActivitySessionStudent =
         Math.max(0, nextOpen - getServerNow()) + 1000
       );
       return () => clearTimeout(id);
-    }, [session, periodKeys, runDeferredReset]);
+    }, [session, periodKeys, runDeferredReset, gateUid]);
     useEffect(() => {
       if (!inContent || !sessionId || !responseDocId) return;
       return onSnapshot(
@@ -870,7 +723,6 @@ export const useVideoActivitySessionStudent =
         setRetakePending(false);
 
         try {
-          // Load session document
           const sessionSnap = await getDoc(
             doc(db, SESSIONS_COLLECTION, targetSessionId)
           );
@@ -885,10 +737,6 @@ export const useVideoActivitySessionStudent =
 
           const sessionData = sessionSnap.data() as VideoActivitySession;
 
-          // `let` because the Phase 3 PIN→SSO bridge below may swap the
-          // signed-in user via `signInWithCustomToken`, after which we
-          // re-bind `currentUser` and `isAnonymous` to the new identity
-          // before the rest of the function reads them.
           let currentUser = auth.currentUser;
           if (!currentUser) {
             setJoinStatus('error');
@@ -908,9 +756,6 @@ export const useVideoActivitySessionStudent =
             }
           }
 
-          // Anonymous (PIN) joiners must supply a PIN and pass the allowedPins
-          // gate. SSO joiners (studentRole custom-token users) skip both checks
-          // — they're identified by their auth UID, not by a roster PIN.
           if (isAnonymous) {
             if (isAnonymousJoinBlocked(sessionData)) {
               setJoinStatus('error');
@@ -934,7 +779,6 @@ export const useVideoActivitySessionStudent =
 
           const closedMessage =
             'This activity has been closed by your teacher. Ask for a new link if you still need access.';
-          // A live student who already joined reloads into the completion screen.
           const accepting = acceptsStudents('videoActivity', sessionData);
           const liveEnded =
             !accepting && isLiveVideoActivitySession(sessionData);
@@ -944,7 +788,6 @@ export const useVideoActivitySessionStudent =
             return;
           }
 
-          // Check expiry
           if (
             !liveEnded &&
             sessionData.expiresAt &&
@@ -957,17 +800,9 @@ export const useVideoActivitySessionStudent =
             return;
           }
 
-          // Phase 3 — PIN→SSO identity bridge. Mirrors `useQuizSession`.
-          // When an anonymous PIN joiner lands on a rostered VA session,
-          // upgrade them to a custom-token sign-in whose uid matches the
-          // SSO pseudonym. After the swap, the per-session response key
-          // converges with the SSO key for the same student. Falls
-          // through silently to the legacy anonymous PIN flow on any
-          // miss (no pin_index entry, callable error).
           const sessionHasRosters =
             Array.isArray(sessionData.rosterIds) &&
             sessionData.rosterIds.length > 0;
-          // A uid-keyed seat may carry the PIN only once pinLoginV1 proved it.
           let pinProven = false;
           if (
             isAnonymous &&
@@ -1003,15 +838,6 @@ export const useVideoActivitySessionStudent =
                 }
               }
             } catch (err) {
-              // The bridge is best-effort by design — falling through to
-              // the legacy anonymous PIN flow preserves PIN-only sessions
-              // and rosters whose pin_index hasn't been built yet.
-              // However we still want to LOUDLY surface unexpected
-              // failures so a misconfigured production (rules typo,
-              // function outage) doesn't silently re-open the duplicate-
-              // doc bypass. `not-found` and `unavailable` are the
-              // expected "fall through" codes; everything else gets
-              // logged at error level so it shows up in monitoring.
               const code =
                 err && typeof err === 'object' && 'code' in err
                   ? (err as { code?: unknown }).code
@@ -1039,7 +865,6 @@ export const useVideoActivitySessionStudent =
             }
           }
 
-          // Assessment mode refuses the anonymous PIN key, whose self-picked period no rule can check.
           if (
             hasPeriodAccess(sessionData) &&
             isAnonymous &&
@@ -1052,11 +877,6 @@ export const useVideoActivitySessionStudent =
             return;
           }
 
-          // Compute the deterministic response-doc key. Anonymous joiners get
-          // `pin-{period}-{pin}` so the same PIN in different periods stays
-          // distinct and attempt limits survive a device wipe; SSO joiners
-          // get `auth.uid`. `computeResponseKey` is the canonical helper —
-          // shared with the Quiz student app.
           const responseDocKey = computeResponseKey(
             currentUser.uid,
             isAnonymous,
@@ -1064,13 +884,6 @@ export const useVideoActivitySessionStudent =
             classPeriod
           );
 
-          // Defense against the encoder's `'default'` fallback. The PIN
-          // segment is the per-student field, so any all-special-character
-          // input collapses to `'default'` and two such students in the
-          // same period collide on the same doc — a much more reachable
-          // shape than both-segments-default. Surface a user-facing error
-          // instead. (Period defaulting alone is harmless because there's
-          // only one period bucket per session.)
           if (
             isAnonymous &&
             encodeResponseKeySegment(studentPin) === 'default'
@@ -1082,14 +895,6 @@ export const useVideoActivitySessionStudent =
             return;
           }
 
-          // Probe the deterministic key first. If nothing's there AND the
-          // caller is anonymous, also probe a legacy `auth.uid`-keyed doc
-          // (the pre-PR1 keying scheme) so an in-flight student rejoining
-          // after deploy resumes their existing response instead of starting
-          // a fresh one. SSO joiners are unaffected — their `auth.uid` is
-          // both the new key and the legacy key. The legacy probe is
-          // skipped when we already found the new doc, so the steady-state
-          // path stays one read.
           const responseRef = doc(
             db,
             SESSIONS_COLLECTION,
@@ -1098,7 +903,6 @@ export const useVideoActivitySessionStudent =
             responseDocKey
           );
           let effectiveResponseRef = responseRef;
-          // Rules deny an anonymous read of a missing or someone else's PIN key alike; both mean "not ours".
           let existingSnap: DocumentSnapshot | null = await getDoc(
             responseRef
           ).catch((err: unknown) => {
@@ -1135,7 +939,6 @@ export const useVideoActivitySessionStudent =
               setError(closedMessage);
               return;
             }
-            // Read-only: no seat, no reset, no new response.
             setSessionId(targetSessionId);
             setResponseDocId(effectiveResponseRef.id);
             setPeriodKeys([]);
@@ -1145,8 +948,6 @@ export const useVideoActivitySessionStudent =
             return;
           }
 
-          // Per-period sessions: the join names one of the student's periods
-          // (their existing response's first, else an open one) and seats them.
           let periodKey: string | null = null;
           let keys: string[] = [];
           if (hasPeriodAccess(sessionData)) {
@@ -1185,18 +986,12 @@ export const useVideoActivitySessionStudent =
           const effectiveClassPeriod = periodKey
             ? (sessionData.periodAccess?.[periodKey]?.label ?? classPeriod)
             : classPeriod;
-          // The rules freeze answers/completedAt while the period is shut, so a rejoin reset waits.
           const canResetNow =
             !periodKey ||
             studentCanEnter(sessionData, keys, currentUser.uid, getServerNow());
 
-          // Cross-launch attempt cap (Phase 2). Only meaningful for
-          // non-anonymous (SSO/studentRole) joiners — see the matching
-          // comment in `useQuizSession.joinQuizSession` for the rationale.
           let ledgerCompleted = 0;
           if (!isAnonymous) {
-            // Keyed by session id (= assignmentId) so the cap is per
-            // assignment, not per activity template.
             const ledgerRef = doc(
               db,
               VIDEO_ACTIVITY_ATTEMPT_LEDGER_COLLECTION,
@@ -1219,27 +1014,8 @@ export const useVideoActivitySessionStudent =
 
           if (existingSnap?.exists()) {
             const existing = existingSnap.data() as VideoActivityResponse;
-            // Attempt-limit enforcement on rejoin.
-            //   - `attemptLimit == null/undefined` means unlimited.
-            //   - VA tracks completion via `completedAt != null` (no
-            //     `status` field), so any prior completion is treated as
-            //     ≥1 completed attempt even if the counter literally reads
-            //     0 (legacy docs that submitted before the counter was
-            //     wired up).
-            //   - The ledger augments this with cross-launch state: a
-            //     student who completed an earlier launch shows up here
-            //     with `ledgerCompleted >= limit` even though the new
-            //     session's response doc is fresh.
-            //   - Under the cap, reset the doc to a fresh attempt
-            //     (`completedAt: null, answers: []`); preserve
-            //     `completedAttempts` so future joins still see the cap.
             const outcome = rejoinOutcome(existing, ledgerCompleted, limit);
             if (outcome === 'resume-unlocked') {
-              // Teacher-unlocked: resume the existing attempt with the
-              // prior `answers` intact. The unlock action already clears
-              // `completedAt`, so this branch handles the safety-net
-              // case where a Firestore propagation lag leaves the
-              // student's tab seeing the old `completedAt` value.
               const resume = {
                 completedAt: null,
                 ...(effectiveClassPeriod &&
@@ -1259,7 +1035,7 @@ export const useVideoActivitySessionStudent =
                   (err: unknown) =>
                     logError(
                       'useVideoActivitySessionStudent.update-resume-unlocked',
-                      err as Error,
+                      err,
                       {
                         sessionId: targetSessionId,
                         responseDocId: responseDocKey,
@@ -1288,21 +1064,8 @@ export const useVideoActivitySessionStudent =
               } else await updateDoc(effectiveResponseRef, reset);
             }
           } else if (limit !== null && ledgerCompleted >= limit) {
-            // No response doc for this session yet, but the ledger says
-            // the student is already at/past the cap. This is the SSO
-            // student who completed an earlier launch and has now opened
-            // a new launch — without this branch the create path below
-            // would give them a fresh response and the per-session
-            // counter would let them submit again. See the Quiz mirror
-            // in `useQuizSession.joinQuizSession`.
             throw new AttemptLimitReachedError();
           } else {
-            // Initialize `completedAttempts` and `tabSwitchWarnings` to 0 so
-            // the Firestore rules' monotonic-growth check on update has a
-            // concrete prior value to compare against (otherwise
-            // `resource.data.completedAttempts` is missing on first write
-            // and `.size()`/comparison would throw). Mirrors the Quiz
-            // create-time initialization.
             const staffIdentity = isStaffAudience(sessionData)
               ? await readStaffIdentity(currentUser)
               : null;
@@ -1323,7 +1086,6 @@ export const useVideoActivitySessionStudent =
                 : {}),
               ...(periodKey ? { classId: periodKey } : {}),
             };
-            // The seat lands in the same batch; a denied create re-syncs the clock and restamps `joinedAt`.
             await retryWithFreshClock(currentUser.uid, () => {
               const row = { ...newResponse, joinedAt: getServerNow() };
               return periodKey
@@ -1349,14 +1111,9 @@ export const useVideoActivitySessionStudent =
           }
 
           setSessionId(targetSessionId);
-          // When a legacy doc was found we resume against its id (the
-          // student's auth.uid) rather than the deterministic key — the
-          // listener path keeps tracking the doc that actually has their
-          // answers. New writes always go to `effectiveResponseRef`.
           setResponseDocId(effectiveResponseRef.id);
           setPeriodKeys(keys);
           setContent(null);
-          // The first content read can race the seat write; retry once seated.
           if (periodKey) setContentRetry((n) => n + 1);
           setSession(sessionData);
           setJoinStatus('joined');
@@ -1365,10 +1122,6 @@ export const useVideoActivitySessionStudent =
             sessionId: targetSessionId,
           });
           setJoinStatus('error');
-          // Preserve the cap-reached message so students know to ask the
-          // teacher rather than seeing the generic "try again" copy.
-          // Branched on the typed sentinel (not the message) so future
-          // copy edits don't silently break the discrimination.
           if (err instanceof AttemptLimitReachedError) {
             setError(err.message);
           } else {
@@ -1395,9 +1148,6 @@ export const useVideoActivitySessionStudent =
           responseDocId
         );
 
-        // Use a transaction so the duplicate-answer check and write are atomic,
-        // preventing race conditions where two rapid submits both pass the UI guard.
-        // A stored isCorrect is display-only: teacher views and Publish re-grade from the key.
         await runTransaction(db, async (tx) => {
           const snap = await tx.get(responseRef);
           if (!snap.exists()) return;
@@ -1415,6 +1165,7 @@ export const useVideoActivitySessionStudent =
       [sessionId, responseDocId]
     );
 
+    const sessionOrgId = districtOf(session).orgId;
     const completeActivity = useCallback(async (): Promise<void> => {
       if (!sessionId || !responseDocId || studentPreviewBlocksWrite()) return;
 
@@ -1426,9 +1177,6 @@ export const useVideoActivitySessionStudent =
         responseDocId
       );
 
-      // Resolve the cross-launch ledger ref (Phase 2). Same identity
-      // caveat as the Quiz hook — only meaningful for non-anonymous
-      // joiners until Phase 3 unifies the PIN flow's uid space.
       const studentUid = auth.currentUser?.uid ?? null;
       const isAnonymous = auth.currentUser?.isAnonymous ?? true;
       const activityId = session?.activityId ?? null;
@@ -1437,8 +1185,6 @@ export const useVideoActivitySessionStudent =
         !isAnonymous &&
         typeof studentUid === 'string' &&
         studentUid.length > 0 &&
-        // `sessionId` is the ledger key (per-assignment scope); `activityId`
-        // stays as a metadata field the rules require, so both must be present.
         typeof sessionId === 'string' &&
         sessionId.length > 0 &&
         typeof activityId === 'string' &&
@@ -1453,18 +1199,6 @@ export const useVideoActivitySessionStudent =
           )
         : null;
 
-      // Wrap completion in a transaction so the "already-completed?"
-      // check, the response timestamp/counter writes, and the ledger
-      // increment are all atomic. Two concurrent completeActivity calls
-      // (rapid double-click, two browser tabs) would otherwise both write
-      // `completedAt` and double-increment both counters, bypassing the
-      // cap. If the doc is already completed, no-op (idempotent — VA
-      // student-side has no error toast for repeated completes).
-      //
-      // Ledger atomicity: same trade-off as `completeQuiz` — the ledger
-      // write is NOT best-effort. A ledger-rule failure rolls the whole
-      // transaction back so we never accept a submit without recording
-      // the attempt against the cross-launch cap.
       await retryWithFreshClock(studentUid, () =>
         runTransaction(db, async (tx) => {
           const snap = await tx.get(responseRef);
@@ -1472,7 +1206,6 @@ export const useVideoActivitySessionStudent =
           const existing = snap.data() as VideoActivityResponse;
           if (isVaResponseCompleted(existing)) return;
 
-          // All reads before all writes (Firestore transaction rule).
           const ledgerSnap = ledgerRef ? await tx.get(ledgerRef) : null;
 
           const completedAt = getServerNow();
@@ -1497,17 +1230,21 @@ export const useVideoActivitySessionStudent =
                 completedAttempts: 1,
                 lastAttemptAt: completedAt,
                 lastSessionId: sessionId,
+                ...districtOf({ orgId: sessionOrgId }),
               };
               tx.set(ledgerRef, newLedger);
             }
           }
         })
       );
-    }, [sessionId, responseDocId, session?.activityId, session?.teacherUid]);
+    }, [
+      sessionId,
+      responseDocId,
+      session?.activityId,
+      session?.teacherUid,
+      sessionOrgId,
+    ]);
 
-    // Track the latest response value in a ref so `reportTabSwitch` can
-    // read the current counter without re-binding (and re-attaching the
-    // visibility listener on every snapshot).
     const myResponseRef = useRef<VideoActivityResponse | null>(null);
     // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers
     myResponseRef.current = myResponse;
@@ -1543,12 +1280,6 @@ export const useVideoActivitySessionStudent =
           tabSwitchWarnings: increment(1),
         });
       } catch (err) {
-        // Re-throw (matching `useQuizSession.reportTabSwitch`) so the
-        // caller's catch handles it without silently advancing the
-        // local counter into a server-divergent state. Without this,
-        // a chain of failed writes would push the local count to ≥3
-        // and trigger an auto-submit while the server still shows 0
-        // warnings.
         logError('useVideoActivitySessionStudent.reportTabSwitch', err, {
           sessionId,
           responseDocId,

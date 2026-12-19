@@ -100,7 +100,6 @@ describe('resolveAssignmentTargets', () => {
   });
 
   it('de-dupes classIds when two rosters share a classlinkClassId', () => {
-    // Teacher imported the same ClassLink class twice under different names.
     const r1 = roster('r1', 'MATH-7 (copy A)', [s1], {
       classlinkClassId: 'cl-dup',
     });
@@ -109,7 +108,6 @@ describe('resolveAssignmentTargets', () => {
     });
     const out = resolveAssignmentTargets({ rosterIds: ['r1', 'r2'] }, [r1, r2]);
     expect(out.classIds).toEqual(['cl-dup']);
-    // First-wins on the period-name map matches the dedup of `classIds[]`.
     expect(out.classPeriodByClassId).toEqual({ 'cl-dup': 'MATH-7 (copy A)' });
   });
 
@@ -122,19 +120,14 @@ describe('resolveAssignmentTargets', () => {
 
   it('omits rosters without a classlinkClassId from derived classIds', () => {
     const r1 = roster('r1', 'Period 1', [s1], { classlinkClassId: 'cl-1' });
-    const r2 = roster('r2', 'Local only', [s2]); // no classlinkClassId
+    const r2 = roster('r2', 'Local only', [s2]);
     const out = resolveAssignmentTargets({ rosterIds: ['r1', 'r2'] }, [r1, r2]);
     expect(out.classIds).toEqual(['cl-1']);
     expect(out.rosterIds).toEqual(['r1', 'r2']);
-    // Local-only rosters can't be SSO-routed to, so they don't get a
-    // classPeriod map entry. The PIN flow uses periodNames separately.
     expect(out.classPeriodByClassId).toEqual({ 'cl-1': 'Period 1' });
   });
 
   it('includes testClassId in derived classIds for test-class rosters', () => {
-    // Roster imported from an admin-managed test class. The test-bypass SSO
-    // student's custom token carries `classIds: ['mock-period-1']`, so the
-    // session must surface that slug or the student sees an empty list.
     const r1 = roster('r1', 'Mock Period 1 (test)', [s1], {
       testClassId: 'mock-period-1',
     });
@@ -156,21 +149,18 @@ describe('resolveAssignmentTargets', () => {
   });
 
   it('omits rosters with neither classlinkClassId nor testClassId', () => {
-    const r1 = roster('r1', 'Local only', [s1]); // truly local, both absent
+    const r1 = roster('r1', 'Local only', [s1]);
     const out = resolveAssignmentTargets({ rosterIds: ['r1'] }, [r1]);
     expect(out.classIds).toEqual([]);
     expect(out.rosterIds).toEqual(['r1']);
     expect(out.classPeriodByClassId).toEqual({});
   });
 
-  // M17: targetMode/targetStudents pass through without touching legacy
-  // class-resolution precedence, for every source branch.
   it('defaults targetMode to "class" and targetStudents to [] when absent (rosterIds branch)', () => {
     const r1 = roster('r1', 'Period 1', [s1], { classlinkClassId: 'cl-1' });
     const out = resolveAssignmentTargets({ rosterIds: ['r1'] }, [r1]);
     expect(out.targetMode).toBe('class');
     expect(out.targetStudents).toEqual([]);
-    // Legacy resolution fields are untouched.
     expect(out.source).toBe('rosterIds');
     expect(out.classIds).toEqual(['cl-1']);
   });
@@ -196,9 +186,6 @@ describe('resolveAssignmentTargets', () => {
     );
     expect(out.targetMode).toBe('students');
     expect(out.targetStudents).toEqual(targetStudents);
-    // Class-resolution precedence and derived fields are byte-for-byte
-    // identical to the targetMode:'class' case — targeting mode never
-    // influences roster/classId/periodName derivation.
     expect(out.source).toBe('rosterIds');
     expect(out.classIds).toEqual(['cl-1']);
     expect(out.students.map((s) => s.id).sort()).toEqual(['s1', 's2']);
@@ -227,7 +214,6 @@ describe('deriveSessionTargetsFromRosters', () => {
     const r2 = roster('r2', 'B', [s2], { classlinkClassId: 'cl-dup' });
     const out = deriveSessionTargetsFromRosters([r1, r2]);
     expect(out.classIds).toEqual(['cl-dup']);
-    // First-wins on the period name — same dedup semantics as classIds.
     expect(out.classPeriodByClassId).toEqual({ 'cl-dup': 'A' });
   });
 
@@ -290,7 +276,7 @@ describe('mapLegacyClassIdsToRosterIds', () => {
   });
 
   it('ignores rosters without classlinkClassId', () => {
-    const r1 = roster('r1', 'Local only', []); // no classlinkClassId
+    const r1 = roster('r1', 'Local only', []);
     expect(mapLegacyClassIdsToRosterIds(['cl-1'], [r1])).toEqual([]);
   });
 });

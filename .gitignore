@@ -129,3 +129,4 @@ extension/scripts/bench/results/
 
 # AB-334 stamp script output (student uids)
 stamp-vouched-*.json
+.vitest/

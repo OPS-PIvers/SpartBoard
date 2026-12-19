@@ -77,7 +77,6 @@ export function parseLearningTargetList(
   return list;
 }
 
-/** Strips undefined values so setDoc never rejects on optional fields. */
 function serializeList(list: LearningTargetList): Record<string, unknown> {
   const out: Record<string, unknown> = {
     targets: list.targets.map((t) => {
@@ -101,7 +100,6 @@ function serializeList(list: LearningTargetList): Record<string, unknown> {
   return out;
 }
 
-/** PLC lists are written by plcSettingsV1, which checks the caller can edit the PLC's content. */
 async function savePlcTargets(
   plcId: string,
   list: LearningTargetList
@@ -115,7 +113,6 @@ async function savePlcTargets(
   });
 }
 
-/** Shared per-doc listener; `path` null ⇒ idle (list null, loading false). */
 function useLearningTargetDoc(path: string[] | null): UseLearningTargetsResult {
   const { user } = useAuth();
   const key = path ? path.join('/') : null;
@@ -167,7 +164,6 @@ function useLearningTargetDoc(path: string[] | null): UseLearningTargetsResult {
   return { list: current, loading: active && state.key !== key, save };
 }
 
-/** One-off write for callers that already read the list through `useLearningTargetSources`. */
 export async function saveLearningTargetList(
   owner: { kind: 'personal'; uid: string } | { kind: 'plc'; plcId: string },
   list: LearningTargetList
@@ -209,7 +205,6 @@ interface UseLearningTargetSourcesResult {
   loading: boolean;
 }
 
-/** Personal list plus one listener per PLC the teacher belongs to. */
 export function useLearningTargetSources(): UseLearningTargetSourcesResult {
   const { user } = useAuth();
   const personal = usePersonalLearningTargets();

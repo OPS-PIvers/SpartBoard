@@ -47,11 +47,11 @@ describe('Toggle Component', () => {
       <Toggle checked={false} onChange={vi.fn()} size="sm" />
     );
     let button = screen.getByRole('switch');
-    expect(button).toHaveClass('w-10'); // sm width
+    expect(button).toHaveClass('w-10');
 
     rerender(<Toggle checked={false} onChange={vi.fn()} size="md" />);
     button = screen.getByRole('switch');
-    expect(button).toHaveClass('w-11'); // md width
+    expect(button).toHaveClass('w-11');
   });
 
   it('renders ON/OFF labels with correct visibility', () => {

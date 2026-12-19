@@ -1,4 +1,5 @@
-// The Writing widget body: the Library of Writing assignments, and the ones In Progress and Completed.
+import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
+import { useDialog } from '@/context/useDialog';
 import React, {
   useCallback,
   useLayoutEffect,
@@ -9,31 +10,26 @@ import React, {
 import {
   CheckSquare,
   Inbox,
-  Loader2,
   NotebookPen,
   Play,
   Plus,
   SquarePen,
   Trash2,
 } from 'lucide-react';
-import { httpsCallable } from 'firebase/functions';
 import type {
-  StudentOverride,
-  StudentTargetRef,
   WidgetData,
   WritingAssignmentDefinition,
   WritingAssignmentRecord,
   WritingConfig,
 } from '@/types';
-import { functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
-import { useWritingAssignmentLibrary } from '@/hooks/useWritingAssignmentLibrary';
-import { useFolders } from '@/hooks/useFolders';
+import {
+  useWritingAssignmentLibrary,
+  type UseWritingAssignmentLibraryResult,
+} from '@/hooks/useWritingAssignmentLibrary';
+import { useFolders, type UseFoldersResult } from '@/hooks/useFolders';
 import { useWritingAssignmentSessions } from '@/hooks/useWritingAssignmentSessions';
-import { buildMixedTargetsPayload } from '@/utils/assignTargets';
-import { payloadRequiresCall } from '@/utils/studentTargetRef';
-import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
 import type { WritingAssignSubmission } from '@/utils/writingAssign';
 import {
   BulkActionBar,
@@ -70,9 +66,13 @@ import {
 } from '@/utils/writingAssignments';
 import { WritingEditorModal } from './WritingEditorModal';
 import { WritingAssignStepper } from './WritingAssignStepper';
+import { submitWritingAssignment } from '../writingAssignSubmit';
 import { openInputsFor } from '@/utils/openAssignmentClasses';
 import { WritingAssignmentRow } from './WritingAssignmentRow';
 import { WritingAssignedTab } from './WritingAssignedTab';
+import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
+import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
+import { Spinner } from '@/components/common/Spinner';
 
 type Item = WritingAssignmentDefinition;
 
@@ -90,7 +90,6 @@ const SORT_OPTIONS: LibrarySortOption[] = [
   { key: 'createdAt', label: 'Date created', defaultDir: 'desc' },
 ];
 
-// Module scope keeps option identities stable for useLibraryView.
 const LIBRARY_SEARCH_FIELDS = (a: Item): string[] => [a.title];
 const LIBRARY_INITIAL_SORT = { key: 'manual', dir: 'asc' as const };
 const signed = (diff: number, dir: 'asc' | 'desc'): number =>
@@ -121,39 +120,32 @@ const plural = (n: number): string =>
 const TAB_LABELS = { archive: 'Completed' };
 const ASSIGNED_NOUN = { one: 'assignment', other: 'assignments' };
 
-// Mirrors functions/src/studentAssignmentTargets.ts input/result shapes.
-interface SetAssignmentTargetsCallableInput {
-  assignmentId: string;
-  kind: 'writing';
-  sessionId: string;
-  add: StudentTargetRef[];
-  remove: StudentTargetRef[];
-  overridesBySourcedId: Record<string, StudentOverride | null>;
-  excludedTargets?: StudentTargetRef[];
-  window: {
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
-  };
-  targetMode?: 'class' | 'students';
-  studentTargetClassIds?: string[];
-}
-interface SetAssignmentTargetsCallableResult {
-  skipped?: { ref: StudentTargetRef; reason: string }[];
-  skippedExclusions?: { ref: StudentTargetRef; reason: string }[];
+export interface WritingLibrarySources {
+  library: UseWritingAssignmentLibraryResult;
+  folders: UseFoldersResult;
 }
 
-export const WritingManager: React.FC<{ widget: WidgetData }> = ({
-  widget,
-}) => {
-  const config = widget.config as WritingConfig;
+export const WritingManager: React.FC<
+  | { widget: WidgetData; libraryPage?: undefined }
+  | {
+      widget?: undefined;
+      libraryPage: LibraryPageHost<WritingConfig, WritingLibrarySources>;
+    }
+> = ({ widget, libraryPage }) => {
+  const config = (libraryPage?.config ?? widget?.config) as WritingConfig;
+  const widgetId = widget?.id;
+  const sources = libraryPage?.sources;
   const { updateWidget, addToast, rosters } = useDashboard();
+  const { showConfirm } = useDialog();
   const { user, canAccessFeature } = useAuth();
-  // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
-  const assignedOn = canAccessFeature('assigned-tab');
+  const pageOn = canAccessFeature('assignment-page');
+  const assignedOn = pageOn || canAccessFeature('assigned-tab');
   const confirmDelete = useLibraryDeleteConfirm();
   const userId = user?.uid;
 
+  const liveLibrary = useWritingAssignmentLibrary(
+    sources?.library ? undefined : userId
+  );
   const {
     assignments,
     loading,
@@ -162,7 +154,7 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
     deleteAssignment,
     duplicateAssignment,
     reorderAssignments,
-  } = useWritingAssignmentLibrary(userId);
+  } = sources?.library ?? liveLibrary;
   const libraryDuplicate = useLibraryDuplicate({
     duplicate: duplicateAssignment,
     addToast,
@@ -174,20 +166,33 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
     remove: (item) => deleteAssignment(item.id),
     addToast,
   });
-  const folderState = useFolders(userId, 'writing');
+  const liveFolders = useFolders(
+    sources?.folders ? undefined : userId,
+    'writing'
+  );
+  const folderState = sources?.folders ?? liveFolders;
   const sessions = useWritingAssignmentSessions(userId);
 
-  const storedTab: LibraryTab = config.managerTab ?? 'library';
+  const storedTab: LibraryTab = libraryPage
+    ? 'library'
+    : (config.managerTab ?? 'library');
   const tab: LibraryTab =
     assignedOn && storedTab === 'archive' ? 'active' : storedTab;
   const [justAssignedId, setJustAssignedId] = useState<string | null>(null);
+  const pageUpdate = libraryPage?.update;
   const update = useCallback(
-    (updates: Partial<WritingConfig>) =>
-      updateWidget(widget.id, { config: { ...config, ...updates } }),
-    [config, updateWidget, widget.id]
+    (updates: Partial<WritingConfig>) => {
+      if (pageUpdate) pageUpdate(updates);
+      else if (widgetId)
+        updateWidget(widgetId, { config: { ...config, ...updates } });
+    },
+    [config, pageUpdate, updateWidget, widgetId]
   );
 
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [widgetEditingId, setWidgetEditingId] = useState<string | null>(null);
+  const [pageEditingId, setPageEditingId] = useLibraryPageItem<string>();
+  const editingId = libraryPage ? pageEditingId : widgetEditingId;
+  const setEditingId = libraryPage ? setPageEditingId : setWidgetEditingId;
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [folderPickerTarget, setFolderPickerTarget] = useState<Item | null>(
     null
@@ -214,7 +219,6 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
   useLayoutEffect(() => {
     byIdRef.current = byId;
   }, [byId]);
-  // Archived items stay out of the Library; nothing archives them any more.
   const libraryItems = useMemo(
     () => assignments.filter((a) => !a.archivedAt),
     [assignments]
@@ -305,7 +309,6 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
 
   const handleSave = useCallback(
     async (next: Item): Promise<void> => {
-      // Deleted elsewhere: an editor save must not bring it back.
       const current = byIdRef.current.get(next.id);
       if (!current) return;
       try {
@@ -324,47 +327,27 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
 
   const performAssign = async ({
     input,
+    rosterIds,
     expandedTargeting,
     studentTargetClassIds,
   }: WritingAssignSubmission): Promise<boolean> => {
     let sessionId: string;
     try {
-      sessionId = await sessions.assign(input);
+      sessionId = await submitWritingAssignment(
+        {
+          uid: user?.uid,
+          assign: sessions.assign,
+          saveStandards: canAccessFeature('analysis'),
+          targets: byId.get(input.itemId)?.targets,
+          addToast,
+        },
+        { input, rosterIds, expandedTargeting, studentTargetClassIds }
+      );
     } catch {
       addToast('That writing assignment could not be assigned.', 'error');
       return false;
     }
-    const payload = buildMixedTargetsPayload(undefined, {
-      targeting: expandedTargeting,
-      studentTargetClassIds,
-    });
-    if (payloadRequiresCall(payload)) {
-      try {
-        const res = await httpsCallable<
-          SetAssignmentTargetsCallableInput,
-          SetAssignmentTargetsCallableResult
-        >(
-          functions,
-          'setAssignmentTargetsV1'
-        )({ assignmentId: sessionId, kind: 'writing', sessionId, ...payload });
-        const skipped = res.data.skipped?.length ?? 0;
-        if (skipped > 0)
-          addToast(
-            skippedTargetsToastMessage(
-              skipped,
-              res.data.skippedExclusions?.length ?? 0
-            ),
-            'error'
-          );
-      } catch {
-        addToast(
-          'Could not apply individual targeting. Try editing the assignment again.',
-          'error'
-        );
-      }
-    }
     setAssigningId(null);
-    // D17: the new row sits on top of Assigned until a class opens.
     if (assignedOn) setJustAssignedId(sessionId);
     update({ managerTab: 'active' });
     addToast('Assigned.', 'success');
@@ -372,6 +355,7 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
   };
 
   const handleEnd = async (record: WritingAssignmentRecord): Promise<void> => {
+    if (!(await confirmCloseAll(showConfirm, record.title))) return;
     try {
       await sessions.end(record.id);
     } catch {
@@ -478,7 +462,6 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
         selected={selection.isSelected(item.id)}
         onSelectionToggle={() => selection.toggle(item.id)}
         onClick={() => setEditingId(item.id)}
-        onDoubleClick={() => setEditingId(item.id)}
         tourIndex={index}
         tourWidgetType="writing"
       />
@@ -486,6 +469,20 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
   };
 
   const editing = editingId ? byId.get(editingId) : undefined;
+  const renderEditor = (item: Item, asPage?: { backLabel: string }) => (
+    <WritingEditorModal
+      isOpen
+      assignment={item}
+      folders={folderState.folders}
+      teacherUid={userId ?? ''}
+      onSave={handleSave}
+      onClose={() => setEditingId(null)}
+      onStimulusLimit={() =>
+        addToast(`Up to ${MAX_WRITING_STIMULI} stimuli.`, 'info')
+      }
+      asPage={asPage}
+    />
+  );
   const assigning = assigningId ? byId.get(assigningId) : undefined;
 
   const renderRecords = (
@@ -552,7 +549,7 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
   const selectButton = userId ? (
     <button
       type="button"
-      {...tourAttr('writing.selection-mode', widget.id, 'writing')}
+      {...tourAttr('writing.selection-mode', widgetId, 'writing')}
       onClick={() => (selectionMode ? exitSelection() : setSelectionMode(true))}
       className={`inline-flex items-center rounded-lg font-bold uppercase tracking-wider transition-colors ${
         selectionMode
@@ -583,13 +580,12 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
       onTabChange={setTab}
       counts={{
         library: libraryItems.length,
-        // The Assigned tab's Active section depends on grading, so it shows no count.
         active: assignedOn ? undefined : activeRecords.length,
         archive: assignedOn ? undefined : endedRecords.length,
       }}
       tabLabels={TAB_LABELS}
       assignedLayout={assignedOn}
-      visibleTabs={['library', 'active', 'archive']}
+      visibleTabs={libraryPage ? [] : ['library', 'active', 'archive']}
       primaryAction={
         tab === 'library'
           ? {
@@ -680,6 +676,7 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
         </div>
       ) : tab === 'active' && assignedOn ? (
         <WritingAssignedTab
+          split={pageOn}
           records={sessions.records}
           loading={sessions.loading}
           rosters={rosters}
@@ -750,22 +747,30 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
             (r) => r.status !== 'ended',
             { canAddClasses: () => false }
           )}
+          {...(libraryPage
+            ? {}
+            : {
+                onEditOpen: (id: string) => {
+                  setAssigningId(null);
+                  update({ view: 'monitor', monitorSessionId: id });
+                },
+              })}
         />
       )}
 
-      {editing && (
-        <WritingEditorModal
-          isOpen
-          assignment={editing}
-          folders={folderState.folders}
-          teacherUid={userId ?? ''}
-          onSave={handleSave}
-          onClose={() => setEditingId(null)}
-          onStimulusLimit={() =>
-            addToast(`Up to ${MAX_WRITING_STIMULI} stimuli.`, 'info')
-          }
-        />
-      )}
+      {editing &&
+        (libraryPage ? (
+          <div
+            className="fixed inset-0 z-modal flex flex-col bg-white"
+            role="dialog"
+            aria-modal="true"
+            aria-label={editing.title}
+          >
+            {renderEditor(editing, { backLabel: 'Back to Writing' })}
+          </div>
+        ) : (
+          renderEditor(editing)
+        ))}
     </>
   );
 };
@@ -775,9 +780,9 @@ const LoadingRow: React.FC = () => (
     className="flex items-center justify-center text-brand-blue-primary"
     style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
   >
-    <Loader2
-      className="animate-spin"
-      aria-label="Loading"
+    <Spinner
+      size="ml"
+      label="Loading"
       style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
     />
   </div>

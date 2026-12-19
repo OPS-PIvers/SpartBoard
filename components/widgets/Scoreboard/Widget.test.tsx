@@ -12,12 +12,8 @@ import { vi, describe, it, expect, beforeEach, Mock } from 'vitest';
 import * as ScoreboardItemModule from './components/ScoreboardItem';
 import { WidgetData, ScoreboardTeam, DEFAULT_GLOBAL_STYLE } from '@/types';
 
-// ScoreboardSettings still consumes the legacy context; ScoreboardWidget reads
-// the mount-stable store surfaces.
 vi.mock('@/context/useDashboard');
 vi.mock('@/context/dashboardCanvasStore');
-// Both halves of the class-groups gate default OFF here, so these suites keep
-// asserting the pre-feature panel (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D23).
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ canAccessFeature: () => false }),
 }));
@@ -28,7 +24,6 @@ vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm: vi.fn().mockResolvedValue(true) }),
 }));
 
-// Mock ScoreboardItem to spy on renders
 vi.mock('./components/ScoreboardItem', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('./components/ScoreboardItem')>();
@@ -136,7 +131,6 @@ describe('ScoreboardWidget', () => {
     };
 
     render(<ScoreboardWidget widget={widget} />);
-    // Use regex to match text loosely because our mock renders simplified structure
     expect(screen.getByText(/Team One/)).toBeInTheDocument();
     expect(screen.getByText(/10/)).toBeInTheDocument();
     expect(screen.getByText(/Team Two/)).toBeInTheDocument();
@@ -144,7 +138,6 @@ describe('ScoreboardWidget', () => {
   });
 
   it('optimizes renders when updating scores', () => {
-    // Access the spy from the mocked module
     const itemRenderSpy = (
       ScoreboardItemModule as unknown as { itemRenderSpy: Mock }
     ).itemRenderSpy;
@@ -172,14 +165,9 @@ describe('ScoreboardWidget', () => {
 
     const { rerender } = render(<ScoreboardWidget widget={widget} />);
 
-    // Initial render: 2 items
     expect(itemRenderSpy).toHaveBeenCalledTimes(2);
     itemRenderSpy.mockClear();
 
-    // Simulate update: change score of Team One
-    // We manually rerender with new props simulating the result of the update.
-    // IMPORTANT: We must preserve the reference of the unchanged team object
-    // to simulate how state updates work in React and satisfy React.memo.
     const updatedWidget: WidgetData = {
       ...widget,
       config: {
@@ -193,10 +181,6 @@ describe('ScoreboardWidget', () => {
 
     rerender(<ScoreboardWidget widget={updatedWidget} />);
 
-    // Expectation:
-    // Team One (id: 1) should re-render because props changed.
-    // Team Two (id: 2) should NOT re-render because props are equal and component is memoized with stable callback.
-    // Total calls should be 1.
     expect(itemRenderSpy).toHaveBeenCalledTimes(1);
     expect(itemRenderSpy).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -222,13 +206,8 @@ describe('ScoreboardWidget', () => {
 
     render(<ScoreboardWidget widget={widget} />);
 
-    // Since it's omitted, Widget renders DEFAULT_TEAMS ("Team A", "Team B").
-    // We update team-a to test fallback logic.
-
-    // We know from initial render that it migrated, but we want to trigger updateScore
-    // We'll mock the hook to see updateScore behaviour directly
     const plusBtns = screen.getAllByRole('button', { name: /increase score/i });
-    fireEvent.click(plusBtns[0]); // Increases Team A by 1
+    fireEvent.click(plusBtns[0]);
 
     expect(mockUpdateWidget).toHaveBeenCalledWith(
       'test-id',
@@ -258,23 +237,18 @@ describe('ScoreboardWidget', () => {
       flipped: false,
     };
 
-    // To simulate rapid clicks, we render once and fire multiple click events.
-    // The component should synchronously update its internal ref and issue updateWidget
-    // with the accumulating score.
     render(<ScoreboardWidget widget={widget} />);
 
     mockUpdateWidget.mockClear();
 
     const plusBtns = screen.getAllByRole('button', { name: /increase score/i });
 
-    // Simulate rapid, synchronous clicks
-    fireEvent.click(plusBtns[0]); // Score goes 10 -> 11
-    fireEvent.click(plusBtns[0]); // Score goes 11 -> 12
-    fireEvent.click(plusBtns[0]); // Score goes 12 -> 13
+    fireEvent.click(plusBtns[0]);
+    fireEvent.click(plusBtns[0]);
+    fireEvent.click(plusBtns[0]);
 
     expect(mockUpdateWidget).toHaveBeenCalledTimes(3);
 
-    // Check that the last call correctly accumulated the score to 13
     expect(mockUpdateWidget).toHaveBeenLastCalledWith(
       'test-id',
       expect.objectContaining({
@@ -288,19 +262,6 @@ describe('ScoreboardWidget', () => {
   });
 
   it('uses the current config (not a stale ref) when a click fires after an external prop change', () => {
-    // Regression test for the stale-closure bug where configRef was synced
-    // via useEffect instead of inline in the render body.
-    //
-    // Scenario: an external Firestore push (live-quiz sync) sets score to 5.
-    // The component re-renders. A click fires. The increment MUST be computed
-    // against the current score of 5, yielding 6. If the ref were stale it
-    // would compute against the pre-push score instead.
-    //
-    // Note: React Testing Library's rerender() flushes passive effects
-    // synchronously (via act()), so both the old useEffect-sync code and the
-    // fixed inline-sync code pass this test. The test documents the CORRECT
-    // behaviour contract and guards against regressions that break the
-    // underlying ref update entirely (e.g. removing the assignment).
     const initialTeams: ScoreboardTeam[] = [
       { id: '1', name: 'Team One', score: 0, color: 'bg-blue-500' },
     ];
@@ -318,7 +279,6 @@ describe('ScoreboardWidget', () => {
 
     const { rerender } = render(<ScoreboardWidget widget={widget} />);
 
-    // Simulate an external Firestore push that sets score to 5
     const externalPushTeams: ScoreboardTeam[] = [
       { id: '1', name: 'Team One', score: 5, color: 'bg-blue-500' },
     ];
@@ -327,8 +287,6 @@ describe('ScoreboardWidget', () => {
       config: { teams: externalPushTeams },
     };
 
-    // rerender() internally wraps in act(), flushing all pending effects —
-    // ref is current after this call regardless of sync mechanism.
     rerender(<ScoreboardWidget widget={updatedWidget} />);
     mockUpdateWidget.mockClear();
 
@@ -337,7 +295,6 @@ describe('ScoreboardWidget', () => {
     })[0];
     fireEvent.click(plusBtn);
 
-    // The increment must be built from the current score of 5, yielding 6.
     expect(mockUpdateWidget).toHaveBeenCalledWith(
       'test-id',
       expect.objectContaining({
@@ -369,14 +326,11 @@ describe('ScoreboardWidget', () => {
 
     render(<ScoreboardSettings widget={widget} />);
 
-    // Click "Reset Scores"
     const resetButton = screen.getByText('Reset Scores');
     fireEvent.click(resetButton);
 
-    // Confirm buttons should appear
     expect(screen.getByText('Sure?')).toBeInTheDocument();
 
-    // Click "Yes"
     const yesButton = screen.getByText('Yes');
     fireEvent.click(yesButton);
 
@@ -401,12 +355,10 @@ describe('ScoreboardSettings', () => {
       mockDashboardContext
     );
 
-    // Clear mock histories to prevent state leaking between tests
     mockUpdateWidget.mockClear();
     mockAddToast.mockClear();
   });
 
-  // Pins the aria-labelledby ↔ SettingsLabel id pairing; dropping the id leaves the group unnamed with nothing else failing.
   it('names the layout radiogroup from its visible heading', () => {
     const widget: WidgetData = {
       id: 'scoreboard-id',
@@ -511,7 +463,7 @@ describe('ScoreboardSettings', () => {
       expect.objectContaining({
         config: expect.objectContaining({
           teams: expect.arrayContaining([
-            expect.objectContaining({ name: 'Team A' }),
+            expect.objectContaining({ name: 'Team 1' }),
           ]) as unknown,
         }) as unknown,
       })
@@ -632,7 +584,7 @@ it('removes a team', () => {
   };
 
   render(<ScoreboardSettings widget={widget} />);
-  const removeButton = screen.getByRole('button', { name: '' }); // The trash icon button
+  const removeButton = screen.getByRole('button', { name: 'Remove team' });
   fireEvent.click(removeButton);
 
   expect(mockUpdateWidget).toHaveBeenCalledWith(
@@ -667,17 +619,13 @@ it('cancels reset scores', () => {
 
   render(<ScoreboardSettings widget={widget} />);
 
-  // Clear to ensure we don't pick up previous calls (like from auto-migration)
   mockUpdateWidget.mockClear();
 
-  // Click "Reset Scores"
   const resetButton = screen.getByText('Reset Scores');
   fireEvent.click(resetButton);
 
-  // Confirm buttons should appear
   expect(screen.getByText('Sure?')).toBeInTheDocument();
 
-  // Click "No"
   const noButton = screen.getByText('No');
   fireEvent.click(noButton);
 
@@ -721,7 +669,6 @@ it('updates team name', () => {
 
   render(<ScoreboardSettings widget={widget} />);
 
-  // Clear to ensure we don't pick up previous calls
   mockUpdateWidget.mockClear();
 
   const input = screen.getByPlaceholderText('Team Name');
@@ -729,7 +676,7 @@ it('updates team name', () => {
 
   act(() => {
     vi.advanceTimersByTime(500);
-  }); // Advance debounce time
+  });
 
   expect(mockUpdateWidget).toHaveBeenCalledWith(
     'scoreboard-id',
@@ -769,7 +716,6 @@ it('shows error if no random widget on import', () => {
     },
   });
 
-  // Clear to ensure we don't pick up previous calls
   mockAddToast.mockClear();
 
   render(<ScoreboardSettings widget={widget} />);
@@ -807,7 +753,6 @@ it('handles missing sharedGroups gracefully when updating team name', () => {
     updateDashboard: mockUpdateDashboard,
     activeDashboard: {
       widgets: [],
-      // Missing shared group with 'linked-group-1' ID
       sharedGroups: [],
     },
   });
@@ -825,7 +770,6 @@ it('handles missing sharedGroups gracefully when updating team name', () => {
     vi.advanceTimersByTime(500);
   });
 
-  // Should trigger the fallback branch `newSharedGroups = [...sharedGroups, { id: team.linkedGroupId, name }];`
   expect(mockUpdateDashboard).toHaveBeenCalledWith({
     sharedGroups: [
       { id: 'linked-group-1', name: 'New Name With No Shared Group' },

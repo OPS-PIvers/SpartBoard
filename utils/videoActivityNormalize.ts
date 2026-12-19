@@ -1,15 +1,3 @@
-/**
- * Read-side normalization for Video Activity question payloads and session docs.
- *
- * Pre-PR2a Drive blobs / session docs may have questions with a missing
- * `type` (always treated as MC by the V1 editor) and missing `points`.
- * Routing all reads through `normalizeQuestion` lets the rest of the
- * pipeline assume the post-PR2a shape — every call site can rely on
- * `q.type` and `q.points` being present.
- *
- * Pure functions; safe to call repeatedly.
- */
-
 import type { VideoActivityQuestion, VideoActivitySession } from '@/types';
 
 export function normalizeVideoActivityQuestion(
@@ -28,18 +16,6 @@ export function normalizeVideoActivityQuestions(
   return (qs ?? []).map(normalizeVideoActivityQuestion);
 }
 
-/**
- * Normalize a raw Firestore `video_activity_sessions` document into a
- * fully-typed `VideoActivitySession`.
- *
- * Spreads the source data first so ALL optional fields (classIds, classId,
- * sessionOptions, ltiAttachment, revealedAnswers, mode, periodNames,
- * rosterIds, classPeriodByClassId, sync, ltiNrps, etc.) are preserved.
- * Required fields are then overridden with normalized/defaulted values.
- *
- * Previously this logic lived as an unexported constant inside the hook;
- * extracting it here makes it unit-testable without mocking Firestore.
- */
 export function normalizeVideoActivitySession(
   sessionId: string,
   data: Partial<VideoActivitySession>

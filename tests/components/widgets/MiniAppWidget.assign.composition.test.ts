@@ -1,10 +1,3 @@
-/**
- * M17 §5 B3 — MiniAppWidget.handleConfirmAssign targeting composition.
- * Mirrors the equivalent quiz coverage (QuizWidget.assign.composition.test.ts):
- * pure assertions on the shared `buildSetAssignmentTargetsPayload` helper and
- * the exact field split between the client-owned assignment-doc write and the
- * CF-owned `setAssignmentTargetsV1` payload (spec §2a division of labor).
- */
 import { describe, it, expect } from 'vitest';
 import {
   buildSetAssignmentTargetsPayload,
@@ -14,8 +7,6 @@ import {
 
 describe('MiniAppWidget.handleConfirmAssign — M17 individual-assignment targeting', () => {
   it('class-mode targeting never triggers setAssignmentTargetsV1 (§3a-G)', () => {
-    // Mirrors the Widget's `isIndividualTargeting` guard — the class-wide
-    // default must be a strict no-op for the CF call.
     const targeting: AssignTargetingValue = EMPTY_ASSIGN_TARGETING_VALUE;
     expect(targeting.targetMode === 'students').toBe(false);
   });
@@ -44,9 +35,6 @@ describe('MiniAppWidget.handleConfirmAssign — M17 individual-assignment target
   });
 
   it('assignment-doc write includes only client-owned targeting fields, never targetStudents itself', () => {
-    // Mirrors the exact keys the Widget writes onto the assignment doc via
-    // `createAssignment` (spec §2a: `setAssignmentTargetsV1` is the sole
-    // writer of the resolved `targetStudents` set).
     const targeting: AssignTargetingValue = {
       targetMode: 'students',
       targetStudents: [{ kind: 'test', email: 'a@b.com' }],

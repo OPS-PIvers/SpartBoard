@@ -12,6 +12,7 @@ import {
   ActiveClassChip,
   type ActiveClassChipGroupSelection,
 } from '@/components/common/ActiveClassChip';
+import { IconButton } from '@/components/common/IconButton';
 
 interface SeatingChartToolbarProps {
   widgetId?: string;
@@ -24,12 +25,10 @@ interface SeatingChartToolbarProps {
   rotateSelected: (delta: number) => void;
   deleteSelected: () => void;
   rosterMode: 'class' | 'custom';
-  /** The widget's own class. */
   classSelection: {
     rosterId: string | null;
     onSelectRoster: (rosterId: string) => void;
   };
-  /** Passed only when class groups are switched on for this teacher. */
   groupSelection?: ActiveClassChipGroupSelection;
 }
 
@@ -136,18 +135,19 @@ export const SeatingChartToolbar: React.FC<SeatingChartToolbarProps> = ({
               <RotateCw className="w-3.5 h-3.5" />
             </button>
             <div className="w-px h-4 bg-indigo-200 mx-0.5" />
-            <button
+            <IconButton
+              icon={<Trash2 className="w-3.5 h-3.5" />}
+              label="Delete all selected"
+              variant="danger"
+              size="xs"
+              shape="tight"
               {...tourAttr(
                 'seating.remove-selected',
                 widgetId,
                 'seating-chart'
               )}
               onClick={deleteSelected}
-              className="p-1 hover:bg-red-50 rounded-sm text-red-500 transition-colors"
-              title="Delete all selected"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
+            />
           </div>
         )}
       </div>

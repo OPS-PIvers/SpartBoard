@@ -1,25 +1,3 @@
-/**
- * SpotifyTransportControls — the single shared transport row for ALL THREE
- * personal-Spotify player surfaces (Default card, Minimal full-bleed art,
- * Small compact bar). Renders the standard audio-player control order:
- *
- *   shuffle · previous · play/pause · next · repeat
- *
- * Visual hierarchy (standard for a media transport):
- *  - play/pause is the prominent filled circular button (largest)
- *  - previous/next are medium icon buttons
- *  - shuffle/repeat are the smallest icon buttons, flanking the cluster
- *
- * State affordances:
- *  - shuffle on / repeatMode !== 0 → Spotify-green accent
- *  - inactive → muted slate
- *  - everything disabled until `isReady` (the SDK device has connected)
- *
- * Sizing is container-query driven via the `size` variant so the SAME markup
- * scales correctly inside the card (lg), over the art (md), and inside the
- * narrow bar (sm). No hardcoded Tailwind text/size classes in the controls.
- */
-
 import React from 'react';
 import {
   Pause,
@@ -35,7 +13,6 @@ import { tourTypeAttr } from '@/config/tourAnchors';
 export interface SpotifyTransportControlsProps {
   isReady: boolean;
   isPlaying: boolean;
-  /** Current repeat mode: 0 = off, 1 = context (all), 2 = track (one). */
   repeatMode: number;
   shuffle: boolean;
   onTogglePlay: () => void;
@@ -43,16 +20,9 @@ export interface SpotifyTransportControlsProps {
   onNext: () => void;
   onCycleRepeat: () => void;
   onToggleShuffle: () => void;
-  /** sm = compact bar, md = minimal-over-art, lg = default card. */
   size?: 'sm' | 'md' | 'lg';
 }
 
-/**
- * cq-scaled button dimensions per variant. Play is the largest; prev/next are
- * medium; shuffle/repeat the smallest. md/sm key off container *height* (cqh)
- * because those surfaces are wide-but-short; lg keys off cqmin (the card is
- * roughly square so the smaller dimension governs).
- */
 const SIZES = {
   lg: {
     gap: 'min(16px, 6cqmin)',
@@ -94,8 +64,6 @@ export const SpotifyTransportControls: React.FC<
   const s = SIZES[size];
   const repeatActive = repeatMode !== 0;
 
-  // Shared classes for the small toggle (shuffle/repeat) buttons — colored by
-  // active state.
   const toggleClass = (active: boolean) =>
     `rounded-full flex items-center justify-center transition disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-green-400/70 ${
       active

@@ -29,7 +29,6 @@ import { MiddleHighLunchCount } from '../MiddleHighLunchCount';
 
 const PAD = 'clamp(6px, 2.4cqmin, 20px)';
 
-// Paul's layout: three zones across the top, the Unassigned tray below; useBoardFit keeps every chip on screen.
 export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
@@ -152,7 +151,7 @@ export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
               className="flex flex-[1_0_auto] items-center max-w-full"
               style={{ gap: 'clamp(8px, 2cqmin, 16px)' }}
             >
-              <div className="flex flex-col min-w-0 whitespace-nowrap [@container(max-width:599px)]:sr-only [@container(max-height:259px)]:sr-only">
+              <div className="flex flex-col min-w-0 whitespace-nowrap [@container(max-width:599px)]:hidden [@container(max-height:259px)]:hidden">
                 <h3
                   className="font-semibold text-slate-800 leading-tight"
                   style={{ fontSize: ZONE_TEXT }}

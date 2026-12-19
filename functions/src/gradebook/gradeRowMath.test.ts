@@ -99,7 +99,6 @@ describe('trustedTurnInMs', () => {
         'submittedAt'
       )
     ).toBe(90_000);
-    // An honest turn-in's commit lag keeps the claim, so the Late flag doesn't move.
     expect(
       trustedTurnInMs(
         { submittedAt: 100, turnIn: { at: 190, claimed: 100 } },
@@ -164,7 +163,6 @@ describe('scoreQuizResponse', () => {
     expect(
       scoreQuizResponse({}, { ...response, paperBatchId: 'b1' }, ctx).onPaper
     ).toBe(true);
-    // A whole-class paper stack keeps its usual Late and Missing.
     expect(
       scoreQuizResponse({}, { ...response, paperBatchId: 'b2' }, ctx).onPaper
     ).toBeUndefined();
@@ -188,6 +186,27 @@ describe('scoreQuizResponse', () => {
       submittedAt: 5,
       attemptNumber: 1,
     });
+  });
+
+  it('keeps a written answer awaiting when its mark is excused', () => {
+    const r = scoreQuizResponse(
+      {},
+      {
+        status: 'completed',
+        studentUid: 's1',
+        answers,
+        grading: Object.fromEntries(
+          answers.map((a) => [
+            a.questionId,
+            { pointsAwarded: 0, excused: true },
+          ])
+        ),
+        completedAttempts: 1,
+        submittedAt: 5,
+      },
+      quizCtx()
+    );
+    expect(r).toMatchObject({ state: 'awaiting-grade', rawPct: null });
   });
 
   it('computes live with manual grades and records target evidence', () => {
@@ -228,6 +247,26 @@ describe('scoreQuizResponse', () => {
       quizCtx()
     );
     expect(r).toMatchObject({ state: 'scored', rawPct: 50, points: 3, max: 6 });
+  });
+
+  it('keeps exact points when a stored whole-percent score matches them', () => {
+    const r = scoreQuizResponse(
+      {},
+      {
+        status: 'completed',
+        studentUid: 's1',
+        answers: [{ questionId: 'q1', answer: 'B' }, answers[1], answers[2]],
+        grading: { q3: { pointsAwarded: 3 } },
+        score: 67,
+      },
+      quizCtx()
+    );
+    expect(r).toMatchObject({
+      state: 'scored',
+      rawPct: 66.67,
+      points: 4,
+      max: 6,
+    });
   });
 
   it('marks an in-progress retake as the next attempt', () => {
@@ -355,7 +394,6 @@ describe('scoreQuestions: written answers on paper', () => {
     ];
     const plain = scoreQuestions({ questions, answers: forged });
     expect(plain).toMatchObject({ awaiting: false, earned: 1, max: 6 });
-    // Even on an imported paper response, an MC answer is never owed a written grade.
     const imported = scoreQuestions({
       questions,
       answers: forged.slice(0, 2),
@@ -671,7 +709,6 @@ describe('scoreGuidedLearningResponse', () => {
       },
       stepTargets
     );
-    // c is unanswered (counts 0/1); d is not a question step.
     expect(r.targetEvidence).toEqual([
       {
         targetId: 't1',

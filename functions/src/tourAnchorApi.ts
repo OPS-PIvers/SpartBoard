@@ -1,4 +1,3 @@
-// Private endpoint the tour-anchor-mapper routine reads and resolves (LIVE_TOURS_V2.md PR 3).
 import { onRequest } from 'firebase-functions/v2/https';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -18,9 +17,9 @@ export const API_ITEM_CAP = 50;
 export const STALE_PR_MS = 7 * DAY_MS;
 export const MAX_RESOLUTIONS = 100;
 const MAX_REASON = 500;
-const PR_URL_RE = /^https:\/\/github\.com\/OPS-PIvers\/SpartBoard\/pull\/\d+$/;
+const PR_URL_RE =
+  /^https:\/\/github\.com\/(?:OPS-PIvers|Orono-Public-Schools)\/SpartBoard\/pull\/\d+$/;
 
-/** Constant-time bearer check; hashing both sides makes the buffers equal length. */
 export function isAuthorized(
   header: string | undefined,
   token: string | undefined
@@ -49,21 +48,17 @@ const millis = (t: Stamp) =>
 const hasSteps = (data: QueueDoc) =>
   Array.isArray(data.occurrences) && data.occurrences.length > 0;
 
-// A request_tour_anchors item has no steps yet but still wants an anchor.
 const isWanted = (data: QueueDoc) => hasSteps(data) || data.requested === true;
 
 const DEPLOYED = new Set(TOUR_ANCHOR_LIST.map((a) => a.id));
 
-/** A stale PR is retried unless a stepless request's anchor already shipped; it has no steps to rebind. */
 const retryStalePr = (data: QueueDoc) =>
   hasSteps(data) ||
   typeof data.anchorId !== 'string' ||
   !DEPLOYED.has(data.anchorId.split(/[:#]/)[0]);
 
-/** Stored states a routine result may replace; rebound and emptied items stay put. */
 export const RESOLVABLE_FROM = new Set(['open', 'pr-open', 'needs-human']);
 
-/** Open items, plus PRs older than a week so abandoned ones are retried; needs-human only on request. */
 export function selectOpenItems(
   docs: Array<{ id: string; data: QueueDoc }>,
   now: number,
@@ -99,7 +94,6 @@ export interface Resolution {
   reason?: string;
 }
 
-/** Validates a POST /resolve body into the only fields the routine may write. */
 export function parseResolutions(
   body: unknown
 ): { ok: true; items: Resolution[] } | { ok: false; error: string } {

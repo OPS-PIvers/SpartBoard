@@ -1,4 +1,4 @@
-// Builds and writes `grade_index` rows from each activity's per-student docs (docs/plans/shipped/GRADEBOOK.md D10).
+import { servedLevelOf } from '../quizModificationLevels.gen';
 import type * as admin from '../firebaseAdmin';
 import * as logger from 'firebase-functions/logger';
 import { withQuizSessionContent } from '../quizSessionContent';
@@ -60,7 +60,6 @@ export {
   stableStringify,
 };
 
-/** The per-student subcollection each kind keeps under its session. */
 export const STUDENT_SUBCOLLECTION: Record<GradeKind, string> = {
   quiz: 'responses',
   'video-activity': 'responses',
@@ -80,7 +79,6 @@ const asStrings = (v: unknown): string[] =>
     ? v.filter((x): x is string => typeof x === 'string' && x.length > 0)
     : [];
 
-/** Everything needed to score any student of one session, loaded once. */
 export interface SessionContext {
   kind: GradeKind;
   sessionId: string;
@@ -89,17 +87,14 @@ export interface SessionContext {
   score: (
     studentUid: string,
     perStudent: Doc,
-    /** The per-student doc id (a quiz response key). */
     docId?: string
   ) => RowScore | null;
-  /** Quiz sessions only: the key and per-student answer lookups. */
   quiz?: QuizContext;
 }
 
 const writingMaxPoints = (session: Doc): number | null =>
   writingGradingMax(session.grading);
 
-/** A doc key the index can't tie to a stable student (anonymous PIN joins). */
 const isPinKey = (docId: string): boolean => docId.startsWith('pin-');
 
 export async function loadSessionContext(
@@ -114,7 +109,6 @@ export async function loadSessionContext(
   const teacherUid = asString(session.teacherUid);
   if (!teacherUid) return null;
   if (isResourceSession(kind, session)) return null;
-  // Ungraded Writing has nothing to put in a column.
   if (kind === 'writing' && writingMaxPoints(session) === null) return null;
 
   if (kind === 'quiz') {
@@ -142,11 +136,13 @@ export async function loadSessionContext(
         asStrings(
           asRecord(asRecord(assignment.overridesByStudentUid)[uid]).questionIds
         ),
-      // Only a student-paced session shows the modified prompt.
-      modifiedStudent: (uid) =>
-        session.sessionMode === 'student' &&
-        asRecord(asRecord(assignment.overridesByStudentUid)[uid])
-          .modifiedQuestions === true,
+      modificationLevel: (uid, response) =>
+        session.sessionMode === 'student'
+          ? servedLevelOf(
+              response,
+              asRecord(asRecord(assignment.overridesByStudentUid)[uid])
+            )
+          : 0,
       paperCopyBatchIds: new Set(asStrings(assignment.paperCopyBatchIds)),
     };
     const s = session;
@@ -198,10 +194,8 @@ export async function loadSessionContext(
   > = {
     'guided-learning': (_uid, response) =>
       scoreGuidedLearningResponse(s, response, stepTargets),
-    // Study sets are not a column (D6); only check mode is scored.
     flashcards: (_uid, progress) =>
       s.kind === 'check' ? scoreFlashcardProgress(s, progress) : null,
-    // Project rows are built from the group grade in `projectRows`.
     projects: () => null,
     'mini-app': (_uid, submission) => {
       const classId = meta.classIds.length === 1 ? meta.classIds[0] : null;
@@ -222,7 +216,6 @@ export async function loadSessionContext(
   return { kind, sessionId, session: s, meta, score: scorers[kind] };
 }
 
-/** The student a per-student doc belongs to; null for work the gradebook can't match. */
 export function studentUidFor(
   kind: GradeKind,
   docId: string,
@@ -249,7 +242,6 @@ export function studentUidFor(
   }
 }
 
-/** PIN-keyed quiz and video docs never map to a student, whatever their data says. */
 const hasNoStudentKey = (kind: GradeKind, docId: string): boolean =>
   (kind === 'quiz' || kind === 'video-activity') && isPinKey(docId);
 
@@ -259,14 +251,12 @@ interface TargetingInfo {
   pointerCloseAt: number | null;
 }
 
-/** D25: with individual targeting, only students holding a live pointer are assigned. */
 async function targetingFor(
   db: Firestore,
   meta: SessionMeta,
   studentUid: string
 ): Promise<TargetingInfo> {
   const none = { pointerDueAt: null, pointerCloseAt: null };
-  // A class-wide session saved with per-student windows still reads the pointer for its close.
   if (!meta.individualTargeting && !meta.studentWindows)
     return { assigned: true, ...none };
   const pointer = await db
@@ -329,7 +319,6 @@ function sameRow(row: IndexRow, previous: Doc | undefined): boolean {
   return stableStringify(next) === stableStringify(prev);
 }
 
-/** The row to build on (undefined once a stale foreign one is retaken), or null when another live session holds this id. */
 async function claimRow(
   db: Firestore,
   row: Pick<IndexRow, 'kind' | 'sessionId' | 'studentUid'>,
@@ -357,10 +346,8 @@ async function claimRow(
   return null;
 }
 
-/** Docs `previousRow` read from a pre-kind id. */
 const legacyDocs = new WeakSet<object>();
 
-/** A pre-kind row of this same kind and session, which the kind-keyed row replaces. */
 function ownLegacy(
   data: Doc | undefined,
   kind: GradeKind,
@@ -373,13 +360,11 @@ function ownLegacy(
     : undefined;
 }
 
-/** Write only when something besides `updatedAt` changed; the row is re-read and claimed in the same transaction. */
 async function writeRow(
   db: Firestore,
   row: IndexRow,
   previous: Doc | undefined
 ): Promise<boolean> {
-  // A pre-kind row still has to move to the kind-keyed id.
   if (!(previous && legacyDocs.has(previous)) && sameRow(row, previous))
     return false;
   const ref = db
@@ -391,7 +376,6 @@ async function writeRow(
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const current = snap.data();
-    // A kind-keyed row only exists once its pre-kind row is gone.
     const stale = snap.exists
       ? undefined
       : ownLegacy((await tx.get(legacyRef)).data(), row.kind, row.sessionId);
@@ -403,7 +387,6 @@ async function writeRow(
   });
 }
 
-/** Recompute write: a row a trigger rewrote after `startedAt` is newer than this snapshot, so it stays. */
 async function writeRowIfNotNewer(
   db: Firestore,
   row: IndexRow,
@@ -418,7 +401,6 @@ async function writeRowIfNotNewer(
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const current = snap.data();
-    // A kind-keyed row only exists once its pre-kind row is gone.
     const stale = snap.exists
       ? undefined
       : ownLegacy((await tx.get(legacyRef)).data(), row.kind, row.sessionId);
@@ -432,7 +414,6 @@ async function writeRowIfNotNewer(
   });
 }
 
-/** The per-student doc as it is now, so a late or repeated event can't write stale data. */
 async function freshStudentDoc(
   db: Firestore,
   w: DocWrite
@@ -465,7 +446,6 @@ async function deleteRow(
   });
 }
 
-/** Activity Wall: one row per author from their earliest submission. */
 async function wallSubmittedAt(
   db: Firestore,
   sessionId: string,
@@ -494,7 +474,6 @@ export function __resetProjectRosterCache(): void {
   rosterCache.clear();
 }
 
-/** Looks each owner and class up once per 90 s, shared by the triggers and the recompute; a failed or empty lookup is not cached. */
 export function defaultProjectMemberAuthority(
   db: Firestore
 ): ProjectMemberAuthority {
@@ -519,20 +498,17 @@ export function defaultProjectMemberAuthority(
     if ((uids.size === 0 || degraded) && rosterCache.get(key) === entry)
       rosterCache.delete(key);
     const vouched = memberUids.filter((uid) => uids.has(uid));
-    // A ClassLink outage leaves some members unchecked, so retry rather than treat them as unvouched.
     if (degraded && vouched.length < memberUids.length) throw degraded;
     return new Set(vouched);
   };
 }
 
-/** The uids among `memberUids` that the session owner may grade in `classId`. */
 export type ProjectMemberAuthority = (
   ownerUid: string,
   classId: string,
   memberUids: string[]
 ) => Promise<Set<string>>;
 
-/** Rows for every member of one project group; only members the owner's class roster vouches for get a row. */
 async function projectRows(
   db: Firestore,
   ctx: SessionContext,
@@ -551,7 +527,6 @@ async function projectRows(
   const group = groupSnap.data() ?? {};
   const memberUids = asStrings(group.memberUids);
   if (!grade) return { upserts: [], memberUids, denied: [] };
-  // Per-member overrides live in their own docs; a legacy map on the grade is the fallback.
   const overrideSnap = await db
     .collection(SESSION_COLLECTION.projects)
     .doc(ctx.sessionId)
@@ -599,7 +574,6 @@ export interface DocWrite {
   after: Doc | undefined;
 }
 
-/** Fields whose change can move a row; mid-attempt answer saves are skipped. */
 const WATCHED: Record<GradeKind, string[]> = {
   quiz: [
     'status',
@@ -644,7 +618,6 @@ export function docWriteMatters(w: DocWrite): boolean {
     WATCHED[w.kind].some((f) => stableStringify(b[f]) !== stableStringify(a[f]))
   )
     return true;
-  // A completed quiz or video attempt can be regraded answer by answer.
   const done =
     w.kind === 'quiz'
       ? a.status === 'completed'
@@ -654,7 +627,6 @@ export function docWriteMatters(w: DocWrite): boolean {
   return done && stableStringify(b.answers) !== stableStringify(a.answers);
 }
 
-/** The row at this id to build on: undefined if none or a stale foreign one, null if another kind's live session holds it. */
 async function previousRow(
   db: Firestore,
   kind: GradeKind,
@@ -666,7 +638,6 @@ async function previousRow(
     .doc(rowId(kind, sessionId, studentUid))
     .get();
   if (!snap.exists) {
-    // Carry a pre-kind row's attempts and createdAt into its replacement.
     const legacy = await db
       .collection(GRADE_INDEX)
       .doc(legacyRowId(sessionId, studentUid))
@@ -678,7 +649,6 @@ async function previousRow(
   return claimRow(db, { kind, sessionId, studentUid }, snap.data());
 }
 
-/** Upserts or deletes the rows one per-student doc write affects. */
 export async function applyDocWrite(
   db: Firestore,
   w: DocWrite,
@@ -745,7 +715,6 @@ export async function applyDocWrite(
   return (await writeRow(db, row, prev)) ? 1 : 0;
 }
 
-/** Rebuilds every row of one session; rows whose work is gone are deleted. */
 export async function recomputeSession(
   db: Firestore,
   kind: GradeKind,
@@ -790,7 +759,6 @@ export async function recomputeSession(
           memberAuthority
         );
         rows.push(...upserts);
-        // A member the roster no longer vouches for gets no update, but their existing row is not dropped for that alone.
         for (const uid of denied) {
           for (const id of [
             rowId(kind, sessionId, uid),
@@ -842,17 +810,13 @@ export async function recomputeSession(
 }
 
 export const RECOMPUTE_LIMIT = 200;
-/** Stops taking new sessions well before the 540 s timeout; the rest wait for the next run. */
 export const RECOMPUTE_BUDGET_MS = 420_000;
 
-/** Roughly a day of outage; past this many retries the log escalates to an error. */
 const ROSTER_UNAVAILABLE_ERROR_AFTER = 26;
 const ROSTER_RETRY_BASE_MS = 5 * 60_000;
 const ROSTER_RETRY_MAX_MS = 60 * 60_000;
-/** A session that fails this many recomputes in a row is dropped (logged); a later change queues it afresh. */
 export const MAX_RECOMPUTE_FAILURES = 12;
 
-/** Drains the dirty queue; a session re-dirtied mid-run stays queued. */
 export async function drainDirtySessions(
   db: Firestore,
   limit = RECOMPUTE_LIMIT
@@ -873,12 +837,9 @@ export async function drainDirtySessions(
       await doc.ref.delete();
       continue;
     }
-    // An entry still backing off is not due yet.
     if (typeof data.retryAt === 'number' && data.retryAt > Date.now()) continue;
-    // The attempt is recorded before the compute, so a run killed mid-compute still backs the entry off.
     const priorFailures = Number(data.failures) || 0;
     if (priorFailures >= MAX_RECOMPUTE_FAILURES) {
-      // Failures are recorded at the claim, so a run killed mid-compute still reaches the cap.
       logger.error('gradeIndex: session recompute given up', {
         sessionId: asString(data.sessionId) || doc.id,
         kind,
@@ -919,7 +880,6 @@ export async function drainDirtySessions(
     } catch (err) {
       failed++;
       if (err instanceof RosterUnavailableError) {
-        // The roster service being down is not the session's fault: back off up to an hour, never drop it.
         const unavailable = (Number(data.unavailable) || 0) + 1;
         const log =
           unavailable > ROSTER_UNAVAILABLE_ERROR_AFTER
@@ -939,7 +899,6 @@ export async function drainDirtySessions(
         await db.runTransaction(async (tx) => {
           const current = await tx.get(doc.ref);
           if (!current.exists || current.data()?.dirtyAt !== claimedAt) return;
-          // dirtyAt moves to retryAt so newer work sorts ahead of the backed-off entry; a roster outage is not the session's failure.
           tx.update(doc.ref, {
             unavailable,
             retryAt,
@@ -965,13 +924,11 @@ export async function drainDirtySessions(
         await db.runTransaction(async (tx) => {
           const current = await tx.get(doc.ref);
           if (!current.exists) return;
-          // Re-dirtied mid-run: the new data gets its own tries.
           if (current.data()?.dirtyAt === claimedAt) tx.delete(doc.ref);
           else tx.update(doc.ref, { failures: 0 });
         });
         continue;
       }
-      // Back off up to an hour and keep the entry until the cap.
       const retryAt =
         Date.now() +
         Math.min(
@@ -981,7 +938,6 @@ export async function drainDirtySessions(
       await db.runTransaction(async (tx) => {
         const current = await tx.get(doc.ref);
         if (!current.exists || current.data()?.dirtyAt !== claimedAt) return;
-        // dirtyAt moves to retryAt so newer work sorts ahead of the backed-off entry.
         tx.update(doc.ref, { failures, retryAt, dirtyAt: retryAt });
       });
     }

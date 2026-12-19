@@ -56,7 +56,6 @@ describe('slug', () => {
     });
 
     it('treats non-ASCII letters as separators (a-z0-9 only)', () => {
-      // Accented characters fall outside [a-z0-9] so they become separators
       expect(slugify('café')).toBe('caf');
       expect(slugify('résumé')).toBe('r-sum');
     });
@@ -83,14 +82,12 @@ describe('slug', () => {
 
       const result = slugOrFallback('!!!', 'org');
 
-      // Capped at 24 chars and trimmed of trailing dashes (index 23 is a dash)
       expect(result).toBe(fakeUuid.slice(0, 23));
       expect(result).toHaveLength(23);
     });
 
     it('falls back to `${prefix}-${timestamp}` when crypto.randomUUID is unavailable', () => {
       const original = globalThis.crypto;
-      // Strip randomUUID to force the timestamp branch
       Object.defineProperty(globalThis, 'crypto', {
         configurable: true,
         value: { ...original, randomUUID: undefined },
@@ -101,8 +98,6 @@ describe('slug', () => {
 
       try {
         const result = slugOrFallback('???', 'org');
-        // `org-1700000000000` is 17 chars — under the 24-char cap, so the slice
-        // doesn't truncate.
         expect(result).toBe(`org-${fixedNow}`);
       } finally {
         Object.defineProperty(globalThis, 'crypto', {
@@ -119,7 +114,6 @@ describe('slug', () => {
         value: { ...original, randomUUID: undefined },
       });
 
-      // Use a long prefix to force truncation
       const longPrefix = 'a-very-long-prefix-name-that-should-be-cut';
       vi.spyOn(Date, 'now').mockReturnValue(1234567890);
 

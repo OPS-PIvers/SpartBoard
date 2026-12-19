@@ -1,29 +1,7 @@
-/**
- * PlcRubricLibraryBody — the Rubrics tab of the PLC Assessments section
- * (M12 Phase 3-I).
- *
- * Mirrors `PlcVideoActivitiesBody`'s library shape, minus the sync plumbing:
- * a PLC rubric doc carries the full inline payload, so
- *
- *   - Share   — pick a personal rubric (`useRubrics`) and write the PLC doc
- *               with attribution. Non-viewer members only.
- *   - Import  — copy the PLC rubric into the personal library via
- *               `saveRubric` with a fresh id and timestamps (attribution
- *               stripped).
- *   - Unshare — soft-delete tombstone, matching the quiz library's
- *               PLC-owned model.
- */
-
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ClipboardCheck,
-  Download,
-  Loader2,
-  Share2,
-  Trash2,
-  Users2,
-} from 'lucide-react';
+import { ClipboardCheck, Download, Share2, Trash2, Users2 } from 'lucide-react';
 import type { Plc } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -40,6 +18,9 @@ import { logError } from '@/utils/logError';
 import { PlcSharePickerModal } from '@/components/plc/PlcSharePickerModal';
 import { PlcViewerReadOnlyBadge } from '@/components/plc/viewer/PlcViewerReadOnlyBadge';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcRubricLibraryBodyProps {
   plc: Plc;
@@ -77,9 +58,6 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
   const [sharePickerOpen, setSharePickerOpen] = useState(false);
   const [busyRowId, setBusyRowId] = useState<string | null>(null);
 
-  // Share preserves the source id, so id equality is the only sound test —
-  // titles collide across genuinely different rubrics. Tombstoned entries are
-  // absent here on purpose: re-sharing one revives it.
   const sharedIds = useMemo(
     () => new Set(plcRubrics.map((entry) => entry.id)),
     [plcRubrics]
@@ -221,7 +199,7 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
         role="status"
         className="flex items-center justify-center py-10 text-slate-400"
       >
-        <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
         <span className="sr-only">
           {t('plcDashboard.rubricLibrary.loading', {
             defaultValue: 'Loading rubrics…',
@@ -232,27 +210,27 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
   }
 
   const shareCta = canEdit ? (
-    <button
+    <Button
       {...tourAttr('plc-rubrics.share')}
       type="button"
       onClick={() => setSharePickerOpen(true)}
-      className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-lg text-xxs font-bold uppercase tracking-wider transition-colors"
+      size="sm"
     >
       <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
       {t('plcDashboard.rubricLibrary.shareCta', {
         defaultValue: 'Share a rubric',
       })}
-    </button>
+    </Button>
   ) : null;
 
   return (
     <div className="flex flex-col gap-3 px-1">
       <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="h3" size="xs" tone="faint" space="none">
           {t('plcDashboard.rubricLibrary.heading', {
             defaultValue: 'Shared Rubrics',
           })}
-        </h3>
+        </SectionLabel>
         <div className="flex items-center gap-3">
           {!error && (
             <span className="text-xxs text-slate-400">
@@ -359,19 +337,19 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
                     })}
                   </button>
                   {canEdit && (
-                    <button
-                      {...tourFieldAttr('plc-rubrics.unshare', 'plc', entry.id)}
-                      type="button"
-                      onClick={() => void handleUnshare(entry.id, entry.title)}
-                      disabled={isBusy}
-                      aria-label={t('plcDashboard.rubricLibrary.unshareLabel', {
+                    <IconButton
+                      icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
+                      label={t('plcDashboard.rubricLibrary.unshareLabel', {
                         title: entry.title,
                         defaultValue: 'Unshare {{title}}',
                       })}
-                      className="p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-40"
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
+                      {...tourFieldAttr('plc-rubrics.unshare', 'plc', entry.id)}
+                      onClick={() => void handleUnshare(entry.id, entry.title)}
+                      disabled={isBusy}
+                    />
                   )}
                 </div>
               </div>

@@ -4,7 +4,6 @@ import de from '@/locales/de.json';
 import es from '@/locales/es.json';
 import fr from '@/locales/fr.json';
 
-// Keys BackTranslationPanel calls without a defaultValue.
 const REQUIRED_KEYS = [
   'sectionLabel',
   'backTranslate',

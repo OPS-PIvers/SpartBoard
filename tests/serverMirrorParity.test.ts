@@ -20,8 +20,6 @@ import * as serverReminders from '@/functions/src/groupReminderSchedule';
 import * as clientName from '@/utils/studentName';
 import * as serverName from '@/functions/src/studentName.gen';
 
-// Server code can't import the client, so each mirror here is checked against its client original.
-
 describe('building id aliases', () => {
   it('match config/buildings.ts', () => {
     expect(serverBuildings.BUILDING_ID_ALIASES).toEqual(
@@ -205,7 +203,6 @@ describe('group reminder emails', () => {
     );
   });
 
-  // Tests run in UTC (vitest.config.ts), so the client's local time is UTC too.
   const reminders: RosterGroupReminder[] = [
     {
       ...clientReminders.defaultGroupReminder(new Date('2026-11-02T12:00:00Z')),
@@ -239,7 +236,6 @@ describe('group reminder emails', () => {
         timeZone: 'UTC',
         message: '',
       };
-      // Each minute around every alert for three weeks; minute 10 of the late window differs on purpose (board inclusive, email not).
       const start = Date.parse('2026-11-01T00:00:00Z');
       const times = new Set<number>();
       for (let day = 0; day < 21; day++)
@@ -322,7 +318,6 @@ describe('student names', () => {
 });
 
 describe('one "Last, First"', () => {
-  // A hand-built "Last, First" or last-name sort key drifts from utils/studentName.ts; call it instead.
   const COPY_PATTERNS = [
     /\[\s*[\w.?]*\.(lastName|familyName)[^\]]*\.(firstName|givenName)[^\]]*\]\s*\.filter\(Boolean\)\s*\.join\(/,
     /\$\{[\w.?]*\.(lastName|familyName)\},? \$\{[\w.?]*\.(firstName|givenName)\}/,
@@ -347,5 +342,29 @@ describe('one "Last, First"', () => {
         )
     );
     expect(hits).toEqual([]);
+  });
+});
+
+const LEVELS_SOURCE = 'utils/quizModificationLevels.ts';
+const LEVELS_FILE = resolve(
+  process.cwd(),
+  'functions/src/quizModificationLevels.gen.ts'
+);
+
+describe('quiz modification levels', () => {
+  it('functions copy matches utils/quizModificationLevels.ts (UPDATE_MODIFICATION_LEVELS_COPY=1 rewrites it)', async () => {
+    const text = [
+      '// Generated from utils/quizModificationLevels.ts by tests/serverMirrorParity.test.ts; rerun it with UPDATE_MODIFICATION_LEVELS_COPY=1.',
+      readFileSync(resolve(process.cwd(), LEVELS_SOURCE), 'utf8'),
+    ].join('\n');
+    if (process.env.UPDATE_MODIFICATION_LEVELS_COPY) {
+      await writeGenerated(LEVELS_FILE, text);
+      return;
+    }
+    const config = await resolveConfig(LEVELS_FILE);
+    expect(readFileSync(LEVELS_FILE, 'utf8')).toBe(
+      await format(text, { ...config, filepath: LEVELS_FILE })
+    );
+    expect(readFileSync(LEVELS_FILE, 'utf8')).not.toMatch(/^import /m);
   });
 });

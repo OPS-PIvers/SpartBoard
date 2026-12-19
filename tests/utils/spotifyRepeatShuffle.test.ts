@@ -1,11 +1,3 @@
-/**
- * setRepeatMode / setShuffle issue PUT requests to the Spotify player REST
- * endpoints with the right state + device_id query params. They mirror
- * playOnDevice's behavior: 204 success, 403 → premium-required, any other
- * non-2xx throws, AND self-heal the "Device not found" (404) case by
- * transferring playback to the device (PUT /me/player) then retrying once —
- * a freshly-`ready` SDK device otherwise silently 404s and the toggle no-ops.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { setRepeatMode, setShuffle } from '@/utils/spotifyAuth';
 
@@ -57,9 +49,9 @@ describe('setRepeatMode', () => {
     vi.useFakeTimers();
     const fetchMock = vi.mocked(fetch);
     fetchMock
-      .mockResolvedValueOnce(resp(404)) // first repeat PUT → device not found
-      .mockResolvedValueOnce(resp(204)) // transfer
-      .mockResolvedValueOnce(resp(204)); // retry repeat PUT
+      .mockResolvedValueOnce(resp(404))
+      .mockResolvedValueOnce(resp(204))
+      .mockResolvedValueOnce(resp(204));
 
     const promise = setRepeatMode('tok', 'dev1', 'track');
     await vi.advanceTimersByTimeAsync(500);
@@ -91,9 +83,9 @@ describe('setRepeatMode', () => {
     vi.useFakeTimers();
     const fetchMock = vi.mocked(fetch);
     fetchMock
-      .mockResolvedValueOnce(resp(404)) // first PUT
-      .mockResolvedValueOnce(resp(204)) // transfer
-      .mockResolvedValueOnce(resp(404)); // retry still 404
+      .mockResolvedValueOnce(resp(404))
+      .mockResolvedValueOnce(resp(204))
+      .mockResolvedValueOnce(resp(404));
 
     const promise = setRepeatMode('tok', 'dev1', 'off');
     const assertion = expect(promise).rejects.toThrow(/404/);
@@ -102,20 +94,12 @@ describe('setRepeatMode', () => {
   });
 
   it('still retries the original PUT when transfer itself returns a transient non-2xx', async () => {
-    // Registration polling in useSpotifyWebPlayback now eliminates the
-    // "device-not-yet-registered" race upstream, so transfer rarely fails
-    // by the time this self-heal path is reached. When it does (a transient
-    // 5xx CDN blip mid-play), the caller's retry of the original endpoint
-    // is what surfaces the real, actionable error — so transfer's non-2xx
-    // responses (except 403) are deliberately silent here. This preserves
-    // the pre-PR recovery path where a flaky transfer didn't permanently
-    // block the retry.
     vi.useFakeTimers();
     const fetchMock = vi.mocked(fetch);
     fetchMock
-      .mockResolvedValueOnce(resp(404)) // first repeat PUT
-      .mockResolvedValueOnce(resp(502)) // transfer transient 5xx (swallowed)
-      .mockResolvedValueOnce(resp(204)); // retry succeeds
+      .mockResolvedValueOnce(resp(404))
+      .mockResolvedValueOnce(resp(502))
+      .mockResolvedValueOnce(resp(204));
 
     const promise = setRepeatMode('tok', 'dev1', 'track');
     await vi.advanceTimersByTimeAsync(500);
@@ -124,21 +108,12 @@ describe('setRepeatMode', () => {
   });
 
   it('translates transfer 403 to spotify-premium-required', async () => {
-    // Transfer 403 means the same thing as a 403 on the play endpoint:
-    // the account isn't Premium. Without this mapping, the caller would
-    // see a generic 'transfer returned 403' that misses the exact-string
-    // check in useSpotifyWebPlayback.togglePlay (line 290) — and the UI
-    // would never swap to the embed-iframe fallback for non-Premium users
-    // who reach the transfer path.
     const fetchMock = vi.mocked(fetch);
-    fetchMock
-      .mockResolvedValueOnce(resp(404)) // first repeat PUT
-      .mockResolvedValueOnce(resp(403)); // transfer → premium required
+    fetchMock.mockResolvedValueOnce(resp(404)).mockResolvedValueOnce(resp(403));
 
     await expect(setRepeatMode('tok', 'dev1', 'off')).rejects.toThrow(
       'spotify-premium-required'
     );
-    // No retry should have run — there's no point retrying a Premium issue.
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
@@ -178,9 +153,9 @@ describe('setShuffle', () => {
     vi.useFakeTimers();
     const fetchMock = vi.mocked(fetch);
     fetchMock
-      .mockResolvedValueOnce(resp(404)) // first shuffle PUT → device not found
-      .mockResolvedValueOnce(resp(204)) // transfer
-      .mockResolvedValueOnce(resp(204)); // retry shuffle PUT
+      .mockResolvedValueOnce(resp(404))
+      .mockResolvedValueOnce(resp(204))
+      .mockResolvedValueOnce(resp(204));
 
     const promise = setShuffle('tok', 'dev1', true);
     await vi.advanceTimersByTimeAsync(500);

@@ -1,7 +1,3 @@
-// Unit tests for the quiz read-aloud engine (docs/plans/shipped/QUIZ_READ_ALOUD.md §7 PR2).
-// Firestore is a tiny in-memory fake with set-merge + transactions; Cloud TTS
-// and Storage are injected stubs, so only the plan's decisions are under test.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const INCREMENT = Symbol('increment');
@@ -491,7 +487,6 @@ describe('synthesizeQuizAudio — student fallback', () => {
         withResponse('closed', { classId: 'c1' }).deps
       )
     ).rejects.toMatchObject({ code: 'failed-precondition' });
-    // No response yet means the student never joined, so no period is theirs.
     await expect(
       synthesizeQuizAudio(req, classStudent, withResponse('open', null).deps)
     ).rejects.toMatchObject({ code: 'failed-precondition' });
@@ -617,7 +612,6 @@ describe('synthesizeQuizAudio — student fallback', () => {
     expect((docs['quiz_sessions/s1'].readAloud as Doc).timings).toMatchObject({
       'q:q1:whole': res.parts,
     });
-    // A cache hit returns the same timings from object metadata.
     const again = await synthesizeQuizAudio(
       { ...req, part: { kind: 'whole' } },
       student,
@@ -716,6 +710,138 @@ describe('synthesizeQuizAudio — teacher preview', () => {
   });
 });
 
+describe('synthesizeQuizAudio — Student view', () => {
+  const req = {
+    mode: 'studentView' as const,
+    language: 'en-US',
+    question: QUESTIONS[0],
+    part: { kind: 'whole' as const },
+  };
+
+  it('speaks the sent question with the student text rules and bills the teacher', async () => {
+    const docs: Record<string, Doc> = {};
+    const { deps, synthesize } = makeDeps(docs);
+    const res = await synthesizeQuizAudio(req, teacher, deps);
+    expect(res.path.startsWith('quiz_tts_cache/en-US-Neural2-')).toBe(true);
+    expect(res.parts?.map((p) => p.kind)).toEqual([
+      'question',
+      'choice',
+      'choice',
+      'choice',
+    ]);
+    expect(synthesize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ssml: expect.stringContaining('What is 2 + 2?') as string,
+      })
+    );
+    expect(docs[`ai_usage/${teacherDailyDocId(TEACHER, NOW)}`]).toMatchObject({
+      count: 1,
+    });
+    const fromStudent = await synthesizeQuizAudio(
+      {
+        mode: 'student',
+        sessionId: 's1',
+        questionId: 'q1',
+        part: { kind: 'whole' },
+      },
+      classStudent,
+      makeDeps(makeDocs({ session: { classIds: ['c1'] } })).deps
+    );
+    expect(fromStudent.path).toBe(res.path);
+  });
+
+  it('reads a passage from the sent text only when the question holds it', async () => {
+    const { deps } = makeDeps({});
+    const res = await synthesizeQuizAudio(
+      {
+        ...req,
+        question: QUESTIONS[1],
+        part: { kind: 'stimulus', stimulusId: 'stim-1' },
+        stimulusText: 'Paris is the capital of France.',
+      },
+      teacher,
+      deps
+    );
+    expect(res.chunks).toHaveLength(1);
+    await expect(
+      synthesizeQuizAudio(
+        {
+          ...req,
+          part: { kind: 'stimulus', stimulusId: 'stim-1' },
+          stimulusText: 'Anything',
+        },
+        teacher,
+        deps
+      )
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+
+  it('denies students and flag-off teachers, and never touches a session', async () => {
+    const docs: Record<string, Doc> = {};
+    const { deps } = makeDeps(docs);
+    await expect(synthesizeQuizAudio(req, student, deps)).rejects.toMatchObject(
+      { code: 'permission-denied' }
+    );
+    const off = makeDeps(
+      {},
+      { isFeatureGranted: () => Promise.resolve(false) }
+    );
+    await expect(
+      synthesizeQuizAudio(req, teacher, off.deps)
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    await synthesizeQuizAudio(req, teacher, deps);
+    expect(Object.keys(docs).some((k) => k.startsWith('quiz_sessions'))).toBe(
+      false
+    );
+  });
+
+  it('refuses a translation the question does not store, as the student path does', async () => {
+    const { deps } = makeDeps({});
+    await expect(
+      synthesizeQuizAudio({ ...req, locale: 'es' }, teacher, deps)
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+
+  it('parses and bounds the request', () => {
+    expect(
+      parseSynthesizeRequest({
+        mode: 'studentView',
+        question: { id: 'q1', type: 'MC', text: 'Hi' },
+        part: { kind: 'question' },
+      })
+    ).toMatchObject({ mode: 'studentView', part: { kind: 'question' } });
+    expect(() =>
+      parseSynthesizeRequest({
+        mode: 'studentView',
+        part: { kind: 'question' },
+      })
+    ).toThrow('A question is required.');
+    expect(() =>
+      parseSynthesizeRequest({
+        mode: 'studentView',
+        question: { text: 'x'.repeat(70 * 1024) },
+        part: { kind: 'question' },
+      })
+    ).toThrow('A question is required.');
+    expect(() =>
+      parseSynthesizeRequest({
+        mode: 'studentView',
+        question: { id: 'q1' },
+        part: { kind: 'stimulus', stimulusId: 's' },
+        stimulusText: 'x'.repeat(30_001),
+      })
+    ).toThrow('That passage is too long.');
+    expect(() =>
+      parseSynthesizeRequest({
+        mode: 'studentView',
+        language: 'not a tag',
+        question: { id: 'q1' },
+        part: { kind: 'question' },
+      })
+    ).toThrow('Unknown language.');
+  });
+});
+
 describe('prepareQuizReadAloud', () => {
   it('denies non-owners and flag-off teachers', async () => {
     const { deps } = makeDeps(makeDocs());
@@ -810,16 +936,6 @@ describe('prepareQuizReadAloud', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// buildDefaultDeps isFeatureGranted — caller identity verification
-// ---------------------------------------------------------------------------
-//
-// SECURITY: `isGlobalFeatureGranted` treats a matching `admins/{email}` doc
-// as an admin bypass (see quizMediaArchive.ts). An account's `email` field can
-// be unverified (e.g. self-reported at email/password sign-up), so passing it
-// through unchecked would let an attacker claim a real admin's address and
-// unlock quiz-read-aloud without ever proving ownership of that inbox. Same
-// rail as quizStimulusText.ts's buildDefaultExtractDeps / chargeOcr.
 describe('per-period manifests', () => {
   const OPEN = {
     c1: {
@@ -871,7 +987,6 @@ describe('per-period manifests', () => {
       parts.map((p) => p.key).sort()
     );
     expect(hidden.stimulusChunks).toBeDefined();
-    // The questions doc every student listens to is left alone.
     expect(docs[CONTENT]).toEqual({ publicQuestions: QUESTIONS });
   });
 
@@ -946,7 +1061,6 @@ describe('per-period manifests', () => {
       classStudent,
       deps
     );
-    // Paths prepared before the move keep playing from their new home.
     expect(docs[RA].files).toEqual({
       'q:old:question': 'quiz_tts_cache/v/old.mp3',
       'q:q1:question': res.path,

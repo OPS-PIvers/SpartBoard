@@ -80,7 +80,6 @@ const item = (id: string, label: string, destructive = false) => ({
   ...(destructive ? { destructive } : {}),
 });
 
-/** The legacy builder's flat items for a row, as QuizManager hands them over. */
 function legacyMenu(a: QuizAssignment, pickStudents: () => void) {
   const out: LibraryMenuAction[] = [];
   if (a.status !== 'inactive') {
@@ -88,6 +87,16 @@ function legacyMenu(a: QuizAssignment, pickStudents: () => void) {
     out.push(item('results', 'Results'), item('settings', 'Settings'));
     out.push(item('share', 'Share'), item('pause', 'Pause'));
     out.push(item('deactivate', 'End', true), item('delete', 'Delete', true));
+    out.push({
+      ...item('reopen', 'Reopen'),
+      submenu: [
+        item('reopen-all', 'All students'),
+        {
+          ...item('reopen-students', 'Select students'),
+          onClick: pickStudents,
+        },
+      ],
+    });
   } else {
     out.push(item('import-written', 'Import written answers'));
     out.push(item('monitor', 'Monitor'), item('settings', 'Settings'));
@@ -108,14 +117,14 @@ function legacyMenu(a: QuizAssignment, pickStudents: () => void) {
       submenu: [
         item('reopen-all', 'All students'),
         {
-          ...item('reopen-students', 'Select students…'),
+          ...item('reopen-students', 'Select students'),
           onClick: pickStudents,
         },
       ],
     });
     out.push(item('delete', 'Delete', true));
   }
-  out.push(item('share-plc-results', 'Share results with PLC…'));
+  out.push(item('share-plc-results', 'Share results with PLC'));
   return out;
 }
 
@@ -203,6 +212,7 @@ describe('Quiz Assigned row menu', () => {
       'Settings',
       'Share results with PLC',
       'Reopen',
+      'Schedule for later',
       'Move to Finished',
       'Delete',
     ]);
@@ -221,6 +231,7 @@ describe('Quiz Assigned row menu', () => {
     expect(menuItems()).toEqual([
       'Import written answers',
       'Share results with PLC',
+      'Schedule for later',
       'Move to Finished',
       'Delete',
     ]);
@@ -236,7 +247,6 @@ describe('Quiz Assigned row menu', () => {
         periodAccess: { p1: pa('P1', { closedAt: NOW - 1000 }) },
       }),
     ]);
-    fireEvent.click(screen.getByRole('button', { name: /^Finished/ }));
     expect(menuItems()).toEqual(['Share results with PLC', 'Delete']);
     fireEvent.click(screen.getByRole('button', { name: /^Scores for/ }));
     expect(
@@ -295,7 +305,7 @@ describe('Quiz Assigned row menu', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Reopen' }));
     const dialog = screen.getByRole('dialog');
     fireEvent.click(
-      within(dialog).getByRole('radio', { name: 'Only chosen students' })
+      within(dialog).getByRole('radio', { name: 'Selected students only' })
     );
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reopen' }));
     expect(pickStudents).toHaveBeenCalled();
@@ -346,5 +356,40 @@ describe('QuizAssignedTab join code', () => {
     fireEvent.click(screen.getByLabelText('Details for Fractions'));
     expect(screen.getByText(/Assigned/)).toBeTruthy();
     expect(screen.getByText(/I3T13F/)).toBeTruthy();
+  });
+  it('offers chosen students when every class is closed but the quiz has not ended', () => {
+    const a = quiz({
+      status: 'active',
+      periodAccess: {
+        p1: pa('P1', { closedAt: NOW - 1000 }),
+        p2: pa('P2', { closedAt: NOW - 1000 }),
+      },
+    });
+    renderTab([a], { a1: [done] });
+    openStatus();
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Reopen' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(
+      within(dialog).getByRole('radio', { name: 'Selected students only' })
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reopen' }));
+    expect(pickStudents).toHaveBeenCalled();
+  });
+
+  it('keeps Reopen to the class while another class is still open', () => {
+    const a = quiz({
+      status: 'active',
+      periodAccess: {
+        p1: pa('P1', { closedAt: NOW - 1000 }),
+        p2: pa('P2', { state: 'open', openedAt: NOW - 1000 }),
+      },
+    });
+    renderTab([a], { a1: [done] });
+    fireEvent.click(screen.getByRole('button', { name: /more/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reopen' }));
+    const dialog = screen.getByRole('dialog');
+    expect(
+      within(dialog).queryByRole('radio', { name: 'Selected students only' })
+    ).toBeNull();
   });
 });

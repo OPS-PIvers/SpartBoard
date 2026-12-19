@@ -59,7 +59,6 @@ describe('lintApp parseShard', () => {
   });
 });
 
-// A shard count that disagrees with the matrix would leave files unlinted with a green check.
 describe.each([
   'pr-validation.yml',
   'firebase-dev-deploy.yml',

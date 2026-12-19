@@ -48,3 +48,15 @@ describe('Import flags shown on rows', () => {
     expect(importRowFeature('form', 'poll')).toBeNull();
   });
 });
+
+describe('rubric route', () => {
+  const route = IMPORT_ROUTES.rubric;
+  it('reads a file or page with AI, never a Schoology send', () => {
+    const pdf = new File(['x'], 'Essay rubric.pdf', {
+      type: 'application/pdf',
+    });
+    expect(route?.ai?.({ file: pdf })).toBe(true);
+    const sent = { inboxItem: { rubric: { criteria: [] } }, text: 'Ideas' };
+    expect(route?.ai?.(sent as never)).toBe(false);
+  });
+});

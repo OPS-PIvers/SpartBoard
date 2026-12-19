@@ -16,14 +16,11 @@ import { usePresentTheme } from './presentTheme';
 interface PresentPacedReviewProps {
   question: QuizQuestion;
   responses: QuizResponse[];
-  /** True only when `showCorrectOnBoard` is on AND the teacher revealed. */
   revealed: boolean;
   standings: QuizLeaderboardEntry[];
   showNames: boolean;
   unit: 'pts' | '%';
-  /** Standings rows; Review sets this at launch (D21). */
   rankRows?: number;
-  /** Review's game board: split layout with the podium. */
   game?: boolean;
   previous?: QuizLeaderboardEntry[];
 }

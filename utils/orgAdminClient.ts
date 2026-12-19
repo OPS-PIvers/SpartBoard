@@ -25,16 +25,21 @@ export type OrgAdminRequest =
       deletes: string[];
     }
   | { action: 'updateMembers'; orgId: string; ids: string[]; patch: Data }
-  | { action: 'removeMembers'; orgId: string; ids: string[] };
+  | { action: 'removeMembers'; orgId: string; ids: string[] }
+  | {
+      action: 'setDistrictSwitch';
+      orgId: string;
+      kind: 'widget' | 'feature';
+      id: string;
+      on: boolean;
+    };
 
-// Same wording the Admin Settings toasts showed when these were direct Firestore writes.
 const MESSAGES: Record<string, string> = {
   notAllowed: 'Missing or insufficient permissions.',
   notFound: 'No document to update.',
   alreadyExists: 'Document already exists.',
 };
 
-/** The message for a refusal from orgAdminV1, or null to rethrow the original error. */
 export function orgAdminErrorMessage(err: unknown): string | null {
   const details = (err as { details?: unknown } | null)?.details;
   const reason =
@@ -46,10 +51,8 @@ export function orgAdminErrorMessage(err: unknown): string | null {
     : null;
 }
 
-// Calls run one at a time so typed edits (one call per keystroke) land in order.
 let tail: Promise<unknown> = Promise.resolve();
 
-/** Runs one Admin Settings organization write on the server, after any still in flight. */
 export function callOrgAdmin(req: OrgAdminRequest): Promise<void> {
   const run = tail.catch(() => undefined).then(() => send(req));
   tail = run;
@@ -72,7 +75,6 @@ async function send(req: OrgAdminRequest): Promise<void> {
   }
 }
 
-// Callable codes carry a "functions/" prefix; callers compare against the bare Firestore codes.
 function firestoreCode(code: unknown): unknown {
   return typeof code === 'string' ? code.replace(/^functions\//, '') : code;
 }

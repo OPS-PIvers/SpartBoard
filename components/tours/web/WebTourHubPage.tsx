@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   lazy,
   Suspense,
@@ -8,13 +9,7 @@ import React, {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  Play,
-  RotateCcw,
-} from 'lucide-react';
+import { CheckCircle2, ExternalLink, Play, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { loadPublishedTour } from '@/components/tours/publishedTours';
 import {
@@ -69,6 +64,9 @@ import {
 } from '@/components/tours/steps/stepsModel';
 import { useStepsLabels } from '@/components/tours/steps/useStepsLabels';
 import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const SignInPage = lazy(() =>
   import('@/components/auth/SignInPage').then((m) => ({
@@ -79,10 +77,8 @@ const SignInPage = lazy(() =>
 interface HubTour {
   title: string;
   version: number;
-  /** Targeted and Message steps in order, as the extension plays them (X9). */
   steps: WebTourSequenceStep[];
   startUrl: string;
-  /** The admin's start page, when set. */
   startPage?: string;
 }
 
@@ -92,7 +88,6 @@ type TourLoad =
 const MAX_RECONNECTS = 5;
 const RECONNECT_DELAY_MS = 2000;
 
-// The run as last written, kept for this tab so a reload continues it instead of overwriting it.
 const savedRunKey = (setId: string, uid: string) =>
   `spart:web-tour-run:${setId}:${uid}`;
 
@@ -160,14 +155,7 @@ async function loadHubTour(setId: string): Promise<HubTour | null> {
   };
 }
 
-const Loader: React.FC = () => (
-  <div className="h-screen h-dvh w-full flex items-center justify-center bg-white">
-    <Loader2
-      className="w-8 h-8 text-slate-400 animate-spin"
-      aria-hidden="true"
-    />
-  </div>
-);
+const Loader: React.FC = () => <PageLoader className="bg-white" />;
 
 const Unavailable: React.FC = () => {
   const { t } = useTranslation();
@@ -187,7 +175,6 @@ const Unavailable: React.FC = () => {
 
 type OpenState = 'checking' | 'opening' | 'open' | 'failed' | 'fallback';
 
-/** The `/tour/{setId}` page: an extension that loads tours itself just opens it (H4); otherwise the page hands it over or shows pictures. */
 export const WebTourHubPage: React.FC = () => {
   const setId = parseTourPath(window.location.pathname);
   const [open, setOpen] = useState<OpenState>(setId ? 'checking' : 'fallback');
@@ -226,7 +213,6 @@ export const WebTourHubPage: React.FC = () => {
   return <SignedInHub />;
 };
 
-/** What the page shows once the extension opened the tour in its own tab. */
 const OpenedTour: React.FC<{
   state: Exclude<OpenState, 'checking' | 'fallback'>;
   onStartAgain: () => void;
@@ -235,9 +221,15 @@ const OpenedTour: React.FC<{
   return (
     <main className="h-screen h-dvh overflow-y-auto bg-white px-4 py-12 pb-16">
       <div className="mx-auto max-w-2xl" aria-live="polite">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          space="none"
+        >
           {t('webTourHub.eyebrow')}
-        </p>
+        </SectionLabel>
         <h1 className="mt-1 text-xl font-semibold text-slate-900">
           {t('webTourHub.openedTitle')}
         </h1>
@@ -247,25 +239,25 @@ const OpenedTour: React.FC<{
           </p>
         )}
         {/* no-tour-anchor: the /tour page is outside the board, where live tours never run */}
-        <button
+        <Button
           type="button"
           onClick={onStartAgain}
           disabled={state === 'opening'}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-60"
+          textCase="sentence"
+          className="mt-4"
         >
           {state === 'opening' ? (
-            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            <Spinner size="sm" />
           ) : (
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
           )}
           {t('webTourHub.startAgain')}
-        </button>
+        </Button>
       </div>
     </main>
   );
 };
 
-/** Finds the tour behind a public link's token, then moves to its page with Start asked for. */
 const FromPublicLink: React.FC = () => {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -286,7 +278,6 @@ const FromPublicLink: React.FC = () => {
   return failed ? <Unavailable /> : <Loader />;
 };
 
-/** The page for an extension that can't load tours itself: SpartBoard sign-in, then the handoff or pictures. */
 const SignedInHub: React.FC = () => {
   const { user, loading, globalPermissionsLoaded, isAdmin, canAccessFeature } =
     useAuth();
@@ -298,7 +289,6 @@ const SignedInHub: React.FC = () => {
       </Suspense>
     );
   }
-  // Admins pass the flag, so wait for the admin check too.
   if (!globalPermissionsLoaded || isAdmin === null) return <Loader />;
   if (window.location.pathname === FROM_PUBLIC_LINK_PATH) {
     return canAccessFeature('web-tours') ? <FromPublicLink /> : <Unavailable />;
@@ -315,7 +305,6 @@ const SignedInHub: React.FC = () => {
   );
 };
 
-/** Fires `onStart` once, when it mounts. */
 const AutoStart: React.FC<{ onStart: () => void }> = ({ onStart }) => {
   const fire = useEffectEvent(onStart);
   useEffect(() => fire(), []);
@@ -338,7 +327,6 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
     new Map()
   );
   const [play, setPlay] = useState<HubPlay>({ kind: 'idle' });
-  // `?start=1` (Start tour on a public tour page): kept here and dropped from the address at once, so a reload never restarts.
   const [wantsStart, setWantsStart] = useState(
     () => new URLSearchParams(window.location.search).get(START_PARAM) === '1'
   );
@@ -349,13 +337,10 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
     window.history.replaceState(window.history.state, '', url);
   }, []);
   const [reconnects, setReconnects] = useState(0);
-  // Bumped by Start and Resume so a new port opens even after the reconnects ran out.
   const [watchEpoch, setWatchEpoch] = useState(0);
   const [startFailed, setStartFailed] = useState(false);
-  // Set by an exit, so leaving the page records it while Resume can still continue the run.
   const exitAt = useRef<number | null>(null);
   const log = useRef<TourRunLog | null>(null);
-  // Set once this page starts or continues a run; a tour it only follows is not logged.
   const startedHere = useRef(false);
   const failures = useRef(0);
   const reconnectTimer = useRef<number | null>(null);
@@ -428,7 +413,6 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
     failures.current = 0;
     if (event.type === 'web-tour/suggest') {
       const own = tour.steps[event.stepIndex]?.web?.locator;
-      // Only the site's own clues are kept; page words come from the published step (C15).
       if (own)
         log.current?.suggest(
           event.stepId,
@@ -437,14 +421,12 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
       return;
     }
     setPlay((prev) => reducePlay(prev, event));
-    // A reloaded page continues the run this tab saved; otherwise only its own start logs.
     const resumable =
       startedHere.current || !!readSavedRun(setId, uid, tour.version);
     if (!log.current && (event.type !== 'web-tour/step' || !resumable)) {
       return;
     }
     startedHere.current = true;
-    // Created here, not after the start reply, so the first step's clue is never lost.
     const run = (log.current ??= openRunLog(
       setId,
       uid,
@@ -466,7 +448,6 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
     }
   });
   const onPortGone = useEffectEvent(() => {
-    // A tour that is still playing keeps reconnecting until it ends, so its last event isn't missed.
     const live = play.kind === 'playing' || play.kind === 'starting';
     if (!live && failures.current >= MAX_RECONNECTS) return;
     failures.current++;
@@ -578,9 +559,15 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
       className="h-screen h-dvh overflow-y-auto bg-white px-4 py-10 pb-16"
     >
       <div className={`mx-auto ${showPictures ? 'max-w-3xl' : 'max-w-2xl'}`}>
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          space="none"
+        >
           {t('webTourHub.eyebrow')}
-        </p>
+        </SectionLabel>
         <h1 className="mt-1 text-2xl font-semibold text-slate-900 wrap-break-word">
           {tour.title || t('webTourHub.untitled')}
         </h1>
@@ -591,7 +578,7 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
         <div className="mt-6 border-t border-slate-200 pt-4" aria-live="polite">
           {extension === null ? (
             <p className="flex items-center gap-2 text-sm text-slate-500">
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              <Spinner size="sm" />
               {t('webTourHub.checking')}
             </p>
           ) : playable && gate !== 'play' ? (
@@ -724,7 +711,6 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
 
 const RELOAD_WAIT_MS = 3000;
 
-/** The X14 notice; an extension that can fetch its own update gets Update now instead of the restart advice (X15). */
 const NeedsUpdate: React.FC<{
   canUpdate: boolean;
   onUpdated: () => void;
@@ -741,7 +727,6 @@ const NeedsUpdate: React.FC<{
     setBusy(true);
     setResult(null);
     const got = await updateExtension();
-    // A found update reloads the extension, which may drop the reply; look again once it is back.
     if (got === 'available' || got === null) {
       window.setTimeout(() => {
         setBusy(false);
@@ -765,19 +750,19 @@ const NeedsUpdate: React.FC<{
         </p>
       )}
       {/* no-tour-anchor: the /tour page is outside the board, where live tours never run */}
-      <button
+      <Button
         type="button"
         disabled={busy}
         onClick={() => void update()}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+        textCase="sentence"
       >
         {busy ? (
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          <Spinner size="sm" />
         ) : (
           <RotateCcw className="w-4 h-4" aria-hidden="true" />
         )}
         {t('webTourHub.updateNow')}
-      </button>
+      </Button>
     </div>
   );
 };
@@ -810,15 +795,15 @@ const PlayControls: React.FC<{
       <div className="flex flex-wrap gap-2">
         {resumeAt !== null && (
           // no-tour-anchor: the tour page runs outside the board, where live tours can't run
-          <button
+          <Button
             type="button"
             disabled={!picturesReady}
             onClick={() => onStart(resumeAt, false)}
-            className={button}
+            textCase="sentence"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             {t('webTourHub.resume', { number: resumeAt + 1 })}
-          </button>
+          </Button>
         )}
         {/* no-tour-anchor: the tour page runs outside the board, where live tours can't run */}
         <button
@@ -834,7 +819,7 @@ const PlayControls: React.FC<{
           }
         >
           {play.kind === 'starting' ? (
-            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            <Spinner size="sm" />
           ) : (
             <Play className="w-4 h-4" aria-hidden="true" />
           )}

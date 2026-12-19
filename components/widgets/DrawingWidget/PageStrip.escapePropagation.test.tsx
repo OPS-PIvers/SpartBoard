@@ -4,8 +4,6 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { PageStrip } from './PageStrip';
 
-// Regression: a `document`-level Escape listener never fires inside a
-// DraggableWindow, which stops the native event first (same class as #2544).
 const makePages = () => [
   { id: 'p1', objects: [], title: 'Page 1' },
   { id: 'p2', objects: [], title: 'Page 2' },
@@ -34,8 +32,6 @@ describe('PageStrip popover — Escape does not leak to window-level handlers', 
     window.addEventListener('keydown', windowKeydownSpy);
 
     try {
-      // Escape fires on the popover itself, which now holds DOM focus after
-      // opening — a real bubble path, not a synthetic dispatch on `document`.
       act(() => {
         fireEvent.keyDown(popover, { key: 'Escape' });
       });
@@ -50,9 +46,6 @@ describe('PageStrip popover — Escape does not leak to window-level handlers', 
   });
 
   it('FAIL-BEFORE / PASS-AFTER: closes the popover (not the widget) even though DraggableWindow steals focus to its own root on pointerdown', () => {
-    // Mimics DraggableWindow.handlePointerDown (focuses its own root on every
-    // pointerdown inside the widget) and DraggableWindow.handleKeyDown's
-    // Escape branch (preventDefault + stopPropagation, then "minimize").
     const ancestorMinimize = vi.fn();
 
     function GlassCardLike({ children }: { children: ReactNode }) {
@@ -87,8 +80,6 @@ describe('PageStrip popover — Escape does not leak to window-level handlers', 
     );
 
     const trigger = screen.getByRole('button', { name: /manage pages/i });
-    // A real click is pointerdown THEN click — the pointerdown is what
-    // steals focus onto the ancestor before the popover even opens.
     act(() => {
       fireEvent.pointerDown(trigger);
       fireEvent.click(trigger);

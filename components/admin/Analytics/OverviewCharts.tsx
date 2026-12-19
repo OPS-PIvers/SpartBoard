@@ -35,10 +35,14 @@ import {
   recencyBuckets,
   toWeekly,
 } from './overviewMetrics';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const NAVY = '#2d3f89';
+const WEEKLY = '#7486cc';
+const BRAND_RED = '#ad2122';
 const SKY = '#0ea5e9';
 const AMBER_DARK = '#b45309';
+const ORANGE = '#ea580c';
 const AMBER = '#f59e0b';
 const STUDENT_DASH = '6 4';
 const MUTED = '#94a3b8';
@@ -53,9 +57,15 @@ const Panel: React.FC<
 > = ({ title, actions, children }) => (
   <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs min-w-0">
     <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-      <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider">
+      <SectionLabel
+        as="h3"
+        size="sm"
+        tracking="wider"
+        tone="strong"
+        space="none"
+      >
         {title}
-      </h3>
+      </SectionLabel>
       {actions}
     </div>
     {children}
@@ -113,8 +123,10 @@ const ActivityTooltip = ({
       {(
         [
           ['Staff monthly active', point.mau],
+          ['Staff weekly active', point.wau],
           ['Staff avg daily active', point.dau],
           ['Student monthly active', point.studentMau],
+          ['Student weekly active', point.studentWau],
           ['Student avg daily active', point.studentDau],
         ] as const
       ).map(([label, value]) =>
@@ -142,6 +154,8 @@ export const ActiveUsersPanel: React.FC<{
     [days, studentDays, range]
   );
   const hasStudents = (studentDays?.length ?? 0) > 0;
+  const hasWeekly = weeks.some((w) => w.wau !== undefined);
+  const hasStudentWeekly = weeks.some((w) => w.studentWau !== undefined);
   const stats = useMemo(() => activityStats(days), [days]);
   const estimatedWeeks = weeks.filter((w) => w.estimated);
   const hasEstimated = estimatedWeeks.length > 0;
@@ -152,6 +166,9 @@ export const ActiveUsersPanel: React.FC<{
       actions={
         <div className="flex flex-wrap items-center gap-5 text-xs text-slate-600">
           <LegendLine color={NAVY} label="Staff monthly active" />
+          {hasWeekly && (
+            <LegendLine color={WEEKLY} label="Staff weekly active" />
+          )}
           <LegendLine color={SKY} label="Staff avg daily active" />
           {hasStudents && (
             <>
@@ -160,6 +177,13 @@ export const ActiveUsersPanel: React.FC<{
                 label="Student monthly active"
                 dashed
               />
+              {hasStudentWeekly && (
+                <LegendLine
+                  color={ORANGE}
+                  label="Student weekly active"
+                  dashed
+                />
+              )}
               <LegendLine
                 color={AMBER}
                 label="Student avg daily active"
@@ -248,6 +272,17 @@ export const ActiveUsersPanel: React.FC<{
             dot={false}
             isAnimationActive={false}
           />
+          {hasWeekly && (
+            <Line
+              type="monotone"
+              dataKey="wau"
+              name="Staff weekly active"
+              stroke={WEEKLY}
+              strokeWidth={2.2}
+              dot={false}
+              isAnimationActive={false}
+            />
+          )}
           <Line
             type="monotone"
             dataKey="dau"
@@ -264,6 +299,18 @@ export const ActiveUsersPanel: React.FC<{
               name="Student monthly active"
               stroke={AMBER_DARK}
               strokeWidth={2.4}
+              strokeDasharray={STUDENT_DASH}
+              dot={false}
+              isAnimationActive={false}
+            />
+          )}
+          {hasStudentWeekly && (
+            <Line
+              type="monotone"
+              dataKey="studentWau"
+              name="Student weekly active"
+              stroke={ORANGE}
+              strokeWidth={2.2}
               strokeDasharray={STUDENT_DASH}
               dot={false}
               isAnimationActive={false}
@@ -308,7 +355,6 @@ export const DailyHeatmapPanel: React.FC<{
 }> = ({ days: staffDays, studentDays }) => {
   const hasStudents = (studentDays?.length ?? 0) > 0;
   const [group, setGroup] = useState<HeatmapGroup>('all');
-  // Every view spans the combined dates so the grid keeps its size and columns when toggling.
   const days = useMemo(() => {
     if (!hasStudents) return staffDays;
     const all = combineDays(staffDays, studentDays ?? []);
@@ -343,7 +389,6 @@ export const DailyHeatmapPanel: React.FC<{
   const width = left + cols * (size + gap);
   const height = top + 7 * (size + gap);
   const monthStarts = cells.filter((c) => c.date.slice(8) === '01');
-  // The partial first month only gets a label when it has room before the next one.
   const monthLabels =
     cells.length > 0 &&
     cells[0].date.slice(8) !== '01' &&
@@ -556,7 +601,6 @@ export const NewUsersPanel: React.FC<{ months: MonthCount[] }> = ({
   );
 };
 
-// Heat colour for a percent, washed toward white when few teachers back it.
 const cohortCellStyle = (cell: RetentionCell): React.CSSProperties => {
   const w = cohortWeight(cell.n);
   const t = cell.pct / 100;
@@ -569,7 +613,6 @@ const cohortCellStyle = (cell: RetentionCell): React.CSSProperties => {
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
   const lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
-  // White text only when it out-contrasts slate-900 (luminance ~0.0089).
   const dark = 1.05 / (lum + 0.05) > (lum + 0.05) / 0.0589;
   const stripe = dark ? 'rgba(255,255,255,0.35)' : 'rgba(15,23,42,0.14)';
   return {
@@ -755,52 +798,115 @@ export const CohortPanel: React.FC<{
   );
 };
 
+export interface BuildingAdoptionRow {
+  name: string;
+  total: number;
+  monthly: number;
+  weekly: number;
+  daily: number;
+}
+
+const ADOPTION_SERIES = [
+  {
+    key: 'daily',
+    color: BRAND_RED,
+    label: 'Daily active',
+    col: 'col-start-2 [@container(min-width:36rem)]:col-start-3',
+  },
+  {
+    key: 'weekly',
+    color: WEEKLY,
+    label: 'Weekly active',
+    col: 'col-start-3 [@container(min-width:36rem)]:col-start-4',
+  },
+  {
+    key: 'monthly',
+    color: NAVY,
+    label: 'Monthly active',
+    col: 'col-start-4 [@container(min-width:36rem)]:col-start-5',
+  },
+  {
+    key: 'total',
+    color: GRID,
+    label: 'Members',
+    col: 'col-start-5 [@container(min-width:36rem)]:col-start-6',
+  },
+] as const;
+
+const ADOPTION_BARS = [...ADOPTION_SERIES].reverse();
+
+const ADOPTION_GRID =
+  'grid grid-cols-[minmax(0,1fr)_repeat(4,2.25rem)] [@container(min-width:36rem)]:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_repeat(4,2.75rem)] items-center gap-x-2 [@container(min-width:36rem)]:gap-x-3 gap-y-1';
+
 export const BuildingAdoptionPanel: React.FC<{
-  rows: { name: string; total: number; monthly: number }[];
+  rows: BuildingAdoptionRow[];
 }> = ({ rows }) => {
   const max = Math.max(1, ...rows.map((r) => r.total));
   return (
     <Panel
       title="Adoption by Building"
       actions={
-        <div className="flex gap-4 text-xs text-slate-600">
-          <LegendSwatch color={NAVY} label="Monthly active" />
-          <LegendSwatch color={GRID} label="Members" />
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+          {ADOPTION_SERIES.map((s) => (
+            <LegendSwatch key={s.key} color={s.color} label={s.label} />
+          ))}
         </div>
       }
     >
-      <div className="space-y-3">
-        {rows.map((r) => (
-          <div
-            key={r.name}
-            className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 text-xs"
-          >
-            <span className="text-right text-slate-700 truncate" title={r.name}>
-              {r.name}
+      <div className="[container-type:inline-size]">
+        <div className={`${ADOPTION_GRID} mb-1`} aria-hidden="true">
+          {ADOPTION_SERIES.map((s) => (
+            <span
+              key={s.key}
+              className={`${s.col} row-start-1 flex justify-end`}
+            >
+              <span
+                className="inline-block w-3 h-3 rounded-xs"
+                style={{ background: s.color }}
+              />
             </span>
-            <div className="relative h-5">
-              <div
-                className="absolute inset-y-0 left-0 rounded-sm"
-                style={{ width: `${(r.total / max) * 100}%`, background: GRID }}
-              />
-              <div
-                className="absolute inset-y-0 left-0 rounded-sm"
-                style={{
-                  width: `${(r.monthly / max) * 100}%`,
-                  background: NAVY,
-                }}
-              />
-            </div>
-            <span className="whitespace-nowrap tabular-nums">
-              <b className="text-slate-900">
-                {r.total > 0 ? Math.round((r.monthly / r.total) * 100) : 0}%
-              </b>{' '}
-              <span className="text-slate-500">
-                {r.monthly}/{r.total}
+          ))}
+        </div>
+        <div className="space-y-3">
+          {rows.map((r) => (
+            <div
+              key={r.name}
+              className={`${ADOPTION_GRID} text-xs`}
+              title={`${r.name}: ${r.daily} daily, ${r.weekly} weekly, ${r.monthly} monthly active of ${r.total} members`}
+            >
+              <span
+                className="col-start-1 row-start-1 text-slate-700 [@container(min-width:36rem)]:truncate [@container(min-width:36rem)]:text-right"
+                title={r.name}
+              >
+                {r.name}
               </span>
-            </span>
-          </div>
-        ))}
+              <div className="relative h-5 col-span-full row-start-2 [@container(min-width:36rem)]:col-span-1 [@container(min-width:36rem)]:col-start-2 [@container(min-width:36rem)]:row-start-1">
+                {ADOPTION_BARS.map((s) => (
+                  <div
+                    key={s.key}
+                    className="absolute inset-y-0 left-0 rounded-sm"
+                    style={{
+                      width: `${(r[s.key] / max) * 100}%`,
+                      background: s.color,
+                    }}
+                  />
+                ))}
+              </div>
+              {ADOPTION_SERIES.map((s) => (
+                <span
+                  key={s.key}
+                  className={`${s.col} row-start-1 text-right tabular-nums ${
+                    s.key === 'total'
+                      ? 'text-slate-500'
+                      : 'font-semibold text-slate-900'
+                  }`}
+                >
+                  {NUMBER.format(r[s.key])}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </Panel>
   );

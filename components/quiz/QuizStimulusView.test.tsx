@@ -1,4 +1,10 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  act,
+} from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { StimulusRenderer } from './QuizStimulusView';
 import { WordBankFillContext } from './wordBankFill';
@@ -12,7 +18,6 @@ const audio = (overrides: Partial<QuizStimulus> = {}): QuizStimulus => ({
   ...overrides,
 });
 
-// The player is rendered without an accessible role, so query the raw element.
 const player = (container: HTMLElement) => container.querySelector('audio');
 
 describe('StimulusRenderer play limit', () => {
@@ -144,9 +149,9 @@ describe('StimulusRenderer calculator', () => {
   });
 
   it.each([
-    ['graphing', 'https://www.desmos.com/calculator?embed'],
-    ['scientific', 'https://www.desmos.com/scientific?embed'],
-    ['four-function', 'https://www.desmos.com/fourfunction?embed'],
+    ['graphing', 'https://www.desmos.com/testing/minnesota/graphing'],
+    ['scientific', 'https://www.desmos.com/testing/minnesota/scientific'],
+    ['four-function', 'https://www.desmos.com/testing/minnesota/fourfunction'],
   ] as const)('frames the Desmos %s calculator', (kind, src) => {
     const { container } = render(<StimulusRenderer stimulus={calc(kind)} />);
     expect(container.querySelector('iframe')?.getAttribute('src')).toBe(src);
@@ -160,8 +165,34 @@ describe('StimulusRenderer calculator', () => {
     } as unknown as QuizStimulus;
     const { container } = render(<StimulusRenderer stimulus={odd} />);
     expect(container.querySelector('iframe')?.getAttribute('src')).toBe(
-      'https://www.desmos.com/calculator?embed'
+      'https://www.desmos.com/testing/minnesota/graphing'
     );
+  });
+
+  it('lets students change the type only when the teacher allows it', () => {
+    const { container, rerender } = render(
+      <StimulusRenderer stimulus={calc('scientific')} />
+    );
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    rerender(
+      <StimulusRenderer
+        stimulus={{ ...calc('scientific'), calculatorSwitch: true }}
+      />
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'Four function' }));
+    expect(container.querySelector('iframe')?.getAttribute('src')).toBe(
+      'https://www.desmos.com/testing/minnesota/fourfunction'
+    );
+  });
+
+  it('hides the student switch where the editor has its own', () => {
+    render(
+      <StimulusRenderer
+        stimulus={{ ...calc(), calculatorSwitch: true }}
+        calculatorSwitch={false}
+      />
+    );
+    expect(screen.queryByRole('radiogroup')).toBeNull();
   });
 
   it('cannot open popups that would leave the quiz', () => {
@@ -276,5 +307,115 @@ describe('StimulusRenderer word bank', () => {
     expect(
       screen.queryByText('Tap a choice to add it to your answer.')
     ).toBeNull();
+  });
+});
+
+describe('StimulusRenderer image retries', () => {
+  afterEach(() => vi.useRealTimers());
+  const image: QuizStimulus = {
+    id: 'stim-img',
+    type: 'image',
+    url: 'https://example.com/a.png',
+    label: 'Picture',
+  };
+  const img = (c: HTMLElement) => c.querySelector('img');
+
+  it('retries quietly twice before showing the Reload card', () => {
+    vi.useFakeTimers();
+    const onLoadError = vi.fn();
+    const { container } = render(
+      <StimulusRenderer stimulus={image} onLoadError={onLoadError} />
+    );
+    for (let i = 0; i < 2; i++) {
+      const el = img(container);
+      if (!el) throw new Error('expected an image');
+      fireEvent.error(el);
+      expect(img(container)).toBeNull();
+      expect(screen.queryByRole('alert')).toBeNull();
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+    }
+    const last = img(container);
+    if (!last) throw new Error('expected an image');
+    fireEvent.error(last);
+    expect(onLoadError).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('alert')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /reload/i }));
+    expect(img(container)).not.toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('stops retrying once the picture loads', () => {
+    vi.useFakeTimers();
+    const onLoadError = vi.fn();
+    const { container } = render(
+      <StimulusRenderer stimulus={image} onLoadError={onLoadError} />
+    );
+    fireEvent.error(img(container) as HTMLImageElement);
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    fireEvent.load(img(container) as HTMLImageElement);
+    expect(img(container)).not.toBeNull();
+    expect(onLoadError).not.toHaveBeenCalled();
+  });
+});
+
+describe('StimulusRenderer Google Doc with passage tools', () => {
+  const doc: QuizStimulus = {
+    id: 'stim-doc',
+    type: 'gdoc-embed',
+    url: 'https://docs.google.com/document/d/abcdefghijkl123/edit',
+    label: '',
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('draws the Doc as a PDF export so its text can be selected', async () => {
+    vi.stubEnv('VITE_FIREBASE_API_KEY', 'test-key');
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 403 });
+    vi.stubGlobal('fetch', fetchMock);
+    const onLoadError = vi.fn();
+    const { container } = render(
+      <StimulusRenderer
+        stimulus={doc}
+        selectableText
+        docAsPdf
+        lineReader
+        onLoadError={onLoadError}
+      />
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+      '/files/abcdefghijkl123/export?mimeType=application%2Fpdf'
+    );
+    await waitFor(() =>
+      expect(container.querySelector('iframe')).not.toBeNull()
+    );
+    expect(onLoadError).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /guide bar/i })).toBeTruthy();
+  });
+
+  it('keeps the plain embed when no passage tool needs the text', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = render(<StimulusRenderer stimulus={doc} />);
+    expect(container.querySelector('iframe')).not.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps the plain embed when only quotes are on', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = render(
+      <StimulusRenderer stimulus={doc} selectableText />
+    );
+    expect(container.querySelector('iframe')).not.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

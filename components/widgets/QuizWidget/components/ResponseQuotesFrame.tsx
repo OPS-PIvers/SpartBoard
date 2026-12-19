@@ -3,11 +3,9 @@ import { Quote } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { tourAttr } from '@/config/tourAnchors';
 
-// Tints passage quotes in the response when the teacher turns Show quotes on.
 const QUOTES_VISIBLE_CLASS =
   '**:data-[quote-state=exact]:rounded-xs **:data-[quote-state=exact]:bg-sky-100 **:data-[quote-state=edited]:rounded-xs **:data-[quote-state=edited]:bg-amber-100 **:data-[quote-state=edited]:underline **:data-[quote-state=edited]:decoration-dotted';
 
-/** The Show quotes switch for a response that contains passage quotes. */
 export const ShowQuotesButton: React.FC<{
   pressed: boolean;
   onToggle: () => void;
@@ -35,7 +33,6 @@ export const ShowQuotesButton: React.FC<{
   );
 };
 
-/** Wraps a graded written response; tints its passage quotes while Show quotes is on. */
 export const ResponseQuotesFrame: React.FC<{
   showQuotes: boolean;
   children: React.ReactNode;

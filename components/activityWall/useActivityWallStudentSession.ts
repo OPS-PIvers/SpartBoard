@@ -15,7 +15,6 @@ import type {
   ActivityWallSubmission,
 } from '@/types';
 
-/** Extracts the session id from `/activity-wall/{sessionId}`. */
 export function getSessionIdFromPath(pathname: string): string | null {
   const match = pathname.match(/^\/activity-wall\/([^/?#]+)\/?$/);
   if (!match) return null;
@@ -28,7 +27,6 @@ export function getSessionIdFromPath(pathname: string): string | null {
   return id && id !== 'gallery' ? id : null;
 }
 
-/** Same label shape the public gallery uses for commenters. */
 export const buildParticipantLabel = (
   identificationMode: ActivityWallIdentificationMode,
   name: string,
@@ -53,9 +51,7 @@ export type ActivityWallStudentSessionState =
       isStudent: boolean;
       participantLabel: string;
       myPosts: ActivityWallSubmission[];
-      /** Approved posts merged with the viewer's own (own copy wins). */
       posts: ActivityWallSubmission[];
-      /** False when the teacher has hidden the wall (`studentsCanSeePosts === false`). */
       wallVisible: boolean;
     };
 
@@ -83,7 +79,6 @@ export const participantLabelFor = (
   return 'Guest';
 };
 
-/** Approved ∪ own by id; the own-posts copy wins so pending edits show immediately. */
 export const mergeWallPosts = (
   approved: ActivityWallSubmission[],
   own: ActivityWallSubmission[]
@@ -94,7 +89,6 @@ export const mergeWallPosts = (
   return Array.from(byId.values());
 };
 
-/** Resolves the wall session, the visitor's identity, and the posts they may see for `/activity-wall/{sessionId}`. */
 export function useActivityWallStudentSession(
   sessionId: string | null
 ): ActivityWallStudentSessionState {
@@ -134,7 +128,6 @@ export function useActivityWallStudentSession(
     return unsubscribe;
   }, [sessionId, uid]);
 
-  // Custom claims come from the external auth system; read them once per user.
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
@@ -163,7 +156,6 @@ export function useActivityWallStudentSession(
 
   const resolvedClaims = claims && claims.uid === uid ? claims : null;
   const isStudent = resolvedClaims?.isStudent === true;
-  // The wall's owner previewing the student link is never bounced to student login.
   const isOwner = !!uid && !!sessionId && sessionId.startsWith(`${uid}_`);
   const needsLogin =
     !!resolvedClaims &&
@@ -190,10 +182,7 @@ export function useActivityWallStudentSession(
       (snap) => {
         setMyPosts(
           snap.docs.map((entry) =>
-            normalizeActivityWallSubmission(
-              entry.id,
-              entry.data() as Partial<ActivityWallSubmission>
-            )
+            normalizeActivityWallSubmission(entry.id, entry.data())
           )
         );
       },
@@ -204,7 +193,6 @@ export function useActivityWallStudentSession(
     return unsubscribe;
   }, [sessionId, uid, needsLogin]);
 
-  // Only subscribe while the wall is visible so a hidden wall never trips the rules denial; stale rows are ignored via `wallVisible`.
   useEffect(() => {
     if (!sessionId || !uid || needsLogin || !wallVisible) return;
     const unsubscribe = onSnapshot(
@@ -215,10 +203,7 @@ export function useActivityWallStudentSession(
       (snap) => {
         setApprovedPosts(
           snap.docs.map((entry) =>
-            normalizeActivityWallSubmission(
-              entry.id,
-              entry.data() as Partial<ActivityWallSubmission>
-            )
+            normalizeActivityWallSubmission(entry.id, entry.data())
           )
         );
       },

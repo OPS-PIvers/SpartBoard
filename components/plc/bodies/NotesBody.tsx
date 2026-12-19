@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useEffect,
@@ -6,13 +7,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { useTranslation } from 'react-i18next';
 import {
   CalendarClock,
   ChevronDown,
   ExternalLink,
   FileText,
-  Loader2,
   PanelLeftClose,
   Plus,
   StickyNote,
@@ -81,14 +82,14 @@ import { usePlcAssessments } from '@/hooks/usePlcAssessments';
 import { usePlcAggregate } from '@/hooks/usePlcAggregate';
 import { usePlcLearningTargets } from '@/hooks/useLearningTargets';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface NotesBodyProps {
   plc: Plc;
-  /** Externally-driven note selection (e.g. from the rollup panel). */
   selectNoteId?: string | null;
-  /** Selects this linked Google Doc once it loads. */
   selectDocId?: string | null;
-  /** Side panels: replaces the Action items panel heading (the open items menu). */
   actionItemsHeading?: React.ReactNode;
 }
 
@@ -98,7 +99,6 @@ type NotesListEntry =
 
 const SAVE_DEBOUNCE_MS = 500;
 
-// Editable fields only — createdBy/createdAt never change under the editor.
 function actionItemsSignature(items: PlcActionItem[]): string {
   return items
     .map((i) =>
@@ -128,22 +128,6 @@ function formatDate(ms: number): string {
   }
 }
 
-/**
- * Two-pane shared notebook for the PLC — the native structured meeting-notes
- * surface (Decision 2.5/2.5b), wired live into the Notes & Docs section.
- *
- * Editor writes are debounced (~500ms) and patch-only per field. Each write
- * carries the optimistic version precondition (Decision 2.4): if a teammate's
- * edit wins the race, `updateNote` throws `PlcNoteVersionConflictError` — we
- * surface a conflict toast (with a "Reload note" action) and reload the
- * canonical note into the draft WITHOUT dropping the user's unsaved text (it
- * stays in the editor until they choose to reload).
- *
- * A `kind === 'meeting'` note renders the agenda → decisions → action-items
- * template; the body supports lightweight markdown previewed via the eye/pencil
- * toggle.
- */
-// The recorder lives above the editor so switching notes doesn't stop a recording.
 export const NotesBody: React.FC<NotesBodyProps> = (props) => {
   const recorder = useMeetingRecorder();
   return <NotesBodyInner {...props} recorder={recorder} />;
@@ -163,12 +147,9 @@ const NotesBodyInner: React.FC<
   const { addToast } = useDashboard();
   const { user, canAccessFeature } = useAuth();
   const docsToolbar = canAccessFeature('plc-docs-toolbar');
-  // One side panel is open at a time; opening one folds the other.
   const [openPanel, setOpenPanel] = useState<'list' | 'actions'>('list');
   const [actionPanelWidth, setActionPanelWidth] = useActionPanelWidth();
   const currentUid = user?.uid ?? '';
-  // Viewers can read notes but can't create / edit / delete (Decision 3.2).
-  // Rules hard-deny viewer writes; this gates the UI to match.
   const canEdit = useCanEditPlcContent();
   const { notes, loading, createNote, updateNote, deleteNote, restoreNote } =
     usePlcNotes(plc.id);
@@ -195,7 +176,6 @@ const NotesBodyInner: React.FC<
   const selectedDoc = docs.find((d) => d.id === selectedDocId) ?? null;
   const members = useMemo(() => getPlcMembers(plc), [plc]);
   const { recordings, deleteAudio } = usePlcRecordings(plc.id);
-  // The note the local recorder was started on.
   const [recorderNoteId, setRecorderNoteId] = useState<string | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -203,9 +183,6 @@ const NotesBodyInner: React.FC<
   const [draftBody, setDraftBody] = useState('');
   const [draftActionItems, setDraftActionItems] = useState<PlcActionItem[]>([]);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Accumulates patches from rapid edits across fields so a same-window
-  // title→body sequence doesn't drop the title patch. Reset on flush /
-  // cancel.
   const pendingPatchRef = useRef<{
     title?: string;
     body?: string;
@@ -213,26 +190,11 @@ const NotesBodyInner: React.FC<
     kind?: 'meeting';
   }>({});
   const pendingNoteIdRef = useRef<string | null>(null);
-  // The optimistic-concurrency base (Decision 2.4) for the pending write — the
-  // canonical `version` the draft was loaded from. Captured at scheduleSave time
-  // so the debounced flush sends `version: expectedVersion + 1` and a teammate's
-  // concurrent edit surfaces the conflict instead of being silently overwritten.
-  // `undefined` => legacy un-versioned note (the save omits the precondition).
   const pendingVersionRef = useRef<number | undefined>(undefined);
-  // State mirror of `pendingNoteIdRef` for render-time consumption.
   const [pendingNoteId, setPendingNoteId] = useState<string | null>(null);
-  // The version our own last landed save produced, so the next save builds on it.
   const ownVersionRef = useRef<{ id: string; version: number } | null>(null);
-  // Saves go out one at a time so a follow-up never races its predecessor's version.
   const inFlightSaveRef = useRef<Promise<void> | null>(null);
 
-  // The content the draft last shared with canonical — set when we seed from
-  // the server and again when a save lands. A draft still equal to it holds no
-  // unsaved work and can absorb a teammate's edit; a diverged one must never be
-  // overwritten. Keyed off content rather than `pendingNoteId`, which goes null
-  // the moment a write is dispatched and so re-opened the re-seed guard while
-  // the write was still in flight — that clobber deleted whatever had been
-  // typed during the round-trip.
   const cleanBaselineRef = useRef<{
     title: string;
     body: string;
@@ -260,7 +222,6 @@ const NotesBodyInner: React.FC<
     body: draftBody,
     actionItems: draftActionItems,
   });
-  // Which note the editor is actually showing when a save resolves.
   const selectedIdRef = useRef(selectedId);
 
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
@@ -282,7 +243,6 @@ const NotesBodyInner: React.FC<
       // eslint-disable-next-line react-hooks/refs -- clean baseline is set together with the draft state
       actionItemsSignature(cleanBaselineRef.current.actionItems);
 
-  // Auto-select the most-recent note once data lands.
   const [seededFromList, setSeededFromList] = useState(false);
   if (!seededFromList && !loading && notes.length > 0 && selectedId === null) {
     setSeededFromList(true);
@@ -294,7 +254,6 @@ const NotesBodyInner: React.FC<
     }
   }
 
-  // External selection (e.g. clicking a note title in the rollup panel).
   const [appliedSelectNoteId, setAppliedSelectNoteId] = useState<string | null>(
     null
   );
@@ -319,7 +278,6 @@ const NotesBodyInner: React.FC<
     [notes, selectedId]
   );
 
-  // Blocks written from the Teams redesign show read-only here; their live data loads only when needed.
   const noteBlocks = useMemo(() => selectedNote?.blocks ?? [], [selectedNote]);
   const blockNeeds = noteBlocksNeedLiveData(noteBlocks);
   const { assessments: blockAssessments } = usePlcAssessments(
@@ -340,7 +298,6 @@ const NotesBodyInner: React.FC<
     [blockAssessments, blockAggregates, blockTargetList]
   );
 
-  // Editors write through the CRDT; viewers stay on the read-only path.
   const collab = canEdit && !!selectedId;
   const titleFieldRef = useRef<HTMLInputElement>(null);
   const pendingCaretRef = useRef<{
@@ -358,8 +315,6 @@ const NotesBodyInner: React.FC<
     },
   });
 
-  // Restore the caret only once React has painted the incoming text: setting
-  // the range before the value updates would be undone by the re-render.
   useLayoutEffect(() => {
     const pending = pendingCaretRef.current;
     const yDoc = crdt.doc;
@@ -368,13 +323,6 @@ const NotesBodyInner: React.FC<
     restoreCaret(noteTitle(yDoc), titleFieldRef.current, pending.title);
   }, [crdt.content, crdt.doc]);
 
-  // When the selection changes (different note picked OR teammate edited
-  // the active one), seed the draft fields from the canonical note. We also
-  // capture the canonical `version` the draft is based on — the optimistic-
-  // concurrency base (Decision 2.4) threaded into every save so a teammate's
-  // concurrent edit (which bumps the canonical version) surfaces a conflict
-  // instead of being silently overwritten. `version` is `undefined` for a
-  // legacy un-versioned note (the save path then omits the precondition).
   const [syncedSnapshot, setSyncedSnapshot] = useState<{
     id: string;
     lastEditedAt: number;
@@ -404,10 +352,6 @@ const NotesBodyInner: React.FC<
     seedDraft(selectedNote);
   }
 
-  // Reload the canonical note into the draft, discarding the failed local
-  // edit. Wired to the conflict toast's "Reload note" action so a teammate's
-  // change isn't silently clobbered — and the user explicitly chooses when to
-  // drop their unsaved text.
   const reloadCanonical = useCallback(
     (noteId: string) => {
       const canonical = notes.find((n) => n.id === noteId);
@@ -422,9 +366,6 @@ const NotesBodyInner: React.FC<
     },
     [notes]
   );
-  // Latest-ref so the stable `flushPendingSave` callback can reload the freshest
-  // canonical list without re-creating itself (house rule: assign refs in
-  // render, no effect — same posture as `usePlcs`/`PlcContext`).
   const reloadRef = useRef(reloadCanonical);
 
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
@@ -451,9 +392,6 @@ const NotesBodyInner: React.FC<
     ) {
       return;
     }
-    // Snapshot what this write carries: on success THAT becomes the clean
-    // baseline, so anything typed during the round-trip still reads as dirty
-    // and survives.
     const sent = draftRef.current;
     let sentVersion: number | undefined;
     const send = () => {
@@ -479,17 +417,11 @@ const NotesBodyInner: React.FC<
         if (sentVersion !== undefined) {
           ownVersionRef.current = { id, version: sentVersion + 1 };
         }
-        // Selecting another note flushes this save, then re-baselines for the
-        // new note — applying a stale capture here would strand the visible
-        // draft as dirty forever and silently kill auto-pull.
         if (selectedIdRef.current !== id) return;
         cleanBaselineRef.current = sent;
       })
       .catch((err: unknown) => {
         if (err instanceof PlcNoteVersionConflictError) {
-          // A teammate's edit won the race. Surface the conflict toast (with a
-          // reload action) — the user's unsaved text stays in the editor until
-          // they choose to reload, so there is NO silent data loss.
           addToast(
             t('plcDashboard.notes.conflictMessage', {
               defaultValue:
@@ -520,8 +452,6 @@ const NotesBodyInner: React.FC<
     setPendingNoteId(null);
   }, []);
 
-  // Flush pending debounced writes on unmount so a fast tab close doesn't
-  // drop the user's last edit.
   useEffect(() => {
     return () => {
       flushPendingSave();
@@ -543,11 +473,6 @@ const NotesBodyInner: React.FC<
         flushPendingSave();
       }
       pendingNoteIdRef.current = id;
-      // Capture the optimistic-concurrency base (the version the draft loaded)
-      // for this note's pending write. Keep the FIRST base captured for a given
-      // note across a debounce window — re-capturing on each keystroke would
-      // advance it to a teammate's just-arrived version and defeat the conflict
-      // guard. `flushPendingSave` resets the ref after the note id changes.
       pendingVersionRef.current ??= expectedVersion;
       setPendingNoteId(id);
       pendingPatchRef.current = { ...pendingPatchRef.current, ...patch };
@@ -559,7 +484,6 @@ const NotesBodyInner: React.FC<
     [flushPendingSave]
   );
 
-  // A linked doc's action items save after typing pauses, like a note's.
   const [docItemsDraft, setDocItemsDraft] = useState<{
     docId: string;
     items: PlcActionItem[];
@@ -670,16 +594,6 @@ const NotesBodyInner: React.FC<
       cancelPendingSave();
     }
     try {
-      // Soft-delete with undo (Decision 3.1): tombstone the note (version-aware),
-      // log `item_deleted`, and pop an Undo toast that restores it. Thread the
-      // note's loaded `version` so the tombstone write respects the optimistic-
-      // concurrency precondition (the delete bumps the canonical version to
-      // `version + 1`). The undo restore must therefore expect `version + 1` as
-      // its base so its own bump (to `version + 2`) satisfies `new == old + 1`.
-      // For a legacy un-versioned note (`version === undefined`) both writes omit
-      // the precondition (rollout escape hatch). The tombstoned note has dropped
-      // out of the live `notes` list by undo time, so we derive the base from the
-      // pre-delete `note.version` rather than re-reading the filtered list.
       const baseVersion = note.version;
       await softDelete({
         type: 'note',
@@ -766,15 +680,13 @@ const NotesBodyInner: React.FC<
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full min-h-[300px] text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin" />
+        <Spinner size="md" />
       </div>
     );
   }
 
   const isMeeting = selectedNote?.kind === 'meeting';
 
-  // Until the CRDT snapshot has loaded, show the canonical note rather than
-  // flashing an empty editor, and hold edits until the doc can accept them.
   const collabReady = collab && crdt.status === 'ready';
   const editorTitle = collab
     ? collabReady
@@ -808,7 +720,6 @@ const NotesBodyInner: React.FC<
     if (!selectedNote || !user || !canEdit) return;
     const note = selectedNote;
     setRecorderNoteId(note.id);
-    // Recording a freeform note makes it a meeting note (MR-D4).
     if (note.kind !== 'meeting') {
       if (collab) {
         void updateNote(
@@ -872,7 +783,6 @@ const NotesBodyInner: React.FC<
   };
 
   const handleOpenInDocs = async (note: PlcNote) => {
-    // Open the tab inside the click so the popup blocker allows it.
     const tab = window.open('', '_blank');
     if (tab) tab.opener = null;
     try {
@@ -984,60 +894,51 @@ const NotesBodyInner: React.FC<
   const notesList = (
     <aside className="flex flex-col overflow-hidden w-[260px] shrink-0 border-r border-slate-200">
       <div className="flex items-center justify-between px-3 border-b gap-1 h-14 shrink-0 border-slate-200">
-        <h3 className="text-xxs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="h3" space="none">
           {t('plcDashboard.notes.heading', { defaultValue: 'Notes' })}
-        </h3>
-        <button
+        </SectionLabel>
+        <IconButton
+          icon={<PanelLeftClose className="w-4 h-4" />}
+          label={t('plcDashboard.notes.sidePanels.showActionItems', {
+            defaultValue: 'Show action items',
+          })}
+          variant="brand-hover"
+          size="xs"
+          shape="rounded"
+          className="ml-auto"
           {...tourAttr('plc-notes.header-show-actions')}
-          type="button"
           onClick={() => setOpenPanel('actions')}
-          aria-label={t('plcDashboard.notes.sidePanels.showActionItems', {
-            defaultValue: 'Show action items',
-          })}
-          title={t('plcDashboard.notes.sidePanels.showActionItems', {
-            defaultValue: 'Show action items',
-          })}
-          className="ml-auto p-1 text-slate-400 hover:text-brand-blue-primary hover:bg-slate-100 rounded-md transition-colors"
-        >
-          <PanelLeftClose className="w-4 h-4" />
-        </button>
+        />
         {canEdit && (
           <div ref={newMenuRef} className="relative">
-            <button
+            <Button
               {...tourAttr('plc-notes.new-menu')}
               type="button"
               onClick={() => setNewMenuOpen((v) => !v)}
               aria-haspopup="menu"
               aria-expanded={newMenuOpen}
-              className="inline-flex items-center gap-1 px-2 py-1 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xxs font-bold uppercase tracking-wider rounded-md transition-colors"
+              size="xs"
             >
               <Plus className="w-3 h-3" />
               {t('plcDashboard.notes.newNote', { defaultValue: 'New' })}
               <ChevronDown className="w-3 h-3" />
-            </button>
+            </Button>
             {newMenuOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 top-full mt-1 z-20 w-48 py-1 bg-white border border-slate-200 rounded-xl shadow-lg"
-              >
+              <MenuPanel className="absolute right-0 top-full z-20 mt-1 w-48">
                 {/* eslint-disable-next-line react-hooks/refs -- menu run() callbacks only fire on click */}
-                {newMenuItems.map(({ id, icon: Icon, label, run }) => (
-                  <button
+                {newMenuItems.map(({ id, icon, label, run }) => (
+                  <MenuRow
                     {...tourFieldAttr('plc-notes.new-menu-item', 'plc', id)}
                     key={id}
-                    type="button"
-                    role="menuitem"
+                    icon={icon}
+                    label={label}
                     onClick={() => {
                       setNewMenuOpen(false);
                       run();
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 transition-colors"
-                  >
-                    <Icon className="w-4 h-4 text-slate-400 shrink-0" />
-                    {label}
-                  </button>
+                  />
                 ))}
-              </div>
+              </MenuPanel>
             )}
           </div>
         )}
@@ -1160,7 +1061,7 @@ const NotesBodyInner: React.FC<
       className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-brand-blue-primary hover:bg-brand-blue-lighter/40 disabled:opacity-60 rounded-lg transition-colors shrink-0`}
     >
       {noteGoogleDoc.creatingNoteId === selectedNote.id ? (
-        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        <Spinner size="xs" />
       ) : (
         <ExternalLink className="w-3.5 h-3.5" />
       )}
@@ -1197,20 +1098,17 @@ const NotesBodyInner: React.FC<
             </a>
             <span className="flex-1" />
             {canEdit && (
-              <button
+              <IconButton
+                icon={<Trash2 className="w-4 h-4" />}
+                label={t('plcDashboard.docs.remove', {
+                  defaultValue: 'Remove doc',
+                })}
+                variant="danger-hover"
+                shape="square"
+                className="shrink-0"
                 {...tourAttr('plc-notes.doc-delete')}
-                type="button"
                 onClick={() => void handleDeleteDoc(selectedDoc)}
-                className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0"
-                aria-label={t('plcDashboard.docs.remove', {
-                  defaultValue: 'Remove doc',
-                })}
-                title={t('plcDashboard.docs.remove', {
-                  defaultValue: 'Remove doc',
-                })}
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              />
             )}
           </div>
           <iframe
@@ -1267,20 +1165,17 @@ const NotesBodyInner: React.FC<
             <span className="flex-1" />
             {!canEdit && recordControl}
             {canEdit && (
-              <button
+              <IconButton
+                icon={<Trash2 className="w-4 h-4" />}
+                label={t('plcDashboard.notes.deleteNote', {
+                  defaultValue: 'Delete note',
+                })}
+                variant="danger-hover"
+                shape="square"
+                className="shrink-0"
                 {...tourAttr('plc-notes.note-delete')}
-                type="button"
                 onClick={() => void handleDelete(selectedNote)}
-                className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0"
-                aria-label={t('plcDashboard.notes.deleteNote', {
-                  defaultValue: 'Delete note',
-                })}
-                title={t('plcDashboard.notes.deleteNote', {
-                  defaultValue: 'Delete note',
-                })}
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              />
             )}
           </div>
           {/* Body, action items and recordings scroll together as one page. */}
@@ -1343,7 +1238,7 @@ const NotesBodyInner: React.FC<
           </p>
           {canEdit ? (
             <div className="mt-3 flex items-center gap-2">
-              <button
+              <Button
                 {...tourFieldAttr(
                   'plc-notes.new-note',
                   'plc',
@@ -1351,24 +1246,25 @@ const NotesBodyInner: React.FC<
                 )}
                 type="button"
                 onClick={() => void handleCreate('freeform')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xxs font-bold uppercase tracking-wider rounded-lg transition-colors"
+                size="sm"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {t('plcDashboard.notes.newNote', {
                   defaultValue: 'New note',
                 })}
-              </button>
-              <button
+              </Button>
+              <Button
                 {...tourFieldAttr('plc-notes.new-note', 'plc', 'meeting-empty')}
                 type="button"
                 onClick={() => void handleCreate('meeting')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xxs font-bold uppercase tracking-wider rounded-lg transition-colors"
+                variant="secondary"
+                size="sm"
               >
                 <CalendarClock className="w-3.5 h-3.5" />
                 {t('plcDashboard.notes.meeting.newMeetingNote', {
                   defaultValue: 'New meeting note',
                 })}
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="mt-3">

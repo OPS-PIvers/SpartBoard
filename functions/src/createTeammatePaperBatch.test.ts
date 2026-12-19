@@ -1,12 +1,3 @@
-// Unit tests for the delegated paper-print WRITE path
-// (docs/plans/shipped/PLC_DELEGATED_PAPER_PRINTING.md §5.2, §5.3).
-//
-// This is the half that writes into a colleague's account, so what is pinned
-// here is what that write may and may not be: seats derived from their real
-// roster rather than from the caller's ids (D16), a copy created and rolled
-// back as one unit (D9), a spares-only fallback instead of a failure (D19),
-// and a withdraw that stops at the first scanned sheet (D22).
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -84,7 +75,6 @@ interface Row {
 interface State {
   docs: Record<string, Doc>;
   collections: Record<string, Row[]>;
-  /** Paths whose `update` should reject, for the partial-failure paths. */
   failUpdateAt?: (path: string) => boolean;
 }
 
@@ -98,8 +88,6 @@ function makeDb(state: State): { db: Db; writes: Writes } {
   const writes: Writes = { sets: [], updates: [], deletes: [] };
   const collectionRef = (path: string): Record<string, unknown> => {
     const self: Record<string, unknown> = {
-      // Query builders are identity: each test supplies exactly the rows the
-      // real query would have matched.
       doc: (id?: string) => docRef(`${path}/${id ?? 'generated-id'}`),
       where: () => self,
       orderBy: () => self,
@@ -153,8 +141,6 @@ function makeDb(state: State): { db: Db; writes: Writes } {
     db: {
       doc: (path: string) => docRef(path),
       collection: (path: string) => collectionRef(path),
-      // Single-threaded stub: the handler's transaction body runs once, which
-      // is enough to pin what it reads and writes.
       runTransaction: (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
     } as unknown as Db,
     writes,
@@ -204,7 +190,6 @@ function baseState(over: Partial<State> = {}): State {
   return {
     docs: {
       'admin_settings/paper_answer_sheets': { enabled: true },
-      // The target started this PLC, which counts as joining it themselves.
       [`plcCreators/${PLC_ID}`]: { creatorUid: TARGET_UID, rootCreateMs: 100 },
       [`plcs/${PLC_ID}`]: {
         members: {
@@ -404,7 +389,6 @@ describe('createTeammatePaperBatchV1 — the batch it writes', () => {
   it('derives the question and choice counts from the quiz, not the caller', async () => {
     const { run } = create(baseState(), deps());
     const result = await run();
-    // q3 is free response and never reaches a bubble row.
     expect(result.batch.questionCount).toBe(2);
     expect(result.batch.choiceCount).toBe(3);
     expect(result.testPaper.map((r) => r.row)).toEqual([1, 2]);
@@ -512,9 +496,6 @@ describe('createTeammatePaperBatchV1 — no personal copy yet (D9)', () => {
     expect(result.batch.quizId).toBe(quizWrite?.path.split('/').pop());
   });
 
-  // A rejected print must leave nothing behind: the copy and the sync-group
-  // join are durable changes to an absent colleague's account, and there is no
-  // stack to show for them if the run never gets that far.
   it.each([
     [
       'the quiz has nothing bubbleable on it',
@@ -553,7 +534,6 @@ describe('createTeammatePaperBatchV1 — no personal copy yet (D9)', () => {
   it('binds to a copy another teammate created while this run was in flight', async () => {
     const state = baseState();
     state.collections[`users/${TARGET_UID}/quizzes`] = [];
-    // A concurrent print lands between our empty read and our claim.
     const d = deps({
       writeDriveJson: vi.fn(() => {
         state.collections[`users/${TARGET_UID}/quizzes`] = [
@@ -568,7 +548,6 @@ describe('createTeammatePaperBatchV1 — no personal copy yet (D9)', () => {
     const { run, writes } = create(state, d);
     const result = await run();
 
-    // No second copy in their library, and ours is cleaned up after itself.
     expect(
       writes.sets.filter((w) => w.path.includes('/quizzes/'))
     ).toHaveLength(0);
@@ -592,8 +571,6 @@ describe('createTeammatePaperBatchV1 — no personal copy yet (D9)', () => {
     });
   });
 
-  // The join has landed by the time the version refinement runs, so undoing the
-  // copy there would strand the target in the participants map with no quiz.
   it('keeps the joined copy when only the version refinement fails', async () => {
     const state = baseState();
     state.collections[`users/${TARGET_UID}/quizzes`] = [];
@@ -605,7 +582,6 @@ describe('createTeammatePaperBatchV1 — no personal copy yet (D9)', () => {
     expect(result.createdCopy).toBe(true);
     expect(writes.deletes).toHaveLength(0);
     expect(d.trashDriveFile).not.toHaveBeenCalled();
-    // The stack still printed, bound to the copy that was created.
     expect(batchWrite(writes)).toBeDefined();
   });
 
@@ -629,7 +605,6 @@ describe('createTeammatePaperBatchV1 — no personal copy yet (D9)', () => {
     const result = await run();
     expect(result.pendingCopy).toBe(true);
     expect(result.createdCopy).toBe(false);
-    // Nothing is written into their library or their Drive without them.
     expect(writes.sets.filter((w) => w.path.includes('/quizzes/'))).toEqual([]);
     expect(joinSyncGroup).not.toHaveBeenCalled();
     const batch = batchWrite(writes);
@@ -641,7 +616,6 @@ describe('createTeammatePaperBatchV1 — no personal copy yet (D9)', () => {
         plcQuizId: PLC_QUIZ_ID,
       },
     });
-    // The id the batch reserved is what their client will build the copy under.
     expect(typeof result.batch.quizId).toBe('string');
     expect(result.batch.quizId).not.toHaveLength(0);
   });
@@ -658,7 +632,6 @@ describe('createTeammatePaperBatchV1 — no Drive grant (D19)', () => {
   it('prints an unnamed stack sized to the class instead of failing', async () => {
     const { run } = create(baseState(), deps(NO_GRANT));
     const result = await run();
-    // Three students, no names: three unnamed sheets plus the two spares asked for.
     expect(result.batch.seats).toEqual({});
     expect(result.batch.spareSeats).toHaveLength(5);
     expect(result.batch.rosterIds).toEqual([ROSTER_ID]);
@@ -896,7 +869,6 @@ describe('createTeammatePaperBatchV1 — handwritten boxes (layoutVersion 2)', (
       group: 'match',
       terms: ['Dog', 'Cat'],
     });
-    // Without the opt-in an older client keeps today's sheet.
     const plain = await create(
       writtenState(groupedQuiz),
       writtenDeps(),
@@ -951,6 +923,8 @@ describe('createTeammatePaperBatchV1 — handwritten boxes (layoutVersion 2)', (
     });
     const result = await run();
     expect(result.batch.answersOnly).toBe(true);
+    expect(result.batch.editorLetters).toBe(true);
+    expect(plain.batch.editorLetters).toBeUndefined();
   });
 
   describe('score bubbles', () => {

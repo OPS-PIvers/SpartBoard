@@ -16,9 +16,9 @@ import { answerDisplayLines } from '@/utils/flashcardAnswerRows';
 import { CardPicture } from './CardPicture';
 import { cx, getFlashcardSides } from './playerUtils';
 import { useFitCardText } from './useFitCardText';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface FlashcardsModeProps {
-  /** Missed-card pile for the round summary; absent hides it. */
   missed?: RoundSummaryMissed;
   cards: FlashcardCard[];
   round: number;
@@ -26,7 +26,6 @@ interface FlashcardsModeProps {
   starred: string[];
   showMarks: boolean;
   dark: boolean;
-  /** Present mode text size step; 1 is the fitted size. */
   textZoom?: number;
   onRecord: (cardId: string, correct: boolean) => void;
   onStar: (cardId: string) => void;
@@ -78,7 +77,6 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
   const [correct, setCorrect] = useState(0);
   const [wrong, setWrong] = useState(0);
   const card = cards[index];
-  // Present mode on the board grows the card text to fill the card.
   const cardSides = card ? getFlashcardSides(card, showFirst) : null;
   const { faceRef: promptFaceRef, textRef: promptTextRef } = useFitCardText(
     dark && !summary,
@@ -247,15 +245,17 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
             ref={promptFaceRef}
             style={{ padding: facePadding }}
           >
-            <span
-              className={cx(
-                'absolute font-black uppercase tracking-widest',
-                dark ? 'text-cyan-200' : 'text-rose-700'
-              )}
+            <SectionLabel
+              as="span"
+              size="inherit"
+              weight="black"
+              tone={dark ? 'onDarkCyan' : 'rose'}
+              block={false}
+              className="absolute"
               style={{ ...labelPosition, fontSize: labelSize }}
             >
               {t(`flashcards.cards.${canFlip ? showFirst : 'term'}`)}
-            </span>
+            </SectionLabel>
             <div className="my-auto flex w-full flex-col items-center">
               <CardPicture url={sides.promptImage} />
               <span

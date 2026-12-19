@@ -2,17 +2,11 @@ import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import { ClassLinkData } from '@/types';
 
-/**
- * Service to interact with the ClassLink Roster Server proxy.
- */
 class ClassLinkService {
   private cache: ClassLinkData | null = null;
   private lastFetch: number = 0;
-  private CACHE_TTL = 1000 * 60 * 5; // 5 minutes
+  private CACHE_TTL = 1000 * 60 * 5;
 
-  /**
-   * Fetches the rosters for the currently authenticated teacher.
-   */
   async getRosters(forceRefresh = false): Promise<ClassLinkData> {
     const now = Date.now();
     if (!forceRefresh && this.cache && now - this.lastFetch < this.CACHE_TTL) {
@@ -38,9 +32,6 @@ class ClassLinkService {
     }
   }
 
-  /**
-   * Clears the local cache.
-   */
   clearCache() {
     this.cache = null;
     this.lastFetch = 0;

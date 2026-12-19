@@ -47,7 +47,6 @@ interface GettingStartedFacts {
 const itemSetId = (item: HelpResourceItem | undefined): string | null =>
   item?.kind === 'guided-learning' && item.setId ? item.setId : null;
 
-/** The curated tours this teacher can take, in order; a pulled, broken or inapplicable tour drops out (D12, D17). */
 export function resolveGettingStartedTours(
   entries: readonly GettingStartedEntry[],
   items: readonly HelpResourceItem[],
@@ -77,7 +76,6 @@ export type GettingStartedNext =
   | { kind: 'next-steps' }
   | { kind: 'none' };
 
-/** What to offer when a tour finishes: the next Essentials tour not done, Next steps once Essentials are, or nothing after a Next steps tour (D1, D8). */
 export function gettingStartedNext(
   essentials: readonly GettingStartedTour[],
   nextSteps: readonly GettingStartedTour[],
@@ -85,7 +83,6 @@ export function gettingStartedNext(
 ): GettingStartedNext {
   const at = essentials.findIndex((tour) => tour.setId === finishedSetId);
   if (at < 0) return { kind: 'none' };
-  // The finished tour's own checkmark can lag, so it never offers itself.
   const open = (tour: GettingStartedTour) =>
     !tour.done && tour.setId !== finishedSetId;
   const next =
@@ -94,7 +91,6 @@ export function gettingStartedNext(
   return nextSteps.length > 0 ? { kind: 'next-steps' } : { kind: 'none' };
 }
 
-/** Live view of the admin's curated list and sidebar switch. */
 export function useGettingStartedSettings(): GettingStartedSettings & {
   loading: boolean;
 } {
@@ -120,7 +116,6 @@ export function useGettingStartedSettings(): GettingStartedSettings & {
   return { ...state.settings, loading: state.loading };
 }
 
-/** Live view of one teacher's progress doc; cheap enough to mount on the board. */
 export function useGettingStartedProgress(uid: string | undefined): {
   progress: GettingStartedProgress;
   loading: boolean;
@@ -156,11 +151,9 @@ export interface GettingStartedState {
   essentials: GettingStartedTour[];
   nextSteps: GettingStartedTour[];
   essentialsDone: number;
-  /** The Essentials tour Resume runs; null once they're all done. */
   nextEssential: GettingStartedTour | null;
 }
 
-/** Everything the sidebar item and the page show; mount only while one of them is on screen. */
 export function useGettingStarted(): GettingStartedState {
   const { user, selectedBuildings, offlineGrantPresent, isExternalUser } =
     useAuth();
@@ -177,7 +170,6 @@ export function useGettingStarted(): GettingStartedState {
     return setId ? [setId] : [];
   });
   const check = useTourConditions();
-  // A tour whose own show conditions fail for this teacher drops out like a pulled one (D12).
   const runnable = new Set(
     [...useRunnableTourIds(setIds)].filter((id) => tourShowsFor(id, check))
   );
@@ -202,13 +194,11 @@ export function useGettingStarted(): GettingStartedState {
     progressLoading ||
     (settings.tours.length > 0 && help.loading) ||
     toursLoading;
-  // A first-run teacher with every Essentials tour done leaves quiet start, once (D7).
   const endsQuietStart =
     !loading &&
     !!user &&
     progress.firstSignInAt !== undefined &&
     progress.essentialsDoneAt === undefined &&
-    // No Essentials for this teacher means nothing holds quiet start.
     essentials.every((tour) => tour.done);
   const uid = user?.uid;
   useEffect(() => {

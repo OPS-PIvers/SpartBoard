@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pause } from 'lucide-react';
 import type { ClassRoster } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
+import { StepToggleRow } from './QuizStepRows';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import {
   closesBeforeOpens,
   closesInPast,
+  closesWhenEnded,
   manualDueAt,
   type ManualDue,
   opensFromNow,
@@ -32,6 +33,7 @@ import {
 } from '../AssignPeriodAccessSection';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 const StateLine: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="flex items-center gap-2 text-sm font-medium text-slate-700">
     <Pause className="h-4 w-4 shrink-0 text-brand-blue-primary" />
@@ -39,7 +41,6 @@ const StateLine: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </p>
 );
 
-/** One class's or one student's own Opens and Closes, under their name. */
 const TimesFor: React.FC<{ name: string; children: React.ReactNode }> = ({
   name,
   children,
@@ -52,7 +53,6 @@ const TimesFor: React.FC<{ name: string; children: React.ReactNode }> = ({
   </div>
 );
 
-/** Manual's due date: when the teacher ends it, or a set date and time that closes it. */
 const DueRow: React.FC<{
   due: ManualDue;
   onChange: (due: ManualDue) => void;
@@ -105,24 +105,16 @@ const DueRow: React.FC<{
   );
 };
 
-/** The When (Manual / Scheduled) or Available step body of the assign stepper. */
 export const AssignWhenStep: React.FC<{
   value: AssignWhenValue;
   onChange: (next: AssignWhenValue) => void;
   variant: AssignWhenVariant;
-  /** The checked classes. */
   rosters: ClassRoster[];
-  /** Bell periods; absent hides the class bell times. */
   periodAccess?: AssignPeriodAccessContext;
-  /** Offers Manual; defaults to on only with bell periods. */
   manualAvailable?: boolean;
-  /** Staff audience: no classes, so Manual starts and pauses the whole assignment. */
   staff?: boolean;
-  /** Each class keeps one Opens for all classes, where only one open time can be saved. */
   sharedOpens?: boolean;
-  /** Offers a window per class; defaults to on only with bell periods, since only a period gate saves one. */
   perClass?: boolean;
-  /** Picked students who can each get their own time; absent hides "Different time for each student". */
   students?: readonly AvailabilityStudent[];
 }> = ({
   value,
@@ -138,6 +130,36 @@ export const AssignWhenStep: React.FC<{
 }) => {
   const { t } = useTranslation();
   const [openedAt] = useState(() => Date.now());
+  const rosterKey = rosters.map((r) => r.id).join(',');
+  const moveRungBell = useEffectEvent(() => {
+    const { closes } = value.availability.all;
+    if (variant !== 'when' || value.availability.byRoster) return;
+    if (closes.time !== 'bell' || closes.day !== getLocalIsoDate(new Date()))
+      return;
+    const now = Date.now();
+    const allRang = rosters.every((roster) =>
+      closesInPast(
+        value.availability.all,
+        [roster],
+        periodAccess?.bellWindow,
+        now
+      )
+    );
+    if (!allRang) return;
+    onChange({
+      ...value,
+      availability: {
+        ...value.availability,
+        all: {
+          ...value.availability.all,
+          closes: { ...closes, time: '23:59' },
+        },
+      },
+    });
+  });
+  useEffect(() => {
+    if (rosterKey) moveRungBell();
+  }, [rosterKey]);
 
   if (variant === 'live')
     return (
@@ -160,8 +182,6 @@ export const AssignWhenStep: React.FC<{
   const bellWindow = periodAccess?.bellWindow;
   const setAvailability = (next: AssignAvailability) =>
     onChange({ ...value, availability: next });
-  // A study resource can open now and stay until the teacher ends it; Each class keeps dates.
-  // Submit work can open when assigned too, with the due date flag on.
   const opensOnAssignOffered =
     !available && availability.opensOnAssign !== undefined;
   const opensNow =
@@ -169,12 +189,18 @@ export const AssignWhenStep: React.FC<{
     !eachStudent &&
     (available ? !!availability.opensNow : !!availability.opensOnAssign);
   const noEnd = available && !!availability.noEnd;
+  const closesEnded =
+    !available &&
+    !eachClass &&
+    !eachStudent &&
+    closesWhenEnded(availability, rosters.length);
+  const endless = noEnd || closesEnded;
   const sharedSpec = opensNow
     ? opensFromNow(availability.all, new Date(openedAt))
     : availability.all;
   const usesBell = (spec: AvailabilitySpec) =>
     (!opensNow && spec.opens.time === 'bell') ||
-    (!noEnd && spec.closes.time === 'bell');
+    (!endless && spec.closes.time === 'bell');
   const untagged =
     periodAccess && bellAvailable && !manual
       ? rosters.filter(
@@ -193,11 +219,11 @@ export const AssignWhenStep: React.FC<{
                 ))
         )
       : [];
-  // Leaving a per-class or per-student time keeps only the shared one.
   const sharedOnly: AssignAvailability = {
     all: availability.all,
     allowLate: availability.allowLate,
     opensOnAssign: availability.opensOnAssign,
+    closesManually: availability.closesManually,
     manualDue: availability.manualDue,
     ...(available
       ? { opensNow: availability.opensNow, noEnd: availability.noEnd }
@@ -208,33 +234,20 @@ export const AssignWhenStep: React.FC<{
     onClick: () => void,
     anchor: ReturnType<typeof tourAttr>
   ) => (
-    <button
-      type="button"
-      onClick={onClick}
-      className="text-xs font-bold text-brand-blue-primary hover:underline"
-      {...anchor}
-    >
+    <TextLinkButton onClick={onClick} anchor={anchor} tone="brand" underline>
       {label}
-    </button>
+    </TextLinkButton>
   );
   const allowLateLabel = t('assignWhen.allowLate', {
     defaultValue: 'Allow submissions after close',
   });
   const allowLateRow = (
-    <div className="flex min-h-8 items-center justify-between gap-3">
-      <span className="text-sm font-medium text-slate-700">
-        {allowLateLabel}
-      </span>
-      <Toggle
-        size="sm"
-        checked={availability.allowLate}
-        onChange={(allowLate) =>
-          setAvailability({ ...availability, allowLate })
-        }
-        label={allowLateLabel}
-        anchor={tourAttr('assign-when.allow-late')}
-      />
-    </div>
+    <StepToggleRow
+      label={allowLateLabel}
+      checked={availability.allowLate}
+      onChange={(allowLate) => setAvailability({ ...availability, allowLate })}
+      anchor={tourAttr('assign-when.allow-late')}
+    />
   );
 
   return (
@@ -380,30 +393,36 @@ export const AssignWhenStep: React.FC<{
               spec={availability.all}
               bellAvailable={bellAvailable}
               backwards={
-                !noEnd &&
+                !endless &&
                 !opensNow &&
                 closesBeforeOpens(sharedSpec, rosters, bellWindow)
               }
               closed={
-                !noEnd &&
+                !endless &&
                 closesInPast(availability.all, rosters, bellWindow, openedAt)
               }
               onChange={(all) => setAvailability({ ...availability, all })}
               resource={available}
               opensNow={opensNow}
-              noEnd={noEnd}
+              noEnd={endless}
               onOpenEnded={
                 available
                   ? (next) => setAvailability({ ...availability, ...next })
-                  : opensOnAssignOffered
-                    ? (next) =>
-                        setAvailability({
-                          ...availability,
-                          opensOnAssign: next.opensNow,
-                        })
-                    : undefined
+                  : (next) =>
+                      setAvailability({
+                        ...availability,
+                        ...(opensOnAssignOffered
+                          ? { opensOnAssign: next.opensNow }
+                          : {}),
+                        closesManually: next.noEnd,
+                      })
               }
-              opensOnly={!available}
+              closesOnly={!available && !opensOnAssignOffered}
+              endedLabel={
+                available
+                  ? undefined
+                  : t('assignWhen.dueWhenEnded', { defaultValue: 'When ended' })
+              }
             />
           )}
 
@@ -485,7 +504,7 @@ export const AssignWhenStep: React.FC<{
             </div>
           )}
 
-          {!available && !eachStudent && allowLateRow}
+          {!available && !eachStudent && !closesEnded && allowLateRow}
         </>
       )}
     </div>

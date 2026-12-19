@@ -1,14 +1,3 @@
-/**
- * QuizBehaviorSettingsPanel — reusable behavior settings UI for Quiz.
- *
- * Renders the AssignmentSettingsToggleGroup (integrity / feedback /
- * randomization toggles + attempt limit) and the gamification
- * CollapsibleSection. The session mode is fixed by the caller.
- *
- * Driven by the structured `QuizBehaviorSettings` shape. All edits call
- * `onChange` with a new `QuizBehaviorSettings` value — the parent owns state.
- */
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { QuizBehaviorSettings, QuizSessionOptions } from '@/types';
@@ -20,33 +9,22 @@ import { TabAwayLimitRow, TabWarningThresholdRow } from './TabWarningRows';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { AssignmentSettingsToggleGroup } from './AssignmentSettingsToggleGroup';
 import { CollapsibleSection } from './CollapsibleSection';
-import { ToggleRow } from './AssignmentSettingsToggleGroup';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { QUIZ_STUDENT_MODE_LABEL } from '@/utils/quizBehavior';
 import { QuizTimeLimitRow } from './QuizTimeLimitRow';
 import { useQuizRuleGates } from './assignStepper/QuizRuleStepGates';
 import { patchQuizSessionOptions } from './assignStepper/QuizRuleStepValues';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
-/**
- * Which options the panel shows:
- * - `live`: gamification kept (a launched assignment's mode is fixed).
- * - `quiz`: assessment only; no board reveal or gamification (D8/D9).
- * - `review`: reserved for the Review launch; behaves as `live` until that lands.
- */
 export type QuizBehaviorPanelVariant = 'live' | 'quiz' | 'review';
 
 export interface QuizBehaviorSettingsPanelProps {
   value: QuizBehaviorSettings;
   onChange: (next: QuizBehaviorSettings) => void;
-  /** When true, the toggles are disabled (e.g. live assignment). Default false. */
   modeLocked?: boolean;
-  /** Which options show; defaults to `live`. */
   variant?: QuizBehaviorPanelVariant;
-  /** Shows the "Read aloud" toggle; the host resolves the 'quiz-read-aloud' gate. */
   readAloudAvailable?: boolean;
-  /** Admin raise-hand gate; the checkbox is hidden unless this is 'teacher-choice'. */
   handRaiseMode?: QuizHandRaiseMode;
-  /** A question needs a teacher grade, so "Show score on submit" is unavailable. */
   hasManualGrading?: boolean;
 }
 

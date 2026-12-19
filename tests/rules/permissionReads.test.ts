@@ -1,6 +1,3 @@
-// feature_permissions / global_permissions hold betaUsers emails: admin-only; others read the stripped mirrors.
-// Requires the emulator; run via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -171,15 +168,15 @@ describe('preview opt-in', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
-      await setDoc(doc(db, 'global_permissions/group-maker-looks'), {
-        featureId: 'group-maker-looks',
+      await setDoc(doc(db, 'global_permissions/support-staff'), {
+        featureId: 'support-staff',
         enabled: true,
         accessLevel: 'beta',
         userOptIn: true,
         betaUsers: [],
       });
-      await setDoc(doc(db, 'global_permissions_public/group-maker-looks'), {
-        featureId: 'group-maker-looks',
+      await setDoc(doc(db, 'global_permissions_public/support-staff'), {
+        featureId: 'support-staff',
         enabled: true,
         accessLevel: 'beta',
         userOptIn: true,
@@ -191,10 +188,7 @@ describe('preview opt-in', () => {
   it('a teacher reads the opt-in switch on the mirror', async () => {
     const snap = await assertSucceeds(
       getDoc(
-        doc(
-          asTeacher().firestore(),
-          'global_permissions_public/group-maker-looks'
-        )
+        doc(asTeacher().firestore(), 'global_permissions_public/support-staff')
       )
     );
     if (snap.get('userOptIn') !== true) throw new Error('userOptIn missing');
@@ -202,17 +196,17 @@ describe('preview opt-in', () => {
 
   it('a teacher cannot read the Beta list or add themselves to it directly', async () => {
     const db = asTeacher().firestore();
-    await assertFails(getDoc(doc(db, 'global_permissions/group-maker-looks')));
+    await assertFails(getDoc(doc(db, 'global_permissions/support-staff')));
     await assertFails(
       setDoc(
-        doc(db, 'global_permissions/group-maker-looks'),
+        doc(db, 'global_permissions/support-staff'),
         { betaUsers: [TEACHER] },
         { merge: true }
       )
     );
     await assertFails(
       setDoc(
-        doc(db, 'global_permissions_public/group-maker-looks'),
+        doc(db, 'global_permissions_public/support-staff'),
         { betaUsers: [TEACHER] },
         { merge: true }
       )
@@ -220,7 +214,7 @@ describe('preview opt-in', () => {
     await assertFails(
       setDoc(
         doc(db, `beta_grants/${TEACHER}`),
-        { global: ['group-maker-looks'] },
+        { global: ['support-staff'] },
         { merge: true }
       )
     );
@@ -230,7 +224,7 @@ describe('preview opt-in', () => {
     const db = asAdmin().firestore();
     await assertSucceeds(
       setDoc(
-        doc(db, 'global_permissions/group-maker-looks'),
+        doc(db, 'global_permissions/support-staff'),
         { userOptIn: false },
         { merge: true }
       )

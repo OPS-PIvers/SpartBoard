@@ -5,6 +5,10 @@ import type { StudentGradeRow } from '@/utils/gradebook/studentGrades';
 import {
   classListLine,
   completedItems,
+  completedWithRetakes,
+  hasResultsReady,
+  recentResults,
+  resultsHref,
   gradebookItems,
   landingRowState,
   partitionLanding,
@@ -90,7 +94,6 @@ describe('landingRowState', () => {
     expect(landingRowState(closed, checked(closed, 'turned-in'), NOW)).toBe(
       'turned-in'
     );
-    // A device attempt left unsubmitted still shows as closed.
     expect(landingRowState(closed, checked(closed, 'in-progress'), NOW)).toBe(
       'closed'
     );
@@ -120,6 +123,39 @@ describe('landingRowState', () => {
     expect(
       workAvailability({ assignment: row, state: 'open' }, NOW, 'u1')
     ).toBe('locked');
+  });
+
+  it('locks an open class for a student marked absent until they start or are let in', () => {
+    const gate = {
+      periodAccess: {
+        c1: {
+          state: 'open' as const,
+          openAt: null,
+          closeAt: null,
+          bellPeriodId: null,
+          verified: true,
+          label: 'P1',
+        },
+      },
+      absentUntil: { u1: NOW + DAY },
+      periodKeys: ['c1'],
+    };
+    const row = a({ periodGate: gate });
+    expect(
+      workAvailability({ assignment: row, state: 'open' }, NOW, 'u1')
+    ).toBe('locked');
+    expect(
+      workAvailability({ assignment: row, state: 'in-progress' }, NOW, 'u1')
+    ).toBe('open');
+    expect(
+      workAvailability({ assignment: row, state: 'open' }, NOW, 'u2')
+    ).toBe('open');
+    const letIn = a({
+      periodGate: { ...gate, studentAccess: { u1: NOW + 60_000 } },
+    });
+    expect(
+      workAvailability({ assignment: letIn, state: 'open' }, NOW, 'u1')
+    ).toBe('open');
   });
 
   it('moves closed, unsubmitted work with a due date to missing and drops it without one', () => {
@@ -492,5 +528,252 @@ describe('completedItems', () => {
     expect(
       completedItems(p.expired).map((i) => [i.sessionId, i.missing])
     ).toEqual([['m', true]]);
+  });
+});
+
+describe('a pass on a quiz past its Manual due', () => {
+  const closedGate = (studentAccess: Record<string, number>) => ({
+    accessMode: 'assessment' as const,
+    periodAccess: {
+      c1: {
+        state: 'closed' as const,
+        openAt: null,
+        closeAt: NOW - DAY,
+        bellPeriodId: null,
+        verified: true,
+        label: 'P1',
+      },
+    },
+    studentAccess,
+    periodKeys: ['c1'],
+  });
+  const locked = (studentAccess: Record<string, number>) =>
+    a({
+      sessionId: 'unit6',
+      dueAt: NOW - DAY,
+      closeAt: NOW - DAY,
+      closeIsDueLock: true,
+      periodGate: closedGate(studentAccess),
+    });
+
+  it('stays open work for the student holding a running pass', () => {
+    const row = locked({ kid: NOW + 60_000 });
+    const p = partitionLanding([row], checked(row, 'not-started'), NOW, 'kid');
+    expect(p.expired).toEqual([]);
+    expect(p.work.map((r) => r.state)).toEqual(['missing-open']);
+    expect(workAvailability(p.work[0], NOW, 'kid')).toBe('open');
+  });
+
+  it('is still expired for a classmate without a pass', () => {
+    const row = locked({ kid: NOW + 60_000 });
+    const p = partitionLanding([row], checked(row, 'not-started'), NOW, 'pal');
+    expect(p.expired.map((r) => r.state)).toEqual(['missing']);
+  });
+
+  it('moves a Scheduled close to the pass, for that student only', () => {
+    const row = { ...locked({ kid: NOW + 60_000 }), closeIsDueLock: undefined };
+    const p = partitionLanding([row], checked(row, 'not-started'), NOW, 'kid');
+    expect(p.expired).toEqual([]);
+    expect(p.work[0]?.assignment.closeAt).toBe(NOW + 60_000);
+    const pal = partitionLanding(
+      [row],
+      checked(row, 'not-started'),
+      NOW,
+      'pal'
+    );
+    expect(pal.expired.map((r) => r.state)).toEqual(['missing']);
+  });
+});
+
+describe('attempts left (retake rows)', () => {
+  const retakeCheck = (row: AssignmentSummary, used: number): TurnInMap => ({
+    [row.compositeId]: {
+      turnIn: 'turned-in',
+      lockedOut: false,
+      resultsOverride: null,
+      attemptsUsed: used,
+    },
+  });
+
+  it('keeps a submitted row with attempts left in Assignments', () => {
+    const row = a({ attemptLimit: 3 });
+    const p = partitionLanding([row], retakeCheck(row, 1), NOW, null);
+    expect(p.work).toEqual([
+      { assignment: row, state: 'retake', attemptsLeft: 2 },
+    ]);
+    expect(p.done).toEqual([]);
+  });
+
+  it('moves to Completed once no attempts are left or it closes', () => {
+    const capped = a({ sessionId: 'capped', attemptLimit: 2 });
+    const closed = a({
+      sessionId: 'closed',
+      attemptLimit: 3,
+      closeAt: NOW - DAY,
+    });
+    const ended = a({ sessionId: 'ended', attemptLimit: 3, channel: 'ended' });
+    const checks = {
+      ...retakeCheck(capped, 2),
+      ...retakeCheck(closed, 1),
+      ...retakeCheck(ended, 1),
+    };
+    const p = partitionLanding([capped, closed, ended], checks, NOW, null);
+    expect(p.work).toEqual([]);
+    expect(p.done.map((r) => r.state)).toEqual([
+      'turned-in',
+      'turned-in',
+      'turned-in',
+    ]);
+  });
+
+  it('counts unlimited attempts and skips work that allows one', () => {
+    const unlimited = a({ sessionId: 'u', attemptLimit: null });
+    const single = a({ sessionId: 's' });
+    const blocked = a({ sessionId: 'b', attemptLimit: 3 });
+    const checks: TurnInMap = {
+      ...retakeCheck(unlimited, 4),
+      ...retakeCheck(single, 1),
+      [blocked.compositeId]: {
+        turnIn: 'turned-in',
+        lockedOut: false,
+        resultsOverride: null,
+        attemptsUsed: 1,
+        retakeBlocked: true,
+      },
+    };
+    const p = partitionLanding([unlimited, single, blocked], checks, NOW, null);
+    expect(p.work.map((r) => [r.assignment.sessionId, r.attemptsLeft])).toEqual(
+      [['u', 'unlimited']]
+    );
+  });
+
+  it('sorts retake rows after open work and keeps their grade in Gradebook', () => {
+    const retake = a({ sessionId: 'r', attemptLimit: 3, dueAt: NOW + DAY });
+    const open = a({ sessionId: 'o', dueAt: NOW + 5 * DAY });
+    const p = partitionLanding(
+      [retake, open],
+      retakeCheck(retake, 1),
+      NOW,
+      null
+    );
+    expect(p.work.map((r) => r.assignment.sessionId)).toEqual(['o', 'r']);
+    const grade = {
+      sessionId: 'r',
+      kind: 'quiz',
+      title: 'T',
+      flags: [],
+    } as unknown as StudentGradeRow;
+    expect(gradebookItems(p, [grade]).map((i) => i.key)).toEqual(['quiz:r']);
+    expect(
+      upNextRows(p.work, NOW).shown.map((r) => r.assignment.sessionId)
+    ).toEqual(['o', 'r']);
+  });
+});
+
+describe('published results shortcuts', () => {
+  const retake = a({
+    sessionId: 'r',
+    gradingState: 'graded',
+    attemptLimit: null,
+    dueAt: NOW + 2 * DAY,
+  });
+  const done = a({
+    sessionId: 'd',
+    gradingState: 'graded',
+    channel: 'ended',
+    endedAt: NOW - DAY,
+    resultsAt: NOW - DAY,
+  });
+  const old = a({
+    sessionId: 'o',
+    gradingState: 'graded',
+    channel: 'ended',
+    endedAt: NOW - 30 * DAY,
+    resultsAt: NOW - 20 * DAY,
+  });
+  const hidden = a({ sessionId: 'h', channel: 'ended', endedAt: NOW - DAY });
+  const checks: TurnInMap = {
+    ...checked(retake, 'turned-in'),
+    ...checked(done, 'turned-in'),
+    ...checked(old, 'turned-in'),
+    ...checked(hidden, 'turned-in'),
+  };
+  const p = partitionLanding([retake, done, old, hidden], checks, NOW);
+
+  it('lists recent published results, newest first, with work that has attempts left', () => {
+    expect(p.work.map((r) => r.state)).toEqual(['retake']);
+    expect(
+      recentResults(p, checks, NOW).map((r) => r.assignment.sessionId)
+    ).toEqual(['r', 'd']);
+    expect(
+      recentResults(p, checks, NOW, false).map((r) => r.assignment.sessionId)
+    ).toEqual(['d']);
+  });
+
+  it('never offers results the student is locked out of, or Writing not yet returned', () => {
+    const locked: TurnInMap = {
+      ...checks,
+      [done.compositeId]: { ...checks[done.compositeId], lockedOut: true },
+    };
+    const doneRow = p.done.find((r) => r.assignment.sessionId === 'd');
+    if (!doneRow) throw new Error('missing done row');
+    expect(hasResultsReady(doneRow, checks, NOW)).toBe(true);
+    expect(hasResultsReady(doneRow, locked, NOW)).toBe(false);
+    const writing = {
+      assignment: a({ kind: 'writing', compositeId: 'writing:w' }),
+      state: 'turned-in' as const,
+    };
+    const wChecks: TurnInMap = {
+      'writing:w': {
+        turnIn: 'turned-in',
+        lockedOut: false,
+        resultsOverride: null,
+      },
+    };
+    expect(hasResultsReady(writing, wChecks, NOW)).toBe(false);
+    wChecks['writing:w'] = { ...wChecks['writing:w'], returned: true };
+    expect(hasResultsReady(writing, wChecks, NOW)).toBe(true);
+  });
+
+  it('puts work with attempts left on the Completed tab', () => {
+    expect(
+      completedWithRetakes(p).map((r) => r.assignment.sessionId)
+    ).toContain('r');
+  });
+
+  it('opens a quiz with attempts left in results-only mode, and never offers results that would start a new attempt', () => {
+    const quiz = {
+      assignment: a({ openHref: '/quiz?code=AB12' }),
+      state: 'retake' as const,
+    };
+    expect(resultsHref(quiz)).toBe('/quiz?code=AB12&results=1');
+    const app = {
+      assignment: a({ kind: 'mini-app', openHref: '/miniapp/x' }),
+      state: 'retake' as const,
+    };
+    expect(resultsHref(app)).toBeNull();
+    expect(
+      hasResultsReady(
+        { ...app, assignment: { ...app.assignment, gradingState: 'graded' } },
+        {},
+        NOW
+      )
+    ).toBe(false);
+  });
+
+  it('hides a returned Writing copy whose results the teacher hid for this student', () => {
+    const writing = {
+      assignment: a({ kind: 'writing', compositeId: 'writing:w2' }),
+      state: 'turned-in' as const,
+    };
+    const hiddenChecks: TurnInMap = {
+      'writing:w2': {
+        turnIn: 'turned-in',
+        returned: true,
+        lockedOut: false,
+        resultsOverride: { mode: 'hidden' } as never,
+      },
+    };
+    expect(hasResultsReady(writing, hiddenChecks, NOW)).toBe(false);
   });
 });

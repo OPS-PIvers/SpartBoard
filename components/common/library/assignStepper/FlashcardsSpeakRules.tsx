@@ -1,4 +1,3 @@
-// Speak's Level, Attempts per card, Strict and Hear it, picked when assigning.
 import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
@@ -6,30 +5,25 @@ import type {
   SpeakLanguage,
   SpeakPreset,
 } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
 import { SPEAK_PRESET_IDS } from '@/config/pronunciationGroups';
 import {
   SPEAK_ATTEMPTS_MAX,
   SPEAK_ATTEMPTS_MIN,
 } from '@/config/flashcardsSpeakAdmin';
 import { tourAttr } from '@/config/tourAnchors';
+import { StepRow, StepToggleRow } from './QuizStepRows';
 import {
   applySpeakPreset,
   setSpeakStrict,
 } from '@/components/widgets/Flashcards/speak/speakEditorState';
+import { Select } from '@/components/common/Select';
 
 export interface FlashcardsSpeakRulesProps {
   language: SpeakLanguage;
   value: FlashcardSpeakSettings;
   onChange: (value: FlashcardSpeakSettings) => void;
-  /** The Speak check places these in "How students are checked", so tours get their own anchors there. */
   placement?: 'speak-step' | 'check-step';
 }
-
-const ROW_CLASS = 'flex min-h-8 items-center justify-between gap-3';
-const LABEL_CLASS = 'text-sm font-bold text-brand-blue-dark';
-const SELECT_CLASS =
-  'h-8 rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden';
 
 const ATTEMPTS = Array.from(
   { length: SPEAK_ATTEMPTS_MAX - SPEAK_ATTEMPTS_MIN + 1 },
@@ -67,12 +61,12 @@ export const FlashcardsSpeakRules: React.FC<FlashcardsSpeakRulesProps> = ({
   const exampleLabel = t('flashcards.speak.editor.example', 'Hear it button');
 
   return (
-    <div className="space-y-2">
-      <div className={ROW_CLASS}>
-        <label htmlFor={levelId} className={LABEL_CLASS}>
-          {t('flashcards.speak.editor.level', 'Level')}
-        </label>
-        <select
+    <div className="space-y-1.5">
+      <StepRow
+        label={t('flashcards.speak.editor.level', 'Level')}
+        htmlFor={levelId}
+      >
+        <Select
           id={levelId}
           value={value.preset}
           title={
@@ -80,65 +74,47 @@ export const FlashcardsSpeakRules: React.FC<FlashcardsSpeakRulesProps> = ({
               ? undefined
               : t(`flashcards.speak.editor.presets.${value.preset}Help`)
           }
-          onChange={(event) =>
-            onChange(
-              applySpeakPreset(
-                value,
-                language,
-                event.target.value as SpeakPreset
-              )
-            )
-          }
-          className={SELECT_CLASS}
-          {...anchors.level}
+          onChange={(next) => onChange(applySpeakPreset(value, language, next))}
+          anchor={anchors.level}
+          className="w-auto"
         >
           {presets.map((preset) => (
             <option key={preset} value={preset}>
               {t(`flashcards.speak.editor.presets.${preset}`)}
             </option>
           ))}
-        </select>
-      </div>
-      <div className={ROW_CLASS}>
-        <label htmlFor={attemptsId} className={LABEL_CLASS}>
-          {t('flashcards.speak.editor.attempts', 'Attempts per card')}
-        </label>
-        <select
+        </Select>
+      </StepRow>
+      <StepRow
+        label={t('flashcards.speak.editor.attempts', 'Attempts per card')}
+        htmlFor={attemptsId}
+      >
+        <Select
           id={attemptsId}
-          value={value.attempts}
-          onChange={(event) =>
-            onChange({ ...value, attempts: Number(event.target.value) })
-          }
-          className={SELECT_CLASS}
-          {...anchors.attempts}
+          value={String(value.attempts)}
+          onChange={(next) => onChange({ ...value, attempts: Number(next) })}
+          anchor={anchors.attempts}
+          className="w-auto"
         >
           {ATTEMPTS.map((n) => (
             <option key={n} value={n}>
               {n}
             </option>
           ))}
-        </select>
-      </div>
-      <div className={ROW_CLASS}>
-        <span className={LABEL_CLASS}>{strictLabel}</span>
-        <Toggle
-          size="sm"
-          label={strictLabel}
-          anchor={anchors.strict}
-          checked={value.strict}
-          onChange={(strict) => onChange(setSpeakStrict(value, strict))}
-        />
-      </div>
-      <div className={ROW_CLASS}>
-        <span className={LABEL_CLASS}>{exampleLabel}</span>
-        <Toggle
-          size="sm"
-          label={exampleLabel}
-          anchor={anchors.example}
-          checked={value.example}
-          onChange={(example) => onChange({ ...value, example })}
-        />
-      </div>
+        </Select>
+      </StepRow>
+      <StepToggleRow
+        label={strictLabel}
+        anchor={anchors.strict}
+        checked={value.strict}
+        onChange={(strict) => onChange(setSpeakStrict(value, strict))}
+      />
+      <StepToggleRow
+        label={exampleLabel}
+        anchor={anchors.example}
+        checked={value.example}
+        onChange={(example) => onChange({ ...value, example })}
+      />
     </div>
   );
 };

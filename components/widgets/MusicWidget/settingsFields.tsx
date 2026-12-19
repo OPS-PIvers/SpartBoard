@@ -12,6 +12,7 @@ import { buildSpotifyEmbedUrl } from './utils';
 import { canUsePersonal } from './canUsePersonal';
 import { MySongsFooter } from './MySongsSection';
 import { resolveActiveStation, toConfigSong } from './mySongs';
+import { IconButton } from '@/components/common/IconButton';
 
 const SOURCE_OPTIONS: ReadonlyArray<{
   value: MusicSource;
@@ -158,7 +159,6 @@ export const MusicStationField: React.FC<{ ctx: CustomRenderCtx }> = ({
   const removeMySong = (song: MySong) =>
     void removeSong(song.id)
       .then(() => {
-        // Clear the pick only if it is still the removed song.
         if (stationIdRef.current === song.id) {
           ctx.updateConfig({ stationId: '', mySong: null });
         }
@@ -236,7 +236,6 @@ export const MusicStationField: React.FC<{ ctx: CustomRenderCtx }> = ({
       aria-labelledby={ctx.labelId}
       aria-describedby={ctx.describedBy}
       onKeyDown={(event) => {
-        // Arrow keys on a song's remove button must not change the station.
         if ((event.target as HTMLElement).getAttribute('role') !== 'radio') {
           return;
         }
@@ -315,9 +314,11 @@ export const MusicStationField: React.FC<{ ctx: CustomRenderCtx }> = ({
               )}
             </button>
             {song && (
-              <button
-                type="button"
-                aria-label={`${t('mySongsRemove')}: ${song.title}`}
+              <IconButton
+                icon={<X className="h-3.5 w-3.5" aria-hidden="true" />}
+                label={`${t('mySongsRemove')}: ${song.title}`}
+                size="xs"
+                className="mr-3 shrink-0"
                 title={t('mySongsRemove')}
                 onClick={() => removeMySong(song)}
                 {...tourFieldAttr(
@@ -326,10 +327,7 @@ export const MusicStationField: React.FC<{ ctx: CustomRenderCtx }> = ({
                   `row-${songIndex}`
                 )}
                 data-tour-widget={ctx.widget.id}
-                className="touch-target-expand mr-3 shrink-0 rounded-full p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              />
             )}
           </div>
         );

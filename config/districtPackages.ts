@@ -1,0 +1,295 @@
+import type { GlobalFeature, WidgetType } from '@/types';
+import type { Plan } from '@/types/organization';
+
+export type PackageSlot = Plan | 'ai' | 'ai-full' | 'operator';
+
+export interface DistrictPackage {
+  plan: Plan;
+  aiAddOn: boolean;
+}
+
+export const OPERATOR_ORG_ID = 'orono';
+
+const PLAN_RANK: Record<Plan, number> = { basic: 0, expanded: 1, full: 2 };
+
+export const isPlan = (value: unknown): value is Plan =>
+  value === 'basic' || value === 'expanded' || value === 'full';
+
+export const WIDGET_PACKAGES: Record<WidgetType, PackageSlot> = {
+  clock: 'basic',
+  'time-tool': 'basic',
+  countdown: 'basic',
+  traffic: 'basic',
+  text: 'basic',
+  checklist: 'basic',
+  random: 'basic',
+  dice: 'basic',
+  sound: 'basic',
+  soundboard: 'basic',
+  drawing: 'basic',
+  qr: 'basic',
+  url: 'basic',
+  embed: 'basic',
+  scoreboard: 'basic',
+  expectations: 'basic',
+  schedule: 'basic',
+  'work-symbols': 'basic',
+  'blooms-taxonomy': 'basic',
+  'blooms-detail': 'basic',
+  'need-do-put-then': 'basic',
+  breathing: 'basic',
+  numberLine: 'basic',
+  mathTools: 'basic',
+  mathTool: 'basic',
+  'reveal-grid': 'basic',
+  'syntax-framer': 'basic',
+  'concept-web': 'basic',
+  'graphic-organizer': 'basic',
+  stickers: 'basic',
+  sticker: 'basic',
+  materials: 'basic',
+  'seating-chart': 'basic',
+  instructionalRoutines: 'basic',
+  routineGuide: 'basic',
+  'starter-pack': 'basic',
+  'talking-tool': 'basic',
+  'blending-board': 'basic',
+  stations: 'basic',
+  'hotspot-image': 'basic',
+  pdf: 'basic',
+  smartNotebook: 'basic',
+  webcam: 'basic',
+  music: 'basic',
+  weather: 'basic',
+  catalyst: 'basic',
+  'catalyst-instruction': 'basic',
+  'catalyst-visual': 'basic',
+  onboarding: 'basic',
+  'ai-responsible-use': 'basic',
+  poll: 'expanded',
+  'activity-wall': 'expanded',
+  nextUp: 'expanded',
+  review: 'expanded',
+  flashcards: 'expanded',
+  quiz: 'expanded',
+  'video-activity': 'expanded',
+  'guided-learning': 'expanded',
+  miniApp: 'expanded',
+  classes: 'expanded',
+  writing: 'full',
+  projects: 'full',
+  focus: 'full',
+  agenda: 'full',
+  'custom-widget': 'full',
+  'first-5': 'full',
+  recessGear: 'full',
+  calendar: 'operator',
+  lunchCount: 'operator',
+  'car-rider-pro': 'operator',
+  'specialist-schedule': 'operator',
+  'arts-letters-agenda': 'operator',
+};
+
+export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
+  'dashboard-sharing': 'basic',
+  'dashboard-import': 'basic',
+  'substitute-sharing': 'basic',
+  'sharp-video-backgrounds': 'basic',
+  'district-admins': 'basic',
+  'share-link-tracking': 'basic',
+  'share-content-safeguards': 'basic',
+  'org-admin-writes': 'basic',
+  'personal-spotify': 'basic',
+  'music-my-songs': 'basic',
+  'clock-analog-face': 'basic',
+  'student-discourse': 'basic',
+  'dice-modes': 'basic',
+  'scoreboard-face-edit': 'basic',
+  'widget-links': 'basic',
+  'embed-reload': 'basic',
+  'need-do-put-then-redesign': 'basic',
+  'weather-details': 'basic',
+  'seating-chart-plans': 'basic',
+  'seating-chart-v2': 'basic',
+  'document-camera-pro': 'basic',
+  'noise-meter-pro': 'basic',
+  'whiteboard-pro': 'basic',
+  'routine-guide': 'basic',
+  'roster-groups': 'basic',
+  'group-reminders': 'basic',
+  'group-symbols': 'basic',
+  'group-schedules': 'basic',
+  'group-settings': 'basic',
+  'universal-import': 'basic',
+  'import-board-drop': 'basic',
+  'import-new-board': 'basic',
+  'import-notebook': 'basic',
+  'import-pdf': 'basic',
+  'import-sticker': 'basic',
+  'import-embed': 'basic',
+  'import-link': 'basic',
+  'import-straight-to-board': 'basic',
+  'live-session': 'expanded',
+  'remote-control': 'expanded',
+  'anonymous-join': 'expanded',
+  'assignment-modes': 'expanded',
+  'staff-audience': 'expanded',
+  'district-library': 'expanded',
+  'library-page': 'expanded',
+  'class-student-page': 'expanded',
+  'speech-to-text': 'expanded',
+  'tab-away-timer': 'expanded',
+  'quiz-student-view': 'expanded',
+  'quiz-live-view': 'expanded',
+  'quiz-live-view-nudge': 'expanded',
+  'quiz-live-view-nudge-note': 'expanded',
+  'quiz-live-view-screenshot': 'expanded',
+  'quiz-score-on-submit': 'expanded',
+  'quiz-time-limit': 'expanded',
+  'quiz-blank-types': 'expanded',
+  'quiz-random-numbers': 'expanded',
+  'quiz-keep-option-order': 'expanded',
+  'quiz-stimulus-quotes': 'expanded',
+  'quiz-passage-tools': 'expanded',
+  'quiz-calculator-stimulus': 'expanded',
+  'quiz-word-bank': 'expanded',
+  'quiz-document-import': 'expanded',
+  'quiz-import-versions-plain': 'expanded',
+  'choose-all-extra-picks': 'expanded',
+  'previous-attempt-answers': 'expanded',
+  'video-activity-live': 'expanded',
+  'mini-app-student-results': 'expanded',
+  'mini-app-ai-graded': 'ai',
+  'import-flashcards': 'expanded',
+  'import-activity-wall': 'expanded',
+  'import-guided-learning': 'expanded',
+  'import-video-activity': 'expanded',
+  'import-mini-app': 'expanded',
+  'assigned-tab': 'expanded',
+  'assignment-page': 'expanded',
+  'assignments-hub': 'expanded',
+  'quiz-export': 'expanded',
+  'assignment-passwords': 'expanded',
+  'student-let-in': 'expanded',
+  'student-live-tours': 'expanded',
+  'student-results-overview': 'expanded',
+  gradebook: 'full',
+  analysis: 'full',
+  'student-gradebook': 'full',
+  'course-agenda': 'full',
+  'screen-recording': 'full',
+  'quiz-media-response': 'full',
+  'quiz-whiteboard-response': 'full',
+  'quiz-question-audio': 'full',
+  'paper-answer-sheets': 'full',
+  'paper-copies-choice': 'full',
+  'paper-handwritten-responses': 'full',
+  'paper-written-hybrid': 'full',
+  'paper-reword-sync': 'full',
+  'paper-kept-pages': 'full',
+  'paper-pages-student-view': 'full',
+  'paper-image-markup': 'full',
+  'paper-score-bubbles': 'full',
+  'paper-rubric-pages': 'full',
+  'rubric-score-scaling': 'full',
+  'modification-levels': 'full',
+  'writing-peer-review': 'full',
+  'writing-student-results': 'full',
+  'comment-bank': 'full',
+  'focus-sessions': 'full',
+  'input-signals': 'full',
+  'managed-profile-check': 'full',
+  'require-school-profile': 'full',
+  'results-fullscreen': 'full',
+  'import-extension-send': 'full',
+  'web-tours': 'full',
+  'live-tour-editing-v2': 'full',
+  'claude-connector': 'full',
+  'gemini-functions': 'ai',
+  'smart-paste': 'ai',
+  'smart-poll': 'ai',
+  'ai-file-context': 'ai',
+  'video-activity-audio-transcription': 'ai',
+  'quiz-read-aloud': 'ai',
+  'speech-to-text-ai-transcription': 'ai',
+  'speech-to-text-tidy-up': 'ai',
+  'quiz-translation': 'ai',
+  'question-bank-ai': 'ai',
+  'quiz-document-ai-reader': 'ai',
+  'paper-handwriting-ai': 'ai-full',
+  'rubric-ai-import': 'ai-full',
+  quiz: 'ai',
+  'video-activity-ai': 'ai',
+  'guided-learning-ai': 'ai',
+  'mini-app-ai': 'ai',
+  'drawing-ai': 'ai',
+  'webcam-ai': 'ai',
+  'flashcards-ai': 'ai',
+  'flashcards-speak': 'ai',
+  'dashboard-layout': 'ai',
+  'magic-layout': 'ai',
+  'instructional-routine': 'ai',
+  ocr: 'ai',
+  'video-import-ai': 'ai',
+  'help-center-ai': 'ai',
+  'plc-meeting-ai-notes': 'ai-full',
+  'plc-goal-coach': 'ai-full',
+  'google-classroom': 'operator',
+  'google-tasks-sync': 'operator',
+  'import-google-forms': 'operator',
+  'plc-docs-toolbar': 'operator',
+  'schoology-quiz-import': 'operator',
+  'import-schoology-course': 'operator',
+  'freshservice-sync': 'operator',
+  'live-tour-freshservice': 'operator',
+  'lunch-count-server-send': 'operator',
+  'support-staff': 'operator',
+  'professional-learning': 'operator',
+  'pl-reminder-emails': 'operator',
+  'support-notes': 'operator',
+  'support-staff-run': 'operator',
+};
+
+export function packageAllows(
+  pkg: DistrictPackage | null,
+  slot: PackageSlot | undefined
+): boolean {
+  if (pkg === null) return true;
+  const need = slot ?? 'full';
+  switch (need) {
+    case 'operator':
+      return false;
+    case 'ai':
+      return pkg.aiAddOn && PLAN_RANK[pkg.plan] >= PLAN_RANK.expanded;
+    case 'ai-full':
+      return pkg.aiAddOn && pkg.plan === 'full';
+    default:
+      return PLAN_RANK[pkg.plan] >= PLAN_RANK[need];
+  }
+}
+
+export const packageAllowsWidget = (
+  pkg: DistrictPackage | null,
+  widgetType: string
+): boolean =>
+  packageAllows(
+    pkg,
+    (WIDGET_PACKAGES as Record<string, PackageSlot>)[widgetType]
+  );
+
+export const packageAllowsFeature = (
+  pkg: DistrictPackage | null,
+  featureId: string
+): boolean =>
+  packageAllows(
+    pkg,
+    (FEATURE_PACKAGES as Record<string, PackageSlot>)[featureId]
+  );
+
+export function packageFromOrgDoc(data: unknown): DistrictPackage {
+  const doc = (data ?? {}) as { plan?: unknown; aiEnabled?: unknown };
+  return {
+    plan: isPlan(doc.plan) ? doc.plan : 'basic',
+    aiAddOn: doc.aiEnabled === true,
+  };
+}

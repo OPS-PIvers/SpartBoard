@@ -1,8 +1,9 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { Private } from '@/components/gradebook/Private';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { BarList, ScoreHistogram } from '@/components/gradebook/charts';
+import { BarList, ScoreHistogram } from '@/components/analysis/charts';
 import type { ProficiencyScale } from '@/utils/gradebook/gradebookCore';
 import {
   formatPct,
@@ -10,16 +11,17 @@ import {
   median,
   targetName,
   type ColumnSummary,
-} from '@/utils/gradebook/gradebookAnalysis';
+} from '@/utils/analysis/analysisData';
 import type { ItemAnalysisRow } from '@/hooks/gradebook/useItemAnalysis';
-import { AnalysisCard, Kpi } from './AnalysisCard';
+import { AnalysisCard, Kpi } from '@/components/analysis/AnalysisCard';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface GradebookAnalyzeViewProps {
   title: string;
   kindLabel: string;
   summary: ColumnSummary;
   scale: ProficiencyScale;
-  /** null while loading; 'none' when the activity has no question data. */
   items: ItemAnalysisRow[] | null | 'none';
   onOpenStudent: (uid: string) => void;
   onClose: () => void;
@@ -41,18 +43,26 @@ export const GradebookAnalyzeView: React.FC<GradebookAnalyzeViewProps> = ({
         <h2 className="m-0 truncate text-lg font-bold text-slate-900">
           {title}
         </h2>
-        <span className="inline-flex whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">
+        <StatusBadge
+          tone="neutral"
+          size="xs"
+          uppercase={false}
+          className="whitespace-nowrap"
+        >
           {kindLabel}
-        </span>
+        </StatusBadge>
         <span className="flex-1" />
-        <button
+        <Button
           type="button"
           {...tourAttr('gradebook.analyze.close')}
           onClick={onClose}
-          className="inline-flex h-[34px] items-center rounded-lg border border-slate-300 bg-white px-3.5 text-[13px] font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
+          variant="outline"
+          textCase="sentence"
+          size="sm"
+          className="h-[34px] px-3.5! text-[13px]!"
         >
           Close
-        </button>
+        </Button>
       </header>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-4">
         <Kpi
@@ -88,10 +98,7 @@ export const GradebookAnalyzeView: React.FC<GradebookAnalyzeViewProps> = ({
         </AnalysisCard>
         <AnalysisCard title="Item analysis">
           {items === null ? (
-            <Loader2
-              className="h-5 w-5 animate-spin text-slate-400"
-              aria-label="Loading"
-            />
+            <Spinner size="md" tone="muted" label="Loading" />
           ) : (
             <BarList
               rows={

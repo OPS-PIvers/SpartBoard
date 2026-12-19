@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useRef, useCallback } from 'react';
 import { tourTypeAttr } from '@/config/tourAnchors';
 
@@ -8,7 +9,7 @@ interface PlottedPoint {
   label: string;
 }
 
-const GRID_SIZE = 10; // grid units each direction from origin
+const GRID_SIZE = 10;
 const CANVAS_PX = 360;
 const PAD = 32;
 const STEP = (CANVAS_PX - PAD * 2) / (GRID_SIZE * 2);
@@ -75,7 +76,6 @@ export const CoordinatePlaneTool: React.FC = () => {
       const ux = svgToUnit(coords.x, 'x');
       const uy = svgToUnit(coords.y, 'y');
       if (Math.abs(ux) > GRID_SIZE || Math.abs(uy) > GRID_SIZE) return;
-      // Don't add duplicate at exact position
       if (points.some((p) => p.x === ux && p.y === uy)) return;
       const id = crypto.randomUUID();
       const label = String.fromCharCode(65 + (points.length % 26));
@@ -161,13 +161,15 @@ export const CoordinatePlaneTool: React.FC = () => {
           Click to plot. Click a point to remove it.
         </span>
         {points.length > 0 && (
-          <button
+          <Button
             {...tourTypeAttr('math-tool.clear', 'mathTool')}
             onClick={clearAll}
-            className="text-xxs bg-slate-100 hover:bg-slate-200 text-slate-500 px-2 py-0.5 rounded-lg font-black uppercase tracking-wider transition-colors"
+            type="button"
+            variant="secondary"
+            size="xs"
           >
             Clear
-          </button>
+          </Button>
         )}
       </div>
 

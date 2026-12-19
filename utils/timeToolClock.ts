@@ -1,7 +1,6 @@
 import type { TimeToolConfig } from '@/types';
 import { TIME_TOOL_MAX_DURATION_SECONDS } from '@/config/timeTool';
 
-// The stored fields that make up the clock; everything else on TimeToolConfig is appearance or end-of-timer settings.
 export type TimeToolClockFields = Pick<
   TimeToolConfig,
   'mode' | 'duration' | 'elapsedTime' | 'isRunning' | 'startTime'
@@ -11,7 +10,6 @@ export type TimeToolClockPatch = Partial<TimeToolClockFields>;
 
 type ClockMode = TimeToolConfig['mode'];
 
-// Derived from the stored flat fields; `unstamped` is the legacy isRunning-without-startTime shape, shown as running but never ticking.
 export type TimeToolClockState =
   | { phase: 'idle'; mode: ClockMode; seconds: number }
   | { phase: 'paused'; mode: ClockMode; seconds: number }
@@ -61,7 +59,6 @@ export const clockStateOf = (
     : { phase: 'paused', mode, seconds };
 };
 
-// Remaining (timer) or elapsed (stopwatch) seconds at `now`; the phone remote steps in whole seconds.
 export const secondsAt = (
   config: TimeToolClockFields,
   now: number,
@@ -76,7 +73,6 @@ export const secondsAt = (
     : state.baseSeconds + delta;
 };
 
-// The clock fields that change for `event`, or null when the event isn't allowed from the current phase.
 export const timeToolClockPatch = (
   config: TimeToolClockFields,
   event: TimeToolClockEvent
@@ -125,7 +121,6 @@ export const timeToolClockPatch = (
         TIME_TOOL_MAX_DURATION_SECONDS,
         Math.max(0, current + event.deltaSeconds)
       );
-      // A timer not yet started takes the adjusted time as its new full length; reaching 0 keeps the old one.
       const startsOver = state.phase === 'idle' && next > 0;
       const nextDuration = startsOver
         ? next
@@ -174,7 +169,6 @@ export const timeToolClockReducer = <C extends TimeToolClockFields>(
   return patch ? { ...config, ...patch } : config;
 };
 
-// A timer that is already counting down, for widgets that spawn one (Schedule, Calendar, Specialist Schedule).
 export const startFreshClock = (
   seconds: number,
   now: number
@@ -186,13 +180,11 @@ export const startFreshClock = (
   startTime: now,
 });
 
-// Clamps a teacher's saved starting length; 0 (or anything invalid) means "use the building default".
 export const normalizeTimerStartSeconds = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0
     ? Math.min(TIME_TOOL_MAX_DURATION_SECONDS, Math.round(value))
     : 0;
 
-// A new stopwatch starts at zero and a new timer full, whichever layer chose the mode.
 export const fitTimeToolClock = <L extends Record<string, unknown>>(
   layer: L | undefined
 ): L | Record<string, unknown> | undefined => {
@@ -207,7 +199,6 @@ export const fitTimeToolClock = <L extends Record<string, unknown>>(
   return layer;
 };
 
-// Layers a teacher's starting length over the building default for a new Time Tool; stopwatch defaults keep zero.
 export const withTimerStartSeconds = <L extends Record<string, unknown>>(
   layer: L | undefined,
   seconds: number

@@ -1,12 +1,10 @@
-// Public resolver for /r/:code short links. Renders outside any auth
-// provider so anonymous users can click admin-created links.
-
 import React, { useEffect, useState } from 'react';
-import { Loader2, LinkIcon } from 'lucide-react';
+import { LinkIcon } from 'lucide-react';
 
 import { logError } from '@/utils/logError';
 import { recordShortLinkClick, resolveShortLink } from '@/utils/shortLinksApi';
 import { validateDestination } from '@/utils/shortLinkValidation';
+import { PageLoader } from '@/components/common/PageLoader';
 
 type ResolveState =
   | { status: 'resolving' }
@@ -15,12 +13,6 @@ type ResolveState =
   | { status: 'error'; message: string };
 
 export const ShortLinkRedirect: React.FC = () => {
-  // Parse the code once during render; an empty path segment goes straight
-  // to the not-found UI without ever scheduling an effect. Splitting on
-  // `/` is robust against trailing slashes (`/r/code/`) and stray
-  // sub-segments (`/r/code/extra`) — we always take the first segment
-  // after `/r/`.
-  // The code as typed wins; a miss retries it lowercase, since slugs are stored lowercase.
   const rawCode = window.location.pathname.split('/')[2] ?? '';
   const code = rawCode.toLowerCase();
   const [state, setState] = useState<ResolveState>(() =>
@@ -44,11 +36,6 @@ export const ShortLinkRedirect: React.FC = () => {
           setState({ status: 'not-found' });
           return;
         }
-        // Defense in depth: even though `createShortLink` /
-        // `updateShortLink` validate the destination scheme, re-check
-        // on read so an out-of-band write (Firestore console,
-        // Admin SDK) can never coerce an anonymous visitor into a
-        // `javascript:` / `data:` URL via window.location.replace.
         const destinationCheck = validateDestination(link.destination);
         if (!destinationCheck.ok) {
           logError(
@@ -66,12 +53,7 @@ export const ShortLinkRedirect: React.FC = () => {
           status: 'redirecting',
           destination: destinationCheck.url,
         });
-        // Fire-and-forget — never block the redirect on the counter write.
-        // The security rule explicitly permits this update from anonymous
-        // sessions.
         recordShortLinkClick(linkCode).catch((err) => {
-          // Counter failure is non-fatal — log via the shared seam so
-          // any future Sentry/Bugsnag wiring catches it.
           logError('ShortLinkRedirect.clickCounter', err, { code });
         });
         window.location.replace(destinationCheck.url);
@@ -91,14 +73,7 @@ export const ShortLinkRedirect: React.FC = () => {
   }, [code, rawCode]);
 
   if (state.status === 'resolving' || state.status === 'redirecting') {
-    return (
-      <div className="h-screen w-screen flex items-center justify-center bg-slate-50">
-        <div className="flex flex-col items-center gap-3 text-slate-600">
-          <Loader2 className="w-8 h-8 animate-spin text-brand-blue-primary" />
-          <p className="text-sm">Redirecting…</p>
-        </div>
-      </div>
-    );
+    return <PageLoader label="Redirecting…" className="bg-slate-50" />;
   }
 
   return (

@@ -1,13 +1,5 @@
-/**
- * PlcAddDocModal — a focused modal for adding a shared Google Doc to a PLC.
- *
- * Wraps `usePlcDocs().createDoc` in a standalone dialog, used by the Notes &
- * Docs list (PRD §6.3, Decision 4.2).
- *
- * On success it fires `onCreated(docId)` and closes; the caller surfaces any
- * follow-up (toast / navigation). Modal chrome — normal Tailwind sizing.
- */
-
+import { TextField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
 import React, { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FileText, X } from 'lucide-react';
@@ -17,11 +9,11 @@ import { useDashboard } from '@/context/useDashboard';
 import { logError } from '@/utils/logError';
 import { tourAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PlcAddDocModalProps {
   plc: Plc;
   onClose: () => void;
-  /** Fired with the new doc id after the create commits. */
   onCreated?: (docId: string) => void;
 }
 
@@ -37,8 +29,6 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  // Synchronous guard so a double-click can't fire two creates before the
-  // submitting state commits.
   const submittingRef = useRef(false);
 
   const fieldIdBase = useId();
@@ -116,15 +106,14 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label={t('common.close', { defaultValue: 'Close' })}
+            size="sm"
+            shape="square"
             {...tourAttr('plc-docs.add-close')}
-            type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
-            aria-label={t('common.close', { defaultValue: 'Close' })}
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
 
         {/* Body */}
@@ -138,13 +127,12 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
                 defaultValue: 'Title',
               })}
             </label>
-            <input
-              {...tourAttr('plc-docs.add-title')}
+            <TextField
+              anchor={tourAttr('plc-docs.add-title')}
               id={titleId}
-              type="text"
               autoFocus
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={setTitle}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void handleSubmit();
               }}
@@ -152,7 +140,7 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
               placeholder={t('plcDashboard.docs.titlePlaceholder', {
                 defaultValue: 'Doc title',
               })}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-brand-blue-primary/50 focus:outline-hidden focus:ring-1 focus:ring-brand-blue-primary/50"
+              className="placeholder-slate-400"
             />
           </div>
           <div>
@@ -164,12 +152,12 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
                 defaultValue: 'Link',
               })}
             </label>
-            <input
-              {...tourAttr('plc-docs.add-url')}
+            <TextField
+              anchor={tourAttr('plc-docs.add-url')}
               id={urlId}
               type="url"
               value={url}
-              onChange={(e) => setUrl(e.target.value)}
+              onChange={setUrl}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void handleSubmit();
               }}
@@ -177,27 +165,28 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
               placeholder={t('plcDashboard.docs.groupUrlPlaceholder', {
                 defaultValue: 'Paste a link',
               })}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-brand-blue-primary/50 focus:outline-hidden focus:ring-1 focus:ring-brand-blue-primary/50"
+              className="placeholder-slate-400"
             />
           </div>
         </div>
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
-          <button
+          <Button
             {...tourAttr('plc-docs.add-cancel')}
             type="button"
             onClick={onClose}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
           >
             {t('common.cancel', { defaultValue: 'Cancel' })}
-          </button>
-          <button
+          </Button>
+          <Button
             {...tourAttr('plc-docs.add-submit')}
             type="button"
             onClick={() => void handleSubmit()}
             disabled={submitting || !canSubmit}
-            className="rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+            textCase="sentence"
           >
             {submitting
               ? t('plcDashboard.home.quickCreate.docModal.adding', {
@@ -206,7 +195,7 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
               : t('plcDashboard.home.quickCreate.docModal.add', {
                   defaultValue: 'Add doc',
                 })}
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

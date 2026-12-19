@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Checkbox } from '@/components/common/Checkbox';
 import { doc, setDoc } from 'firebase/firestore';
 import {
   Archive,
@@ -34,6 +35,7 @@ import {
   importAiOn,
   importSourceChecked,
   isImportAiTarget,
+  importAiFollowsLegacy,
   legacyAiSwitch,
   type ImportAiTarget,
   type ImportConversionSettings,
@@ -58,6 +60,7 @@ import { useAccessSearch } from './accessSearchContext';
 import { isReadyToGraduate } from './previewStatus';
 import { retireIssueUrl } from './retireIssue';
 import type { useGlobalPermissionsEditor } from './useGlobalPermissionsEditor';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 type Editor = ReturnType<typeof useGlobalPermissionsEditor>;
 
@@ -128,7 +131,6 @@ const SOURCES: Record<
   },
 };
 
-/** A lone widget is placed for the teacher only when it reads without AI and needs no sign-in click. */
 const addsStraight = (kind: ImportSourceKind, target: ImportTarget): boolean =>
   kind !== 'form' &&
   kind !== 'schoology' &&
@@ -139,7 +141,6 @@ const addsStraight = (kind: ImportSourceKind, target: ImportTarget): boolean =>
 const labelOf = (target: ImportTarget): string =>
   importRoute(target)?.label ?? target;
 
-// Into the editor first so a second click before the write lands builds on the first.
 const saveNow = (
   editor: Editor,
   featureId: GlobalFeature,
@@ -149,7 +150,6 @@ const saveNow = (
   void editor.savePermission(featureId);
 };
 
-/** Admin, Beta or Public for one preview flag, saved on click, with Retire once it is open to everyone. */
 const PreviewAccess: React.FC<{
   featureId: GlobalFeature;
   editor: Editor;
@@ -157,7 +157,6 @@ const PreviewAccess: React.FC<{
 }> = ({ featureId, editor, where }) => {
   const permission: GlobalFeaturePermission = editor.getPermission(featureId);
   const label = FEATURE_DEFAULTS[featureId].label;
-  // The quiz document gate also needs its district switch.
   const quizDocs = useQuizDocumentImportSettings(
     featureId === 'quiz-document-import'
   );
@@ -193,7 +192,6 @@ const PreviewAccess: React.FC<{
   );
 };
 
-/** The tester list for a flag at Beta and its excluded users, saved as they change. */
 const PreviewTesters: React.FC<{
   featureId: GlobalFeature;
   editor: Editor;
@@ -234,7 +232,6 @@ const LimitField: React.FC<{
   anchorKey: string;
   onSave: (limit: number) => void;
 }> = ({ target, value, disabled, anchorKey, onSave }) => {
-  // Raw text while editing so the field can be emptied; null shows the saved value.
   const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
     if (draft === null) return;
@@ -285,17 +282,15 @@ const WidgetRow: React.FC<{
   const checked = !off.includes(target);
   const label = labelOf(target);
   const key = `${kind}:${target}`;
-  // A CSV is read as rows, never by AI.
   const ai = kind !== 'spreadsheet' && isImportAiTarget(target) ? target : null;
   const aiChecked = !!ai && importAiOn(settings, ai);
   const setAi = (patch: { enabled?: boolean; dailyLimit?: number }) => {
     if (!ai) return;
-    // Widgets still on the old switch get their own value first, so the mirrored switch can't turn them on.
     const pinned = Object.fromEntries(
       IMPORT_AI_TARGETS.map((t) => [
         t,
         {
-          ...(settings.ai[t].enabled === undefined
+          ...(settings.ai[t].enabled === undefined && importAiFollowsLegacy(t)
             ? { enabled: importAiOn(settings, t) }
             : {}),
           ...(t === ai ? patch : {}),
@@ -308,7 +303,6 @@ const WidgetRow: React.FC<{
         IMPORT_AI_TARGETS.map((t) => [t, { ...settings.ai[t], ...pinned[t] }])
       ) as ImportConversionSettings['ai'],
     };
-    // An empty map in a merge would replace that widget's saved settings.
     const written = Object.fromEntries(
       Object.entries(pinned).filter(([, v]) => Object.keys(v).length > 0)
     );
@@ -317,34 +311,33 @@ const WidgetRow: React.FC<{
   return (
     <div className="py-2">
       <div className="flex items-center gap-3">
-        <label className="flex min-w-0 flex-1 items-center gap-3">
-          <input
-            type="checkbox"
-            checked={checked}
-            disabled={saving}
-            onChange={(e) =>
-              void save({
-                sources: {
-                  [kind]: {
-                    off: e.target.checked
-                      ? off.filter((t) => t !== target)
-                      : [...off, target],
-                  },
+        <Checkbox
+          fullWidth
+          className="min-w-0 flex-1"
+          labelClassName="flex items-center gap-3 text-sm font-semibold text-slate-800"
+          checked={checked}
+          disabled={saving}
+          onChange={(on) =>
+            void save({
+              sources: {
+                [kind]: {
+                  off: on ? off.filter((t) => t !== target) : [...off, target],
                 },
-              })
-            }
-            {...tourFieldAttr('admin.previews.import-widget', 'admin', key)}
-            className="h-4 w-4 accent-brand-blue-primary"
-          />
-          <span className="flex-1 text-sm font-semibold text-slate-800">
-            {label}
-          </span>
-          {only && checked && addsStraight(kind, target) && (
-            <span className="text-xxs text-slate-500">
-              Adds straight to the board
-            </span>
-          )}
-        </label>
+              },
+            })
+          }
+          anchor={tourFieldAttr('admin.previews.import-widget', 'admin', key)}
+          label={
+            <>
+              <span className="flex-1">{label}</span>
+              {only && checked && addsStraight(kind, target) && (
+                <span className="text-xxs font-normal text-slate-500">
+                  Adds straight to the board
+                </span>
+              )}
+            </>
+          }
+        />
         {flag && (
           <PreviewAccess
             featureId={flag}
@@ -403,7 +396,6 @@ const SourceRow: React.FC<{
 }> = ({ kind, settings, editor, legacyLimit, saving, save }) => {
   const flag = sourceFeature(kind);
   const { query } = useAccessSearch();
-  // A search that matches one of this source's widgets opens it until the admin toggles it.
   const [toggled, setOpen] = useState<boolean | null>(null);
   const open =
     toggled ??
@@ -490,7 +482,6 @@ const SourceRow: React.FC<{
   );
 };
 
-/** What each kind of import offers, with AI per widget (Previews > Import anything). */
 export const ImportOffersSection: React.FC<{
   editor: Editor;
 }> = ({ editor }) => {
@@ -517,9 +508,9 @@ export const ImportOffersSection: React.FC<{
   return (
     <div className="space-y-4" data-testid="import-offers">
       <div className="space-y-1">
-        <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="p" size="xs" space="none">
           Import options
-        </p>
+        </SectionLabel>
         <div className="divide-y divide-slate-200 border-y border-slate-200">
           {IMPORT_WAYS_IN.map((id) => (
             <div key={id} className="bg-white px-3">
@@ -535,9 +526,9 @@ export const ImportOffersSection: React.FC<{
         </div>
       </div>
       <div className="space-y-1">
-        <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="p" size="xs" space="none">
           What each import offers
-        </p>
+        </SectionLabel>
         {error && (
           <p className="text-xs text-brand-red-primary" role="alert">
             {error}

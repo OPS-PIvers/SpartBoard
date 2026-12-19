@@ -1,4 +1,3 @@
-// Teacher side of the District library (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M27-M28): what targets me, and adding it.
 import { useEffect, useMemo, useState } from 'react';
 import {
   collection,
@@ -30,7 +29,63 @@ import type {
   DistrictLibraryViewer,
 } from '@/types/districtLibrary';
 
-/** Published items that target this teacher, by title. Empty when `enabled` is false. */
+type SharedEntry = {
+  subs: Set<(v: unknown) => void>;
+  has: boolean;
+  value: unknown;
+  dead: boolean;
+  close: () => void;
+};
+const sharedListeners = new Map<string, SharedEntry>();
+
+function subscribeShared<T>(
+  key: string,
+  open: (emit: (v: T) => void, fail: (fallback?: T) => void) => () => void,
+  cb: (v: T) => void
+): () => void {
+  let entry = sharedListeners.get(key);
+  if (!entry) {
+    const fresh: SharedEntry = {
+      subs: new Set(),
+      has: false,
+      value: undefined,
+      dead: false,
+      close: () => undefined,
+    };
+    const emit = (v: T) => {
+      fresh.has = true;
+      fresh.value = v;
+      fresh.subs.forEach((f) => f(v));
+    };
+    const fail = (fallback?: T) => {
+      fresh.dead = true;
+      if (sharedListeners.get(key) === fresh) sharedListeners.delete(key);
+      if (!fresh.has && fallback !== undefined) {
+        fresh.subs.forEach((f) => f(fallback));
+      }
+    };
+    try {
+      fresh.close = open(emit, fail);
+    } catch (err) {
+      fresh.dead = true;
+      throw err;
+    }
+    if (!fresh.dead) sharedListeners.set(key, fresh);
+    entry = fresh;
+  }
+  const sub = cb as (v: unknown) => void;
+  entry.subs.add(sub);
+  if (entry.has) sub(entry.value);
+  const held = entry;
+  return () => {
+    held.subs.delete(sub);
+    if (held.subs.size === 0) {
+      held.close();
+      if (sharedListeners.get(key) === held) sharedListeners.delete(key);
+    }
+  };
+}
+
 export function useDistrictLibraryForTeacher(
   viewer: DistrictLibraryViewer | null,
   enabled: boolean
@@ -46,14 +101,24 @@ export function useDistrictLibraryForTeacher(
 
   useEffect(() => {
     if (!on) return;
-    return onSnapshot(
-      doc(db, DISTRICT_LIBRARY_INDEX_COLLECTION, DISTRICT_LIBRARY_INDEX_DOC),
-      (snap) => {
-        setIndex(snap.exists() ? (snap.data() as DistrictLibraryIndex) : null);
-        setIndexLoaded(true);
-      },
-      (err) => {
-        logError('useDistrictLibraryForTeacher.index', err);
+    return subscribeShared<DistrictLibraryIndex | null>(
+      'index',
+      (emit, fail) =>
+        onSnapshot(
+          doc(
+            db,
+            DISTRICT_LIBRARY_INDEX_COLLECTION,
+            DISTRICT_LIBRARY_INDEX_DOC
+          ),
+          (snap) =>
+            emit(snap.exists() ? (snap.data() as DistrictLibraryIndex) : null),
+          (err) => {
+            logError('useDistrictLibraryForTeacher.index', err);
+            fail(null);
+          }
+        ),
+      (value) => {
+        setIndex(value);
         setIndexLoaded(true);
       }
     );
@@ -61,14 +126,22 @@ export function useDistrictLibraryForTeacher(
 
   useEffect(() => {
     if (!on || !email) return;
-    return onSnapshot(
-      query(
-        collection(db, DISTRICT_LIBRARY_COLLECTION),
-        where('targetEmails', 'array-contains', email),
-        where('status', '==', 'published')
-      ),
-      (snap) => setNamed(snap.docs.map((d) => d.data() as DistrictLibraryItem)),
-      (err) => logError('useDistrictLibraryForTeacher.named', err)
+    return subscribeShared<DistrictLibraryItem[]>(
+      `named:${email}`,
+      (emit, fail) =>
+        onSnapshot(
+          query(
+            collection(db, DISTRICT_LIBRARY_COLLECTION),
+            where('targetEmails', 'array-contains', email),
+            where('status', '==', 'published')
+          ),
+          (snap) => emit(snap.docs.map((d) => d.data() as DistrictLibraryItem)),
+          (err) => {
+            logError('useDistrictLibraryForTeacher.named', err);
+            fail();
+          }
+        ),
+      setNamed
     );
   }, [on, email]);
 
@@ -90,7 +163,6 @@ export function useDistrictLibraryForTeacher(
   useEffect(() => {
     if (!idsKey) return;
     let cancelled = false;
-    // Index entries change rarely; one read per targeted item, refreshed when the index changes.
     void Promise.all(
       idsKey.split('|').map(async (id) => {
         try {
@@ -128,14 +200,12 @@ export function useDistrictLibraryForTeacher(
 
 const NO_LINKS: DistrictBankLinkView[] = [];
 
-/** Rereads a link's item and canonical: an unpublished, untargeted or deleted item is unavailable; bank details refresh. */
 async function checkDistrictBankLink(
   uid: string,
   link: DistrictLibraryBankLink
 ): Promise<DistrictBankLinkView> {
   let itemSyncGroupId: string | null = null;
   try {
-    // The rules only let a teacher read an item that is published and still targets them.
     const item = await getDoc(
       doc(db, DISTRICT_LIBRARY_COLLECTION, link.itemId)
     );
@@ -146,7 +216,6 @@ async function checkDistrictBankLink(
   }
   if (!itemSyncGroupId) return { ...link, unavailable: true };
   try {
-    // A deleted and re-uploaded item has a new canonical; follow it.
     const snap = await getDoc(
       doc(db, 'synced_question_banks', itemSyncGroupId)
     );
@@ -180,7 +249,6 @@ async function checkDistrictBankLink(
   }
 }
 
-/** District library banks this teacher added, checked against the library once per change. */
 export function useDistrictBankLinks(
   uid: string | undefined,
   enabled: boolean
@@ -204,7 +272,6 @@ export function useDistrictBankLinks(
     );
   }, [on, uid]);
 
-  // Check each link once per stored version; the refresh write lands back here with matching fields.
   const checkKey = stored
     .map((l) => `${l.itemId}:${l.syncGroupId}:${l.addedAt}`)
     .sort()
@@ -240,7 +307,6 @@ export function useDistrictBankLinks(
   }, [on, stored, checked]);
 }
 
-/** Links a library bank into the teacher's bank picker; reading the canonical also proves access. */
 export async function addDistrictBank(
   uid: string,
   item: DistrictLibraryItem
@@ -264,7 +330,6 @@ export async function addDistrictBank(
   );
 }
 
-/** Files an added district bank in one of the teacher's Quiz library folders; null returns it to the District library folder. */
 export async function moveDistrictBank(
   uid: string,
   itemId: string,

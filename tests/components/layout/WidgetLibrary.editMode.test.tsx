@@ -1,13 +1,3 @@
-/**
- * Regression tests for two Widget Library edit-mode problems:
- *
- * 1. Cards were drag-to-reorder at all times, so a touch drag meant to scroll
- *    the library grid started a sort instead. Reorder is now an edit-mode
- *    gesture; outside edit mode the cards carry no drag listeners.
- * 2. Once edit mode was on there was no way out that kept the library open —
- *    the only exits closed it. A "Done" button now leaves edit mode in place.
- */
-
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
@@ -43,7 +33,6 @@ function renderLibrary(
   );
 }
 
-/** dnd-kit only tags an element as sortable when its drag listeners are live. */
 function sortableCardCount() {
   return document.querySelectorAll('[aria-roledescription="sortable"]').length;
 }

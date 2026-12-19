@@ -35,7 +35,6 @@ vi.mock('@/hooks/useAdminBuildings', () => ({
   useAdminBuildings: () => [],
 }));
 
-// Capture what the mock store receives so tests can assert on it.
 const savedTemplates: AnyTemplate[] = [];
 vi.mock('@/hooks/useTemplateStore', () => ({
   mockTemplateStore: {
@@ -90,7 +89,6 @@ describe('SaveAsTemplateModal — Collection target', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Save New Template/i }));
 
-    // In auth-bypass mode, writes go to the mock store — NOT addDoc.
     await waitFor(() => expect(savedTemplates).toHaveLength(1));
     expect(addDocMock).not.toHaveBeenCalled();
     const written = savedTemplates[0] as unknown as Record<string, unknown>;
@@ -104,7 +102,6 @@ describe('SaveAsTemplateModal — Collection target', () => {
     const snapshots = written.boardSnapshots as Array<Record<string, unknown>>;
     expect(snapshots[0]).toMatchObject({ id: 'b1', name: 'Welcome' });
     expect(snapshots[1]).toMatchObject({ id: 'b2', name: 'Math' });
-    // Sanitization removes collectionId from each snapshot.
     expect(snapshots[0]).not.toHaveProperty('collectionId');
     expect(snapshots[1]).not.toHaveProperty('collectionId');
     expect(written.name).toBe('My Template');
@@ -158,7 +155,6 @@ describe('SaveAsTemplateModal — Board target', () => {
     expect(written.name).toBe('My Board Template');
     expect(written.widgets).toHaveLength(1);
     expect(written.createdBy).toBe('admin@example.com');
-    // addDoc should NOT be called in auth-bypass mode
     expect(addDocMock).not.toHaveBeenCalled();
   });
 

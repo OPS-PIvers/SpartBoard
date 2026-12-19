@@ -8,7 +8,6 @@ import fr from '@/locales/fr.json';
 
 type Tree = { [k: string]: string | Tree };
 
-// PLC page says Assessments; these strings still name the Quiz widget on purpose.
 const WIDGET_KEYS = new Set([
   'newAssignment.quiz.ctaDisabledEmpty',
   'rubricLibrary.sharePickerEmpty',
@@ -48,7 +47,6 @@ describe.each([
 
 const ROOT = join(__dirname, '..', '..');
 const SOURCES = ['components/plc', 'hooks'];
-// Item-type labels stay Quiz(zes); strings that still name the Quiz widget, its library or editor, or the Gradebook modal.
 const ALLOWED =
   /^'Quiz(zes)?'\s*$|^'Quiz · |Quiz widget|Quiz library|quiz library|quiz editor|Make one in the Quiz|from Google Drive/;
 

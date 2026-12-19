@@ -93,13 +93,13 @@ describe('GuidedLearningManager AI button', () => {
 
   it('hides AI without the gemini-functions feature, even for admins', async () => {
     renderManager([]);
-    await screen.findByRole('button', { name: 'New Set' });
+    await screen.findByRole('button', { name: 'New set' });
     expect(screen.queryByRole('button', { name: 'AI' })).toBeNull();
   });
 
   it('hides AI while the Guided Learning AI switch is off', async () => {
     renderManager(['gemini-functions']);
-    await screen.findByRole('button', { name: 'New Set' });
+    await screen.findByRole('button', { name: 'New set' });
     expect(screen.queryByRole('button', { name: 'AI' })).toBeNull();
   });
 

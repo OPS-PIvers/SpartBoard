@@ -17,7 +17,6 @@ const readStoredWidth = (): number => {
   }
 };
 
-// Per-viewer convenience, so the width only lives in this browser.
 export const useActionPanelWidth = () => {
   const [width, setWidth] = useState(readStoredWidth);
   const save = (w: number) => {

@@ -56,8 +56,6 @@ describe('useOrgMembers', () => {
       segs.join('/')
     );
     mockCall.mockResolvedValue(undefined);
-    // Default: any callable resolves with an empty activity payload. Tests that
-    // exercise a specific callable (e.g. bulkInviteMembers) override this.
     mockHttpsCallable.mockReturnValue(
       vi.fn().mockResolvedValue({ data: { activity: [] } })
     );
@@ -95,7 +93,7 @@ describe('useOrgMembers', () => {
       expect(result.current.members).toHaveLength(1);
       expect(result.current.users).toHaveLength(1);
       expect(result.current.users[0].email).toBe(mockMember.email);
-      expect(result.current.users[0].name).toMatch(/Paul/); // derived from email local-part
+      expect(result.current.users[0].name).toMatch(/Paul/);
       expect(result.current.users[0].role).toBe('super_admin');
     });
   });
@@ -234,9 +232,6 @@ describe('useOrgMembers', () => {
       message: 'welcome',
     });
     expect(response.invitations).toHaveLength(1);
-    // The hook rewrites the CF-minted claimUrl with one pinned to the
-    // current browser origin so invite links stay on the deploy the admin
-    // is using. In jsdom that origin is http://localhost:3000.
     expect(response.invitations[0]?.claimUrl).toBe(
       `${window.location.origin}/invite/t`
     );
@@ -301,8 +296,6 @@ describe('useOrgMembers', () => {
       'org-a': orgAMember,
       'org-b': orgBMember,
     };
-    // collection() is called with (db, 'organizations', orgId, 'members');
-    // return the orgId so the snapshot mock can serve org-specific data.
     mockCollection.mockImplementation(
       (_db: unknown, _orgs: string, orgId: string) => orgId
     );
@@ -329,8 +322,6 @@ describe('useOrgMembers', () => {
       expect(result.current.members).toEqual([orgAMember]);
     });
 
-    // Switch to org-b: org-a's members must be cleared immediately (not
-    // flashed under org-b's heading) before org-b's snapshot lands.
     rerender({ orgId: 'org-b' });
     expect(result.current.members).toEqual([]);
     expect(result.current.users).toEqual([]);

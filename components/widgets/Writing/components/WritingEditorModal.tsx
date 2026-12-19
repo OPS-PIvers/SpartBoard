@@ -1,4 +1,4 @@
-// Editor for one Writing assignment: prompt and Stimulus tabs on the left, limits and grading on the right.
+import { EditorTabs } from '@/components/common/EditorTabs';
 import React, { useMemo, useState } from 'react';
 import type {
   LibraryFolder,
@@ -12,6 +12,9 @@ import { FolderSelectField } from '@/components/common/library/FolderSelectField
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { tourAttr } from '@/config/tourAnchors';
+import { editedFields } from '../writingEditedFields';
+import { TargetsField } from '@/components/quiz/targets/TargetsField';
+import { useAuth } from '@/context/useAuth';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
 import {
   MAX_WRITING_POINTS,
@@ -66,19 +69,6 @@ const GRADING_OPTIONS: {
 
 const DEFAULT_POINTS = 10;
 
-// The fields a teacher edits; timestamps and order don't make the draft dirty.
-const editedFields = (a: WritingAssignmentDefinition): string =>
-  JSON.stringify([
-    a.title,
-    a.prompt,
-    a.stimuli ?? [],
-    a.minWords ?? null,
-    a.maxWords ?? null,
-    a.enforceWordLimit ?? false,
-    a.grading,
-    a.folderId ?? null,
-  ]);
-
 interface WritingEditorModalProps {
   isOpen: boolean;
   assignment: WritingAssignmentDefinition | null;
@@ -86,8 +76,8 @@ interface WritingEditorModalProps {
   teacherUid: string;
   onSave: (next: WritingAssignmentDefinition) => Promise<void>;
   onClose: () => void;
-  /** Called when a teacher tries to add a stimulus past the cap. */
   onStimulusLimit?: () => void;
+  asPage?: { backLabel: string };
 }
 
 export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
@@ -98,19 +88,19 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
   onSave,
   onClose,
   onStimulusLimit,
+  asPage,
 }) => {
+  const { canAccessFeature } = useAuth();
   const [draft, setDraft] = useState(assignment);
   const [tab, setTab] = useState<EditorTab>('prompt');
   const [saving, setSaving] = useState(false);
   const [rubricBuilderOpen, setRubricBuilderOpen] = useState(false);
-  // The points total comes back if the teacher switches away and back.
   const [lastPoints, setLastPoints] = useState(
     assignment?.grading.mode === 'points'
       ? assignment.grading.points
       : DEFAULT_POINTS
   );
 
-  // Re-seed while rendering when a different assignment opens.
   const [seededId, setSeededId] = useState(assignment?.id);
   if (seededId !== assignment?.id) {
     setSeededId(assignment?.id);
@@ -127,7 +117,6 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
     [draft, assignment]
   );
 
-  // New identity on every draft edit; the autosave quiet period restarts on it.
   const draftToken = useMemo(() => [draft], [draft]);
 
   const stimuli = draft?.stimuli;
@@ -186,7 +175,6 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
 
   const incompleteNotice = !draft.prompt.trim() ? 'Add a prompt' : null;
 
-  // Persist only; the shell owns closing.
   const persistDraft = async (): Promise<void> => {
     setSaving(true);
     try {
@@ -198,27 +186,19 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
 
   const contextPane = (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 gap-1 border-b border-slate-200 bg-white px-4 pt-3">
-        {(['prompt', 'stimuli'] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            aria-pressed={tab === key}
-            {...TAB_ANCHORS[key]}
-            className={`rounded-t-lg px-3 py-2 text-xs font-black uppercase tracking-wider transition-colors ${
-              tab === key
-                ? 'bg-brand-blue-primary text-white'
-                : 'text-slate-500 hover:bg-brand-blue-lighter/30 hover:text-brand-blue-primary'
-            }`}
-          >
-            {TAB_LABELS[key]}
-            {key === 'stimuli' && (draft.stimuli?.length ?? 0) > 0
-              ? ` (${draft.stimuli?.length})`
-              : ''}
-          </button>
-        ))}
-      </div>
+      <EditorTabs
+        ariaLabel="Writing editor sections"
+        value={tab}
+        onChange={setTab}
+        tabs={(['prompt', 'stimuli'] as const).map((key) => ({
+          key,
+          label:
+            key === 'stimuli' && (draft.stimuli?.length ?? 0) > 0
+              ? `${TAB_LABELS[key]} (${draft.stimuli?.length})`
+              : TAB_LABELS[key],
+          anchor: TAB_ANCHORS[key],
+        }))}
+      />
       {tab === 'prompt' ? (
         <div className="px-5 py-4">
           <PromptRichEditor
@@ -306,12 +286,21 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
           </div>
         </div>
       )}
+
+      {canAccessFeature('analysis') && (
+        <TargetsField
+          targets={draft.targets}
+          onChange={(targets) => patch({ targets })}
+          labelClassName={labelClass}
+        />
+      )}
     </div>
   );
 
   return (
     <EditorWorkspace
       isOpen={isOpen}
+      asPage={asPage}
       title={draft.title}
       onTitleChange={(title) => patch({ title })}
       titlePlaceholder="Writing assignment title"

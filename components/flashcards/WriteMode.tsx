@@ -14,9 +14,9 @@ import {
 } from './PlayerPrimitives';
 import { CardPicture } from './CardPicture';
 import { cx, getFlashcardSides } from './playerUtils';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface WriteModeProps {
-  /** Missed-card pile for the round summary; absent hides it. */
   missed?: RoundSummaryMissed;
   cards: FlashcardCard[];
   round: number;
@@ -31,7 +31,6 @@ interface WriteModeProps {
   onStar: (cardId: string) => void;
   onNextRound: () => void;
   onRestart?: () => void;
-  /** Check · Write: misses re-queue and "I was right" becomes a teacher flag. */
   check?: WriteModeCheck;
 }
 
@@ -199,17 +198,18 @@ export const WriteMode: React.FC<WriteModeProps> = ({
         )}
         style={{ padding: 'min(26px, 6cqmin)' }}
       >
-        <div
-          className={cx(
-            'font-black uppercase tracking-widest',
-            dark ? 'text-cyan-200' : 'text-rose-700'
-          )}
+        <SectionLabel
+          as="div"
+          size="inherit"
+          weight="black"
+          tone={dark ? 'onDarkCyan' : 'rose'}
+          space="none"
           style={{
             fontSize: 'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {t(`flashcards.cards.${showFirst}`)} · {index + 1}/{queue.length}
-        </div>
+        </SectionLabel>
         {sides.promptImage && (
           <div
             className="flex justify-center"

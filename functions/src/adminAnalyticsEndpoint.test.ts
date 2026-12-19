@@ -1,6 +1,3 @@
-// Unit tests for the `adminAnalytics` onRequest handler — specifically the
-// caller-identity gate. The heavy compute path is exercised via
-// `readAnalyticsSnapshot`, which we stub out entirely here.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('firebase-functions/v2/https', async (importOriginal) => ({
@@ -86,19 +83,13 @@ beforeEach(() => {
   readAnalyticsSnapshotMock.mockResolvedValue(null);
 });
 
-// SECURITY: an email/password Firebase Auth account can self-report ANY
-// email at sign-up — `verifyIdToken` proves the token itself is genuine, but
-// the embedded `email` claim is only proven to belong to the caller once
-// `email_verified` is true. Authorizing off the bare claim lets an attacker
-// impersonate a real admin's address without ever owning that inbox. Same
-// rail as migratePlcs.ts / organizationUserActivity.ts / isAdmin().
 describe('adminAnalytics — caller identity verification', () => {
   it('SECURITY: rejects a self-reported admin email that is not verified', async () => {
     verifyIdTokenMock.mockResolvedValue({
       email: 'admin@school.org',
       email_verified: false,
     });
-    adminDocGetMock.mockResolvedValue({ exists: true }); // real admin address
+    adminDocGetMock.mockResolvedValue({ exists: true });
 
     const { res, out: state } = makeRes();
     await handler(
@@ -110,7 +101,6 @@ describe('adminAnalytics — caller identity verification', () => {
     );
 
     expect(state.statusCode).toBe(401);
-    // Must never reach the authz reads or the privileged data.
     expect(adminDocGetMock).not.toHaveBeenCalled();
     expect(readAnalyticsSnapshotMock).not.toHaveBeenCalled();
   });
@@ -150,14 +140,9 @@ describe('adminAnalytics — caller identity verification', () => {
     );
 
     expect(readAnalyticsSnapshotMock).toHaveBeenCalledWith('org-1');
-    // No snapshot yet → 503, not 401 — the identity gate passed.
     expect(state.statusCode).toBe(503);
   });
 
-  // SECURITY: organizationMembersSync mirrors building_admin (not just
-  // super_admin/domain_admin) into the same /admins/{email} collection that
-  // this endpoint treats as "may view any org". A building_admin of an
-  // unrelated org must not read another org's private analytics snapshot.
   it('SECURITY: rejects a building_admin of an unrelated org mirrored into /admins', async () => {
     verifyIdTokenMock.mockResolvedValue({
       email: 'building@other-org.org',

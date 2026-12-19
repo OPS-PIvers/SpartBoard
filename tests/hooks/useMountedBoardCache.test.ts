@@ -41,7 +41,6 @@ describe('useMountedBoardCache', () => {
     );
     rerender({ activeId: 'b' });
     rerender({ activeId: 'c' });
-    // Cap = 2. 'a' should have been evicted.
     expect(result.current.map((d) => d.id).sort()).toEqual(['b', 'c']);
   });
 
@@ -54,9 +53,6 @@ describe('useMountedBoardCache', () => {
     );
     rerender({ activeId: 'b' });
     rerender({ activeId: 'c' });
-    // 'a' is pinned, must stay. Active is 'c'. Cap is 2 → only 1 LRU slot
-    // remains beside the pinned 'a'. 'c' is active so it takes the slot;
-    // 'b' is evicted.
     expect(result.current.map((d) => d.id).sort()).toEqual(['a', 'c']);
   });
 

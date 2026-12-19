@@ -1,4 +1,3 @@
-// Opens the Schoology review the extension asks for (docs/plans/shipped/SCHOOLOGY_QUIZ_IMPORT.md Q8), adding a Quiz widget when none takes it.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
@@ -17,7 +16,6 @@ import {
   pingExtension,
 } from '@/components/tours/web/extensionClient';
 
-/** How long a Quiz widget already on the board (its code may still be loading) gets to take the request. */
 export const SCHOOLOGY_REVIEW_WAIT_MS = 6000;
 
 const CONNECT_OFFERED_KEY = 'spart:schoologyConnectOffered';
@@ -52,7 +50,6 @@ export const SchoologyReviewHost: React.FC = () => {
   const added = useRef(false);
   const connectChecked = useRef(false);
 
-  // The extension fires this in a SpartBoard tab that is already open; cancelling it tells the extension it was heard.
   useEffect(() => {
     const onRequest = (event: Event) => {
       event.preventDefault();
@@ -62,14 +59,12 @@ export const SchoologyReviewHost: React.FC = () => {
     return () => window.removeEventListener(SCHOOLOGY_REVIEW_EVENT, onRequest);
   }, []);
 
-  // The extension can't check the flag until it holds a Google sign-in, so its Schoology button stays hidden until then.
   useEffect(() => {
     if (connectChecked.current || connectDismissed()) return;
     connectChecked.current = true;
     void (async () => {
       if (!canConnectSchoology(await pingExtension())) return;
       if ((await extensionSignedIn()) !== false) return;
-      // Offered once per browser however the toast closes; a failed Connect offers a retry.
       dismissConnect();
       const connect = () => {
         void connectExtension().then((ok) => {
@@ -98,7 +93,6 @@ export const SchoologyReviewHost: React.FC = () => {
     })();
   }, [addToast]);
 
-  // A Quiz widget the teacher owns on this board takes the request at once; otherwise it is placed or dropped here, never left for a later board.
   useEffect(() => {
     if (!pending) {
       added.current = false;
@@ -108,7 +102,6 @@ export const SchoologyReviewHost: React.FC = () => {
     const timer = window.setTimeout(
       () => {
         if (!schoologyReviewPending()) return;
-        // The widget added for this request never took it.
         if (added.current) {
           claimSchoologyReview();
           return;
@@ -126,7 +119,6 @@ export const SchoologyReviewHost: React.FC = () => {
           addToast('The Quiz widget is not available on your account.', 'info');
           return;
         }
-        // The new widget takes the waiting request when it mounts.
         added.current = true;
         addWidget('quiz');
       },

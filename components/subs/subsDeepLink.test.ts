@@ -21,8 +21,6 @@ describe('parseSubsDeepLink', () => {
     });
   });
 
-  // The portal itself and the pre-deep-link paths have to fall through to the
-  // building picker rather than being read as a share id.
   it.each(['/subs', '/subs/', '/subs/s', '/subs/s/', '/', '/boards'])(
     'returns null for %s',
     (path) => {
@@ -40,13 +38,10 @@ describe('parseSubsDeepLink', () => {
     });
   });
 
-  // A half-written escape would otherwise throw out of the router on mount.
   it('returns null for a malformed escape rather than throwing', () => {
     expect(parseSubsDeepLink('/subs/s/%E0%A4%A')).toBeNull();
   });
 
-  // `.` and `..` are not addressable Firestore document ids, and a decoded
-  // slash would silently change which document is read.
   it.each(['/subs/s/.', '/subs/s/..', '/subs/s/a%2Fb'])(
     'returns null for the unusable id in %s',
     (path) => {
@@ -72,9 +67,6 @@ describe('subsDeepLinkPath', () => {
     });
   });
 
-  // An id carrying a slash escapes to %2F, which the parser then refuses
-  // rather than reading a different document than the link named. No real
-  // Firestore id contains one, so there is nothing to round-trip here.
   it('does not round-trip an id containing a slash', () => {
     expect(parseSubsDeepLink(subsDeepLinkPath('a/b'))).toBeNull();
   });

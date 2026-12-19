@@ -12,11 +12,9 @@ interface GradebookPopoverShellProps {
   onClose: () => void;
   ariaLabel: string;
   children: React.ReactNode;
-  /** A menu opened from inside a popover: narrower, right-aligned to its button. */
   submenu?: boolean;
 }
 
-/** Anchored panel for the gradebook: below the anchor, flipped above when it would overflow. */
 export const GradebookPopoverShell: React.FC<GradebookPopoverShellProps> = ({
   anchor,
   onClose,

@@ -4,8 +4,6 @@ import { buildAssignmentRosterRows } from '@/utils/buildAssignmentRosterRows';
 import type { AssignmentPseudonymMaps } from '@/hooks/useAssignmentPseudonyms';
 import type { ClassRoster, Student } from '@/types';
 
-// Minimal stub matching how the app's translation calls are shaped here:
-// t(key, { defaultValue, ...interpolations }).
 const t = ((_key: string, opts?: Record<string, unknown>) => {
   const defaultValue = (opts?.defaultValue as string) ?? '';
   return defaultValue.replace(/\{\{(\w+)\}\}/g, (_m, name: string) => {
@@ -61,8 +59,6 @@ describe('buildAssignmentRosterRows', () => {
       targetMode: 'class',
       targetStudents: [],
       matchedRosters: [roster],
-      overridesBySourcedId: undefined,
-      totalQuestions: null,
       pseudonyms,
       statusByUid: new Map([['uid-1', 'in-progress']]),
       t,
@@ -83,8 +79,6 @@ describe('buildAssignmentRosterRows', () => {
       targetMode: 'class',
       targetStudents: [],
       matchedRosters: [roster],
-      overridesBySourcedId: undefined,
-      totalQuestions: null,
       pseudonyms: emptyMaps(),
       statusByUid: new Map(),
       t,
@@ -95,52 +89,21 @@ describe('buildAssignmentRosterRows', () => {
     expect(rows[0].status).toBeNull();
   });
 
-  it('renders a "modified" marker, with count for a quiz question subset', () => {
+  it('never marks a student who has accommodations', () => {
     const sso = makeStudent({ id: 's1', classLinkSourcedId: 'SID-1' });
     const roster = makeRoster({ students: [sso] });
-    const pseudonyms = emptyMaps();
-    pseudonyms.targetRefKeyByStudentUid.set('uid-1', 'classlink:SID-1');
-    pseudonyms.byStudentUid.set('uid-1', {
-      givenName: 'Alex',
-      familyName: 'Doe',
-    });
-
     const rows = buildAssignmentRosterRows({
       kind: 'quiz',
       targetMode: 'class',
       targetStudents: [],
       matchedRosters: [roster],
-      overridesBySourcedId: {
-        'classlink:SID-1': { questionIds: ['q1', 'q2'] },
-      },
-      totalQuestions: 5,
-      pseudonyms,
+      pseudonyms: emptyMaps(),
       statusByUid: new Map(),
       t,
     });
-
-    expect(rows[0].modifiedNote).toBe('modified (2 of 5 Qs)');
-  });
-
-  it('renders a plain "modified" marker for a non-question override', () => {
-    const sso = makeStudent({ id: 's1', classLinkSourcedId: 'SID-1' });
-    const roster = makeRoster({ students: [sso] });
-    const pseudonyms = emptyMaps();
-    pseudonyms.targetRefKeyByStudentUid.set('uid-1', 'classlink:SID-1');
-
-    const rows = buildAssignmentRosterRows({
-      kind: 'video-activity',
-      targetMode: 'class',
-      targetStudents: [],
-      matchedRosters: [roster],
-      overridesBySourcedId: { 'classlink:SID-1': { timeMultiplier: 2 } },
-      totalQuestions: null,
-      pseudonyms,
-      statusByUid: new Map(),
-      t,
-    });
-
-    expect(rows[0].modifiedNote).toBe('modified');
+    expect(Object.keys(rows[0]).sort()).toEqual(
+      ['displayName', 'key', 'manual', 'removed', 'skipped', 'status'].sort()
+    );
   });
 
   it('builds rows from targetStudents refs for a partial-roster (students-mode) assignment', () => {
@@ -159,8 +122,6 @@ describe('buildAssignmentRosterRows', () => {
         { kind: 'classlink', sourcedId: 'UNRESOLVED' },
       ],
       matchedRosters: [],
-      overridesBySourcedId: undefined,
-      totalQuestions: null,
       pseudonyms,
       statusByUid: new Map([['uid-9', 'submitted']]),
       t,
@@ -177,8 +138,6 @@ describe('buildAssignmentRosterRows', () => {
     const sso = makeStudent({ id: 's1', classLinkSourcedId: 'SID-1' });
     const roster = makeRoster({ students: [sso] });
     const pseudonyms = emptyMaps();
-    // Deliberately populate ONLY the assignmentPseudonym-keyed maps to prove
-    // the mini-app branch doesn't fall back to the studentUid ones.
     pseudonyms.targetRefKeyByAssignmentPseudonym.set(
       'pseudo-1',
       'classlink:SID-1'
@@ -193,8 +152,6 @@ describe('buildAssignmentRosterRows', () => {
       targetMode: 'class',
       targetStudents: [],
       matchedRosters: [roster],
-      overridesBySourcedId: undefined,
-      totalQuestions: null,
       pseudonyms,
       statusByUid: new Map([['pseudo-1', 'submitted']]),
       t,
@@ -217,8 +174,6 @@ describe('buildAssignmentRosterRows', () => {
       targetMode: 'students',
       targetStudents: [], // removed from current targeting
       matchedRosters: [],
-      overridesBySourcedId: undefined,
-      totalQuestions: null,
       pseudonyms,
       statusByUid: new Map([['uid-9', 'submitted']]),
       removedStudentRefs: [{ kind: 'test', email: 'kid@school.org' }],
@@ -240,8 +195,6 @@ describe('buildAssignmentRosterRows', () => {
       targetMode: 'students',
       targetStudents: [],
       matchedRosters: [],
-      overridesBySourcedId: undefined,
-      totalQuestions: null,
       pseudonyms,
       statusByUid: new Map(), // never submitted
       removedStudentRefs: [{ kind: 'test', email: 'kid@school.org' }],
@@ -264,8 +217,6 @@ describe('buildAssignmentRosterRows', () => {
       targetMode: 'students',
       targetStudents: [{ kind: 'test', email: 'kid@school.org' }],
       matchedRosters: [],
-      overridesBySourcedId: undefined,
-      totalQuestions: null,
       pseudonyms,
       statusByUid: new Map([['uid-9', 'submitted']]),
       removedStudentRefs: [{ kind: 'test', email: 'kid@school.org' }],
@@ -285,8 +236,6 @@ describe('buildAssignmentRosterRows', () => {
       targetMode: 'class',
       targetStudents: [],
       matchedRosters: [roster],
-      overridesBySourcedId: { 'classlink:SID-1': { timeMultiplier: 2 } },
-      totalQuestions: null,
       pseudonyms: emptyMaps(),
       statusByUid: new Map(),
       excludedTargets: [{ kind: 'classlink', sourcedId: 'SID-1' }],
@@ -296,7 +245,6 @@ describe('buildAssignmentRosterRows', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].skipped).toBe(true);
     expect(rows[0].status).toBeNull();
-    expect(rows[0].modifiedNote).toBeNull();
   });
 
   it('never renders a second "Removed" row for a student still on the roster', () => {
@@ -314,8 +262,6 @@ describe('buildAssignmentRosterRows', () => {
       targetMode: 'class',
       targetStudents: [],
       matchedRosters: [roster],
-      overridesBySourcedId: undefined,
-      totalQuestions: null,
       pseudonyms,
       statusByUid: new Map([['uid-1', 'submitted']]),
       removedStudentRefs: [{ kind: 'classlink', sourcedId: 'SID-1' }],

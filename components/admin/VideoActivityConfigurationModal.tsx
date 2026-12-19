@@ -22,6 +22,9 @@ import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { Modal } from '@/components/common/Modal';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface VideoActivityConfigurationModalProps {
   onClose: () => void;
@@ -85,7 +88,6 @@ export const VideoActivityConfigurationModal: React.FC<
     activity: GlobalVideoActivity,
     buildingId: string
   ) => {
-    // activity.buildings may hold a legacy long-form id that would never match buildingId's canonical form.
     const currentBuildings = canonicalizeBuildingIds(activity.buildings ?? []);
     const newBuildings = currentBuildings.includes(buildingId)
       ? currentBuildings.filter((id) => id !== buildingId)
@@ -108,7 +110,7 @@ export const VideoActivityConfigurationModal: React.FC<
 
   const toggleAllBuildings = async (activity: GlobalVideoActivity) => {
     const currentBuildings = activity.buildings ?? [];
-    if (currentBuildings.length === 0) return; // If already all buildings, do nothing
+    if (currentBuildings.length === 0) return;
 
     try {
       setSavingId(activity.id);
@@ -176,14 +178,13 @@ export const VideoActivityConfigurationModal: React.FC<
             </p>
           </div>
         </div>
-        <button
+        <IconButton
+          icon={<X size={20} />}
+          label="Close"
           {...tourAttr('modal.close')}
           onClick={onClose}
           {...tourTypeAttr('admin.widget-config.close', 'video-activity')}
-          className="p-2 text-slate-400 hover:bg-slate-100 rounded-full transition-colors"
-        >
-          <X size={20} />
-        </button>
+        />
       </div>
 
       {/* View Tabs */}
@@ -247,7 +248,7 @@ export const VideoActivityConfigurationModal: React.FC<
           <div className="max-w-4xl mx-auto space-y-4">
             {loading ? (
               <div className="py-12 text-center text-slate-500">
-                <div className="animate-spin w-8 h-8 border-4 border-brand-blue-primary border-t-transparent rounded-full mx-auto mb-4" />
+                <Spinner size="lg" tone="brand" className="mx-auto mb-4" />
                 Loading activities...
               </div>
             ) : activities.length === 0 ? (
@@ -295,9 +296,14 @@ export const VideoActivityConfigurationModal: React.FC<
 
                         {/* Building Assignment */}
                         <div className="mt-4">
-                          <label className="text-xxs font-bold text-slate-400 uppercase tracking-wider mb-2 block flex items-center gap-1">
+                          <SectionLabel
+                            tracking="wider"
+                            tone="faint"
+                            space="md"
+                            className="flex items-center gap-1"
+                          >
                             <Building2 className="w-3 h-3" /> Target Buildings
-                          </label>
+                          </SectionLabel>
                           <div className="flex flex-wrap gap-1.5">
                             <button
                               {...tourAttr('video-activity.admin-building-all')}
@@ -316,7 +322,6 @@ export const VideoActivityConfigurationModal: React.FC<
                               ALL BUILDINGS
                             </button>
                             {(() => {
-                              // Canonicalize once so a legacy stored id still matches building.id.
                               const assignedBuildings = canonicalizeBuildingIds(
                                 activity.buildings ?? []
                               );

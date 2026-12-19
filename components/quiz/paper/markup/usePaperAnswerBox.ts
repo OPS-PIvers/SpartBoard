@@ -3,7 +3,6 @@ import type { PaperBatch, PaperRectMm, QuizResponse } from '@/types';
 import { pageMapsForSeat } from '@/utils/paperSheetVersions';
 import { writtenItemsOf } from '@/utils/paperPageMap';
 
-/** Where one handwritten answer printed: its sheet page and box. */
 export interface PaperAnswerBox {
   page: number;
   boxMm: PaperRectMm;
@@ -17,7 +16,6 @@ export type PaperAnswerBoxState =
 
 export type PaperBatchLoader = (batchId: string) => Promise<PaperBatch | null>;
 
-/** The stack and seat a response's handwriting was scanned from. */
 export function paperSeatOf(
   response: Pick<
     QuizResponse,
@@ -34,7 +32,6 @@ export function paperSeatOf(
   return null;
 }
 
-/** The box `questionId` printed in on `seat`'s sheet, from the batch page maps. */
 export function findAnswerBox(
   batch: PaperBatch,
   seat: number,
@@ -45,13 +42,11 @@ export function findAnswerBox(
       .filter((w) => w.questionId === questionId)
       .map((w) => ({ page: map.page, boxMm: w.boxMm }))
   );
-  // A multi-page answer's joined crop has no single box to draw on.
   return found.length === 1 ? found[0] : null;
 }
 
 type Loaded = PaperBatch | 'missing';
 
-/** Loads each stack once per grader and resolves the open answer's box; `off` when not asked. */
 export function usePaperAnswerBox(args: {
   enabled: boolean;
   batchId: string | undefined;

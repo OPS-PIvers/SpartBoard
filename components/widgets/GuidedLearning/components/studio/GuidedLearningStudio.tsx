@@ -101,6 +101,7 @@ import {
 } from './useMediaQuery';
 import { SetTooLargeError } from '@/utils/firestoreDocSize';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 const MAX_ISSUE_TOASTS = 3;
 const SMALL_SCREEN_NOTE_KEY = 'gl-studio-small-screen-note-dismissed';
@@ -127,20 +128,16 @@ export interface GuidedLearningStudioProps {
     driveFileId?: string,
     guard?: GuidedLearningSaveGuard
   ) => Promise<void>;
-  /** Close the Studio and open the classic editor on this (latest) draft. */
   onOpenClassic?: (latest: GuidedLearningSet) => void;
   folders?: LibraryFolder[];
   folderId?: string | null;
   onFolderChange?: (folderId: string | null) => void;
-  /** Opens with this step selected. */
   initialStepId?: string;
-  /** Closes the Studio and opens the .gl.json import; offered on an empty set. */
   onImport?: () => void;
-  /** Reports the set's stored revision live, so a Claude edit shows up while open. */
   watchRevision?: GuidedLearningRevisionWatch;
+  asPage?: { backLabel: string };
 }
 
-/** Full-screen Guided Learning editor whose canvas is the real player stage. */
 export const GuidedLearningStudio: React.FC<GuidedLearningStudioProps> = (
   props
 ) => {
@@ -150,9 +147,7 @@ export const GuidedLearningStudio: React.FC<GuidedLearningStudioProps> = (
     latest: GuidedLearningLatestSet;
     count: number;
   } | null>(null);
-  // Revisions an Undo wrote, kept across reloads so the watch never reports them back.
   const [restoredRevisions] = useState(() => new Set<number>());
-  // A different set from the parent drops a reloaded copy.
   const current = reloaded?.from === props.set ? reloaded : null;
   return (
     <StudioSession
@@ -192,6 +187,7 @@ const StudioSession: React.FC<
   initialStepId,
   onImport,
   watchRevision,
+  asPage,
   loadedUpdatedAt,
   onReloaded,
   restoredRevisions,
@@ -202,7 +198,6 @@ const StudioSession: React.FC<
   const addToast = useContext(DashboardContext)?.addToast;
   const [showAiGen, setShowAiGen] = useState(false);
   const [preset, setPreset] = useState<DevicePreset>(loadDevicePreset);
-  // Below 1024px the properties column is a drawer.
   const [propertiesOpen, setPropertiesOpen] = useState(false);
   const canvasRef = useRef<HTMLElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -219,7 +214,6 @@ const StudioSession: React.FC<
       // Private windows can refuse storage; the note stays hidden for this session.
     }
   };
-  // Tablets start with the filmstrip folded so the canvas gets the width.
   const [filmstripCollapsed, setFilmstripCollapsed] = useState(isSmallScreen);
   const moreRef = useRef<HTMLDivElement>(null);
 
@@ -263,7 +257,6 @@ const StudioSession: React.FC<
     loadedUpdatedAt,
     onClose,
   });
-  // A newer stored revision that arrived while this draft had unsaved edits.
   const [external, setExternal] = useState<GuidedLearningStoredRevision | null>(
     null
   );
@@ -273,7 +266,6 @@ const StudioSession: React.FC<
   const autosave = useAutosave({
     draftToken,
     resetKey: set.id,
-    // No slide, an in-flight upload, an unresolved conflict or a newer schema: nothing safe to write.
     enabled:
       (editorState.imageUrls.length > 0 || editorState.mode === 'tour') &&
       !editorState.uploading &&
@@ -284,7 +276,6 @@ const StudioSession: React.FC<
 
   const flushOrConfirm = useCallback(
     async (force = false): Promise<boolean> => {
-      // Paused autosave reports nothing owed, but a conflicted draft is unsaved.
       if (!conflict && (await autosave.flush({ force }))) return true;
       return showConfirm(t('glStudio.unsavedBody'), {
         title: t('glStudio.unsavedTitle'),
@@ -316,7 +307,6 @@ const StudioSession: React.FC<
   }, [armOverwrite, autosave]);
 
   const driveFileId = meta?.driveFileId;
-  // Puts back the draft an automatic reload replaced, saved over the revision it loaded.
   const restoreReplaced = useCallback(
     async (previous: GuidedLearningSet, base: number) => {
       const updatedAt = Math.max(Date.now(), base + 1);
@@ -343,7 +333,6 @@ const StudioSession: React.FC<
       setExternal(revision);
       return;
     }
-    // An edit made while it loaded must not be thrown away.
     if (readDraftToken() !== startToken) {
       setExternal(revision);
       return;
@@ -387,7 +376,6 @@ const StudioSession: React.FC<
     [watchRevision]
   );
 
-  // Resolves true once the Studio has closed.
   const requestClose = useCallback(async (): Promise<boolean> => {
     const { uploading, imageUrls, title, description, abandonUploads } =
       editorState;
@@ -423,7 +411,6 @@ const StudioSession: React.FC<
     return true;
   }, [editorState, showConfirm, t, flushOrConfirm, closeEditor]);
 
-  // Hub targets that happen outside the Studio close it first.
   const leaveThen = useCallback(
     (next: () => void) => {
       void requestClose().then((closed) => {
@@ -433,7 +420,6 @@ const StudioSession: React.FC<
     [requestClose]
   );
 
-  // Live tours are edited on the board, so the Studio saves and hands the set over.
   const editOnBoard = useCallback(async () => {
     if (conflict || readOnly || !(await autosave.flush({ force: true }))) {
       addToast?.(t('glStudio.editOnBoardFailed'), 'error');
@@ -443,7 +429,6 @@ const StudioSession: React.FC<
     requestEditTour({ setId: set.id });
   }, [conflict, readOnly, autosave, addToast, t, closeEditor, set.id]);
 
-  // The draft travels to the classic editor, which keeps saving it, so nothing to confirm.
   const openClassic = useCallback(async () => {
     if (!onOpenClassic) return;
     await autosave.flush();
@@ -499,7 +484,6 @@ const StudioSession: React.FC<
   }
 
   const [welcomeOpen, setWelcomeOpen] = useState(false);
-  // Picking a step or moving to another slide leaves the Welcome card.
   const [welcomeFrom, setWelcomeFrom] = useState({
     step: selectedStepId,
     slide: currentImageIndex,
@@ -526,7 +510,6 @@ const StudioSession: React.FC<
     [setCurrentImageIndex]
   );
 
-  // Every delete is undoable from its toast; none asks first.
   const toastUndoFor = useCallback(
     (tag: object) => () => {
       if (!undoIfLatest(tag)) addToast?.(t('glStudio.undoFromHeader'), 'info');
@@ -556,7 +539,6 @@ const StudioSession: React.FC<
     },
     [deleteImage, addToast, t, toastUndoFor]
   );
-  // The draft joins this set as one undoable edit; the set keeps its id.
   const appendDrafted = useCallback(
     (drafted: GuidedLearningSet) => {
       setShowAiGen(false);
@@ -574,7 +556,6 @@ const StudioSession: React.FC<
     if (selectedStepId) deleteStepWithUndo(selectedStepId);
   }, [selectedStepId, deleteStepWithUndo]);
 
-  // With no step selected, the current slide is what Duplicate copies.
   const duplicateSelection = useCallback(() => {
     if (selectedStepId) duplicateStep(selectedStepId);
     else if (imageUrls.length > 0) duplicateSlide(currentImageIndex);
@@ -594,7 +575,6 @@ const StudioSession: React.FC<
   );
 
   const canCopyForClaude = canAccessFeature('claude-connector');
-  // Saves first so Claude reads exactly what the teacher sees.
   const copyForClaude = useCallback(
     async (target: ClaudePromptTarget) => {
       const unsavable =
@@ -643,7 +623,6 @@ const StudioSession: React.FC<
     set: GuidedLearningSet;
     startStepId: string | null;
   } | null>(null);
-  // The step the player last showed, so leaving play mode selects it.
   const lastPlayedRef = useRef<string | null>(null);
   const startPlay = useCallback(() => {
     if (steps.length === 0) return;
@@ -670,7 +649,6 @@ const StudioSession: React.FC<
     () => [
       ...typeRows,
       { id: 'play', key: ' ', shift: true, run: startPlay },
-      // Shift+/ on most layouts, a plain key on some.
       { id: 'help', key: '?', shift: true, run: () => setShortcutsOpen(true) },
       { id: 'help-plain', key: '?', run: () => setShortcutsOpen(true) },
       { id: 'undo', key: 'z', mod: true, run: undo },
@@ -687,7 +665,6 @@ const StudioSession: React.FC<
         id: 'copy-step',
         key: 'c',
         mod: true,
-        // A text selection keeps the browser's own copy.
         when: () => selectedStepId !== null && !hasTextSelection(),
         run: () => {
           if (selectedStepId) copyStepWithToast(selectedStepId);
@@ -697,7 +674,6 @@ const StudioSession: React.FC<
         id: 'paste-steps',
         key: 'v',
         mod: true,
-        // Otherwise the browser's paste runs, so a newer copied image still becomes a slide.
         when: () => imageUrls.length > 0 && stepClipboardIsLatest(),
         run: () => pasteSteps(),
       },
@@ -766,12 +742,10 @@ const StudioSession: React.FC<
     !showAiGen && !currentDialog && !capturing && !shortcutsOpen
   );
   useStudioShortcuts(playing ? playKeymap : editKeymap, {
-    // An open dialog owns the keyboard, Escape included; a read-only set takes no edits.
     enabled: shortcutsEnabled,
     editing: !playing && tools.editingStepId !== null,
   });
 
-  // A browser paste with no image in it pastes copied steps, e.g. after the author switched windows.
   const onPasteEvent = useEffectEvent((e: ClipboardEvent) => {
     if (e.defaultPrevented || isTypingTarget(e.target)) return;
     if (tools.editingStepId !== null || imageUrls.length === 0) return;
@@ -781,7 +755,6 @@ const StudioSession: React.FC<
     if (hasFiles) return;
     if (pasteSteps() > 0) e.preventDefault();
   });
-  // Empty deps: counts as an open modal for its whole lifetime so the widget toolbar and dashboard Escape stand down.
   useEffect(() => {
     acquireBodyScrollLock();
     incrementOpenModalCount();
@@ -829,7 +802,6 @@ const StudioSession: React.FC<
 
   const stepCount = steps.length;
 
-  // Below ~1100px the less-used header actions fold into one menu.
   const overflowItems: StudioMenuItem[] = compact
     ? [
         ...(canUseAi
@@ -918,35 +890,34 @@ const StudioSession: React.FC<
             onOpenClassic && !compact ? () => void openClassic() : undefined
           }
           onClose={() => void requestClose()}
+          backLabel={asPage?.backLabel}
           compact={compact}
           extras={
             <>
               {!playing && (
                 <div className="flex items-center gap-1">
-                  <button
-                    type="button"
+                  <IconButton
+                    icon={<Undo2 className="h-4 w-4" aria-hidden="true" />}
+                    label={t('glStudio.undo')}
+                    variant="muted"
+                    shape="square"
+                    className="disabled:hover:bg-transparent"
                     {...tourAttr('studio.undo')}
                     onClick={undo}
                     disabled={!canUndo || readOnly}
-                    aria-label={t('glStudio.undo')}
-                    title={t('glStudio.undo')}
                     data-testid="gl-studio-undo"
-                    className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40 disabled:hover:bg-transparent"
-                  >
-                    <Undo2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <IconButton
+                    icon={<Redo2 className="h-4 w-4" aria-hidden="true" />}
+                    label={t('glStudio.redo')}
+                    variant="muted"
+                    shape="square"
+                    className="disabled:hover:bg-transparent"
                     {...tourAttr('studio.redo')}
                     onClick={redo}
                     disabled={!canRedo || readOnly}
-                    aria-label={t('glStudio.redo')}
-                    title={t('glStudio.redo')}
                     data-testid="gl-studio-redo"
-                    className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40 disabled:hover:bg-transparent"
-                  >
-                    <Redo2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                  />
                 </div>
               )}
               {!playing && (
@@ -968,31 +939,29 @@ const StudioSession: React.FC<
                 compact={compact}
               />
               {canCopyForClaude && !compact && (
-                <button
-                  type="button"
+                <IconButton
+                  icon={
+                    <ClipboardCopy className="h-5 w-5" aria-hidden="true" />
+                  }
+                  label={t('glStudio.copyForClaude')}
+                  variant="muted"
+                  shape="square"
                   {...tourAttr('studio.copy-for-claude')}
                   onClick={() => void copyForClaude({ kind: 'activity' })}
-                  aria-label={t('glStudio.copyForClaude')}
-                  title={t('glStudio.copyForClaude')}
                   data-testid="gl-studio-copy-for-claude"
-                  className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
-                >
-                  <ClipboardCopy className="h-5 w-5" aria-hidden="true" />
-                </button>
+                />
               )}
               {!compact && (
-                <button
-                  type="button"
+                <IconButton
+                  icon={<Keyboard className="h-5 w-5" aria-hidden="true" />}
+                  label={t('glStudio.shortcutsOpen')}
+                  variant="muted"
+                  shape="square"
                   {...tourAttr('studio.shortcuts')}
                   onClick={() => setShortcutsOpen(true)}
-                  aria-label={t('glStudio.shortcutsOpen')}
-                  title={t('glStudio.shortcutsOpen')}
                   aria-haspopup="dialog"
                   data-testid="gl-studio-shortcuts-button"
-                  className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
-                >
-                  <Keyboard className="h-5 w-5" aria-hidden="true" />
-                </button>
+                />
               )}
               <button
                 type="button"
@@ -1111,20 +1080,18 @@ const StudioSession: React.FC<
               aria-hidden="true"
             />
             <p className="min-w-0 flex-1">{t('glStudio.smallScreenNote')}</p>
-            <button
-              type="button"
+            <IconButton
+              icon={<X className="h-4 w-4" aria-hidden="true" />}
+              label={t('glStudio.dismissSmallScreenNote')}
+              variant="muted"
+              size="xs"
+              shape="rounded"
               {...tourAttr('studio.dismiss-note')}
               onClick={dismissNote}
-              aria-label={t('glStudio.dismissSmallScreenNote')}
-              title={t('glStudio.dismissSmallScreenNote')}
-              className="rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
+            />
           </div>
         )}
         <div
-          // Read-only sets can still be played from the header.
           inert={readOnly && !playing}
           className={`relative grid min-h-0 flex-1 ${
             filmstripCollapsed

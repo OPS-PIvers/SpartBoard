@@ -25,7 +25,6 @@ const widget = {
   config,
 } as WidgetData;
 
-// jsdom has no layout, so axe's color-contrast rule can only report "incomplete"; token contrast is covered elsewhere.
 const STRUCTURAL_ONLY = { rules: { 'color-contrast': { enabled: false } } };
 
 describe('text SettingsDrawer accessibility', () => {

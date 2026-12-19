@@ -1,7 +1,6 @@
-// Activity Wall library on the widget face, on the same shell as Quiz and Video Activity.
-
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
-import { CheckSquare, LayoutGrid, Loader2 } from 'lucide-react';
+import { CheckSquare, LayoutGrid, Play } from 'lucide-react';
 import type {
   ActivityWallConfig,
   ActivityWallLibraryEntry,
@@ -31,6 +30,8 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useFolders, type UseFoldersResult } from '@/hooks/useFolders';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { WallThumbnail } from './WallThumbnail';
+import { useActivityWallAssignments } from '@/hooks/useActivityWallAssignments';
+import { useActivityWallAssignFlow } from './useActivityWallAssignFlow';
 import {
   useWallLibraryActions,
   wallBadges,
@@ -38,6 +39,7 @@ import {
   wallOpenAction,
   wallSubtitle,
 } from './wallLibraryShared';
+import { Spinner } from '@/components/common/Spinner';
 
 const SORT_OPTIONS: LibrarySortOption[] = [
   { key: 'manual', label: 'Manual order', defaultDir: 'asc' },
@@ -94,17 +96,15 @@ const GET_ID = (entry: ActivityWallLibraryEntry): string => entry.id;
 const WALL_NOUN = ['wall', 'walls'] as const;
 
 interface ActivityWallManagerProps {
-  widget: WidgetData;
+  widget: Pick<WidgetData, 'id' | 'type' | 'config'>;
   uid: string | undefined;
   entries: ActivityWallLibraryEntry[];
   loading: boolean;
   activeEntryId: string | null;
   readOnly: boolean;
   onOpenOnBoard: (entryId: string) => void;
-  /** Starts a new wall in the open folder. */
   onCreate: (folderId: string | null) => void;
   onEdit: (entry: ActivityWallLibraryEntry) => void;
-  /** Extra status chips, e.g. the Claude review mark. */
   badgesFor?: (entry: ActivityWallLibraryEntry) => LibraryBadge[];
   onDuplicate: (entry: ActivityWallLibraryEntry) => Promise<void>;
   onDelete: (entryId: string) => Promise<void>;
@@ -113,8 +113,8 @@ interface ActivityWallManagerProps {
   onConfigChange: (updates: Partial<ActivityWallConfig>) => void;
   addToast: (message: string, tone: 'success' | 'error' | 'info') => void;
   confirm: (message: string) => Promise<boolean>;
-  /** Fixture folders for the dev harness. */
   folders?: UseFoldersResult;
+  onSave?: (entry: ActivityWallLibraryEntry) => Promise<void>;
 }
 
 export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
@@ -136,6 +136,7 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
   addToast,
   confirm,
   folders,
+  onSave,
 }) => {
   const config = widget.config as ActivityWallConfig;
   const canWrite = !!uid && !readOnly;
@@ -146,6 +147,16 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
   const [selectionMode, setSelectionMode] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const selection = useLibrarySelection();
+  const { assignments } = useActivityWallAssignments(
+    readOnly ? undefined : uid
+  );
+  const assignFlow = useActivityWallAssignFlow({
+    uid,
+    assignments,
+    saveActivity: !readOnly && onSave ? onSave : null,
+    onEdit,
+  });
+  const { openAssign } = assignFlow;
 
   const { counts, clearPosts, wallDelete } = useWallLibraryActions({
     active: true,
@@ -263,7 +274,20 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
       subtitle={wallSubtitle(entry, counts[entry.id])}
       thumbnail={<WallThumbnail entry={entry} />}
       badges={wallBadges(entry, activeEntryId, badgesFor?.(entry))}
-      primaryAction={wallOpenAction(() => onOpenOnBoard(entry.id), readOnly)}
+      primaryAction={
+        openAssign
+          ? {
+              label: 'Assign',
+              icon: Play,
+              onClick: () => openAssign(entry),
+            }
+          : wallOpenAction(() => onOpenOnBoard(entry.id), readOnly)
+      }
+      secondaryPrimaryAction={
+        openAssign
+          ? wallOpenAction(() => onOpenOnBoard(entry.id), readOnly)
+          : undefined
+      }
       secondaryActions={
         readOnly
           ? []
@@ -280,6 +304,7 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
               ],
             })
       }
+      onClick={readOnly ? undefined : () => onEdit(entry)}
       viewMode={view.state.viewMode}
       meta={entry}
       selectionMode={selectionMode}
@@ -378,9 +403,9 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
           className="flex items-center justify-center text-brand-blue-primary"
           style={{ height: 'min(160px, 40cqmin)' }}
         >
-          <Loader2
-            aria-label="Loading walls"
-            className="animate-spin"
+          <Spinner
+            size="ml"
+            label="Loading walls"
             style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
           />
         </div>
@@ -425,14 +450,16 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
                   subtitleClassName="text-slate-400"
                   action={
                     !readOnly && (
-                      <button
+                      <Button
                         type="button"
                         onClick={() => onCreate(view.selectedFolderId)}
                         {...tourTypeAttr(
                           'activity-wall-library.empty-new',
                           'activity-wall'
                         )}
-                        className="inline-flex items-center justify-center rounded-xl bg-brand-blue-primary font-bold text-white shadow-xs transition-colors hover:bg-brand-blue-dark"
+                        textCase="sentence"
+                        size="sm"
+                        shape="xl"
                         style={{
                           padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
                           fontSize:
@@ -440,7 +467,7 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
                         }}
                       >
                         New wall
-                      </button>
+                      </Button>
                     )
                   }
                 />
@@ -480,6 +507,8 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
       ) : (
         shell
       )}
+
+      {assignFlow.dialog}
 
       {folderPickerTarget && (
         <FolderPickerPopover

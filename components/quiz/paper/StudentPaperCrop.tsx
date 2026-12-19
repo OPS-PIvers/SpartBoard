@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FileScan, Loader2, RotateCw } from 'lucide-react';
+import { FileScan, RotateCw } from 'lucide-react';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import {
@@ -10,6 +10,7 @@ import {
   type GetPaperWrittenCropRequest,
   type GetPaperWrittenCropResponse,
 } from '@/utils/paperCropFetch';
+import { Spinner } from '@/components/common/Spinner';
 
 const callStudentPaperCrop: GetPaperWrittenCropCall = async (req) => {
   const call = httpsCallable<
@@ -28,14 +29,12 @@ export interface StudentPaperCropProps {
   sessionId: string;
   responseKey: string;
   questionId: string;
-  /** Changes when a rescan replaces the crop. */
   artifactId: string;
   questionNumber: number;
   light?: boolean;
   loadCrop?: GetPaperWrittenCropCall;
 }
 
-/** The student's own handwriting crop, fetched through the owner-checked callable. */
 export const StudentPaperCrop: React.FC<StudentPaperCropProps> = ({
   sessionId,
   responseKey,
@@ -96,7 +95,7 @@ export const StudentPaperCrop: React.FC<StudentPaperCropProps> = ({
           role="status"
           className={`flex h-24 items-center justify-center gap-2 text-xs font-semibold ${muted}`}
         >
-          <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+          <Spinner size="sm" />
           {tp('loading')}
         </div>
       )}

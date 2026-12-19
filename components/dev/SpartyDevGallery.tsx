@@ -1,5 +1,3 @@
-// Every Sparty pose at each supported size, plus flipped, on light and dark at /sparty-dev (dev builds only).
-
 import React from 'react';
 import { Sparty } from '@/components/sparty/Sparty';
 import {

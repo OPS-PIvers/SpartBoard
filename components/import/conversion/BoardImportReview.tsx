@@ -1,5 +1,7 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { Modal } from '@/components/common/Modal';
 import { useDashboard } from '@/context/useDashboard';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
@@ -10,6 +12,7 @@ import {
   AI_CONVERSION_TRUNCATED_NOTE,
 } from '@/utils/import/aiConversion';
 import type { BoardPlan } from '@/utils/import/boardConversion';
+import { Spinner } from '@/components/common/Spinner';
 
 const BOARD_WAIT_MS = 2000;
 
@@ -22,11 +25,9 @@ const toolLabel = (type: string): string =>
 interface BoardImportReviewProps {
   plan: BoardPlan;
   onClose: () => void;
-  /** Runs once the board is made and filled. */
   onCreated?: () => void;
 }
 
-/** Review step for a Board Conversion: a sketch of where each widget lands, then a new board. */
 export const BoardImportReview: React.FC<BoardImportReviewProps> = ({
   plan,
   onClose,
@@ -37,12 +38,10 @@ export const BoardImportReview: React.FC<BoardImportReviewProps> = ({
   const nameId = useId();
   const [name, setName] = useState(plan.title);
   const [creating, setCreating] = useState(false);
-  // addWidgets targets the active board, so the handler reads the latest context after the switch.
   const latest = useRef(dashboard);
   useLayoutEffect(() => {
     latest.current = dashboard;
   });
-  // A retry reopens the board already made, so a slow switch never leaves an empty duplicate.
   const createdId = useRef<string | undefined>(undefined);
 
   const handleCreate = async () => {
@@ -63,7 +62,6 @@ export const BoardImportReview: React.FC<BoardImportReviewProps> = ({
     }
     if (!id || latest.current.activeDashboard?.id !== id) {
       setCreating(false);
-      // createNewDashboard already reported a failed save.
       if (id) {
         latest.current.addToast(
           'The board could not be opened. Try again.',
@@ -79,26 +77,29 @@ export const BoardImportReview: React.FC<BoardImportReviewProps> = ({
 
   const footer = (
     <div className="flex items-center justify-center gap-2 px-6 py-3">
-      <button
+      <Button
         type="button"
         onClick={onClose}
         disabled={creating}
         {...tourAttr('import-review.board-cancel')}
-        className="px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        variant="quiet"
+        textCase="sentence"
+        shape="xl"
       >
         Cancel
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
         onClick={() => void handleCreate()}
         disabled={creating || !name.trim() || outward.locked}
         title={outward.lockedTitle}
         {...tourAttr('import-review.board-create')}
-        className="inline-flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+        textCase="sentence"
+        shape="xl"
       >
-        {creating && <Loader2 className="w-4 h-4 animate-spin" />}
+        {creating && <Spinner size="sm" />}
         Create board
-      </button>
+      </Button>
     </div>
   );
 
@@ -118,12 +119,11 @@ export const BoardImportReview: React.FC<BoardImportReviewProps> = ({
           >
             Board name
           </label>
-          <input
+          <TextField
             id={nameId}
-            {...tourAttr('import-review.board-name')}
+            anchor={tourAttr('import-review.board-name')}
             value={name}
-            onChange={(event) => setName(event.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+            onChange={setName}
           />
         </div>
         <div

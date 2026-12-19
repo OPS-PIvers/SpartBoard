@@ -1,4 +1,3 @@
-// Editor side of Flashcards Speak (docs/multilingual-pronunciation-engine.md F11, §4.3, S8): pure state helpers.
 import {
   filledIpaReadings,
   ipaValueOf,
@@ -26,13 +25,11 @@ import { buildSpeakStamp } from '../utils/flashcardAssign';
 import { tokenizeIpa } from '@/utils/pronunciation/tokenizeIpa';
 import { SPEAK_G2P_VERSION } from '@/utils/pronunciation/g2pVersion';
 
-/** Unsaved IPA per card id, tied to the term it was typed for. */
 export type SpeakIpaDrafts = Record<
   string,
   { term: string; ipa: SpeakIpaOverride }
 >;
 
-/** The card's draft IPA, unless its term changed since it was typed. */
 export const ipaDraftFor = (
   card: FlashcardCard,
   drafts: SpeakIpaDrafts
@@ -41,7 +38,6 @@ export const ipaDraftFor = (
   return draft && draft.term === card.term.trim() ? draft.ipa : undefined;
 };
 
-/** The set's own settings, else the district defaults for the language (F22). */
 export function initialSpeakSettings(
   termLanguage: string,
   own: FlashcardSpeakSettings | undefined,
@@ -62,7 +58,6 @@ export function initialSpeakSettings(
   return settings;
 }
 
-/** True when saved settings belong to this language (their dialects are its dialects). */
 export const settingsFitLanguage = (
   settings: FlashcardSpeakSettings | undefined,
   language: SpeakLanguage
@@ -80,7 +75,6 @@ export function applySpeakPreset(
   return { ...settings, preset, ...speakPresetSettings(language, preset) };
 }
 
-/** Changing one group row moves the preset to custom (§4.3). */
 export const setSpeakGroup = (
   settings: FlashcardSpeakSettings,
   groupId: string,
@@ -94,7 +88,6 @@ export const setSpeakGroup = (
         groups: { ...settings.groups, [groupId]: value },
       };
 
-/** A Strict value the preset doesn't define also moves it to custom. */
 export const setSpeakStrict = (
   settings: FlashcardSpeakSettings,
   strict: boolean
@@ -111,7 +104,6 @@ export const setSpeakStrict = (
   };
 };
 
-/** The assign step's starting Speak rules: the teacher's last pick, else the set's, else the district's. */
 export function initialAssignSpeakSettings(
   termLanguage: string,
   own: FlashcardSpeakSettings | undefined,
@@ -150,7 +142,6 @@ export function initialAssignSpeakSettings(
   };
 }
 
-/** The card's references were computed for its current term. */
 export const speakForTerm = (
   card: FlashcardCard
 ): FlashcardCardSpeak | undefined =>
@@ -168,7 +159,6 @@ const sameOverride = (
   return JSON.stringify(clean(a)) === JSON.stringify(clean(b));
 };
 
-/** The override to send for a card: the teacher's draft, else the saved one. */
 export function effectiveIpaOverride(
   card: FlashcardCard,
   drafts: SpeakIpaDrafts,
@@ -189,7 +179,6 @@ const NO_REF_REASONS: readonly FlashcardSpeakReason[] = [
   'multi-word',
 ];
 
-/** The references were looked up for these accents; an accent that failed for a recorded reason counts. */
 export const refsFitDialects = (
   speak: FlashcardCardSpeak,
   dialects: readonly SpeakDialect[]
@@ -197,19 +186,16 @@ export const refsFitDialects = (
   speak.refs.every((ref) => dialects.includes(ref.dialect)) &&
   (Array.isArray(speak.dialects)
     ? dialects.every((d) => speak.dialects?.includes(d))
-    : // Saved before lookups recorded their accents: a card with no refs can't say which it covered.
-      speak.refs.length > 0 &&
+    : speak.refs.length > 0 &&
       (dialects.every((d) =>
         speak.refs.some((ref) => ref.dialect === d && ref.source !== 'voice')
       ) ||
-        // A language has at most two accents, so a recorded failure explains the missing one.
         (speak.reasons ?? []).some((r) => NO_REF_REASONS.includes(r))));
 
 const SERVED_G2P_KEY = 'speakServedG2pVersion';
 const SERVED_G2P_TTL_MS = 60 * 60 * 1000;
 let servedG2pVersion: string | null = null;
 
-// A stored version counts only for the client build and hour it was seen in, so an upgrade re-looks-up.
 const servedVersion = (): string => {
   if (servedG2pVersion === null) {
     servedG2pVersion = '';
@@ -231,7 +217,6 @@ const servedVersion = (): string => {
   return servedG2pVersion;
 };
 
-/** Remembers the engine version the lookup function reports, since it can trail this client's after a deploy. */
 export const noteServedG2pVersion = (version: string) => {
   if (!version) return;
   servedG2pVersion = version;
@@ -251,7 +236,6 @@ export const noteServedG2pVersion = (version: string) => {
   }
 };
 
-/** Test-only: forgets the served engine version, in memory and in storage. */
 export const resetServedG2pVersion = () => {
   servedG2pVersion = null;
   try {
@@ -261,7 +245,6 @@ export const resetServedG2pVersion = () => {
   }
 };
 
-/** The version is this client's engine or the one the function reports, with or without the voices-pending suffix. */
 export const speakVersionMatches = (
   version: string,
   pending: boolean
@@ -273,7 +256,6 @@ export const speakVersionMatches = (
   );
 };
 
-/** A card needs a lookup when its term, accents, IPA or the engine changed, or the last lookup failed. */
 export function cardNeedsLookup(
   card: FlashcardCard,
   dialects: readonly SpeakDialect[],
@@ -282,7 +264,6 @@ export function cardNeedsLookup(
   const speak = speakForTerm(card);
   if (!speak || !Array.isArray(speak.refs)) return true;
   if (speak.reasons?.includes('lookup-failed')) return true;
-  // A card waiting on voices is current; the background fill adds them.
   if (
     !speakVersionMatches(speak.g2pVersion, false) &&
     !(
@@ -299,7 +280,6 @@ export function cardNeedsLookup(
   );
 }
 
-/** Keeps the teacher's IPA so the retry on the next save still sends it. */
 export const lookupFailedSpeak = (
   card: FlashcardCard,
   g2pVersion = '',
@@ -313,11 +293,9 @@ export const lookupFailedSpeak = (
   ...(ipaOverride ? { ipaOverride } : {}),
 });
 
-// Voice readings ride along with their accent's espeak reference, so they never change what the teacher confirmed.
 const espeakRefs = (speak: FlashcardCardSpeak) =>
   speak.refs.filter((ref) => ref.source !== 'voice');
 
-/** A teacher's confirmation survives a re-lookup that returns the same references. */
 export const keepSpeakConfirmation = (
   previous: FlashcardCardSpeak | undefined,
   next: FlashcardCardSpeak
@@ -329,13 +307,11 @@ export const keepSpeakConfirmation = (
     ? { ...next, confirmedAt: previous.confirmedAt }
     : next;
 
-/** Needs-review cards the teacher hasn't confirmed yet. */
 export const cardNeedsCheck = (card: FlashcardCard): boolean => {
   const speak = speakForTerm(card);
   return speak?.status === 'needs-review' && !speak.confirmedAt;
 };
 
-/** Mirrors the server's override cleanup, so the editor flags what the lookup would reject. */
 export const ipaOverrideValid = (ipa: string): boolean =>
   ipa.trim() === '' ||
   tokenizeIpa(ipa.replace(/[/[\].]/g, '').replaceAll('ʏ', 'y')).ok;

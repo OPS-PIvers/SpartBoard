@@ -20,7 +20,6 @@ interface FakeShare {
   }>;
 }
 
-/** Build a QueryDocumentSnapshot stand-in for one shared_boards doc. */
 function makeShareSnap(share: FakeShare) {
   const { id, ...data } = share;
   return {
@@ -30,7 +29,6 @@ function makeShareSnap(share: FakeShare) {
   };
 }
 
-/** A /shared_collections parent with no sub-docs to reap. */
 function makeCollectionSnap(share: FakeShare) {
   const { id, ...data } = share;
   return {
@@ -108,13 +106,9 @@ describe('useReconcileExpiredSubShares', () => {
       })
     );
 
-    // One paged read per surface: /shared_boards + /shared_collections.
     await waitFor(() =>
       expect(paging.readAllDocsPaged).toHaveBeenCalledTimes(2)
     );
-    // The unbounded path must not be used for the share LISTING — getDocs is
-    // only used to reap a Collection's `boards/` subcollection on delete,
-    // which doesn't happen when there are no expired docs.
     expect(firestore.getDocs).not.toHaveBeenCalled();
   });
 
@@ -131,8 +125,8 @@ describe('useReconcileExpiredSubShares', () => {
       driveGrants: [{ email: 's@x', fileId: 'file-2', permissionId: 'perm-2' }],
     });
     (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
-      .mockResolvedValueOnce([expired, active]) // /shared_boards
-      .mockResolvedValueOnce([]); // /shared_collections
+      .mockResolvedValueOnce([expired, active])
+      .mockResolvedValueOnce([]);
     const { driveService, deletePermission } = makeDriveService();
 
     renderHook(() =>
@@ -142,15 +136,11 @@ describe('useReconcileExpiredSubShares', () => {
     await waitFor(() =>
       expect(deletePermission).toHaveBeenCalledWith('file-1', 'perm-1')
     );
-    // Active share's permission is never revoked.
     expect(deletePermission).not.toHaveBeenCalledWith('file-2', 'perm-2');
-    // Only the expired share doc is deleted.
     expect(firestore.deleteDoc).toHaveBeenCalledTimes(1);
     expect(firestore.deleteDoc).toHaveBeenCalledWith(expired.ref);
   });
 
-  // The names file holds a class list and belongs to this share alone, so it
-  // goes with the share rather than sitting in the teacher's Drive.
   it('trashes an expired share’s names file and keeps an active one', async () => {
     const now = Date.now();
     const expired = makeCollectionSnap({
@@ -179,7 +169,6 @@ describe('useReconcileExpiredSubShares', () => {
     expect(firestore.deleteDoc).toHaveBeenCalledWith(expired.ref);
   });
 
-  // Otherwise the share doc goes and nothing is left to say the file exists.
   it('keeps the share doc when its names file cannot be trashed', async () => {
     const now = Date.now();
     const expired = makeCollectionSnap({
@@ -202,7 +191,6 @@ describe('useReconcileExpiredSubShares', () => {
     expect(firestore.deleteDoc).not.toHaveBeenCalled();
   });
 
-  // A doc the teacher did not write must not steer their Drive token at other files.
   it('never trashes a names file on a board share or one not named for the share', async () => {
     const now = Date.now();
     const boardShare = makeShareSnap({
@@ -284,7 +272,6 @@ describe('useReconcileExpiredSubShares', () => {
 
   it('does NOT revoke a file permission still referenced by an active share', async () => {
     const now = Date.now();
-    // Both shares share permissionId perm-shared; only one is expired.
     const expired = makeShareSnap({
       id: 'expired-1',
       expiresAt: now - 1000,
@@ -300,16 +287,14 @@ describe('useReconcileExpiredSubShares', () => {
       ],
     });
     (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
-      .mockResolvedValueOnce([expired, active]) // /shared_boards
-      .mockResolvedValueOnce([]); // /shared_collections
+      .mockResolvedValueOnce([expired, active])
+      .mockResolvedValueOnce([]);
     const { driveService, deletePermission } = makeDriveService();
 
     renderHook(() =>
       useReconcileExpiredSubShares({ uid: 'teacher-1', driveService })
     );
 
-    // Wait for the sweep to finish (expired doc deleted) — the shared
-    // permission must be skipped because an active share still references it.
     await waitFor(() => expect(firestore.deleteDoc).toHaveBeenCalledTimes(1));
     expect(deletePermission).not.toHaveBeenCalled();
   });
@@ -345,8 +330,6 @@ describe('useReconcileExpiredSubShares', () => {
 
   it('reaps a Collection share boards/ subcollection before deleting the parent, and refcounts grants across both surfaces', async () => {
     const now = Date.now();
-    // Active board share references perm-shared — the expired Collection share
-    // references the SAME permissionId, so it must NOT be revoked.
     const activeBoard = makeShareSnap({
       id: 'active-board',
       expiresAt: now + 60_000,
@@ -354,9 +337,6 @@ describe('useReconcileExpiredSubShares', () => {
         { email: 's@x', fileId: 'file-1', permissionId: 'perm-shared' },
       ],
     });
-    // Expired collection parent with a `boards/` subcollection. Its ref carries
-    // a `parent.id === 'shared_collections'` marker + a `collection('boards')`
-    // accessor so the production code can reap board sub-docs.
     const boardDocRefs = [
       { __board: 'b1' } as unknown as firestore.DocumentReference,
       { __board: 'b2' } as unknown as firestore.DocumentReference,
@@ -378,10 +358,9 @@ describe('useReconcileExpiredSubShares', () => {
     };
 
     (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
-      .mockResolvedValueOnce([activeBoard]) // /shared_boards
-      .mockResolvedValueOnce([expiredCollection]); // /shared_collections
+      .mockResolvedValueOnce([activeBoard])
+      .mockResolvedValueOnce([expiredCollection]);
 
-    // getDocs is used to enumerate the boards/ subcollection on delete.
     (
       firestore.getDocs as unknown as ReturnType<typeof vi.fn>
     ).mockResolvedValue({ docs: boardDocRefs.map((ref) => ({ ref })) });
@@ -391,19 +370,14 @@ describe('useReconcileExpiredSubShares', () => {
       useReconcileExpiredSubShares({ uid: 'teacher-1', driveService })
     );
 
-    // The parent doc is deleted once the (shared) grant is correctly skipped.
     await waitFor(() =>
       expect(firestore.deleteDoc).toHaveBeenCalledWith(collectionRef)
     );
-    // Shared permission must NOT be revoked — an active board share still holds it.
     expect(deletePermission).not.toHaveBeenCalled();
-    // Both board sub-docs were deleted before the parent.
     expect(firestore.deleteDoc).toHaveBeenCalledWith(boardDocRefs[0]);
     expect(firestore.deleteDoc).toHaveBeenCalledWith(boardDocRefs[1]);
   });
 
-  // Bundled content and answer keys are read-gated by the parent's expiresAt,
-  // so a parent deleted without them leaves docs nothing will ever reap.
   it('reaps content/ and keys/ alongside boards/', async () => {
     const now = Date.now();
     const collectionRef = {
@@ -418,10 +392,9 @@ describe('useReconcileExpiredSubShares', () => {
     };
 
     (paging.readAllDocsPaged as unknown as ReturnType<typeof vi.fn>)
-      .mockResolvedValueOnce([]) // /shared_boards
-      .mockResolvedValueOnce([expiredCollection]); // /shared_collections
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([expiredCollection]);
 
-    // One doc per sub-collection, named after the collection asked for.
     (
       firestore.collection as unknown as ReturnType<typeof vi.fn>
     ).mockImplementation((_ref: unknown, name: string) => ({ __col: name }));
@@ -459,7 +432,6 @@ describe('useReconcileExpiredSubShares', () => {
       })
     );
 
-    // Give any pending microtasks a chance to run; the guard should short-circuit.
     await Promise.resolve();
     expect(paging.readAllDocsPaged).not.toHaveBeenCalled();
   });

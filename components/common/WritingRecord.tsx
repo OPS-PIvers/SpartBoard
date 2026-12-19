@@ -1,6 +1,5 @@
-// The Writing record (D9): the summary, each paste, dictated passage and untyped addition with its text, and facts-only playback.
 import React, { useMemo, useState } from 'react';
-import { Loader2, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 import type { WritingDraft, WritingResponseSummary } from '@/types';
 import {
   draftMarkAt,
@@ -10,6 +9,8 @@ import {
 } from '@/utils/writingRecord';
 import { useWritingRecordChunks } from '@/hooks/useWritingRecord';
 import { WritingPlayer } from './WritingPlayback';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const WRITING_RECORD_STRINGS = {
   timeWriting: 'Time writing',
@@ -69,7 +70,6 @@ const SummaryRow: React.FC<{ summary: WritingRecordFacts['summary'] }> = ({
         ? S.none
         : `${paste.toLocaleString()} (${S.chars(num(s.pastedChars))})`,
     ],
-    // Shown only for a student who dictated, so other records read as before.
     ...(dictated === 0
       ? []
       : [
@@ -90,9 +90,9 @@ const SummaryRow: React.FC<{ summary: WritingRecordFacts['summary'] }> = ({
     <dl className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-6 gap-y-2 text-sm">
       {rows.map(([label, value]) => (
         <div key={label} className="min-w-0">
-          <dt className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="dt" size="xs" tracking="wider" block={false}>
             {label}
-          </dt>
+          </SectionLabel>
           <dd className="font-semibold text-slate-800">{value}</dd>
         </div>
       ))}
@@ -107,9 +107,9 @@ const InsertList: React.FC<{
 }> = ({ title, items, onPlay }) =>
   items.length === 0 ? null : (
     <section>
-      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+      <SectionLabel as="h4" size="xs" tracking="wider" space="none">
         {title}
-      </h4>
+      </SectionLabel>
       <ul className="mt-1 divide-y divide-slate-200 border-y border-slate-200">
         {items.map((item, i) => (
           <li key={`${item.at}-${i}`} className="py-2">
@@ -140,7 +140,6 @@ const InsertList: React.FC<{
 
 type DraftMarkSource = Pick<WritingDraft, 'number' | 'logMark'>;
 
-/** The record from chunks already read; the student and teacher views and the harness share it. */
 export const WritingRecordView: React.FC<{
   chunks: readonly WritingRecordChunk[];
   facts: WritingRecordFacts;
@@ -218,7 +217,6 @@ export const WritingRecordView: React.FC<{
   );
 };
 
-/** Reads one student's log chunks and shows their Writing record. */
 export const WritingRecord: React.FC<{
   sessionId: string;
   studentUid: string;
@@ -230,7 +228,7 @@ export const WritingRecord: React.FC<{
   if (load.kind === 'loading')
     return (
       <p className="flex items-center gap-2 text-sm text-slate-600">
-        <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+        <Spinner size="sm" />
         {S.loading}
       </p>
     );

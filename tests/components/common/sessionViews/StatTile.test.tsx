@@ -25,7 +25,6 @@ describe('StatTile', () => {
     );
     const tile = screen.getByTestId('stat-tile');
     expect(tile.tagName).toBe('BUTTON');
-    // Not a toggle (no `selected`) → no aria-pressed.
     expect(tile).not.toHaveAttribute('aria-pressed');
     fireEvent.click(tile);
     expect(onClick).toHaveBeenCalledTimes(1);

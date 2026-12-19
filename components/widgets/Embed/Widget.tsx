@@ -6,34 +6,26 @@ import React, {
   useMemo,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { WidgetData, EmbedConfig, MiniAppConfig } from '@/types';
+import { WidgetData, EmbedConfig } from '@/types';
 import {
   Globe,
   ExternalLink,
   Code,
   XCircle,
-  Wand2,
-  Loader2,
   ZoomIn,
   ZoomOut,
   RotateCcw,
   RefreshCw,
 } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
-import {
-  convertToEmbedUrl,
-  ensureProtocol,
-  extractGoogleFileId,
-} from '@/utils/urlHelpers';
+import { convertToEmbedUrl, ensureProtocol } from '@/utils/urlHelpers';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import {
   useDashboardActions,
   useDashboardCanvasSelector,
 } from '@/context/dashboardCanvasStore';
-import { generateMiniAppCode } from '@/utils/ai';
 import { useEmbedConfig } from './hooks/useEmbedConfig';
 import { TRUSTED_EMBED_HOSTNAMES } from './trustedHostnames';
-import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { useAuth } from '@/context/useAuth';
 import { useWidgetBuildingId } from '@/hooks/useWidgetBuildingId';
 import { Z_INDEX } from '@/config/zIndex';
@@ -44,20 +36,15 @@ import { applyLinkedSlide } from './applyLinkedSlide';
 import { isVideoEmbed } from './isVideoEmbed';
 import { tourAttr } from '@/config/tourAnchors';
 
-const NEW_WIDGET_SPACING = 20;
 const TOOLBAR_GAP = 6;
 const ESTIMATED_TOOLBAR_HEIGHT = 44;
 
 export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
-  const { addWidget, addToast, updateWidget } = useDashboardActions();
+  const { updateWidget } = useDashboardActions();
   const { canAccessFeature } = useAuth();
-  const canGenerateApp =
-    canAccessFeature('gemini-functions') && canAccessFeature('embed-mini-app');
   const canReload = canAccessFeature('embed-reload');
   const buildingId = useWidgetBuildingId(widget);
   const { config: globalConfig } = useEmbedConfig(buildingId);
-  const { getDriveFileTextContent } = useGoogleDrive();
-  const [isGeneratingApp, setIsGeneratingApp] = useState(false);
   const config = widget.config as EmbedConfig;
   const {
     mode = 'url',
@@ -110,17 +97,11 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     updateWidget(widget.id, { config: { ...config, zoom: 1.0 } });
   };
 
-  // Track the outer widget element so we can anchor the floating toolbar
-  // just outside the widget's frame (bottom-left). The toolbar lives in a
-  // portal under <body> so it never overlaps full-bleed iframe content
-  // (Google Docs tabs, YouTube chrome, etc.).
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [widgetEl, setWidgetEl] = useState<HTMLElement | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [isHot, setIsHot] = useState(false);
   const [focusCount, setFocusCount] = useState(0);
-  // Delayed-hide timer so the pointer can cross the small gap between the
-  // widget and the portaled toolbar without the toolbar flickering off.
   const hideTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -129,10 +110,6 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         `[data-widget-id="${widget.id}"]`
       ) ?? null;
     if (!el && contentRef.current) {
-      // The floating toolbar anchors to the nearest [data-widget-id] ancestor.
-      // If an EmbedWidget is ever rendered outside DraggableWindow (preview
-      // surfaces, starter-pack thumbnails, etc.) the toolbar silently won't
-      // render — this warns so the gap is discoverable.
       if (import.meta.env.DEV) {
         console.warn(
           `[EmbedWidget] No [data-widget-id="${widget.id}"] ancestor found; floating toolbar will not render.`
@@ -152,11 +129,6 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     if (!widgetEl) return;
     updateRect();
 
-    // Coalesce all rect updates (observers + scroll/resize) into one per
-    // animation frame. DraggableWindow updates inline `transform`/`left`/`top`
-    // on every pointermove during drag, which would otherwise trigger a
-    // synchronous getBoundingClientRect + setState + re-render at pointer
-    // rate (~120+Hz on high-DPI).
     let rafId: number | null = null;
     const scheduleUpdate = () => {
       if (rafId != null) return;
@@ -219,9 +191,6 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     };
   }, [widgetEl, showToolbar, scheduleHide]);
 
-  // Reset hover/focus state whenever the widget minimizes/restores or flips
-  // to/from the settings face so the toolbar doesn't pop back up afterwards
-  // just because isHot was left true from a pre-transition hover.
   useEffect(() => {
     cancelPendingHide();
     setIsHot(false);
@@ -231,8 +200,6 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const sanitizedUrl = ensureProtocol(url);
   const embedUrl = convertToEmbedUrl(sanitizedUrl);
 
-  // When autoplay is enabled, append ?autoplay=1 for supported hosts
-  // and apply the YouTube start-at offset (no-op for non-YouTube hosts).
   const finalEmbedUrl = React.useMemo(
     () =>
       applyLinkedSlide(
@@ -304,76 +271,12 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     return base;
   }, [mode, embedUrl, globalConfig?.whitelistUrls, blockNewTabs]);
 
-  const handleGenerateMiniApp = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!canGenerateApp) return;
-    if (isGeneratingApp) return;
-    if (displayMode === 'url' && !url.trim()) return;
-    if (displayMode === 'code' && !html.trim()) return;
-
-    setIsGeneratingApp(true);
-    try {
-      const resourceContent = displayMode === 'url' ? sanitizedUrl : html;
-      let prompt = `Create an interactive educational mini app based on this content/resource: ${resourceContent}`;
-
-      // Try to extract text from Google Drive if it's a Drive URL
-      if (displayMode === 'url') {
-        const fileId = extractGoogleFileId(sanitizedUrl);
-        if (fileId) {
-          addToast('Reading Google Drive file content...', 'info');
-          const fileText = await getDriveFileTextContent(fileId);
-          if (fileText) {
-            // Trim to avoid hitting Gemini context limits (though Flash is generous, this keeps it focused)
-            const trimmedText = fileText.substring(0, 30000);
-            prompt = `Create an interactive educational mini app based on the following content extracted from a user's resource:\n\n${trimmedText}`;
-          } else {
-            addToast(
-              'Could not access Google Drive content. Please ensure the file is shared or you have permission to read it.',
-              'error'
-            );
-            setIsGeneratingApp(false);
-            return;
-          }
-        }
-      }
-
-      addToast('Analyzing content and generating Mini App...', 'info');
-
-      const result = await generateMiniAppCode(prompt);
-
-      // Create new Mini App widget next to this embed
-      addWidget('miniApp', {
-        x: widget.x + widget.w + NEW_WIDGET_SPACING,
-        y: widget.y,
-        config: {
-          activeApp: {
-            id: crypto.randomUUID(),
-            title: result.title,
-            html: result.html,
-            createdAt: Date.now(),
-          },
-          activeAppUnsaved: true,
-        } as Partial<MiniAppConfig>,
-      });
-
-      addToast('Mini App generated successfully!', 'success');
-    } catch (error) {
-      addToast(
-        error instanceof Error ? error.message : 'Failed to generate app',
-        'error'
-      );
-    } finally {
-      setIsGeneratingApp(false);
-    }
-  };
-
   const hideUrlField = globalConfig?.hideUrlField ?? false;
   const displayMode = hideUrlField ? 'code' : mode;
   const isVideo = useMemo(
     () => isVideoEmbed(displayMode, embedUrl, html),
     [displayMode, embedUrl, html]
   );
-  // Maximized and spotlighted widgets are portaled out of the zoomed board.
   const boardScale =
     widget.maximized || isSpotlighted ? 1 : Math.max(1, boardZoom);
   const appliedZoom = isVideo ? 1 / boardScale : effectiveZoom;
@@ -417,9 +320,6 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const hasContent =
     (displayMode === 'url' && url.trim().length > 0) ||
     (displayMode === 'code' && html.trim().length > 0);
-  // Hide toolbar when flipped to settings — the settings panel sits at the
-  // same z-index and hover on the card edge would otherwise show the iframe
-  // toolbar overlapping the settings UI.
   const toolbarVisible =
     !widget.minimized && !widget.flipped && (isHot || focusCount > 0);
   const flipAbove =
@@ -437,6 +337,7 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           {hasContent &&
             rect &&
             typeof document !== 'undefined' &&
+            // allow-popover: widget action bar, not an anchored panel
             createPortal(
               <div
                 data-settings-exclude
@@ -550,38 +451,6 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       </button>
                     )}
                   </div>
-                )}
-                {canGenerateApp && (
-                  <button
-                    {...tourAttr(
-                      'embed.generate-mini-app',
-                      widget.id,
-                      widget.type
-                    )}
-                    onClick={handleGenerateMiniApp}
-                    disabled={isGeneratingApp}
-                    className="bg-white/80 backdrop-blur-xs hover:bg-slate-50 text-slate-600 shadow-xs border border-slate-200 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
-                    style={{ padding: 'min(8px, 1vmin)' }}
-                    title="Generate Interactive Mini App"
-                    aria-label="Generate Interactive Mini App"
-                  >
-                    {isGeneratingApp ? (
-                      <Loader2
-                        className="animate-spin"
-                        style={{
-                          width: 'min(16px, 2vmin)',
-                          height: 'min(16px, 2vmin)',
-                        }}
-                      />
-                    ) : (
-                      <Wand2
-                        style={{
-                          width: 'min(16px, 2vmin)',
-                          height: 'min(16px, 2vmin)',
-                        }}
-                      />
-                    )}
-                  </button>
                 )}
                 {canReload && (
                   <button

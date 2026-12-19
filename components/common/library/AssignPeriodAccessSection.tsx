@@ -4,11 +4,10 @@ import type { RosterBellPeriod } from '@/types';
 import type { BuildingBellPeriodOption } from '@/utils/bellSchedule';
 import type { EpochWindow, PeriodRoster } from '@/utils/periodPlan';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 export interface AssignPeriodAccessContext {
-  /** Every bell period in the teacher's buildings, for the inline tag prompt. */
   bellOptions: BuildingBellPeriodOption[];
-  /** The roster's bell times on `date`, from its tagged building schedule. */
   bellWindow: (roster: PeriodRoster, date: Date) => EpochWindow | null;
   onTagRoster: (
     rosterId: string,
@@ -22,7 +21,6 @@ const bellKey = (b: RosterBellPeriod): string =>
 export const TagPrompt: React.FC<{
   roster: PeriodRoster;
   context: AssignPeriodAccessContext;
-  /** Position among the untagged classes shown, for the tour anchor. */
   rowIndex: number;
 }> = ({ roster, context, rowIndex }) => {
   const { t } = useTranslation();
@@ -33,19 +31,16 @@ export const TagPrompt: React.FC<{
       {t('assignTargeting.periodTagPrompt', 'Which period is {{name}}?', {
         name: roster.name,
       })}
-      <select
-        className="rounded-md border border-slate-300 px-2 py-1 text-xs text-slate-800"
+      <Select
         value=""
         disabled={saving}
-        {...tourFieldAttr(
+        anchor={tourFieldAttr(
           'assign-periods.tag-roster',
           'assign',
           `row-${rowIndex + 1}`
         )}
-        onChange={async (e) => {
-          const pick = context.bellOptions.find(
-            (o) => bellKey(o) === e.target.value
-          );
+        onChange={async (value) => {
+          const pick = context.bellOptions.find((o) => bellKey(o) === value);
           if (!pick) return;
           setSaving(true);
           try {
@@ -57,6 +52,8 @@ export const TagPrompt: React.FC<{
             setSaving(false);
           }
         }}
+        size="xs"
+        className="w-auto"
       >
         <option value="">
           {t('assignTargeting.periodTagPick', 'Pick a period')}
@@ -66,7 +63,7 @@ export const TagPrompt: React.FC<{
             {o.label}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 };

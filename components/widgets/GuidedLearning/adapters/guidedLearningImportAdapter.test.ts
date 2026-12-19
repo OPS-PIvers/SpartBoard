@@ -41,7 +41,6 @@ describe('parseGuidedLearningImport', () => {
   });
 
   it('parses an uploaded file payload', async () => {
-    // jsdom's File lacks .text(); a minimal stand-in is enough here.
     const file = {
       name: 'water.gl.json',
       text: () => Promise.resolve(JSON.stringify(makeSet())),

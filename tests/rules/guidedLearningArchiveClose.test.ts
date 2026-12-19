@@ -1,7 +1,3 @@
-// Firestore security-rules tests for Guided Learning Archive, which closes the
-// session by writing `closeAt = now` beside the teacher's row. Requires a
-// running Firestore emulator; invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -79,7 +75,6 @@ const progress = () => ({
   startedAt: Timestamp.now(),
 });
 
-/** Seeds the session (with `closeAt` when given), the row and a draft response. */
 async function seed(closeAt?: number) {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
@@ -172,7 +167,7 @@ describe('Guided Learning archive — who can close the session', () => {
 });
 
 describe('Guided Learning archive — student access after the close', () => {
-  const ARCHIVED_AT = () => Date.now() - 600_000; // past the 120 s grace
+  const ARCHIVED_AT = () => Date.now() - 600_000;
 
   it('refuses a new response', async () => {
     await seed(ARCHIVED_AT());

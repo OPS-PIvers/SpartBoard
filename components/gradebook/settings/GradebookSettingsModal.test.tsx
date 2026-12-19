@@ -62,6 +62,7 @@ function setup(extra: GradebookConfigEntry[] = []) {
     saveConfig: vi.fn(() => Promise.resolve()),
     deleteConfig: vi.fn(() => Promise.resolve()),
     setClassConfig: vi.fn(() => Promise.resolve()),
+    setCourseProficiency: vi.fn(() => Promise.resolve()),
     newConfigId: vi.fn(() => 'n1'),
   };
   render(

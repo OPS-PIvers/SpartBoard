@@ -1,6 +1,8 @@
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
-import { Check, ChevronDown } from 'lucide-react';
+import { Button, type ButtonVariant } from '@/components/common/Button';
+import { Check } from 'lucide-react';
+import { Toggle as SharedToggle } from '@/components/common/Toggle';
 import type {
   ActiveFlag,
   GradebookFlagDef,
@@ -13,7 +15,6 @@ const FOCUS =
 export const INPUT_CLASS =
   'h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-[13px] text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-[3px] focus:ring-brand-blue-primary/30';
 
-/** A flag's one-letter mark, as the grid cell draws it; auto flags are outlined. */
 export const FlagChip: React.FC<{ flag: GradebookFlagDef; auto?: boolean }> = ({
   flag,
   auto,
@@ -33,29 +34,27 @@ export const FlagChip: React.FC<{ flag: GradebookFlagDef; auto?: boolean }> = ({
 
 type BtnTone = 'default' | 'primary' | 'danger';
 
+const BTN_TONE: Record<BtnTone, ButtonVariant> = {
+  default: 'outline',
+  primary: 'primary',
+  danger: 'danger-solid',
+};
+
 export const Btn: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & {
     tone?: BtnTone;
     size?: 'md' | 'sm';
   }
-> = ({ tone = 'default', size = 'md', className = '', ...rest }) => {
-  const tones: Record<BtnTone, string> = {
-    default: 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
-    primary:
-      'border-brand-blue-primary bg-brand-blue-primary text-white hover:bg-brand-blue-dark',
-    danger:
-      'border-brand-red-primary bg-brand-red-primary text-white hover:bg-brand-red-dark',
-  };
-  return (
-    <button
-      type="button"
-      {...rest}
-      className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border font-semibold shadow-xs transition-colors disabled:pointer-events-none disabled:opacity-50 ${
-        size === 'sm' ? 'h-[30px] px-3 text-xs' : 'h-[34px] px-3.5 text-[13px]'
-      } ${tones[tone]} ${FOCUS} ${className}`}
-    />
-  );
-};
+> = ({ tone = 'default', size = 'md', className = '', ...rest }) => (
+  <Button
+    type="button"
+    variant={BTN_TONE[tone]}
+    textCase="sentence"
+    size={size === 'sm' ? 'xs' : 'sm'}
+    className={`whitespace-nowrap ${size === 'sm' ? 'h-[30px] px-3!' : 'h-[34px] px-3.5! text-[13px]!'} ${className}`}
+    {...rest}
+  />
+);
 
 export const IconBtn: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & { danger?: boolean }
@@ -85,7 +84,6 @@ export const LinkBtn: React.FC<
   />
 );
 
-/** Switch-style checkbox used for Share with student and Counts toward overall. */
 export const Toggle: React.FC<{
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -95,34 +93,28 @@ export const Toggle: React.FC<{
   anchor?: TourAnchorAttrs;
 }> = ({ checked, onChange, children, disabled, small, anchor }) => (
   <label
-    className={`relative inline-flex cursor-pointer select-none items-center gap-2 text-slate-600 ${
+    className={`inline-flex cursor-pointer select-none items-center gap-2 text-slate-600 ${
       small ? 'text-xs' : 'text-[13px]'
     }`}
   >
-    <input
-      {...anchor}
-      type="checkbox"
-      className="peer absolute h-px w-px opacity-0"
+    <SharedToggle
       checked={checked}
+      onChange={onChange}
       disabled={disabled}
-      onChange={(e) => onChange(e.target.checked)}
-    />
-    <span
-      aria-hidden
-      className="relative h-[18px] w-8 flex-none rounded-full bg-slate-300 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-3.5 after:w-3.5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-brand-blue-primary peer-checked:after:translate-x-3.5 peer-focus-visible:ring-[3px] peer-focus-visible:ring-brand-blue-primary/30"
+      size="xs"
+      showLabels={false}
+      anchor={anchor}
     />
     {children}
   </label>
 );
 
-/** Flag checklist menu: check, chip, name, auto marker and the flag's key (D14, D15). */
 export const FlagMenuList: React.FC<{
   flags: GradebookFlagDef[];
   active: ActiveFlag[];
   onToggle: (flagId: string) => void;
   disabled?: boolean;
   anchor?: TourAnchorAttrs;
-  /** Anchor for one flag row, keyed by flag id. */
   itemAnchor?: (flagId: string) => TourAnchorAttrs;
 }> = ({ flags, active, onToggle, disabled, anchor, itemAnchor }) => (
   <div {...anchor} role="menu" className="flex flex-col">
@@ -153,22 +145,5 @@ export const FlagMenuList: React.FC<{
         </button>
       );
     })}
-  </div>
-);
-
-/** Native select drawn like the prototype's: no OS arrow, a slate chevron at the right. */
-export const Select: React.FC<
-  React.SelectHTMLAttributes<HTMLSelectElement>
-> = ({ className = '', ...rest }) => (
-  <div className={`relative min-w-0 ${className}`}>
-    <select
-      {...rest}
-      className={`${INPUT_CLASS} w-full appearance-none pr-8`}
-    />
-    <ChevronDown
-      size={16}
-      aria-hidden
-      className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"
-    />
   </div>
 );

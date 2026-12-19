@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { BookOpen, X } from 'lucide-react';
 import { Z_INDEX } from '@/config/zIndex';
 import { tourAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
-/** Toggle for the stimulus drawer; sits in the question header (D9). */
 export const StimulusDrawerButton: React.FC<{
   open: boolean;
   onToggle: () => void;
@@ -27,10 +27,6 @@ export const StimulusDrawerButton: React.FC<{
   );
 };
 
-/**
- * Left drawer over the canvas. Stays mounted while closed so a video or PDF
- * keeps its place between opens.
- */
 export const StimulusDrawer: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -52,15 +48,14 @@ export const StimulusDrawer: React.FC<{
       }}
     >
       <div className="flex items-center justify-end px-3 pt-3">
-        <button
+        <IconButton
+          icon={<X aria-hidden className="h-5 w-5" />}
+          label={t('quizWhiteboard.drawer.hide', 'Hide materials')}
+          variant="muted"
+          shape="square"
           {...tourAttr('student.quiz.whiteboard-materials-hide')}
-          type="button"
           onClick={onClose}
-          aria-label={t('quizWhiteboard.drawer.hide', 'Hide materials')}
-          className="touch-target-expand rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
-        >
-          <X aria-hidden className="h-5 w-5" />
-        </button>
+        />
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-6">
         {children}

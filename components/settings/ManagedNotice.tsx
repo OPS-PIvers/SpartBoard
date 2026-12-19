@@ -1,7 +1,6 @@
 import React from 'react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 
-// One-line note for a settings tab whose content is managed elsewhere.
 export const ManagedNotice: React.FC<{
   ctx: CustomRenderCtx;
   text: string;

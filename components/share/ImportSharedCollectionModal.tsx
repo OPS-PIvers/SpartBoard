@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { type FC, useState, useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Folder } from 'lucide-react';
@@ -51,10 +52,6 @@ export const ImportSharedCollectionModal: FC<
   const handleImport = async () => {
     if (!meta) return;
     setBusy(true);
-    // Guard `setBusy(false)` in a finally so a thrown rejection from
-    // `importSharedCollection` (network failure, rules denial, etc.)
-    // can't leave the Import button permanently disabled/spinning for
-    // the rest of the session.
     let result: Awaited<ReturnType<typeof importSharedCollection>>;
     try {
       result = await importSharedCollection(shareId);
@@ -162,15 +159,16 @@ export const ImportSharedCollectionModal: FC<
             </>
           )}
           <div className="flex justify-end gap-2 pt-2">
-            <button
+            <Button
               type="button"
               onClick={onClose}
               {...tourAttr('import-shared-collection.cancel')}
-              className="px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 rounded-sm"
+              variant="quiet"
+              textCase="sentence"
             >
               {t('common.cancel', { defaultValue: 'Cancel' })}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => void handleImport()}
               {...tourAttr('import-shared-collection.import')}
@@ -179,7 +177,7 @@ export const ImportSharedCollectionModal: FC<
                 state.kind !== 'found' ||
                 meta?.intendedMode === 'substitute'
               }
-              className="px-3 py-1.5 text-sm font-bold bg-brand-blue-primary text-white rounded-sm hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
             >
               {busy
                 ? t('importSharedCollection.importing', {
@@ -188,7 +186,7 @@ export const ImportSharedCollectionModal: FC<
                 : t('importSharedCollection.import', {
                     defaultValue: 'Import Folder',
                   })}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

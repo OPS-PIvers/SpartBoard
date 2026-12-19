@@ -1,12 +1,9 @@
 const oneBreak = (s: string) => s.replace(/\n+/g, '\n');
 
-/** All the edit logs on one response share this many bytes, about 6,000 words of typing. */
 export const WRITING_LOG_BUDGET = 200_000;
-/** One answer's log can use the whole budget. */
 export const WRITING_LOG_MAX = WRITING_LOG_BUDGET;
 
 const encoder = new TextEncoder();
-/** Size in Firestore, where a character can cost up to 3 bytes. */
 export const utf8Length = (s: string): number => encoder.encode(s).length;
 const END_MARK = '!';
 
@@ -14,21 +11,16 @@ export type WritingEditKind =
   'typed' | 'pasted' | 'dictated' | 'sync' | 'restored' | 'format' | 'peer';
 
 export interface WritingEdit {
-  /** Ms since the edit before it. */
   dt: number;
   pos: number;
-  /** Characters removed at `pos`. */
   del: number;
-  /** Text put in at `pos`. */
   ins: string;
-  /** `restored` is text already in the box when the page loaded; `sync` is text that changed mid-page with no typing or paste event; `format` re-spaces line breaks from an older recorder. */
   kind: WritingEditKind;
 }
 
 const isHigh = (c: number) => c >= 0xd800 && c <= 0xdbff;
 const isLow = (c: number) => c >= 0xdc00 && c <= 0xdfff;
 
-/** The single splice that turns `prev` into `next`, or null when they match. */
 export function diffText(
   prev: string,
   next: string
@@ -38,7 +30,6 @@ export function diffText(
   let start = 0;
   while (start < max && prev.charCodeAt(start) === next.charCodeAt(start))
     start += 1;
-  // Never split an emoji: Firestore refuses half of a surrogate pair.
   if (start > 0 && isHigh(prev.charCodeAt(start - 1))) start -= 1;
   let end = 0;
   while (
@@ -74,39 +65,31 @@ const escapeText = (s: string) =>
     /[%,;!:]/g,
     (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
   );
-/** Bytes `s` takes in a log once escaped. */
 export const encodedLength = (s: string): number => utf8Length(escapeText(s));
 const unescapeText = (s: string) =>
   s.replace(/%(25|2C|3B|21|3A)/g, (_, hex: string) =>
     String.fromCharCode(parseInt(hex, 16))
   );
 
-/** One edit as text. `cursor` is where the edit before it left off; a position equal to it is left out. */
 export function encodeEdit(e: WritingEdit, cursor: number): string {
   const dt = Math.max(0, Math.round(e.dt)).toString(36);
   const pos = e.pos === cursor ? '' : e.pos.toString(36);
   const del = e.del > 0 ? e.del.toString(36) : '';
-  // Plain typing at the cursor is most of a log, so it gets the short form.
   if (e.kind === 'typed' && pos === '' && del === '')
     return `${dt}:${escapeText(e.ins)}`;
   return `${KIND_MARK[e.kind]}${dt},${pos},${del},${escapeText(e.ins)}`;
 }
 
-/** Clock time the student was writing at, logged when writing starts or resumes. */
 export interface WritingStamp {
-  /** Edits before the stamp. */
   at: number;
-  /** Epoch ms, to the second. */
   time: number;
 }
 
-/** No typing for this long starts a new writing session. */
 export const SESSION_GAP_MS = 15 * 60_000;
 
 export interface ParsedWritingLog {
   edits: WritingEdit[];
   stamps: WritingStamp[];
-  /** Recording stopped at the size limit, so the log ends before the answer does. */
   cutOff: boolean;
 }
 
@@ -115,7 +98,6 @@ const fromBase36 = (s: string): number | null => {
   return parseInt(s, 36);
 };
 
-/** Reads a log a student's browser wrote; anything malformed is skipped. `startLength` is the text's length before a later chunk. */
 export function parseWritingLog(
   log: unknown,
   startLength = 0
@@ -136,7 +118,6 @@ export function parseWritingLog(
       continue;
     }
     const mark = /^[A-Z]/.test(token) ? token[0] : '';
-    // A mark from a newer recorder still moves the text; it reads as text that changed with no typing.
     const kind: WritingEditKind =
       mark === '' ? 'typed' : (KIND_BY_MARK.get(mark) ?? 'sync');
     const body = mark === '' ? token : token.slice(1);
@@ -161,7 +142,6 @@ export function parseWritingLog(
 export const applyEdit = (text: string, e: WritingEdit): string =>
   text.slice(0, e.pos) + e.ins + text.slice(e.pos + e.del);
 
-/** The text after the first `count` edits. */
 export function textAfter(
   edits: WritingEdit[],
   count: number,
@@ -175,7 +155,6 @@ export function textAfter(
 
 const CHECKPOINT_EVERY = 250;
 
-/** Snapshots of the text every few hundred edits, so playback can jump anywhere in a long log. */
 export function buildCheckpoints(edits: WritingEdit[]): string[] {
   const out = [''];
   let text = '';
@@ -186,7 +165,6 @@ export function buildCheckpoints(edits: WritingEdit[]): string[] {
   return out;
 }
 
-/** The text after the first `count` edits, from the nearest snapshot. */
 export function textAt(
   edits: WritingEdit[],
   checkpoints: string[],
@@ -200,7 +178,6 @@ export function textAt(
   return text;
 }
 
-/** Appends edits to one question's log and tracks where it left off. */
 export class WritingLogWriter {
   private text: string;
   private cursor: number;
@@ -210,10 +187,8 @@ export class WritingLogWriter {
   private log: string;
   private bytes: number;
   private started = false;
-  /** The base log came from the recorder that doubled paragraph breaks. */
   private legacy: boolean;
 
-  /** `startText` is the text a later chunk of one log starts from; its first edit always names its position. */
   constructor(base: string | undefined, startText?: string) {
     const parsed = parseWritingLog(base, startText?.length ?? 0);
     this.log = parsed.edits.length > 0 && base ? base : '';
@@ -229,12 +204,10 @@ export class WritingLogWriter {
         : 0;
   }
 
-  /** A chunk that continues a log mid-page: text it never saw is untyped, not restored. */
   continueLive(): void {
     this.started = true;
   }
 
-  /** The text the log has reached. */
   get current(): string {
     return this.text;
   }
@@ -251,7 +224,6 @@ export class WritingLogWriter {
     return this.bytes;
   }
 
-  /** Records `prev` becoming `next`; returns the bytes added to the log. `room` is what the shared budget has left. */
   write(
     prev: string,
     next: string,
@@ -264,11 +236,9 @@ export class WritingLogWriter {
     const before = this.bytes;
     const beforeLog = this.log;
     const dt = this.lastT === null ? 0 : Math.min(t - this.lastT, 86_400_000);
-    // Clock time on each page load and after a long break, so sessions survive a tab left open or a sleeping laptop.
     if (this.lastWall === null || wall - this.lastWall >= SESSION_GAP_MS)
       this.append(`T${Math.floor(wall / 1000).toString(36)}`);
     this.lastWall = wall;
-    // The box held something the log never saw: edits lost to a reload, or text set by a script.
     if (this.text !== prev)
       this.push(
         this.text,
@@ -284,7 +254,6 @@ export class WritingLogWriter {
     this.push(prev, next, dt, kind);
     this.lastT = t;
     if (this.bytes > WRITING_LOG_MAX || this.bytes - before > room) {
-      // Drop the edit that broke the budget so one huge paste can't bloat the response doc.
       this.log = beforeLog;
       this.bytes = before;
       this.append(END_MARK);
@@ -314,35 +283,25 @@ export class WritingLogWriter {
 }
 
 export interface WritingSummary {
-  /** Typed, pasted or dictated edits. */
   edits: number;
-  /** Edits that removed text. */
   deletions: number;
   deletedChars: number;
-  /** Whole words swapped for a different word earlier in the text; typo fixes and plain additions or cuts don't count. */
   wordsReplaced: number;
   pastedChars: number;
-  /** Characters spoken with Speech to text. */
   dictatedChars: number;
-  /** Characters that appeared mid-page with no typing or paste event. */
   syncChars: number;
-  /** Characters already in the box after a page reload that the log had not saved. */
   restoredChars: number;
-  /** Time spent writing, counting no more than `PAUSE_CAP_MS` for any one pause. */
   writingMs: number;
   finalText: string;
 }
 
-/** Pauses longer than this count as this long, in the summary and in playback. */
 export const PAUSE_CAP_MS = 2000;
 
-/** A gap this long ends one stretch of editing. */
 const BURST_GAP_MS = 30_000;
 
 const wordsOf = (text: string): string[] =>
   text.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? [];
 
-/** Whether two words are within `max` single-letter adds, cuts, changes or swapped neighbours; banded, so a long word costs O(length × max). */
 export function withinEdits(a: string, b: string, max: number): boolean {
   const n = a.length;
   const m = b.length;
@@ -371,29 +330,23 @@ export function withinEdits(a: string, b: string, max: number): boolean {
       cur[j] = Math.min(v, big);
       if (cur[j] < best) best = cur[j];
     }
-    // A swap can skip one row, so give up only after two rows past the limit.
     if (best > max && prevBest > max) return false;
     prevBest = best;
   }
   return rows[n % 3][m] <= max;
 }
 
-/** A typo fix: 1 letter off, or 2 in a word of 6 or more. */
 const isTypoFix = (a: string, b: string) =>
   withinEdits(a, b, Math.max(a.length, b.length) >= 6 ? 2 : 1);
 
-/** Typo comparisons one summary may make; past it, remaining words count as replaced. */
 const TYPO_CHECK_BUDGET = 20_000;
-/** Characters of text one summary may scan for replaced words; past it, later bursts are not counted. */
 const WORD_SCAN_BUDGET = 4_000_000;
 
-/** Work left for one summary, shared by every burst so a log of many bursts stays bounded. */
 interface WordBudget {
   typoChecks: number;
   scanChars: number;
 }
 
-/** Words in `before` swapped for a different word in `after`, leaving out typo fixes. */
 export function replacedWords(
   before: string,
   after: string,
@@ -413,7 +366,6 @@ export function replacedWords(
     else added.push(w);
   }
   const removed = [...left].flatMap(([w, n]) => Array<string>(n).fill(w));
-  // Removed words by length; a typo fix is never more than 2 letters longer or shorter.
   const byLength = new Map<number, number[]>();
   removed.forEach((w, i) => {
     const list = byLength.get(w.length);
@@ -461,7 +413,6 @@ export function summarizeWriting(edits: WritingEdit[]): WritingSummary {
     writingMs: 0,
     finalText: '',
   };
-  // One stretch of editing earlier in the text: where it started and the text before it.
   let burst: { before: string; caret: number } | null = null;
   const budget: WordBudget = {
     typoChecks: TYPO_CHECK_BUDGET,
@@ -482,7 +433,6 @@ export function summarizeWriting(edits: WritingEdit[]): WritingSummary {
     ) {
       closeBurst();
       s.finalText = applyEdit(before, e);
-      // A partner's accepted edit is not the writer's own typing.
       if (e.kind !== 'format' && e.kind !== 'peer')
         s[e.kind === 'sync' ? 'syncChars' : 'restoredChars'] += e.ins.length;
       continue;
@@ -511,19 +461,16 @@ export function summarizeWriting(edits: WritingEdit[]): WritingSummary {
 }
 
 export interface WritingSession {
-  /** Index of the session's first edit. */
   at: number;
   start: number;
   end: number;
 }
 
-/** Writing sessions from a log's clock stamps; a reload within `SESSION_GAP_MS` continues the session. Empty for logs with no stamps. */
 export function writingSessions(
   edits: WritingEdit[],
   stamps: WritingStamp[]
 ): WritingSession[] {
   const out: WritingSession[] = [];
-  // Writing from before stamps has no clock time, so sessions would misdate it.
   if (stamps.length === 0 || stamps[0].at > 0) return out;
   stamps.forEach((stamp, i) => {
     const until = stamps[i + 1]?.at ?? edits.length;

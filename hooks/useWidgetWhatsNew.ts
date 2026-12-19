@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { useContext, useState, useSyncExternalStore } from 'react';
 import type { GlobalFeature, WidgetType } from '@/types';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -67,7 +61,6 @@ export const dismissWidgetWhatsNew = (
   window.dispatchEvent(new Event(DISMISSED_EVENT));
 };
 
-/** Per-browser first time each note was shown, so a gated note's 30 days start when the teacher gets the feature. */
 const readFirstSeen = (): Record<string, number> => {
   try {
     const parsed: unknown = JSON.parse(
@@ -106,14 +99,9 @@ interface PickOptions {
   dismissed: readonly string[];
   firstSeen: Readonly<Record<string, number>>;
   now: number;
-  /** Whether the teacher can use the note's feature; unknown (retired) flags count as open. */
   canUseFeature: (feature: string) => boolean;
 }
 
-/**
- * A widget type's undismissed, live notes, newest first. Ungated notes run 30 days from their date;
- * gated notes run 30 days from when this teacher first sees them, within 180 days of the date.
- */
 export const liveWidgetNotes = (
   notes: readonly ChangelogWidgetNote[],
   widgetType: WidgetType | null,
@@ -136,7 +124,6 @@ export const liveWidgetNotes = (
     })
     .sort((a, b) => b.date.localeCompare(a.date));
 
-/** The newest live note for a widget type. */
 export const pickWidgetNote = (
   notes: readonly ChangelogWidgetNote[],
   widgetType: WidgetType,
@@ -151,7 +138,6 @@ export const pickWidgetNote = (
 const isKnownFeature = (feature: string): feature is GlobalFeature =>
   Object.prototype.hasOwnProperty.call(FEATURE_DEFAULTS, feature);
 
-/** Groups live notes by widget type, newest first; a note shared by several widgets is listed only under the first. */
 export const groupWidgetNotes = (
   notes: readonly ChangelogWidgetNote[]
 ): { widget: WidgetType; notes: ChangelogWidgetNote[] }[] => {
@@ -168,7 +154,6 @@ export const groupWidgetNotes = (
   }));
 };
 
-/** Every widget's live notes for the What's New list, whether this teacher has any unseen, and a way to mark them all seen. */
 const NO_NOTES: readonly ChangelogWidgetNote[] = [];
 
 export const useWidgetNotesList = () => {
@@ -213,36 +198,3 @@ export const useWidgetNotesList = () => {
 };
 
 export type WidgetNotesList = ReturnType<typeof useWidgetNotesList>;
-
-/** This widget type's current what's-new note, and a dismiss that hides all its live notes on every board. */
-export const useWidgetWhatsNew = (widgetType: WidgetType) => {
-  const { widgetNotes } = useChangelog();
-  const canAccessFeature = useContext(AuthContext)?.canAccessFeature;
-  const [now] = useState(() => Date.now());
-  const [firstSeen] = useState(readFirstSeen);
-  const dismissedRaw = useSyncExternalStore(
-    subscribe,
-    readDismissed,
-    () => '[]'
-  );
-  const live = liveWidgetNotes(widgetNotes, widgetType, {
-    dismissed: parseDismissed(dismissedRaw),
-    firstSeen,
-    now,
-    canUseFeature: (feature) =>
-      !isKnownFeature(feature) || canAccessFeature?.(feature) === true,
-  });
-  const top = live[0];
-  const note: WidgetWhatsNewNote | null = top
-    ? { id: top.id, text: top.text, tourSetId: top.tourSetId }
-    : null;
-  const noteId = note?.id;
-  const liveIds = live.map((n) => n.id).join('\n');
-  useEffect(() => {
-    if (noteId) markFirstSeen(noteId, now);
-  }, [noteId, now]);
-  const dismiss = useCallback(() => {
-    if (liveIds) dismissWidgetWhatsNew(liveIds.split('\n'));
-  }, [liveIds]);
-  return { note, dismiss };
-};

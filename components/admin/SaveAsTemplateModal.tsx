@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -10,7 +12,7 @@ import {
   addDoc,
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
-import { LayoutTemplate, Save, RefreshCw, Loader2 } from 'lucide-react';
+import { LayoutTemplate, Save, RefreshCw } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import {
   Dashboard,
@@ -27,15 +29,10 @@ import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { logError } from '@/utils/logError';
 import { sanitizeBoardForRecipient } from '@/utils/dashboardSanitize';
 import { mockTemplateStore } from '@/hooks/useTemplateStore';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
-/**
- * Discriminated target passed to `SaveAsTemplateModal`.
- *
- * - `'board'`: capture a single Dashboard as a Board template.
- * - `'collection'`: capture a Collection + its ordered child Boards as a
- *   Collection template. `boards` must contain only the direct child Boards
- *   of `collection`, in display order.
- */
 export type SaveTemplateTarget =
   | { kind: 'board'; dashboard: Dashboard }
   | { kind: 'collection'; collection: CollectionType; boards: Dashboard[] };
@@ -59,11 +56,9 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
   const [loadingTemplates, setLoadingTemplates] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
-  // Update existing template state
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [updating, setUpdating] = useState(false);
 
-  // New template state
   const [newName, setNewName] = useState('');
   const [newBuildings, setNewBuildings] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -73,15 +68,9 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
     text: string;
   } | null>(null);
 
-  // Subscribe to templates while modal is open. Filters by target kind so
-  // teachers updating a Board template never see Collection templates in
-  // the picker (and vice versa) — overwriting across types would corrupt
-  // the doc shape.
   useEffect(() => {
     if (!isOpen) return;
     if (isAuthBypass) {
-      // In auth-bypass / E2E mode, read from the in-memory mock store.
-      // Filter by target kind so the picker only shows same-kind templates.
       const all = mockTemplateStore.getAll();
       const filtered = all.filter((t) =>
         target?.kind === 'collection'
@@ -129,7 +118,6 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
     // open even if the same kind is reused for a different target.
   }, [isOpen, target?.kind]);
 
-  // Reset state when modal closes
   useEffect(() => {
     if (!isOpen) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- resets form state when the modal closes
@@ -140,8 +128,10 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
     }
   }, [isOpen]);
 
-  /** Board-template payload: widgets + style snapshot, sanitized. */
-  const captureBoardForBoardTemplate = (dashboard: Dashboard) => {
+  const captureBoardForBoardTemplate = (
+    dashboard: Dashboard,
+    replacing = false
+  ) => {
     const cleaned = sanitizeBoardForRecipient(dashboard);
     return {
       widgets: cleaned.widgets.map((w: WidgetData) => ({
@@ -151,12 +141,12 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
       })),
       globalStyle: cleaned.globalStyle ?? undefined,
       background: cleaned.background ?? undefined,
-      // Always written, so updating a template clears Connections the board no longer has.
-      connections: cleaned.connections ?? [],
+      ...((replacing || !!cleaned.connections?.length) && {
+        connections: cleaned.connections ?? [],
+      }),
     };
   };
 
-  /** Each Board in a Collection becomes one BoardTemplateSnapshot. */
   const captureBoardForCollectionTemplate = (
     dashboard: Dashboard
   ): BoardTemplateSnapshot => {
@@ -196,7 +186,6 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
     setMessage(null);
     try {
       if (isAuthBypass) {
-        // In auth-bypass / E2E mode, merge the update into the mock store.
         const existing = mockTemplateStore
           .getAll()
           .find((t) => t.id === selectedTemplateId);
@@ -204,7 +193,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           if (target.kind === 'board') {
             mockTemplateStore.save({
               ...existing,
-              ...captureBoardForBoardTemplate(target.dashboard),
+              ...captureBoardForBoardTemplate(target.dashboard, true),
               updatedAt: Date.now(),
             });
           } else {
@@ -230,7 +219,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
         await setDoc(
           doc(db, TEMPLATES_COLLECTION, selectedTemplateId),
           {
-            ...captureBoardForBoardTemplate(target.dashboard),
+            ...captureBoardForBoardTemplate(target.dashboard, true),
             updatedAt: Date.now(),
           },
           { merge: true }
@@ -314,8 +303,6 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
         };
       }
       if (isAuthBypass) {
-        // In auth-bypass / E2E mode, write to the in-memory mock store
-        // instead of Firestore (db is a {} stub; addDoc would throw).
         const id = crypto.randomUUID();
         mockTemplateStore.save({ ...payload, id });
       } else {
@@ -384,7 +371,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           </p>
           {loadingTemplates ? (
             <div className="flex items-center gap-2 text-slate-400 text-sm">
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Spinner size="sm" />
               Loading templates…
             </div>
           ) : loadError ? (
@@ -397,11 +384,11 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
             </p>
           ) : (
             <div className="flex gap-2">
-              <select
-                {...tourAttr('admin.save-template.existing-template')}
+              <Select
+                anchor={tourAttr('admin.save-template.existing-template')}
                 value={selectedTemplateId}
-                onChange={(e) => setSelectedTemplateId(e.target.value)}
-                className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30"
+                onChange={(next) => setSelectedTemplateId(next)}
+                className="flex-1"
               >
                 <option value="">Select a template…</option>
                 {templates.map((t) => (
@@ -409,20 +396,21 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
                     {t.name}
                   </option>
                 ))}
-              </select>
-              <button
+              </Select>
+              <Button
                 {...tourAttr('admin.save-template.update-existing')}
                 onClick={() => void handleUpdate()}
                 disabled={!selectedTemplateId || updating}
-                className="flex items-center gap-2 px-4 py-2 bg-brand-blue-primary text-white rounded-lg font-bold text-sm hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+                type="button"
+                textCase="sentence"
               >
                 {updating ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Spinner size="sm" />
                 ) : (
                   <RefreshCw className="w-4 h-4" />
                 )}
                 Update
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -439,24 +427,18 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
-              Template Name *
-            </label>
-            <input
-              {...tourAttr('admin.save-template.new-name')}
-              type="text"
+            <SectionLabel block={false}>Template Name *</SectionLabel>
+            <TextField
+              anchor={tourAttr('admin.save-template.new-name')}
               value={newName}
-              onChange={(e) => setNewName(e.target.value)}
+              onChange={setNewName}
               placeholder="e.g. Morning Routine"
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30"
             />
           </div>
 
           {BUILDINGS.length > 0 && (
             <div className="space-y-2">
-              <label className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
-                Buildings (empty = all)
-              </label>
+              <SectionLabel block={false}>Buildings (empty = all)</SectionLabel>
               <div className="flex gap-2 flex-wrap">
                 {BUILDINGS.map((b) => (
                   <button
@@ -480,19 +462,16 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
             </div>
           )}
 
-          <button
+          <Button
             {...tourAttr('admin.save-template.save-new')}
             onClick={() => void handleSaveNew()}
             disabled={!newName.trim() || saving}
-            className="flex items-center gap-2 px-4 py-2 bg-brand-blue-primary text-white rounded-lg font-bold text-sm hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+            type="button"
+            textCase="sentence"
           >
-            {saving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
+            {saving ? <Spinner size="sm" /> : <Save className="w-4 h-4" />}
             Save New Template
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

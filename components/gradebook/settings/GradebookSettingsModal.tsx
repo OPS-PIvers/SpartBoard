@@ -12,6 +12,11 @@ import {
   type GradebookScaleOption,
 } from '@/hooks/useGradebookSettings';
 import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
+import {
+  buildAnalysisPath,
+  courseProficiencyFor,
+} from '@/utils/analysis/courseProficiency';
+import type { ProficiencyValue } from './ProficiencyFields';
 import type {
   GradebookConfigRef,
   GradebookSettingsBody,
@@ -25,18 +30,13 @@ import {
   type GradebookClassOption,
   type GradebookConfigEntry,
 } from '@/utils/gradebook/settingsConfig';
-import {
-  GradebookSettingsEditor,
-  SECTION,
-  SelectBox,
-} from './GradebookSettingsEditor';
+import { GradebookSettingsEditor, SECTION } from './GradebookSettingsEditor';
+import { Select } from '@/components/common/Select';
 
 export interface GradebookSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Every gradebook class, for Applies to. */
   classes: GradebookClassOption[];
-  /** The class the grid is showing; the modal opens on its configuration. */
   currentClassId: string | null;
 }
 
@@ -49,6 +49,7 @@ export interface GradebookSettingsModalViewProps extends Omit<
   scaleOptions: GradebookScaleOption[];
   configForClass: (rosterId: string) => GradebookConfigEntry;
   actions: GradebookSettingsActions;
+  courseProficiency?: ProficiencyValue & { onOpen?: () => void };
 }
 
 const ICON_BTN =
@@ -57,7 +58,6 @@ const FIELD =
   'h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30';
 const ROW_LABEL = 'min-w-[130px] text-[13px] font-medium text-slate-600';
 
-/** Presentational settings modal (D16); `GradebookSettingsModal` wires it to Firestore. */
 export const GradebookSettingsModalView: React.FC<
   GradebookSettingsModalViewProps
 > = ({
@@ -69,6 +69,7 @@ export const GradebookSettingsModalView: React.FC<
   scaleOptions,
   configForClass,
   actions,
+  courseProficiency,
 }) => {
   const [pickedKey, setPickedKey] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
@@ -211,7 +212,7 @@ export const GradebookSettingsModalView: React.FC<
           </header>
 
           <section className={`${SECTION} gap-3.5`}>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <label htmlFor="gb-cfg" className={ROW_LABEL}>
                 Configuration
               </label>
@@ -223,7 +224,7 @@ export const GradebookSettingsModalView: React.FC<
                   maxLength={80}
                   aria-label="Configuration name"
                   {...tourAttr('gradebook.settings.rename-input')}
-                  className={`${FIELD} flex-1 min-w-0 max-w-[320px]`}
+                  className={`${FIELD} flex-1 min-w-40 max-w-[320px]`}
                   onFocus={(e) => e.currentTarget.select()}
                   onBlur={(e) => commitRename(e.currentTarget.value)}
                   onKeyDown={(e) => {
@@ -235,12 +236,13 @@ export const GradebookSettingsModalView: React.FC<
                   }}
                 />
               ) : (
-                <SelectBox
+                <Select
                   id="gb-cfg"
-                  {...tourAttr('gradebook.settings.config')}
+                  className="flex-1 min-w-40 max-w-[320px]"
+                  anchor={tourAttr('gradebook.settings.config')}
                   value={shown.key}
-                  onChange={(e) => {
-                    setPickedKey(e.target.value);
+                  onChange={(next) => {
+                    setPickedKey(next);
                     setConfirmDelete(false);
                     setApplyOpen(false);
                   }}
@@ -261,7 +263,7 @@ export const GradebookSettingsModalView: React.FC<
                       </optgroup>
                     ) : null
                   )}
-                </SelectBox>
+                </Select>
               )}
               <span className="flex gap-0.5">
                 {!ro && (
@@ -416,6 +418,11 @@ export const GradebookSettingsModalView: React.FC<
             body={shown.body}
             readOnly={ro}
             scaleOptions={scaleOptions}
+            courseProficiency={
+              currentClassId && shown.key === configForClass(currentClassId).key
+                ? courseProficiency
+                : undefined
+            }
             onChange={onBodyChange}
             onNotice={(m) => notify(m)}
           />
@@ -429,13 +436,18 @@ export const GradebookSettingsModalView: React.FC<
   );
 };
 
-/** D16 teacher settings modal, backed by `users/{uid}/gradebook_settings` and class links. */
 export const GradebookSettingsModal: React.FC<GradebookSettingsModalProps> = ({
   isOpen,
   ...rest
 }) => {
   const s = useGradebookSettings(isOpen);
+  const { canAccessFeature } = useAuth();
   if (!isOpen) return null;
+  const classId = rest.currentClassId;
+  const course =
+    classId && (canAccessFeature('analysis') || s.classProficiency.has(classId))
+      ? courseProficiencyFor(classId, s.classProficiency, s.configForClass)
+      : null;
   return (
     <GradebookSettingsModalView
       {...rest}
@@ -444,11 +456,20 @@ export const GradebookSettingsModal: React.FC<GradebookSettingsModalProps> = ({
       scaleOptions={s.scaleOptions}
       configForClass={s.configForClass}
       actions={s}
+      courseProficiency={
+        course && classId
+          ? {
+              ...course,
+              onOpen: canAccessFeature('analysis')
+                ? () => spaNavigate(buildAnalysisPath(classId))
+                : undefined,
+            }
+          : undefined
+      }
     />
   );
 };
 
-/** Sub-bar gear button that owns the modal, for the grid to drop in. */
 export const GradebookSettingsButton: React.FC<
   Omit<GradebookSettingsModalProps, 'isOpen' | 'onClose'> & {
     className?: string;

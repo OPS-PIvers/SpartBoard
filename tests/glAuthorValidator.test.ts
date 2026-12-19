@@ -1,4 +1,3 @@
-// Fixtures for the gl-author validator (GL Studio plan P1-7, live-tour refs).
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -9,7 +8,6 @@ import {
 import { TOOLS } from '@/config/tools';
 import { parseTourAnchorRef, TOUR_ANCHORS } from '@/config/tourAnchors';
 
-// 1×1 transparent PNG.
 const PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
@@ -37,7 +35,6 @@ const set = (steps: unknown[], over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-// The CLI imports the registry at runtime; Vitest hands it the same module.
 const tourAnchors = { TOUR_ANCHORS, parseTourAnchorRef };
 const widgetTypes = readWidgetTypes();
 const opts = { tourAnchors, widgetTypes };

@@ -1,10 +1,11 @@
-// The injected `window.SpartBoard` helper (docs/plans/shipped/MINI_APP_RESULTS.md D2, D3), run in jsdom as the frame.
+import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   MSG_BLOCK_CONTEXT_MENU,
   RESULT_VALIDATOR_SOURCE,
   injectContextMenuGuard,
   injectMiniAppHelper,
+  injectStorageShim,
   miniAppHelperSource,
 } from '@/utils/miniAppHelper';
 
@@ -35,7 +36,6 @@ beforeEach(() => {
   document.head.innerHTML = '';
   document.body.innerHTML = '<button data-spart-submit>Submit</button>';
   posted = [];
-  // In jsdom the frame's parent is the window itself.
   vi.spyOn(window, 'postMessage').mockImplementation((data: unknown) => {
     posted.push({ data: data as Record<string, unknown> });
   });
@@ -262,5 +262,34 @@ describe('context menu guard', () => {
     expect(rightClick()).toBe(false);
     fromParent(false);
     expect(rightClick()).toBe(true);
+  });
+});
+
+describe('injectStorageShim', () => {
+  it('puts the storage script first in the head', () => {
+    const out = injectStorageShim(
+      '<!doctype html><html><head><title>A</title></head><body></body></html>'
+    );
+    expect(out).toMatch(
+      /^<!doctype html><html><head><script data-spart-storage="1">/
+    );
+  });
+
+  it('gives a page whose storage throws a working in-memory store', () => {
+    const src = /<script data-spart-storage="1">([\s\S]*)<\/script>/.exec(
+      injectStorageShim('<head></head>')
+    )?.[1];
+    const win: Record<string, unknown> = {};
+    Object.defineProperty(win, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('sandboxed');
+      },
+    });
+    runInNewContext(src ?? '', { window: win, Map, Array, String });
+    const store = win.localStorage as Storage;
+    store.setItem('pace', '45');
+    expect(store.getItem('pace')).toBe('45');
+    expect(store.length).toBe(1);
   });
 });

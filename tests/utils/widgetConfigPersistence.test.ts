@@ -88,9 +88,7 @@ describe('pickAppearanceKeys', () => {
   });
 
   it('returns an empty object for a config with no appearance keys', () => {
-    expect(pickAppearanceKeys({ items: [] } as Partial<WidgetConfig>)).toEqual(
-      {}
-    );
+    expect(pickAppearanceKeys({ items: [] })).toEqual({});
   });
 
   it('does not mutate the input config', () => {
@@ -175,7 +173,6 @@ describe('mergeWidgetConfig', () => {
   });
 });
 
-/** `WidgetConfig` is a union, so `savedLibrary` is read through an `in` check. */
 const readPreset = (
   presets: SavedWidgetConfigMap,
   type: 'stations' | 'hotspot-image'
@@ -214,8 +211,6 @@ describe('migrateSavedWidgetConfigs', () => {
   it('genuinely removes stale keys rather than shadowing them', () => {
     const { cleaned } = migrateSavedWidgetConfigs(pollutedProfile());
 
-    // A deep-merged write would leave these in place; assert absence, not
-    // just that the appearance keys survived.
     expect(cleaned.checklist).not.toHaveProperty('items');
     expect(cleaned.checklist).not.toHaveProperty('firstNames');
     expect(cleaned.url).not.toHaveProperty('urls');

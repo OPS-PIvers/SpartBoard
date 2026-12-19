@@ -6,7 +6,6 @@ let callImpl: (payload: unknown) => Promise<unknown> = () => Promise.resolve();
 
 vi.mock('@/config/firebase', () => ({ functions: {} }));
 vi.mock('firebase/functions', () => ({
-  // A plain function: vitest's spy flags a returned rejection as unhandled.
   httpsCallable: () => (payload: unknown) => {
     mockCall(payload);
     return callImpl(payload);
@@ -46,6 +45,19 @@ describe('studentsForCategory', () => {
     const monthly = studentsForCategory(rows, 'monthlyStudents', NOW);
     expect(monthly[0].teachers).toEqual(['Mr. Adams', 'Ms. Zed']);
     expect(monthly).toHaveLength(3);
+  });
+
+  it('keeps the last 7 days for the weekly list', () => {
+    const weekly = studentsForCategory(
+      [
+        ...rows,
+        { name: 'Cy Old', teachers: [], lastSignInMs: NOW - 8 * 24 * HOUR },
+      ],
+      'weeklyStudents',
+      NOW
+    );
+    expect(weekly.map((r) => r.name)).toEqual(['Ana Lee', 'Ben Ortiz', '']);
+    expect(weekly[0].teachers).toEqual(['Mr. Adams', 'Ms. Zed']);
   });
 });
 

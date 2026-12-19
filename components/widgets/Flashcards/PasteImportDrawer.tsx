@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import { ClipboardPaste, X } from 'lucide-react';
 import type { FlashcardCard } from '@/types';
 import {
@@ -6,6 +7,7 @@ import {
   type FlashcardImportSeparator,
 } from './utils/flashcardImport';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 interface PasteImportDrawerProps {
   onClose: () => void;
@@ -107,24 +109,21 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
           >
             Separator
           </span>
-          <select
+          <Select<FlashcardImportSeparator>
+            anchor={tourTypeAttr('flashcards.paste-separator', 'flashcards')}
+            size="scaled"
+            scaledFontSize="calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))"
+            className="mt-1"
             value={separator}
-            {...tourTypeAttr('flashcards.paste-separator', 'flashcards')}
-            onChange={(event) =>
-              setSeparator(event.target.value as FlashcardImportSeparator)
-            }
-            className="mt-1 w-full rounded-xl border border-slate-200 bg-white outline-hidden focus:ring-2 focus:ring-rose-500/30"
-            style={{
-              padding: 'min(8px, 2cqmin)',
-              fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            <option value="auto">Auto-detect</option>
-            <option value="tab">Tab</option>
-            <option value="comma">Comma</option>
-            <option value="dash">Space - dash - space</option>
-            <option value="custom">Custom</option>
-          </select>
+            onChange={setSeparator}
+            options={[
+              { value: 'auto', label: 'Auto-detect' },
+              { value: 'tab', label: 'Tab' },
+              { value: 'comma', label: 'Comma' },
+              { value: 'dash', label: 'Space - dash - space' },
+              { value: 'custom', label: 'Custom' },
+            ]}
+          />
         </label>
 
         {separator === 'custom' && (
@@ -137,20 +136,20 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
             >
               Custom separator
             </span>
-            <input
+            <TextField
               value={customSeparator}
-              {...tourTypeAttr(
+              anchor={tourTypeAttr(
                 'flashcards.paste-custom-separator',
                 'flashcards'
               )}
-              onChange={(event) => setCustomSeparator(event.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 outline-hidden focus:ring-2 focus:ring-rose-500/30"
+              onChange={setCustomSeparator}
               style={{
                 padding: 'min(8px, 2cqmin)',
                 fontSize:
                   'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
               }}
               placeholder="e.g. ::"
+              className="mt-1"
             />
           </label>
         )}
@@ -167,17 +166,18 @@ export const PasteImportDrawer: React.FC<PasteImportDrawerProps> = ({
           >
             Terms and definitions
           </span>
-          <textarea
+          <TextAreaField
             value={source}
-            {...tourTypeAttr('flashcards.paste-source', 'flashcards')}
-            onChange={(event) => setSource(event.target.value)}
-            className="mt-1 flex-1 resize-none rounded-xl border border-slate-200 outline-hidden focus:ring-2 focus:ring-rose-500/30"
+            anchor={tourTypeAttr('flashcards.paste-source', 'flashcards')}
+            onChange={setSource}
             style={{
               minHeight: 'min(120px, 30cqh)',
               padding: 'min(10px, 2.5cqmin)',
               fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
             }}
             placeholder={'hola\thello\nadiós\tgoodbye'}
+            resize="none"
+            className="mt-1 flex-1"
           />
         </label>
 

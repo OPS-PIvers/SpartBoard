@@ -1,7 +1,8 @@
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
-import { Loader2 } from 'lucide-react';
+
 import type { LucideIcon } from 'lucide-react';
+import { Spinner } from '@/components/common/Spinner';
 
 interface ActionButtonProps {
   variant: 'primary' | 'secondary' | 'danger';
@@ -10,12 +11,8 @@ interface ActionButtonProps {
   onClick: () => void;
   disabled?: boolean;
   disabledReason?: string;
-  /** Show a spinner in place of the icon while an async operation is in flight. */
   loading?: boolean;
-  /** Toggle "on" state — applies a glanceable amber treatment (e.g. for the
-   *  live-scoreboard toggle). Overrides the variant colors while active. */
   active?: boolean;
-  /** Collapse to icon-only (tooltip shows the label). */
   labelHidden?: boolean;
   anchor?: TourAnchorAttrs;
 }
@@ -27,10 +24,6 @@ const VARIANT: Record<ActionButtonProps['variant'], string> = {
   danger: 'bg-brand-red-primary hover:bg-brand-red-dark text-white',
 };
 
-/**
- * Action button matching the library header buttons. Primary/secondary mirror
- * LibraryShell; danger adds the brand-red destructive variant for End-session.
- */
 export const ActionButton: React.FC<ActionButtonProps> = ({
   variant,
   label,
@@ -65,9 +58,10 @@ export const ActionButton: React.FC<ActionButtonProps> = ({
     }}
   >
     {loading ? (
-      <Loader2
+      <Spinner
+        size="ml"
         style={{ width: 'min(16px, 4.5cqmin)', height: 'min(16px, 4.5cqmin)' }}
-        className="shrink-0 animate-spin"
+        className="shrink-0"
       />
     ) : (
       Icon && (

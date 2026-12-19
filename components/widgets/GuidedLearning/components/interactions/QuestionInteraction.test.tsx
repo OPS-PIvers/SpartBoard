@@ -10,7 +10,6 @@ const PAIRS = [
 ];
 const ORDER = ['First', 'Second', 'Third'];
 
-// The teacher's Play hands the stage the author's step, key included.
 const authored = (question: GuidedLearningStep['question']) =>
   ({
     id: 's1',
@@ -95,7 +94,10 @@ describe('QuestionInteraction from the author’s copy', () => {
     );
     const lefts = screen
       .getAllByRole('combobox')
-      .map((s) => s.parentElement?.querySelector('span')?.textContent);
+      .map(
+        (s) =>
+          s.parentElement?.parentElement?.querySelector('span')?.textContent
+      );
     expect(lefts).toEqual(['Dog', 'Cat']);
     expect(
       within(screen.getAllByRole('combobox')[0])

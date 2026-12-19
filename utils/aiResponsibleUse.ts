@@ -33,7 +33,6 @@ const definedOnly = <T extends object>(patch: T): Partial<T> =>
     Object.entries(patch).filter(([, v]) => v !== undefined)
   ) as Partial<T>;
 
-/** District preset plus a building's admin overrides; replace lists win only when non-empty. */
 export function resolveAiContent(
   building: AiResponsibleUseBuildingConfig | undefined
 ): ResolvedAiContent {
@@ -60,7 +59,6 @@ export function resolveAiContent(
   };
 }
 
-/** The stored level, or null when this building's preset doesn't have it. */
 export function findAiLevel(
   levels: AiLevelContent[],
   id: AiLevelId | null | undefined
@@ -82,7 +80,6 @@ export function flattenAiQuestions(
     .flatMap((phase) => phase.questions.map((q) => ({ ...q, phase })));
 }
 
-/** A random question id other than the current one when there is a choice. */
 export function pickRandomQuestionId(
   questions: FlatAiQuestion[],
   currentId: string | null | undefined,
@@ -98,7 +95,6 @@ export function pickRandomQuestionId(
 
 export type BoldSegment = { text: string; bold: boolean };
 
-/** Splits `**bold**` spans from the district text into segments. */
 export function parseBoldSpans(text: string): BoldSegment[] {
   return text
     .split(/(\*\*[^*]+\*\*)/)

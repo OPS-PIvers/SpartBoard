@@ -59,10 +59,11 @@ describe('AnnotatedResponseView — the response is read-only evidence', () => {
     sel.removeAllRanges();
     sel.addRange(range);
     fireEvent.mouseUp(article);
-    expect(screen.getByText('Choose highlight color')).toBeVisible();
-    const box = screen.getByRole('textbox', {
-      name: 'Comment on this highlight',
-    });
+    expect(
+      screen.getByRole('group', { name: 'Edit annotation' })
+    ).toBeVisible();
+    const box = screen.getByRole('textbox', { name: 'Note' });
+    expect(box).toHaveAttribute('placeholder', 'Type a note');
     expect(document.activeElement).toBe(box);
     expect(article.contains(box)).toBe(false);
   });

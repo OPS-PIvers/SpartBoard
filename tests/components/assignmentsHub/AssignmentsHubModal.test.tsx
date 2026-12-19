@@ -30,6 +30,14 @@ vi.mock('@/hooks/useGuidedLearningAssignments', () => ({
 vi.mock('@/hooks/useMiniAppAssignments', () => ({
   useMiniAppAssignments: vi.fn(),
 }));
+vi.mock('@/hooks/useActivityWallAssignments', () => ({
+  useActivityWallAssignments: () => ({
+    assignments: [],
+    loading: false,
+    endAssignment: vi.fn(),
+    reopenAssignment: vi.fn(),
+  }),
+}));
 vi.mock('@/hooks/useFlashcardAssignments', () => ({
   useFlashcardAssignments: vi.fn(),
 }));
@@ -224,7 +232,6 @@ describe('AssignmentsHubModal', () => {
     expect(screen.getByText('Fractions Quiz')).toBeInTheDocument();
     expect(screen.queryByText('Volcano Video')).not.toBeInTheDocument();
 
-    // Still open — a second type widens the selection rather than replacing it.
     fireEvent.click(
       screen.getByRole('menuitemcheckbox', { name: 'Video Activity' })
     );
@@ -351,7 +358,6 @@ describe('AssignmentsHubModal', () => {
     setupHooks();
     render(<AssignmentsHubModal onClose={vi.fn()} />);
     fireEvent.click(screen.getByText('Fractions Quiz'));
-    // Empty rosters in this test fixture -> the detail pane's empty-roster state.
     expect(
       screen.getByText('No students are targeted by this assignment yet.')
     ).toBeInTheDocument();

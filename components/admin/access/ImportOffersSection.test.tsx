@@ -93,7 +93,7 @@ describe('ImportOffersSection', () => {
     render(<ImportOffersSection editor={editor} />);
     expect(
       screen.getByText(
-        /A link dropped on the board or sent with the Chrome extension\. Offers Embed, Link, Flashcards, Activity Wall, New board\./
+        /A link dropped on the board or sent with the Chrome extension\. Offers Embed, Link, Flashcards, Activity Wall, New board, Rubric\./
       )
     ).toBeInTheDocument();
     expect(

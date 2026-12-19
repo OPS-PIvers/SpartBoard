@@ -4,6 +4,8 @@ import {
   COVER_TITLE,
   coverCopyFor,
   FOCUS_FULLSCREEN_MESSAGE,
+  FOCUS_HEADING,
+  FULLSCREEN_BAR,
   NOTICE_TEXT,
   showPageNotice,
   type PageNoticeKind,
@@ -59,12 +61,10 @@ describe('showPageNotice', () => {
       1
     );
     const root = roots.at(-1);
-    // A notice on the same page leaves the cover in place.
     show('notice');
     expect(coverHost()).not.toBeNull();
     expect(root?.textContent).toContain(COVER_TEXT);
     const button = root?.querySelector('button');
-    // Focus that slips out (a click on the background, a blur) comes straight back.
     button?.blur();
     await Promise.resolve();
     expect(root?.activeElement).toBe(button);
@@ -100,7 +100,6 @@ describe('showPageNotice', () => {
     const trap = document.createElement('input');
     document.body.append(trap);
     const pulls = vi.spyOn(trap, 'focus');
-    // The page's modal pulls focus back whenever it lands on the cover.
     const pull = (e: FocusEvent) => {
       if ((e.target as Element).id === 'spartboard-focus-cover') trap.focus();
     };
@@ -130,11 +129,30 @@ describe('coverCopyFor', () => {
     expect(coverCopyFor('de-AT').notice).toBe(
       'Diese Website gehört nicht zur Fokuszeit.'
     );
-    expect(coverCopyFor('ja')).toEqual({
+    expect(coverCopyFor('es').heading).toBe('Tiempo de enfoque');
+    expect(coverCopyFor('de').bar).toBe(
+      'Die Fokuszeit braucht den Vollbildmodus.'
+    );
+    expect(coverCopyFor('ja')).toMatchObject({
+      heading: FOCUS_HEADING,
+      bar: FULLSCREEN_BAR,
       notice: NOTICE_TEXT,
       title: COVER_TITLE,
       text: COVER_TEXT,
     });
     expect(coverCopyFor(undefined).title).toBe(COVER_TITLE);
+  });
+});
+
+describe('coverCopyFor page wording', () => {
+  it('has every line in every language, and English for any other', () => {
+    const english = coverCopyFor('en-US');
+    for (const lang of ['es', 'fr', 'de']) {
+      const copy = coverCopyFor(lang);
+      expect(Object.keys(copy)).toEqual(Object.keys(english));
+      expect(copy.minutes).toContain('{n}');
+      expect(copy.teacherNamed).toContain('{name}');
+    }
+    expect(coverCopyFor(undefined).over).toBe('Focus time is over.');
   });
 });

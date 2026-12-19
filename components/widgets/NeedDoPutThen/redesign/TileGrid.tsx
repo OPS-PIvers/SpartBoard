@@ -5,6 +5,7 @@ import { getNamedLucideIcon } from '@/utils/lucideIconMap';
 import { getContrastingTextColor } from '@/components/widgets/MaterialsWidget/constants';
 import { TILE_COLORS, addAnchor, newId, useFocusQueue } from './columnHelpers';
 import { InlineIconMenu } from './InlineIconMenu';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface TileGridProps {
   widgetId: string;
@@ -18,7 +19,6 @@ interface TileGridProps {
   onChange: (items: NeedDoPutThenTile[]) => void;
 }
 
-/** Columns that give the largest tiles, with tiles about 1.6 times wider than tall. */
 const bestColumns = (count: number, w: number, h: number): number => {
   let best = 1;
   let bestSize = 0;
@@ -61,7 +61,6 @@ export const TileGrid: React.FC<TileGridProps> = ({
     return () => observer.disconnect();
   }, [box]);
   const cols = bestColumns(count, size.w, size.h);
-  // One label size for every tile, set by the longest word so words stay whole.
   const chars = Math.max(
     6,
     ...items.flatMap((t) => t.label.split(/\s+/).map((w) => w.length))
@@ -158,12 +157,18 @@ export const TileGrid: React.FC<TileGridProps> = ({
                 style={{ fontSize, color: textColor, fieldSizing: 'content' }}
               />
             ) : (
-              <span
-                className="line-clamp-2 w-full text-center font-black uppercase leading-tight tracking-wide wrap-break-word"
+              <SectionLabel
+                as="span"
+                size="inherit"
+                weight="black"
+                tracking="wide"
+                tone="inherit"
+                block={false}
+                className="line-clamp-2 w-full text-center leading-tight wrap-break-word"
                 style={{ fontSize }}
               >
                 {item.label}
-              </span>
+              </SectionLabel>
             )}
             {canEdit && (
               <button

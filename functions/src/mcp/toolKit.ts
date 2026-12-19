@@ -1,4 +1,3 @@
-// Shared plumbing for MCP tool handlers: results, errors and cursor paging.
 import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
@@ -31,7 +30,6 @@ export const OVERWRITES = {
   openWorldHint: false,
 } as const;
 
-/** Library folder collection per content type, mirroring folderCollectionName in hooks/useFolders.ts. */
 export const FOLDER_COLLECTIONS = {
   flashcards: 'flashcard_folders',
   quizzes: 'quiz_folders',
@@ -66,7 +64,6 @@ export async function assertFolder(
 
 export const FOLDER_PAGE_SIZE = 500;
 
-/** Folder colour palette, matching LibraryFolder.color in the client. */
 export const FOLDER_COLORS = [
   'red',
   'orange',
@@ -99,7 +96,6 @@ export function toFolderRow(
   };
 }
 
-// Reads every folder page by page, so a large library never misses an existing folder.
 export async function loadAllFolders(
   db: admin.firestore.Firestore,
   collectionPath: string
@@ -119,7 +115,6 @@ export async function loadAllFolders(
   }
 }
 
-/** Folder names from the top level down to this folder; a cycle or missing parent stops the walk. */
 export function folderPath(
   id: string,
   byId: ReadonlyMap<string, FolderRow>
@@ -135,7 +130,6 @@ export function folderPath(
   return names;
 }
 
-/** Walks `names` down from `parentId`, reusing same-named folders (case-insensitive); returns where the walk stopped and the names still to create. */
 export function resolveFolderPath(
   rows: readonly FolderRow[],
   parentId: string | null,
@@ -155,7 +149,6 @@ export function resolveFolderPath(
   return { parentId: current, missing: [] };
 }
 
-/** Runs a tool body, turning expected failures into a readable tool error for Claude. */
 export async function run(
   name: string,
   ctx: ToolContext,
@@ -193,10 +186,6 @@ function decodeCursor(
   return Number.isFinite(updatedAt) && id ? { updatedAt, id } : null;
 }
 
-/**
- * Newest-first page of a collection filtered in memory. The cursor is "<updatedAt>:<docId>" so
- * equal timestamps never drop a doc, and at most 200 docs are read per call.
- */
 export async function pageByUpdatedAt(
   db: admin.firestore.Firestore,
   collectionPath: string,
@@ -238,7 +227,6 @@ export async function pageByUpdatedAt(
   };
 }
 
-/** Title search + folder filter shared by every list_* tool ("root" = not in a folder). */
 export function titleAndFolderFilter(
   search: string | undefined,
   folderId: string | undefined
@@ -263,7 +251,6 @@ export interface ListedTool {
   [key: string]: unknown;
 }
 
-/** Drops protocol defaults from tools/list ($schema, forbidden task support, destructiveHint on read-only tools); every chat pays for these tokens. */
 export function slimTool(tool: ListedTool): ListedTool {
   const out: ListedTool = { ...tool };
   if (out.inputSchema && '$schema' in out.inputSchema) {
@@ -280,7 +267,6 @@ export function slimTool(tool: ListedTool): ListedTool {
   return out;
 }
 
-/** Wraps the SDK's tools/list handler with slimTool, leaving out `hidden` tools; a no-op if the SDK internals change. */
 export function slimToolListing(
   server: McpServer,
   hidden?: () => Promise<ReadonlySet<string>>

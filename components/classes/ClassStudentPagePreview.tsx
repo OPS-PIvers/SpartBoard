@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Eye, Loader2, X } from 'lucide-react';
+import { Eye, X } from 'lucide-react';
 import type { ClassRoster } from '@/types';
 import { Z_INDEX } from '@/config/zIndex';
 import { useAuth } from '@/context/useAuth';
@@ -38,12 +38,13 @@ import {
   type ClassPageView,
 } from '@/hooks/useClassPageAgendas';
 import { ClassPageAgenda } from '@/components/student/landing/ClassPageAgenda';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const NO_CHECKS: TurnInMap = {};
 
 interface ClassStudentPagePreviewProps {
   roster: ClassRoster;
-  /** A Course's sections, switched from the header; each section's students see only their own. */
   sections?: readonly ClassRoster[];
   onClose: () => void;
 }
@@ -54,7 +55,6 @@ interface SectionPicker {
   onChange: (id: string) => void;
 }
 
-/** My Classes "View Student Page": the class's /my-assignments page from the teacher's own sessions; nothing is written. */
 export const ClassStudentPagePreview: React.FC<
   ClassStudentPagePreviewProps
 > = ({ roster: initial, sections, onClose }) => {
@@ -66,7 +66,6 @@ export const ClassStudentPagePreview: React.FC<
     studentPageClassId(roster) ?? '',
     canAccessWidget('writing')
   );
-  // Only this teacher's own copy, as the preview leaves out a co-teacher's work.
   const classPage = useClassPageAgendas(
     canAccessFeature('course-agenda') ? studentPageClassId(roster) : null,
     user?.uid ?? null
@@ -97,17 +96,12 @@ interface ClassStudentPageViewProps {
   assignments: AssignmentSummary[];
   tabAwayTimerOn: boolean;
   onClose: () => void;
-  /** Fixture loader for the dev harness. */
   loadItem?: typeof loadStudentPagePreviewItem;
-  /** The class's Agenda and pinned links, above the tabs. */
   classPage?: ClassPageView;
-  /** Fixture decks on the dev harness. */
   agendaEmbedUrlFor?: (fileId: string) => string;
-  /** Switches between a Course's sections in the header. */
   sectionPicker?: SectionPicker;
 }
 
-/** The preview's page; data comes from the container, or fixtures on /class-student-page-dev. */
 export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
   roster,
   teacherName,
@@ -135,7 +129,6 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
   useEffect(() => {
     if (itemOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      // Leave Escape to an alert or menu on top of the page.
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (document.querySelectorAll('[aria-modal="true"]').length > 1) return;
       onClose();
@@ -199,7 +192,6 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
       .finally(() => setOpening(false));
   };
 
-  // Every row link is the student's real player; the preview swaps it for the teacher's read-only view.
   const interceptLink = (e: React.MouseEvent<HTMLDivElement>) => {
     const link = (e.target as Element).closest('a[href]');
     if (!link) return;
@@ -229,19 +221,21 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
           <Eye className="h-4 w-4 shrink-0" aria-hidden />
           <span className="shrink-0">Student page</span>
           {sectionPicker ? (
-            <select
+            <Select
               value={sectionPicker.value}
-              onChange={(e) => sectionPicker.onChange(e.target.value)}
+              onChange={(value) => sectionPicker.onChange(value)}
               aria-label="Section"
               // no-tour-anchor: inside a full-screen preview a tour never opens on its own
-              className="min-w-0 max-w-full rounded-md border border-slate-600 bg-slate-800 px-2 py-1 font-semibold text-white"
+              size="sm"
+              look="dark"
+              className="w-auto min-w-0"
             >
               {sectionPicker.sections.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : (
             <span className="truncate font-normal text-slate-300">
               {roster.name}
@@ -249,9 +243,10 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
           )}
         </div>
         {opening && (
-          <Loader2
-            className="h-4 w-4 shrink-0 animate-spin text-slate-300"
-            aria-label="Opening"
+          <Spinner
+            size="sm"
+            label="Opening"
+            className="shrink-0 text-slate-300"
           />
         )}
         <button
@@ -271,7 +266,7 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
       >
         {status === 'loading' ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 bg-slate-50 text-slate-500">
-            <Loader2 className="h-8 w-8 animate-spin text-brand-blue-primary" />
+            <Spinner size="lg" tone="brand" />
           </div>
         ) : (
           <StudentLandingLayout

@@ -9,19 +9,16 @@ import { useQuizRuleGates } from './QuizRuleStepGates';
 import { patchQuizSessionOptions } from './QuizRuleStepValues';
 import { StepToggleRow } from './QuizStepRows';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { ResultsProtectionFieldset } from '../ResultsProtectionFieldset';
+import { RESULTS_PROTECTION_DEFAULTS } from '@/types';
 
 export interface QuizFeedbackStepProps extends QuizRuleStepProps {
-  /** A question needs a teacher grade, so "Show score on submit" is unavailable. */
   hasManualGrading?: boolean;
-  /** Admin raise-hand gate; the row shows only for 'teacher-choice'. */
   handRaiseMode?: QuizHandRaiseMode;
-  /** Quiz assign shows raise a hand in its last step instead. */
   hideHandRaise?: boolean;
-  /** Shows "Read aloud"; the host resolves the 'quiz-read-aloud' gate. */
   readAloudAvailable?: boolean;
 }
 
-/** "Results" (Quiz) or "What students see": score, right and wrong, correct answer, learning targets, raise a hand (D8). */
 export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
   value,
   onChange,
@@ -32,16 +29,17 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
   flashcards = false,
 }) => {
   const { t } = useTranslation();
-  // Flashcards always scored on submit, so the row needs no Quiz flag there.
-  const scoreOnSubmitOn = useQuizRuleGates().scoreOnSubmitOn || flashcards;
+  const gates = useQuizRuleGates();
+  const scoreOnSubmitOn = gates.scoreOnSubmitOn || flashcards;
   const o = value.sessionOptions;
   const patch = (next: Parameters<typeof patchQuizSessionOptions>[1]) =>
     onChange(patchQuizSessionOptions(value, next));
   const rightWrong = o.showResultToStudent ?? false;
   const scoreOn = !hasManualGrading && o.showScoreOnSubmit === true;
-  // Per-answer rows show for Quiz only while an old assignment still has them on.
   const onSubmitRows = scoreOnSubmitOn && !flashcards;
   const perAnswerRows = !onSubmitRows || rightWrong;
+  const perQuestionOn = scoreOn && o.showRightWrongOnSubmit === true;
+  const protectionRows = onSubmitRows && perQuestionOn && !hasManualGrading;
 
   return (
     <div className="space-y-1.5">
@@ -99,7 +97,7 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
             'assign',
             'right-wrong-on-submit'
           )}
-          checked={scoreOn && o.showRightWrongOnSubmit === true}
+          checked={perQuestionOn}
           disabled={hasManualGrading}
           onChange={(showRightWrongOnSubmit) =>
             patch(
@@ -109,6 +107,14 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
             )
           }
         />
+      )}
+      {protectionRows && (
+        <div className="pb-1.5 pt-0.5">
+          <ResultsProtectionFieldset
+            value={o.resultsProtection ?? RESULTS_PROTECTION_DEFAULTS}
+            onChange={(resultsProtection) => patch({ resultsProtection })}
+          />
+        </div>
       )}
       {perAnswerRows && (
         <StepToggleRow
@@ -179,7 +185,6 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
   );
 };
 
-/** The "Allow students to raise a hand" switch. */
 export const HandRaiseRow: React.FC<
   Pick<QuizRuleStepProps, 'value' | 'onChange'>
 > = ({ value, onChange }) => {
@@ -196,7 +201,6 @@ export const HandRaiseRow: React.FC<
   );
 };
 
-/** The whole-class "Read aloud" switch; a student's own read aloud still applies when it is off. */
 export const ReadAloudRow: React.FC<
   Pick<QuizRuleStepProps, 'value' | 'onChange'>
 > = ({ value, onChange }) => {

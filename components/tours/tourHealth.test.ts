@@ -50,6 +50,15 @@ const set = {
     { id: 'intro' },
     { id: 'a', tour: { anchor: 'sidebar.boards', action: 'click' } },
     { id: 'b', tour: { anchor: 'sidebar.nowhere', action: 'observe' } },
+    {
+      id: 'c',
+      tour: {
+        anchor: '',
+        action: 'click',
+        fallback: { role: 'button', name: 'Share with PLC' },
+      },
+    },
+    { id: 'd', tour: { anchor: '', action: 'click' } },
   ],
 } as unknown as GuidedLearningSet;
 
@@ -60,6 +69,8 @@ describe('tourHealthOf', () => {
     ).toEqual([
       ['a', 2, null],
       ['b', 3, 'unknown-anchor'],
+      ['c', 4, null],
+      ['d', 5, 'unknown-anchor'],
     ]);
   });
 });
@@ -137,7 +148,6 @@ describe('stepVerdict', () => {
       state: 'needs-open',
       reason: 'needs-widget',
     });
-    // A per-widget anchor in a tour that adds no widget depends on the teacher's board.
     expect(stepVerdict(health('widget.title'), undefined, none, true)).toEqual({
       state: 'needs-open',
       reason: 'widget-not-added',
@@ -151,7 +161,6 @@ describe('stepVerdict', () => {
     expect(
       stepVerdict(health('settings.tab-style:clock'), setup, none, false)
     ).toEqual({ state: 'ok', reason: null });
-    // It still needs the tour to put the widget on the board.
     expect(
       stepVerdict(
         health('settings.field:clock#format24'),

@@ -6,6 +6,7 @@ import { useDashboard } from '@/context/useDashboard';
 import type { ClassRoster } from '@/types';
 import { getLocalIsoDate } from '@/utils/localDate';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 interface AbsentStudentsModalProps {
   isOpen: boolean;
@@ -13,12 +14,6 @@ interface AbsentStudentsModalProps {
   roster: ClassRoster;
 }
 
-/**
- * Full-screen tappable grid for marking students absent for the current day.
- * The absent list is stored on the roster metadata with a date stamp, so it
- * auto-clears when the date changes and applies to every widget that reads
- * the same class (Randomizer, Stations, etc.).
- */
 export const AbsentStudentsModal: React.FC<AbsentStudentsModalProps> = ({
   isOpen,
   onClose,
@@ -131,14 +126,14 @@ export const AbsentStudentsModal: React.FC<AbsentStudentsModalProps> = ({
                 defaultValue: 'Clear all (everyone present)',
               })}
             </button>
-            <button
+            <IconButton
+              icon={<X size={20} />}
+              label={t('common.close', { defaultValue: 'Close' })}
+              variant="on-dark"
+              size="sm"
               onClick={onClose}
               {...tourAttr('absent-students.close')}
-              className="p-1.5 hover:bg-white/15 rounded-full text-white/80 hover:text-white transition-colors"
-              aria-label={t('common.close', { defaultValue: 'Close' })}
-            >
-              <X size={20} />
-            </button>
+            />
           </div>
         </div>
       }

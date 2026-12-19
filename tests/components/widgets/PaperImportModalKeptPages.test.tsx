@@ -229,7 +229,6 @@ describe('PaperImportModal kept pages', () => {
     await confirmKeyAndImport(2);
     await waitFor(() => expect(onImport).toHaveBeenCalledOnce());
     expect(onImport.mock.calls[0].slice(0, 3)).toEqual(before.slice(0, 3));
-    // No copies are sent and no page is covered, so earlier kept pages stay.
     expect(onImport.mock.calls[0][3]).toEqual({
       coveredPages: { 1: [], 2: [] },
     });
@@ -248,7 +247,6 @@ describe('PaperImportModal kept pages', () => {
     await waitFor(() =>
       expect(screen.getByText('2 page copies saved')).toBeInTheDocument()
     );
-    // K17: three pages scanned, the key sheet among them; only two are straightened.
     expect(keepPage).toHaveBeenCalledTimes(2);
     const paths = onUploadCrop.mock.calls.map(([p]) => p);
     const scanId = paths[0].split('/')[2];
@@ -300,7 +298,6 @@ describe('PaperImportModal kept pages', () => {
 
   it('sends the PNG fallback type and imports answers when a page upload fails', async () => {
     const pages = STACK();
-    // Seat 1's page fell back to PNG, as a browser without a WebP encoder does.
     const keepPage = vi.fn<KeepFn>((page) =>
       Promise.resolve(
         new Blob(['p'], {
@@ -544,7 +541,6 @@ describe('PaperImportModal kept pages', () => {
         paperPageStoragePath(UID, scanId, 2, 1),
       ])
     );
-    // Crops queue first: they hold up the import, pages never do.
     expect(
       paths.slice(0, 2).every((p) => p.startsWith('paper_written_crops/'))
     ).toBe(true);

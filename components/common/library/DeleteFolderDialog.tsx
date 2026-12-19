@@ -1,9 +1,12 @@
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
-import { Folder, Loader2, Lock, X } from 'lucide-react';
+import { Folder, Lock, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import type { LibraryFolder } from '@/types';
 import { folderColorSwatch } from './folderColors';
 import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 export type DeleteFolderChoice = 'keep' | 'delete-everything';
 
@@ -14,20 +17,13 @@ export interface LibraryItemNoun {
 
 export interface DeleteFolderDialogProps {
   folder: LibraryFolder;
-  /** Where kept contents go: the parent folder's name, or "Library" at the top level. */
   parentName: string;
-  /** Folders below this one, at any depth. */
   subfolderCount: number;
-  /** Items in this folder and every subfolder. */
   itemCount: number;
   noun: LibraryItemNoun;
-  /** Items the widget won't delete yet (e.g. live assignments); kept and moved to the parent. */
   blockedCount?: number;
-  /** Sentence naming why blocked items are kept, e.g. "2 quizzes have live assignments". */
   blockedReason?: string;
-  /** Lines about items that go elsewhere, e.g. filed shared items going back to their source folder. */
   notes?: (choice: DeleteFolderChoice) => React.ReactNode[];
-  /** Omit to offer only "Keep everything" (the widget has no delete path wired). */
   canDeleteItems?: boolean;
   onCancel: () => void;
   onConfirm: (choice: DeleteFolderChoice) => Promise<void>;
@@ -38,7 +34,6 @@ const countOf = (n: number, noun: LibraryItemNoun): string =>
 
 const FOLDER_NOUN: LibraryItemNoun = { one: 'folder', many: 'folders' };
 
-/** Joins non-empty counts: "2 folders and 9 sets", "9 sets", "2 folders". */
 const joinCounts = (parts: string[], sep: string): string =>
   parts.filter(Boolean).join(sep);
 
@@ -129,29 +124,31 @@ export const DeleteFolderDialog: React.FC<DeleteFolderDialogProps> = ({
           {joinCounts([subfolders, items], ' · ')} inside
         </p>
       </div>
-      <button
-        type="button"
+      <IconButton
+        icon={<X className="w-4 h-4" />}
+        label="Close"
+        variant="on-dark"
+        size="xs"
+        className="self-start"
         onClick={onCancel}
         {...tourAttr('library-shell.folder-dialog-close')}
-        className="self-start p-1 rounded-full text-white/80 hover:bg-white/15 hover:text-white"
-        aria-label="Close"
-      >
-        <X className="w-4 h-4" />
-      </button>
+      />
     </div>
   );
 
   const footer = (
     <div className="flex justify-end gap-2">
-      <button
+      <Button
         type="button"
         onClick={onCancel}
         disabled={busy}
         {...tourAttr('library-shell.folder-dialog-cancel')}
-        className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        variant="outline"
+        textCase="sentence"
+        shape="xl"
       >
         Cancel
-      </button>
+      </Button>
       <button
         type="button"
         onClick={() => void confirm()}
@@ -163,9 +160,7 @@ export const DeleteFolderDialog: React.FC<DeleteFolderDialogProps> = ({
             : 'bg-brand-blue-primary hover:bg-brand-blue-dark'
         }`}
       >
-        {busy && (
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-        )}
+        {busy && <Spinner size="sm" />}
         {deleting && deletableCount > 0
           ? `Delete ${countOf(deletableCount, noun)}`
           : 'Delete folder'}

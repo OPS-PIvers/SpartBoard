@@ -1,6 +1,3 @@
-// Removed/departed PLC members keep a `members` map entry for audit; that entry must
-// grant no read, content-write or membership-manager power. Requires the Firestore emulator.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -126,7 +123,6 @@ beforeEach(async () => {
         [LEAD_UID]: entry(LEAD_UID, LEAD_EMAIL, 'lead'),
         [MEMBER_UID]: entry(MEMBER_UID, MEMBER_EMAIL, 'member'),
         [COLEAD_UID]: entry(COLEAD_UID, COLEAD_EMAIL, 'coLead'),
-        // Auto-roster building-group viewer.
         [VIEWER_UID]: {
           ...entry(VIEWER_UID, VIEWER_EMAIL, 'viewer'),
           addedBy: 'autoRoster',
@@ -137,7 +133,6 @@ beforeEach(async () => {
           'viewer',
           'removed'
         ),
-        // What removeMember / leavePlc leave behind.
         [EX_MEMBER_UID]: entry(
           EX_MEMBER_UID,
           EX_MEMBER_EMAIL,
@@ -150,7 +145,6 @@ beforeEach(async () => {
           'coLead',
           'removed'
         ),
-        // A legacy leave that dropped the arrays but never flipped the map entry.
         [STALE_COLEAD_UID]: entry(
           STALE_COLEAD_UID,
           STALE_COLEAD_EMAIL,

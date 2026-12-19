@@ -1,10 +1,6 @@
-// The access checks both substitute-share callables run before touching a
-// teacher's data: who the caller is, that the org switch is on, and that the
-// share is a live substitute share naming them. One copy, because a check that
-// drifts between starting a run and controlling one is a hole.
-
 import { HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from './firebaseAdmin';
+import { isExcludedFrom } from './permissionExclusion';
 
 export const MAX_ID_LENGTH = 128;
 
@@ -34,11 +30,6 @@ export function shortId(value: unknown, field: string): string {
   return value;
 }
 
-/**
- * The caller and their own email, once they are a verified district staff
- * account. Returns the caller rather than asserting, so the compiler carries
- * the non-null through the rest of a handler.
- */
 export function verifySubCaller(caller: SubShareCaller | null): {
   caller: SubShareCaller;
   email: string;
@@ -54,7 +45,6 @@ export function verifySubCaller(caller: SubShareCaller | null): {
   return { caller, email };
 }
 
-/** The org-wide switch both callables sit behind, off in both projects. */
 export async function requireSubLaunchEnabled(
   db: admin.firestore.Firestore,
   offMessage: string
@@ -66,25 +56,70 @@ export async function requireSubLaunchEnabled(
 export interface VerifiedSubShare {
   share: admin.firestore.DocumentData;
   hostUid: string;
-  /** The share's own expiry, which is also the monitor window's end. */
   expiresAt: number;
 }
 
-/** The sub passes `substitute-sharing` the way the client's /subs gate checks it. */
+export function subSwitchAllows(
+  g: admin.firestore.DocumentData | undefined,
+  email: string,
+  isAdmin: boolean,
+  selectedBuildings: unknown
+): boolean {
+  if (!g) return true;
+  const has = (list: unknown): boolean =>
+    Array.isArray(list) && list.includes(email);
+  if (
+    g.enabled !== true ||
+    g.excludedUsers === null ||
+    isExcludedFrom(g, email)
+  )
+    return false;
+  if (isAdmin) return true;
+  const level: unknown = g.accessLevel ?? '';
+  if (level !== 'public' && level !== 'beta') return false;
+  const rp: unknown = g.rolloutPercent === undefined ? 100 : g.rolloutPercent;
+  const levelOk =
+    has(g.betaUsers) ||
+    (level === 'public' && (typeof rp !== 'number' || rp >= 100));
+  if (!levelOk) return false;
+  const b: unknown = g.buildings === undefined ? [] : g.buildings;
+  if (b === null || (Array.isArray(b) && b.length === 0)) return true;
+  return (
+    Array.isArray(b) &&
+    Array.isArray(selectedBuildings) &&
+    selectedBuildings.some((id: unknown) => b.includes(id))
+  );
+}
+
 async function subSharingGranted(
   db: admin.firestore.Firestore,
   sub: { email: string; uid: string }
 ): Promise<boolean> {
   const { isGlobalFeatureGranted } = await import('./featureGrant');
-  return isGlobalFeatureGranted(
-    db,
-    'substitute-sharing',
-    sub.email,
-    sub.uid
-  ).catch(() => false);
+  const [granted, rulesOk] = await Promise.all([
+    isGlobalFeatureGranted(db, 'substitute-sharing', sub.email, sub.uid),
+    rulesSwitchAllows(db, sub),
+  ]).catch(() => [false, false]);
+  return granted && rulesOk;
 }
 
-/** A live substitute share that names this caller, and its teacher, while substitute sharing is open to them. */
+async function rulesSwitchAllows(
+  db: admin.firestore.Firestore,
+  sub: { email: string; uid: string }
+): Promise<boolean> {
+  const [g, adminDoc, profile] = await Promise.all([
+    db.doc('global_permissions/substitute-sharing').get(),
+    db.doc(`admins/${sub.email}`).get(),
+    db.doc(`users/${sub.uid}/userProfile/profile`).get(),
+  ]);
+  return subSwitchAllows(
+    g.exists ? g.data() : undefined,
+    sub.email,
+    adminDoc.exists,
+    profile.exists ? profile.data()?.selectedBuildings : undefined
+  );
+}
+
 export async function verifySubShare(
   db: admin.firestore.Firestore,
   shareId: string,

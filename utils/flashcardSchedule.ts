@@ -98,11 +98,6 @@ export interface FlashcardRoundQueue {
   round: number;
 }
 
-/**
- * Builds the due-card queue and skips empty rounds without blocking practice.
- * Filters are applied before the due-round jump so hidden cards never pull the
- * learner into an otherwise empty future round.
- */
 export const buildFlashcardRoundQueue = ({
   cards,
   progress,
@@ -145,7 +140,6 @@ export const buildFlashcardRoundQueue = ({
   };
 };
 
-/** A card is missed while its latest answer was wrong; a right answer takes it out of the pile. */
 export const isFlashcardMissed = (
   progress: FlashcardCardProgress | undefined
 ): boolean => !!progress && progress.s === 0 && progress.w > 0;
@@ -156,7 +150,6 @@ export const missedFlashcards = (
 ): FlashcardCard[] =>
   cards.filter((card) => isFlashcardMissed(progress?.[card.id]));
 
-/** Missed cards for a missed-only round, in deck order or shuffled per round. */
 export const buildMissedRoundCards = (
   cards: FlashcardCard[],
   progress: Record<string, FlashcardCardProgress> | undefined,
@@ -188,7 +181,6 @@ const clampInt = (value: number, min: number, max: number): number =>
     ? Math.min(max, Math.max(min, Math.round(value)))
     : min;
 
-/** F7: a Speak pass or fail on the shared spacing, plus best/last accuracy and tries. */
 export const recordSpeakAnswer = (
   progress: FlashcardSpeakProgress | undefined,
   currentRound: number,
@@ -205,14 +197,12 @@ export const recordSpeakAnswer = (
   };
 };
 
-/** F8: adds one deciding attempt's per-token counts to the running tallies. */
 export const mergeSpeakTally = (
   totals: FlashcardSpeakTally | undefined,
   delta: FlashcardSpeakTally
 ): FlashcardSpeakTally => {
   const next: FlashcardSpeakTally = { ...totals };
   for (const [token, add] of Object.entries(delta)) {
-    // The rules cap tallies at the 392-token vocabulary, so nothing outside it is kept.
     if (!Object.hasOwn(speakVocab, token)) continue;
     const prev = next[token] ?? { n: 0, m: 0, f: 0 };
     next[token] = {
@@ -224,7 +214,6 @@ export const mergeSpeakTally = (
   return next;
 };
 
-/** F2: a card can be spoken when it has references for its current term and isn't marked unavailable. */
 export const isSpeakableCard = (card: FlashcardCard): boolean =>
   !!card.speak &&
   card.speak.status !== 'unavailable' &&
@@ -239,7 +228,6 @@ export interface SpeakRoundOptions extends Omit<
   speakRound: number | undefined;
 }
 
-/** The Speak queue: speakable cards on Speak's own progress and round counter (F7). */
 export const buildSpeakRoundQueue = ({
   cards,
   speak,

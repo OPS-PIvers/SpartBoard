@@ -1,4 +1,3 @@
-// The My Classes list with Courses on fixture data, for /sidebar-lists-dev; saves change local state only.
 import React, { useCallback, useState } from 'react';
 import { CourseClassList } from '@/components/classes/course/CourseClassList';
 import { CourseActionsMenu } from '@/components/classes/course/CourseActionsMenu';

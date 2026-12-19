@@ -1,11 +1,3 @@
-/**
- * Public-poll session orchestration: minting the sticky join code, deriving the
- * `poll_sessions` doc key, aggregating the live votes subcollection client-side,
- * and starting/stopping a session (the server-enforced `active` flag). Shared by
- * the widget (Settings + board), the phone remote, and the participant app so
- * all four drive the same state.
- */
-
 import { arrayUnion, deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions, isAuthBypass } from '@/config/firebase';
@@ -16,6 +8,7 @@ import type {
   PollSessionQuestion,
 } from '@/types';
 import { generatePollCode, normalizePollCode } from '@/utils/pollCode';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import {
   clampQuestionIndex,
   getPollQuestions,
@@ -24,32 +17,23 @@ import {
 
 const POLL_SESSIONS = 'poll_sessions';
 
-/** `poll_sessions` doc id: `{teacherUid}_{pollSessionId}`. */
 export const makePollSessionId = (
   teacherUid: string,
   pollSessionId: string
 ): string => `${teacherUid}_${pollSessionId}`;
 
-/** A vote doc plus its id — the id carries the voter uid and question index. */
 export interface PollVoteEntry {
   id: string;
   questionIndex?: number;
-  /** Absent on word cloud and open response answers. */
   optionIndex?: number;
   text?: string;
   votedAt?: number;
-  /** Server write time of a typed answer, in ms; absent on answers from older phones. */
   answeredAt?: number;
 }
 
-/** Newest-first sort time for a typed answer: the server's clock, or a student clock capped at now. */
 export const answerTime = (a: PollVoteEntry, now = Date.now()): number =>
   a.answeredAt ?? Math.min(a.votedAt ?? 0, now);
 
-/**
- * Tally one question's votes into a count-per-option-index array. Votes for
- * other questions are ignored, so a single listener can serve every question.
- */
 export const aggregateVotes = (
   votes: PollVoteEntry[],
   questionIndex: number,
@@ -59,8 +43,6 @@ export const aggregateVotes = (
   const legacy = new Map<string, number | undefined>();
 
   for (const vote of votes) {
-    // Pre-multi-question docs are keyed by uid alone and carry no
-    // questionIndex; they belong to question 0.
     const hasIndex = Number.isInteger(vote.questionIndex);
     if ((hasIndex ? vote.questionIndex : 0) !== questionIndex) continue;
     if (!vote.id) continue;
@@ -70,7 +52,6 @@ export const aggregateVotes = (
     (hasIndex ? explicit : legacy).set(voterUid, vote.optionIndex);
   }
 
-  // A voter who has re-voted since the upgrade has both docs — count once.
   for (const [voterUid, optionIndex] of legacy) {
     if (!explicit.has(voterUid)) explicit.set(voterUid, optionIndex);
   }
@@ -89,7 +70,6 @@ export const aggregateVotes = (
   return tally;
 };
 
-/** Strip vote counts — participants never need them to render their ballot. */
 export const toSessionQuestions = (
   questions: PollQuestion[]
 ): PollSessionQuestion[] =>
@@ -107,7 +87,6 @@ export const toSessionQuestions = (
     ...(q.kind === 'words' || q.kind === 'text' ? { kind: q.kind } : {}),
   }));
 
-/** The session-doc mirror of the teacher's reveal and lock choices, keyed by question index. */
 export const toSessionResultsState = (
   config: PollConfig
 ): Pick<
@@ -123,7 +102,6 @@ export const toSessionResultsState = (
     hideResults: config.hideResults === true,
     revealedQuestions: indexesOf(config.revealedQuestionIds),
     lockedQuestions: indexesOf(config.lockedQuestionIds),
-    // Answers stay off the session doc until shown, since phones can read it.
     shownAnswers: indexesOf(config.answerShownQuestionIds).flatMap((i) =>
       questions[i].options.flatMap((o) =>
         o.correct ? [`${questions[i].id}:${o.id}`] : []
@@ -134,11 +112,9 @@ export const toSessionResultsState = (
 
 const CALL_TIMEOUT = { timeout: 8000 };
 
-/** Mint a code no other session is already using, bound to the shared board it is made on. */
 const mintUniquePollCode = async (
   boardShareId?: string | null
 ): Promise<string> => {
-  // The auth-bypass harness has no real token or functions backend.
   if (isAuthBypass) return generatePollCode();
   const { data } = await httpsCallable<{ shareId?: string }, { code: string }>(
     functions,
@@ -148,7 +124,6 @@ const mintUniquePollCode = async (
   return data.code;
 };
 
-/** On a shared board, let this teacher's session take over a colleague's code; false when the server refuses. */
 const claimSharedPollCode = async (
   code: string,
   boardShareId: string
@@ -163,10 +138,8 @@ const claimSharedPollCode = async (
       'claimPollCodeV1',
       CALL_TIMEOUT
     )({ code, shareId: boardShareId });
-    // A code made on another board can't move here, so the session gets its own.
     return data.claimed !== false;
   } catch (err: unknown) {
-    // The session still starts; joiners keep reaching the colleague's session until a claim lands.
     console.warn('[pollSession] code claim failed', err);
     return true;
   }
@@ -195,6 +168,7 @@ const writeSessionDoc = async (
     startedAt: state.startedAt,
     updatedAt: Date.now(),
     ...toSessionResultsState(config),
+    ...(await sessionDistrictStamp()),
   };
   await setDoc(
     doc(db, POLL_SESSIONS, makePollSessionId(teacherUid, code)),
@@ -206,14 +180,6 @@ const writeSessionDoc = async (
   return currentQuestionIndex;
 };
 
-/**
- * Reserve the widget's sticky join code, writing an inert (`startedAt: null`)
- * session doc so the link is shareable before voting ever opens. Returns the
- * minted code, or null when one already exists. Deliberately returns only the
- * code rather than a patched config: the caller must merge it (with
- * `joinCodeOwnerUid`) onto whatever config is current when this resolves, or a
- * concurrent edit is lost.
- */
 export const ensurePollJoinCode = async (
   config: PollConfig,
   teacherUid: string,
@@ -230,13 +196,11 @@ export const ensurePollJoinCode = async (
 
 const POINTER_RETRY_MS = [1500, 3000];
 
-/** A device's place in a session: the session id and the voter id that keys its votes. */
 export interface PollJoin {
   sessionId: string;
   voterId: string;
 }
 
-// undefined when the call failed, null when no session was found.
 const resolveCode = async (
   code: string
 ): Promise<PollJoin | null | undefined> => {
@@ -249,7 +213,6 @@ const resolveCode = async (
       'resolvePollCodeV1',
       CALL_TIMEOUT
     )({ code });
-    // A server deployed before voter ids answers without one; votes then fall back to the uid.
     return data.sessionId
       ? { sessionId: data.sessionId, voterId: data.voterId ?? '' }
       : null;
@@ -259,14 +222,12 @@ const resolveCode = async (
   }
 };
 
-/** Resolve a participant-entered code to its session doc and this device's voter id. */
 export const lookupPollSessionByCode = async (
   rawCode: string
 ): Promise<(PollJoin & { data: PollSessionDoc }) | null> => {
   const code = normalizePollCode(rawCode);
   if (!code || isAuthBypass) return null;
   let join = await resolveCode(code);
-  // The pointer lands just after Start, so a quick scan can beat it; a failed call gets the same retries.
   for (const wait of POINTER_RETRY_MS) {
     if (join) break;
     await new Promise((resolve) => setTimeout(resolve, wait));
@@ -278,7 +239,6 @@ export const lookupPollSessionByCode = async (
   return { ...join, data: snap.data() as PollSessionDoc };
 };
 
-/** Blank an abandoned session's questions (roster-derived labels); the server then drops its code pointer. */
 export const retirePollSession = async (
   teacherUid: string,
   code: string
@@ -300,7 +260,6 @@ export const retirePollSession = async (
   }
 };
 
-/** A copied board carries another teacher's code; a live share is vetted by the server instead. */
 export const isForeignPollCode = (
   config: PollConfig,
   teacherUid: string | undefined,
@@ -312,15 +271,6 @@ export const isForeignPollCode = (
   config.lastPollSessionOwnerUid !== teacherUid &&
   config.activePollSessionOwnerUid !== teacherUid;
 
-/**
- * Open (or reopen) a public voting session. `mode: 'resume'` reuses the sticky
- * code and its prior votes; `mode: 'fresh'` rotates to a new code (and a new,
- * empty session doc) — but only once a previous session has actually run, so a
- * link shared before the first Start keeps working.
- *
- * A rotation blanks the previous session doc's questions and drops its code
- * pointer; its votes are left in place.
- */
 export const startPollSession = async (
   config: PollConfig,
   teacherUid: string,
@@ -328,7 +278,6 @@ export const startPollSession = async (
   boardShareId?: string | null
 ): Promise<PollConfig> => {
   const rotate = mode === 'fresh' && !!config.lastPollSessionId;
-  // A shared board's code may have been minted by a colleague, or on another board.
   const refused =
     !rotate &&
     !!boardShareId &&
@@ -343,7 +292,6 @@ export const startPollSession = async (
     reuse && config.joinCode
       ? config.joinCode
       : await mintUniquePollCode(boardShareId);
-  // A fresh start hides and unlocks every question again; resume keeps them.
   const base: PollConfig = freshState
     ? {
         ...config,
@@ -370,7 +318,6 @@ export const startPollSession = async (
   return {
     ...base,
     joinCode: code,
-    // A code we minted, or an unstamped one whose last session we ran on our own board, is ours.
     ...(!reuse ||
     (!boardShareId &&
       !config.joinCodeOwnerUid &&
@@ -380,20 +327,11 @@ export const startPollSession = async (
     activePollSessionId: code,
     activePollSessionOwnerUid: teacherUid,
     currentQuestionIndex,
-    // On a fresh start the old lastPollSessionId belongs to an abandoned
-    // session. Clear it so the UI doesn't offer to "Resume" the stale session
-    // once the teacher stops and then clicks Start again. On 'resume' mode the
-    // id matches lastPollSessionId already, so this is always a no-op there.
     lastPollSessionId: freshState ? null : (config.lastPollSessionId ?? null),
     ...(foreignCode ? { lastPollSessionOwnerUid: null } : {}),
   };
 };
 
-/**
- * Close the active session: flips the session doc to `active: false`
- * (blocking further votes server-side) and parks the id in
- * `lastPollSessionId` so it can be resumed.
- */
 export const stopPollSession = async (
   config: PollConfig,
   teacherUid: string
@@ -417,7 +355,6 @@ export const stopPollSession = async (
   };
 };
 
-/** Drop a stopped session and its join code, so a later Start can't bring its votes back. */
 export const withStoppedSessionEnded = (config: PollConfig): PollConfig =>
   config.activePollSessionId || !config.lastPollSessionId
     ? config
@@ -429,7 +366,6 @@ export const withStoppedSessionEnded = (config: PollConfig): PollConfig =>
         lastPollSessionOwnerUid: null,
       };
 
-/** Push the teacher's presentation cursor to every joined device. */
 export const setSessionQuestionIndex = async (
   teacherUid: string,
   sessionId: string,
@@ -442,7 +378,6 @@ export const setSessionQuestionIndex = async (
   );
 };
 
-/** Push the teacher's reveal and lock choices to every joined device (and the vote rules). */
 export const syncSessionResultsState = async (
   teacherUid: string,
   sessionId: string,
@@ -455,7 +390,6 @@ export const syncSessionResultsState = async (
   );
 };
 
-// Hidden word cloud words are student text, so they live in an owner-only doc, never in shared board config.
 const hiddenWordsDoc = (
   teacherUid: string,
   sessionId: string,
@@ -469,7 +403,6 @@ const hiddenWordsDoc = (
     questionId
   );
 
-/** Hide a word cloud word (already a cloudKey) from the board and results. */
 export const hidePollWord = async (
   teacherUid: string,
   sessionId: string,
@@ -478,12 +411,11 @@ export const hidePollWord = async (
 ): Promise<void> => {
   await setDoc(
     hiddenWordsDoc(teacherUid, sessionId, questionId),
-    { words: arrayUnion(word) },
+    { words: arrayUnion(word), ...(await sessionDistrictStamp()) },
     { merge: true }
   );
 };
 
-/** Bring back every word hidden on one question. */
 export const showPollHiddenWords = async (
   teacherUid: string,
   sessionId: string,

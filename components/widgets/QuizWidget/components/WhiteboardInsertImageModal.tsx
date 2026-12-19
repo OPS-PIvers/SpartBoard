@@ -13,13 +13,11 @@ import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 
 export interface WhiteboardInsertImageModalProps {
   images: WhiteboardPlacedImage[];
-  /** Uploads through the quiz-stimulus Drive path; null when cancelled. */
   onUploadImage: (file: File) => Promise<WhiteboardStartingImage | null>;
   onChange: (images: WhiteboardPlacedImage[]) => void;
   onClose: () => void;
 }
 
-/** Adds starting page images through the shared image picker, and removes them. */
 export const WhiteboardInsertImageModal: React.FC<
   WhiteboardInsertImageModalProps
 > = ({ images, onUploadImage, onChange, onClose }) => {
@@ -27,7 +25,6 @@ export const WhiteboardInsertImageModal: React.FC<
   const tk = (key: string, opts?: Record<string, unknown>) =>
     t(`quizMediaResponse.authoring.whiteboard.${key}`, opts);
   const full = images.length >= WHITEBOARD_STARTING_IMAGES_MAX;
-  // The picker hands back a key; the uploaded image waits here until it is placed.
   const placedRef = useRef(images);
   const pendingRef = useRef(new Map<string, WhiteboardStartingImage>());
   useLayoutEffect(() => {

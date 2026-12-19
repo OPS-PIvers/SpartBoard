@@ -1,34 +1,28 @@
 import React from 'react';
 import { MathText } from '@/components/common/MathText';
 import { Check } from 'lucide-react';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface DistributionBarRow {
-  /** Defaults to the label. */
   key?: string;
   label: string;
   count: number;
   isCorrect: boolean;
-  /** Drawn in gray, as for a catch-all bucket. */
   muted?: boolean;
 }
 
 interface AnswerDistributionBarsProps {
   rows: readonly DistributionBarRow[];
-  /** Denominator for bar widths. */
   total: number;
-  /** Marks rows whose isCorrect is set. */
   showCorrect: boolean;
-  /** Visible text beside a correct row, so correctness is not shown by colour alone. */
   correctLabel?: string;
   labelSize?: string;
   countSize?: string;
   barHeight?: string;
   gap?: string;
-  /** Draws a row's label, e.g. with a picture; defaults to the text. */
   renderLabel?: (label: string) => React.ReactNode;
 }
 
-/** Labelled horizontal bars for an answer distribution (Quiz monitor, VA live board). */
 export const AnswerDistributionBars: React.FC<AnswerDistributionBarsProps> = ({
   rows,
   total,
@@ -76,9 +70,16 @@ export const AnswerDistributionBars: React.FC<AnswerDistributionBarsProps> = ({
                 )}
               </span>
               {correct && correctLabel && (
-                <span className="shrink-0 font-bold uppercase tracking-wide">
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  tracking="wide"
+                  tone="inherit"
+                  block={false}
+                  className="shrink-0"
+                >
                   {correctLabel}
-                </span>
+                </SectionLabel>
               )}
             </span>
             <span

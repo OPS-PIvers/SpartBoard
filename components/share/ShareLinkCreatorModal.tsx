@@ -1,10 +1,4 @@
-/**
- * ShareLinkCreatorModal — host-side share link creator for peer teachers:
- * Synced, View-Only or Copy. Writes a `/shared_boards/{shareId}` doc with
- * `intendedMode` set; the recipient lands at `/share/{shareId}`. Subs go
- * through `ShareWithSubModal`.
- */
-
+import { Button } from '@/components/common/Button';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { tourAttr } from '@/config/tourAnchors';
@@ -26,15 +20,15 @@ import type { Dashboard } from '@/types';
 import type { SharedBoardImportMode } from '@/context/DashboardContextValue';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { copyText } from '@/utils/copyText';
+import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 interface ShareLinkCreatorModalProps {
   dashboard: Dashboard | null;
   isOpen: boolean;
   onClose: () => void;
-  /** Opens ShareWithSubModal. */
   onShareWithSub?: () => void;
   initialMode?: SharedBoardImportMode;
-  /** A link already made for this board, shown ready to copy. */
   initialUrl?: string | null;
 }
 
@@ -52,17 +46,11 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
   const { canAccessFeature } = useAuth();
   const { plcs } = usePlcs();
   const [mode, setMode] = useState<SharedBoardImportMode>(initialMode);
-  // Phase 6 — optional PLC scope. `null` (default) means a plain share
-  // link with no PLC affiliation. Picking a PLC tags the resulting share
-  // doc with `plcId`, surfacing it on that PLC's Shared Boards tab in
-  // addition to whoever the host sends the link to.
   const [plcId, setPlcId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [createdUrl, setCreatedUrl] = useState<string | null>(initialUrl);
   const [copied, setCopied] = useState(false);
 
-  // Reset modal state every time it opens for a new dashboard. Gated on the
-  // false→true transition of `isOpen` (and dashboard id change).
   const prevOpenRef = useRef(false);
   const prevDashboardIdRef = useRef<string | null | undefined>(dashboard?.id);
   React.useEffect(() => {
@@ -97,7 +85,6 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
       const shareId = await shareDashboard(dashboard, mode, plcId ?? undefined);
       const url = `${window.location.origin}/share/${shareId}`;
       setCreatedUrl(url);
-      // A refused copy leaves the manual Copy button in the success panel.
       if (await copyText(url)) setCopied(true);
     } catch (err) {
       console.error('Share failed:', err);
@@ -172,17 +159,18 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            {...tourAttr('share-link.close')}
-            aria-label={t('shareLinkCreatorModal.close', {
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label={t('shareLinkCreatorModal.close', {
               defaultValue: 'Close',
             })}
-            className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0 cursor-pointer"
+            onClick={onClose}
+            {...tourAttr('share-link.close')}
+          />
         </div>
       }
     >
@@ -313,12 +301,12 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
                   defaultValue: "It also shows on the PLC's Shared Boards tab.",
                 })}
               </p>
-              <select
+              <Select
                 id="share-plc-scope"
-                {...tourAttr('share-link.plc-scope')}
+                anchor={tourAttr('share-link.plc-scope')}
                 value={plcId ?? ''}
-                onChange={(e) => setPlcId(e.target.value || null)}
-                className="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                onChange={(value) => setPlcId(value || null)}
+                size="sm"
               >
                 <option value="">
                   {t('shareLinkCreatorModal.plcScope.none', {
@@ -330,16 +318,17 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
                     {plc.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
-          <button
+          <Button
             type="button"
             onClick={() => void handleCreate()}
             disabled={!canShare || creating || outward.locked}
             title={outward.lockedTitle}
             {...tourAttr('share-link.create')}
-            className="w-full rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold text-sm py-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            textCase="sentence"
+            fullWidth
           >
             {creating
               ? t('shareLinkCreatorModal.creating', {
@@ -348,7 +337,7 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
               : t('shareLinkCreatorModal.create', {
                   defaultValue: 'Create link',
                 })}
-          </button>
+          </Button>
         </div>
       )}
     </Modal>

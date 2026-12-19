@@ -1,5 +1,13 @@
-// Real library managers on fixture data at /library-managers-dev (dev and auth-bypass builds only), for layout checks.
-
+import { AuthContext } from '@/context/AuthContextValue';
+import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
+import { BellReminderCard } from '@/components/common/library/assigned/BellReminderCard';
+import type {
+  BellCard,
+  BellEntry,
+} from '@/components/common/library/assigned/bellReminder';
+import { MakeUpDialog } from '@/components/common/library/assigned/MakeUpDialog';
+import type { MakeUpStudent } from '@/components/common/library/assigned/useMakeUpStudents';
+import { useAuth } from '@/context/useAuth';
 import React, { useContext, useMemo, useState } from 'react';
 import { PublishScoresModal } from '@/components/common/library/PublishScoresModal';
 import {
@@ -7,12 +15,14 @@ import {
   type DashboardContextValue,
 } from '@/context/DashboardContextValue';
 import { ToastContainer } from '@/components/common/ToastContainer';
-import type { Toast } from '@/types';
+import type { GlobalFeature, Toast } from '@/types';
 import { DialogProvider } from '@/context/DialogContext';
 import { DialogContainer } from '@/components/common/DialogContainer';
 import { AuthProvider } from '@/context/AuthContext';
-import type { UseFoldersResult } from '@/hooks/useFolders';
+import { useFixtureFolders } from './libraryFixtureFolders';
 import { QuizManager } from '@/components/widgets/QuizWidget/components/QuizManager';
+import { QuizExportModal } from '@/components/widgets/QuizWidget/components/QuizExportModal';
+import { QUIZ_EXPORT_FIXTURE } from './quizExportFixture';
 import type { QuizManagerTab } from '@/components/widgets/QuizWidget/components/QuizManager';
 import {
   ReopenStudentsDialog,
@@ -29,6 +39,7 @@ import {
   ASSIGNED_RESPONSES,
   ASSIGNED_ROSTERS,
   HELD_NAMES,
+  HELD_REF_KEYS,
   loadAssignedQuiz,
   VA_ASSIGNED_FIXTURES,
   VA_ASSIGNED_QUESTIONS,
@@ -36,7 +47,10 @@ import {
 } from './assignedTabFixtures';
 import { RunAssignedResponsesFixture } from '@/components/common/library/assigned/runAssignedFixture';
 import { AssignedHeldDialog } from '@/components/common/library/assigned/HeldStudents';
-import { HeldNamesFixture } from '@/components/common/library/assigned/heldStudentsData';
+import {
+  HeldNamesFixture,
+  HeldRefKeysFixture,
+} from '@/components/common/library/assigned/heldStudentsData';
 import { heldStudents } from '@/utils/assignedStatus';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import {
@@ -46,7 +60,7 @@ import {
   RUN_ASSIGNED_RESPONSES,
 } from './runAssignedFixtures';
 import type { BankSource } from '@/utils/questionBankRecords';
-import type { QuizData } from '@/types';
+import type { Plc, QuizData } from '@/types';
 import { VideoActivityManager } from '@/components/widgets/VideoActivityWidget/components/VideoActivityManager';
 import { VaAssignedFixture } from '@/components/widgets/VideoActivityWidget/components/vaAssignedFixture';
 import { videoActivityLifecycle } from '@/components/widgets/VideoActivityWidget/videoActivityLifecycle';
@@ -76,7 +90,6 @@ import type {
   ClassRoster,
   FlashcardAssignment,
   FlashcardSet,
-  LibraryFolder,
   GuidedLearningAssignment,
   GuidedLearningSetMetadata,
   MiniAppAssignment,
@@ -110,7 +123,6 @@ const QUIZZES: QuizMetadata[] = range((i) => ({
   updatedAt: NOW - i * 3600_000,
 }));
 
-// Worst-case class names from the SIS: one, five sharing a prefix, five unrelated.
 const SIS_CLASSES: string[][] = [
   ['Sample - Mock Period 1'],
   [
@@ -275,7 +287,10 @@ const GL_ASSIGNMENTS: GuidedLearningAssignment[] = range((i) => ({
 const MINI_APPS: MiniAppItem[] = range((i) => ({
   id: `app-${i}`,
   title: `Mini app ${i + 1}`,
-  html: '<p>Hello</p>',
+  html:
+    i % 3 === 1
+      ? '<p>Hello</p>'
+      : '<script>SpartBoard.submit({ items: [] })</script>',
   createdAt: NOW - i * 3600_000,
 }));
 
@@ -329,7 +344,6 @@ const FLASHCARD_ASSIGNMENTS: FlashcardAssignment[] = range((i) => ({
   periodNames: FC_PERIODS[i % 4],
   rosterIds: FC_ROSTER_IDS[i % 4],
   ...(i % 4 === 1 ? { scoreVisibility: 'score' } : {}),
-  // Every third live one is per-period and not started, to show Paused / Start.
   ...(i % 6 === 2
     ? {
         accessMode: 'assessment' as const,
@@ -377,6 +391,7 @@ const LIBRARY_HARNESS_VIEWS = [
   'activity-wall',
   'activity-wall-face',
   'review',
+  'bell-reminder',
 ] as const;
 type HarnessView = (typeof LIBRARY_HARNESS_VIEWS)[number];
 
@@ -389,6 +404,23 @@ const ROSTERS: ClassRoster[] = [3, 4, 5].map((n) => ({
   students: [],
   bellPeriod: { buildingId: 'dev', periodId: String(n) },
 }));
+
+const LIVE_ON = new URLSearchParams(window.location.search).get('live') === '1';
+const liveCopies = <A extends { id: string; status: string }>(
+  base: A,
+  extra: Partial<A>
+): A[] =>
+  ['roster-3', 'roster-5'].map((rosterId, i) => ({
+    ...base,
+    ...extra,
+    id: `${base.id}-live-${i}`,
+    status: 'active',
+    rosterIds: [rosterId],
+    periodNames: [ROSTERS.find((r) => r.id === rosterId)?.name ?? ''],
+    periodAccess: undefined,
+    createdAt: NOW + i,
+  }));
+const asyncTrue = (): Promise<boolean> => Promise.resolve(true);
 
 const BELLS: Record<string, [number, number]> = {
   '3': [9 * 60 + 5, 9 * 60 + 52],
@@ -411,11 +443,9 @@ const PERIOD_ACCESS: AssignPeriodAccessContext = {
   onTagRoster: noop,
 };
 
-// ?picked=1 puts runs sent to picked students on the In progress tab.
 const PICKED_ON =
   new URLSearchParams(window.location.search).get('picked') === '1';
 
-// ?district=1 adds District library banks and their read-only preview.
 const WITH_DISTRICT =
   new URLSearchParams(window.location.search).get('district') === '1';
 const DISTRICT_FOLDERS = {
@@ -468,16 +498,29 @@ const districtPreview = (source: BankSource): QuizData => ({
   ],
 });
 
-const QuizView: React.FC<{
+export const QuizView: React.FC<{
   variant?: 'quiz' | 'review';
   assigned?: boolean;
-}> = ({ variant, assigned = false }) => {
+  initialTab?: QuizManagerTab;
+  page?: {
+    tab: QuizManagerTab;
+    onTabChange: (tab: QuizManagerTab) => void;
+    onEdit: () => void;
+    onEditBank: () => void;
+  };
+}> = ({ variant, assigned = false, initialTab, page }) => {
   const [previewing, setPreviewing] = useState<QuizData | null>(null);
-  const [tab, setTab] = useState<QuizManagerTab>(
-    assigned ? 'active' : 'library'
+  const [ownTab, setOwnTab] = useState<QuizManagerTab>(
+    initialTab ?? (assigned ? 'active' : 'library')
   );
+  const tab = page?.tab ?? ownTab;
+  const setTab = page?.onTabChange ?? setOwnTab;
   const [reopening, setReopening] = useState(false);
-  const [bulkPub, setBulkPub] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  // ?publish=1 opens Publish scores at load for screenshots.
+  const [bulkPub, setBulkPub] = useState(() =>
+    new URLSearchParams(window.location.search).get('publish') === '1' ? 1 : 0
+  );
   const [quizzes, setQuizzes] = useState(QUIZZES);
   const [banks, setBanks] = useState(BANKS);
   const moveBank = (bankId: string, folderId: string | null): Promise<void> => {
@@ -504,13 +547,16 @@ const QuizView: React.FC<{
         error={null}
         onNew={noop}
         onImport={noop}
-        onEdit={noop}
+        onEdit={page?.onEdit ?? noop}
         onPreview={noop}
         onStudentView={noop}
         onDuplicate={noop}
         onAssignOnPaper={noop}
         onReadPaperQuestions={noop}
+        onExport={() => setExporting(true)}
         onShareWithPlc={noop}
+        onBulkShareWithPlc={noop}
+        onShareBankWithPlc={noop}
         onAssign={noop}
         onResults={noop}
         onDelete={noop}
@@ -519,6 +565,9 @@ const QuizView: React.FC<{
         periodAccess={PERIOD_ACCESS}
         config={QUIZ_CONFIG}
         managerTab={tab}
+        pageTitle={
+          page ? (tab === 'banks' ? 'Question banks' : 'Quizzes') : undefined
+        }
         onTabChange={setTab}
         banks={banks}
         onMoveBankToLibraryFolder={moveBank}
@@ -535,7 +584,7 @@ const QuizView: React.FC<{
           : {})}
         onNewBank={noop}
         onImportBank={noop}
-        onEditBank={noop}
+        onEditBank={page?.onEditBank ?? noop}
         onDuplicateBank={noop}
         onDeleteBank={noop}
         assignments={[
@@ -550,6 +599,7 @@ const QuizView: React.FC<{
                 })
               )
             : []),
+          ...(LIVE_ON ? liveCopies(QUIZ_ASSIGNMENTS[0], {}) : []),
           ...QUIZ_ASSIGNMENTS.map((a, i): QuizAssignment =>
             i === 1
               ? {
@@ -562,8 +612,7 @@ const QuizView: React.FC<{
               : i === 2
                 ? { ...a, sync: { groupId: 'g1', syncedVersion: 1 } }
                 : i === 4
-                  ? // Assigned before the quiz's last save: shows "Edited since assigned".
-                    { ...a, createdAt: a.createdAt - 7200_000 }
+                  ? { ...a, createdAt: a.createdAt - 7200_000 }
                   : a
           ),
         ]}
@@ -588,6 +637,7 @@ const QuizView: React.FC<{
         onArchiveDelete={asyncNoop}
         onImportPaperResponses={noop}
         onReprintPaperSheets={noop}
+        {...(LIVE_ON ? { onAddClassesToAssignment: asyncTrue } : {})}
         {...(assigned
           ? {
               quizzes: [...quizzes, ...ASSIGNED_QUIZZES],
@@ -616,6 +666,13 @@ const QuizView: React.FC<{
           onConfirm={() => setBulkPub(0)}
         />
       )}
+      {exporting && (
+        <QuizExportModal
+          quiz={QUIZ_EXPORT_FIXTURE}
+          onClose={() => setExporting(false)}
+          onError={noop}
+        />
+      )}
       <ReopenStudentsDialog
         isOpen={reopening}
         title="Reopen for selected students"
@@ -630,7 +687,6 @@ const QuizView: React.FC<{
   );
 };
 
-// The Edit classes dialog over a fixture row; the row's classes default to the first two rosters.
 const useEditClasses = () => {
   const [editing, setEditing] = useState<{ rosterIds?: string[] } | null>(null);
   const dialog = editing && (
@@ -647,7 +703,7 @@ const useEditClasses = () => {
   return { open: setEditing, dialog };
 };
 
-const VideoActivityView: React.FC = () => {
+export const VideoActivityView: React.FC = () => {
   const edit = useEditClasses();
   return (
     <>
@@ -664,7 +720,7 @@ const VA_LIFECYCLE = videoActivityLifecycle({
   reactivateAssignment: asyncNoop,
 });
 
-const VideoActivityAssignedView: React.FC = () => (
+export const VideoActivityAssignedView: React.FC = () => (
   <VaAssignedFixture.Provider
     value={{
       responses: VA_ASSIGNED_RESPONSES,
@@ -672,6 +728,7 @@ const VideoActivityAssignedView: React.FC = () => (
     }}
   >
     <VideoActivityManager
+      initialTab="active"
       userId="mock-user-id"
       activities={ACTIVITIES}
       loading={false}
@@ -717,12 +774,17 @@ const VideoActivityManagerView: React.FC<{
     onAssign={() => Promise.resolve('')}
     rosters={ROSTERS}
     periodAccess={PERIOD_ACCESS}
-    assignments={VA_ASSIGNMENTS}
+    assignments={
+      LIVE_ON
+        ? [...liveCopies(VA_ASSIGNMENTS[0], {}), ...VA_ASSIGNMENTS]
+        : VA_ASSIGNMENTS
+    }
     assignmentsLoading={false}
+    {...(LIVE_ON ? { onAddClassesToAssignment: asyncTrue } : {})}
   />
 );
 
-const GuidedLearningView: React.FC = () => {
+export const GuidedLearningView: React.FC = () => {
   const edit = useEditClasses();
   return (
     <>
@@ -743,6 +805,7 @@ const GuidedLearningManagerView: React.FC<{
           classLifecycle: NOOP_RUN_LIFECYCLE,
           rosters: ASSIGNED_ROSTERS,
           assignedFocusCounter: 1,
+          initialTab: 'active' as const,
           onAssignmentDeleteMany: bulkNoop,
           onAssignmentPublishMany: () => undefined,
         }
@@ -759,7 +822,6 @@ const GuidedLearningManagerView: React.FC<{
     onPlay={noop}
     onEdit={noop}
     onAssign={noop}
-    loadSetForPreview={() => Promise.resolve(null)}
     onDeletePersonal={noop}
     onBulkDeletePersonal={() => Promise.resolve(false)}
     onDeleteBuilding={noop}
@@ -793,7 +855,7 @@ const MONITOR_SUBMISSIONS = [0, 3].map((i) => ({
   payload: { completed: true, levelReached: i + 2 },
 }));
 
-const MiniAppView: React.FC<{ assigned?: boolean }> = ({
+export const MiniAppView: React.FC<{ assigned?: boolean }> = ({
   assigned = false,
 }) => {
   const [tab, setTab] = useState<LibraryTab>(assigned ? 'active' : 'library');
@@ -822,6 +884,15 @@ const MiniAppView: React.FC<{ assigned?: boolean }> = ({
       {edit.dialog}
       {monitoring && (
         <MiniAppSubmissionsMonitor
+          pageViews={
+            new URLSearchParams(window.location.search).has('page') ? (
+              <AssignmentPageViews
+                view="students"
+                onView={() => undefined}
+                tourWidgetType="miniApp"
+              />
+            ) : undefined
+          }
           session={
             {
               id: monitoring.sessionId,
@@ -900,51 +971,6 @@ const MiniAppView: React.FC<{ assigned?: boolean }> = ({
   );
 };
 
-const FIXTURE_FOLDERS: LibraryFolder[] = [
-  {
-    id: 'unit-1',
-    name: 'Unit 1: Greetings',
-    parentId: null,
-    order: 0,
-    createdAt: NOW,
-  },
-  {
-    id: 'unit-2',
-    name: 'Unit 2: School life',
-    parentId: null,
-    order: 1,
-    createdAt: NOW,
-  },
-  {
-    id: 'unit-2-wk1',
-    name: 'Week 1',
-    parentId: 'unit-2',
-    order: 0,
-    createdAt: NOW,
-  },
-  {
-    id: 'unit-2-wk2',
-    name: 'Week 2',
-    parentId: 'unit-2',
-    order: 1,
-    createdAt: NOW,
-  },
-  {
-    id: 'unit-2-wk2-quiz',
-    name: 'Quiz prep',
-    parentId: 'unit-2-wk2',
-    order: 0,
-    createdAt: NOW,
-  },
-  {
-    id: 'review',
-    name: 'Review games',
-    parentId: null,
-    order: 2,
-    createdAt: NOW,
-  },
-];
-
 const FIXTURE_FOLDER_IDS = [
   'unit-1',
   'unit-1',
@@ -960,67 +986,34 @@ const FIXTURE_FOLDER_IDS = [
   null,
 ];
 
-/** In-memory folders so the folder view can be exercised without Firestore. */
-const useFixtureFolders = (
-  onMoveItem: (itemId: string, folderId: string | null) => void
-): UseFoldersResult => {
-  const [folders, setFolders] = useState(FIXTURE_FOLDERS);
-  const createFolder = (name: string, parentId: string | null) => {
-    const id = `folder-${Date.now()}`;
-    setFolders((prev) => [
-      ...prev,
-      { id, name, parentId, order: prev.length, createdAt: Date.now() },
-    ]);
-    return Promise.resolve(id);
-  };
-  return {
-    folders,
-    loading: false,
-    error: null,
-    createFolder,
-    renameFolder: (folderId, nextName) => {
-      setFolders((prev) =>
-        prev.map((f) => (f.id === folderId ? { ...f, name: nextName } : f))
-      );
-      return Promise.resolve();
-    },
-    moveFolder: (folderId, nextParentId) => {
-      setFolders((prev) =>
-        prev.map((f) =>
-          f.id === folderId ? { ...f, parentId: nextParentId } : f
-        )
-      );
-      return Promise.resolve();
-    },
-    deleteFolder: (folderId) => {
-      setFolders((prev) => prev.filter((f) => f.id !== folderId));
-      return Promise.resolve(undefined);
-    },
-    setFolderColor: (folderId, color) => {
-      setFolders((prev) =>
-        prev.map((f) =>
-          f.id === folderId ? { ...f, color: color ?? undefined } : f
-        )
-      );
-      return Promise.resolve();
-    },
-    reorderSiblings: (_parentId, orderedIds) => {
-      setFolders((prev) =>
-        prev.map((f) => {
-          const i = orderedIds.indexOf(f.id);
-          return i >= 0 ? { ...f, order: i } : f;
-        })
-      );
-      return Promise.resolve();
-    },
-    moveItem: (itemId, folderId) => {
-      onMoveItem(itemId, folderId);
-      return Promise.resolve();
-    },
-  };
+const FIXTURE_PLC = (id: string, name: string, count: number): Plc =>
+  ({
+    id,
+    name,
+    memberUids: Array.from({ length: count }, (_, i) => `${id}-m${i}`),
+    memberEmails: Object.fromEntries(
+      Array.from({ length: count }, (_, i) => [
+        `${id}-m${i}`,
+        `teacher${i}@orono.k12.mn.us`,
+      ])
+    ),
+  }) as unknown as Plc;
+const FIXTURE_PLCS = [
+  FIXTURE_PLC('plc-g6', 'Grade 6 World Languages', 5),
+  FIXTURE_PLC('plc-dept', 'Spanish Department', 9),
+];
+const wait = () => new Promise<void>((r) => setTimeout(r, 400));
+const FIXTURE_FOLDER_PLC_SHARE = {
+  plcs: FIXTURE_PLCS,
+  shareOne: wait,
+  updateOne: wait,
+  loadEntries: (plc: Plc) =>
+    Promise.resolve(
+      plc.id === 'plc-g6' ? [{ id: FLASHCARD_SETS[0]?.id ?? '', data: {} }] : []
+    ),
 };
 
-const FlashcardsView: React.FC<{ assigned?: boolean }> = ({
+export const FlashcardsView: React.FC<{ assigned?: boolean }> = ({
   assigned = false,
 }) => {
   const [tab, setTab] = useState<LibraryTab>(assigned ? 'active' : 'library');
@@ -1088,6 +1081,7 @@ const FlashcardsView: React.FC<{ assigned?: boolean }> = ({
         onAssignmentReopen={noop}
         onAssignmentDelete={noop}
         onShareWithPlc={noop}
+        folderPlcShare={FIXTURE_FOLDER_PLC_SHARE}
         onAssignmentStopSharingWithPlc={noop}
         onAssignmentMonitor={noop}
         onAssignmentSettings={setSettingsFor}
@@ -1097,7 +1091,7 @@ const FlashcardsView: React.FC<{ assigned?: boolean }> = ({
   );
 };
 
-const ActivityWallView: React.FC = () => (
+export const ActivityWallView: React.FC = () => (
   <WallLibraryModal
     open
     onClose={noop}
@@ -1128,7 +1122,7 @@ const WALL_FACE_WIDGET = {
   config: {},
 } as WidgetData;
 
-const ActivityWallFaceView: React.FC = () => {
+export const ActivityWallFaceView: React.FC = () => {
   const [walls, setWalls] = useState(() =>
     WALLS.map((wall, i) => ({
       ...wall,
@@ -1163,8 +1157,7 @@ const ActivityWallFaceView: React.FC = () => {
   );
 };
 
-const ReviewView: React.FC = () => <QuizView variant="review" />;
-// ?held-dialog shows the Close notice for the fixture's held students.
+export const ReviewView: React.FC = () => <QuizView variant="review" />;
 const HELD_DIALOG = new URLSearchParams(window.location.search).has(
   'held-dialog'
 );
@@ -1173,7 +1166,7 @@ const HELD_PREVIEW = heldStudents(HELD_HOLD, Date.now());
 const HeldDialogPreview: React.FC = () => {
   return (
     <AssignedHeldDialog
-      assignmentId="mitosis"
+      run={{ id: 'mitosis' }}
       classLabel="Period 2"
       students={HELD_PREVIEW}
       edit={{
@@ -1186,16 +1179,39 @@ const HeldDialogPreview: React.FC = () => {
     />
   );
 };
-const QuizAssignedView: React.FC = () => (
-  <AssignedResponsesFixture.Provider value={ASSIGNED_RESPONSES}>
-    <HeldNamesFixture.Provider value={HELD_NAMES}>
-      <QuizView assigned />
-      {HELD_DIALOG && <HeldDialogPreview />}
-    </HeldNamesFixture.Provider>
-  </AssignedResponsesFixture.Provider>
+const LIST_LAYOUT = new URLSearchParams(window.location.search).has('list');
+const WithoutAssignmentPage: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const auth = useContext(AuthContext);
+  const value = useMemo(
+    () =>
+      auth && {
+        ...auth,
+        canAccessFeature: (id: GlobalFeature) =>
+          id !== 'assignment-page' && auth.canAccessFeature(id),
+      },
+    [auth]
+  );
+  return LIST_LAYOUT && value ? (
+    <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  ) : (
+    <>{children}</>
+  );
+};
+export const QuizAssignedView: React.FC = () => (
+  <WithoutAssignmentPage>
+    <AssignedResponsesFixture.Provider value={ASSIGNED_RESPONSES}>
+      <HeldNamesFixture.Provider value={HELD_NAMES}>
+        <HeldRefKeysFixture.Provider value={HELD_REF_KEYS}>
+          <QuizView assigned />
+          {HELD_DIALOG && <HeldDialogPreview />}
+        </HeldRefKeysFixture.Provider>
+      </HeldNamesFixture.Provider>
+    </AssignedResponsesFixture.Provider>
+  </WithoutAssignmentPage>
 );
 
-// The sidebar Assignments hub on fixtures for every kind (ASSIGNED_TAB.md D18).
 const AssignmentsHubView: React.FC = () => {
   const dashboard = useContext(DashboardContext);
   const value = useMemo(
@@ -1214,7 +1230,7 @@ const AssignmentsHubView: React.FC = () => {
   );
 };
 
-const FlashcardsAssignedView: React.FC = () => (
+export const FlashcardsAssignedView: React.FC = () => (
   <RunAssignedResponsesFixture.Provider value={FLASHCARD_ASSIGNED_RESPONSES}>
     <FlashcardsView assigned />
   </RunAssignedResponsesFixture.Provider>
@@ -1224,44 +1240,141 @@ const WRITING_FIXTURE = {
   counts: WRITING_ASSIGNED_COUNTS,
   grading: WRITING_ASSIGNED_GRADING,
 };
-const WritingAssignedView: React.FC = () => {
+export const WritingAssignedView: React.FC = () => {
   const [tab, setTab] = useState<LibraryTab>('active');
+  const { canAccessFeature } = useAuth();
   return (
     <WritingAssignedFixture.Provider value={WRITING_FIXTURE}>
-      <LibraryShell
-        widgetLabel="Writing"
-        widgetType="writing"
-        tab={tab}
-        onTabChange={setTab}
-        counts={{ library: 4 }}
-        tabLabels={{ archive: 'Completed' }}
-        visibleTabs={['library', 'active', 'archive']}
-        assignedLayout
-      >
-        <WritingAssignedTab
-          records={WRITING_ASSIGNED_FIXTURES}
-          loading={false}
-          rosters={ASSIGNED_ROSTERS}
-          onMonitor={noop}
-          onResults={noop}
-          onDelete={noop}
-          onBulkDelete={bulkNoop}
-        />
-      </LibraryShell>
+      <HeldNamesFixture.Provider value={HELD_NAMES}>
+        <LibraryShell
+          widgetLabel="Writing"
+          widgetType="writing"
+          tab={tab}
+          onTabChange={setTab}
+          counts={{ library: 4 }}
+          tabLabels={{ archive: 'Completed' }}
+          visibleTabs={['library', 'active', 'archive']}
+          assignedLayout
+        >
+          <WritingAssignedTab
+            split={canAccessFeature('assignment-page')}
+            records={WRITING_ASSIGNED_FIXTURES}
+            loading={false}
+            rosters={ASSIGNED_ROSTERS}
+            onMonitor={noop}
+            onResults={noop}
+            onDelete={noop}
+            onBulkDelete={bulkNoop}
+          />
+        </LibraryShell>
+      </HeldNamesFixture.Provider>
     </WritingAssignedFixture.Provider>
   );
 };
 
-const MiniAppAssignedView: React.FC = () => (
+export const MiniAppAssignedView: React.FC = () => (
   <RunAssignedResponsesFixture.Provider value={RUN_ASSIGNED_RESPONSES}>
     <MiniAppView assigned />
   </RunAssignedResponsesFixture.Provider>
 );
-const GuidedLearningAssignedView: React.FC = () => (
+export const GuidedLearningAssignedView: React.FC = () => (
   <RunAssignedResponsesFixture.Provider value={RUN_ASSIGNED_RESPONSES}>
     <GuidedLearningManagerView onAssignmentEditClasses={noop} assigned />
   </RunAssignedResponsesFixture.Provider>
 );
+
+const BELL_STATE =
+  new URLSearchParams(window.location.search).get('state') ?? 'bell';
+const MAKE_UP_KIND = (new URLSearchParams(window.location.search).get('kind') ??
+  'quiz') as keyof typeof LIBRARY_HEADER_ACCENTS;
+const MAKE_UP_TITLES: Record<string, string> = {
+  quiz: 'Cells Quiz',
+  writing: 'Memoir Draft',
+  'video-activity': 'Photosynthesis Video',
+  miniApp: 'Fraction Builder',
+  'guided-learning': 'Cell Parts Tour',
+  flashcards: 'Mitosis Vocabulary',
+};
+const bellEntry = (title: string, classLabel = 'Period 2'): BellEntry => ({
+  sourceKey: `quiz:${title}`,
+  kind: 'quiz',
+  id: title,
+  title,
+  classKey: 'P2',
+  classLabel,
+  dismissKey: title,
+});
+const BELL_CARDS: Record<string, BellCard> = {
+  bell: {
+    kind: 'bell',
+    classLabel: 'Period 2',
+    entries: [bellEntry('Cells Quiz')],
+    sinceYesterday: false,
+  },
+  'bell-several': {
+    kind: 'bell',
+    classLabel: 'Period 2',
+    entries: [
+      bellEntry('Cells Quiz'),
+      bellEntry('Mitosis Vocabulary Check'),
+      bellEntry('Lab Safety'),
+    ],
+    sinceYesterday: false,
+  },
+  clock: {
+    kind: 'clock',
+    classLabel: 'Period 2',
+    entries: [bellEntry(MAKE_UP_TITLES[MAKE_UP_KIND] ?? 'Cells Quiz')],
+    sinceYesterday: false,
+  },
+  stale: {
+    kind: 'stale',
+    classLabel: null,
+    entries: [
+      bellEntry('Cells Quiz'),
+      bellEntry('Photosynthesis Exit Ticket', 'Period 5'),
+    ],
+    sinceYesterday: true,
+  },
+};
+const MAKE_UP_STUDENTS: MakeUpStudent[] = [
+  { uid: 'a', name: 'Abernathy-Castellanos, Maximiliana', started: false },
+  { uid: 'b', name: 'Lee, J', started: false },
+  { uid: 'c', name: 'Nguyen, Bao', started: true },
+  { uid: 'd', name: 'Okafor, Chidinma', started: false },
+];
+const BellReminderView: React.FC = () => {
+  const card = BELL_CARDS[BELL_STATE];
+  return (
+    <div className="fixed inset-0 bg-slate-700">
+      {card && (
+        <BellReminderCard card={card} onPrimary={noop} onSecondary={noop} />
+      )}
+      {BELL_STATE.startsWith('make-up') && (
+        <MakeUpDialog
+          title={MAKE_UP_TITLES[MAKE_UP_KIND] ?? 'Cells Quiz'}
+          classLabel="Period 2"
+          students={MAKE_UP_STUDENTS}
+          defaultTime={{
+            from: NOW + 22 * 3600_000,
+            until: NOW + 23 * 3600_000,
+          }}
+          step={BELL_STATE === 'make-up' ? undefined : '1 of 2'}
+          heading={
+            BELL_STATE === 'make-up-schedule'
+              ? 'Schedule for Period 2'
+              : undefined
+          }
+          accent={LIBRARY_HEADER_ACCENTS[MAKE_UP_KIND]}
+          nowMs={NOW}
+          onSkip={noop}
+          onSchedule={() => Promise.resolve()}
+          onCancel={noop}
+        />
+      )}
+    </div>
+  );
+};
 
 const VIEW_COMPONENTS: Record<HarnessView, React.FC> = {
   quiz: QuizView,
@@ -1279,6 +1392,7 @@ const VIEW_COMPONENTS: Record<HarnessView, React.FC> = {
   'writing-assigned': WritingAssignedView,
   'mini-app-assigned': MiniAppAssignedView,
   'guided-learning-assigned': GuidedLearningAssignedView,
+  'bell-reminder': BellReminderView,
 };
 
 const SIZE = new URLSearchParams(window.location.search);
@@ -1290,7 +1404,6 @@ const readView = (): HarnessView => {
     : 'quiz';
 };
 
-// Just enough dashboard for library toasts (drag Undo) to show in the harness.
 const HarnessToasts: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {

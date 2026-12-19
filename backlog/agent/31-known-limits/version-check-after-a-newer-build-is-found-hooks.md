@@ -1,0 +1,1 @@
+- Version check (#6883): after a newer build is found, `hooks/useAppVersion.ts` keeps reading `/version.json` every 5 minutes, and a must-reload release re-shows the update toast to a teacher who dismissed that build's ordinary one. One tiny request every 5 minutes (2026-11-28 sweep).

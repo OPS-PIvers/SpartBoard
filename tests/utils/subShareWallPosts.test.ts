@@ -57,8 +57,6 @@ describe('wallPostsReader', () => {
     expect(posts.map((p) => p.id)).toEqual(['p1']);
   });
 
-  // Storage keeps a wall upload to the teacher and the student who posted it,
-  // so the sub gets a download URL resolved here instead of the path.
   it('swaps an upload’s Storage path for a download URL', async () => {
     mockGetDocs.mockResolvedValue(
       submissions([

@@ -1,6 +1,3 @@
-// In-memory Firestore stub covering the Admin SDK surface the PLC assessment functions use.
-// Test-only helper; nothing in the deployable barrel imports it.
-
 export type StubData = Record<string, unknown>;
 
 interface StubQueryOpts {
@@ -23,8 +20,7 @@ export interface StubQuery {
   where: (field: string, op: string, value: unknown) => StubQuery;
   orderBy: (field: string, dir?: 'asc' | 'desc') => StubQuery;
   limit: (n: number) => StubQuery;
-  startAfter: (snap: { ref: { path: string } }) => StubQuery;
-  /** Field masks are ignored: the stub returns whole docs. */
+  startAfter: (snap: { ref: { path: string } } | string) => StubQuery;
   select: (...fields: string[]) => StubQuery;
   get: () => Promise<{ docs: StubDocSnap[]; size: number; empty: boolean }>;
 }
@@ -56,6 +52,8 @@ export interface StubTx {
   create: (ref: StubDocRef, data: StubData) => void;
   delete: (ref: StubDocRef) => void;
 }
+
+export const STUB_FIELD_DELETE = Object.freeze({ stubFieldDelete: true });
 
 export class AlreadyExistsError extends Error {
   code = 6;
@@ -111,7 +109,6 @@ function matches(data: StubData, w: StubQueryOpts['where'][number]): boolean {
 const isPlainObject = (v: unknown): v is StubData =>
   !!v && typeof v === 'object' && !Array.isArray(v);
 
-/** Firestore `{ merge: true }`: nested maps merge, everything else replaces. */
 function deepMerge(base: StubData, patch: StubData): StubData {
   const out: StubData = { ...base };
   for (const [k, v] of Object.entries(patch)) {
@@ -125,14 +122,12 @@ export function makeStubFirestore(
   seed: Record<string, StubData> = {},
   { serialTransactions: serial = false }: { serialTransactions?: boolean } = {}
 ) {
-  // Real transactions on the same doc serialize; opt in to model that.
   let txQueue: Promise<unknown> = Promise.resolve();
   const store = new Map<string, StubData>();
   let autoId = 0;
   for (const [path, data] of Object.entries(seed)) store.set(path, { ...data });
   const writes: Array<{ op: string; path: string; data?: StubData }> = [];
   const reads: string[] = [];
-  // Server create times (ms) by doc path; a snap carries `createTime` only when set here.
   const createTimes = new Map<string, number>();
   const hooks: {
     beforeQuery?: (label: string) => Promise<void> | void;
@@ -160,8 +155,14 @@ export function makeStubFirestore(
       rows.sort((a, b) => (a.path < b.path ? -1 : 1));
     }
     if (opts.after !== undefined) {
-      const at = rows.findIndex((r) => r.path === opts.after);
-      rows = at === -1 ? [] : rows.slice(at + 1);
+      const after = opts.after;
+      const at = rows.findIndex((r) => r.path === after);
+      rows =
+        at !== -1
+          ? rows.slice(at + 1)
+          : ob
+            ? []
+            : rows.filter((r) => r.path > after);
     }
     if (opts.limit !== undefined) rows = rows.slice(0, opts.limit);
     return rows.map((r) => snapFor(r.path));
@@ -178,10 +179,15 @@ export function makeStubFirestore(
         where: [...opts.where, { field, op, value }],
       }),
     orderBy: (field, dir = 'asc') =>
-      makeQuery(label, candidates, { ...opts, orderBy: { field, dir } }),
+      field === '__name__'
+        ? makeQuery(label, candidates, opts)
+        : makeQuery(label, candidates, { ...opts, orderBy: { field, dir } }),
     limit: (n) => makeQuery(label, candidates, { ...opts, limit: n }),
     startAfter: (snap) =>
-      makeQuery(label, candidates, { ...opts, after: snap.ref.path }),
+      makeQuery(label, candidates, {
+        ...opts,
+        after: typeof snap === 'string' ? `${label}/${snap}` : snap.ref.path,
+      }),
     select: () => makeQuery(label, candidates, opts),
     get: async () => {
       await hooks.beforeQuery?.(label);
@@ -258,7 +264,10 @@ export function makeStubFirestore(
         hooks.beforeWrite?.('update', path);
         const existing = store.get(path);
         if (!existing) return Promise.reject(new Error(`5 NOT_FOUND: ${path}`));
-        store.set(path, { ...existing, ...data });
+        const next = { ...existing, ...data };
+        for (const [k, v] of Object.entries(data))
+          if (v === STUB_FIELD_DELETE) delete next[k];
+        store.set(path, next);
         writes.push({ op: 'update', path, data });
         return Promise.resolve();
       },
@@ -313,7 +322,6 @@ export function makeStubFirestore(
           }),
         { where: [] }
       ),
-    // A trailing read-options object (fieldMask) is ignored.
     getAll: (...refs: unknown[]) =>
       Promise.all(
         refs

@@ -1,4 +1,3 @@
-// DEV-only: the real Flashcards assign stepper, for /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useContext, useMemo, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -6,7 +5,6 @@ import type { ClassRoster, FlashcardSet, Plc } from '@/types';
 import { FlashcardAssignStepper } from '@/components/widgets/Flashcards/FlashcardAssignStepper';
 import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 
-// ?bells=0 drops the bell schedule, for a time for each class without bells.
 const NO_BELLS =
   new URLSearchParams(window.location.search).get('bells') === '0';
 const SET: FlashcardSet = {
@@ -79,7 +77,6 @@ const PERIOD_CTX: AssignPeriodAccessContext = {
   onTagRoster: () => undefined,
 };
 
-/** Every flag on, so the preview shows Speak. */
 const AllFlags: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const auth = useContext(AuthContext);
   const value = useMemo(

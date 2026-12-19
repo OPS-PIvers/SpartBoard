@@ -8,21 +8,12 @@ interface Props {
   step: GuidedLearningPublicStep;
   containerWidth: number;
   containerHeight: number;
-  /** Drawn region in container px; absent = the radius circle. */
   region?: EffectiveRegion;
-  /** Studio inline editor shown in place of the label. */
   editor?: React.ReactNode;
-  /** Draw only the dim or only the label; both by default. */
   part?: 'all' | 'dim' | 'label';
-  /** Glide the cutout to a new spot with this CSS transition. */
   move?: { ms: number; ease: string };
 }
 
-/**
- * Spotlight interaction: dims the entire widget area except for a cutout
- * (the drawn region, or a circle centred on the hotspot). Uses an SVG mask
- * so the underlying image is visible inside the cutout.
- */
 export const SpotlightInteraction: React.FC<Props> = ({
   step,
   containerWidth,
@@ -34,7 +25,6 @@ export const SpotlightInteraction: React.FC<Props> = ({
 }) => {
   const cx = (step.xPct / 100) * containerWidth;
   const cy = (step.yPct / 100) * containerHeight;
-  // Radius as % of the smaller container dimension
   const radiusPct = step.spotlightRadius ?? 25;
   const radius = (Math.min(containerWidth, containerHeight) * radiusPct) / 100;
   const maskId = `spotlight-mask-${step.id}`;

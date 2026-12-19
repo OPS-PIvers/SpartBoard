@@ -1,17 +1,3 @@
-/**
- * Component-level coverage for the self-paced (student-paced) quiz flow in
- * QuizStudentApp. Covers the unified NEXT/SUBMIT button (post-04b4c8de),
- * back-navigation, and the SSO listener-fast race that previously forced
- * students to click NEXT twice.
- *
- * The race we pin down: SSO students' response doc is keyed by `auth.uid`,
- * so the Firestore `onSnapshot` listener fires from the local optimistic
- * write *before* `setLocalIndex` advances inside `handleSubmitAndAdvance`.
- * A naive state-reset block would briefly set `submitted=true` on the still-
- * current question, swapping the button to the "NEXT QUESTION" timeout
- * fallback (which only bumps the index — no save) and forcing a second tap.
- * The fix: skip the `submitted` reset while a submit is in flight.
- */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, act, within } from '@testing-library/react';
@@ -53,9 +39,6 @@ const {
       onAuthStateChanged: vi.fn(),
       signInWithPopup: vi.fn(),
       signOut: vi.fn(),
-      // QuizStudentApp awaits this before checking `currentUser` to avoid
-      // racing Firebase Auth's IndexedDB hydration. Tests control
-      // `currentUser` synchronously, so resolving immediately is correct.
       authStateReady: vi.fn().mockResolvedValue(undefined),
       currentUser: null as MockUser | null,
     },
@@ -85,7 +68,6 @@ vi.mock('@/context/useDialog', () => ({
   }),
 }));
 
-// M17 C3 — no per-student pointer in these tests (untargeted assignment).
 vi.mock('@/hooks/useStudentAssignmentPointer', () => ({
   useStudentAssignmentPointer: () => null,
 }));
@@ -107,9 +89,6 @@ vi.mock('firebase/auth', () => ({
   onAuthStateChanged: vi.fn(() => () => undefined),
 }));
 
-// Stateful hook mock. Each call subscribes via `registerRefresher` so tests
-// can force a re-render after mutating `hookState.myResponse` — that's how we
-// simulate the SSO listener firing synchronously inside `submitAnswer`.
 vi.mock('@/hooks/useQuizSession', () => ({
   useQuizSessionStudent: () => {
     const [, setTick] = React.useState(0);
@@ -215,7 +194,6 @@ function buildResponse(overrides: Partial<QuizResponse> = {}): QuizResponse {
   };
 }
 
-/** Synchronously append/overwrite an answer in `hookState.myResponse`. */
 function appendAnswer(questionId: string, answer: string): void {
   const prev = hookState.myResponse?.answers ?? [];
   hookState.myResponse = {
@@ -241,16 +219,11 @@ beforeEach(() => {
   });
   mockJoinQuizSession.mockResolvedValue('session-1');
 
-  // Default submit: write the answer into `hookState.myResponse` and force a
-  // re-render. When `raceMode=true` we trigger the re-render *before*
-  // resolving — that's the SSO listener-fast race.
   mockSubmitAnswer.mockImplementation(
     async (questionId: string, answer: string) => {
       if (hookState.raceMode) {
         appendAnswer(questionId, answer);
         triggerRefresh();
-        // Yield to the event loop so React commits the re-render before our
-        // caller's continuation (which calls setLocalIndex) runs.
         await new Promise((resolve) => setTimeout(resolve, 0));
       } else {
         appendAnswer(questionId, answer);
@@ -280,22 +253,17 @@ describe('QuizStudentApp — self-paced flow', () => {
 
     render(<QuizStudentApp />);
 
-    // Wait until Q1 is on screen (auto-join + ActiveQuiz mount).
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
 
-    // Pick an answer, then click NEXT exactly once.
     await user.click(screen.getByRole('button', { name: '4' }));
     const nextBtn = screen.getByRole('button', { name: /^NEXT/i });
     await user.click(nextBtn);
 
-    // Single click must land us on Q2 — no intermediate "NEXT QUESTION" button
-    // requiring a second tap.
     await waitFor(() => {
       expect(screen.getByText(/Capital of France/i)).toBeInTheDocument();
     });
     expect(screen.queryByText(/What is 2 \+ 2/i)).not.toBeInTheDocument();
 
-    // submitAnswer was invoked once with the chosen answer for Q1.
     expect(mockSubmitAnswer).toHaveBeenCalledTimes(1);
     expect(mockSubmitAnswer).toHaveBeenCalledWith(
       'q1',
@@ -305,25 +273,47 @@ describe('QuizStudentApp — self-paced flow', () => {
     );
   });
 
+  it('jumps to any question from the question list and forward arrow', async () => {
+    const user = userEvent.setup();
+    render(<QuizStudentApp />);
+    expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Question 1 of 3/i }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: /Question 3/ })
+    );
+    expect(await screen.findByText(/Color of the sky/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Go to the next question' })
+    ).toBeDisabled();
+
+    await user.click(
+      screen.getByRole('button', { name: /Previous question/i })
+    );
+    expect(await screen.findByText(/Capital of France/i)).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Go to the next question' })
+    );
+    expect(await screen.findByText(/Color of the sky/i)).toBeInTheDocument();
+    expect(mockSubmitAnswer).not.toHaveBeenCalled();
+  });
+
   it('shows a back button when self-paced and not on the first question', async () => {
     const user = userEvent.setup();
     render(<QuizStudentApp />);
 
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
-    // No back button on Q1.
     expect(
-      screen.queryByRole('button', { name: /Previous question/i })
-    ).not.toBeInTheDocument();
+      screen.getByRole('button', { name: /Previous question/i })
+    ).toBeDisabled();
 
-    // Advance to Q2.
     await user.click(screen.getByRole('button', { name: '4' }));
     await user.click(screen.getByRole('button', { name: /^NEXT/i }));
     expect(await screen.findByText(/Capital of France/i)).toBeInTheDocument();
 
-    // Back button now visible.
     expect(
       screen.getByRole('button', { name: /Previous question/i })
-    ).toBeInTheDocument();
+    ).toBeEnabled();
   });
 
   it('hydrates the saved MC answer when the student navigates back', async () => {
@@ -332,19 +322,15 @@ describe('QuizStudentApp — self-paced flow', () => {
 
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
 
-    // Answer Q1, advance.
     await user.click(screen.getByRole('button', { name: '4' }));
     await user.click(screen.getByRole('button', { name: /^NEXT/i }));
     expect(await screen.findByText(/Capital of France/i)).toBeInTheDocument();
 
-    // Navigate back to Q1.
     await user.click(
       screen.getByRole('button', { name: /Previous question/i })
     );
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
 
-    // The previously-chosen "4" should be highlighted in the draft style
-    // (border-brand-blue-primary), not the locked emerald style.
     const choice = screen.getByRole('button', { name: '4' });
     expect(choice.className).toContain('border-brand-blue-primary');
     expect(choice.className).not.toContain('border-emerald-500');
@@ -356,7 +342,6 @@ describe('QuizStudentApp — self-paced flow', () => {
 
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
 
-    // Answer Q1 = "4", advance, then come back.
     await user.click(screen.getByRole('button', { name: '4' }));
     await user.click(screen.getByRole('button', { name: /^NEXT/i }));
     expect(await screen.findByText(/Capital of France/i)).toBeInTheDocument();
@@ -365,12 +350,9 @@ describe('QuizStudentApp — self-paced flow', () => {
     );
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
 
-    // Pick a different option and click NEXT — this should re-submit with
-    // the new answer, not bail out due to `submitted=true`.
     await user.click(screen.getByRole('button', { name: '5' }));
     await user.click(screen.getByRole('button', { name: /^NEXT/i }));
 
-    // submitAnswer fired twice total: q1='4', then q1='5'.
     expect(mockSubmitAnswer).toHaveBeenCalledTimes(2);
     expect(mockSubmitAnswer).toHaveBeenLastCalledWith(
       'q1',
@@ -381,36 +363,25 @@ describe('QuizStudentApp — self-paced flow', () => {
   });
 
   it('hydrates the saved answer when myResponse arrives after the initial mount (page refresh mid-quiz)', async () => {
-    // Simulate a refresh: ActiveQuiz mounts before `myResponse` has loaded
-    // (so `alreadyAnswered=false` on first render and `prevQuestionId` is
-    // initialized to the current question id). Then the listener fires and
-    // populates a saved answer for the question we're sitting on. The
-    // alreadyAnswered branch must hydrate the local controls — otherwise
-    // the student sees the question with no option highlighted and NEXT
-    // disabled, stuck until they reselect.
     hookState.myResponse = buildResponse({ answers: [] });
     render(<QuizStudentApp />);
 
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
-    // No option highlighted yet — myResponse hasn't arrived.
     expect(screen.getByRole('button', { name: '4' }).className).not.toContain(
       'border-brand-blue-primary'
     );
 
-    // Listener fires with a prior answer for q1.
     act(() => {
       appendAnswer('q1', '4');
       triggerRefresh();
     });
 
-    // Saved answer is now highlighted in the editable draft style.
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '4' }).className).toContain(
         'border-brand-blue-primary'
       );
     });
 
-    // And NEXT is enabled (a single click advances — no reselect required).
     const nextBtn = screen.getByRole('button', { name: /^NEXT/i });
     expect(nextBtn).not.toBeDisabled();
   });
@@ -429,8 +400,6 @@ describe('QuizStudentApp — self-paced flow', () => {
       render(<QuizStudentApp />);
       expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
 
-      // Advance past the time limit without picking an answer. The countdown
-      // effect ticks once per second; flush 6 seconds to be safe.
       await act(async () => {
         await vi.advanceTimersByTimeAsync(6000);
       });
@@ -445,12 +414,6 @@ describe('QuizStudentApp — self-paced flow', () => {
   });
 
   it('preserves partial Matching placements when the timer auto-submits', async () => {
-    // Regression: before the structuredAnswerRef wiring, the timer-expiry
-    // auto-submit path read selectedAnswerRef ?? draftMcAnswerRef ??
-    // fibAnswerRef ?? '' — none of which capture the live wire string from
-    // the matching/ordering child component, so timeouts always submitted
-    // ''. This test holds that path: place one chip, let the clock run
-    // out, and assert the partial placement reaches submitAnswer.
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const user = userEvent.setup({
@@ -474,7 +437,6 @@ describe('QuizStudentApp — self-paced flow', () => {
         await screen.findByText(/Match the capitals/i)
       ).toBeInTheDocument();
 
-      // Tap-to-place: select Paris from the bank, then drop into France.
       await user.click(
         screen.getByRole('button', { name: /Paris, in word bank/ })
       );
@@ -482,14 +444,10 @@ describe('QuizStudentApp — self-paced flow', () => {
         screen.getByRole('button', { name: /Drop zone for France/ })
       );
 
-      // Run out the clock. The countdown effect ticks once per second, so
-      // 6s is enough to trigger auto-submit.
       await act(async () => {
         await vi.advanceTimersByTimeAsync(6000);
       });
 
-      // The auto-submit must have called submitAnswer with the partial
-      // placement, not the empty string.
       expect(mockSubmitAnswer).toHaveBeenCalledWith(
         'qm-timer',
         'France:Paris|Germany:',
@@ -524,7 +482,6 @@ describe('QuizStudentApp — self-paced flow', () => {
         await screen.findByText(/Put these in order/i)
       ).toBeInTheDocument();
 
-      // Place First and Second; leave Third in the bank.
       await user.click(
         screen.getByRole('button', { name: /First, in word bank/ })
       );
@@ -583,8 +540,6 @@ describe('QuizStudentApp — self-paced flow', () => {
   );
 
   it('renders MC choices in a per-student order so neighbours diverge', async () => {
-    // Use 6 choices so the chance of two random orders matching by accident
-    // is small enough that this test won't flake (1/6! ≈ 0.14%).
     const six = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot'];
     const sixChoiceQ: QuizPublicQuestion = {
       id: 'q1',
@@ -595,7 +550,6 @@ describe('QuizStudentApp — self-paced flow', () => {
     };
     hookState.session = buildSession({ publicQuestions: [sixChoiceQ] });
 
-    // Student A.
     hookState.myResponse = buildResponse({ studentUid: 'student-aaa' });
     const { unmount } = render(<QuizStudentApp />);
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
@@ -604,7 +558,6 @@ describe('QuizStudentApp — self-paced flow', () => {
     );
     unmount();
 
-    // Student B — same session, different uid.
     hookState.myResponse = buildResponse({ studentUid: 'student-bbb' });
     render(<QuizStudentApp />);
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
@@ -613,7 +566,6 @@ describe('QuizStudentApp — self-paced flow', () => {
     );
 
     expect(orderA).not.toEqual(orderB);
-    // And the choice set is identical — we shuffled, not dropped.
     expect(orderA.slice().sort()).toEqual(orderB.slice().sort());
   });
 
@@ -681,15 +633,11 @@ describe('QuizStudentApp — self-paced flow', () => {
       totalQuestions: 2,
     });
 
-    // Seed a saved answer so the placements hydrate from Firestore on mount.
     appendAnswer('qm', 'France:Paris|Germany:Berlin|Spain:Madrid');
 
     render(<QuizStudentApp />);
     expect(await screen.findByText(/Match the capitals/i)).toBeInTheDocument();
 
-    // Each term has its definition placed (chips render with aria-pressed,
-    // bank items in remaining bank). NEXT submits the hydrated answer
-    // directly without further interaction.
     await user.click(screen.getByRole('button', { name: /^NEXT/i }));
     expect(mockSubmitAnswer).toHaveBeenLastCalledWith(
       'qm',
@@ -713,16 +661,11 @@ describe('QuizStudentApp — self-paced flow', () => {
       totalQuestions: 2,
     });
 
-    // Seed a saved answer with a non-default order so the test can detect
-    // hydration vs. fall-through to the per-student shuffle.
     appendAnswer('qo', 'Fourth|Third|Second|First');
 
     render(<QuizStudentApp />);
     expect(await screen.findByText(/Put these in order/i)).toBeInTheDocument();
 
-    // The four slot chips should appear in the saved order. We scope the
-    // search to button elements since the bank shows chips too — but with
-    // all items hydrated into slots, the bank is empty.
     const slotChips = screen
       .getAllByRole('button')
       .filter((b) =>
@@ -731,7 +674,6 @@ describe('QuizStudentApp — self-paced flow', () => {
       .map((b) => b.textContent);
     expect(slotChips).toEqual(['Fourth', 'Third', 'Second', 'First']);
 
-    // NEXT submits the existing arrangement on a single tap.
     await user.click(screen.getByRole('button', { name: /^NEXT/i }));
     expect(mockSubmitAnswer).toHaveBeenLastCalledWith(
       'qo',
@@ -834,23 +776,8 @@ describe('QuizStudentApp — one-list Ordering', () => {
   });
 });
 
-// ─── In-memory answer cache (#2 fix) ──────────────────────────────────────────
-//
-// The cache makes question navigation read from local state instead of
-// re-fetching from the Firestore snapshot. These tests cover the two
-// scenarios where the prior hydration-on-every-question-change design
-// could (and did) lose student work in production:
-//   - Next → Back when the response listener hadn't echoed the just-
-//     submitted answer back yet.
-//   - A late-arriving snapshot for the current question (teacher resume,
-//     SSO listener-fast race) seeding a blank that overwrites local edits.
-
 describe('QuizStudentApp — in-memory answer cache', () => {
   it('preserves the locally-selected MC option across Next → Back even when Firestore never echoes the submit', async () => {
-    // Drop the default `appendAnswer` side-effect so the answer is never
-    // visible via `myResponse`. The cache is then the ONLY thing
-    // remembering which option the student picked — exactly the pre-fix
-    // race scenario where the snapshot listener fell behind.
     mockSubmitAnswer.mockImplementation(async () => {
       // No-op: don't update hookState, don't trigger refresh.
     });
@@ -859,32 +786,20 @@ describe('QuizStudentApp — in-memory answer cache', () => {
     render(<QuizStudentApp />);
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
 
-    // Pick "4", advance to Q2.
     await user.click(screen.getByRole('button', { name: '4' }));
     await user.click(screen.getByRole('button', { name: /^NEXT/i }));
     expect(await screen.findByText(/Capital of France/i)).toBeInTheDocument();
 
-    // Back to Q1.
     await user.click(
       screen.getByRole('button', { name: /Previous question/i })
     );
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
 
-    // "4" must still be highlighted in the editable draft style. Before
-    // the cache fix this would have come back blank because
-    // savedAnswerForCurrent was null and hydrate seeded the editor with
-    // an empty value.
     const choice = screen.getByRole('button', { name: '4' });
     expect(choice.className).toContain('border-brand-blue-primary');
   });
 
   it('does not clobber a locally-selected option when a snapshot with empty answers fires after the click', async () => {
-    // Simulates the "teacher resume" / late-snapshot race: the student
-    // clicks an option, then a Firestore snapshot arrives for the SAME
-    // question with no saved answer. Pre-fix the editor was reset to
-    // the saved value via hydrateAnswerControls and the student saw
-    // their selection vanish. Post-fix the cache wins because it
-    // already has a value for this question.
     const user = userEvent.setup();
 
     render(<QuizStudentApp />);
@@ -895,30 +810,17 @@ describe('QuizStudentApp — in-memory answer cache', () => {
       'border-brand-blue-primary'
     );
 
-    // Fire a snapshot for an empty response — the kind of state the
-    // listener briefly returns after a teacher unlock or a slow round
-    // trip.
     act(() => {
       hookState.myResponse = buildResponse({ answers: [] });
       triggerRefresh();
     });
 
-    // Selection must still be intact.
     expect(screen.getByRole('button', { name: '4' }).className).toContain(
       'border-brand-blue-primary'
     );
   });
 
   it('does not write a stale seed over a newer snapshot value (untouched question)', async () => {
-    // The student never touches q1 this session — its value comes purely
-    // from the server. The saved answer is a DRAFT so `submitted` stays
-    // false and the autosave path stays armed. The cache seeds from the
-    // first snapshot, then a later snapshot (teacher resync, listener
-    // catch-up) moves the saved value to a NEWER one — still with no local
-    // edit. Pre-fix the cache kept the first seed ('4') while saved moved to
-    // '5', and the autosave diffed the two and wrote the stale '4' back over
-    // the server's '5'. The seed-from-server block must track the freshest
-    // saved value for untouched questions.
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       mockSubmitAnswer.mockImplementation(async () => {
@@ -939,7 +841,6 @@ describe('QuizStudentApp — in-memory answer cache', () => {
       render(<QuizStudentApp />);
       expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
 
-      // A newer snapshot for the SAME untouched question.
       act(() => {
         hookState.myResponse = buildResponse({
           answers: [
@@ -954,17 +855,13 @@ describe('QuizStudentApp — in-memory answer cache', () => {
         triggerRefresh();
       });
 
-      // Drain the 500 ms autosave debounce.
       await act(async () => {
         await vi.advanceTimersByTimeAsync(800);
       });
 
-      // The newer value won the cache — '5' carries the editable draft
-      // highlight, not the stale '4'.
       expect(screen.getByRole('button', { name: '5' }).className).toContain(
         'border-brand-blue-primary'
       );
-      // And the stale '4' was never autosaved back over the server's '5'.
       expect(mockSubmitAnswer).not.toHaveBeenCalledWith('q1', '4', undefined, {
         isDraft: true,
       });
@@ -974,13 +871,6 @@ describe('QuizStudentApp — in-memory answer cache', () => {
   });
 
   it('back-nav to a saved Matching question keeps it seed-tracked (no stale draft write after a resync)', async () => {
-    // StructuredQuestionInput remounts per question and its mount effect
-    // re-emits the seeded answer through onAnswerChange. If that no-op
-    // re-emit reached setCacheForCurrent it would mark the never-edited
-    // question touched, freezing out the seed-from-server refresh — so a
-    // later resync to a newer saved value would be ignored and the autosave
-    // would write the stale draft back over it. The re-emit guard skips it,
-    // keeping the question untouched and seed-tracked.
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -996,8 +886,6 @@ describe('QuizStudentApp — in-memory answer cache', () => {
         publicQuestions: [QUESTIONS[0], matching],
         totalQuestions: 2,
       });
-      // Matching answer saved as a DRAFT so `submitted` stays false (autosave
-      // armed) and the question renders its editable form.
       hookState.myResponse = buildResponse({
         answers: [
           {
@@ -1012,15 +900,12 @@ describe('QuizStudentApp — in-memory answer cache', () => {
       render(<QuizStudentApp />);
       expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
 
-      // Forward to the Matching question (submitting q1 on the way).
       await user.click(screen.getByRole('button', { name: '4' }));
       await user.click(screen.getByRole('button', { name: /^NEXT/i }));
       expect(
         await screen.findByText(/Match the capitals/i)
       ).toBeInTheDocument();
 
-      // Back to q1, then forward again — the second arrival is the remount
-      // that re-fires StructuredQuestionInput's mount-only re-emit.
       await user.click(
         screen.getByRole('button', { name: /Previous question/i })
       );
@@ -1030,8 +915,6 @@ describe('QuizStudentApp — in-memory answer cache', () => {
         await screen.findByText(/Match the capitals/i)
       ).toBeInTheDocument();
 
-      // Teacher resync moves the saved draft to a NEWER arrangement while the
-      // student still hasn't touched the question.
       act(() => {
         hookState.myResponse = buildResponse({
           answers: [
@@ -1047,13 +930,10 @@ describe('QuizStudentApp — in-memory answer cache', () => {
         triggerRefresh();
       });
 
-      // Drain the autosave debounce.
       await act(async () => {
         await vi.advanceTimersByTimeAsync(800);
       });
 
-      // The stale 'Berlin' arrangement must never be autosaved back over the
-      // server's newer 'Madrid'.
       expect(mockSubmitAnswer).not.toHaveBeenCalledWith(
         'qm',
         'France:Paris|Germany:Berlin',
@@ -1065,22 +945,6 @@ describe('QuizStudentApp — in-memory answer cache', () => {
     }
   });
 });
-
-// ─── Narrowed current-answer ref + submit gating (#1741 follow-up) ────────────
-//
-// Issue #2: `currentAnswerRef` mirrors ONLY the active question's cached value
-// (not the whole cache). The two imperative readers — the timer auto-submit
-// effect and the visibility/unmount flush handler — must still see the current
-// question's live draft through it. These pin both read paths for a
-// non-structured type (the Matching/Ordering timer tests above cover the
-// structured auto-submit path).
-//
-// Issue #1: the Submit/NEXT affordances gate on the cache-backed value
-// (`submittableAnswer`), not on `liveAnswer` (which folds in the Firestore
-// fallback). The transient pre-seed render the fix guards against is coalesced
-// away by React (the cache-miss-fill is a render-phase update), so it isn't
-// observable here; the test below pins the end-state contract — the gate tracks
-// the cache, going from disabled → enabled as the option lands in it.
 
 describe('QuizStudentApp — current-answer ref + submit gating', () => {
   it('auto-submits the cached MC selection on timeout (reads currentAnswerRef)', async () => {
@@ -1098,12 +962,8 @@ describe('QuizStudentApp — current-answer ref + submit gating', () => {
       render(<QuizStudentApp />);
       expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
 
-      // Pick "4" but never submit — the value lives only in the cache,
-      // mirrored into the narrowed currentAnswerRef.
       await user.click(screen.getByRole('button', { name: '4' }));
 
-      // Run the clock out. The auto-submit effect must read the cached "4"
-      // back out of the ref, not submit an empty answer.
       await act(async () => {
         await vi.advanceTimersByTimeAsync(6000);
       });
@@ -1121,12 +981,8 @@ describe('QuizStudentApp — current-answer ref + submit gating', () => {
     render(<QuizStudentApp />);
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
 
-    // Cache "4". The 500 ms autosave debounce hasn't fired yet.
     await user.click(screen.getByRole('button', { name: '4' }));
 
-    // Tab-switch away. The flush handler reads the active question's value out
-    // of the narrowed ref and writes it as a draft immediately (best-effort,
-    // before the debounce would have).
     try {
       Object.defineProperty(document, 'visibilityState', {
         configurable: true,
@@ -1142,37 +998,24 @@ describe('QuizStudentApp — current-answer ref + submit gating', () => {
         });
       });
     } finally {
-      // Drop the instance override so the jsdom prototype getter (default
-      // 'visible') is restored for other tests.
       Reflect.deleteProperty(document, 'visibilityState');
     }
   });
 
-  it('keeps NEXT disabled until an option is cached, then enables it (gates on the cache, not the saved fallback)', async () => {
+  it('skips an unanswered question on NEXT without saving anything', async () => {
     const user = userEvent.setup();
     render(<QuizStudentApp />);
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
 
-    // Fresh question, nothing selected → no cache entry → the submit
-    // affordance is disabled. It gates on `submittableAnswer` (cache-backed),
-    // never on a Firestore fallback showing through `liveAnswer`.
-    expect(screen.getByRole('button', { name: /^NEXT/i })).toBeDisabled();
-
-    await user.click(screen.getByRole('button', { name: '4' }));
-    expect(screen.getByRole('button', { name: /^NEXT/i })).not.toBeDisabled();
+    const next = screen.getByRole('button', { name: /^NEXT/i });
+    expect(next).toBeEnabled();
+    await user.click(next);
+    expect(await screen.findByText(/Capital of France/i)).toBeInTheDocument();
+    expect(
+      mockSubmitAnswer.mock.calls.some((c: unknown[]) => c[0] === 'q1')
+    ).toBe(false);
   });
 });
-
-// ─── Written blank-overwrite guard (#1741 follow-up) ──────────────────────────
-//
-// The written editor's submit affordance is the one explicit-submit path that
-// can fire with an empty value (MC/FIB/structured all gate on content). An
-// explicit submit bypasses the autosave `isUnsafeBlankDraft` guard, so a fast
-// tap on a blank-but-unseeded essay — never typed, OR the saved answer hasn't
-// echoed into myResponse yet — would clobber the saved essay with ''. The fix:
-// when the cache has no entry (`submittableAnswer === null`), self-paced
-// advances WITHOUT writing and teacher-paced disables Submit; a deliberate
-// clear (cache holds '') still writes through.
 
 describe('QuizStudentApp — written blank-overwrite guard', () => {
   const ESSAY: QuizPublicQuestion = {
@@ -1193,17 +1036,11 @@ describe('QuizStudentApp — written blank-overwrite guard', () => {
     expect(
       await screen.findByText(/Describe your summer/i)
     ).toBeInTheDocument();
-    // Let the lazy editor settle so NEXT isn't tapped mid-Suspense.
     await screen.findByRole('textbox', { name: /Your response/i });
 
-    // Tap NEXT without typing. The cache has no entry for this question, so we
-    // must advance without writing — a blank explicit submit here would
-    // clobber a saved essay that simply hasn't echoed back yet.
     await user.click(screen.getByRole('button', { name: /^NEXT/i }));
 
-    // Advanced to Q2…
     expect(await screen.findByText(/Capital of France/i)).toBeInTheDocument();
-    // …and nothing was written for the blank essay.
     expect(mockSubmitAnswer).not.toHaveBeenCalled();
   });
 
@@ -1220,8 +1057,6 @@ describe('QuizStudentApp — written blank-overwrite guard', () => {
     ).toBeInTheDocument();
     await screen.findByRole('textbox', { name: /Your response/i });
 
-    // No saved answer + nothing typed → cache unseeded → Submit is disabled so
-    // a fast tap can't write a blank over a not-yet-loaded saved essay.
     expect(
       screen.getByRole('button', { name: /Submit Response/i })
     ).toBeDisabled();
@@ -1229,7 +1064,6 @@ describe('QuizStudentApp — written blank-overwrite guard', () => {
 });
 
 describe('QuizStudentApp — cross out choices', () => {
-  // Choices may be shuffled per student, so find the toggle in the option's own row.
   const crossOutToggleFor = (choice: string | RegExp) => {
     const row = screen.getByRole('button', { name: choice }).parentElement;
     if (!row) throw new Error('choice row not found');
@@ -1263,8 +1097,7 @@ describe('QuizStudentApp — cross out choices', () => {
       screen.getByRole('button', { name: /^3\s*\(crossed out\)$/ })
     ).toBeInTheDocument();
     expect(mockSubmitAnswer).not.toHaveBeenCalled();
-    // Crossing out is not an answer, so NEXT stays disabled.
-    expect(screen.getByRole('button', { name: /^NEXT/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^NEXT/i })).toBeEnabled();
 
     unmount();
     render(<QuizStudentApp />);
@@ -1286,7 +1119,6 @@ describe('QuizStudentApp — cross out choices', () => {
 
     expect(crossOutToggleFor('4')).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: /^NEXT/i })).toBeEnabled();
-    // The picked answer can't be crossed out.
     expect(crossOutToggleFor('4')).toBeDisabled();
   });
 
@@ -1583,7 +1415,6 @@ describe('QuizStudentApp — review before submit', () => {
     const user = userEvent.setup();
     hookState.session = { ...buildSession(), reviewStep: true };
     hookState.myResponse = buildResponse({ _responseKey: 'sso-uid-1' });
-    // The real completion write bumps the attempt count with the status.
     mockCompleteQuiz.mockImplementation(() => {
       if (hookState.myResponse) {
         hookState.myResponse = {
@@ -1625,7 +1456,6 @@ describe('QuizStudentApp — review before submit', () => {
       ).toEqual([])
     );
 
-    // A teacher unlock refunds the attempt; the old marks must not come back.
     act(() => {
       hookState.myResponse = {
         ...(hookState.myResponse ?? buildResponse()),
@@ -1698,7 +1528,9 @@ describe('QuizStudentApp — touch, focus and offline', () => {
       act(() => {
         window.dispatchEvent(new Event('online'));
       });
-      expect(screen.queryByText(/You're offline/i)).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.queryByText(/You're offline/i)).not.toBeInTheDocument();
+      });
     } finally {
       spy.mockRestore();
     }

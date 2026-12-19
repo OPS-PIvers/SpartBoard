@@ -19,13 +19,12 @@ export const LIBRARY_ITEM_NOUNS = {
   project: { one: 'project', other: 'projects' },
   writing: { one: 'writing assignment', other: 'writing assignments' },
   activityWall: { one: 'wall', other: 'walls' },
+  rubric: { one: 'rubric', other: 'rubrics' },
 } satisfies Record<string, LibraryItemNoun>;
 
 export interface LibraryDeleteConfirmRequest {
-  /** Titles of the items about to be deleted; one entry per item. */
   titles: string[];
   noun: LibraryItemNoun;
-  /** Extra consequence sentence shown before "This cannot be undone." */
   detail?: string;
 }
 
@@ -55,7 +54,6 @@ export const libraryDeleteConfirmCopy = ({
   };
 };
 
-/** One confirm dialog for every library item delete, single or bulk. */
 export const useLibraryDeleteConfirm = (): ((
   request: LibraryDeleteConfirmRequest
 ) => Promise<boolean>) => {

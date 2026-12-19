@@ -1,9 +1,3 @@
-/**
- * Tests for QuizEditorModal tabs and the behavior pass-through (D10).
- * Settings live on the assignment, so the editor has no Settings tab and
- * hands the seeded behavior back to onSave unchanged.
- */
-
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
@@ -13,10 +7,6 @@ import type { QuizBehaviorSettings, QuizData } from '@/types';
 import { DEFAULT_QUIZ_BEHAVIOR } from '@/utils/quizBehavior';
 import { useAuth } from '@/context/useAuth';
 
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
-
 vi.mock('@/context/useAuth', () => ({
   useAuth: vi.fn(() => ({
     user: { uid: 'uid-test', displayName: 'Test Teacher' },
@@ -25,7 +15,6 @@ vi.mock('@/context/useAuth', () => ({
   })),
 }));
 
-// The stimulus attach section pulls dialog + Drive hooks that need providers.
 vi.mock('@/context/useDialog', () => ({
   useDialog: vi.fn(() => ({
     showAlert: vi.fn(),
@@ -37,8 +26,6 @@ vi.mock('@/hooks/useGoogleDrive', () => ({
   useGoogleDrive: vi.fn(() => ({ driveService: null, userDomain: undefined })),
 }));
 
-// Minimal EditorWorkspace mock: renders both panes + a Save button,
-// exposes isDirty via data attribute for assertions.
 vi.mock('@/components/common/EditorWorkspace', () => ({
   EditorWorkspace: vi.fn(
     ({
@@ -69,7 +56,6 @@ vi.mock('@/components/common/EditorWorkspace', () => ({
   ),
 }));
 
-// Mock the AI overlay — not relevant to this test.
 vi.mock('@/components/widgets/QuizWidget/components/QuizEditor', async () => {
   const actual = await vi.importActual<
     typeof import('@/components/widgets/QuizWidget/components/QuizEditor')
@@ -81,10 +67,6 @@ vi.mock('@/components/widgets/QuizWidget/components/QuizEditor', async () => {
     // they will be rendered inside the mocked EditorWorkspace context pane.
   };
 });
-
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
 
 const fakeQuiz: QuizData = {
   id: 'quiz-1',
@@ -120,10 +102,6 @@ const fakeQuiz2: QuizData = {
   updatedAt: 4000,
 };
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 describe('QuizEditorModal tabs and behavior (D10)', () => {
   const authWith = (readAloud: boolean) =>
     vi.mocked(useAuth).mockReturnValue({
@@ -148,9 +126,9 @@ describe('QuizEditorModal tabs and behavior (D10)', () => {
         onSave={vi.fn()}
       />
     );
-    expect(screen.getByRole('button', { name: /^questions$/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^stimuli$/i })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^settings$/i })).toBeNull();
+    expect(screen.getByRole('tab', { name: /^questions$/i })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /^stimuli$/i })).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: /^settings$/i })).toBeNull();
     expect(
       screen.getAllByText('What is photosynthesis?').length
     ).toBeGreaterThan(0);
@@ -238,9 +216,9 @@ describe('QuizEditorModal tabs and behavior (D10)', () => {
       />
     );
     expect(screen.queryByText('Language')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^stimuli$/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^stimuli$/i }));
     expect(screen.queryByText('Language')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^languages$/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^languages$/i }));
     expect(screen.getByText('Language')).toBeInTheDocument();
   });
 });

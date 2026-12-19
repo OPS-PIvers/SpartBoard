@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
-import { Code2, Copy, Link2, Loader2, ShieldOff } from 'lucide-react';
+import { Code2, Copy, Link2, ShieldOff } from 'lucide-react';
 import type { FlashcardSet } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { Modal } from '@/components/common/Modal';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface FlashcardShareModalProps {
   isOpen: boolean;
@@ -100,11 +102,6 @@ export const FlashcardShareModal: React.FC<FlashcardShareModalProps> = ({
       onClose={onClose}
       title={`Share “${set.title}”`}
       maxWidth="max-w-xl"
-      // Flashcards is opened maximized from the dashboard; the default
-      // z-modal (10000) sits below a maximized widget (z-maximized, 10500),
-      // so the modal renders invisibly behind it. Same fix as
-      // SpotifyPremiumDialog.tsx.
-      zIndex="z-dialog"
       footer={
         <div className="flex justify-end">
           <Button variant="secondary" onClick={onClose}>
@@ -134,10 +131,7 @@ export const FlashcardShareModal: React.FC<FlashcardShareModalProps> = ({
               disabled={busy || set.cards.length === 0}
               icon={
                 busy ? (
-                  <Loader2
-                    aria-hidden="true"
-                    className="h-4 w-4 animate-spin"
-                  />
+                  <Spinner size="sm" />
                 ) : (
                   <Link2 aria-hidden="true" className="h-4 w-4" />
                 )
@@ -149,12 +143,16 @@ export const FlashcardShareModal: React.FC<FlashcardShareModalProps> = ({
         ) : (
           <>
             <div>
-              <label
+              <SectionLabel
+                size="xs"
+                weight="black"
+                tracking="wider"
+                tone="strong"
+                block={false}
                 htmlFor="flashcard-share-link"
-                className="text-xs font-black uppercase tracking-wider text-slate-700"
               >
                 Public link
-              </label>
+              </SectionLabel>
               <div className="mt-2 flex gap-2">
                 <input
                   id="flashcard-share-link"
@@ -175,12 +173,16 @@ export const FlashcardShareModal: React.FC<FlashcardShareModalProps> = ({
             </div>
 
             <div>
-              <label
+              <SectionLabel
+                size="xs"
+                weight="black"
+                tracking="wider"
+                tone="strong"
+                block={false}
                 htmlFor="flashcard-embed-code"
-                className="text-xs font-black uppercase tracking-wider text-slate-700"
               >
                 Embed code
-              </label>
+              </SectionLabel>
               <textarea
                 id="flashcard-embed-code"
                 {...tourTypeAttr('flashcards.embed-code', 'flashcards')}

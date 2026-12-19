@@ -53,7 +53,6 @@ import { TourEditorHost } from '@/components/tours/editor/TourEditorHost';
 import { TOUR_EDIT_EVENT } from '@/components/tours/editor/tourEditStore';
 import { EDIT_WEB_TOUR_PARAM } from '@/components/tours/web/tourLinks';
 import { TOUR_START_EVENT } from '@/components/tours/tourState';
-import { TourOfferWatcher } from '@/components/tours/useTourOffers';
 import { useDockPosition } from '@/components/tours/tourFrame';
 import {
   getLastHelpTab,
@@ -116,39 +115,27 @@ import {
   type PendingSource,
 } from '@/components/import/importHandoff';
 import { useWallBoardAccessCleanup } from '@/components/widgets/ActivityWall/hooks/useWallBoardAccessCleanup';
+import { PageLoader } from '@/components/common/PageLoader';
 
-// ── Code-split lazies ────────────────────────────────────────────────────────
-// Declared after all static imports. ESM hoists `import` statements regardless,
-// but keeping every static dependency in one block above is the readable
-// convention; these `React.lazy()` consts are runtime values, not imports.
-//
-// Deep-link share-import machinery (5 Firestore-listener hooks + their import
-// callbacks/effects/modal) is mounted lazily — only when a pending share id is
-// actually present (see the latch in DashboardView below). On the common
-// teacher load no share import is in flight, so none of those listeners open.
 const DeepLinkShareImporter = React.lazy(() =>
   import('./DeepLinkShareImporter').then((m) => ({
     default: m.DeepLinkShareImporter,
   }))
 );
-// Sidebar and Dock are code-split out of the synchronous teacher mount so the
-// board canvas paints first; they stream in (behind the Suspense boundary
-// below) on the next microtask. Both are position:fixed overlays, so deferring
-// them by a tick can't shift the board's layout — the only visible cost is the
-// dock's brief skeleton (ShellPlaceholder) while its chunk resolves.
+const BellReminderHost = React.lazy(
+  () => import('@/components/assignmentsHub/BellReminderHost')
+);
 const Sidebar = React.lazy(() =>
   import('./sidebar/Sidebar').then((m) => ({ default: m.Sidebar }))
 );
 const Dock = React.lazy(() =>
   import('./Dock').then((m) => ({ default: m.Dock }))
 );
-// Loaded only for an older extension's Open in SpartBoard link, which it forwards to /web-tours.
 const WebTourEditorHost = React.lazy(() =>
   import('@/components/tours/web/WebTourEditorHost').then((m) => ({
     default: m.WebTourEditorHost,
   }))
 );
-// Import is admin-previewed, so its screens stay out of the main chunk until the flag is on.
 const ImportScreenHost = React.lazy(() =>
   import('@/components/import/ImportScreenHost').then((m) => ({
     default: m.ImportScreenHost,
@@ -162,16 +149,11 @@ const opensWebTour = () =>
 
 const EMPTY_STUDENTS: LiveStudent[] = [];
 
-// Gesture constants
-const SWIPE_MIN_DISTANCE_PX = 60; // minimum travel to count as a deliberate swipe
+const SWIPE_MIN_DISTANCE_PX = 60;
 
-// Off: it fired on ordinary two-finger scrolls and minimized widgets render at opacity 0, reading as the widget vanishing.
 const SWIPE_MINIMIZE_ENABLED = false;
-const SIDEBAR_EDGE_SWIPE_WIDTH_PX = 40; // left-edge zone that triggers sidebar open
+const SIDEBAR_EDGE_SWIPE_WIDTH_PX = 40;
 
-// True when focus is inside a text-entry field (input/textarea/select or any
-// contentEditable element). Used by the global keydown handler so dashboard
-// shortcuts don't hijack keystrokes the user means for a field they're typing in.
 const isTypingFieldActive = (): boolean => {
   const activeEl = document.activeElement as HTMLElement | null;
   return (
@@ -180,16 +162,11 @@ const isTypingFieldActive = (): boolean => {
   );
 };
 
-// True when focus sits inside the Help Center, whose search box autofocuses on open.
 const isHelpCenterFocused = (): boolean =>
   !!(document.activeElement as HTMLElement | null)?.closest?.(
     '[data-help-modal]'
   );
 
-// Skeleton shown in the dock's footprint while the code-split Dock chunk
-// resolves (one microtask after first paint). Mirrors the real dock's
-// position so its arrival doesn't visually jump. aria-hidden — it's a
-// transient visual placeholder with no semantics.
 const ShellPlaceholder: React.FC = () => {
   const dockPosition = useDockPosition();
   const isVertical = dockPosition === 'left' || dockPosition === 'right';
@@ -209,9 +186,6 @@ const ShellPlaceholder: React.FC = () => {
   );
 };
 
-// [data-widget-portal] covers the settings drawer, which portals outside its widget's .widget subtree; portals without data-widget-id fall back to topWidgetId.
-// Null when focus is outside every widget — the topmost fallback there let a
-// stray Escape/Delete hit whatever bringToFront had most recently raised.
 function resolveTargetWidgetId(topWidgetId: string): string | null {
   const widgetAncestor = document.activeElement?.closest<HTMLElement>(
     '.widget, [data-widget-portal]'
@@ -241,12 +215,9 @@ export const DashboardView: React.FC = () => {
     updateDashboardSettings,
     zoom,
     setZoom,
-    // Pending share ids — read here only to decide whether to mount the
-    // lazy DeepLinkShareImporter (which owns the clear*/import machinery).
     pendingLibraryShare,
     pendingSharedCollectionId,
     clearPendingSharedCollection,
-    // Widget grouping
     groupWidgets,
     groupBuildMode,
     setGroupBuildMode,
@@ -265,12 +236,6 @@ export const DashboardView: React.FC = () => {
   useClaudeBoardActivity();
   usePreviewReach();
 
-  // Surface fire-and-forget PLC sync failures as a toast. Helpers
-  // (`writePlcAssignment*`, `mirrorPlcAssignmentStatus`) log+swallow so
-  // the canonical assignment commit isn't blocked, then dispatch this
-  // event — see `utils/plcWriteNotifications.ts`. We coalesce by scope
-  // so a burst of failures during one Firestore brownout shows one toast
-  // per scope, not one per write.
   const lastPlcToastRef = React.useRef<Map<string, number>>(new Map());
   useEffect(() => {
     const handler = (event: Event) => {
@@ -292,13 +257,6 @@ export const DashboardView: React.FC = () => {
     return () => window.removeEventListener(PLC_WRITE_FAILED_EVENT, handler);
   }, [addToast, t]);
 
-  // Latch the deep-link share importer on the first time any pending share id
-  // appears, then keep it mounted for the rest of the session. The importer's
-  // effects clear the pending id synchronously, so a "mount only while a
-  // pending id is set" gate would tear it down mid-import; latching avoids
-  // that while still keeping the common (no-import) teacher load free of its
-  // 5 Firestore listeners. Adjusting state during render (rather than in an
-  // effect) mounts the child in the same pass, with the pending id still set.
   const [mountShareImporter, setMountShareImporter] = React.useState(false);
   if (!mountShareImporter && pendingLibraryShare) {
     setMountShareImporter(true);
@@ -313,23 +271,14 @@ export const DashboardView: React.FC = () => {
     window.history.replaceState(null, '', '/');
   }, []);
 
-  // Render-body ref sync (no effect) so the pan getter below always reads
-  // the latest value without waiting for an effect pass.
   const panOffsetRef = React.useRef(panOffset);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   panOffsetRef.current = panOffset;
 
-  // Notify DraggableWindow tool-menu positioning without triggering re-renders
-  // on every context consumer — panOffset intentionally lives outside context.
   React.useEffect(() => {
     window.dispatchEvent(new CustomEvent('board-pan'));
   }, [panOffset]);
 
-  // Expose a clamped pan setter + getter to the settings drawer camera
-  // (§4.8): the registry is module-level, so panOffset stays local state
-  // here. The setter is a by-value no-op when x/y are unchanged, mirroring
-  // the render-time re-clamp guard below — otherwise a read-only pan probe
-  // (identity updater) would still fire a 'board-pan' event.
   React.useEffect(
     () =>
       registerPanSetter((next) =>
@@ -348,26 +297,14 @@ export const DashboardView: React.FC = () => {
 
   React.useEffect(() => registerPanGetter(() => panOffsetRef.current), []);
 
-  // Explicit "reset to canonical view" actions (FAB reset button, 100% preset)
-  // dispatch this event so we snap pan to center alongside their setZoom(1).
-  // Wheel zoom that incidentally crosses through z=1 does NOT fire this — the
-  // cursor anchor must be preserved across the zoom = 1 boundary.
   React.useEffect(() => {
     const onCameraReset = () => setPanOffset({ x: 0, y: 0 });
     window.addEventListener('camera-reset', onCameraReset);
     return () => window.removeEventListener('camera-reset', onCameraReset);
   }, []);
 
-  // Coalesce pan deltas into one update per animation frame: pointer events
-  // can fire faster than the display refresh rate, and applying every delta
-  // synchronously triggers React reconciliation per event. We accumulate the
-  // deltas in a ref and flush once per rAF.
   const pendingPanRef = React.useRef({ dx: 0, dy: 0 });
   const panFrameRef = React.useRef<number | null>(null);
-  // Mirror zoom on a ref so the rAF flush below uses the *current* zoom when
-  // it fires — not whatever zoom was bound when the frame was scheduled.
-  // Without this, a wheel-zoom-out mid-drag could clamp against the previous
-  // (larger) bound for one frame before the render-body re-clamp catches it.
   const zoomRef = React.useRef(ZOOM_DEFAULT);
   React.useEffect(
     () => () => {
@@ -379,11 +316,6 @@ export const DashboardView: React.FC = () => {
     []
   );
 
-  // Re-clamp panOffset when the viewport shrinks — without this, an offset
-  // that was inside the bound at the previous viewport size would leave the
-  // widget surface dragged off-center after a window resize. Render-only
-  // clamping doesn't catch this because no React state changes on resize.
-  // rAF-throttled to match the resize listener pattern at lines ~414-427.
   React.useEffect(() => {
     let rafId: number | null = null;
     const onResize = () => {
@@ -421,14 +353,12 @@ export const DashboardView: React.FC = () => {
       : { open: false, tab: 'shortcuts' };
   });
 
-  // A shared /help/:id link opens Help at that resource; drop the path once read.
   React.useEffect(() => {
     if (parseHelpItemPath(window.location.pathname)) {
       window.history.replaceState(null, '', '/');
     }
   }, []);
 
-  // Any surface (widget settings "?", future entry points) can open Help via this event.
   React.useEffect(() => {
     const handleOpenHelp = (e: Event) => {
       const detail = (e as CustomEvent<HelpOpenRequest>).detail ?? {};
@@ -439,7 +369,6 @@ export const DashboardView: React.FC = () => {
         itemId: detail.itemId,
       });
     };
-    // A live tour started or edited from Help needs the board uncovered.
     const handleStartTour = () =>
       setHelpState((prev) => (prev.open ? { ...prev, open: false } : prev));
     window.addEventListener(HELP_OPEN_EVENT, handleOpenHelp);
@@ -451,15 +380,6 @@ export const DashboardView: React.FC = () => {
       window.removeEventListener(TOUR_EDIT_EVENT, handleStartTour);
     };
   }, []);
-  // WIDGET POSITION RESCUE
-  // Refs keep values fresh inside stable callbacks without re-registering
-  // the resize listener on every widget move/resize (per CLAUDE.md ref pattern).
-  //
-  // (The legacy "proportional layout scaling" pass — which scaled pixel widget
-  // bounds based on the dashboard's saved viewport — was removed when widget
-  // bounds were promoted to canonical proportional storage. DashboardContext
-  // now hydrates pixel x/y/w/h from xProp/yProp/wProp/hProp on dashboard load
-  // and on window resize.)
 
   const rescueWidgetsRef = React.useRef(activeDashboard?.widgets);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
@@ -471,10 +391,6 @@ export const DashboardView: React.FC = () => {
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   hasOpenModalRef.current = useHasOpenModal();
 
-  // Stable callback — reads fresh values via refs, never recreated.
-  // Pulls every widget into the world rectangle (the area visible at
-  // ZOOM_MIN). Maximized widgets render at viewport size on the fly and
-  // shouldn't be repositioned, so they're skipped.
   const rescueWidgets = React.useCallback(() => {
     const widgets = rescueWidgetsRef.current;
     if (!widgets) return;
@@ -487,15 +403,12 @@ export const DashboardView: React.FC = () => {
         updateWidgetRef.current(id, { x: c.x, y: c.y });
       }
     });
-  }, []); // stable: reads refs, never needs to re-register
+  }, []);
 
-  // Run rescue when the active dashboard changes (covers cross-screen load).
   React.useEffect(() => {
     rescueWidgets();
   }, [activeDashboard?.id, rescueWidgets]);
 
-  // Single rAF-throttled resize listener — registered once, never torn down on
-  // widget moves because rescueWidgets is stable.
   React.useEffect(() => {
     let rafId: number | null = null;
     const onResize = () => {
@@ -510,7 +423,7 @@ export const DashboardView: React.FC = () => {
       if (rafId !== null) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
     };
-  }, [rescueWidgets]); // rescueWidgets is stable ([] deps), so listener is registered once
+  }, [rescueWidgets]);
 
   const { canAccessFeature, isAdmin } = useAuth();
   const universalImport = canAccessFeature(UNIVERSAL_IMPORT_FEATURE);
@@ -522,11 +435,8 @@ export const DashboardView: React.FC = () => {
   ): boolean =>
     importTypeOn(target, canAccessFeature) &&
     importSourceOffers(importSettings, importSourceKind(source), target);
-  // A drawing tool owns the pointer; with click-through on, Select lets board gestures through.
   const annotationDrawing =
-    annotationActive &&
-    (annotationState?.activeTool !== 'select' ||
-      !canAccessFeature('annotation-click-through'));
+    annotationActive && annotationState?.activeTool !== 'select';
   const boxSelectEnabled =
     !annotationDrawing && !isActiveBoardReadOnly && !groupBuildMode;
   const marqueeRect = useBoardMarqueeSelect({
@@ -541,12 +451,9 @@ export const DashboardView: React.FC = () => {
     onToggle: toggleBoxSelected,
     hasSelection: () => getBoxSelection().length > 0,
   });
-  // True when the current press started on empty board, so its click clears the selection.
   const boardPressRef = React.useRef(false);
   const activeBoardId = activeDashboard?.id;
-  // The box selection belongs to one board and one mode; drop it on a board switch or when the gesture turns off.
   React.useEffect(() => clearBoxSelection(), [activeBoardId, boxSelectEnabled]);
-  // Latched: the host takes the parameter off the address once it opens the editor.
   const [webTourLink] = React.useState(opensWebTour);
   useWallBoardAccessCleanup(user?.uid ?? null);
 
@@ -572,7 +479,6 @@ export const DashboardView: React.FC = () => {
   const [lastDashboardId, setLastDashboardId] = React.useState<
     string | undefined
   >(activeDashboard?.id);
-  // The last board index seen and the slide class its arrival earned, adjusted during render.
   const [slide, setSlide] = React.useState({
     index: -1,
     cls: 'animate-fade-in',
@@ -583,21 +489,9 @@ export const DashboardView: React.FC = () => {
   );
 
   const dashboardRef = React.useRef<HTMLDivElement>(null);
-  // Cached per-gesture: did the touch start inside a scrollable widget?
   const touchStartInScrollable = React.useRef(false);
   const suppressCurrentGesture = React.useRef(false);
 
-  // Prevent iOS Safari viewport bounce on the board background.
-  // Strategy:
-  //  - On touchstart: walk the DOM once (getComputedStyle is expensive) to
-  //    determine whether the touch originated inside a scrollable element.
-  //    Cache the result so touchmove is O(1).
-  //  - On touchmove: prevent the bounce (and let our custom swipe handlers
-  //    win) only when the gesture did NOT start inside a scrollable widget.
-  //    Applies to single- and multi-touch alike, so two-finger scrolling
-  //    inside a widget's own content stays a scroll.
-  //  - Guard every preventDefault() with e.cancelable (required by spec when
-  //    the listener is already in a non-cancelable scroll sequence).
   React.useEffect(() => {
     const el = dashboardRef.current;
     if (!el) return;
@@ -621,14 +515,12 @@ export const DashboardView: React.FC = () => {
     };
 
     const onTouchStart = (e: TouchEvent) => {
-      // Fires once per finger; a later finger landing outside the widget must not erase the first one's scrollable origin.
       touchStartInScrollable.current =
         (e.touches.length > 1 && touchStartInScrollable.current) ||
         hasScrollableAncestor(e.target);
     };
 
     const onTouchEnd = (e: TouchEvent) => {
-      // Clear on the last finger up so the next gesture starts fresh.
       if (e.touches.length === 0) touchStartInScrollable.current = false;
     };
 
@@ -638,11 +530,6 @@ export const DashboardView: React.FC = () => {
         e.preventDefault();
         return;
       }
-      // A gesture that started inside a scrollable widget belongs to that
-      // widget — let the browser scroll it. This now covers multi-touch too:
-      // preventDefault()ing every 2-finger move killed native two-finger
-      // scrolling inside a Note or Checklist and handed the gesture to the
-      // board handlers below, which minimized the widget instead.
       if (touchStartInScrollable.current) return;
       e.preventDefault();
     };
@@ -659,9 +546,6 @@ export const DashboardView: React.FC = () => {
     };
   }, []);
 
-  // Track the peak touch count across a gesture.  At gesture end (`last`),
-  // `touches` has already decremented to 0 as fingers lift, so we cannot
-  // rely on it there to distinguish 1-finger from 2-finger gestures.
   const gestureFingerCount = React.useRef(0);
 
   useGesture(
@@ -677,8 +561,6 @@ export const DashboardView: React.FC = () => {
         initial: [initialX],
         event,
       }) => {
-        // Update peak finger count — touches has already dropped to 0 by the
-        // time `last` fires, so we capture the high-water mark here instead.
         if (first) {
           gestureFingerCount.current = touches;
           suppressCurrentGesture.current = false;
@@ -690,9 +572,6 @@ export const DashboardView: React.FC = () => {
           suppressCurrentGesture.current = true;
         }
 
-        // Ink must never queue board gestures: suppress whenever an annotation
-        // drawing tool is armed, the pointer is a stylus, or the gesture
-        // started on a drawing surface (whiteboard/annotation canvases).
         if (
           annotationDrawing ||
           ('pointerType' in event && event.pointerType === 'pen') ||
@@ -716,13 +595,7 @@ export const DashboardView: React.FC = () => {
         );
 
         if (!last) {
-          // 1-finger drag on empty background while zoomed → pan.
-          // Disabled when the gesture starts on a widget to avoid interfering
-          // with widget interactions.
           if (gestureFingerCount.current === 1 && zoom !== 1 && !widgetEl) {
-            // Accumulate the delta and schedule a single flush per animation
-            // frame. Window dimensions match the dashboard root (h-screen
-            // w-screen) without forcing a synchronous layout read.
             pendingPanRef.current.dx += dx;
             pendingPanRef.current.dy += dy;
             panFrameRef.current ??= requestAnimationFrame(() => {
@@ -730,10 +603,6 @@ export const DashboardView: React.FC = () => {
               const { dx: pdx, dy: pdy } = pendingPanRef.current;
               pendingPanRef.current = { dx: 0, dy: 0 };
               if (pdx === 0 && pdy === 0) return;
-              // Read zoom from the ref so the bound matches the *current*
-              // zoom, not whatever was captured when this frame scheduled.
-              // clampPan's range grows with zoom from zero at ZOOM_MIN (0.5);
-              // at zoom 1 it is +/- viewport/2.
               setPanOffset((prev) =>
                 clampPan(
                   { x: prev.x + pdx, y: prev.y + pdy },
@@ -747,15 +616,10 @@ export const DashboardView: React.FC = () => {
           return;
         }
 
-        // === Gesture ended — evaluate action ===
         const peakFingers = gestureFingerCount.current;
         gestureFingerCount.current = 0;
 
         if (peakFingers >= 2) {
-          // Use cumulative movement (total displacement from gesture start)
-          // for direction detection.  Velocity-based `swipe` values are only
-          // non-zero on the last frame, when `touches` is already 0 — making
-          // them unreliable for multi-touch swipes.
           const isVertical =
             Math.abs(my) > Math.abs(mx) &&
             Math.abs(my) >= SWIPE_MIN_DISTANCE_PX;
@@ -765,7 +629,6 @@ export const DashboardView: React.FC = () => {
             Math.abs(mx) >= SWIPE_MIN_DISTANCE_PX;
 
           if (isHorizontal) {
-            // 2-Finger Swipe LEFT/RIGHT → switch boards (wrap-around)
             if (dashboards.length > 1 && !touchStartInScrollable.current) {
               if (mx < 0) {
                 const nextIdx = (currentIndex + 1) % dashboards.length;
@@ -780,10 +643,6 @@ export const DashboardView: React.FC = () => {
             }
           } else if (isVertical && !touchStartInScrollable.current) {
             if (my > 0) {
-              // 2-Finger Swipe DOWN:
-              //   - On maximized widget → restore to normal size
-              //   - On normal widget → minimize it (SWIPE_MINIMIZE_ENABLED)
-              //   - On background → minimize all widgets (same flag)
               if (widgetEl) {
                 const id = widgetEl.dataset.widgetId;
                 if (id) {
@@ -798,7 +657,6 @@ export const DashboardView: React.FC = () => {
                 minimizeAllWidgets();
               }
             } else {
-              // 2-Finger Swipe UP → maximize (or spotlight if already maximized)
               if (widgetEl) {
                 const id = widgetEl.dataset.widgetId;
                 if (id) {
@@ -817,11 +675,6 @@ export const DashboardView: React.FC = () => {
             }
           }
         } else if (peakFingers === 1) {
-          // Single touch (not a mouse drag): left-edge swipe → open sidebar.
-          // Gated to peakFingers === 1 so a desktop mouse drag near the left
-          // edge (peakFingers = 0) never accidentally opens the sidebar.
-          // Restricted to zoom === 1 so the sidebar swipe never collides
-          // with the 1-finger pan gesture (which is enabled at zoom !== 1).
           if (widgetEl) return;
           if (
             zoom === 1 &&
@@ -834,18 +687,15 @@ export const DashboardView: React.FC = () => {
         }
       },
       onWheel: ({ event }) => {
-        // Only intercept Ctrl/Meta + scroll — leave normal scrolling alone.
         if (!event.ctrlKey && !event.metaKey) return;
+        if (event.defaultPrevented) return;
         event.preventDefault();
         if (event.deltaY === 0) return;
         const WHEEL_ZOOM_STEP = 0.1;
         const next =
           event.deltaY < 0 ? zoom + WHEEL_ZOOM_STEP : zoom - WHEEL_ZOOM_STEP;
         const nextZoom = clampZoom(next);
-        // Bail when the zoom hits its cap — no jitter, no spurious pan delta.
         if (nextZoom === zoom) return;
-        // Anchor the wrapper-coordinate under the cursor so a corner widget
-        // grows under the cursor instead of sliding toward viewport center.
         const nextPan = computeCursorAnchoredPan(
           { x: event.clientX, y: event.clientY },
           zoom,
@@ -854,9 +704,6 @@ export const DashboardView: React.FC = () => {
           window.innerWidth,
           window.innerHeight
         );
-        // React batches both setState calls inside this event handler, so
-        // zoom + pan flush together — no intermediate frame with a mismatched
-        // pair.
         setZoom(nextZoom);
         setPanOffset(nextPan);
       },
@@ -880,7 +727,6 @@ export const DashboardView: React.FC = () => {
     }
   }, []);
 
-  // Background YouTube audio control
   const ytIframeRef = React.useRef<HTMLIFrameElement>(null);
   const [isBgMuted, setIsBgMuted] = React.useState(true);
 
@@ -936,21 +782,14 @@ export const DashboardView: React.FC = () => {
         ? 'animate-fade-in'
         : slide.cls;
 
-  // Ensure activeDashboard is always in the list passed to the mount cache.
-  // In production dashboards always includes activeDashboard, but tests may
-  // set dashboards:[] while supplying an activeDashboard, so we guard here
-  // rather than fixing every individual test.
   const mountableDashboards = useMemo(() => {
     if (!activeDashboard) return dashboards;
     const has = dashboards.some((d) => d.id === activeDashboard.id);
     return has ? dashboards : [activeDashboard, ...dashboards];
   }, [dashboards, activeDashboard]);
 
-  // Pin the board hosting the live widget (and the active board) so a live session's board stays mounted.
-  // Deleting the live widget ends the session.
   const liveWidgetId =
     liveState.kind === 'live' ? session?.activeWidgetId : null;
-  // Copied boards keep widget ids, so a removal only ends the session when no other board still holds the widget.
   const liveHostBoardIds = useMemo(
     () =>
       liveWidgetId
@@ -1006,13 +845,6 @@ export const DashboardView: React.FC = () => {
   // eslint-disable-next-line react-hooks/refs, react-hooks/immutability -- latest-value ref, read only in handlers/effects
   zoomRef.current = zoom;
 
-  // Re-clamp panOffset during render when zoom changes. clampPan's range is
-  // zero at ZOOM_MIN (0.5) and grows with zoom (+/- viewport/2 at zoom 1), so
-  // zooming out can shrink the allowed offset and require pulling pan back
-  // inside. Use window.innerWidth/
-  // innerHeight rather than the dashboard ref's getBoundingClientRect() —
-  // the root is h-screen w-screen so the values match, and avoiding a
-  // layout read in the render body prevents synchronous reflow.
   const clampedPan = clampPan(
     panOffset,
     zoom,
@@ -1023,20 +855,10 @@ export const DashboardView: React.FC = () => {
     setPanOffset(clampedPan);
   }
 
-  // Keyboard Navigation
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // A portalled Modal (or anything nested inside one — a confirm/prompt
-      // dialog, an in-modal dropdown) owns Escape. Bail before any widget- or
-      // group-build handling so the modal's own handler runs unaffected. This
-      // must run before the group-build branch below, which would otherwise
-      // consume Escape (exiting group-build mode) and swallow it while a modal
-      // is open, leaving the modal stuck.
       if (e.key === 'Escape' && hasOpenModalRef.current) return;
 
-      // Escape: Exit group-build mode first (highest priority modal state).
-      // Guard: if focus is inside a typing field, let the second Escape branch
-      // handle it (blur the field) — don't exit group-build mode unexpectedly.
       if (e.key === 'Escape' && groupBuildMode) {
         if (!isEscapeFromWidgetInput(e) && !isTypingFieldActive()) {
           e.preventDefault();
@@ -1046,7 +868,6 @@ export const DashboardView: React.FC = () => {
         }
       }
 
-      // Escape: Close top-most widget or blur input
       if (e.key === 'Escape') {
         if (isTypingFieldActive()) {
           (document.activeElement as HTMLElement | null)?.blur();
@@ -1059,11 +880,8 @@ export const DashboardView: React.FC = () => {
           return;
         }
 
-        // Shift + Escape: Minimize all widgets
         if (e.shiftKey) {
           e.preventDefault();
-          // Capture what was actually visible so Undo restores exactly that,
-          // rather than also un-minimizing widgets the teacher had put away.
           const wasVisible = (activeDashboard?.widgets ?? [])
             .filter((w) => !w.minimized)
             .map((w) => w.id);
@@ -1089,16 +907,6 @@ export const DashboardView: React.FC = () => {
 
           if (!targetId) return;
 
-          // Always dispatch — even when the target widget's settings panel is
-          // already open (SettingsPanel's own document-level handler may have
-          // just closed it in this same event). DashboardView can't see
-          // DraggableWindow's local `showConfirm` state, so skipping the
-          // dispatch here would also swallow Escape for an open delete-confirm
-          // dialog on a flipped widget, leaving it stuck. DraggableWindow's
-          // handleCustomKeyboard avoids the resulting redundant flip-back
-          // write itself, via a ref set synchronously by SettingsPanel's
-          // onClose (see justClosedSettingsRef).
-          // Dispatch custom event to notify the specific widget
           const event = new CustomEvent('widget-keyboard-action', {
             detail: { widgetId: targetId, key: 'Escape', shiftKey: e.shiftKey },
           });
@@ -1107,17 +915,7 @@ export const DashboardView: React.FC = () => {
         return;
       }
 
-      // Delete / Backspace: clear board when shift or alt is held; otherwise
-      // (Delete only) target the focused/top widget. Backspace mirrors the
-      // Alt/Shift clear-board shortcut that previously lived in DraggableWindow
-      // (commonly Option+Delete on macOS), but plain Backspace is intentionally
-      // ignored to avoid accidental whole-widget deletes.
       if (e.key === 'Delete' || e.key === 'Backspace') {
-        // Don't intercept when the user is typing in an input, textarea,
-        // or contentEditable — let the browser's default deletion behaviour run.
-        // This mirrors the Escape key guard above and fixes a bug where pressing
-        // Delete inside any text field on the board would be silently swallowed
-        // (e.preventDefault() was called before this check was added).
         if (isTypingFieldActive()) return;
 
         if (e.shiftKey || e.altKey) {
@@ -1137,7 +935,6 @@ export const DashboardView: React.FC = () => {
           return;
         }
 
-        // Plain Delete targets a single widget; plain Backspace is a no-op.
         if (
           e.key === 'Delete' &&
           activeDashboard &&
@@ -1159,8 +956,6 @@ export const DashboardView: React.FC = () => {
         return;
       }
 
-      // Ctrl/Cmd + Z / Shift+Z / Y: board-level undo/redo. Widgets with their
-      // own history (Drawing, Notebook) preventDefault first, so they win.
       if ((e.ctrlKey || e.metaKey) && !e.altKey) {
         const key = e.key.toLowerCase();
         if (key === 'z' || key === 'y') {
@@ -1172,8 +967,6 @@ export const DashboardView: React.FC = () => {
             return;
           e.preventDefault();
           const wantsRedo = key === 'y' || e.shiftKey;
-          // The annotation toolbar owns the history while it is open —
-          // otherwise Ctrl+Z mid-stroke deletes widgets instead of ink.
           if (annotationActive) {
             if (wantsRedo) {
               if (canRedoAnnotation) redoAnnotation();
@@ -1187,12 +980,6 @@ export const DashboardView: React.FC = () => {
           return;
         }
       }
-      // Ctrl + /: Open Help Center
-      // Guard: don't intercept Ctrl+/ while the user is typing in a form
-      // field — Ctrl+/ is a common "comment/uncomment" shortcut in many
-      // text editors and widgets that embed rich-text inputs.
-      // Exception: the Help search box holds focus while Help is open, so the
-      // shortcut must still close it from there.
       if ((e.ctrlKey || e.metaKey) && e.key === '/') {
         if (isTypingFieldActive() && !isHelpCenterFocused()) return;
         e.preventDefault();
@@ -1204,10 +991,7 @@ export const DashboardView: React.FC = () => {
         return;
       }
 
-      // Alt + P: Pin/Unpin top or focused widget
       if (e.altKey && e.key.toLowerCase() === 'p') {
-        // Guard: don't intercept Alt shortcuts while the user is typing in a
-        // form field (mirrors the Escape / Delete guards above).
         if (isTypingFieldActive()) return;
 
         e.preventDefault();
@@ -1215,7 +999,6 @@ export const DashboardView: React.FC = () => {
           const sorted = [...activeDashboard.widgets].sort((a, b) => b.z - a.z);
           const topWidget = sorted[0];
 
-          // Pin has no vanishing-widget hazard, so it keeps the topmost fallback.
           const targetId = resolveTargetWidgetId(topWidget.id) ?? topWidget.id;
 
           if (targetId) {
@@ -1228,9 +1011,6 @@ export const DashboardView: React.FC = () => {
         return;
       }
 
-      // Alt + Left/Right: Navigate boards (with wrap-around)
-      // Guard: Alt + ArrowLeft/Right is word-navigation in text fields on
-      // macOS and many Linux keyboard layouts. Don't intercept it there.
       if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
         if (isTypingFieldActive()) return;
 
@@ -1271,7 +1051,6 @@ export const DashboardView: React.FC = () => {
     setSelectedWidgetIds,
   ]);
 
-  // Board-space centre a dropped or imported widget of size w x h is placed around.
   const placeAt = (
     point: ImportDropPoint | undefined,
     w: number,
@@ -1327,7 +1106,6 @@ export const DashboardView: React.FC = () => {
 
   const placeNotebook = (notebookFile: File, point?: ImportDropPoint): void => {
     if (!user) return;
-    // Same admin storage cap the Library Import button enforces (0 = no limit).
     const rawLimit = getAdminBuildingConfig(
       'smartNotebook',
       featurePermissions,
@@ -1371,7 +1149,6 @@ export const DashboardView: React.FC = () => {
     })();
   };
 
-  // Flag on: a file, link or text dropped on the board itself opens Import (D1).
   const isBoardDropTarget = (e: React.DragEvent): boolean => {
     const types = Array.from(e.dataTransfer.types ?? []);
     if (
@@ -1380,7 +1157,6 @@ export const DashboardView: React.FC = () => {
     )
       return false;
     const target = e.target as HTMLElement | null;
-    // Portaled dialogs and fields bubble here too; their own drops stay theirs.
     return !target?.closest?.(
       '[data-widget-id], [data-widget-portal], [role="dialog"], input, textarea, [contenteditable="true"]'
     );
@@ -1397,14 +1173,12 @@ export const DashboardView: React.FC = () => {
       dt.getData('application/spart-sticker')
     )
       return false;
-    // Prefer a file Import can read, so a PDF dropped with other files still lands.
     const files = Array.from(dt.files ?? []);
     const offered = (f: File) =>
       targetChoices({ file: f }, importTypeAllowed).targets.length > 0 ||
       (/\.imscc$/i.test(f.name) &&
         canAccessFeature('import-schoology-course') &&
         importSettings.sources.course.enabled);
-    // A file no Import type is open for keeps the old drop (a PDF or notebook lands as before).
     if (
       !files.some(offered) &&
       files.some((f) => targetChoices({ file: f }).targets.length > 0)
@@ -1453,9 +1227,6 @@ export const DashboardView: React.FC = () => {
       e.dataTransfer.dropEffect = 'copy';
       return;
     }
-    // Allow PDF and notebook files dragged from the filesystem. Notebook
-    // extensions have no registered MIME type, so drag-over (which cannot see
-    // filenames) matches them by their empty type and handleDrop confirms.
     if (e.dataTransfer.types.includes('Files')) {
       const items = Array.from(e.dataTransfer.items);
       if (
@@ -1472,12 +1243,6 @@ export const DashboardView: React.FC = () => {
   };
 
   const handleDrop = (e: React.DragEvent) => {
-    // The widget surface renders inside a translate()-then-scale() camera
-    // (see the "ZOOMABLE WIDGET SURFACE" transform below), so a raw
-    // e.clientX/clientY is a SCREEN point, not the board-space coordinate
-    // widgets are positioned in. Without unprojecting through the current
-    // zoom/pan, anything dropped while zoomed or panned lands away from the
-    // cursor. dropPoint() is the shared conversion for every drop branch below.
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const dropPoint = (clientX: number, clientY: number) =>
@@ -1485,7 +1250,6 @@ export const DashboardView: React.FC = () => {
 
     if (importOnDrop && openImportFromDrop(e, dropPoint)) return;
 
-    // Handle PDF files dragged from the filesystem
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const files = Array.from(e.dataTransfer.files);
       const pdfFile = files.find((f) => f.type === 'application/pdf');
@@ -1495,8 +1259,6 @@ export const DashboardView: React.FC = () => {
         return;
       }
 
-      // .olf / .notebook / .spartnb — matched by extension; Windows gives
-      // these files no MIME type.
       const notebookFile = files.find((f) => isNotebookImportFile(f.name));
       if (notebookFile && user) {
         e.preventDefault();
@@ -1602,7 +1364,6 @@ export const DashboardView: React.FC = () => {
     [activeDashboard]
   );
 
-  // Reset mute state during render when the video changes — no effect needed.
   const [prevYouTubeVideoId, setPrevYouTubeVideoId] =
     React.useState(youTubeVideoId);
   if (youTubeVideoId !== prevYouTubeVideoId) {
@@ -1614,20 +1375,15 @@ export const DashboardView: React.FC = () => {
     if (!activeDashboard) return {};
     const bg = activeDashboard.background;
 
-    // YouTube backgrounds are rendered via an iframe — skip CSS background
     if (youTubeVideoId) return {};
 
-    // The background lives outside the pan/zoom transform now (see render
-    // tree below), so it needs no transform of its own.
     const styles: React.CSSProperties = {};
 
-    // Custom user-created colors/gradients (custom: prefix)
     if (isCustomBackground(bg)) {
       Object.assign(styles, getCustomBackgroundStyle(bg));
       return styles;
     }
 
-    // Check if it's a URL or Base64 image
     if (isExternalBackground(bg)) {
       Object.assign(styles, {
         backgroundImage: `url("${bg}")`,
@@ -1642,13 +1398,10 @@ export const DashboardView: React.FC = () => {
   const backgroundClasses = useMemo(() => {
     if (!activeDashboard) return '';
     const bg = activeDashboard.background;
-    // URLs, YouTube, and custom backgrounds don't use Tailwind classes
     if (isExternalBackground(bg) || isCustomBackground(bg)) return '';
     return bg;
   }, [activeDashboard]);
 
-  // Derive brand colors before any early return so the useEffect hook below
-  // is always called unconditionally (Rules of Hooks).
   const activeGlobalStyle =
     activeDashboard?.globalStyle ?? DEFAULT_GLOBAL_STYLE;
   const primary =
@@ -1658,8 +1411,6 @@ export const DashboardView: React.FC = () => {
   const windowTitle =
     activeGlobalStyle.windowTitleColor ?? DEFAULT_GLOBAL_STYLE.windowTitleColor;
 
-  // Also apply to documentElement so portaled elements (maximized/spotlighted
-  // widgets rendered via createPortal outside #dashboard-root) can inherit them.
   useEffect(() => {
     const root = document.documentElement;
     if (primary) root.style.setProperty('--spart-primary', primary);
@@ -1675,31 +1426,23 @@ export const DashboardView: React.FC = () => {
 
   if (!activeDashboard) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-slate-900 text-white">
-        <div className="animate-pulse flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-          <span className="font-black uppercase tracking-[0.3em] text-xs">
-            {t('common.loading')}
-          </span>
-        </div>
-      </div>
+      <PageLoader
+        tone="dark"
+        label={t('common.loading')}
+        className="bg-slate-900"
+      />
     );
   }
 
   const globalStyle = activeDashboard.globalStyle ?? DEFAULT_GLOBAL_STYLE;
   const fontClass = `font-${globalStyle.fontFamily} font-bold`;
 
-  // Inject brand colors as CSS custom properties so widgets/components can
-  // reference var(--spart-primary), var(--spart-accent), var(--spart-window-title)
-  // without hardcoding the brand-blue/brand-red Tailwind tokens.
   const cssVars: React.CSSProperties = {
     '--spart-primary': primary,
     '--spart-accent': accent,
     '--spart-window-title': windowTitle,
   } as React.CSSProperties;
 
-  // One camera for two sibling layers — the widget surface and the ink layer
-  // must move together or ink drifts off the widgets it annotates.
   const boardCameraTransform = `translate(${panOffset.x}px, ${panOffset.y}px) scale(${zoom})`;
 
   return (
@@ -1722,8 +1465,6 @@ export const DashboardView: React.FC = () => {
       onDragOver={handleDragOver}
       onDrop={handleDrop}
       onDoubleClick={(e) => {
-        // A double-tap while inking (drawing surfaces, or an armed annotation
-        // tool) must not toggle fullscreen.
         if (
           annotationDrawing ||
           (e.target as HTMLElement | null)?.closest?.('[data-inking-surface]')
@@ -1755,6 +1496,7 @@ export const DashboardView: React.FC = () => {
             videoId={youTubeVideoId}
             ref={ytIframeRef}
             onFallback={() => setIsBgMuted(true)}
+            sharp={canAccessFeature('sharp-video-backgrounds')}
           />
         )}
       </div>
@@ -1821,12 +1563,12 @@ export const DashboardView: React.FC = () => {
         style={{
           transform: boardCameraTransform,
           transformOrigin: 'center center',
-          // Only lift when the toolbar is open — chrome lift shares this exact condition.
           zIndex: annotationActive ? Z_INDEX.annotationSurface : undefined,
         }}
       />
 
       {marqueeRect &&
+        // allow-popover: selection marquee, not an anchored panel
         createPortal(
           <div
             aria-hidden="true"
@@ -1839,6 +1581,7 @@ export const DashboardView: React.FC = () => {
 
       {/* Group-building mode floating action bar */}
       {groupBuildMode &&
+        // allow-popover: group-building action bar, not an anchored panel
         createPortal(
           <>
             {/* Instruction banner */}
@@ -1911,6 +1654,13 @@ export const DashboardView: React.FC = () => {
       {canAccessFeature('group-reminders') &&
         canAccessFeature('group-schedules') && <GroupReminderHost />}
       {canAccessFeature('schoology-quiz-import') && <SchoologyReviewHost />}
+      {canAccessFeature('assignment-page') && !isViewAsTab && (
+        <LazyChunkErrorBoundary fallback={() => null}>
+          <React.Suspense fallback={null}>
+            <BellReminderHost />
+          </React.Suspense>
+        </LazyChunkErrorBoundary>
+      )}
       {universalImport && (
         <LazyChunkErrorBoundary>
           <React.Suspense fallback={null}>
@@ -1929,9 +1679,6 @@ export const DashboardView: React.FC = () => {
           shareId={pendingSharedCollectionId}
           onClose={clearPendingSharedCollection}
           onImported={(result) => {
-            // Use firstBoardId returned directly from importSharedCollection
-            // rather than searching dashboards — the Firestore snapshot may not
-            // have updated yet when this callback fires.
             if (result.firstBoardId) loadDashboard(result.firstBoardId);
           }}
         />
@@ -1968,6 +1715,7 @@ export const DashboardView: React.FC = () => {
 
       {/* Spotlight Dimming Overlay */}
       {isSpotlightLive(activeDashboard.settings, activeDashboard.widgets) &&
+        // allow-popover: spotlight dimming layer, not an anchored panel
         createPortal(
           <div
             className="fixed inset-0 z-backdrop bg-slate-900/80 animate-in fade-in duration-200"
@@ -2025,7 +1773,6 @@ export const DashboardView: React.FC = () => {
 
       <LiveTourRunner />
       <TourStageTransition />
-      <TourOfferWatcher />
       {isAdmin && (
         <TourRecordingHost
           acceptStudentRecordings={

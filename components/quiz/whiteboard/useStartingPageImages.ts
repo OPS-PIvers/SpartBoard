@@ -11,9 +11,7 @@ type Loaded = { key: string; images: StartingPageImages; failed: boolean };
 const EMPTY: StartingPageImages = new Map();
 
 export interface StartingPageImagesState {
-  /** Decoded teacher images by `driveFileId`; partial or empty while loading or after a failure. */
   images: StartingPageImages;
-  /** True once the page has nothing left to load (no images, or all decoded). */
   ready: boolean;
   failed: boolean;
   retry: () => void;
@@ -22,18 +20,15 @@ export interface StartingPageImagesState {
 const loadImage = (src: string): Promise<HTMLImageElement | null> =>
   new Promise((resolve) => {
     const image = new Image();
-    // Without CORS the canvas is tainted and the picture export at commit fails.
     image.crossOrigin = 'anonymous';
     image.onload = () => resolve(image);
     image.onerror = () => resolve(null);
     image.src = src;
   });
 
-/** Loads every starting page image and reports a failed load so the student can retry. */
 export const useStartingPageImages = (
   spec: WhiteboardStartingPage | null | undefined
 ): StartingPageImagesState => {
-  // A string key, so an edit that only moves an image never reloads it.
   const sourceKey = useMemo(() => {
     const byId = new Map<string, string>();
     for (const img of placedImages(spec)) {
@@ -77,7 +72,6 @@ export const useStartingPageImages = (
     return { images: EMPTY, ready: true, failed: false, retry };
   }
   return {
-    // Keeps the last decoded set while a new one loads, so removing an image does not blank the rest.
     images: current?.images ?? loaded?.images ?? EMPTY,
     ready: !!current && !current.failed,
     failed: current?.failed ?? false,

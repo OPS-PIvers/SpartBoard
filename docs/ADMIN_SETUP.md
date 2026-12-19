@@ -32,7 +32,7 @@ firebase deploy --only firestore:rules
 5. Click **Generate New Private Key**
 6. Save the downloaded JSON file as `scripts/service-account-key.json`
 
-**Important:** This file is already in `.gitignore` and will never be committed to the repository.
+**Important:** This file is already in `.gitignore` and will never be committed to the repository. The dev server only listens on localhost and refuses to serve it (`scripts/devServerFsDeny.ts`). Don't start it with `--host` on a shared network.
 
 ### 3. Install Firebase Admin SDK
 

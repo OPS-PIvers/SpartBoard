@@ -1,4 +1,3 @@
-// Grouping a versioned test into a bank and generated quizzes, and building them (QUIZ_IMPORT_VERSIONS V1, V5-V10, V17).
 import { DEFAULT_QUIZ_BEHAVIOR } from '@/utils/quizBehavior';
 import type {
   QuizBehaviorSettings,
@@ -25,33 +24,25 @@ import type {
   VersionGroupKind,
 } from './types';
 
-/** The AI's three kinds, plus a reordered MC copy found in the browser (V9). */
 export type PlanGroupKind = VersionGroupKind | 'duplicate';
 
 export interface PlanGroup {
   id: string;
   kind: PlanGroupKind;
-  /** The generated quiz's name. */
   name: string;
-  /** Indexes into `ImportedTestSet.versions`, ascending. */
   versions: number[];
-  /** False when the teacher unticked this quiz. */
   create: boolean;
 }
 
-/** What the teacher confirms in review; versions in no group still go to the bank. */
 export interface VersionPlan {
   groups: PlanGroup[];
-  /** Image id to the earlier identical image it shares; unlinked ones are removed. */
   sharedImages: Record<string, string>;
-  /** Rubric index (or null for none) by a pairing unit's first version; units not listed have none (V14). */
   rubricFor?: Record<string, number | null>;
 }
 
 const normalize = (text: string): string =>
   text.toLowerCase().replace(/\s+/g, ' ').trim();
 
-/** The answer as text, so a version that moved the right choice to another letter still matches. */
 function answerTexts(q: ExtractedQuestion): string[] {
   return q.correctAnswer
     .split('|')
@@ -66,7 +57,6 @@ function answerTexts(q: ExtractedQuestion): string[] {
     .sort();
 }
 
-/** A question's content regardless of where it sits or how its choices are lettered. */
 function choiceSignature(q: ExtractedQuestion): string | null {
   if (q.type !== 'MC' && q.type !== 'MA') return null;
   return JSON.stringify([
@@ -77,7 +67,6 @@ function choiceSignature(q: ExtractedQuestion): string | null {
   ]);
 }
 
-/** True when `b` holds exactly `a`'s choice questions, each keyed the same, in any order (V9). */
 export function isReorderOf(
   a: readonly ExtractedQuestion[],
   b: readonly ExtractedQuestion[]
@@ -91,7 +80,6 @@ export function isReorderOf(
   return left.every((s, i) => s === right[i]);
 }
 
-/** True when every version after the first is the first one reordered. */
 export function groupIsReordered(
   set: Pick<ImportedTestSet, 'versions'>,
   versions: readonly number[]
@@ -103,7 +91,6 @@ export function groupIsReordered(
     .every((v) => isReorderOf(first, set.versions[v]?.questions ?? []));
 }
 
-/** Each later version that is an earlier one reordered, with the version it copies. */
 export function findReorders(
   set: Pick<ImportedTestSet, 'versions'>
 ): { version: number; of: number }[] {
@@ -120,7 +107,6 @@ export function findReorders(
   return found;
 }
 
-/** A retake quiz is named "… Retake" (V8). */
 export function retakeName(name: string): string {
   const trimmed = name.trim();
   return /\bretake\b/i.test(trimmed) ? trimmed : `${trimmed} Retake`.trim();
@@ -133,7 +119,6 @@ const nextGroupId = (groups: readonly PlanGroup[]): string => {
   return `g${n}`;
 };
 
-/** The AI's proposal, with reordered MC copies turned into one shuffled quiz (V8, V9). */
 export function initialVersionPlan(set: ImportedTestSet): VersionPlan {
   const count = set.versions.length;
   const taken = new Set<number>();
@@ -156,7 +141,6 @@ export function initialVersionPlan(set: ImportedTestSet): VersionPlan {
       create: true,
     });
   }
-  // Reordered copies the AI left ungrouped still become one shuffled quiz.
   for (const { version, of } of findReorders(set)) {
     if (taken.has(version) || taken.has(of)) continue;
     taken.add(version);
@@ -176,7 +160,6 @@ export function initialVersionPlan(set: ImportedTestSet): VersionPlan {
   return { groups, sharedImages: { ...set.sharedImages }, rubricFor };
 }
 
-/** The set as rubrics see it: the plan's split quizzes are the units that share one rubric (V10). */
 export const rubricSourceFor = (
   set: ImportedTestSet,
   plan: VersionPlan
@@ -191,7 +174,6 @@ export const rubricSourceFor = (
     })),
 });
 
-/** The review's current pairs; the counts compare versions as rubrics count them (V14). */
 export function planPairing(
   set: ImportedTestSet,
   plan: VersionPlan
@@ -207,7 +189,6 @@ export function planPairing(
   };
 }
 
-/** The reassign dropdown: one version (or split) gets another rubric, or none. */
 export const setVersionRubric = (
   plan: VersionPlan,
   firstVersion: number,
@@ -217,7 +198,6 @@ export const setVersionRubric = (
   rubricFor: { ...plan.rubricFor, [String(firstVersion)]: rubric },
 });
 
-/** A duplicate group whose members stopped being reorders goes back to parallel. */
 function settle(set: ImportedTestSet, groups: PlanGroup[]): PlanGroup[] {
   return groups
     .filter((g) => g.versions.length > 0)
@@ -231,7 +211,6 @@ function settle(set: ImportedTestSet, groups: PlanGroup[]): PlanGroup[] {
 export const NEW_GROUP = 'new';
 export const NO_GROUP = 'none';
 
-/** Moves a version to another quiz, a new one, or none (bank only). */
 export function assignVersion(
   set: ImportedTestSet,
   plan: VersionPlan,
@@ -301,7 +280,6 @@ export const setGroupCreate = (
   groups: plan.groups.map((g) => (g.id === groupId ? { ...g, create } : g)),
 });
 
-/** Gives a version its own copy of a picture it was sharing (V17). */
 export function unlinkImage(plan: VersionPlan, imageId: string): VersionPlan {
   const { [imageId]: _gone, ...rest } = plan.sharedImages;
   return { ...plan, sharedImages: rest };
@@ -316,14 +294,12 @@ export const linkImage = (
   sharedImages: { ...plan.sharedImages, [imageId]: sourceId },
 });
 
-/** Problems that stop the import; empty when it can go ahead. */
 export function planProblems(plan: VersionPlan): string[] {
   return plan.groups.some((g) => g.create && !g.name.trim())
     ? ['Give every quiz a name.']
     : [];
 }
 
-/** A version's questions; a written version is one question with one box (V1). */
 export function versionQuestions(
   version: ImportedVersion,
   sharedImages: Readonly<Record<string, string>>
@@ -359,7 +335,6 @@ export function versionQuestions(
   ];
 }
 
-/** A reordered copy saves with questions and choices shuffled per student (V9). */
 export const SHUFFLED_BEHAVIOR: QuizBehaviorSettings = {
   ...DEFAULT_QUIZ_BEHAVIOR,
   sessionOptions: {
@@ -371,20 +346,16 @@ export const SHUFFLED_BEHAVIOR: QuizBehaviorSettings = {
 
 export interface PlannedQuiz {
   quiz: QuizData;
-  /** Turn question and choice shuffling on (V9). */
   shuffle: boolean;
 }
 
 export interface VersionImportBuild {
   folderTitle: string;
-  /** Null when every version became a shuffled copy. */
   bank: QuestionBankData | null;
   quizzes: PlannedQuiz[];
-  /** Saved to the Rubrics library before the quizzes that carry their snapshots (V15). */
   rubrics: Rubric[];
 }
 
-/** Each version's questions with its paired rubric on its one written question (V2, V15). */
 function attachRubrics(
   set: ImportedTestSet,
   plan: VersionPlan,
@@ -410,7 +381,6 @@ function attachRubrics(
         q === written[0] ? { ...q, ...fields } : q
       );
     }
-    // A rubric no question carries isn't saved, so the library gets no orphans.
     if (used) attached.push(libraryRubric);
   }
   return attached;
@@ -421,14 +391,12 @@ const copyQuestion = (q: QuizQuestion): QuizQuestion => ({
   id: crypto.randomUUID(),
 });
 
-/** The bank, folder and quizzes the plan describes, still pointing at the reader's picture ids. */
 export function buildVersionImport(
   set: ImportedTestSet,
   plan: VersionPlan,
   options: {
     folderTitle: string;
     now?: number;
-    /** Leave out to import no rubrics. */
     rubrics?: RubricImportOptions;
   }
 ): VersionImportBuild {
@@ -509,7 +477,6 @@ export function buildVersionImport(
       });
       continue;
     }
-    // One question a version: a slot deals one version per student, evenly per period (V8, V18).
     if (bank && g.versions.every((v) => byVersion[v].length === 1)) {
       const pool = g.versions.map((v) => byVersion[v][0]);
       const points = pool[0].points;
@@ -534,7 +501,6 @@ export function buildVersionImport(
       });
       continue;
     }
-    // Whole tests can't be dealt by one slot, so each version is its own quiz.
     for (const v of g.versions) {
       quizzes.push({
         quiz: quiz(
@@ -548,7 +514,6 @@ export function buildVersionImport(
   return { folderTitle, bank, quizzes, rubrics };
 }
 
-/** Uploads every picture once, then hands each item only the stimuli its questions use. */
 export async function withUploadedPictures(
   build: VersionImportBuild,
   upload: (all: QuizData) => Promise<QuizData>
@@ -583,7 +548,6 @@ export async function withUploadedPictures(
   };
 }
 
-/** Two or more distinct version marks in a plain read, so review can say versions need the AI reader (V13). */
 export function looksVersioned(texts: readonly string[]): boolean {
   const marks = new Set<string>();
   const pattern =
@@ -597,7 +561,6 @@ export function looksVersioned(texts: readonly string[]): boolean {
 export const VERSIONS_NEED_AI =
   'This file looks like it has more than one version. Turn on the AI reader to split it into versions.';
 
-/** The wizard's warnings list for a versioned read, each note named by where it came from. */
 export function testSetWarnings(set: ImportedTestSet): string[] {
   return [
     ...set.warnings,
@@ -609,7 +572,6 @@ export function testSetWarnings(set: ImportedTestSet): string[] {
   ];
 }
 
-// Keyed by the stand-in quiz's id, like reviewExtras: the wizard only carries QuizData.
 const versionImports = new Map<
   string,
   { set: ImportedTestSet; plan: VersionPlan }
@@ -620,7 +582,6 @@ export const versionImportFor = (
 ): { set: ImportedTestSet; plan: VersionPlan } | undefined =>
   versionImports.get(data.id);
 
-/** The stand-in quiz the wizard carries for a versioned read. */
 export function registerVersionImport(
   set: ImportedTestSet,
   plan: VersionPlan = initialVersionPlan(set)
@@ -637,7 +598,6 @@ export function registerVersionImport(
   return data;
 }
 
-/** A fresh stand-in carrying the teacher's edited plan. */
 export function withVersionPlan(data: QuizData, plan: VersionPlan): QuizData {
   const entry = versionImports.get(data.id);
   if (entry) versionImports.set(data.id, { ...entry, plan });

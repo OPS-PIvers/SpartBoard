@@ -1,9 +1,3 @@
-// Firestore rules tests for the quiz time-limit fields on response docs:
-// `attemptStartedAt` (server-stamped attempt start) and `timeUp`.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

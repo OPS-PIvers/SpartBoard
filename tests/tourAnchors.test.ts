@@ -18,7 +18,6 @@ interface SourceFile {
   text: string;
 }
 
-// Every anchor use in source: tourAttr('id'…, tourTypeAttr('id'…, tourFieldAttr('id'…, or a data-tour="id" literal.
 const ANCHOR_USE =
   /(?:\btourAttr\(\s*|\btourTypeAttr\(\s*|\btourFieldAttr\(\s*|\bdata-tour=\{?\s*|\b\w*[tT]ourId\s*=\s*\{?\s*)(['"`])([^'"`]+)\1/g;
 
@@ -90,9 +89,48 @@ describe('tour anchor registry', () => {
 
   it('flags assign, share, publish and delete anchors as persists or destructive', () => {
     const OPENS_ONLY = new Set([
+      'learning.module-assign',
+      'learning.path-assign',
+      'learning.assign-positions',
+      'learning.assign-buildings',
+      'learning.assign-person',
+      'learning.assign-person-add',
+      'learning.assign-person-remove',
+      'learning.assign-due',
+      'learning.assign-repeat',
+      'learning.assign-reopens',
+      'learning.assign-search',
+      'learning.assign-search-clear',
+      'assign-live.edit',
+      'assign-live.new-copy',
+      'assign-live.cancel',
+      'library-shell.assigned-merge',
+      'library-shell.assigned-settings',
+      'assigned-merge.pick',
+      'assigned-merge.cancel',
+      'analysis.filter-assignments',
+      'analysis.filter-assignments-search',
+      'analysis.filter-assignment',
+      'quiz-rubric.builder-share',
+      'activity-wall.assign-mode-switch',
+      'activity-wall.assign-class-picker',
+      'activity-wall.assign-class-row',
+      'activity-wall.assign-moderation',
+      'activity-wall.assign-show-names',
+      'activity-wall.assign-student-view',
       'quiz-library.archive-share-menu',
+      'quiz-library.card-share-menu',
       'quiz-library.archive-published-menu',
       'library-shell.assigned-classes',
+      'library-shell.assigned-view',
+      'library-shell.assigned-rail-item',
+      'library-page.assignment-back',
+      'library-shell.assigned-rail-select',
+      'library-shell.assigned-quiz-menu',
+      'library-shell.assigned-held-toggle',
+      'library-shell.assigned-library-link',
+      'assignment-page.view',
+      'assignment-page.menu',
       'library-shell.assigned-done-section',
       'library-shell.assigned-select',
       'library-shell.assigned-results',
@@ -171,8 +209,6 @@ describe('tour anchor registry', () => {
       'quiz-rubric.share-copy',
       'quiz-library.archive-publish-scores',
     ]);
-    // Destination options and step headers only move through the Assign dialog.
-    // "assignments" in the student page namespace is not an assign action; the rest of the id still counts.
     const opensOnly = (id: string) =>
       OPENS_ONLY.has(id) ||
       (id.startsWith('student.assignments.') &&
@@ -182,7 +218,7 @@ describe('tour anchor registry', () => {
       /^(assign-(destination|step)\.|plc-(assign|share)\.|admin-plc\.recovery-reassign)/.test(
         id
       ) ||
-      /^(assign-(top|rule|when|classes|students|students-legacy|mods|override|modal|targeting|availability|periods|per-class|settings|quiz-behavior|quiz-time|tab-warning|results-protection|video-behavior)|assignments-hub|flashcards-assign|plc-video-assign|publish-scores|view-only-share)\./.test(
+      /^(assign-(top|rule|when|classes|students|students-legacy|mods|override|modal|targeting|availability|periods|per-class|settings|quiz-behavior|quiz-time|tab-warning|results-protection|video-behavior|password)|assignments-hub|flashcards-assign|plc-video-assign|publish-scores|view-only-share)\./.test(
         id
       );
     const unflagged = Object.entries(TOUR_ANCHORS)
@@ -212,7 +248,6 @@ describe('tour anchor registry', () => {
     }
   });
 
-  // Help-menu items (`settings.help-menu.*`) also need their menu clicked open.
   it('opens the settings drawer for every drawer settings.* anchor', () => {
     const settingsIds = Object.keys(TOUR_ANCHORS).filter((id) =>
       /^settings\.[^.]+$/.test(id)

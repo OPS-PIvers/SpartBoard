@@ -1,4 +1,3 @@
-// MCP tool definitions for the Claude connector (plan: "Tools", PR 1).
 import { applyCardPictures, registerPictureTools } from './pictureUploads';
 import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -63,6 +62,12 @@ import {
   writingOn,
 } from './writingTools';
 import {
+  LEARNING_TOOLS,
+  learningOn,
+  registerLearningTools,
+  restoreLearningRevision,
+} from './learningTools';
+import {
   miniAppResultsOn,
   registerMiniAppTools,
   restoreMiniAppRevision,
@@ -82,9 +87,15 @@ import {
   restoreWebTourRevision,
 } from './webTourTools';
 import { isAdmin } from './glTools';
+import {
+  SKETCH_TOOLS,
+  registerSketchTools,
+  restoreSketchRevision,
+} from './sketchTools';
 import { registerMeetingTools } from './meetingTools';
 import { registerStandardsTools } from './standardsTools';
 import { editResultOf, registerBoardTools } from './boardTools';
+import { registerSeatingRoomTools } from './seatingRoomTools';
 import { restoreBoard } from './boardWrite';
 import { resolveBoardScreen } from './boardStore';
 import { safeErr } from '../safeLog';
@@ -101,6 +112,7 @@ export const SERVER_INSTRUCTIONS = [
   "Meeting notes are saved as a draft that a group editor reviews in SpartBoard; Claude never edits a group's notes directly.",
   "Quiz, question bank, video and Guided Learning questions have a Learning Targets field. Tag Minnesota standards first: find codes with search_standards and save them in each question's standards. Use learning_targets only when the teacher gives their own or PLC targets. For quiz and question bank questions, also set each question's dok (Depth of Knowledge 1-4, rating the thinking it asks for) as you tag its standards, and write its explanation plus option_explanations for every multiple choice or choose all choice, unless the teacher says not to.",
   'Admins writing a live tour read get_live_tour_guide first. For a live tour, skip the plan: build it, check it with dry_run, save it and report back as the guide says.',
+  'Professional Learning Authors and Managers can draft staff learning modules and paths here. The author publishes and assigns them in SpartBoard. A quiz or video activity built for a module uses only questions that score themselves, because no one grades staff answers; add a free_response question only when the author asks for one.',
   "When the board tools are available, read get_board_guide before building or changing a board: ask only for what you can't infer, state a short plan, then build, and check the wireframe picture each board tool returns. Small tweaks after that need no new plan. Claude never deletes a board and can't change boards another teacher shares with this teacher.",
 ].join(' ');
 
@@ -122,7 +134,6 @@ function fullSet(set: FlashcardSet) {
     definition_language: set.definitionLanguage,
     shared_publicly: Boolean(set.publicShareId),
     ...(set.speak ? { speak: set.speak } : {}),
-    // References are for the student player; Claude only needs each card's status.
     cards: set.cards.map(({ speak, ...card }) =>
       speak
         ? {
@@ -165,7 +176,6 @@ const speakInput = z
     "Speak study mode: students say each term aloud. Only for Spanish, German or English terms and accounts that have Speak; omitted keeps the set's settings."
   );
 
-/** Tool output for Speak: cards the teacher must check in SpartBoard before students are judged on them. */
 const speakSummary = (speak: SpeakSaveResult) =>
   speak.counts
     ? {
@@ -252,8 +262,8 @@ async function saveFlashcardEdit(
   try {
     await batch.commit();
   } catch (err) {
-    if ((err as { code?: number }).code === 9)
-      throw new ToolError(SET_CONFLICT);
+    const code = (err as { code?: number }).code;
+    if (code === 9 || code === 5) throw new ToolError(SET_CONFLICT);
     throw err;
   }
   let studySessionsUpdated = 0;
@@ -277,7 +287,6 @@ async function saveFlashcardEdit(
   try {
     const synced = await rewriteOpenCheckSessions(ctx.db, ctx.uid, normalized);
     checksUpdated = synced.updated;
-    // Capped wait: the marker stays set for anything unfinished, so the next save retries it.
     const rescores = synced.cardsChanged.map((assignmentId) =>
       handleRescoreFlashcardCheck(
         ctx.db,
@@ -475,7 +484,6 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         let parentId = deepest;
         let created: FolderRow | null = null;
         for (const [i, folderName] of toCreate.entries()) {
-          // Mirrors createFolder in hooks/useFolderTree.ts: order = max(siblings) + 1.
           const orders = rows
             .filter((r) => r.parentId === parentId)
             .map((r) => r.order);
@@ -809,6 +817,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           return restoreWebTourRevision(ctx, rev);
         if (itemType === 'guided_learning')
           return restoreGuidedLearningRevision(ctx, rev);
+        if (itemType === 'sketch') return restoreSketchRevision(ctx, rev);
+        if (itemType === 'learning_module' || itemType === 'learning_path')
+          return restoreLearningRevision(ctx, rev);
         if (itemType === 'board') {
           const edit = await restoreBoard(ctx, rev);
           return editResultOf(edit, await resolveBoardScreen(ctx)).result;
@@ -825,7 +836,6 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         }
         await reserveWrite(ctx);
         const data = rev.get('data') as Omit<FlashcardSet, 'id'>;
-        // Sharing state is live, not content: keep the current share link.
         const restored: FlashcardSet = {
           ...data,
           id: itemId,
@@ -839,6 +849,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   registerVideoTools(server, ctx);
   registerRubricTools(server, ctx);
   registerWritingTools(server, ctx);
+  registerLearningTools(server, ctx);
   registerWallTools(server, ctx);
   registerMiniAppTools(server, ctx);
   registerResultsTools(server, ctx);
@@ -850,24 +861,26 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   registerMeetingTools(server, ctx);
   registerStandardsTools(server, ctx);
   registerBoardTools(server, ctx);
+  registerSeatingRoomTools(server, ctx);
   registerPictureTools(server, ctx);
+  registerSketchTools(server, ctx);
 }
 
-/** Listed only when Mini App results are on; get_mini_app_spec stays listed and serves the basic spec. */
 const RESULTS_ONLY_TOOLS = ['get_mini_app_results_summary'] as const;
 
-/** Tools left out of a teacher's tools/list; each handler still checks access itself. */
 export async function hiddenToolsFor(
   ctx: ToolContext
 ): Promise<ReadonlySet<string>> {
-  const [admin, resultsOn, writing] = await Promise.all([
+  const [admin, resultsOn, writing, learning] = await Promise.all([
     isAdmin(ctx).catch(() => false),
     miniAppResultsOn(ctx).catch(() => false),
     writingOn(ctx).catch(() => false),
+    learningOn(ctx).catch(() => false),
   ]);
   return new Set([
-    ...(admin ? [] : [...ADMIN_ONLY_TOOLS, ...WEB_TOUR_TOOLS]),
+    ...(admin ? [] : [...ADMIN_ONLY_TOOLS, ...WEB_TOUR_TOOLS, ...SKETCH_TOOLS]),
     ...(resultsOn ? [] : RESULTS_ONLY_TOOLS),
     ...(writing ? [] : WRITING_TOOLS),
+    ...(learning ? [] : LEARNING_TOOLS),
   ]);
 }

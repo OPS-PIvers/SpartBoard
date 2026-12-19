@@ -1,4 +1,3 @@
-// Part identity + the D1 highlight class for the part being read.
 import type { QuizReadAloudPart } from '@/types';
 
 export const READ_ALOUD_HIGHLIGHT_CLASS =
@@ -15,7 +14,6 @@ export function sameReadAloudPart(
   return true;
 }
 
-/** Empty string when `part` is not the one being read, else the ring + tint. */
 export function highlightClass(
   part: QuizReadAloudPart | null | undefined,
   highlighted: QuizReadAloudPart | null | undefined

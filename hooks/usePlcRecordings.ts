@@ -16,7 +16,6 @@ interface UsePlcRecordingsResult {
   deleteAudio: (recordingId: string) => Promise<void>;
 }
 
-/** Live list of a group's meeting recordings; pass `null` to skip the listener. */
 export const usePlcRecordings = (
   plcId: string | null
 ): UsePlcRecordingsResult => {

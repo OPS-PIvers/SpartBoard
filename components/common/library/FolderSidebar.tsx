@@ -1,16 +1,5 @@
-/**
- * FolderSidebar — left-rail folder navigation for library-style widgets.
- *
- * Renders "All items" (root) + the recursive FolderTree, plus inline
- * new-folder / rename UI and a delete-confirmation modal for non-empty
- * folders. All CRUD is delegated to `useFolders`; this component owns
- * transient UI state only (selection echo, which folder is renaming,
- * which overflow menu is open, etc.).
- *
- * Intended slot: `LibraryShellProps.filterSidebarSlot`.
- */
-
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useLibraryPageChrome } from './LibraryPageChromeContext';
 import {
   FolderPlus,
   Inbox,
@@ -48,27 +37,20 @@ import {
 } from './folderView';
 import { SOURCE_LABELS, SOURCE_ORDER, isSourceFolderId } from './sourceFolders';
 import type { PlacedItem } from './useSourceFolders';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export type FolderDeleteMode = 'move-to-parent' | 'delete-all';
 
-/** Turns on the folder-view delete dialog (LIBRARY_FOLDERS D17-D20). */
 export interface FolderDeleteConfig {
   noun: LibraryItemNoun;
-  /** Every item the teacher owns, with its folder; drives the counts and "delete everything". */
   items: { id: string; folderId?: string | null }[];
-  /** True when the widget won't delete this item yet (e.g. a live assignment). */
   isBlocked?: (id: string) => boolean;
-  /** Names why blocked items are kept, e.g. "2 quizzes have live assignments". */
   blockedReason?: (count: number) => string;
-  /** The widget's own delete path, run without its per-item confirm; omit to offer only "Keep everything". */
   deleteItems?: (ids: string[]) => Promise<void>;
-  /** Items the teacher doesn't own, filed in their folders; they go back to their source folder (D19). */
   placed?: PlacedItem[];
-  /** Reports a finished delete, with an undo when the folder's contents were kept. */
   onDeleted?: (message: string, undo?: FolderDeleteUndo) => void;
 }
 
-/** A widget's own delete path for "Delete the folder and everything in it", passed down from its Widget. */
 export type FolderDeleteActions = Pick<
   FolderDeleteConfig,
   'deleteItems' | 'isBlocked' | 'blockedReason'
@@ -79,28 +61,19 @@ export interface FolderSidebarExtraNav {
   icon: LucideIcon;
   label: string;
   count?: number;
-  /** When set, nothing else in the sidebar shows as selected. */
   selected?: boolean;
   onClick: () => void;
   anchor?: TourAnchorAttrs;
 }
 
 export interface FolderSidebarProps {
-  /** Which widget's folder tree to render. Reserved for future use. */
   widget: LibraryFolderWidget;
   folders: LibraryFolder[];
-  /** `null` = "All items" (no folder filter — every item is shown). */
   selectedFolderId: string | null;
   onSelectFolder: (folderId: string | null) => void;
 
-  /**
-   * Per-folder item counts, keyed by `folder.id` plus `ROOT_FOLDER_COUNT_KEY`
-   * ("root") for unfoldered items. The "All items" row's badge is the sum of
-   * every bucket here (it shows every item, not just unfoldered ones).
-   */
   itemCounts?: Record<string, number>;
 
-  /** Hook-level CRUD. Passing a handler enables that affordance in the UI. */
   onCreateFolder?: (name: string, parentId: string | null) => Promise<string>;
   onRenameFolder?: (folderId: string, nextName: string) => Promise<void>;
   onMoveFolder?: (
@@ -111,33 +84,25 @@ export interface FolderSidebarProps {
     folderId: string,
     mode: FolderDeleteMode
   ) => Promise<FolderDeleteUndo | undefined | void>;
-  /** Shows the colour row in each folder's menu. */
   onSetFolderColor?: (
     folderId: string,
     color: LibraryFolderColor | null
   ) => Promise<void>;
-  /** Saves a new sibling order; enables Move up and Move down in each folder's menu. */
   onReorderSiblings?: (
     parentId: string | null,
     orderedIds: string[]
   ) => Promise<void>;
-  /** Uses the folder-view delete dialog instead of the legacy one. */
   folderDelete?: FolderDeleteConfig;
+  onShareFolder?: (folder: LibraryFolder) => void;
+  onCopyFolderLink?: (folder: LibraryFolder) => void;
 
   loading?: boolean;
   error?: string | null;
 
-  /**
-   * When true, folder rows (and the "All items" root) become drop targets via
-   * `useDroppable`. Must be rendered inside a `LibraryDndContext`. The parent
-   * context is responsible for routing drops to `useFolders.moveItem(...)`.
-   */
   enableDrop?: boolean;
 
-  /** Folder view model; when set the panel navigates places instead of filtering. */
   folderView?: LibraryFolderViewModel | null;
 
-  /** Links to another library (e.g. Quiz to Question banks), below a divider. */
   extraNav?: FolderSidebarExtraNav[];
   anchors?: {
     newFolder?: TourAnchorAttrs;
@@ -146,7 +111,6 @@ export interface FolderSidebarProps {
   };
 }
 
-// Matches no folder, so the tree highlights nothing while All items or Recent is open.
 const NO_FOLDER_SELECTED = '\u0000none';
 
 export const FolderSidebar: React.FC<FolderSidebarProps> = ({
@@ -161,6 +125,8 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
   onSetFolderColor,
   onReorderSiblings,
   folderDelete,
+  onShareFolder,
+  onCopyFolderLink,
   loading = false,
   error = null,
   enableDrop = false,
@@ -189,7 +155,6 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
   );
   const [commitError, setCommitError] = useState<string | null>(null);
 
-  // Opening a folder from the main list reveals it in the tree.
   const openFolderId =
     folderView?.location.kind === 'folder'
       ? folderView.location.folderId
@@ -207,17 +172,10 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
     }
   }
 
-  // "All items" bypasses folder filtering entirely (selectedFolderId === null
-  // means "show everything the caller passed in" — see filterByFolder's
-  // contract in folderFilters.ts), so its badge must sum every bucket in
-  // itemCounts, not just the root bucket. Reading only itemCounts['root']
-  // undercounted whenever any items were actually filed into a folder — e.g.
-  // 7 unfoldered + 3 in "Unit 2" showed "7" on a row that opens all 10.
   const totalItemCount = itemCounts
     ? Object.values(itemCounts).reduce((sum, count) => sum + count, 0)
     : 0;
 
-  // Count descendants + direct items for the delete modal.
   const deleteImpact = useMemo(() => {
     if (!confirmDelete) return { itemCount: 0, subfolderCount: 0 };
     const subfolderCount = descendantFolderIds(
@@ -261,7 +219,6 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
     }
   };
 
-  // Folder-view dialog: everything below the folder, at any depth.
   const subtree = useMemo(() => {
     if (!confirmDelete || !folderDelete) return null;
     const subfolderIds = descendantFolderIds(confirmDelete.id, folders);
@@ -272,7 +229,6 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
     const blocked = folderDelete.isBlocked
       ? itemIds.filter((id) => folderDelete.isBlocked?.(id))
       : [];
-    // Keep leaves subfolders in place, so only the folder's own filed items go back.
     const placedCounts = (choice: DeleteFolderChoice) =>
       SOURCE_ORDER.map(
         (source) =>
@@ -321,7 +277,6 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
       const blocked = new Set(subtree.blocked);
       const doomed = subtree.itemIds.filter((id) => !blocked.has(id));
       if (doomed.length > 0) await folderDelete.deleteItems?.(doomed);
-      // Blocked items are still filed in the tree; 'delete-all' moves them to the parent.
       await onDeleteFolder(target.id, 'delete-all');
       folderDelete.onDeleted?.(
         doomed.length > 0
@@ -349,7 +304,6 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
       ? folderDelete.items.filter((i) => i.folderId === folderId).length
       : (itemCounts?.[folderId] ?? 0);
     if (itemCount === 0 && !hasChildren) {
-      // Empty folder — delete immediately without the modal.
       if (folderDelete) void deleteEmptyFolder(target);
       else void (onDeleteFolder && onDeleteFolder(folderId, 'move-to-parent'));
       if (selectedFolderId === folderId) onSelectFolder(null);
@@ -383,13 +337,25 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
     if (folderView) folderView.navigate({ kind: 'folder', folderId });
     else onSelectFolder(folderId);
   };
+  const pageChrome = useLibraryPageChrome();
+  const selectRoot = useEffectEvent(() => selectFolder(null));
+  const setRootHandler = pageChrome?.setRootHandler;
+  useEffect(() => {
+    if (!setRootHandler) return undefined;
+    setRootHandler(() => selectRoot());
+    return () => setRootHandler(null);
+  }, [setRootHandler]);
 
   return (
     <div
-      className="flex flex-col gap-1 w-full"
-      style={{ padding: isRail ? 'min(4px, 1cqmin)' : 'min(8px, 2cqmin)' }}
+      className={`flex w-full flex-col ${pageChrome ? 'gap-px py-1' : 'gap-1'}`}
+      style={
+        pageChrome
+          ? undefined
+          : { padding: isRail ? 'min(4px, 1cqmin)' : 'min(8px, 2cqmin)' }
+      }
     >
-      {!isRail && (
+      {!isRail && !pageChrome && (
         <header
           className="flex items-center justify-between"
           style={{
@@ -398,15 +364,18 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
             paddingBottom: 'min(8px, 2cqmin)',
           }}
         >
-          <span
-            className="font-bold text-brand-blue-dark uppercase tracking-widest"
+          <SectionLabel
+            as="span"
+            size="inherit"
+            tone="brandDark"
+            block={false}
             style={{
               fontSize:
                 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             Folders
-          </span>
+          </SectionLabel>
           {onCreateFolder && (
             <button
               {...anchors?.newFolder}
@@ -430,26 +399,28 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         </header>
       )}
 
-      {/* Root entry: "Library" in the folder view, "All items" otherwise */}
-      <SidebarNavButton
-        anchor={anchors?.root}
-        dropRef={enableDrop ? rootDroppable.setNodeRef : undefined}
-        isOver={isRootOver}
-        isRail={isRail}
-        icon={folderView ? Home : Inbox}
-        label={folderView ? LIBRARY_ROOT_LABEL : 'All items'}
-        selected={
-          folderView
-            ? isAt({ kind: 'folder', folderId: null })
-            : !extraSelected && selectedFolderId === null
-        }
-        count={folderView ? undefined : totalItemCount}
-        onClick={() => selectFolder(null)}
-        tourId="library-shell.folder-root"
-      />
+      {/* Root entry: "Library" in the folder view, "All items" otherwise; the Library page's own menu entry stands in for it */}
+      {!pageChrome && (
+        <SidebarNavButton
+          anchor={anchors?.root}
+          dropRef={enableDrop ? rootDroppable.setNodeRef : undefined}
+          isOver={isRootOver}
+          isRail={isRail}
+          icon={folderView ? Home : Inbox}
+          label={folderView ? LIBRARY_ROOT_LABEL : 'All items'}
+          selected={
+            folderView
+              ? isAt({ kind: 'folder', folderId: null })
+              : !extraSelected && selectedFolderId === null
+          }
+          count={folderView ? undefined : totalItemCount}
+          onClick={() => selectFolder(null)}
+          tourId="library-shell.folder-root"
+        />
+      )}
 
       {/* Inline new-folder at root */}
-      {!isRail && creatingUnder === null && (
+      {!isRail && !pageChrome && creatingUnder === null && (
         <FolderNameInput
           initial=""
           placeholder="New folder name"
@@ -474,6 +445,25 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         </p>
       )}
 
+      {pageChrome && folderView && (
+        <>
+          <PageNavButton
+            icon={List}
+            label="All items"
+            selected={isAt({ kind: 'all' })}
+            count={totalItemCount}
+            onClick={() => folderView.navigate({ kind: 'all' })}
+            tourId="library-shell.folder-view-all"
+          />
+          <PageNavButton
+            icon={Clock}
+            label="Recent"
+            selected={isAt({ kind: 'recent' })}
+            onClick={() => folderView.navigate({ kind: 'recent' })}
+            tourId="library-shell.folder-view-recent"
+          />
+        </>
+      )}
       <FolderTree
         folders={folders}
         parentId={null}
@@ -493,6 +483,8 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         onCommitRename={handleRenameCommit}
         onCancelRename={() => setRenamingId(null)}
         onRequestDelete={(folder) => requestDelete(folder.id)}
+        onShare={onShareFolder}
+        onCopyLink={onCopyFolderLink}
         onSetColor={
           onSetFolderColor
             ? (folderId, color) => {
@@ -506,7 +498,6 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         }
         onCreateChild={(parentId) => {
           setCreatingUnder(parentId);
-          // Make sure the new folder's parent is expanded so the input shows.
           setExpanded((prev) => ({ ...prev, [parentId]: true }));
         }}
         onReorder={
@@ -562,7 +553,7 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         </div>
       )}
 
-      {folderView && (
+      {folderView && !pageChrome && (
         <>
           <div
             className="border-t border-brand-gray-lightest"
@@ -589,7 +580,29 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         </>
       )}
 
-      {extraNav && extraNav.length > 0 && (
+      {pageChrome && creatingUnder === null && (
+        <FolderNameInput
+          initial=""
+          placeholder="New folder name"
+          anchor={newFolderAnchor}
+          className={NEW_FOLDER_INPUT_CLASS}
+          onCommit={(name) => void handleCreate(null, name)}
+          onCancel={() => setCreatingUnder(undefined)}
+        />
+      )}
+      {pageChrome && onCreateFolder && creatingUnder === undefined && (
+        <PageNavButton
+          anchor={anchors?.newFolder}
+          icon={FolderPlus}
+          label="New folder"
+          muted
+          selected={false}
+          onClick={() => setCreatingUnder(null)}
+          tourId="library-shell.new-folder"
+        />
+      )}
+
+      {!pageChrome && extraNav && extraNav.length > 0 && (
         <>
           <div
             className="border-t border-brand-gray-lightest"
@@ -729,6 +742,51 @@ const SidebarNavButton: React.FC<{
       >
         {count}
       </span>
+    )}
+  </button>
+);
+
+const PageNavButton: React.FC<{
+  icon: LucideIcon;
+  label: string;
+  selected: boolean;
+  count?: number;
+  muted?: boolean;
+  anchor?: TourAnchorAttrs;
+  onClick: () => void;
+  tourId: TourAnchorId;
+}> = ({
+  icon: Icon,
+  label,
+  selected,
+  count,
+  muted,
+  anchor,
+  onClick,
+  tourId,
+}) => (
+  <button
+    {...anchor}
+    type="button"
+    onClick={onClick}
+    aria-current={selected ? 'location' : undefined}
+    data-closes-sheet={muted ? undefined : true}
+    {...tourAttr(tourId)}
+    className={`flex h-8 items-center gap-2.5 rounded-md pl-6 pr-2 text-left text-[13px] transition-colors ${
+      selected
+        ? 'bg-brand-blue-primary/10 font-semibold text-brand-blue-primary'
+        : muted
+          ? 'font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+          : 'font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+    }`}
+  >
+    <Icon
+      className={`h-4 w-4 shrink-0 ${selected ? '' : 'text-slate-400'}`}
+      aria-hidden
+    />
+    <span className="min-w-0 flex-1 wrap-break-word">{label}</span>
+    {count != null && count > 0 && (
+      <span className="text-xs tabular-nums text-slate-400">{count}</span>
     )}
   </button>
 );

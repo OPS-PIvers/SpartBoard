@@ -35,6 +35,33 @@ describe('IconButton', () => {
     expect(button.className).toContain('text-red-500');
   });
 
+  it('builds the muted and on-dark tones, the xs size and the tight shapes', () => {
+    const { rerender } = render(
+      <IconButton
+        icon={<span>Icon</span>}
+        label="Tone"
+        variant="muted"
+        size="xs"
+        shape="tight"
+      />
+    );
+    let button = screen.getByRole('button');
+    expect(button.className).toContain('text-slate-500');
+    expect(button.classList.contains('p-1')).toBe(true);
+    expect(button.classList.contains('rounded-sm')).toBe(true);
+    rerender(
+      <IconButton
+        icon={<span>Icon</span>}
+        label="Tone"
+        variant="on-dark"
+        shape="rounded"
+      />
+    );
+    button = screen.getByRole('button');
+    expect(button.className).toContain('text-white/80');
+    expect(button.classList.contains('rounded-md')).toBe(true);
+  });
+
   it('applies active classes', () => {
     render(
       <IconButton
@@ -49,9 +76,6 @@ describe('IconButton', () => {
   });
 
   it('exposes a high-contrast focus-visible ring for keyboard users', () => {
-    // WCAG 2.4.7: the focus indicator must stay visible (>=3:1) on white, dark,
-    // and image backgrounds. The dark brand-blue ring reads on light surfaces;
-    // the white offset keeps it visible on dark dock/widget surfaces.
     render(<IconButton icon={<span>Icon</span>} label="Focus Button" />);
     const button = screen.getByRole('button', { name: /focus button/i });
     expect(button.className).toContain('focus-visible:ring-2');

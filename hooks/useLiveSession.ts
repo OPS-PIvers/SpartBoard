@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { db, auth } from '@/config/firebase';
 import { LiveSession, LiveStudent, WidgetType, WidgetConfig } from '@/types';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import {
   deriveLiveSessionState,
   initialLiveSessionState,
@@ -21,18 +22,14 @@ import {
   type StudentConnection,
 } from '@/utils/liveSessionState';
 
-// Constants for Firestore Paths
 const SESSIONS_COLLECTION = 'sessions';
 const STUDENTS_COLLECTION = 'students';
-// Join code -> owning teacher (firestore.rules: create-if-absent, one owner per code).
 const CODES_COLLECTION = 'live_session_codes';
 
-const MAX_PIN_LENGTH = 10; // Prevent storage abuse; the sibling #2625 rules-hardening PR adds a matching (not yet merged) server-side size() cap — keep both in sync once it lands
+const MAX_PIN_LENGTH = 10;
 
-/** Unique 6-char join code generator with collision check against claimed codes. */
 const CODE_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
-/** The join code is what lets a student read the session, so it comes from a CSPRNG. */
 function randomSessionCode(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(6));
   return Array.from(bytes, (b) => CODE_ALPHABET[b % 36]).join('');
@@ -46,7 +43,6 @@ async function allocateSessionCode(): Promise<string> {
     const snap = await getDoc(doc(db, CODES_COLLECTION, candidate));
     if (!snap.exists()) return candidate;
   }
-  // Last-resort fallback: an unchecked code (a claimed one fails the start batch).
   return randomSessionCode();
 }
 
@@ -56,7 +52,6 @@ const isPermissionDenied = (err: unknown): boolean =>
   'code' in err &&
   err.code === 'permission-denied';
 
-/** Claims this teacher's live code if it has no pointer yet (a session from before pointers). */
 async function claimOwnCode(teacherUid: string, code: string): Promise<void> {
   const ref = doc(db, CODES_COLLECTION, code);
   const pointer = await getDoc(ref);
@@ -64,50 +59,6 @@ async function claimOwnCode(teacherUid: string, code: string): Promise<void> {
   await setDoc(ref, { teacherUid, createdAt: Date.now() });
 }
 
-/**
- * Custom hook for managing live classroom sessions.
- * Supports both teacher and student roles with different behaviors:
- *
- * **Teacher Mode** (`role: 'teacher'`):
- * - Creates and manages live sessions
- * - Broadcasts widget state to students
- * - Controls freeze state (global and per-student)
- * - Monitors connected students
- *
- * **Student Mode** (`role: 'student'`):
- * - Joins sessions via join code
- * - Receives real-time updates of active widget
- * - Responds to freeze commands from teacher
- * - Maintains connection status
- *
- * @param userId - The authenticated user's ID (required for teachers, undefined for students)
- * @param role - Either 'teacher' or 'student' to determine behavior
- * @param joinCode - Optional join code for students to connect to a session
- *
- * @returns {Object} Hook state and actions:
- * - `session`: Current live session data (null if no active session)
- * - `students`: Array of connected students (teacher mode only)
- * - `loading`: Whether initial data is being loaded
- * - `studentId`: The student's unique ID (student mode only)
- * - `individualFrozen`: Whether this student is individually frozen (student mode only)
- * - `joinSession`: Function to join a session with name and code (student mode)
- * - `startSession`: Function to start a new live session (teacher mode)
- * - `updateSessionConfig`: Function to update active widget config (teacher mode)
- * - `updateSessionBackground`: Function to update session background in real-time (teacher mode)
- * - `endSession`: Function to end the current session (teacher mode)
- * - `leaveSession`: Function for students to disconnect from a session (student mode)
- * - `removeStudent`: Function to manually remove a student from session (teacher mode)
- * - `toggleFreezeStudent`: Function to freeze/unfreeze a student (teacher mode)
- * - `toggleGlobalFreeze`: Function to freeze/unfreeze all students (teacher mode)
- *
- * @example
- * // Teacher creating a session
- * const { session, students, startSession, endSession } = useLiveSession(userId, 'teacher');
- *
- * @example
- * // Student joining a session
- * const { session, loading, joinSession, individualFrozen } = useLiveSession(undefined, 'student', code);
- */
 export interface UseLiveSessionResult {
   session: LiveSession | null;
   students: LiveStudent[];
@@ -148,12 +99,8 @@ export const useLiveSession = (
   const studentId = connection.kind === 'joined' ? connection.studentId : null;
   const studentPin = connection.kind === 'joined' ? connection.pin : null;
   const individualFrozen = connection.kind === 'joined' && connection.frozen;
-  // Bumped on each join: a removed student's session read is revoked, so a rejoin must re-listen.
   const [joinSeq, setJoinSeq] = useState(0);
 
-  // ⚡ REACT BEST PRACTICE: Adjusting state during rendering
-  // We track prop/state changes that require resetting other state to prevent extra re-renders
-  // and avoid the react-hooks/set-state-in-effect anti-pattern.
   const [prevDeps, setPrevDeps] = useState({
     role,
     userId,
@@ -167,7 +114,6 @@ export const useLiveSession = (
     joinCode !== prevDeps.joinCode ||
     session?.isActive !== prevDeps.isActive
   ) {
-    // 1. Update the tracking state
     setPrevDeps({
       role,
       userId,
@@ -175,9 +121,7 @@ export const useLiveSession = (
       isActive: session?.isActive,
     });
 
-    // 2. Synchronously adjust derived states
     const targetId = role === 'teacher' ? userId : joinCode;
-    // A student switching codes drops the old session, so its widget can't show before the new one loads.
     const switchedCode =
       role !== 'teacher' &&
       !!prevDeps.joinCode &&
@@ -189,7 +133,6 @@ export const useLiveSession = (
     }
   }
 
-  // SESSION SUBSCRIPTION: Subscribe to session document (Teachers use userId, Students use joinCode)
   useEffect(() => {
     const targetId = role === 'teacher' ? userId : joinCode;
     if (!targetId) {
@@ -221,7 +164,6 @@ export const useLiveSession = (
     };
   }, [userId, joinCode, role, joinSeq]);
 
-  // TEACHER: Subscribe to students (only when live)
   useEffect(() => {
     if (role !== 'teacher' || !userId || !session?.isActive) {
       return;
@@ -250,7 +192,6 @@ export const useLiveSession = (
     };
   }, [userId, role, session?.isActive]);
 
-  // TEACHER: a live session from before pointers claims its code as soon as the tab sees it.
   const liveCode = role === 'teacher' && session?.isActive ? session.code : '';
   useEffect(() => {
     if (!userId || !liveCode) return;
@@ -259,7 +200,6 @@ export const useLiveSession = (
     });
   }, [userId, liveCode]);
 
-  // STUDENT: Subscribe to My Student Status (Am I individually frozen?)
   useEffect(() => {
     if (role !== 'student' || !joinCode || !studentId) {
       return;
@@ -288,11 +228,7 @@ export const useLiveSession = (
     };
   }, [joinCode, role, studentId]);
 
-  // --- ACTIONS ---
-
   const joinSession = async (pin: string, unsanitizedCode: string) => {
-    // 1. Find session by Code with robust sanitization
-    // Remove all non-alphanumeric characters and normalize to uppercase
     const normalizedCode = unsanitizedCode
       .trim()
       .replace(/[^a-zA-Z0-9]/g, '')
@@ -302,20 +238,17 @@ export const useLiveSession = (
       throw new Error('Invalid code format');
     }
 
-    // Sanitize PIN (max length limit, simple trim)
     const sanitizedPin = pin.trim().substring(0, MAX_PIN_LENGTH);
 
     if (!sanitizedPin) {
       throw new Error('PIN is required');
     }
 
-    // Students use their anonymous auth UID as the doc ID so rules can match it to the caller.
     const uid = auth.currentUser?.uid;
     if (!uid) {
       throw new Error('Not authenticated — please wait and try again');
     }
 
-    // The code's owner pointer names the only session it can resolve to.
     const pointer = await getDoc(doc(db, CODES_COLLECTION, normalizedCode));
     const teacherId = pointer.exists()
       ? (pointer.data() as { teacherUid?: string }).teacherUid
@@ -324,7 +257,6 @@ export const useLiveSession = (
       throw new Error('Session not found');
     }
 
-    // The session is readable only once this join record (carrying the live code) exists.
     const studentsRef = collection(
       db,
       SESSIONS_COLLECTION,
@@ -339,7 +271,6 @@ export const useLiveSession = (
       code: normalizedCode,
     };
 
-    // Rules refuse the record when the session isn't live on this code.
     await setDoc(doc(studentsRef, uid), newStudent).catch((err: unknown) => {
       if (isPermissionDenied(err)) throw new Error('Session not found');
       throw err;
@@ -403,7 +334,6 @@ export const useLiveSession = (
       const currentSession = current?.exists()
         ? (current.data() as LiveSession)
         : null;
-      // Already live on another widget: switch the broadcast, keeping the roster and join code.
       if (
         currentSession &&
         startKind(deriveLiveSessionState(currentSession)) === 'switch'
@@ -435,14 +365,15 @@ export const useLiveSession = (
         return switched;
       }
 
-      // Old students are listed now but cleared only once the fresh start commits.
       const studentsSnapshot = await getDocs(
         collection(db, SESSIONS_COLLECTION, userId, STUDENTS_COLLECTION)
       );
 
+      const district = await sessionDistrictStamp();
       let newSession: LiveSession | null = null;
       for (let attempt = 0; !newSession; attempt++) {
         const candidate: LiveSession = {
+          ...district,
           id: userId,
           isActive: true,
           activeWidgetId: widgetId,
@@ -463,7 +394,6 @@ export const useLiveSession = (
           await batch.commit();
           newSession = candidate;
         } catch (err) {
-          // A code claimed since the probe is refused; mint another.
           if (isPermissionDenied(err) && attempt < START_CODE_ATTEMPTS - 1) {
             continue;
           }
@@ -518,7 +448,6 @@ export const useLiveSession = (
     const endedCode = ended?.exists()
       ? (ended.data() as LiveSession).code
       : undefined;
-    // An ended session keeps no widget config (it can carry roster names).
     const endedOk = await updateDoc(sessionRef, {
       isActive: false,
       activeWidgetId: null,
@@ -532,14 +461,12 @@ export const useLiveSession = (
         return false;
       }
     );
-    // Frees the code so a stale join by it reports "not found".
     if (endedOk && endedCode) {
       void deleteDoc(doc(db, CODES_COLLECTION, endedCode)).catch(
         () => undefined
       );
     }
 
-    // Mark students as disconnected when session ends
     const studentsRef = collection(
       db,
       SESSIONS_COLLECTION,
@@ -561,7 +488,6 @@ export const useLiveSession = (
     }
   }, [userId]);
 
-  // AUTO-END SESSION: If feature is disabled globally, end the session automatically
   useEffect(() => {
     if (role === 'teacher' && session?.isActive && !canAccess) {
       console.warn(

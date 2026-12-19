@@ -81,11 +81,9 @@ const ColorPicker: React.FC<{
   );
 };
 
-/** Level rows (top first) or, with `layout="ruler"`, columns lowest to highest; plus Add level. */
 export const ScaleLevelsEditor: React.FC<{
   scale: ProficiencyScale;
   editable: boolean;
-  /** Defaults to `editable`; a shared PLC scale opens only its top two cutoffs. */
   cutoffEditable?: (level: number) => boolean;
   layout?: 'rows' | 'ruler';
   onCommit: (
@@ -155,7 +153,6 @@ export const ScaleLevelsEditor: React.FC<{
           const min = clampPct(Number(raw), 0, 100);
           const next = { levels: levels.map((x) => ({ ...x })) };
           next.levels[i].min = min;
-          // Push neighbours out of the way so the edited cutoff sticks.
           for (let k = i - 1; k >= 0; k--)
             if (next.levels[k].min <= next.levels[k + 1].min)
               next.levels[k].min = next.levels[k + 1].min + 1;

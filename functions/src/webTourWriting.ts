@@ -1,7 +1,7 @@
-// Write with Claude for web tours (docs/plans/shipped/WEB_TOURS_CLAUDE.md C9-C11): admin only, behind web-tours.
 import './functionsInit';
 import { ANTHROPIC_API_KEY } from './secrets';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { withDistrictCaller } from './districtScope';
 import * as admin from './firebaseAdmin';
 import { isExcludedFrom } from './permissionExclusion';
 import { Type, type Schema } from '@google/genai';
@@ -125,7 +125,6 @@ const clueLines = (step: StoredStep): string[] => {
   return lines.filter(([, v]) => str(v)).map(([k, v]) => `${k}: ${str(v)}`);
 };
 
-/** The prompt: the goal, every step with its clues, then the pictures of the steps to write. */
 export function buildWritingParts(
   tour: StoredWebTour,
   req: WritingRequest,
@@ -154,7 +153,6 @@ export function buildWritingParts(
     const picture = pictures.get(str(step.id));
     return picture ? [{ n: i + 1, id: str(step.id), picture }] : [];
   });
-  // Claude gets every picture before any text, so the order is named rather than implied by position.
   const order = pictured.length
     ? `The ${pictured.length === 1 ? 'picture is' : `${pictured.length} pictures are`}, in order: ${pictured
         .map((p) => `step ${p.n} (id ${p.id})`)
@@ -210,7 +208,6 @@ const clip = (v: unknown, max: number): string => {
 
 const safe = (text: string) => ![...webTourTextHits(text)].some(isHardTextHit);
 
-/** Only the requested fields of requested steps, capped, without student data; a question replaces the step's words. */
 export function parseWritingResponse(
   text: string,
   req: WritingRequest
@@ -241,7 +238,6 @@ export function parseWritingResponse(
 
 export interface WritingDeps {
   isAdmin: (token: Token) => Promise<boolean>;
-  /** The web-tours flag for this caller, and the AI switch. */
   allowed: (token: Token, uid: string) => Promise<boolean>;
   loadTour: (setId: string) => Promise<StoredWebTour | null>;
   loadPicture: (
@@ -251,7 +247,6 @@ export interface WritingDeps {
   generate: (parts: AiPart[], schema: Schema) => Promise<string>;
 }
 
-/** Admin and flag checks, the draft and its pictures, then one model call. */
 export async function runWebTourWriting(
   req: WritingRequest,
   uid: string,
@@ -299,7 +294,6 @@ export async function runWebTourWriting(
 
 function defaultDeps(db: Firestore): WritingDeps {
   return {
-    // An admin, or a listed tour author (WEB_TOUR_AUTHORS.md B4).
     isAdmin: async (token) =>
       (await resolveCallerIsAdmin(db, token)) ||
       resolveCallerIsTourAuthor(db, token),
@@ -357,13 +351,12 @@ function defaultDeps(db: Firestore): WritingDeps {
 export const writeWebTourTextV1 = onCall(
   {
     memory: '512MiB',
-    // Room for a 60 s Claude attempt and a full Gemini retry.
     timeoutSeconds: 180,
     cors: ALLOWED_ORIGINS,
     invoker: 'public',
     secrets: [ANTHROPIC_API_KEY],
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     if (!request.auth?.uid)
       throw new HttpsError('unauthenticated', 'Sign in required.');
@@ -373,5 +366,5 @@ export const writeWebTourTextV1 = onCall(
       request.auth.token,
       defaultDeps(admin.firestore())
     );
-  }
+  })
 );

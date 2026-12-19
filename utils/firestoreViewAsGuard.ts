@@ -1,4 +1,3 @@
-// Build-time stand-in for 'firebase/firestore' (vite.config.ts) that runs every write past the View as guard.
 import * as firestore from 'firebase/firestore';
 import {
   ViewAsReadOnlyError,
@@ -13,7 +12,6 @@ export * from 'firebase/firestore';
 
 type Ref = { path: string };
 
-// Loaded lazily: viewAsAudit imports 'firebase/firestore', which resolves to this module.
 function audit(writes: ViewAsRawWrite[]): void {
   void import('@/utils/viewAsAudit').then(({ recordViewAsRawWrites }) =>
     recordViewAsRawWrites(writes)
@@ -37,7 +35,6 @@ function guarded<T>(
 
 type AnyWrite = (ref: Ref, ...rest: unknown[]) => Promise<void>;
 
-/** updateDoc takes either a data map or alternating field/value pairs. */
 function updateData(rest: unknown[]): unknown {
   if (
     typeof rest[0] !== 'string' &&
@@ -160,7 +157,6 @@ interface TouchedDoc {
 const TOUCHED_OPS = ['get', ...WRITERS];
 const CONTENDED_CODES = new Set(['failed-precondition', 'aborted']);
 
-// Notes which docs an attempt reads and writes, so a transaction that keeps failing can be named.
 function noteTouched(tx: firestore.Transaction, touched: TouchedDoc[]): void {
   const target = tx as unknown as Record<string, unknown>;
   for (const op of TOUCHED_OPS) {
@@ -177,7 +173,6 @@ function noteTouched(tx: firestore.Transaction, touched: TouchedDoc[]): void {
   }
 }
 
-// Loaded lazily: the reporter imports '@/config/firebase', which imports this module.
 function reportContended(err: unknown, touched: TouchedDoc[]): void {
   const code = (err as { code?: unknown } | null)?.code;
   if (typeof code !== 'string' || !CONTENDED_CODES.has(code)) return;

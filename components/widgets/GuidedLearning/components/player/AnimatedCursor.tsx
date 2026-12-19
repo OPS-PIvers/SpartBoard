@@ -10,9 +10,7 @@ interface Point {
 interface Props {
   from: Point;
   to: Point;
-  /** Glide time; 0 places the cursor at `to` without animating (reduced motion). */
   durationMs: number;
-  /** Click ripple at the target once the glide ends (Watch). */
   ripple?: boolean;
   onDone?: () => void;
 }
@@ -22,7 +20,6 @@ const SAMPLES = 16;
 
 const at = (p: Point) => `translate(${p.x}px, ${p.y}px)`;
 
-/** Demo cursor that glides to a target, optionally with a click ripple. */
 export const AnimatedCursor: React.FC<Props> = ({
   from,
   to,
@@ -34,7 +31,6 @@ export const AnimatedCursor: React.FC<Props> = ({
   const [arrived, setArrived] = useState(durationMs <= 0);
   const finish = useEffectEvent(() => onDone?.());
 
-  // Drives the glide through the Web Animations API; jsdom and old browsers fall back to a timer.
   useEffect(() => {
     const el = ref.current;
     if (!el || durationMs <= 0) return;
@@ -67,7 +63,6 @@ export const AnimatedCursor: React.FC<Props> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Ripple (or none) after landing, then report done.
   useEffect(() => {
     if (!arrived) return;
     const wait = ripple && durationMs > 0 ? RIPPLE_MS : 0;

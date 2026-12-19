@@ -43,8 +43,6 @@ describe('useWidgetBuildingId', () => {
     expect(result.current).toBe('high');
   });
 
-  // A sub belongs to none of the teacher's buildings, so their own list would
-  // point a schedule or soundboard at the wrong school — or at nothing.
   it('takes the shared board’s building inside an override', () => {
     selectedBuildings.mockReturnValue([]);
     const { result } = renderHook(() => useWidgetBuildingId(widget()), {
@@ -62,7 +60,6 @@ describe('useWidgetBuildingId', () => {
     expect(result.current).toBe('middle');
   });
 
-  // An empty override must not shadow the ordinary path.
   it('ignores an override of null', () => {
     selectedBuildings.mockReturnValue(['high']);
     const { result } = renderHook(() => useWidgetBuildingId(widget()), {

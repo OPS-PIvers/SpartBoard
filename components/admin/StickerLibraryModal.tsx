@@ -11,6 +11,8 @@ import { ALL_GRADE_LEVELS } from '@/config/widgetGradeLevels';
 import { useDialog } from '@/context/useDialog';
 import { Modal } from '@/components/common/Modal';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface StickerLibraryModalProps {
   stickers: (string | GlobalSticker)[];
@@ -37,13 +39,11 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
     uploadFn: uploadAdminSticker,
   });
   const { showConfirm } = useDialog();
-  // Several picked images arrive one after another, before the parent re-renders.
   const latestStickersRef = useRef(stickers);
   useLayoutEffect(() => {
     latestStickersRef.current = stickers;
   });
 
-  // Normalize stickers to GlobalSticker objects
   const normalizedStickers = React.useMemo(() => {
     return stickers.map((s) => {
       if (typeof s === 'string') {
@@ -56,23 +56,14 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
     });
   }, [stickers]);
 
-  // Tracks URLs uploaded during this modal session that have not yet been
-  // persisted to Firestore. Used to clean up orphaned Storage objects when
-  // the user removes a freshly-uploaded sticker or discards the modal.
   const uploadedThisSessionRef = useRef<Set<string>>(new Set());
-  // Snapshot of stickers as they were when the modal first opened (or after
-  // a successful save), used to revert parent state on discard.
   const initialStickersRef = useRef<(string | GlobalSticker)[]>(stickers);
 
-  // When a save completes successfully (isSaving: true → false and no longer
-  // dirty), advance the baseline so a subsequent cancel can't delete already-
-  // saved stickers.
   const prevIsSavingRef = useRef(isSaving);
   useEffect(() => {
     const wasSaving = prevIsSavingRef.current;
     prevIsSavingRef.current = isSaving;
     if (wasSaving && !isSaving && !hasUnsavedChanges) {
-      // Save succeeded — update baseline
       initialStickersRef.current = stickers;
       uploadedThisSessionRef.current.clear();
     }
@@ -88,8 +79,6 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
   };
 
   const removeSticker = (url: string) => {
-    // If this sticker was uploaded in the current session it isn't in Firestore
-    // yet, so it's safe to delete the Storage object immediately.
     if (uploadedThisSessionRef.current.has(url)) {
       uploadedThisSessionRef.current.delete(url);
       deleteAdminAsset(url).catch((err: unknown) =>
@@ -130,17 +119,12 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
       if (!confirmed) {
         return;
       }
-      // Delete Storage objects for stickers uploaded this session that were
-      // never saved to Firestore (i.e. still in the current list but not in
-      // the original baseline).
       for (const url of uploadedThisSessionRef.current) {
         deleteAdminAsset(url).catch((err: unknown) =>
           console.warn('[StickerLibrary] Failed to delete image', err)
         );
       }
       uploadedThisSessionRef.current.clear();
-      // Revert the parent's permission state to the pre-edit baseline so the
-      // sticker card doesn't show phantom unsaved changes after close.
       onDiscard(initialStickersRef.current);
     }
     onClose();
@@ -158,9 +142,9 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
     >
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-slate-200">
-        <h3 className="font-black text-sm uppercase tracking-widest text-slate-500">
+        <SectionLabel as="h3" size="sm" weight="black" space="none">
           {t('admin.stickers.title')}
-        </h3>
+        </SectionLabel>
         <div className="flex items-center gap-2">
           <button
             {...tourAttr('admin.stickers.save')}
@@ -179,13 +163,12 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
                 ? t('admin.stickers.saveChanges')
                 : t('common.saved')}
           </button>
-          <button
+          <IconButton
+            icon={<X size={20} />}
+            label={t('common.close')}
             {...tourAttr('admin.stickers.modal-close')}
             onClick={handleClose}
-            className="p-2 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
-          >
-            <X size={20} />
-          </button>
+          />
         </div>
       </div>
 
@@ -216,9 +199,15 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
         {normalizedStickers.length === 0 ? (
           <div className="py-12 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-200 rounded-3xl text-slate-400">
             <ImageIcon className="w-12 h-12 mb-4 opacity-20" />
-            <p className="font-black uppercase tracking-widest text-xs">
+            <SectionLabel
+              as="p"
+              size="xs"
+              weight="black"
+              tone="inherit"
+              space="none"
+            >
               No global stickers yet
-            </p>
+            </SectionLabel>
             <p className="text-xs mt-1">
               Upload stickers above to make them available to all users.
             </p>

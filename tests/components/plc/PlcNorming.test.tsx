@@ -112,8 +112,6 @@ describe('PlcNormingFlagControl', () => {
         level: 'medium',
       })
     );
-    // Arrow nav commits on every move (the radiogroup pattern), so the popover
-    // must stay open — closing here would strand a keyboard user after one step.
     expect(screen.getByRole('radiogroup')).toBeInTheDocument();
   });
 
@@ -145,7 +143,6 @@ describe('PlcNormingFlagControl', () => {
     fireEvent.keyDown(screen.getByRole('radiogroup'), { key: 'Home' });
     expect(callSetPlcNormingFlag).not.toHaveBeenCalled();
 
-    // The popover is already open (Home was a no-op, so nothing closed it).
     rerender(
       <PlcNormingFlagControl {...base} level="review" isAudio={false} />
     );

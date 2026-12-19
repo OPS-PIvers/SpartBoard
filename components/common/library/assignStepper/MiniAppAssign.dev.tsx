@@ -1,11 +1,8 @@
-// DEV-only: Mini App's assign stepper (D20), for /assign-stepper-dev.
-
 import React, { useState } from 'react';
 import { MiniAppAssignStepper } from '@/components/widgets/MiniApp/components/MiniAppAssignStepper';
 import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 import { SAMPLE_ROSTERS } from './assignStepperTestRosters';
 
-// ?bells=0 drops the bell schedule, for a time for each class without bells.
 const NO_BELLS =
   new URLSearchParams(window.location.search).get('bells') === '0';
 const ROSTERS = SAMPLE_ROSTERS.map((r, i) => ({
@@ -22,6 +19,7 @@ const CTX: AssignPeriodAccessContext = {
 const Preview: React.FC = () => {
   const params = new URLSearchParams(window.location.search);
   const results = params.get('results');
+  const noSubmit = params.get('nosubmit') === '1';
   const [name, setName] = useState('Fraction Pizza');
   const [open, setOpen] = useState(true);
 
@@ -40,6 +38,7 @@ const Preview: React.FC = () => {
       submitting={false}
       onSubmit={() => Promise.resolve()}
       onClose={() => setOpen(false)}
+      canSubmit={!noSubmit}
     />
   ) : (
     <button // no-tour-anchor: dev-only mockup page, not on the teacher board

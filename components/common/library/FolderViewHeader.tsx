@@ -1,4 +1,3 @@
-// Path bar, search scope and folder rows above the library list (docs/plans/shipped/LIBRARY_FOLDERS.md D3, D4, D7).
 import { isImeComposing } from '@/utils/imeComposing';
 import React, { useContext, useRef, useState } from 'react';
 import { ChevronRight, Folder } from 'lucide-react';
@@ -10,6 +9,7 @@ import { crumbDroppableId, folderRowDroppableId } from './folderDropTargets';
 import type { LibraryViewMode } from './types';
 import { folderColorSwatch } from './folderColors';
 import { useCompactListRow } from './LibraryRowWidthContext';
+import { useLibraryPageChrome } from './LibraryPageChromeContext';
 import {
   breadcrumbEntries,
   folderPath,
@@ -34,7 +34,6 @@ const iconStyle: React.CSSProperties = {
   flexShrink: 0,
 };
 
-// A parent level in the path bar is also a drop target, to move items up (D12).
 const CrumbButton: React.FC<{
   folderId: string | null;
   label: string;
@@ -139,7 +138,6 @@ const NameField: React.FC<{
 }> = ({ folderId, initial, fontSize }) => {
   const { finishRename } = useLibraryDrag();
   const [value, setValue] = useState(initial);
-  // Enter or Escape settles the name; a blur fired as the field unmounts must not save again.
   const settled = useRef(false);
   const settle = (name: string | null) => {
     if (settled.current) return;
@@ -148,7 +146,6 @@ const NameField: React.FC<{
   };
   return (
     <input
-      // Focus and select the new folder's name so typing replaces it (D14).
       autoFocus
       onFocus={(e) => e.currentTarget.select()}
       aria-label="Folder name"
@@ -173,7 +170,6 @@ export const FolderRowButton: React.FC<{
   row: LibraryFolderRow;
   viewMode: LibraryViewMode;
   onOpen: () => void;
-  /** Drag this row among its sibling folder rows to reorder them. */
   reorder?: FolderRowReorder | null;
 }> = ({ row, viewMode, onOpen, reorder }) => {
   const isList = viewMode === 'list';
@@ -181,6 +177,7 @@ export const FolderRowButton: React.FC<{
   const drag = useLibraryDrag();
   const lock = useContext(LibraryGridLockContext);
   const compactRow = useCompactListRow(isList);
+  const pageNarrow = useLibraryPageChrome() != null;
   const { setNodeRef, isOver } = useDroppable({
     id: folderRowDroppableId(row.folder.id),
     data: { type: 'folder', folderId: row.folder.id },
@@ -252,7 +249,7 @@ export const FolderRowButton: React.FC<{
     <>
       {hintLine}
       {/* Lines the folder icon up with item rows, which keep room for a drag grip. */}
-      {isList && !lock.dragDisabled && !compactRow && (
+      {isList && !lock.dragDisabled && !compactRow && !pageNarrow && (
         <span aria-hidden className="h-8 w-6 shrink-0" />
       )}
       <span
@@ -346,7 +343,6 @@ export const FolderRowButton: React.FC<{
 export const FolderViewHeader: React.FC<{
   model: LibraryFolderViewModel;
   viewMode: LibraryViewMode;
-  /** False when `LibraryGrid` draws the folder rows inside its own list. */
   includeRows?: boolean;
 }> = ({ model, viewMode, includeRows = true }) => {
   const { location, searchActive, searchScope, index } = model;
@@ -355,7 +351,6 @@ export const FolderViewHeader: React.FC<{
     location.kind === 'folder' && location.folderId != null
       ? index.byId.get(location.folderId)
       : undefined;
-  // At the top level, All items and Recent, the side panel already says where you are.
   const showPathBar = openFolder != null;
   const showScope = searchActive && openFolder != null;
   if (!showPathBar && folderRows.length === 0) return null;

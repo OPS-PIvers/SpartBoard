@@ -3,14 +3,11 @@ import type { GradebookMark } from '@/utils/gradebook/gradebookCore';
 
 export interface UndoMarkSnapshot {
   markId: string;
-  /** The whole mark before the change; null when it did not exist. */
   before: GradebookMark | null;
-  /** The mark as written, used to seed the restore. */
   after: GradebookMark;
 }
 
 export interface UndoEntry {
-  /** Teacher and class the change belongs to, so another class or account never undoes it. */
   scope: string;
   at: number;
   batchId: string;
@@ -63,7 +60,6 @@ export const gradebookUndoStore = {
   },
 };
 
-/** The newest undoable change, for an Undo button or Ctrl+Z hint. */
 export function useLastUndo(scope: string): UndoEntry | null {
   const read = () => gradebookUndoStore.peek(scope);
   return useSyncExternalStore(gradebookUndoStore.subscribe, read, read);

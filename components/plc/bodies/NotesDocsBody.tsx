@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, Download, FileText } from 'lucide-react';
@@ -21,21 +22,10 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 interface NotesDocsBodyProps {
   plc: Plc;
-  /** Opens this linked Google Doc on mount. */
   docId?: string | null;
-  /** Opens this note on mount. */
   noteId?: string | null;
 }
 
-/**
- * Combined "Notes & Docs" surface (Decisions 2.5, 6.5, 7.4): group notes and
- * linked Google Docs share one list in `NotesBody`.
- *
- * Also hosts the cross-note open action-items rollup and the legacy to-do
- * import banner (§7.4) — the shared to-do list merged into note action items.
- *
- * Modal chrome — normal Tailwind sizing (no container-query units).
- */
 export const NotesDocsBody: React.FC<NotesDocsBodyProps> = ({
   plc,
   docId = null,
@@ -209,18 +199,19 @@ export const NotesDocsBody: React.FC<NotesDocsBodyProps> = ({
               count: todos.length,
             })}
           </span>
-          <button
+          <Button
             {...tourAttr('plc-notes.docs-import')}
             type="button"
             disabled={importing}
             onClick={() => void handleImport()}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-60 text-white text-xxs font-bold uppercase tracking-wider rounded-lg transition-colors"
+            size="sm"
+            className="shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
             {t('plcDashboard.notes.importTodos.button', {
               defaultValue: 'Import',
             })}
-          </button>
+          </Button>
         </div>
       )}
 

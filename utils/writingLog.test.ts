@@ -237,7 +237,6 @@ describe('writing sessions', () => {
 
 describe('logs from the recorder that doubled paragraph breaks', () => {
   it('re-spaces breaks after a reload without calling it lost typing', () => {
-    // An old log: innerText gave each paragraph break as two newlines, and no clock stamps.
     const old = '0:a;64:\n;64:\n;64:b';
     const w = new WritingLogWriter(old);
     w.write('a\nb', 'a\nbc', 0, 'typed', 1e6);
@@ -253,7 +252,6 @@ describe('logs from the recorder that doubled paragraph breaks', () => {
     const s = summarizeWriting(edits);
     expect(s.restoredChars).toBe(0);
     expect(s.finalText).toBe('a\nbc');
-    // The old part has no clock time, so no sessions are shown.
     expect(writingSessions(edits, stamps)).toEqual([]);
   });
 

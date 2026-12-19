@@ -1,4 +1,4 @@
-// Questions rule for a modification group: which of the quiz's questions these students answer.
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { ChevronDown, ListChecks } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -6,6 +6,8 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { OverrideEditorQuestion } from '../OverrideEditorRow';
 import { randomQuestionPick } from './modificationGroups';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 
 const CountInput: React.FC<{
   value: number;
@@ -18,7 +20,6 @@ const CountInput: React.FC<{
     if (draft === null) return;
     setDraft(null);
     const n = Math.min(total, Math.round(Number(draft)));
-    // Leaving the box unchanged keeps a hand-picked set.
     if (Number.isFinite(n) && n >= 1 && n !== value) onChange(n);
   };
   return (
@@ -45,7 +46,6 @@ const CountInput: React.FC<{
   );
 };
 
-/** Ids of the picked questions still in the quiz; every question when none is. */
 const pickedIds = (
   questions: OverrideEditorQuestion[],
   picked: readonly string[] | undefined
@@ -87,15 +87,17 @@ const QuestionsDialog: React.FC<{
 
   const footer = (
     <div className="flex justify-center gap-2">
-      <button
+      <Button
         type="button"
         onClick={onClose}
         {...tourAttr('assign-mods.questions-cancel')}
-        className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        variant="outline"
+        textCase="sentence"
+        shape="xl"
       >
         Cancel
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
         onClick={() => {
           onSave(
@@ -106,10 +108,11 @@ const QuestionsDialog: React.FC<{
           onClose();
         }}
         {...tourAttr('assign-mods.questions-done')}
-        className="rounded-xl bg-brand-blue-primary px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark"
+        textCase="sentence"
+        shape="xl"
       >
         Done
-      </button>
+      </Button>
     </div>
   );
 
@@ -129,24 +132,28 @@ const QuestionsDialog: React.FC<{
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <CountInput value={count} total={total} onChange={pickCount} />
           <div className="flex items-center gap-4">
-            <button
-              type="button"
+            <TextLinkButton
               onClick={() => pickCount(count)}
               disabled={count >= total}
-              {...tourAttr('assign-mods.questions-random')}
-              className="touch-target-expand text-sm font-bold text-brand-blue-primary hover:underline disabled:cursor-not-allowed disabled:text-slate-300 disabled:no-underline"
+              anchor={tourAttr('assign-mods.questions-random')}
+              tone="brand"
+              size="sm"
+              underline
+              className="touch-target-expand"
             >
               Pick at random
-            </button>
-            <button
-              type="button"
+            </TextLinkButton>
+            <TextLinkButton
               onClick={() => setDraft(new Set(questions.map((x) => x.id)))}
               disabled={count >= total}
-              {...tourAttr('assign-mods.questions-all')}
-              className="touch-target-expand text-sm font-bold text-slate-600 hover:underline disabled:cursor-not-allowed disabled:text-slate-300 disabled:no-underline"
+              anchor={tourAttr('assign-mods.questions-all')}
+              tone="neutral"
+              size="sm"
+              underline
+              className="touch-target-expand"
             >
               Select all
-            </button>
+            </TextLinkButton>
           </div>
         </div>
         <SearchField
@@ -163,22 +170,20 @@ const QuestionsDialog: React.FC<{
             key={question.id}
             className="flex cursor-pointer items-start gap-3 py-2.5 text-sm text-slate-800 hover:bg-slate-50"
           >
-            <input
-              type="checkbox"
+            <Checkbox
               checked={draft.has(question.id)}
               onChange={() => {
                 const next = new Set(draft);
                 if (next.has(question.id)) next.delete(question.id);
                 else next.add(question.id);
-                // At least one question stays, so the students have something to answer.
                 if (next.size > 0) setDraft(next);
               }}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'assign-mods.question',
                 'assign',
                 `row-${number}`
               )}
-              className="mt-0.5 h-4 w-4 shrink-0 rounded-sm accent-brand-blue-primary"
+              className="mt-0.5"
             />
             <span className="w-7 shrink-0 pt-px text-right text-xs tabular-nums text-slate-400">
               {number}
@@ -196,7 +201,6 @@ const QuestionsDialog: React.FC<{
 
 export const QuestionsMenu: React.FC<{
   questions: OverrideEditorQuestion[];
-  /** Absent means every question. */
   picked: string[] | undefined;
   onChange: (next: string[] | undefined) => void;
 }> = ({ questions, picked, onChange }) => {

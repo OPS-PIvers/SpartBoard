@@ -7,10 +7,10 @@ import { DraggableCard, DropZone } from './dnd';
 import { tableDropPatch, UNSORTED_ID, useWallSensors } from './wallDrag';
 import { prepareSubmissions, wallScale } from './scale';
 import type { WallRenderProps } from './types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const cellKey = (rowId: string, colId: string) => `${rowId}|${colId}`;
 
-/** Table board: every row/column intersection is a droppable cell. */
 export const TableLayout: React.FC<WallRenderProps> = ({
   session,
   submissions,
@@ -26,7 +26,6 @@ export const TableLayout: React.FC<WallRenderProps> = ({
   const items = prepareSubmissions(submissions, mode);
   const rows = session.tableRows ?? [];
   const cols = session.tableCols ?? [];
-  // Drag belongs to whoever was handed a move callback; only the read-only gallery is exempt.
   const canMove = mode !== 'gallery' && Boolean(onMove);
   const isWidget = mode === 'widget';
   const labelTrack = isWidget
@@ -82,22 +81,30 @@ export const TableLayout: React.FC<WallRenderProps> = ({
       >
         <div />
         {cols.map((col) => (
-          <h3
+          <SectionLabel
+            as="h3"
+            size="inherit"
+            tracking="wide"
+            tone="onDarkBright"
+            space="none"
             key={col.id}
-            className="font-bold uppercase tracking-wide text-slate-200"
             style={{ fontSize: scale.heading }}
           >
             {col.label}
-          </h3>
+          </SectionLabel>
         ))}
         {rows.map((row) => (
           <React.Fragment key={row.id}>
-            <h3
-              className="font-bold uppercase tracking-wide text-slate-200"
+            <SectionLabel
+              as="h3"
+              size="inherit"
+              tracking="wide"
+              tone="onDarkBright"
+              space="none"
               style={{ fontSize: scale.heading }}
             >
               {row.label}
-            </h3>
+            </SectionLabel>
             {cols.map((col) => {
               const key = cellKey(row.id, col.id);
               return (
@@ -126,12 +133,16 @@ export const TableLayout: React.FC<WallRenderProps> = ({
         ))}
         {unsorted.length > 0 && (
           <>
-            <h3
-              className="font-bold uppercase tracking-wide text-slate-200"
+            <SectionLabel
+              as="h3"
+              size="inherit"
+              tracking="wide"
+              tone="onDarkBright"
+              space="none"
               style={{ fontSize: scale.heading }}
             >
               Unsorted
-            </h3>
+            </SectionLabel>
             <DropZone
               id={UNSORTED_ID}
               disabled={!canMove}

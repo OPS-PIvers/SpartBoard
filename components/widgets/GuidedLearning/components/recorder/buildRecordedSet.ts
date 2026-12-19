@@ -25,16 +25,13 @@ import {
 
 type BoardWidget = Pick<WidgetData, 'id' | 'type'>;
 
-/** An uploaded recording frame and its pixel size (0 when unknown). */
 export interface RecordedFrame {
   url: string;
   w: number;
   h: number;
-  /** Storage path, listed in imagePaths so deleting the set cleans it up. */
   storagePath?: string;
 }
 
-/** The binding with the frame it was recorded on as its picture. */
 const withThumbnail = (
   tour: GuidedLearningTourBinding,
   frame: RecordedFrame | undefined
@@ -51,7 +48,6 @@ const withThumbnail = (
       }
     : tour;
 
-/** Widget type a dock or library tile click adds, if the step is one. */
 const addedTypeOf = (anchor: string): WidgetType | undefined => {
   const { id, widgetType } = parseTourAnchorRef(anchor);
   if (!widgetType || !isTourAnchorId(id)) return undefined;
@@ -59,7 +55,6 @@ const addedTypeOf = (anchor: string): WidgetType | undefined => {
   return def.perWidgetType ? (widgetType as WidgetType) : undefined;
 };
 
-/** Widget types the recorded steps clicked inside, minus ones an earlier step added itself. */
 export function touchedWidgetTypes(
   steps: readonly Pick<RecordedStep, 'tour' | 'widgetId'>[],
   widgets: readonly BoardWidget[],
@@ -82,20 +77,14 @@ export function touchedWidgetTypes(
 interface BuildOptions {
   id: string;
   title: string;
-  /** Uploaded pictures, one per recorded frame, in order; each becomes its steps' thumbnail. */
   frames: readonly RecordedFrame[];
-  /** Every widget seen on the board during the recording. */
   widgets: readonly BoardWidget[];
-  /** Ids of the widgets on the board when recording started. */
   startIds: ReadonlySet<string>;
-  /** Widget layouts at record start; absent = no recorded layout. */
   startBoard?: readonly RecordedBoardWidget[];
-  /** Widget layouts when recording finished, to catch a widget the last step opened. */
   endBoard?: readonly RecordedBoardWidget[];
   now?: number;
 }
 
-/** A widget-scoped anchor names its widget's type and slot, so the runner picks the right one of several. */
 const bindWidget = (
   tour: GuidedLearningTourBinding,
   widgetId: string | undefined,
@@ -123,7 +112,6 @@ const withUnmapped = (
 ): GuidedLearningTourBinding =>
   fingerprint ? { ...tour, unmapped: fingerprint } : tour;
 
-/** Queue entries for the untagged steps, grouped by fingerprint, keyed by step id. */
 async function unmappedEntries(
   steps: readonly RecordedStep[],
   setId: string,
@@ -156,7 +144,6 @@ async function unmappedEntries(
   return { byStep, queue: [...queue.values()] };
 }
 
-/** A v3 building tour from a recording (one step per click, its frame as the thumbnail), plus its unmapped-anchor queue entries. */
 export async function buildRecordedSet(
   recording: Pick<TourRecording, 'steps'>,
   opts: BuildOptions
@@ -218,7 +205,6 @@ export async function buildRecordedSet(
     id: opts.id,
     schemaVersion: requiredSchemaVersion({ steps }),
     title: opts.title,
-    // Tour steps play on the real board; slide fields stay at their defaults.
     imageUrls: [],
     ...(paths.length > 0 ? { imagePaths: paths } : {}),
     steps,
@@ -226,7 +212,6 @@ export async function buildRecordedSet(
     createdAt: now,
     updatedAt: now,
     isBuilding: true,
-    // Live tours live only in the Help Center, never in the library (H1).
     helpCenter: true,
     tourSetup: {
       widgets: setupWidgets,
@@ -239,6 +224,5 @@ export async function buildRecordedSet(
   return { set, queue };
 }
 
-/** Untagged recorded steps, for the "tag these in code" list. */
 export const untaggedSteps = (recording: Pick<TourRecording, 'steps'>) =>
   recording.steps.filter((s) => s.untagged);

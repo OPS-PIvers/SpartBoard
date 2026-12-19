@@ -17,7 +17,6 @@ const FreshserviceSendDialog = lazy(() =>
   }))
 );
 
-/** A Live tour's FreshService article: the send button, the article's state and the send dialog. */
 export const HelpItemFreshservice: React.FC<{ setId: string }> = ({
   setId,
 }) => {

@@ -7,7 +7,6 @@ interface PresentPausedProps {
   session: QuizSession;
 }
 
-/** Replaces the question entirely — nothing to read ahead on while paused. */
 export const PresentPaused: React.FC<PresentPausedProps> = ({ session }) => {
   const t = usePresentTheme();
   return (

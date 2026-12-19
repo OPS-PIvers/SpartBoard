@@ -1,4 +1,3 @@
-// Sample Writing records built with the real recorder, for the dev harness pages.
 import { WritingRecorder } from '@/utils/writingRecorder';
 import type { WritingRecordChunk } from '@/utils/writingRecord';
 import type { WritingDraft, WritingResponseSummary } from '@/types';
@@ -11,7 +10,6 @@ export interface WritingRecordSample {
   drafts: Pick<WritingDraft, 'number' | 'logMark'>[];
 }
 
-/** Two sittings of writing with a paste, a dictated sentence, revisions and two turn ins. */
 export function buildWritingRecordSample(
   chunkBytes?: number
 ): WritingRecordSample {
@@ -66,10 +64,8 @@ export function buildWritingRecordSample(
   );
   type('My little brother picked up the pieces and handed me the tape.\n');
   turnIn();
-  // The next day: a new Writing session.
   wall += 20 * 60 * 60_000;
   t += 1_000;
-  // A sentence an extension added: the next keystroke records it as untyped.
   text += 'We rebuilt it on the hood of the car in twenty minutes.';
   type(' It was not perfect, but it worked.\n', 200);
   type('That was the day I learned that a plan B is still a plan.', 210);

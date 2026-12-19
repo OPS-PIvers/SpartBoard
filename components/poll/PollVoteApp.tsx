@@ -1,5 +1,6 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useReducer, useState } from 'react';
-import { Check, Loader2, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { auth, db } from '@/config/firebase';
 import { signInAnonymously } from 'firebase/auth';
 import {
@@ -23,6 +24,9 @@ import {
   initialPollPhoneState,
   pollPhoneReducer,
 } from './pollPhoneState';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="h-screen h-dvh overflow-y-auto bg-slate-100">
@@ -34,7 +38,6 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
-/** Up to three words for a word cloud. */
 const firstWords = (text: string): string =>
   text.trim().split(/\s+/).slice(0, 3).join(' ');
 
@@ -82,25 +85,21 @@ const TextAnswerForm: React.FC<{
           className={`${fieldClass} resize-none`}
         />
       )}
-      <button // no-tour-anchor: student phone page, tours run on the board
+      <Button // no-tour-anchor: student phone page, tours run on the board
         type="button"
         onClick={send}
         disabled={disabled || !answer || answer === initial}
-        className="w-full rounded-xl bg-brand-blue-primary py-3 font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
+        textCase="sentence"
+        size="lg"
+        shape="xl"
+        fullWidth
       >
         Send
-      </button>
+      </Button>
     </form>
   );
 };
 
-/**
- * Anonymous, audience-facing poll voting app served at `/poll?code=XXXXX`.
- * The code resolves to a `poll_sessions` doc; the participant signs in
- * anonymously, then follows the teacher's `currentQuestionIndex` in lockstep,
- * writing one `{questionIndex}_{voterId}` vote doc per question. Re-tapping a
- * different option overwrites that question's vote (one per device).
- */
 export const PollVoteApp: React.FC = () => {
   const code = useMemo(
     () =>
@@ -114,9 +113,9 @@ export const PollVoteApp: React.FC = () => {
   const [uid, setUid] = useState('');
   const sessionId = state.phase === 'ready' ? state.sessionId : '';
   const voterId = state.phase === 'ready' ? state.voterId : '';
+  const sessionOrgId =
+    state.phase === 'ready' ? state.session.orgId : undefined;
 
-  // Sign in anonymously, then resolve the join code to its session doc. Both
-  // are external-system calls — the correct use of an effect.
   useEffect(() => {
     if (!code) {
       dispatch({ type: 'lookupFailed' });
@@ -153,8 +152,6 @@ export const PollVoteApp: React.FC = () => {
     };
   }, [code]);
 
-  // One listener for every question's votes, plus the session doc — the latter
-  // drives both the waiting/closed banners and the teacher's question cursor.
   useEffect(() => {
     if (!sessionId) return;
     const unsubVotes = onSnapshot(
@@ -199,7 +196,6 @@ export const PollVoteApp: React.FC = () => {
     text: string;
   } | null>(null);
 
-  // This device's own typed answer; nobody else's is readable.
   useEffect(() => {
     if (!sessionId || !answerKey) return;
     return onSnapshot(
@@ -215,7 +211,6 @@ export const PollVoteApp: React.FC = () => {
   const castVote = (index: number, questionIndex: number) =>
     saveAnswer(questionIndex, 'votes', { optionIndex: index });
 
-  // Typed answers live in `answers`, which only the teacher and their author can read.
   const castText = (text: string, questionIndex: number) =>
     saveAnswer(questionIndex, 'answers', { text });
 
@@ -227,15 +222,12 @@ export const PollVoteApp: React.FC = () => {
     if (!sessionId || view.k !== 'open' || view.ballot.submitting) return;
     dispatch({ type: 'voteStarted' });
     try {
-      // Prefer the uid from the sign-in credential over reading auth.currentUser
-      // afterward — robust even if the SDK ever deferred the currentUser update.
       let voterUid = uid || auth.currentUser?.uid;
       if (!voterUid) {
         const credential = await signInAnonymously(auth);
         voterUid = credential.user.uid;
         setUid(voterUid);
       }
-      // Votes are keyed by the session's voter id, never the account; typed answers stay owner-only.
       const key = target === 'votes' && voterId ? voterId : voterUid;
       await setDoc(
         doc(db, 'poll_sessions', sessionId, target, `${questionIndex}_${key}`),
@@ -244,13 +236,14 @@ export const PollVoteApp: React.FC = () => {
           ...answer,
           // eslint-disable-next-line react-hooks/purity -- runs in the vote click handler, not render
           votedAt: Date.now(),
-          // Typed answers list newest first by the server's clock, which a student can't set.
           ...(target === 'answers' ? { answeredAt: serverTimestamp() } : {}),
+          ...(target === 'answers' && sessionOrgId
+            ? { orgId: sessionOrgId }
+            : {}),
         }
       );
       dispatch({ type: 'voteSaved' });
     } catch (err) {
-      // Only a rules rejection means the poll closed; other errors leave the options tappable.
       const code = (err as { code?: unknown } | null)?.code;
       dispatch({
         type:
@@ -263,10 +256,11 @@ export const PollVoteApp: React.FC = () => {
 
   if (view.k === 'loading') {
     return (
-      <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center gap-3 p-4">
-        <Loader2 className="w-5 h-5 animate-spin" />
-        Finding your poll…
-      </div>
+      <PageLoader
+        tone="dark"
+        label="Finding your poll…"
+        className="bg-slate-900 p-4"
+      />
     );
   }
 
@@ -283,13 +277,19 @@ export const PollVoteApp: React.FC = () => {
     return (
       <Shell>
         <div className="bg-brand-blue-primary text-white px-5 py-4">
-          <p className="text-xs uppercase tracking-widest font-bold opacity-90">
+          <SectionLabel
+            as="p"
+            size="xs"
+            tone="inherit"
+            space="none"
+            className="opacity-90"
+          >
             Poll {code}
-          </p>
+          </SectionLabel>
           <h1 className="text-xl font-black">You&apos;re in!</h1>
         </div>
         <div className="p-8 flex flex-col items-center gap-3 text-center">
-          <Loader2 className="w-6 h-6 animate-spin text-slate-400" />
+          <Spinner size="ml" tone="muted" />
           <p className="text-slate-600 font-semibold">
             Waiting for your teacher to open voting…
           </p>
@@ -333,11 +333,17 @@ export const PollVoteApp: React.FC = () => {
   return (
     <Shell>
       <div className="bg-brand-blue-primary text-white px-5 py-4">
-        <p className="text-xs uppercase tracking-widest font-bold opacity-90">
+        <SectionLabel
+          as="p"
+          size="xs"
+          tone="inherit"
+          space="none"
+          className="opacity-90"
+        >
           {questions.length > 1
             ? `Question ${questionIndex + 1} of ${questions.length}`
             : 'Poll'}
-        </p>
+        </SectionLabel>
         <h1 className="text-xl font-black">{question.question}</h1>
       </div>
 
@@ -504,7 +510,7 @@ export const PollVoteApp: React.FC = () => {
 
         {submitting && (
           <div className="flex items-center justify-center gap-2 text-slate-500 text-sm">
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <Spinner size="sm" />
             Sending your vote…
           </div>
         )}

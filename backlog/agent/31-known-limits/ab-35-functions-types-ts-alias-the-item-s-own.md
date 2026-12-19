@@ -1,0 +1,1 @@
+- AB-35 Functions `types.ts` alias (moved 2026-11-15): the item's own reason holds: ClassLink types are already shared through `functions/src/classlinkShared.ts`.

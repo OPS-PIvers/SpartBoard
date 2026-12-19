@@ -45,7 +45,6 @@ const asRecord = (v: object) => v as unknown as Record<string, unknown>;
 const origin = () =>
   typeof window === 'undefined' ? '' : window.location.origin;
 
-/** Registers a widget's real save so a teacher can keep a tour's item. */
 const useKeeper = (
   kind: TourMaterialKind,
   keep: (content: TourMaterialContent) => Promise<void>
@@ -60,7 +59,6 @@ const useKeeper = (
   );
 };
 
-/** Content from the sandbox, else the real library. */
 const loadEither = async <D>(
   kind: TourMaterialKind,
   driveFileId: string,
@@ -70,7 +68,6 @@ const loadEither = async <D>(
   return hit ? (hit[1].data as unknown as D) : real(driveFileId);
 };
 
-/** A sandbox entry for an item saved during the tour; real items become copies. */
 const putDriveItem = <M extends { id: string; driveFileId: string }>(
   kind: TourMaterialKind,
   meta: M,
@@ -86,7 +83,6 @@ const putDriveItem = <M extends { id: string; driveFileId: string }>(
   return meta;
 };
 
-/** The library entry a sandboxed quiz save would have written. */
 const quizMetaOf = (
   quiz: QuizData,
   real: readonly QuizMetadata[]
@@ -148,7 +144,6 @@ const setMetaOf = (
   };
 };
 
-/** Assignments made during this tour on a teacher's picked material; their writes are real. */
 const realTourAssignments = new Set<string>();
 const keepReal = <R>(id: string | undefined, result: R): R => {
   if (id) realTourAssignments.add(id);
@@ -174,7 +169,6 @@ const unpublishPatch: AssignmentPatchOf = () => ({
   scorePublishedAt: undefined,
 });
 
-/** Calls on an assignment run only when its material is one the teacher picked for the tour. */
 const guardAssignmentCalls = <T extends object>(
   api: T,
   materialOf: (assignmentId: string) => string | undefined,
@@ -190,7 +184,6 @@ const guardAssignmentCalls = <T extends object>(
         const real =
           realTourAssignments.has(id) || !isSandboxed(materialOf(id));
         if (real) return fn(...args);
-        // The faked write still shows on the row, so a tour step waiting on it can finish.
         const patch = patches[key];
         if (patch) sandboxPatchAssignment(id, patch(args));
         return Promise.resolve(fallbacks[key]);
@@ -252,7 +245,7 @@ export function useSandboxedQuiz(api: UseQuizResult): UseQuizResult {
         ? Promise.resolve(`${origin()}/share/${sandboxId()}`)
         : api.shareQuiz(meta, load),
     createQuizTemplate: () => Promise.resolve(`${origin()}/sandbox-sheet`),
-    importSharedQuiz: () => Promise.resolve(),
+    importSharedQuiz: () => Promise.resolve(''),
     attachSyncLinkage: (id, linkage) =>
       isSandboxed(id) ? Promise.resolve() : api.attachSyncLinkage(id, linkage),
     detachSyncLinkage: (id, groupId) =>
@@ -404,12 +397,10 @@ export function useSandboxedActivityWalls(
   });
 }
 
-/** The mini app library with the tour's own apps; writes go through `sandboxMiniAppWrite`. */
 export function useSandboxedMiniApps(library: MiniAppItem[]): MiniAppItem[] {
   return mergeSandboxList(library, 'mini-app', useTourSandbox());
 }
 
-/** True when a mini app write stayed in the sandbox; `realLibrary` is the unmerged list. */
 export const sandboxMiniAppWrite = (
   app: MiniAppItem,
   realLibrary: readonly MiniAppItem[],
@@ -427,7 +418,6 @@ export const sandboxMiniAppWrite = (
   return true;
 };
 
-/** Registers the mini app widget's real save for Keep. */
 export const useMiniAppKeeper = (
   save: (app: MiniAppItem) => Promise<void>
 ): void =>

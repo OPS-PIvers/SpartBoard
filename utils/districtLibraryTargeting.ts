@@ -1,4 +1,3 @@
-// District library targeting; isTargetedAt mirrors dlTargeted() in firestore.rules.
 import { BUILDING_ID_ALIASES, canonicalBuildingId } from '@/config/buildings';
 import { bandsFromGrades, normalizeGrades } from '@/utils/gradeMatch';
 import type { GradeLevel } from '@/types';
@@ -15,7 +14,6 @@ export interface TargetingBuilding {
   gradeLevels: readonly GradeLevel[];
 }
 
-/** Canonical ids plus every legacy alias, so a profile in either form matches. */
 export function expandBuildingAliases(ids: readonly string[]): string[] {
   const out = new Set<string>();
   for (const raw of ids) {
@@ -28,7 +26,6 @@ export function expandBuildingAliases(ids: readonly string[]): string[] {
   return [...out].sort();
 }
 
-/** Buildings (with aliases) whose grade bands include any of `grades`. */
 export function gradeBuildingsFor(
   grades: readonly string[],
   buildings: readonly TargetingBuilding[]
@@ -43,7 +40,6 @@ export function gradeBuildingsFor(
 
 const EMAIL = /^[^@\s]+@[^@\s]+$/;
 
-/** Splits pasted emails on commas, semicolons and whitespace; lowercased and deduplicated. */
 export function parseEmails(text: string): {
   emails: string[];
   invalid: string[];
@@ -59,7 +55,6 @@ export function parseEmails(text: string): {
   return { emails: [...emails].sort(), invalid };
 }
 
-/** Clean targeting fields ready to write, plus the derived `gradeBuildings`. */
 export function normalizeTargeting(
   input: DistrictLibraryTargeting,
   buildings: readonly TargetingBuilding[]
@@ -80,7 +75,6 @@ export function normalizeTargeting(
   };
 }
 
-/** True when the item reaches nobody yet. */
 export function targetsNobody(t: DistrictLibraryTargeting): boolean {
   return (
     !t.everyone &&
@@ -90,7 +84,6 @@ export function targetsNobody(t: DistrictLibraryTargeting): boolean {
   );
 }
 
-/** Same test as dlTargeted() in firestore.rules. */
 export function isTargetedAt(
   item: DistrictLibraryIndexEntry & { targetEmails?: readonly string[] },
   viewer: DistrictLibraryViewer
@@ -107,7 +100,6 @@ export function isTargetedAt(
   );
 }
 
-/** Index doc content: every published item's targeting without names. */
 export function buildDistrictLibraryIndex(
   items: readonly DistrictLibraryItem[],
   now: number
@@ -125,7 +117,6 @@ export function buildDistrictLibraryIndex(
   return { items: out, updatedAt: now };
 }
 
-/** Item ids the index says reach this viewer (named-teacher items come from a separate query). */
 export function indexedItemIdsFor(
   index: DistrictLibraryIndex | null,
   viewer: DistrictLibraryViewer
@@ -137,7 +128,6 @@ export function indexedItemIdsFor(
     .sort();
 }
 
-/** Short plain-language summary for admin rows. */
 export function describeTargeting(
   t: DistrictLibraryTargeting,
   buildingName: (id: string) => string

@@ -20,8 +20,8 @@ import { labelForWall } from '@/components/activityWall/engagement/participantLa
 import { isUploadType, safeFileName, validateUpload } from './uploadLimits';
 import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 import { WALL_POST_TYPES, wallTypeOn } from '@/utils/activityWallTypes';
+import { uploadDistrictMetadata } from '@/utils/sessionDistrict';
 
-/** Everything the composer collects; the layout decides which fields are written. */
 export interface PostDraft {
   type: ActivityWallSubmissionType;
   title: string;
@@ -29,7 +29,6 @@ export interface PostDraft {
   word: string;
   url: string;
   file: File | null;
-  /** Timeline "when" label. */
   label: string;
 }
 
@@ -45,7 +44,6 @@ export const EMPTY_DRAFT: PostDraft = {
 
 export class PostSubmitError extends Error {}
 
-/** View as student (ADMIN_VIEW_AS.md D15) never posts, edits or deletes. */
 const assertCanPost = (): void => {
   if (studentPreviewBlocksWrite()) throw new PostSubmitError('View-only');
 };
@@ -55,11 +53,9 @@ export const availableTypes = (
 ): Exclude<ActivityWallSubmissionType, 'word'>[] =>
   WALL_POST_TYPES.filter((type) => wallTypeOn(session.allowedTypes, type));
 
-/** Matches only the numeric `${uid}__${n}` capped-slot id shape (never the uncapped `${uid}__${random}` shape). */
 const cappedSlotIdPattern = (uid: string): RegExp =>
   new RegExp(`^${uid.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}__[0-9]{1,3}$`);
 
-/** Lowest free `${uid}__${n}` slot, or null when the cap is exhausted. */
 export const nextCappedSlot = (
   uid: string,
   posts: ActivityWallSubmission[],
@@ -76,7 +72,6 @@ export const nextCappedSlot = (
   return null;
 };
 
-/** True when a capped wall has no free slot left for this viewer. */
 export const capExhausted = (
   session: ActivityWallSession,
   uid: string,
@@ -87,7 +82,6 @@ export const capExhausted = (
   return nextCappedSlot(uid, myPosts, max) === null || myPosts.length >= max;
 };
 
-/** 8+ url-safe chars for uncapped `${uid}__${suffix}` ids; never purely digits (so it can't collide with the capped `[0-9]{1,3}` shape). */
 export const uncappedSubmissionSuffix = (): string => {
   const alphabet =
     'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -145,14 +139,12 @@ const fetchPreview = async (
   }
 };
 
-/** Effective type for a wall: word clouds always post words. */
 export const effectiveType = (
   session: ActivityWallSession,
   type: ActivityWallSubmissionType
 ): ActivityWallSubmissionType =>
   session.layout === 'wordcloud' ? 'word' : type;
 
-/** Whether the draft has enough content to post; uploads only need a file when creating. */
 export const draftValid = (
   session: ActivityWallSession,
   draft: PostDraft,
@@ -165,7 +157,6 @@ export const draftValid = (
   return draft.body.trim().length > 0;
 };
 
-/** Draft seeded from an existing post for editing. */
 export const draftFromPost = (post: ActivityWallSubmission): PostDraft => ({
   type: post.type ?? 'text',
   title: post.title ?? '',
@@ -176,7 +167,6 @@ export const draftFromPost = (post: ActivityWallSubmission): PostDraft => ({
   label: post.label ?? '',
 });
 
-/** Placement seeded from an existing post for editing. */
 export const placementFromPost = (
   post: ActivityWallSubmission
 ): WallPlacement => {
@@ -200,11 +190,9 @@ export interface CreatePostArgs {
   draft: PostDraft;
   placement: WallPlacement;
   onProgress?: (percent: number) => void;
-  /** Teacher posts skip the cap and land approved with authorRole 'teacher'. */
   author?: 'teacher';
 }
 
-/** Uploads media if needed and writes a rules-compatible submission doc; throws `PostSubmitError` with a student-facing message. */
 export const createPost = async ({
   session,
   uid,
@@ -247,7 +235,11 @@ export const createPost = async ({
   if (uploadFile) {
     const fileName = safeFileName(uploadFile.name);
     storagePath = `activity_wall_media/${session.id}/${submissionId}/${fileName}`;
-    const task = uploadBytesResumable(ref(storage, storagePath), uploadFile);
+    const task = uploadBytesResumable(
+      ref(storage, storagePath),
+      uploadFile,
+      await uploadDistrictMetadata(undefined, session)
+    );
     await new Promise<void>((resolve, reject) => {
       task.on(
         'state_changed',
@@ -331,7 +323,6 @@ export const createPost = async ({
       payload
     );
   } catch (writeError) {
-    // Best effort: drop the orphaned upload, but surface the write failure.
     if (storagePath)
       await deleteObject(ref(storage, storagePath)).catch(() => undefined);
     throw writeError;
@@ -339,7 +330,6 @@ export const createPost = async ({
   return submissionId;
 };
 
-/** Patches an existing post; uploads keep their media and only the title changes. */
 export const updatePost = async (
   session: ActivityWallSession,
   postId: string,
@@ -359,15 +349,12 @@ export const updatePost = async (
   else if (type === 'link') patch.content = draft.url.trim();
   else if (!isUploadType(type)) patch.content = draft.body.trim();
   if (type !== 'word') patch.title = draft.title.trim();
-  // Rules keep `order` off the student edit allowlist, so timeline edits only touch the label.
   if (session.layout === 'timeline') patch.label = draft.label.trim();
-  // Rules send a moderated post back to review whenever its content, title or label changes.
   const textChanged =
     ('content' in patch && patch.content !== options.currentContent) ||
     ('title' in patch && patch.title !== options.currentTitle) ||
     ('label' in patch && patch.label !== options.currentLabel);
   if (options.requeueForModeration && textChanged) patch.status = 'pending';
-  // A new URL drops the old preview so its title and image never describe another site.
   if (
     type === 'link' &&
     options.currentContent !== undefined &&

@@ -3,7 +3,6 @@ import {
   UploadCloud,
   Download,
   CheckCircle2,
-  Loader2,
   AlertTriangle,
   FileText,
   ShieldCheck,
@@ -15,6 +14,8 @@ import {
 } from '@/utils/notebookConverter';
 import { convertOlfToBundle, isOlfFile } from '@/utils/olfConverter';
 import { formatImportSummary, ImportSummary } from '@/utils/notebookImport';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 type Stage = 'idle' | 'converting' | 'done' | 'error';
 
@@ -175,7 +176,7 @@ export const ConverterPage: React.FC = () => {
           {/* CONVERTING — progress */}
           {stage === 'converting' && (
             <div className="p-10 flex flex-col items-center gap-5">
-              <Loader2 className="w-10 h-10 text-indigo-600 animate-spin" />
+              <Spinner size="xl" className="text-indigo-600" />
               <p className="font-bold text-slate-800 text-lg">
                 Optimizing your notebook…
               </p>
@@ -298,9 +299,16 @@ const Stat: React.FC<{ label: string; value: string; small?: boolean }> = ({
     >
       {value}
     </p>
-    <p className="text-[11px] uppercase tracking-wider font-bold text-slate-400 mt-1">
+    <SectionLabel
+      as="p"
+      size="mini"
+      tracking="wider"
+      tone="faint"
+      space="none"
+      className="mt-1"
+    >
       {label}
-    </p>
+    </SectionLabel>
   </div>
 );
 

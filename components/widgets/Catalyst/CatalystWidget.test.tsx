@@ -125,7 +125,6 @@ describe('CatalystWidget', () => {
     if (!setButton) throw new Error('Set button not found');
     await user.click(setButton);
 
-    // Should now see the routine
     expect(screen.getByText('Routine 1')).toBeInTheDocument();
   });
 });

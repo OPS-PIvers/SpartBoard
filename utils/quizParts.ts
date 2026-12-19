@@ -1,5 +1,3 @@
-/** Stop checkpoints between quiz parts (QUIZ_IMPORT_VERSIONS.md V20–V23). */
-
 import type {
   QuizPartsOpen,
   QuizResponse,
@@ -9,7 +7,6 @@ import type {
 
 type Sections = readonly Pick<QuizSessionSection, 'id' | 'stopAfter'>[];
 
-/** Ids of sections that end a part; a Stop on the last section has nothing after it. */
 function stopIds(sections: Sections | undefined): Set<string> {
   const list = sections ?? [];
   return new Set(
@@ -20,19 +17,16 @@ function stopIds(sections: Sections | undefined): Set<string> {
   );
 }
 
-/** How many parts the Stops split the quiz into; 1 when there are none. */
 export function totalParts(sections: Sections | undefined): number {
   return stopIds(sections).size + 1;
 }
 
-/** Stops apply only to self-paced sessions (D14). */
 export function sessionHasStops(
   session: Pick<QuizSession, 'sessionMode' | 'sections'>
 ): boolean {
   return session.sessionMode === 'student' && totalParts(session.sections) > 1;
 }
 
-/** The part a question belongs to; questions before the first section are in part 1. */
 export function partOfQuestion(
   sections:
     | readonly Pick<QuizSessionSection, 'id' | 'stopAfter' | 'questionIds'>[]
@@ -48,7 +42,6 @@ export function partOfQuestion(
   return 1;
 }
 
-/** The class period a response belongs to, by name. */
 export function periodOfResponse(
   session: Pick<QuizSession, 'classPeriodByClassId'>,
   response: Pick<QuizResponse, 'classPeriod' | 'classId'>
@@ -64,21 +57,18 @@ export function periodOfResponse(
 const asPart = (v: unknown): number =>
   typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : 1;
 
-/** The key a one-student part grant is stored under: the auth uid, never the PIN-bearing response key. */
 export function partGrantKey(
   response: Pick<QuizResponse, 'studentUid' | '_responseKey'>
 ): string | undefined {
   return response.studentUid || undefined;
 }
 
-/** Keys a student's grant may sit under; the response key only for grants written before `partGrantKey`. */
 export function partGrantKeys(
   response: Pick<QuizResponse, 'studentUid' | '_responseKey'>
 ): (string | undefined)[] {
   return [partGrantKey(response), response._responseKey];
 }
 
-/** Highest part open to one student: the session, their period or them alone. */
 export function openedPartFor(
   partsOpen: QuizPartsOpen | undefined,
   period: string | undefined,
@@ -93,13 +83,11 @@ export function openedPartFor(
   );
 }
 
-/** Parts this student has submitted; absent on every response written before Stops. */
 export function partsDoneOf(response: Pick<QuizResponse, 'partsDone'>): number {
   const n = response.partsDone;
   return typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : 0;
 }
 
-/** True while a student waits at a Stop for a part that isn't open yet. */
 export function isWaitingAtStop(
   response: Pick<QuizResponse, 'partsDone' | 'partHeld' | 'status'>,
   openedPart: number,
@@ -115,7 +103,6 @@ export function isWaitingAtStop(
   );
 }
 
-/** The part the teacher opens next for these waiting students; null when none wait. */
 export function nextPartToOpen(
   waiting: readonly Pick<QuizResponse, 'partsDone'>[]
 ): number | null {

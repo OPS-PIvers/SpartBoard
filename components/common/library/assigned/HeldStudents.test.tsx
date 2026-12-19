@@ -2,7 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const setTime = vi.hoisted(() => vi.fn(() => Promise.resolve()));
-vi.mock('@/utils/heldStudentTime', () => ({ setHeldStudentTime: setTime }));
+vi.mock('@/utils/heldStudentTime', () => ({
+  setHeldStudentTime: setTime,
+  quizPassDocs: (teacherUid: string, assignmentId: string) => ({
+    teacherUid,
+    assignmentId,
+  }),
+}));
 vi.mock('@/hooks/useAssignmentPseudonyms', () => ({
   useAssignmentPseudonymsMulti: () => ({
     byStudentUid: new Map(),
@@ -31,10 +37,10 @@ describe('HeldStudentsList', () => {
       />
     );
     expect(screen.getByText('Diaz, Cora')).toBeTruthy();
-    expect(screen.queryByText('Edit')).toBeNull();
+    expect(screen.queryByLabelText('Actions for Diaz, Cora')).toBeNull();
   });
 
-  it('Remove clears that student after the confirm', async () => {
+  it('Remove time clears that student after the confirm', async () => {
     render(
       <HeldStudentsList
         students={[{ uid: 's1', from: later, until: later + HOUR }]}
@@ -42,13 +48,19 @@ describe('HeldStudentsList', () => {
         edit={edit}
       />
     );
-    fireEvent.click(screen.getByText('Remove'));
+    fireEvent.click(screen.getByLabelText('Actions for Diaz, Cora'));
+    fireEvent.click(await screen.findByText('Remove time'));
     await waitFor(() =>
-      expect(setTime).toHaveBeenCalledWith('t1', 'a1', hold, 's1', null)
+      expect(setTime).toHaveBeenCalledWith(
+        { teacherUid: 't1', assignmentId: 'a1' },
+        hold,
+        's1',
+        null
+      )
     );
   });
 
-  it('Edit opens the schedule dialog for that student', () => {
+  it('Edit time opens the schedule dialog for that student', async () => {
     render(
       <HeldStudentsList
         students={[{ uid: 's1', from: later, until: later + HOUR }]}
@@ -56,7 +68,8 @@ describe('HeldStudentsList', () => {
         edit={edit}
       />
     );
-    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.click(screen.getByLabelText('Actions for Diaz, Cora'));
+    fireEvent.click(await screen.findByText('Edit time'));
     expect(screen.getByText('Schedule Diaz, Cora')).toBeTruthy();
   });
 });

@@ -1,8 +1,3 @@
-/**
- * Math in a test: stacked fractions and exponents in a PDF, equations in a
- * Word file, questions printed side by side, and math that only a picture
- * of the line can show.
- */
 import { describe, it, expect } from 'vitest';
 import {
   fraction,

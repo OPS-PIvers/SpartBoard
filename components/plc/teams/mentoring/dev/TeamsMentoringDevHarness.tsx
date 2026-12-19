@@ -1,5 +1,3 @@
-// Mentoring screens built from the production views on fixtures, at /teams-mentoring-dev (auth-bypass builds only).
-
 import React, { useState } from 'react';
 import { LayoutDashboard, Megaphone, Library, Users2 } from 'lucide-react';
 import {
@@ -41,6 +39,8 @@ import {
   programData,
   trackerData,
 } from './mentoringFixtures';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 type Screen = 'mhub' | 'workspace' | 'tracker';
 
@@ -51,7 +51,6 @@ const pages = (lead: boolean): ShellPage[] => [
   { id: 'resources', label: 'Resources', icon: Library },
 ];
 
-/** Stand-in for slice B4's latestUpdates card. */
 const UpdatesFixture: React.FC = () => (
   <>
     <SectionHead title="Latest updates">
@@ -75,7 +74,6 @@ const UpdatesFixture: React.FC = () => (
   </>
 );
 
-/** Stand-in for slice B4's calendar card. */
 const CalendarFixture: React.FC = () => (
   <>
     <SectionHead title="Program dates" />
@@ -181,20 +179,21 @@ export const TeamsMentoringDevHarness: React.FC = () => {
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-white font-sans h-dvh">
       <div className="flex shrink-0 flex-wrap items-center gap-4 border-b border-slate-200 bg-slate-100 px-4 py-2 text-xs text-slate-700">
-        <span className="font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="span" size="inherit" block={false}>
           Build
-        </span>
+        </SectionLabel>
         <label className="flex items-center gap-2">
           Screen
-          <select
+          <Select
             value={screen}
-            onChange={(e) => setScreen(e.target.value as Screen)}
-            className="rounded-sm border border-slate-300 bg-white px-2 py-1"
+            onChange={(value) => setScreen(value)}
+            size="xs"
+            className="w-auto"
           >
             <option value="mhub">6a. Mentoring Program Hub</option>
             <option value="workspace">6b. Workspace</option>
             <option value="tracker">6c. Task tracker</option>
-          </select>
+          </Select>
         </label>
         <span>{lead ? 'Lead' : 'Member'}</span>
       </div>

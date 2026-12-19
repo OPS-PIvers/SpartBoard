@@ -1,0 +1,6 @@
+{
+  "checkbox": {
+    "components/flashcards/FlashcardPlayer.tsx": 1
+  },
+  "switch": {}
+}

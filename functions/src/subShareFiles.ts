@@ -1,7 +1,3 @@
-// loadSubShareFilesV1: a substitute named on a live share gets its class lists
-// and names file read from the teacher's Drive with the teacher's stored
-// drive.file grant, so the sub needs no Picker. Names never touch Firestore.
-
 import { onCall } from 'firebase-functions/v2/https';
 import axios from 'axios';
 import * as admin from './firebaseAdmin';
@@ -48,7 +44,6 @@ function dropCached(cache: SubShareFilesCache, key: string): void {
   cache.entries.delete(key);
 }
 
-/** Keeps a complete read, evicting the oldest until it fits the count and byte caps. */
 function storeCached(
   cache: SubShareFilesCache,
   key: string,
@@ -74,11 +69,8 @@ function storeCached(
 export interface SubShareFilesDeps {
   now: () => number;
   isStaff: (email: string) => Promise<boolean>;
-  /** The teacher's drive.file token, or null when they must reconnect Drive. */
   getHostToken: (hostUid: string) => Promise<string | null>;
-  /** The file's parsed JSON, or null when it cannot be read. */
   download: (token: string, fileId: string) => Promise<unknown>;
-  /** Complete reads kept briefly, so reopening a share doesn't re-download every file. */
   cache: SubShareFilesCache;
 }
 
@@ -88,7 +80,6 @@ export type SubShareFilesResult =
       status: 'ok';
       rosters: Array<{ id: string; body: unknown }>;
       names: unknown;
-      /** Files the share lists that could not be read. */
       missing: number;
     };
 
@@ -171,7 +162,6 @@ const liveDeps = (db: admin.firestore.Firestore): SubShareFilesDeps => ({
       await import('./googleOAuth');
     const { isNeedsConsentError } = await import('./needsConsent');
     try {
-      // A sub's request must never drop the teacher's stored grant.
       const { accessToken } = await refreshGoogleAccessTokenForUid(hostUid, {
         scope: DRIVE_FILE_SCOPE,
         keepStoredOnFailure: true,

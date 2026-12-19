@@ -12,6 +12,7 @@ const folders: UseFoldersResult = {
   createFolder: vi.fn().mockResolvedValue('folder-1'),
   renameFolder: vi.fn().mockResolvedValue(undefined),
   setFolderColor: vi.fn().mockResolvedValue(undefined),
+  setFolderPlcSync: vi.fn().mockResolvedValue(undefined),
   moveFolder: vi.fn().mockResolvedValue(undefined),
   deleteFolder: vi.fn().mockResolvedValue(undefined),
   reorderSiblings: vi.fn().mockResolvedValue(undefined),
@@ -115,7 +116,6 @@ describe('FlashcardLibrary set-library grid card identity', () => {
   });
 
   it("closes a removed card's open menu instead of leaking it onto the card that slides into its old position", () => {
-    // Sorted "Last updated" desc (the library's default sort), so render order is A, B, C.
     const setA = makeSet({ id: 'set-a', title: 'Set A', updatedAt: 3 });
     const setB = makeSet({
       id: 'set-b',
@@ -151,14 +151,12 @@ describe('FlashcardLibrary set-library grid card identity', () => {
       />
     );
 
-    // Open Set B's (the middle card's) overflow menu.
     const moreButtons = screen.getAllByRole('button', {
       name: 'More actions',
     });
     fireEvent.click(moreButtons[1]);
     expect(screen.getByRole('menu')).toBeTruthy();
 
-    // Set B removed; without a stable key, React would reuse its instance (and open menu) for Set C.
     rerender(
       <FlashcardLibrary
         sets={[setA, setC]}

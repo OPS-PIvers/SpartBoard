@@ -11,7 +11,6 @@ import { Z_INDEX } from '@/config/zIndex';
 import {
   Upload,
   Trash2,
-  Loader2,
   Eraser,
   MousePointer2,
   Heart,
@@ -40,23 +39,18 @@ import { beginWidgetDrag, endWidgetDrag } from '@/utils/widgetDragFlag';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 
 const DEFAULT_STICKERS = [
-  // Star
   `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23FFD700" stroke="%23B8860B" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
-  // Heart
   `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23FF69B4" stroke="%23C71585" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
-  // Check
   `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%2322c55e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
-  // Smile
   `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23fbbf24" stroke="%23d97706" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y2="9"/><line x1="15" x2="15.01" y2="9"/></svg>`,
-  // 100
   `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><text y="40" font-family="sans-serif" font-size="40" font-weight="bold" fill="%23ef4444" text-decoration="underline">100</text></svg>`,
-  // Great Job
   `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 50"><rect width="200" height="50" rx="10" fill="%233b82f6"/><text x="100" y="35" font-family="sans-serif" font-size="30" font-weight="bold" fill="white" text-anchor="middle">GREAT JOB!</text></svg>`,
 ];
 
 import { WidgetLayout } from '../WidgetLayout';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
-// Stickers never had a size limit; this only stops runaway files.
 const STICKER_MAX_BYTES = 50 * 1024 * 1024;
 
 const SortableSticker: React.FC<{
@@ -97,7 +91,6 @@ const SortableSticker: React.FC<{
       draggable
       data-no-drag="true"
       onDragStart={(e) => {
-        // Native drag for adding to board
         onDragStart(e, sticker.url);
       }}
       onClick={() => onStickerClick(sticker.url)}
@@ -110,7 +103,6 @@ const SortableSticker: React.FC<{
         {...attributes}
         {...listeners}
         onPointerDown={(e) => {
-          // Allow dnd-kit to handle sorting via pointer events on this handle
           listeners?.onPointerDown?.(e);
         }}
         onClick={(e) => {
@@ -142,7 +134,7 @@ const SortableSticker: React.FC<{
       />
       <button
         type="button"
-        onPointerDown={(e) => e.stopPropagation()} // prevent sorting drag
+        onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => toggleFavorite(e, sticker.url)}
         {...tourTypeAttr('stickers.favorite', 'stickers')}
         className="absolute -bottom-1.5 -right-1.5 bg-white text-slate-400 rounded-full opacity-0 group-hover:opacity-100 transition-all shadow-md hover:text-red-500 z-10 p-1 scale-75 group-hover:scale-100"
@@ -210,20 +202,16 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
     return stickers
       .map((s) => (typeof s === 'string' ? { url: s } : s))
       .filter((s) => {
-        // If user has no specific grade levels, show all
         if (!userGradeLevels || userGradeLevels.length === 0) return true;
 
-        // If sticker has no specific grade levels, show it (backward compatibility or intended for all)
         if (!s.gradeLevels || s.gradeLevels.length === 0) return true;
 
-        // Show if there is any overlap between user grade levels and sticker grade levels
         return s.gradeLevels.some((level) => userGradeLevels.includes(level));
       })
       .map((s) => s.url);
   }, [featurePermissions, userGradeLevels]);
 
   const unifiedStickers = React.useMemo(() => {
-    // Collect all unique stickers
     const allStickersSet = new Set<string>();
     const allStickers: {
       id: string;
@@ -250,7 +238,6 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
       }
     });
 
-    // Reorder based on config.stickerOrder if present
     const order = config.stickerOrder ?? [];
     const orderedStickers: typeof allStickers = [];
     const unlistedStickers: typeof allStickers = [];
@@ -265,14 +252,12 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
       }
     });
 
-    // Add any stickers not in the order array to the end
     stickersMap.forEach((sticker) => {
       unlistedStickers.push(sticker);
     });
 
     const finalOrderedList = [...orderedStickers, ...unlistedStickers];
 
-    // Filter the list based on state
     return finalOrderedList.filter((sticker) => {
       if (filter === 'favorites') {
         return favorites.includes(sticker.url);
@@ -304,7 +289,6 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
     });
   };
 
-  // Two uploads can finish out of order, so each adds to the latest list.
   const latestConfig = useRef(config);
   useLayoutEffect(() => {
     latestConfig.current = config;
@@ -330,7 +314,6 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
     [addCustomSticker, processAndUploadImage]
   );
 
-  // The picker shows its own error line when the upload gives back nothing.
   const uploadForPicker = useCallback(
     async (file: File) => {
       const url = await processAndUploadImage(file);
@@ -340,10 +323,8 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
     [processAndUploadImage]
   );
 
-  // Handle global paste events when this widget is mounted
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
-      // Don't intercept if user is typing in an input or textarea
       const target = e.target as HTMLElement;
       if (
         target.tagName === 'INPUT' ||
@@ -352,7 +333,6 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
       ) {
         return;
       }
-      // An open image picker panel takes its own paste.
       if (target.closest('[role="dialog"]')) return;
 
       const items = e.clipboardData?.items;
@@ -360,13 +340,11 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
 
       for (let i = 0; i < items.length; i++) {
         if (items[i].type.indexOf('image') !== -1) {
-          // Found an image, prevent duplicate processing by Dock
           e.preventDefault();
           e.stopImmediatePropagation();
 
           const file = items[i].getAsFile();
           if (file) {
-            // Create a pseudo-filename if it's from a screenshot
             const namedFile = new File(
               [file],
               `pasted-image-${Date.now()}.png`,
@@ -378,7 +356,6 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
       }
     };
 
-    // Use capture phase to ensure this runs before the global listener on window in Dock.tsx
     window.addEventListener('paste', handlePaste, true);
     return () => {
       window.removeEventListener('paste', handlePaste, true);
@@ -396,10 +373,8 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
   };
 
   const handleStickerClick = (url: string) => {
-    // Add sticker to the center of the viewport or a default position
     const w = 150;
     const h = 150;
-    // Try to place it near the top-left but visible
     addWidget('sticker', {
       x: 100,
       y: 100,
@@ -410,7 +385,6 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
     addToast(t('widgets.stickers.stickerAdded'), 'success');
   };
 
-  // Configure dnd-kit sensors
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -430,30 +404,18 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
 
         const reorderedVisible = arrayMove(unifiedStickers, oldIndex, newIndex);
 
-        // We need to merge this back into the overall stickerOrder
-        // A simple way is to take the previous stickerOrder (or implicitly all unique URLs),
-        // remove the visible ones from it, and insert the reordered visible ones back in
-        // where the first visible one was, or simply overwrite the order of all visible elements.
-
         const currentOrder = config.stickerOrder ?? [];
 
-        // Ensure all current items exist in the order list before manipulating it
         const fullOrderList = new Set(currentOrder);
-        // Collect all known stickers into the list to be safe
         DEFAULT_STICKERS.forEach((url) => fullOrderList.add(url));
         globalStickers.forEach((url) => fullOrderList.add(url));
         customStickers.forEach((url) => fullOrderList.add(url));
 
         const baseArray = Array.from(fullOrderList);
 
-        // For simplicity: when reordering the filtered list, we update the main order
-        // We can just create a new full order where the currently visible items are placed
-        // in their new sorted order, while the invisible items stay in their relative positions.
-
         const newOrder = [...baseArray];
         const visibleUrls = reorderedVisible.map((s) => s.url);
 
-        // Find where visible items are in the base array
         const visibleUrlsBeforeMove = new Set(
           unifiedStickers.map((s) => s.url)
         );
@@ -461,7 +423,6 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
           .map((url, index) => (visibleUrlsBeforeMove.has(url) ? index : -1))
           .filter((index) => index !== -1);
 
-        // Replace at those indices with the new ordered visible URLs
         for (let i = 0; i < indices.length; i++) {
           newOrder[indices[i]] = visibleUrls[i];
         }
@@ -491,8 +452,8 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
   const uploadButtonContent = (busy: boolean) => (
     <>
       {busy ? (
-        <Loader2
-          className="animate-spin"
+        <Spinner
+          size="ml"
           style={{
             width: 'min(12px, 3cqmin)',
             height: 'min(12px, 3cqmin)',
@@ -519,12 +480,13 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
   const zoneContent = (busy: boolean) => (
     <>
       {busy ? (
-        <Loader2
-          className="text-blue-400 animate-spin"
+        <Spinner
+          size="ml"
           style={{
             width: 'min(32px, 8cqmin)',
             height: 'min(32px, 8cqmin)',
           }}
+          className="text-blue-400"
         />
       ) : (
         <span
@@ -553,15 +515,18 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
             >
               {t('widgets.stickers.dropOrPaste')}
             </span>
-            <span
-              className="block font-bold text-slate-400 uppercase tracking-widest"
+            <SectionLabel
+              as="span"
+              size="inherit"
+              tone="faint"
+              space="none"
               style={{
                 fontSize:
                   'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {t('widgets.stickers.toAddCustom')}
-            </span>
+            </SectionLabel>
           </span>
         </span>
       )}
@@ -576,14 +541,18 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
           className="flex items-center justify-between sticky top-0 z-10 shrink-0"
           style={{ padding: 'min(16px, 3.5cqmin)' }}
         >
-          <span
-            className="text-slate-700 font-black uppercase tracking-widest"
+          <SectionLabel
+            as="span"
+            size="inherit"
+            weight="black"
+            tone="strong"
+            block={false}
             style={{
               fontSize: 'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {t('widgets.stickers.collectionTitle')}
-          </span>
+          </SectionLabel>
           <div className="flex" style={{ gap: 'min(8px, 2cqmin)' }}>
             <button
               onClick={clearAllStickers}
@@ -743,15 +712,20 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
               height: 'min(12px, 3cqmin)',
             }}
           />
-          <span
-            className="font-black text-slate-400 uppercase tracking-widest text-center flex-1"
+          <SectionLabel
+            as="span"
+            size="inherit"
+            weight="black"
+            tone="faint"
+            block={false}
+            className="text-center flex-1"
             style={{
               fontSize:
                 'calc(min(9px, 2.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {t('widgets.stickers.dragFromLibrary')}
-          </span>
+          </SectionLabel>
         </div>
       }
     />

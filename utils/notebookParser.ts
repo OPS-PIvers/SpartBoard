@@ -19,23 +19,12 @@ export interface ParsedNotebook {
   pages: { blob: Blob; extension: string }[];
   assets: { blob: Blob; extension: string }[];
   sections?: NotebookSection[];
-  /** 0-based page indices flagged hidden in a bundle's manifest.json. */
   hiddenPages?: number[];
-  /** Object→page hyperlinks extracted from SMART's `shortcut="page://…"`
-   *  attributes, or carried through a pre-converted .spartnb bundle. */
   objectLinks?: NotebookObjectLink[];
 }
 
-/**
- * Raw `.notebook` files above this size are not inlined in the browser — the
- * memory cost of base64-inlining their (un-optimized) images is too high.
- * Instead the user is routed to the in-app converter (/convert), which
- * downscales images and produces a small, pre-optimized `.spartnb` bundle.
- * Already-converted bundles bypass this cap.
- */
 const RAW_NOTEBOOK_INLINE_CAP_BYTES = 20 * 1024 * 1024;
 
-/** Thrown when a raw `.notebook` is too large to process in the browser. */
 export class NotebookTooLargeError extends Error {
   constructor(public readonly sizeMb: number) {
     super(
@@ -46,19 +35,12 @@ export class NotebookTooLargeError extends Error {
   }
 }
 
-// ---------------------------------------------------------------------------
-// SpartBoard bundle (.spartnb) — produced by the converter (in-app or CLI).
-// Pages are already self-contained, optimized SVGs; order + sections come from
-// manifest.json. This path is cheap: just unpack in order.
-// ---------------------------------------------------------------------------
-
 interface BundleManifest {
   version?: number;
   title?: string;
   pages?: { file: string; width?: number; height?: number }[];
   sections?: NotebookSection[];
   objectLinks?: NotebookObjectLink[];
-  /** 0-based hidden page indices (teacher answer keys). */
   hiddenPages?: number[];
 }
 
@@ -76,10 +58,6 @@ const parseBundle = async (
     pageList.map(async (p) => {
       const entry = zip.file(p.file);
       if (!entry) throw new Error(`Bundle missing page file: ${p.file}`);
-      // JSZip's async('blob') returns application/octet-stream regardless of
-      // file content. Re-wrap with the SVG mime type so the page renders when
-      // served back from Storage via <img src>; without it the browser refuses
-      // to render the response and every page shows a broken-image icon.
       const raw = await entry.async('blob');
       const blob = new Blob([raw], { type: 'image/svg+xml' });
       return { blob, extension: extensionOf(p.file) };
@@ -112,19 +90,12 @@ const parseBundle = async (
   };
 };
 
-// ---------------------------------------------------------------------------
-// Raw .notebook import: inline relative images/* as data URIs (no downscaling;
-// guarded by the size cap above). Bigger files go through the converter.
-// ---------------------------------------------------------------------------
-
-/** Replace every relative images/* href in one page SVG with a data URI. */
 const inlinePageImages = async (
   svgText: string,
   zip: JSZip,
   lookup: Map<string, string>,
   cache: Map<string, string>
 ): Promise<string> => {
-  // Collect distinct hrefs first, resolve to data URIs, then sync-replace.
   const hrefs = new Set<string>();
   for (const match of svgText.matchAll(imageHrefRegex())) {
     hrefs.add(match[2]);
@@ -134,7 +105,7 @@ const inlinePageImages = async (
   await Promise.all(
     Array.from(hrefs).map(async (href) => {
       const key = resolveImageKey(href, lookup);
-      if (!key) return; // unresolvable; leave the original href in place
+      if (!key) return;
       let uri = cache.get(key);
       if (!uri) {
         const entryName = lookup.get(key);
@@ -161,7 +132,6 @@ const parseRawNotebook = async (
   zip: JSZip,
   fileName: string
 ): Promise<ParsedNotebook> => {
-  // Collect page SVGs and non-page image assets.
   const pageEntries: { name: string; obj: JSZip.JSZipObject }[] = [];
   const assetEntries: { name: string; obj: JSZip.JSZipObject }[] = [];
 
@@ -178,7 +148,6 @@ const parseRawNotebook = async (
     }
   });
 
-  // Fallback for notebooks that store rendered page rasters instead of SVGs.
   if (pageEntries.length === 0) {
     const preview = zip.file('preview.png') ?? zip.file('thumbnail.png');
     if (preview) {
@@ -194,14 +163,9 @@ const parseRawNotebook = async (
   const availablePages = pageEntries.map((p) => p.name);
   const plan = await resolvePageOrder(zip, availablePages);
   const entryByName = new Map(pageEntries.map((p) => [p.name, p.obj]));
-  // Map source filename → output page index. SMART's shortcut targets
-  // reference original filenames; we need indices to populate
-  // NotebookObjectLink.targetPage.
   const filenameToIndex = new Map<string, number>();
   plan.order.forEach((name, i) => filenameToIndex.set(name, i));
 
-  // Inline images into each page (shared cache dedupes repeated images),
-  // and lift any SMART page-jump shortcuts into an objectLinks list.
   const imageLookup = buildImageLookup(zip);
   const imageCache = new Map<string, string>();
   const collectedLinks: NotebookObjectLink[] = [];
@@ -244,8 +208,6 @@ const parseRawNotebook = async (
     })
   );
 
-  // Surface the raw images as draggable assets (the Viewer "drag to board"
-  // feature). Pages already render fully via inlined data URIs.
   const assets = await Promise.all(
     assetEntries.map(async (entry) => ({
       blob: await entry.obj.async('blob'),
@@ -268,13 +230,11 @@ export const parseNotebookFile = async (
   const zip = new JSZip();
   await zip.loadAsync(file);
 
-  // 1. Pre-converted SpartBoard bundle (.spartnb): cheap, optimized fast-path.
   const manifestEntry = zip.file('manifest.json');
   if (manifestEntry) {
     return parseBundle(zip, manifestEntry, file.name);
   }
 
-  // 2. Raw SMART .notebook. Guard against inlining huge files in the browser.
   if (file.size > RAW_NOTEBOOK_INLINE_CAP_BYTES) {
     throw new NotebookTooLargeError(Math.round(file.size / (1024 * 1024)));
   }

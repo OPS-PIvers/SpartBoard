@@ -1,31 +1,11 @@
-/**
- * ShareStatusBanner — compact share-status chip with a click-to-expand
- * popover. Replaces the original wide top-center pill so the dashboard
- * canvas keeps its real estate during live sessions (especially important
- * on a projector).
- *
- * The chip is a small circular icon button anchored top-right. Color codes
- * the role:
- *
- *  - owner       : brand-blue ring + Radio icon (you're sharing)
- *  - collaborator: brand-blue ring + Cloud icon (Synced participant)
- *  - viewer      : amber ring + Eye icon (View-Only participant)
- *  - ended       : slate ring + Unlink icon (host revoked the share)
- *
- * Clicking the chip opens a glassmorphic popover with the host name, a
- * detail line, and the action button (Stop sharing / Leave / Detach).
- *
- * The sidebar's per-board ShareBadge already carries descriptive copy in
- * the dashboard list, so this chip stays minimal — its job is one-click
- * access to the live action.
- */
-
 import React, { useEffect, useRef, useState } from 'react';
 import { Cloud, Eye, Radio, Unlink, X } from 'lucide-react';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { Z_INDEX } from '@/config/zIndex';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 export const ShareStatusBanner: React.FC = () => {
   const { activeDashboard, stopSharingDashboard } = useDashboard();
@@ -33,7 +13,6 @@ export const ShareStatusBanner: React.FC = () => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Click-outside / Escape handling for the popover.
   useEffect(() => {
     if (!open) return undefined;
     const onPointerDown = (e: MouseEvent | TouchEvent) => {
@@ -66,8 +45,6 @@ export const ShareStatusBanner: React.FC = () => {
   let Icon: typeof Cloud;
   let label: string;
   let detail: string;
-  // The chip is a colored ring around a neutral background — keeps it tiny
-  // and projector-readable without a heavy filled pill.
   let ringClass: string;
   let actionLabel = 'Stop sharing';
   let actionVariant: 'warning' | 'info' = 'info';
@@ -125,7 +102,6 @@ export const ShareStatusBanner: React.FC = () => {
   };
 
   const accessibleLabel = `${label}${detail ? ` — ${detail}` : ''}`;
-  // Under full pages and the drawer so it never covers their close button; over a shown maximized widget so Stop sharing stays reachable.
   const chipZIndex = activeDashboard.widgets.some(
     (w) => w.maximized && !w.minimized
   )
@@ -170,9 +146,15 @@ export const ShareStatusBanner: React.FC = () => {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <Icon className={`w-4 h-4 shrink-0 ${ringClass}`} />
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                <SectionLabel
+                  as="span"
+                  size="xs"
+                  tracking="wider"
+                  tone="strong"
+                  block={false}
+                >
                   {label}
-                </span>
+                </SectionLabel>
               </div>
               {detail && (
                 <p className="mt-1 text-xs text-slate-600 leading-relaxed">
@@ -180,15 +162,15 @@ export const ShareStatusBanner: React.FC = () => {
                 </p>
               )}
             </div>
-            <button
-              type="button"
+            <IconButton
+              icon={<X className="w-3.5 h-3.5" />}
+              label="Close"
+              size="xs"
+              shape="rounded"
+              className="shrink-0 cursor-pointer"
               onClick={() => setOpen(false)}
-              aria-label="Close"
               {...tourAttr('share-status.close')}
-              className="shrink-0 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+            />
           </div>
           <div className="px-4 py-3">
             <button

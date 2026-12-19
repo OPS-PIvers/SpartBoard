@@ -1,11 +1,10 @@
-// Server-only list of the class ids each teacher may target (verified_classes/{uid}); firestore.rules reads `ids`.
 import * as admin from './firebaseAdmin';
+import { rawClassId } from './districtClassId';
+import { issuerOrgForEmail, mayCarryDistrictPrefix } from './issuerClassId';
 
 export const VERIFIED_CLASSES_COLLECTION = 'verified_classes';
 
-/** Far above any real teacher; keeps the doc and the rules' list compare small. */
 export const MAX_VERIFIED_CLASS_IDS = 400;
-/** Per-source caps that add up to the list cap, so no source crowds out another. */
 export const MAX_CLASSLINK_IDS = 300;
 export const MAX_TEST_IDS = 50;
 export const MAX_LMS_IDS = 50;
@@ -19,20 +18,14 @@ export interface VerifiedClassesDoc {
   test: string[];
   lms: string[];
   updatedAt: number;
-  /** When ClassLink last answered for this teacher; absent until it has. */
   classlinkAt?: number;
-  /** When the teacher last asked for a refresh; throttles refreshMyClassesV1. */
   refreshedAt?: number;
 }
 
 export interface VerifiedClassesSources {
-  /** null keeps the stored list (ClassLink could not answer). */
   classlink: readonly string[] | null;
-  /** Added to the stored ClassLink part without marking it freshly read. */
   addClasslink?: readonly string[];
-  /** null keeps the stored list. */
   test: readonly string[] | null;
-  /** Added to the stored list. */
   addLms?: readonly string[];
 }
 
@@ -54,13 +47,11 @@ export function isLmsClassId(id: string): boolean {
   return LMS_PREFIXES.some((p) => id.startsWith(p) && id.length > p.length);
 }
 
-/** The merged doc for `stored` plus `sources`; the newest LMS ids are kept. */
 export function mergeVerifiedClasses(
   stored: Partial<Record<keyof VerifiedClassesDoc, unknown>> | undefined,
   sources: VerifiedClassesSources,
   now: number
 ): VerifiedClassesDoc {
-  // Classes just imported go first, so a cap never drops them.
   const allClasslink = cleanIds([
     ...cleanIds(sources.addClasslink),
     ...(sources.classlink === null
@@ -128,7 +119,6 @@ export async function writeVerifiedClasses(
   });
 }
 
-/** Records LMS sections or courses the server just verified the caller teaches. */
 export async function addVerifiedLmsClasses(
   db: admin.firestore.Firestore,
   uid: string,
@@ -143,10 +133,8 @@ export async function addVerifiedLmsClasses(
   });
 }
 
-/** Until enforce is on, only a list ClassLink has answered for counts; a teacher without one is not narrowed. */
 export const MISSING_LIST_ALLOWS = true;
 
-/** The super-admin switch whose `enforce` field ends the missing-list allowance here and in firestore.rules. */
 export const CLASS_TARGETS_ENFORCE_PATH =
   'admin_settings/verified_classes_fill';
 
@@ -158,7 +146,6 @@ async function missingListAllowed(
   return !(snap.exists && snap.data()?.enforce === true);
 }
 
-/** The ids on `uid`'s list, or null when the teacher has no list that counts and is not narrowed yet. */
 export async function loadVerifiedClassIds(
   db: admin.firestore.Firestore,
   uid: string
@@ -170,11 +157,9 @@ export async function loadVerifiedClassIds(
   return new Set(cleanIds(data?.ids));
 }
 
-/** Shown when a class is not on the teacher's list. */
 export const CLASS_NOT_TAUGHT_MESSAGE =
-  'You can only assign to classes you teach in ClassLink.';
+  "This class isn't one of your current ClassLink classes. Select Import from ClassLink under My Classes. Then assign to the imported class.";
 
-/** The ids in `ids` that are not on `uid`'s verified list. */
 export async function unverifiedClassIds(
   db: admin.firestore.Firestore,
   uid: string,
@@ -183,13 +168,42 @@ export async function unverifiedClassIds(
   if (ids.length === 0) return [];
   const verified = await loadVerifiedClassIds(db, uid);
   if (!verified) return [];
-  return ids.filter((id) => !verified.has(id));
+  return missingFromVerified(db, uid, verified, ids);
 }
 
-// The rule's whole-string RE2 match, whose `.` excludes only `\n`.
+export async function missingFromVerified(
+  db: admin.firestore.Firestore,
+  uid: string,
+  verified: ReadonlySet<string>,
+  ids: readonly string[]
+): Promise<string[]> {
+  const missing = ids.filter((id) => !verified.has(id));
+  if (!missing.some(mayCarryDistrictPrefix)) return missing;
+  const orgId = await issuerOrgForUid(db, uid);
+  if (!orgId) return missing;
+  return missing.filter((id) => !verified.has(rawClassId(id, orgId)));
+}
+
+async function issuerOrgForUid(
+  db: admin.firestore.Firestore,
+  uid: string
+): Promise<string | null> {
+  let user: { email?: string; emailVerified?: boolean };
+  try {
+    user = await admin.auth().getUser(uid);
+  } catch {
+    return null;
+  }
+  if (!user.email || !user.emailVerified) return null;
+  try {
+    return await issuerOrgForEmail(db, user.email);
+  } catch {
+    return null;
+  }
+}
+
 const RULE_LMS_ID = /^(?:schoology|classroom):[^\n]+$/;
 
-/** The class targets firestore.rules `onVerifiedList` refuses: before enforce, one unlisted LMS id in first place (LTI launch) passes. */
 export async function refusedClassTargets(
   db: admin.firestore.Firestore,
   uid: string,
@@ -208,7 +222,6 @@ export async function refusedClassTargets(
   return missing;
 }
 
-/** A verified, non-student, non-PIN address from a callable token, or null. */
 export function staffEmailFromToken(token: unknown): string | null {
   if (!token || typeof token !== 'object') return null;
   const t = token as Record<string, unknown>;

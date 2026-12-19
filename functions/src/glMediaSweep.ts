@@ -1,4 +1,3 @@
-// Weekly sweep of Guided Learning uploads nothing references (GUIDED_LEARNING_STUDIO.md P5-3).
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -29,7 +28,6 @@ export interface SweepResult {
   deleted: string[];
 }
 
-// Only files a GL upload marked, older than the grace window; unmarked legacy files are never swept.
 function isCandidate(file: ListedFile, cutoff: number): boolean {
   if (!isGlMediaPath(file.name)) return false;
   if (file.metadata.metadata?.[GL_MEDIA_MARKER] !== '1') return false;
@@ -65,7 +63,6 @@ export async function runGlMediaSweep(
 ): Promise<SweepResult> {
   const candidates = await listCandidates(bucket, now - SWEEP_MIN_AGE_MS);
   if (candidates.length === 0) return { candidates: 0, deleted: [] };
-  // Throws on a failed scan, so a partial reference picture never deletes anything.
   const refs = await loadAllReferences(db, now);
   const deleted: string[] = [];
   const unrecorded = new Map<string, Promise<boolean>>();
@@ -73,7 +70,6 @@ export async function runGlMediaSweep(
     if (deleted.length >= SWEEP_MAX_DELETES) break;
     if (refs.has(path)) continue;
     try {
-      // An older client's save drops the file list, so that owner's files are never provably unused.
       const owner = glMediaOwner(path) ?? '';
       if (!unrecorded.has(owner))
         unrecorded.set(owner, ownerHasUnrecordedSet(db, owner));
@@ -90,7 +86,6 @@ export async function runGlMediaSweep(
 
 export const gcGuidedLearningMediaSweep = onSchedule(
   {
-    // Sundays 03:30 America/Chicago, outside classroom hours.
     schedule: '30 3 * * 0',
     timeZone: 'America/Chicago',
     memory: '512MiB',

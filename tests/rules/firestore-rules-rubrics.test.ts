@@ -1,14 +1,3 @@
-// Firestore security-rules tests for M12 rubrics (issue #2602):
-//   - /users/{uid}/rubrics/{rubricId} — owner-only CRUD, schema lock,
-//     studentRole denial, cross-user denial.
-//   - /shared_rubrics/{shareId} — authed get, author-gated create with
-//     schema lock, author/admin-only update+delete.
-//   - Phase-1 carry-over: a student UPDATE on a quiz response that
-//     touches `grading` (incl. rubricScores) is rejected.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -33,9 +22,6 @@ const PIN_KEY = 'pin-period_1-01';
 const RULES_PATH = fileURLToPath(
   new URL('../../firestore.rules', import.meta.url)
 );
-
-// Token-shape note: spell out every claim the rules touch — see
-// studentRoleClassGate.test.ts for the justification.
 
 let testEnv: RulesTestEnvironment;
 
@@ -132,10 +118,6 @@ beforeEach(async () => {
     await setDoc(doc(ctx.firestore(), teacherRubricPath), rubricFields());
   });
 });
-
-// ---------------------------------------------------------------------------
-// /users/{uid}/rubrics — owner access + schema lock
-// ---------------------------------------------------------------------------
 
 describe('/users/{uid}/rubrics — owner access', () => {
   it('owner can read their own rubric', async () => {
@@ -260,10 +242,6 @@ describe('/users/{uid}/rubrics — cross-user and role denial', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// /shared_rubrics — link-share gates
-// ---------------------------------------------------------------------------
-
 describe('/shared_rubrics — create/get/delete gates', () => {
   it('author can create a share doc with the locked schema', async () => {
     await assertSucceeds(
@@ -326,10 +304,6 @@ describe('/shared_rubrics — create/get/delete gates', () => {
     await assertFails(deleteDoc(doc(asOtherTeacher(), sharePath)));
   });
 });
-
-// ---------------------------------------------------------------------------
-// Phase-1 carry-over: student grading writes (incl. rubricScores) rejected
-// ---------------------------------------------------------------------------
 
 describe('quiz response UPDATE — student cannot touch grading.rubricScores', () => {
   beforeEach(async () => {

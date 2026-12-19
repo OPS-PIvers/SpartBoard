@@ -1,14 +1,3 @@
-// Firestore security rules regression coverage for `plcs/{plcId}/meetings`
-// — the PLC Meeting record (Decisions 4.0 + 4.0b, §3.7).
-//
-// Pins:
-//   - Only current PLC members can read meetings.
-//   - Create and update are server-only (plcNotesWriteV1): clients are refused.
-//   - Hard delete stays a direct member write (the shared delete rule).
-//   - Non-members cannot read or write.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -68,8 +57,6 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await testEnv.clearFirestore();
-  // Seed the PLC doc so membership lookups resolve. Two members so the
-  // PLC-owned (any-member-can-edit) posture is exercised.
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), `plcs/${PLC_ID}`), {
       name: 'Test PLC',
@@ -88,10 +75,6 @@ beforeEach(async () => {
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 const validMeeting = (overrides: Record<string, unknown> = {}) => ({
   id: MEETING_ID,
@@ -134,10 +117,6 @@ const seedMeeting = async (overrides: Record<string, unknown> = {}) => {
   });
 };
 
-// ---------------------------------------------------------------------------
-// Read
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId}/meetings — read', () => {
   beforeEach(() => seedMeeting());
 
@@ -149,10 +128,6 @@ describe('plcs/{plcId}/meetings — read', () => {
     await assertFails(getDoc(meetingRef(asNonMember())));
   });
 });
-
-// ---------------------------------------------------------------------------
-// Create and update: refused for clients (plcNotesWriteV1 writes them)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/meetings — client writes refused', () => {
   it('a member can no longer create a meeting', async () => {
@@ -196,10 +171,6 @@ describe('plcs/{plcId}/meetings — client writes refused', () => {
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// Delete
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/meetings — delete', () => {
   beforeEach(() => seedMeeting());

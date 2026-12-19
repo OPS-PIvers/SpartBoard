@@ -8,17 +8,14 @@ import { parseMultiAnswer } from '@/utils/quizMultiAnswer';
 import { normalizeAnswer } from '@/hooks/useQuizSession';
 import { AnswerPictureText } from './AnswerPictureText';
 
-/** Every option of a choice question in the results recap, with the student's picks marked. */
 export const RecapChoiceList: React.FC<{
   question: QuizPublicQuestion;
-  /** English choices, index-aligned with `question.choices`, matched against the stored answer. */
   canonicalChoices: readonly string[];
-  /** English text of options this student's modifications hid. */
   hiddenChoices?: readonly string[];
   studentAnswer: string;
   verdict: boolean | undefined;
-  /** The answer key, only when the published level reveals it. */
   correctAnswer: string | undefined;
+  rightPicks?: readonly string[];
   pictures: ReadonlyMap<string, AnswerPicture>;
   light: boolean;
 }> = ({
@@ -28,6 +25,7 @@ export const RecapChoiceList: React.FC<{
   studentAnswer,
   verdict,
   correctAnswer,
+  rightPicks,
   pictures,
   light,
 }) => {
@@ -39,7 +37,6 @@ export const RecapChoiceList: React.FC<{
       text: question.choices?.[i] ?? canonical,
     }))
     .filter((row) => !hidden.has(row.canonical));
-  // A pick that matches no shown option (reworded or since hidden) still shows.
   const shownKeys = new Set(rows.map((row) => normalizeAnswer(row.canonical)));
   for (const pick of question.type === 'MA'
     ? parseMultiAnswer(studentAnswer)
@@ -56,7 +53,8 @@ export const RecapChoiceList: React.FC<{
     rows.map((row) => row.canonical),
     studentAnswer,
     verdict,
-    correctAnswer
+    correctAnswer,
+    rightPicks
   );
   const rightText = light ? 'text-emerald-700' : 'text-emerald-300';
   const wrongText = light ? 'text-red-600' : 'text-red-300';

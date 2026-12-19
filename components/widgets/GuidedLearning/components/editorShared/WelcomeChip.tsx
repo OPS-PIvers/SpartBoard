@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { TextAreaField } from '@/components/common/TextField';
 import { createPortal } from 'react-dom';
 import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
 import { ChevronDown, MessageSquare } from 'lucide-react';
@@ -6,8 +7,7 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { Z_INDEX } from '@/config/zIndex';
 import { usePopoverPosition } from './usePopoverPosition';
 import { tourAttr } from '@/config/tourAnchors';
-
-// ─── WelcomeChip (compact "Welcome: On/Off ▾" with a textarea popover) ───────
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface WelcomeChipProps {
   enabled: boolean;
@@ -16,13 +16,6 @@ interface WelcomeChipProps {
   onMessageChange: (next: string) => void;
 }
 
-/**
- * Compact chip that surfaces the welcome-screen toggle + message
- * textarea in a popover instead of an always-visible block. Same
- * dismiss-on-outside-click contract as `SettingChip`. Keeping the
- * textarea in a popover lets the editor body stay short — the image
- * canvas keeps its real estate even when a welcome message is set.
- */
 const WELCOME_CHIP_POPOVER_WIDTH = 320;
 
 export const WelcomeChip: React.FC<WelcomeChipProps> = ({
@@ -38,9 +31,6 @@ export const WelcomeChip: React.FC<WelcomeChipProps> = ({
   useClickOutside(containerRef, () => setOpen(false), [popoverRef]);
 
   const trimmed = message.trim();
-  // The chip's status mirrors what the student app actually does at
-  // render time: an enabled toggle without content falls back to the
-  // default subtitle, so we surface it as "Off" here too.
   const status = enabled && trimmed.length > 0 ? 'On' : 'Off';
   const pos = usePopoverPosition(open, triggerRef, WELCOME_CHIP_POPOVER_WIDTH);
 
@@ -71,8 +61,6 @@ export const WelcomeChip: React.FC<WelcomeChipProps> = ({
       {open &&
         pos &&
         typeof document !== 'undefined' &&
-        // Portal'd to document.body so the popover escapes the modal
-        // body's `overflow-hidden` and the chip row's `overflow-x-auto`.
         createPortal(
           <WidgetAccentScope>
             <div
@@ -92,33 +80,29 @@ export const WelcomeChip: React.FC<WelcomeChipProps> = ({
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   e.nativeEvent.stopImmediatePropagation();
-                  // Also stop React's synthetic bubble: this popover renders in
-                  // the widget settings panel wrapped by DraggableWindow's
-                  // onKeyDown, whose flipped-close branch would otherwise fire and
-                  // close the whole settings panel along with this popover.
                   e.stopPropagation();
                   setOpen(false);
                 }
               }}
             >
               <label className="flex items-start gap-2 text-sm text-slate-700">
-                <input
-                  type="checkbox"
-                  {...tourAttr('gl-editor.welcome-enabled')}
+                <Checkbox
+                  anchor={tourAttr('gl-editor.welcome-enabled')}
                   checked={enabled}
-                  onChange={(e) => onEnabledChange(e.target.checked)}
-                  className="accent-brand-blue-primary w-4 h-4 mt-0.5"
+                  onChange={(checked) => onEnabledChange(checked)}
+                  className="mt-0.5"
                 />
                 <span className="font-bold text-xs">Show welcome screen</span>
               </label>
-              <textarea
-                {...tourAttr('gl-editor.welcome-message')}
+              <TextAreaField
+                anchor={tourAttr('gl-editor.welcome-message')}
                 value={message}
-                onChange={(e) => onMessageChange(e.target.value)}
+                onChange={onMessageChange}
                 disabled={!enabled}
                 rows={3}
                 placeholder="What should students know before they begin?"
-                className="mt-2 w-full bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm resize-none disabled:bg-slate-50 disabled:text-slate-400"
+                resize="none"
+                className="mt-2"
               />
             </div>
           </WidgetAccentScope>,

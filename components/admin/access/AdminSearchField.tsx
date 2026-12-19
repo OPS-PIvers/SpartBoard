@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { ArrowRight } from 'lucide-react';
@@ -28,7 +29,6 @@ export const AdminSearchField: React.FC<{
   );
 };
 
-/** Empty-result state that links to the other Access tabs that do match. */
 export const AccessSearchEmpty: React.FC<{
   tab: AccessTabId;
   fallback: string;
@@ -50,16 +50,17 @@ export const AccessSearchEmpty: React.FC<{
       {goToTab && elsewhere.length > 0 && (
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           {elsewhere.map((t) => (
-            <button
+            <Button
               key={t}
               type="button"
               onClick={() => goToTab(t)}
               {...tourFieldAttr('admin.access.search-elsewhere', 'admin', t)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-sm font-semibold text-brand-blue-primary hover:border-brand-blue-light"
+              variant="outline"
+              textCase="sentence"
             >
               Found on {ACCESS_TAB_LABELS[t]}
               <ArrowRight className="w-4 h-4" aria-hidden />
-            </button>
+            </Button>
           ))}
         </div>
       )}

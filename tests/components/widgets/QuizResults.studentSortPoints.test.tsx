@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import type { QuizConfig, QuizData, QuizResponse, QuizSession } from '@/types';
 
-// Hook stubs mirror QuizResults.studentsMaxPoints.test.tsx.
 const addToast = vi.fn();
 const updateWidget = vi.fn();
 const addWidget = vi.fn();
@@ -24,7 +23,6 @@ vi.mock('@/context/useDashboard', () => ({
     ],
   }),
 }));
-// The quiz final-score overlay reads Firestore; these tests don't cover it.
 vi.mock('@/hooks/gradebook/useFinalScoreOverlay', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/hooks/gradebook/useFinalScoreOverlay')
@@ -118,7 +116,6 @@ const renderStudents = () => {
   render(
     <QuizResults
       quiz={quiz}
-      // Ada Zeller scores higher, so score order and last-name order differ.
       responses={[
         makeResponse('2222', ['a', 'b']),
         makeResponse('1111', ['a', 'a']),

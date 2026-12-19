@@ -138,7 +138,7 @@ function fakeDb(seed: Record<string, Data>) {
   return { db, docs, bump };
 }
 
-const EMAIL = 'admin@school.org';
+const EMAIL = 'admin@orono.k12.mn.us';
 const STEP_A = {
   id: 'a',
   xPct: 50,
@@ -382,7 +382,6 @@ describe('web tour connector tools', () => {
     const out = (await call('get_web_tour', { set_id: 't1' })) as {
       steps: Data[];
     };
-    // A teacher's page words and title never reach Claude: the step's own words stay (C15).
     expect(out.steps[0].suggested_fix).toEqual({
       locator: { role: 'link', name: 'Gradebook', text: 'Gradebook' },
       changed: ['page position'],
@@ -390,7 +389,6 @@ describe('web tour connector tools', () => {
       runs: 2,
       found_at: expect.any(String) as unknown,
     });
-    // One teacher run is not enough.
     expect(out.steps[1]).not.toHaveProperty('suggested_fix');
     expect(JSON.stringify(out)).not.toContain('a.grades');
     expect(JSON.stringify(out)).not.toMatch(/Jane|Smith|Grades view/);
@@ -413,7 +411,6 @@ describe('web tour connector tools', () => {
       steps: Data[];
     };
     expect(next.steps[0]).not.toHaveProperty('suggested_fix');
-    // A check's new words stay in SpartBoard; Claude reads only the site's own clues.
     expect(next.steps[1].suggested_fix).toMatchObject({
       source: 'check',
       locator: { text: 'Grades', attrs: { testId: 'grades' } },
@@ -421,7 +418,6 @@ describe('web tour connector tools', () => {
     });
     expect(JSON.stringify(next)).not.toContain('Grades view');
 
-    // A later check that found the step clearly hides the check's fix.
     env.docs.set('building_web_tours/t1', {
       ...(env.docs.get('building_web_tours/t1') as Data),
       webTourChecked: { by: 'u1', at: 9, sig: 'x', results: { b: 'found' } },
@@ -431,7 +427,6 @@ describe('web tour connector tools', () => {
     };
     expect(later.steps[1]).not.toHaveProperty('suggested_fix');
 
-    // update_web_tour_text never touches a locator or the suggestions.
     const kept = (env.docs.get('building_web_tours/t1') as Data).webSuggestions;
     await call('update_web_tour_text', {
       set_id: 't1',
@@ -469,6 +464,41 @@ describe('web tour connector tools', () => {
     );
     expect(steps[0].web).not.toHaveProperty('claudeQuestion');
     expect(steps[1].web).toHaveProperty('claudeQuestion', 'Why?');
+  });
+
+  it('stays published when a published step only gains the written marker', () => {
+    const published = { at: 10, set: tour() };
+    const draft = {
+      ...tour(),
+      updatedAt: 30,
+      steps: [{ ...STEP_A, web: { ...STEP_A.web, written: true } }, STEP_B],
+    };
+    expect(publishState(draft, published)).toBe('published');
+  });
+
+  it('stays published when a draft picture keeps its uncropped original', () => {
+    const pictured = (original?: { path: string }) => ({
+      ...STEP_A,
+      web: {
+        ...STEP_A.web,
+        picture: {
+          path: 'p.png',
+          w: 10,
+          h: 10,
+          ...(original ? { original } : {}),
+        },
+      },
+    });
+    const published = {
+      at: 10,
+      set: { ...tour(), steps: [pictured(), STEP_B] },
+    };
+    const draft = {
+      ...tour(),
+      updatedAt: 30,
+      steps: [pictured({ path: 'o.png' }), STEP_B],
+    };
+    expect(publishState(draft, published)).toBe('published');
   });
 
   it('stays published when only check settings changed', () => {
@@ -733,7 +763,6 @@ describe('web tour connector tools', () => {
         },
       },
     };
-    // A step whose picture was removed but whose capture somehow stayed.
     const bare = {
       ...STEP_B,
       id: 'z',
@@ -852,7 +881,6 @@ describe('web tour connector tools', () => {
     expect(restored).toMatchObject({ step_count: 2 });
     const saved = env.docs.get('building_web_tours/t1') as Data;
     expect(saved.steps).toEqual([STEP_A, STEP_B]);
-    // The restore is a step-list edit too, so it can be undone with its own revision.
     expect(
       (saved.webRevisionPictures as { path: string }[]).map((k) => k.path)
     ).toEqual(['web_tour_pictures/t1/p1.jpg']);
@@ -967,6 +995,7 @@ describe('web tour connector tools', () => {
           css: '[data-tour="grades.export"]',
           attrs: { testId: 'export' },
         },
+        written: true,
       },
     });
     expect(out).toMatchObject({
@@ -978,7 +1007,7 @@ describe('web tour connector tools', () => {
         containing({
           id: written.id,
           number: 2,
-          kind: 'recorded',
+          kind: 'written',
           action: 'click',
           url_pattern: 'https://lms.example.com/course/*/grades',
           has_picture: false,
@@ -1300,7 +1329,7 @@ describe('web tour connector tools', () => {
       start_page: 'https://docs.google.com/forms/',
       note: matching(/Check tour/),
     });
-    expect(out.steps.map((s) => s.kind)).toEqual(['message', 'recorded']);
+    expect(out.steps.map((s) => s.kind)).toEqual(['message', 'written']);
     expect(out.steps[1]).toMatchObject({
       open_url: 'https://docs.google.com/forms/u/0/',
       done_when: { kind: 'target' },
@@ -1319,6 +1348,7 @@ describe('web tour connector tools', () => {
       urlPattern: 'https://docs.google.com/forms/d/*/edit',
       action: 'click',
       locator: { css: '#spartboard-send' },
+      written: true,
       openUrl: 'https://docs.google.com/forms/u/0/',
       doneWhen: { kind: 'target' },
     });

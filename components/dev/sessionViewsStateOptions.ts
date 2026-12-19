@@ -1,8 +1,3 @@
-/**
- * View and state option lists for SessionViewsDevHarness, kept in their own
- * module so the harness file only exports its component (react-refresh).
- */
-
 import {
   AUDIO_CAPTURE_STATES,
   AUDIO_CAPTURE_DARK_STATES,
@@ -30,6 +25,7 @@ export type ViewKey =
   | 'quiz-results'
   | 'va-monitor'
   | 'va-results'
+  | 'va-live'
   | 'audio-capture'
   | 'recording-controls'
   | 'quiz-editor'
@@ -49,8 +45,10 @@ export type StateKey =
   | 'past-due'
   | 'assigned-tab'
   | 'assigned-single'
+  | 'assignment-page'
   | 'multi-class'
   | 'no-answer-key'
+  | 'student-paused'
   | 'stop'
   | 'paused'
   | 'ended'
@@ -63,11 +61,15 @@ export type StateKey =
   | 'paper-copies'
   | 'bank-draw'
   | 'retakes'
+  | 'retake'
   | 'translated-fib'
+  | 'modification-levels'
   | 'ungraded-written'
+  | 'grade-while-open'
   | 'frq-attempts'
   | 'recording-upload'
   | 'recording-uploaded'
+  | 'short-answer'
   | AudioCaptureStateKey
   | RecordingControlStateKey
   | QuizEditorStateKey
@@ -82,6 +84,7 @@ export const VIEWS: { key: ViewKey; label: string }[] = [
   { key: 'quiz-results', label: 'Quiz Results' },
   { key: 'va-monitor', label: 'VA Monitor' },
   { key: 'va-results', label: 'VA Results' },
+  { key: 'va-live', label: 'VA Live (teacher-paced)' },
   { key: 'audio-capture', label: 'Audio capture' },
   { key: 'recording-controls', label: 'Recording controls' },
   { key: 'quiz-editor', label: 'Quiz editor' },
@@ -97,8 +100,6 @@ export interface StateOption {
   label: string;
 }
 
-// Families share state values ('archiving', 'deleted' and 'provisional' are in
-// both the grading and playback lists), so `id` qualifies the key by family.
 const qualify = (
   family: ViewKey | 'session',
   states: readonly StateKey[],
@@ -106,10 +107,6 @@ const qualify = (
 ): StateOption[] =>
   states.map((key) => ({ id: `${family}:${key}`, key, label: label(key) }));
 
-// State keys are partitioned by view family: monitors use the lifecycle
-// states (waiting/live/paused/ended), results use populated/empty. Offering
-// an irrelevant state for a view (e.g. "paused" on a results view) is a
-// harmless no-op — the mapper coerces to a sensible session status.
 const SESSION_STATE_LABELS: Record<string, string> = {
   waiting: 'Waiting (no responses)',
   live: 'Live',
@@ -121,8 +118,10 @@ const SESSION_STATE_LABELS: Record<string, string> = {
   'past-due': 'Per-class past the due (monitor)',
   'assigned-tab': 'Assigned tab, per class (monitor)',
   'assigned-single': 'Assigned tab, one class (monitor)',
+  'assignment-page': 'Assignment page, Students and Results (monitor)',
   'multi-class': 'Several classes',
   'no-answer-key': 'Answer key unread (VA monitor)',
+  'student-paused': 'One student paused alone (VA monitor)',
   stop: 'Stop checkpoint (monitor)',
   paused: 'Paused',
   ended: 'Ended',
@@ -135,11 +134,15 @@ const SESSION_STATE_LABELS: Record<string, string> = {
   'paper-copies': 'Printed group copies (monitor, results)',
   'bank-draw': 'Bank draw, 3 of 5 questions (results)',
   retakes: 'Retakes with a Final score (results, ?policy=)',
+  retake: 'A second attempt in progress (monitor)',
   'translated-fib': 'Spanish fill-in-the-blank answers (results)',
+  'modification-levels': 'Level 1 and Level 2 students (results)',
   'ungraded-written': 'Written answers half graded (monitor, results)',
+  'grade-while-open': 'Grade button on an open quiz (monitor)',
   'frq-attempts': 'Written answers over two attempts (results)',
   'recording-upload': 'Recording question, Upload audio (results)',
   'recording-uploaded': 'Recording question, audio uploaded (results)',
+  'short-answer': 'Short answers to grade (VA results)',
 };
 
 export const STATES: StateOption[] = [

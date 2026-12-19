@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, {
   useContext,
   useEffect,
@@ -22,6 +23,7 @@ import {
 import type {
   GuidedLearningSet,
   GuidedLearningStep,
+  WebTourBinding,
   WebTourCheckResult,
   WebTourPicture,
   WebTourSuggestion,
@@ -32,7 +34,7 @@ import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { logError } from '@/utils/logError';
-import { focusRing, headerIconBtn } from '@/components/common/lightChrome';
+import { headerIconBtn } from '@/components/common/lightChrome';
 import { buildNameMatcher } from '@/components/widgets/GuidedLearning/components/recorder/redaction';
 import {
   buildWebTourPrompt,
@@ -138,6 +140,9 @@ import { useWebPictureTools } from './useWebPictureTools';
 import { changedPictureSteps } from './pictureChange';
 import { webTourEditorDevSeed } from './webEditorDevSeed';
 import { copyText } from '@/utils/copyText';
+import { IconButton } from '@/components/common/IconButton';
+
+const withoutWritten = ({ written: _written, ...rest }: WebTourBinding) => rest;
 
 const LINK_COPY: Record<RecorderLink, string> = {
   off: '',
@@ -148,7 +153,6 @@ const LINK_COPY: Record<RecorderLink, string> = {
     "The SpartBoard extension isn't installed, or Chrome isn't signed in with your Orono staff account.",
 };
 
-/** A blank web step after `after`, on the same page, waiting for Fix on site to pick its target. */
 const newWebStep = (after: WebStep | undefined): WebStep => ({
   id: crypto.randomUUID(),
   xPct: 50,
@@ -164,7 +168,6 @@ const newWebStep = (after: WebStep | undefined): WebStep => ({
   },
 });
 
-/** Inserts `added` after the step with id `afterId`, or at the end when there is none. */
 const insertAfter = (
   steps: GuidedLearningStep[],
   afterId: string | null,
@@ -176,18 +179,13 @@ const insertAfter = (
   return next;
 };
 
-/** Edits a web tour in the shared tour editor shell, beside a stage that previews the step as the learner sees it. */
 export const WebTourEditor: React.FC<{
   initial: GuidedLearningSet;
   onClose: () => void;
-  /** The step selected when the editor opens; the first step when unset. */
   initialStepId?: string;
-  /** Starts a check as soon as the extension answers, for the list's Check tour. */
   startCheck?: boolean;
-  /** Goes to the site to fix the opening step once the extension answers, for the list's Fix issues. */
   startFix?: boolean;
 }> = ({ initial, onClose, initialStepId, startCheck, startFix }) => {
-  // Duplicate swaps the editor onto the copy.
   const [current, setCurrent] = useState(initial);
   return (
     <WebTourEditorBody
@@ -220,7 +218,6 @@ const WebTourEditorBody: React.FC<{
   const { user, isAdmin, canAccessFeature } = useAuth();
   const canFresh = useCanFreshservice();
   const access = useTourAuthor();
-  // An author deletes only a tour they made; the rule says the same.
   const canDelete = !!isAdmin || (!!user && initial.authorUid === user.uid);
   const stepsLabels = useStepsLabels();
   const uid = user?.uid ?? '';
@@ -270,25 +267,16 @@ const WebTourEditorBody: React.FC<{
   });
   const [runs, setRuns] = useState<TourRun[] | null>(null);
   const publishing = useRef(false);
-  // The step the next recorded step goes after; null appends.
   const recordAfter = useRef<string | null>(null);
-  // The same step, for the banner that says where new steps go.
   const [recordAt, setRecordAt] = useState<string | null>(null);
   const [notice, setNotice] = useState<TourShellNotice | null>(null);
-  // Resume: the step the tour's site tab is ready for ('end' past the last one), or null when that isn't known.
   const siteAt = useRef<string | null>(null);
-  // The step the run now playing will leave the site at, and how to ask for it again from the start.
   const headedFor = useRef<string | null>(null);
   const askAgain = useRef<(() => void) | null>(null);
-  // One recording on the site, whose steps undo together.
   const recordBatch = useRef<string | null>(null);
-  // Steps fixed from the site since the author last started a check, for its closing line.
   const fixedOnSite = useRef(0);
-  // A recording is under way on the site, from its Page bar.
   const [onSite, setOnSite] = useState(false);
-  // With the Page bar, the side panel was asked to record instead, for a tour with no page to open yet.
   const [viaPanel, setViaPanel] = useState(false);
-  // Steps asked to Retake: the site's answer replaces only their picture, not their target.
   const retaking = useRef(new Set<string>());
 
   useEffect(() => {
@@ -304,7 +292,6 @@ const WebTourEditorBody: React.FC<{
     };
   }, []);
 
-  // Runs of the published tour, for the fixes they suggest.
   useEffect(() => {
     let cancelled = false;
     loadTourRuns(initial.id)
@@ -323,7 +310,6 @@ const WebTourEditorBody: React.FC<{
     onStart: (sig) => saveCheck((s) => startCheckRun(s, uid, sig)),
     onResult: (sig, stepId, result) => {
       saveCheck((s) => recordCheckResult(s, sig, stepId, result));
-      // A step this check found clearly needs no earlier check's fix.
       if (result === 'found') saveFixes((s) => clearFoundSuggestion(s, stepId));
     },
     onSuggest: (sig, stepId, locator) =>
@@ -362,14 +348,12 @@ const WebTourEditorBody: React.FC<{
   const onStep = async (recorded: RecordedWebStep) => {
     if (publishing.current) throw new Error('Publishing; the step is re-sent');
     const cur = latest.current;
-    // A re-sent step is already here but its save may have failed, so save again before the ack.
     if (cur.steps.some((s) => s.id === recorded.id)) {
       if (draft.deleted.current) throw new Error('Tour deleted');
       await saveWebTourDraft(cur);
       return;
     }
     const picture = await uploadRecordedPicture(recorded, cur.id);
-    // A step that lands after Delete must not re-create the draft.
     if (draft.deleted.current) throw new Error('Tour deleted');
     const after = recordAfter.current;
     await saveNow(
@@ -384,7 +368,6 @@ const WebTourEditorBody: React.FC<{
       true,
       recordBatch.current ?? undefined
     );
-    // Each recorded step goes after the one before it, so a run keeps its order.
     if (after) {
       recordAfter.current = recorded.id;
       setRecordAt(recorded.id);
@@ -392,7 +375,6 @@ const WebTourEditorBody: React.FC<{
     select(recorded.id);
   };
 
-  // Fix on site: the new target and picture replace the step's; its title and tip stay.
   const onRepicked = async (recorded: RecordedWebStep) => {
     if (publishing.current) throw new Error('Publishing; the step is re-sent');
     const index = latest.current.steps.findIndex((s) => s.id === recorded.id);
@@ -401,7 +383,6 @@ const WebTourEditorBody: React.FC<{
     const picture = await uploadRecordedPicture(recorded, latest.current.id);
     if (draft.deleted.current) throw new Error('Tour deleted');
     const retake = retaking.current.delete(recorded.id);
-    // Retake keeps the step's target and markup and swaps only the picture; Fix on site replaces both.
     const web = retake
       ? {
           ...target.web,
@@ -417,7 +398,7 @@ const WebTourEditorBody: React.FC<{
             : {}),
         }
       : {
-          ...target.web,
+          ...withoutWritten(target.web),
           urlPattern: toUrlPattern(recorded.urlPattern) ?? '*',
           locator: scrubLocator(recorded.locator),
           ...(picture ? { picture } : {}),
@@ -428,7 +409,6 @@ const WebTourEditorBody: React.FC<{
         s.id === recorded.id ? { ...s, web } : s
       ),
     });
-    // The pick was a real click, so the site is now past this step.
     siteAt.current = afterStep(recorded.id);
     setStatus(
       retake
@@ -443,12 +423,10 @@ const WebTourEditorBody: React.FC<{
     onStep,
     onRepicked,
     onRestart: () => {
-      // Start over on the Page bar: forget where the site was and play from the tour's start page.
       siteAt.current = null;
       askAgain.current?.();
     },
     onRecheck: () => {
-      // A step was fixed where the check stopped; the check runs again by itself.
       fixedOnSite.current += 1;
       siteAt.current = null;
       void checker.start(latest.current, playProtocol);
@@ -456,7 +434,6 @@ const WebTourEditorBody: React.FC<{
     onRecordEnded: (added, failed) => {
       setOnSite(false);
       recordBatch.current = null;
-      // The site is past the last recorded step, or still where the run left it when nothing was recorded.
       siteAt.current = failed
         ? null
         : added === 0
@@ -474,7 +451,6 @@ const WebTourEditorBody: React.FC<{
     },
     onFixEnded: (stepId, why) => {
       retaking.current.delete(stepId);
-      // Cancelled on the bar: the site is still at the step the run played up to.
       siteAt.current = why === 'cancelled' ? headedFor.current : null;
       setStatus(
         why === 'failed'
@@ -484,26 +460,25 @@ const WebTourEditorBody: React.FC<{
     },
   });
 
-  // The author's own Check tour; a fix picked on the site needs the recorder link open to land.
   const startCheck = (fromStepId?: string) => {
     fixedOnSite.current = 0;
-    // A check plays from the start page, so where the site was no longer holds.
     siteAt.current = null;
     if (playProtocol >= PICK_IN_CHECK_PROTOCOL && recorder.link === 'off')
       recorder.connect();
     void checker.start(latest.current, playProtocol, fromStepId);
   };
-  // The list's Check tour starts the check once the extension has answered.
   const beginCheck = useEffectEvent(() => startCheck());
   useEffect(() => {
     if (startCheckOnOpen && extensionCanCheck) beginCheck();
   }, [startCheckOnOpen, extensionCanCheck]);
 
-  // A link that is gone for good ends a recording on the site, even if its end message never came.
+  useEffect(() => {
+    if (recorder.link === 'off' || recorder.link === 'unavailable')
+      recordBatch.current = null;
+  }, [recorder.link]);
   const siteRecording =
     onSite && recorder.link !== 'off' && recorder.link !== 'unavailable';
   const panelRecording = viaPanel && recorder.link === 'connected';
-  // A link that is gone ends a side panel recording too, so a later fix's link isn't mistaken for one.
   if (viaPanel && (recorder.link === 'off' || recorder.link === 'unavailable'))
     setViaPanel(false);
 
@@ -552,7 +527,6 @@ const WebTourEditorBody: React.FC<{
       field ? `${id}:${field}` : undefined
     );
 
-  // Reordering means the site tab no longer sits after a known step, so a fix starts over.
   const moveStep = (id: string, to: number) => {
     siteAt.current = null;
     change((cur) => {
@@ -576,7 +550,6 @@ const WebTourEditorBody: React.FC<{
       ...cur,
       steps: cur.steps.filter((s) => s.id !== id),
     }));
-    // Undo puts this step back where it was, whatever was edited since.
     setNotice({
       key: id,
       text: `Step ${i + 1} deleted.`,
@@ -607,7 +580,6 @@ const WebTourEditorBody: React.FC<{
 
   const addStepAt = (index: number) => {
     siteAt.current = null;
-    // A new step starts on the page of the nearest recorded step before it.
     const created = newWebStep(
       steps
         .slice(0, index)
@@ -620,11 +592,9 @@ const WebTourEditorBody: React.FC<{
     focusStepTitle(created.id);
   };
 
-  // Records on the site from its Page bar; false when this extension or tour can't, so the side panel is used.
   const recordOnSite = (afterId: string | null): boolean => {
     if (playProtocol < RECORD_BAR_PROTOCOL) return false;
     const index = afterId ? steps.findIndex((s) => s.id === afterId) : -1;
-    // The page of the nearest recorded step at or before where the new steps go.
     const near = steps
       .slice(0, index + 1)
       .reverse()
@@ -635,13 +605,11 @@ const WebTourEditorBody: React.FC<{
     if (!url) return false;
     setOnSite(true);
     recordBatch.current = crypto.randomUUID();
-    // The steps up to here are played first, so recording starts where they leave the site.
     const nextWeb = steps.slice(index + 1).find((s) => s.web);
     const target = nextWeb?.id ?? 'end';
     if (playProtocol >= PLAY_TO_PROTOCOL && near && index >= 0) {
       const from = leaveFor(target, () => void recordOnSite(afterId));
       if (from === target) {
-        // The site is already where the recording starts, so nothing is played.
         recorder.record(url, index + 1, 'keep');
         setStatus(`Opening the site to record after step ${index + 1}.`);
         return true;
@@ -690,7 +658,6 @@ const WebTourEditorBody: React.FC<{
   };
 
   const addStep = () => {
-    // A new step starts on the page of the nearest recorded step at or before the selection.
     const created = newWebStep(
       steps
         .slice(0, selectedIndex + 1)
@@ -715,7 +682,6 @@ const WebTourEditorBody: React.FC<{
     };
     if (playProtocol >= RECORD_BAR_PROTOCOL) {
       if (siteRecording || panelRecording) {
-        // Closing the link takes the Page bar away; steps already added stay.
         recorder.disconnect();
         setOnSite(false);
         setViaPanel(false);
@@ -723,7 +689,6 @@ const WebTourEditorBody: React.FC<{
       }
       startAt();
       if (recordOnSite(after)) return;
-      // No page to open yet: the side panel records, over a link a fix may have left open.
       setViaPanel(true);
       if (recorder.link !== 'connected') recorder.connect();
       return;
@@ -736,7 +701,6 @@ const WebTourEditorBody: React.FC<{
     recorder.connect();
   };
 
-  // A picture change saved now, as one undoable edit.
   const savePicture = async (
     stepId: string,
     picture: WebTourPicture | undefined
@@ -753,14 +717,12 @@ const WebTourEditorBody: React.FC<{
     setPictureSelected(false);
   };
 
-  /** The web step after `stepId`, or 'end': where the site stands once that step has been done. */
   const afterStep = (stepId: string): string => {
     const all = latest.current.steps;
     const at = all.findIndex((s) => s.id === stepId);
     return all.slice(at + 1).find((s) => s.web)?.id ?? 'end';
   };
 
-  /** Notes where the site is headed and how to ask again; returns where it stands now when a newer extension can resume from there. */
   const leaveFor = (target: string, again: () => void): string | null => {
     const from = playProtocol >= RESUME_PROTOCOL ? siteAt.current : null;
     siteAt.current = null;
@@ -769,7 +731,6 @@ const WebTourEditorBody: React.FC<{
     return from;
   };
 
-  // The extension opens the site and shows the Page bar; an older one needs the side panel.
   const goToSite = (step: WebStep, index: number, retake: boolean) => {
     const url = step.web ? pageUrlOf([step as HubStep], 0) : null;
     const verb = retake ? 'retake' : 'fix';
@@ -780,14 +741,12 @@ const WebTourEditorBody: React.FC<{
         return;
       }
       const site = { url, n: index + 1, retake };
-      // With earlier steps to do, the tour is played up to this one so its menu or dialog is really there.
       if (
         playProtocol >= PLAY_TO_PROTOCOL &&
         hubStepsOf(steps).findIndex((s) => s.id === step.id) > 0
       ) {
         const from = leaveFor(step.id, () => goToSite(step, index, retake));
         if (from === step.id) {
-          // The site is already at this step, so nothing is played.
           recorder.repick(step.id, { ...site, keep: true });
           setStatus(`Opening the site to ${verb} step ${index + 1}.`);
           return;
@@ -796,7 +755,6 @@ const WebTourEditorBody: React.FC<{
         void checker
           .playTo(latest.current, playProtocol, step.id, from ?? undefined)
           .then((playing) => {
-            // A tour that can't be played opens the step's own page instead.
             if (!playing) recorder.repick(step.id, site);
           });
         setStatus(`Playing the tour up to step ${index + 1} on the site.`);
@@ -822,7 +780,6 @@ const WebTourEditorBody: React.FC<{
     goToSite(step, index, true);
   };
 
-  // Fix issues on the list: a step the check couldn't find, with no fix to use here, is fixed on the site.
   const beginFix = useEffectEvent(() => {
     const index = steps.findIndex((s) => s.id === initialStepId);
     const step = steps[index];
@@ -840,7 +797,6 @@ const WebTourEditorBody: React.FC<{
     if (startFix && playProtocol >= PAGE_BAR_PROTOCOL) beginFix();
   }, [startFix, playProtocol]);
 
-  // The help article follows each publish; a site with no FreshService settings skips it quietly.
   const sendAfterPublish = async (setId: string) => {
     try {
       const res = await sendTourToFreshservice(setId, stepsLabels);
@@ -857,12 +813,9 @@ const WebTourEditorBody: React.FC<{
     setCheck(null);
     setBusy(true);
     setStatus('');
-    // Recorded steps wait (unacknowledged) until publishing is done.
     publishing.current = true;
     try {
       await saveNow(toPublish, false);
-      // The gate runs on the draft publishing reads, so nothing saved since slips through.
-      // Pictures undo or redo can bring back stay in Storage.
       await publishWebTour(
         toPublish.id,
         uid,
@@ -944,7 +897,6 @@ const WebTourEditorBody: React.FC<{
     if (await copyLink(set.id, set.title)) setStatus('Link copied.');
   };
 
-  // Saves first so Claude reads exactly what the admin sees.
   const copyForClaude = async (stepId?: string) => {
     let saved: GuidedLearningSet;
     try {
@@ -1001,7 +953,6 @@ const WebTourEditorBody: React.FC<{
           : null,
     busy: busy || writing.busy,
   });
-  // A Check tour this browser can't run, or one waiting on weak matches, says why on the status line.
   const main =
     computed.state === 'check' && !canCheck && !checking
       ? {
@@ -1020,7 +971,6 @@ const WebTourEditorBody: React.FC<{
             },
           }
         : computed;
-  // One sentence that says what to do next; nothing when the next thing is already plain.
   const firstProblem = steps.findIndex((step) => {
     const result = checkResults?.[step.id];
     return (
@@ -1100,7 +1050,6 @@ const WebTourEditorBody: React.FC<{
       : []),
   ];
 
-  // With the Page bar, an open link only means a fix or recording was asked for; steps arrive while one records.
   const receiving = canSiteRecord
     ? siteRecording || panelRecording
     : recorder.link === 'connected';
@@ -1121,7 +1070,6 @@ const WebTourEditorBody: React.FC<{
       } else if (state === 'check') startCheck();
       else if (state === 'publish') publish();
     },
-    // Play runs the published tour, so it shows once there is one.
     onPlay: hasLive
       ? () => window.open(buildTourUrl(set.id), '_blank', 'noopener,noreferrer')
       : undefined,
@@ -1168,8 +1116,10 @@ const WebTourEditorBody: React.FC<{
         icon: Circle,
         onSelect: () => recordFrom(stepId),
       },
-      // The steps before it are hurried through, and every step is still checked.
-      ...(playProtocol >= PLAY_TO_PROTOCOL && index > 0 && canCheck
+      ...(playProtocol >= PLAY_TO_PROTOCOL &&
+      index > 0 &&
+      canCheck &&
+      steps.slice(index).some((s) => !!s.web)
         ? [
             {
               id: 'check-from',
@@ -1235,16 +1185,16 @@ const WebTourEditorBody: React.FC<{
     rowAction: canCopyForClaude
       ? (stepId) => (
           // no-tour-anchor: per-step control repeats on every step
-          <button
-            type="button"
+          <IconButton
+            icon={<ClipboardCopy className="h-4 w-4" aria-hidden="true" />}
+            label="Copy for Claude"
+            variant="muted"
+            size="xs"
+            shape="rounded"
+            className="mt-1.5"
             onClick={() => void copyForClaude(stepId)}
-            aria-label="Copy for Claude"
-            title="Copy for Claude"
             data-testid="web-tour-step-copy-for-claude"
-            className={`mt-1.5 rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 ${focusRing}`}
-          >
-            <ClipboardCopy className="h-4 w-4" aria-hidden="true" />
-          </button>
+          />
         )
       : undefined,
     onAddStep: addStep,
@@ -1390,29 +1340,24 @@ const WebTourEditorBody: React.FC<{
                 {note}
               </p>
             ))}
-            <div
-              role="tablist"
-              className="flex gap-1 border-b border-slate-200 bg-slate-50 px-2 py-1.5"
-            >
-              {(['steps', 'settings'] as const).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === id}
-                  onClick={() => setTab(id)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${focusRing} ${
-                    tab === id
-                      ? 'bg-white text-brand-blue-dark shadow-xs'
-                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-                  }`}
-                  {...(id === 'steps'
-                    ? tourAttr('web-tour-editor.tab-steps')
-                    : tourAttr('web-tour-editor.tab-settings'))}
-                >
-                  {id === 'steps' ? 'Steps' : 'Settings'}
-                </button>
-              ))}
+            <div className="border-b border-slate-200 bg-slate-50 px-2 py-1.5">
+              <SegmentedControl
+                ariaLabel="Tour sections"
+                value={tab}
+                onChange={setTab}
+                options={[
+                  {
+                    value: 'steps' as const,
+                    label: 'Steps',
+                    anchor: tourAttr('web-tour-editor.tab-steps'),
+                  },
+                  {
+                    value: 'settings' as const,
+                    label: 'Settings',
+                    anchor: tourAttr('web-tour-editor.tab-settings'),
+                  },
+                ]}
+              />
             </div>
             {tab === 'settings' ? (
               <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-4 pt-3">
@@ -1487,7 +1432,6 @@ const WebTourEditorBody: React.FC<{
   );
 };
 
-/** A web step's outline row: its title, and the one thing about it that needs attention. */
 const outlineStep = (
   step: WebStep,
   index: number,

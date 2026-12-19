@@ -12,7 +12,6 @@ export interface BenchmarkFilter {
   set?: string;
 }
 
-/** Client-side filter: every whitespace-separated term must appear in `searchText`. */
 export function filterBenchmarks(
   benchmarks: StandardBenchmark[],
   filter: BenchmarkFilter
@@ -40,19 +39,16 @@ export function loadCatalog(): Promise<StandardBenchmark[]> {
       list.sort((a, b) =>
         a.code.localeCompare(b.code, undefined, { numeric: true })
       );
-      // Don't cache an empty catalog so a seed done mid-session shows on the next mount.
       if (list.length === 0) catalogPromise = null;
       return list;
     })
     .catch((err: unknown) => {
-      // Drop the cache so a later mount can retry after a transient failure.
       catalogPromise = null;
       throw err;
     });
   return catalogPromise;
 }
 
-/** Every catalog code, normalized, for spotting real codes in imported text. */
 export const loadCatalogCodes = async (): Promise<ReadonlySet<string>> =>
   new Set((await loadCatalog()).map((b) => normalizeStandardCode(b.code)));
 
@@ -64,7 +60,6 @@ interface UseStandardsCatalogResult {
 
 const EMPTY: StandardBenchmark[] = [];
 
-/** Fetches `standards_catalog` once per session; the promise is shared across mounts. */
 export function useStandardsCatalog(): UseStandardsCatalogResult {
   const [benchmarks, setBenchmarks] = useState<StandardBenchmark[]>(EMPTY);
   const [loading, setLoading] = useState(!isAuthBypass);

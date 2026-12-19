@@ -10,12 +10,12 @@ import { shareOwnRoot } from '../ownRoots';
 // eslint-disable-next-line @typescript-eslint/unbound-method -- restored onto the prototype after the suite
 const orig = Element.prototype.getBoundingClientRect;
 Element.prototype.getBoundingClientRect = function () {
-  return this.isConnected && this.tagName === 'BUTTON'
+  return this.isConnected &&
+    (this.tagName === 'BUTTON' || this.tagName === 'SELECT')
     ? new DOMRect(10, 10, 50, 20)
     : new DOMRect();
 };
 
-// Stopped after each test so no observer or timer outlives the environment.
 const installed: ReturnType<typeof installSeeker>[] = [];
 const installFrameSeeker: typeof installSeeker = (...args) => {
   const run = installSeeker(...args);
@@ -52,12 +52,28 @@ describe("an author's check doing a step", () => {
     const run = installFrameSeeker(document, (r) => reports.push(r));
     run({ ...seek, press: '' });
     expect(reports[0]).toMatchObject({ type: 'wt:found', weak: false });
-    // The author sees what is about to be pressed first.
     await vi.advanceTimersByTimeAsync(300);
     expect(clicked).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(500);
     expect(clicked).toHaveBeenCalledTimes(1);
     expect(reports.at(-1)).toEqual({ type: 'wt:auto', token: 't1' });
+  });
+
+  it('reports a step it could not do, so the check can say why it waits', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML =
+      '<select aria-label="Grade"><option>A</option></select>';
+    const reports: FrameReport[] = [];
+    const run = installFrameSeeker(document, (r) => reports.push(r));
+    run({
+      ...seek,
+      clues: { role: 'combobox', name: 'Grade' },
+      action: 'select',
+      press: 'Z',
+    });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(reports.some((r) => r.type === 'wt:auto')).toBe(false);
+    expect(reports.at(-1)).toEqual({ type: 'wt:stuck', token: 't1' });
   });
 
   it('presses nothing on a learner tour or a step left to the author', async () => {
@@ -98,7 +114,6 @@ describe("an author's check doing a step", () => {
     const select = document.querySelector<HTMLSelectElement>('#s')!;
     expect(perform(select, 'select', 'period 3')).toBe(true);
     expect(select.value).toBe('p3');
-    // A choice the list doesn't have is left for the author.
     expect(perform(select, 'select', 'Period 9')).toBe(false);
     expect(select.value).toBe('p3');
   });
@@ -150,7 +165,6 @@ describe('frame seeker', () => {
     expect(reports.at(-1)).toEqual({ type: 'wt:lost', token: 't1' });
   });
 
-  // jsdom can't make trusted events, so the target's handlers are called directly.
   const trusted = (type: string, button = 0) =>
     Object.create(MouseEvent.prototype, {
       isTrusted: { value: true },
@@ -199,7 +213,6 @@ describe('frame seeker', () => {
     expect(reports.filter((r) => r.type === 'wt:acted')).toHaveLength(2);
   });
 
-  // Searches after a page change run before the next frame paints.
   const FRAME = 17;
 
   it('searches again as soon as the page changes, not on a fixed delay', async () => {
@@ -278,7 +291,6 @@ describe('frame seeker', () => {
     run({ ...seek, next });
     spy.mockRestore();
     handlers.get('pointerdown')!(trusted('pointerdown'));
-    // Nothing is searched inside the learner's own event.
     expect(reports.map((r) => r.type)).toEqual(['wt:found', 'wt:acted']);
     await vi.advanceTimersByTimeAsync(FRAME);
     expect(reports.map((r) => r.type)).toEqual([

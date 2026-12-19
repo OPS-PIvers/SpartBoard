@@ -1,8 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 
-// EditorModalShell calls these hooks unconditionally. Stub them so the
-// grader can render outside a full provider tree.
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast: vi.fn() }),
 }));
@@ -88,7 +86,6 @@ const responseFor = (studentUid: string): QuizResponse => ({
   completedAttempts: 1,
 });
 
-// Enter in the points field commits the draft without waiting for the idle timer.
 const saveGrade = async () => {
   await act(() => {
     fireEvent.keyDown(screen.getByLabelText(/^Score$/), {
@@ -130,13 +127,11 @@ describe('FreeResponseGrader — per-student rubric override (M17 C4)', () => {
         onClose={vi.fn()}
       />
     );
-    // uid-a (student idx 0) gets the override rubric.
     expect(screen.getByText('Effort')).toBeInTheDocument();
     expect(
       screen.getByText('Alternate rubric for this student')
     ).toBeInTheDocument();
 
-    // Next student (uid-b) is unmatched — falls back to the base rubric.
     fireEvent.click(screen.getByRole('button', { name: /^next ungraded/i }));
     expect(screen.getByText('Thesis')).toBeInTheDocument();
     expect(screen.queryByText(/Alternate rubric/)).toBeNull();
@@ -196,7 +191,6 @@ describe('FreeResponseGrader — per-student rubric override (M17 C4)', () => {
     const overridesBySourcedId: Record<string, StudentOverride> = {
       'classlink:sid-a': { rubricOverrideByQuestion: { q1: overrideRubric } },
     };
-    // Empty map: no pseudonym resolution has happened yet (or the uid never resolved).
     const targetRefKeyByStudentUid = new Map<string, string>();
     render(
       <FreeResponseGrader
@@ -215,7 +209,6 @@ describe('FreeResponseGrader — per-student rubric override (M17 C4)', () => {
 
   it('falls back to the base rubric when the matched student has no override for this question', () => {
     const overridesBySourcedId: Record<string, StudentOverride> = {
-      // Override exists for the student, but not for question q1.
       'classlink:sid-a': { rubricOverrideByQuestion: {} },
     };
     const targetRefKeyByStudentUid = new Map([['uid-a', 'classlink:sid-a']]);

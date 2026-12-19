@@ -3,11 +3,6 @@ import { parseNotebookFile } from '@/utils/notebookParser';
 import { EditableObjectInfo } from '@/utils/notebookSvgEdit';
 import { PageEditor } from '@/components/widgets/SmartNotebook/components/PageEditor';
 
-/**
- * DEV-ONLY harness for iterating on the SVG page editor against real notebook
- * pages without the full Firestore/upload flow. Registered only when
- * import.meta.env.DEV is true, so it is tree-shaken out of production builds.
- */
 export const NotebookEditorDevHarness: React.FC = () => {
   const [pages, setPages] = useState<string[]>([]);
   const [index, setIndex] = useState(0);

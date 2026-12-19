@@ -1,3 +1,4 @@
+import { EditorTabs } from '@/components/common/EditorTabs';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
 import { ExternalLink, Keyboard, LibraryBig, X } from 'lucide-react';
@@ -11,6 +12,8 @@ import { Sparty } from '@/components/sparty/Sparty';
 import { useShowSparty } from '@/components/sparty/useShowSparty';
 import { SearchField } from '@/components/common/SearchField';
 import { useTourAuthor } from '@/components/tours/web/useTourAuthor';
+import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 interface HelpCenterModalProps {
   isOpen: boolean;
@@ -29,7 +32,6 @@ const TABS: {
   { id: 'guides', icon: LibraryBig },
 ];
 
-/** Tour authors and admins get a way to the Web tours page; mounted only while Help is open. */
 const WebToursLink: React.FC = () => {
   const { t } = useTranslation();
   const access = useTourAuthor();
@@ -61,13 +63,9 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const showSparty = useShowSparty();
-  const tabRefs = useRef<Partial<Record<HelpTab, HTMLButtonElement | null>>>(
-    {}
-  );
 
   useEffect(() => {
     if (!isOpen) return;
-    // Onboarding detector listens for both the flag and the event.
     try {
       localStorage.setItem('spart_cheatsheet_opened', 'true');
     } catch {
@@ -77,39 +75,13 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
     searchRef.current?.focus();
   }, [isOpen]);
 
-  // Remember whichever tab is showing, including the one the opener picked.
   const [recordedTab, setRecordedTab] = useState<HelpTab | null>(null);
   if (isOpen && tab !== recordedTab) {
     setRecordedTab(tab);
     setLastHelpTab(tab);
   }
 
-  const onTabListKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
-    const keys = [
-      'ArrowLeft',
-      'ArrowRight',
-      'ArrowUp',
-      'ArrowDown',
-      'Home',
-      'End',
-    ];
-    if (!keys.includes(e.key)) return;
-    e.preventDefault();
-    const current = TABS.findIndex((x) => x.id === tab);
-    const last = TABS.length - 1;
-    let nextIndex: number;
-    if (e.key === 'Home') nextIndex = 0;
-    else if (e.key === 'End') nextIndex = last;
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp')
-      nextIndex = (current + last) % TABS.length;
-    else nextIndex = (current + 1) % TABS.length;
-    const nextId = TABS[nextIndex].id;
-    onTabChange(nextId);
-    tabRefs.current[nextId]?.focus();
-  };
-
   const header = (
-    // Marker lets the global Ctrl+/ handler toggle Help even though the search box has focus.
     <div
       data-help-modal=""
       className="flex items-center gap-3 px-5 py-3.5 shrink-0 bg-brand-blue-primary text-white rounded-t-2xl"
@@ -127,15 +99,14 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
       />
       <div className="ml-auto flex shrink-0 items-center gap-1">
         <WebToursLink />
-        <button
-          type="button"
+        <IconButton
+          icon={<X size={20} />}
+          label={t('helpCenter.close')}
+          variant="on-dark"
+          size="xs"
           onClick={onClose}
-          aria-label={t('helpCenter.close')}
-          className="p-1 rounded-full text-white/80 hover:bg-white/15 hover:text-white transition-colors"
           {...tourAttr('help-center.close')}
-        >
-          <X size={20} />
-        </button>
+        />
       </div>
     </div>
   );
@@ -155,36 +126,21 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
         data-help-modal=""
         className="flex flex-1 min-h-0 min-w-0 flex-col md:flex-row"
       >
-        <nav
-          role="tablist"
-          aria-label={t('helpCenter.title')}
-          onKeyDown={onTabListKeyDown}
-          className="hidden md:flex md:w-[220px] shrink-0 flex-col gap-1 border-r border-slate-200 p-3"
-        >
-          {TABS.map(({ id, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`help-tab-${id}`}
-              aria-controls="help-tabpanel"
-              aria-selected={tab === id}
-              tabIndex={tab === id ? 0 : -1}
-              ref={(el) => {
-                tabRefs.current[id] = el;
-              }}
-              onClick={() => onTabChange(id)}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold text-left transition-colors ${
-                tab === id
-                  ? 'bg-brand-blue-primary/10 text-brand-blue-primary'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-              {...tourFieldAttr('help-center.tab', 'help', id)}
-            >
-              <Icon className="w-4 h-4" />
-              {t(`helpCenter.tabs.${id}`)}
-            </button>
-          ))}
+        <nav className="hidden md:flex md:w-[220px] shrink-0 flex-col gap-1 border-r border-slate-200 p-3">
+          <EditorTabs
+            variant="side"
+            ariaLabel={t('helpCenter.title')}
+            tabs={TABS.map(({ id, icon }) => ({
+              key: id,
+              label: t(`helpCenter.tabs.${id}`),
+              icon,
+              anchor: tourFieldAttr('help-center.tab', 'help', id),
+            }))}
+            value={tab}
+            onChange={onTabChange}
+            tabId={(id) => `help-tab-${id}`}
+            panelId={() => 'help-tabpanel'}
+          />
           {showSparty && (
             <div className="mt-auto flex justify-center pt-4">
               <Sparty
@@ -200,19 +156,18 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
           <label className="sr-only" htmlFor="help-tab-select">
             {t('helpCenter.title')}
           </label>
-          <select
+          <Select
             id="help-tab-select"
             value={tab}
-            onChange={(e) => onTabChange(e.target.value as HelpTab)}
-            className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-800"
-            {...tourAttr('help-center.tab-select')}
+            onChange={(value) => onTabChange(value)}
+            anchor={tourAttr('help-center.tab-select')}
           >
             {TABS.map(({ id }) => (
               <option key={id} value={id}>
                 {t(`helpCenter.tabs.${id}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div

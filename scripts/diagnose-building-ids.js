@@ -108,7 +108,6 @@ async function run() {
   });
   const db = getFirestore();
 
-  // ─── 1. User profiles (selectedBuildings) ────────────────────────────────
   console.log(
     '📥 Reading users/{uid}/userProfile/profile.selectedBuildings via collectionGroup…'
   );
@@ -134,7 +133,6 @@ async function run() {
     `   Scanned ${profileCount} profile docs, ${profilesWithBuildings} have selectedBuildings.`
   );
 
-  // ─── 2. Root user docs (.buildings) ──────────────────────────────────────
   console.log('\n📥 Reading users/{uid}.buildings (root doc)…');
   const usersSnap = await db.collection('users').get();
   const rootBuildingsCounts = new Map();
@@ -152,7 +150,6 @@ async function run() {
     `   Scanned ${usersSnap.size} root user docs, ${usersWithRootBuildings} have .buildings.`
   );
 
-  // ─── 3. Org-defined buildings ────────────────────────────────────────────
   console.log('\n📥 Reading /organizations/*/buildings/*…');
   const orgsSnap = await db.collection('organizations').get();
   const targetOrgs = args.org
@@ -161,8 +158,8 @@ async function run() {
   if (args.org && targetOrgs.length === 0) {
     console.warn(`   ⚠️  No organization found with id "${args.org}".`);
   }
-  const orgBuildings = new Map(); // orgId → [{id, name}]
-  const orgMemberBuildingIds = new Map(); // orgId → Map<id, count>
+  const orgBuildings = new Map();
+  const orgMemberBuildingIds = new Map();
   for (const orgDoc of targetOrgs) {
     const orgId = orgDoc.id;
     const buildingsSnap = await db
@@ -193,7 +190,6 @@ async function run() {
     orgMemberBuildingIds.set(orgId, counts);
   }
 
-  // ─── 4. Report ───────────────────────────────────────────────────────────
   const banner = (s) =>
     console.log(`\n${'═'.repeat(72)}\n  ${s}\n${'═'.repeat(72)}`);
 
@@ -237,7 +233,6 @@ async function run() {
     }
   }
 
-  // ─── 5. Mismatch analysis ────────────────────────────────────────────────
   banner('MISMATCH ANALYSIS');
   const allOrgBuildingIds = new Set();
   for (const list of orgBuildings.values()) {
@@ -275,7 +270,6 @@ async function run() {
     }
   }
 
-  // Profile vs root drift
   const onlyInProfile = [...selectedBuildingsCounts.keys()].filter(
     (id) => !rootBuildingsCounts.has(id)
   );

@@ -1,4 +1,5 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { TextField } from '@/components/common/TextField';
 import { Card } from '@/components/common/Card';
 import React, { useEffect, useRef, useState } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
@@ -20,6 +21,8 @@ import {
   normalizeSoundboardAudioUrl,
   fetchDriveAudioBlobUrl,
 } from '@/utils/soundboardAudioUrl';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface SoundboardConfigurationPanelProps {
   config: SoundboardGlobalConfig;
@@ -104,7 +107,6 @@ export const SoundboardConfigurationPanel: React.FC<
     };
   }, []);
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     config.buildingDefaults ?? {}
   );
@@ -203,8 +205,6 @@ export const SoundboardConfigurationPanel: React.FC<
     let audioSrc: string;
     let blobUrl: string | null = null;
 
-    // For Google Drive URLs, download via the authenticated API to avoid
-    // CORS / redirect issues with the public uc?export=download endpoint.
     if (validation.isGoogleDriveUrl && validation.driveFileId) {
       if (!googleAccessToken) {
         setPlayingId(null);
@@ -222,10 +222,6 @@ export const SoundboardConfigurationPanel: React.FC<
         );
         audioSrc = blobUrl;
       } catch {
-        // The token only covers files the app created or the user picked
-        // (drive.file scope), so pasted Drive links can 403 here. Fall back
-        // to the public download URL, which works for link-shared files —
-        // the same path the widget uses when no token is available.
         audioSrc = validation.normalizedUrl;
       }
     } else {
@@ -235,8 +231,6 @@ export const SoundboardConfigurationPanel: React.FC<
     const audio = new Audio(audioSrc);
     audioRef.current = audio;
 
-    // Revoke the blob URL only after playback finishes or fails — not on the
-    // 1s UI-reset timeout, which would cut off longer audio mid-stream.
     if (blobUrl) {
       const revoke = () => URL.revokeObjectURL(blobUrl);
       audio.addEventListener('ended', revoke, { once: true });
@@ -482,19 +476,18 @@ export const SoundboardConfigurationPanel: React.FC<
                         <label className="block text-xxs font-bold text-slate-500 uppercase mb-1">
                           Button Label
                         </label>
-                        <input
-                          type="text"
-                          {...tourFieldAttr(
+                        <TextField
+                          anchor={tourFieldAttr(
                             'admin.widget-config.field',
                             'soundboard',
                             `label-${sound.id}`
                           )}
                           value={sound.label}
-                          onChange={(e) =>
-                            updateCustomSound(index, { label: e.target.value })
+                          onChange={(v) =>
+                            updateCustomSound(index, { label: v })
                           }
-                          className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-blue-primary outline-hidden"
                           placeholder="e.g., School Song"
+                          size="sm"
                         />
                       </div>
                       <div>
@@ -517,20 +510,20 @@ export const SoundboardConfigurationPanel: React.FC<
                             }
                             className="h-8 w-8 rounded-sm cursor-pointer border-0 p-0"
                           />
-                          <input
-                            type="text"
-                            {...tourFieldAttr(
+                          <TextField
+                            anchor={tourFieldAttr(
                               'admin.widget-config.field',
                               'soundboard',
                               `colorHex-${sound.id}`
                             )}
                             value={sound.color ?? '#6366f1'}
-                            onChange={(e) =>
+                            onChange={(v) =>
                               updateCustomSound(index, {
-                                color: e.target.value,
+                                color: v,
                               })
                             }
-                            className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-blue-primary outline-hidden"
+                            size="sm"
+                            className="flex-1"
                           />
                         </div>
                       </div>
@@ -580,9 +573,14 @@ export const SoundboardConfigurationPanel: React.FC<
                             size={14}
                             className={isPlaying ? 'animate-pulse' : ''}
                           />
-                          <span className="text-xxs font-bold uppercase tracking-wider">
+                          <SectionLabel
+                            as="span"
+                            tracking="wider"
+                            tone="inherit"
+                            block={false}
+                          >
                             {isPlaying ? 'Playing...' : 'Test'}
-                          </span>
+                          </SectionLabel>
                         </button>
                       </div>
 
@@ -614,18 +612,19 @@ export const SoundboardConfigurationPanel: React.FC<
                     </div>
                   </div>
 
-                  <button
+                  <IconButton
+                    icon={<Trash2 size={16} />}
+                    label="Remove sound"
+                    variant="danger-hover"
+                    shape="square"
+                    className="mt-6"
                     onClick={() => removeCustomSound(index)}
                     {...tourFieldAttr(
                       'admin.widget-config.field',
                       'soundboard',
                       `remove-${sound.id}`
                     )}
-                    className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors mt-6"
-                    title="Remove sound"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  />
                 </div>
               );
             })}

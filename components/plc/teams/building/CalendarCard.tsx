@@ -1,5 +1,3 @@
-// `calendar` landing card and hero (T28): the Google Calendar embed the lead attaches in team settings.
-
 import React from 'react';
 import { CalendarDays, ExternalLink } from 'lucide-react';
 import {
@@ -35,7 +33,6 @@ const openCalendar = (url: string) =>
 export const CalendarCardView: React.FC<{
   url: string | undefined;
   title?: string;
-  /** Fixture stand-in for the iframe in the dev harness. */
   embed?: React.ReactNode;
 }> = ({ url, title = 'Calendar', embed }) => {
   if (!isCalendarEmbedUrl(url)) return null;

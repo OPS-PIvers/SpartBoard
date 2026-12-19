@@ -6,12 +6,6 @@ import {
   type ImageInsertionResult,
 } from '@/components/widgets/DrawingWidget/useImageInsertion';
 
-// We mock the two upstream hooks the insertion pipeline depends on. The tests
-// assert that paste / drop / picker all converge on the same processAndUpload
-// call with skipProcessing: true (whiteboard images should keep their original
-// backgrounds) and that the resulting URL flows into `onImageReady` with a
-// clamped on-canvas geometry.
-
 const mockUploadDisplayImage = vi.fn();
 const mockProcessAndUploadImage = vi.fn();
 
@@ -27,8 +21,6 @@ vi.mock('@/hooks/useStorage', () => ({
 
 vi.mock('@/hooks/useImageUpload', () => ({
   useImageUpload: (opts: { uploadFn?: (file: File) => Promise<string> }) => {
-    // Capture the uploadFn so a test can assert it routes through
-    // uploadDisplayImage with the user's uid.
     if (opts?.uploadFn) {
       (
         mockProcessAndUploadImage as unknown as { __uploadFn?: unknown }
@@ -64,14 +56,12 @@ const makeCanvas = (
   return canvas;
 };
 
-// jsdom doesn't natively load images; stub so readNaturalSize resolves quickly.
 class StubImage {
   onload: (() => void) | null = null;
   onerror: (() => void) | null = null;
   naturalWidth = 400;
   naturalHeight = 300;
   set src(_value: string) {
-    // Fire onload on next microtask so the Promise-based decode resolves.
     queueMicrotask(() => this.onload?.());
   }
 }
@@ -128,7 +118,6 @@ describe('useImageInsertion', () => {
 
     await act(async () => {
       result.current.handlePaste(event);
-      // Let the microtask queue flush so the image-decode + upload resolve.
       await Promise.resolve();
       await Promise.resolve();
       await Promise.resolve();
@@ -143,12 +132,10 @@ describe('useImageInsertion', () => {
     expect(onImageReady).toHaveBeenCalledTimes(1);
     const arg = onImageReady.mock.calls[0][0] as ImageInsertionResult;
     expect(arg.src).toBe('https://cdn/test.png');
-    // 400x300 natural, canvas 800x600 → max 400x300 cap fits exactly.
     expect(arg.w).toBe(400);
     expect(arg.h).toBe(300);
-    // Centered on the canvas (no focal point for paste).
-    expect(arg.x).toBe(200); // (800 - 400) / 2
-    expect(arg.y).toBe(150); // (600 - 300) / 2
+    expect(arg.x).toBe(200);
+    expect(arg.y).toBe(150);
   });
 
   it('paste with no image clipboard item is a no-op (no upload, no preventDefault)', async () => {
@@ -204,8 +191,6 @@ describe('useImageInsertion', () => {
     expect(preventDefault).toHaveBeenCalled();
     expect(onImageReady).toHaveBeenCalledTimes(1);
     const arg = onImageReady.mock.calls[0][0] as ImageInsertionResult;
-    // Image is 400x300 (capped to fit half the canvas); centered on the
-    // drop point (600, 400) → x = 600 - 200 = 400, y = 400 - 150 = 250.
     expect(arg.x).toBe(400);
     expect(arg.y).toBe(250);
     expect(arg.w).toBe(400);
@@ -253,16 +238,12 @@ describe('useImageInsertion', () => {
   it('openPicker triggers a click on the hidden file input', () => {
     const canvas = makeCanvas();
     const { result } = setup(canvas);
-    // The fileInputProps.ref is internal; spy via the click property of any
-    // input that subsequently appears. Easiest: spy on HTMLInputElement.click.
     const clickSpy = vi
       .spyOn(HTMLInputElement.prototype, 'click')
       .mockImplementation(() => {
         /* noop spy */
       });
-    // Attach the ref to a real input to mirror how the consumer renders it.
     const input = document.createElement('input');
-    // Force the ref to point at our input so click is observable.
     result.current.fileInputProps.ref.current = input;
     act(() => result.current.openPicker());
     expect(clickSpy).toHaveBeenCalled();

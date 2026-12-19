@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { inputClass } from './quizEditorFieldStyles';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface DraftNumberInputProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -10,16 +11,12 @@ export interface DraftNumberInputProps extends Omit<
   onCommit: (n: number) => void;
   min?: number;
   max?: number;
-  /** Rounds the committed value; off for decimal fields like a number-line step. */
   integer?: boolean;
-  /** Saves valid numbers on each keystroke; off for fields where a partial value would reshape the page. */
   commitWhileTyping?: boolean;
-  /** Short unit shown inside the field's right edge, e.g. "Sec". */
   unit?: string;
   anchor?: TourAnchorAttrs;
 }
 
-/** Number field that keeps what the teacher types and clamps on blur or Enter, so "1" on the way to "120" is never snapped to the minimum. */
 export const DraftNumberInput: React.FC<DraftNumberInputProps> = ({
   value,
   onCommit,
@@ -66,7 +63,6 @@ export const DraftNumberInput: React.FC<DraftNumberInputProps> = ({
       onChange={(e) => {
         const raw = e.target.value;
         setDraft(raw);
-        // Saves as the teacher types whenever the number is already valid.
         if (!commitWhileTyping) return;
         const n = parseFloat(raw);
         if (Number.isFinite(n) && inRange(n) && n !== value) onCommit(n);
@@ -89,9 +85,14 @@ export const DraftNumberInput: React.FC<DraftNumberInputProps> = ({
   return (
     <div className="relative">
       {input}
-      <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-xxs uppercase tracking-wider">
+      <SectionLabel
+        as="span"
+        tracking="wider"
+        block={false}
+        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+      >
         {unit}
-      </span>
+      </SectionLabel>
     </div>
   );
 };

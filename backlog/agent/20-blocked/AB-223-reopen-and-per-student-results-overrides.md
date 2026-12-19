@@ -1,0 +1,1 @@
+- **AB-223 Reopen and per-student results overrides** (S). Blocked on PT-348. Late finishers were re-checked on 2026-11-29 (#6934) and are fine. The open question is whether reopening a student drops their per-student `resultsOverride` (today it keeps mode 'shown'). Do what Paul picks in `hooks/useQuizSession.ts`, with a test.

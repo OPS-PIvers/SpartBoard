@@ -1,7 +1,3 @@
-/**
- * After the refactor, PersonalSpotifyPlayer is pure dispatch — either the
- * CTA or the Browser. Tests cover both branches.
- */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { PersonalSpotifyPlayer } from '@/components/widgets/MusicWidget/PersonalSpotifyPlayer';

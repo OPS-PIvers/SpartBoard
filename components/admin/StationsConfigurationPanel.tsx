@@ -11,27 +11,19 @@ import { StationsGlobalConfig, BuildingStationsDefaults } from '@/types';
 import { Card } from '@/components/common/Card';
 import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
+import { Select } from '@/components/common/Select';
 
 interface StationsConfigurationPanelProps {
   config: StationsGlobalConfig;
   onChange: (newConfig: StationsGlobalConfig) => void;
 }
 
-/**
- * Admin building-default panel for the Stations widget. Exposes the four
- * appearance fields the widget actually consumes (font family, text colour,
- * card surface colour, card opacity). `fontFamily` is stored in the shared
- * `TypographySettings` value space (`FONTS` ids like `'font-sans'`), so the
- * value seeded into a new widget instance matches what the teacher's own
- * Appearance tab would write — keeping the in-widget font selector in sync.
- */
 export const StationsConfigurationPanel: React.FC<
   StationsConfigurationPanelProps
 > = ({ config, onChange }) => {
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
@@ -77,23 +69,20 @@ export const StationsConfigurationPanel: React.FC<
           <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
             Default Font Family
           </label>
-          <select
-            {...tourFieldAttr(
+          <Select
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'stations',
               'fontFamily'
             )}
             value={currentBuildingConfig.fontFamily ?? 'global'}
-            onChange={(e) => {
-              const selected = e.target.value;
+            onChange={(next) => {
+              const selected = next;
               handleUpdateBuilding({
-                // 'global' is the sentinel for "inherit the dashboard font" —
-                // persist it as undefined so saved configs only ever hold a
-                // concrete FONTS id (mirrors TypographySettings behaviour).
                 fontFamily: selected === 'global' ? undefined : selected,
               });
             }}
-            className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+            size="sm"
           >
             {FONTS.map((f) => (
               <option key={f.id} value={f.id}>
@@ -102,7 +91,7 @@ export const StationsConfigurationPanel: React.FC<
                   : `${f.label} (${f.icon})`}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Default Text Colour */}

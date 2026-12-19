@@ -5,6 +5,7 @@ import {
   type QuizQuestion,
   type QuizResponse,
 } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import { gradeAnswer, paperAnswerFor } from '@/hooks/useQuizSession';
 import { gradingPaperTranscript } from '@/utils/paperWritten';
 import {
@@ -20,18 +21,13 @@ import {
 } from '@/utils/mediaGrading';
 
 export interface QuestionStat {
-  /** Students with a real (non-passed-over) answer. */
   answered: number;
-  /** Auto-graded slots, and how many earned full credit. */
   autoTotal: number;
   correct: number;
-  /** Manually graded slots (written primary, media primary, addendum), and how many carry a grade. */
   manualTotal: number;
   graded: number;
-  /** Responses whose whole-question score is final (not awaiting a grade, not excused). */
   scoredCount: number;
   ratioSum: number;
-  /** Mean of `pointsEarned / pointsMax` over scored responses, as a rounded percent. */
   averagePct: number | null;
 }
 
@@ -41,7 +37,6 @@ export type QuestionGradeFn = (
   response: QuizResponse
 ) => GradeResult;
 
-/** Same fold the scoreboard uses: manual grade threaded through, media slots applied. */
 export function gradeQuestionForResponse(
   question: QuizQuestion,
   studentAnswer: string,
@@ -66,7 +61,6 @@ export function gradeQuestionForResponse(
   );
 }
 
-/** Bind the translated FIB answer keys so `computeQuestionStats` grades with them. */
 export function makeQuestionGradeFn(
   fibGrading?: FibGradingContext | null
 ): QuestionGradeFn {
@@ -87,7 +81,6 @@ function emptyStat(): QuestionStat {
   };
 }
 
-/** Per-question counts plus the average earned ratio; ungraded and excused responses leave the mean. */
 export function computeQuestionStats(
   questions: QuizQuestion[],
   responses: QuizResponse[],
@@ -102,14 +95,12 @@ export function computeQuestionStats(
   }
 
   for (const r of responses) {
-    // Takes put several answer entries on one question; count the student once.
     const representative = selectRepresentativeAnswers(r.answers ?? []);
     representative.forEach((entry, questionId) => {
       const qStats = stats.get(questionId);
       const q = questionsById.get(questionId);
       if (!qStats || !q) return;
-      // A passed-over slot is not an answer, nor one left out of a choose-N section.
-      if (entry.unresponded || r._notChosen?.includes(questionId)) return;
+      if (entry.unresponded || r[NOT_CHOSEN]?.includes(questionId)) return;
       qStats.answered++;
 
       const slots = q.recording ? collectMediaSlots(q, r) : [];
@@ -133,7 +124,6 @@ export function computeQuestionStats(
         if (readSlotGrade(r.grading, q.id, 'addendum')) qStats.graded++;
       }
 
-      // `not-attempted` is a genuine 0; `awaiting-grade` is a placeholder and stays out.
       if (grade.excused || grade.state === 'awaiting-grade') return;
       if (grade.pointsMax <= 0) return;
       qStats.scoredCount++;

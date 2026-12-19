@@ -1,14 +1,15 @@
-// Google Tasks opt-in for team action items (docs/plans/shipped/GOOGLE_TASKS_ACTION_ITEMS.md D1).
 import React from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { useTranslation } from 'react-i18next';
 import { httpsCallable } from 'firebase/functions';
-import { Loader2 } from 'lucide-react';
+
 import { functions, isAuthBypass } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { Toggle } from '@/components/common/Toggle';
 import { requestAndExchangeAuthCode } from '@/utils/googleOAuthRefresh';
 import { logError } from '@/utils/logError';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export const GOOGLE_TASKS_SCOPE = 'https://www.googleapis.com/auth/tasks';
 
@@ -93,11 +94,11 @@ export const GoogleTasksSettings: React.FC = () => {
 
   return (
     <div className="mt-6">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+      <SectionLabel as="h3" size="xs" tracking="wider" tone="faint" space="md">
         {t('settings.connectedApps.googleTasks.heading', {
           defaultValue: 'Google Tasks',
         })}
-      </h3>
+      </SectionLabel>
       <div className="border-t border-slate-200 pt-3">
         <div className="flex items-center gap-3 text-sm">
           <span className="flex-1 font-medium text-slate-800">
@@ -106,7 +107,7 @@ export const GoogleTasksSettings: React.FC = () => {
             })}
           </span>
           {busy || status === null ? (
-            <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
+            <Spinner size="sm" tone="muted" />
           ) : (
             <Toggle
               checked={status.enabled}

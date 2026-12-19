@@ -1,14 +1,3 @@
-/**
- * The Quiz widget a substitute sees.
- *
- * The quiz lives in the teacher's own `users/` tree and the widget's library,
- * assignments and live sessions are all the teacher's, so a sub reads none of
- * them. What they get is the quiz the widget had open, bundled at share time
- * into the share's `keys/` collection, which only the subs the share names may
- * read (plan §3.1 A2). A named sub can also start it in the teacher's account,
- * when the org switch for that is on (plan §3.6, D8).
- */
-
 import React from 'react';
 import { BookOpen, Lock } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -41,8 +30,6 @@ export const SubShareQuizWidget: React.FC<{ widget: WidgetData }> = ({
       </div>
     );
   }
-  // The board snapshot carries the title, so name the quiz even when its
-  // questions did not travel.
   const title = config.selectedQuizTitle ?? 'This quiz';
   if (status === 'denied') {
     return (

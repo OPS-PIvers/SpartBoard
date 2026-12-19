@@ -1,4 +1,3 @@
-// PLC Data overview view-model (TEAMS_REDESIGN T16–T21): one featured assessment plus cross-assessment rollups.
 
 import type {
   LearningTarget,
@@ -36,21 +35,16 @@ export interface FeaturedAssessment {
   assessmentId: string;
   title: string;
   shortTitle: string;
-  /** The assessment's own date, or the aggregate's `ranAt` when the record is gone. */
   date: number;
   questionCount: number;
   pinned: boolean;
   itemAnalysis: ItemAnalysis;
   distribution: ScoreDistribution;
-  /** Mastery on this assessment's tagged questions only. */
   mastery: MasteryByTarget;
-  /** questionId → target code (or label) for the item-analysis tooltip. */
   targetOf: Record<string, string>;
-  /** targetId → how many of this assessment's questions carry the tag. */
   questionsPerTarget: Record<string, number>;
 }
 
-/** The mastery layer: the featured assessment when tagged, else the newest tagged one. */
 export interface MasteryLayer {
   assessmentId: string;
   title: string;
@@ -69,15 +63,10 @@ export interface RecentAssessmentRow {
 
 export interface DataOverviewModel {
   featured: FeaturedAssessment | null;
-  /** Null when no scored assessment has tagged questions (T18). */
   mastery: MasteryLayer | null;
-  /** A newer scored assessment than the pinned one (T6 nudge). */
   newer: { assessmentId: string; title: string; date: number } | null;
-  /** Oldest first. */
   trend: TeamTrendPoint[];
-  /** Oldest first, assessments with an aggregate only. */
   participation: ParticipationRow[];
-  /** Newest first. */
   recent: RecentAssessmentRow[];
   shortTitles: Record<string, string>;
   cutoffs: MasteryCutoffs;
@@ -88,17 +77,13 @@ export interface DataOverviewInput {
   assessments: readonly PlcCommonAssessment[];
   targets: readonly LearningTarget[];
   cutoffs?: MasteryCutoffs;
-  /** Members who teach; viewers excluded. */
   teacherUids: readonly string[];
   heroRef: TeamHeroRef | null;
-  /** Fixture override for chart labels. */
   shortTitles?: Record<string, string>;
-  /** Also flashcard checks, for target and standard mastery across assessments. */
   masteryAggregates?: readonly PlcAssessmentAggregate[];
   masteryAssessments?: readonly PlcCommonAssessment[];
 }
 
-/** Axis label for an assessment: its unit label, else a clipped title. */
 export function shortTitleFor(
   title: string,
   assessment?: PlcCommonAssessment | null
@@ -276,7 +261,6 @@ export function buildDataOverviewModel(
   };
 }
 
-/** A learning target's percent correct per assessment, across every tagged assessment (T5 target hero). */
 export function findTargetMastery(
   input: Pick<
     DataOverviewInput,
@@ -305,7 +289,6 @@ export function findTargetMastery(
   );
 }
 
-/** The `lowestTarget` hero rule: the active target with the lowest percent correct and enough data. */
 export function lowestTargetId(
   input: Pick<
     DataOverviewInput,
@@ -336,7 +319,6 @@ export function lowestTargetId(
   return lowest?.targetId ?? null;
 }
 
-/** Each scored assessment's questions with their target tag, newest first, for Manage targets. */
 export function buildTagQuestionSets(
   aggregates: readonly PlcAssessmentAggregate[],
   assessments: readonly PlcCommonAssessment[]
@@ -369,7 +351,6 @@ export function buildTagQuestionSets(
   });
 }
 
-/** Open action items across live notes and linked docs, and how many are the viewer's. */
 export function countOpenItems(
   notes: readonly {
     deletedAt?: number | null;

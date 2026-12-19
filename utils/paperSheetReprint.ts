@@ -5,6 +5,7 @@ import type {
   PaperPageMap,
   PaperRowGroup,
   QuizData,
+  QuizQuestion,
   QuizResponse,
   Rubric,
 } from '@/types';
@@ -23,8 +24,21 @@ import {
   rubricOfQuestion,
   rubricsJobField,
 } from './paperRubricPage';
-import { analyzePaperQuiz, matchingPairs } from './paperSheetPlan';
+import {
+  analyzePaperQuiz,
+  matchingPairs,
+  paperBlankLetters,
+  paperGroupShape,
+} from './paperSheetPlan';
+
+const partChoicesOf = (
+  q: QuizQuestion
+): { partChoices?: readonly number[] } => {
+  const partChoices = paperGroupShape(q)?.partChoices;
+  return partChoices ? { partChoices } : {};
+};
 import { pageMapsForSeat } from './paperSheetVersions';
+import { letteredBlanks } from './paperWritten';
 import type {
   PaperSheetQuestionText,
   PaperGroupText,
@@ -32,39 +46,27 @@ import type {
   SheetWrittenFill,
 } from './paperSheetPrint';
 
-/** A paper response mapped back onto the sheet it was bubbled on. */
 export interface SheetReprint {
   batchId: string;
   seat: number;
   questionCount: number;
   choiceCount: number;
   columnsPerPage: PaperGrid;
-  /** Question text per row, when the batch printed it beside the bubbles. */
   questionTexts?: PaperSheetQuestionText[];
   pageCount: number;
-  /** The batch's page maps (layoutVersion 2); the reprint then draws every page from them (D42). */
   pageMaps?: PaperPageMap[];
-  /** Printed page number of each reprint page, only when prompt pages were left out and the numbers moved. */
   printedPages?: number[];
-  /** Stem per written question id, for the headers above its box. */
   writtenTexts?: Record<string, string>;
-  /** Bubble the student filled per row; null for a passed or unclear row. */
   filled: (number | null)[];
-  /** The key's bubble per row; null when the quiz has no key for it. */
   correct: (number | null)[];
   unclear: boolean[];
-  /** Choose all rows: the bubbles filled and the key's bubbles, by sheet row. */
   filledSets?: Record<number, number[]>;
   correctSets?: Record<number, number[]>;
-  /** Matching, ordering and choose all text, for a question-text sheet. */
   groupTexts?: Record<string, PaperGroupText>;
-  /** Rubric per question id, for the words on rubric pages. */
   rubrics?: Record<string, Rubric>;
-  /** Graded level per category, by question id, filled on rubric pages. */
   rubricLevels?: Record<string, Record<string, string>>;
 }
 
-/** Bubble index of an option's text on this batch's sheet: its place in the printed order, or a bare letter for a stub. */
 function bubbleFor(
   choiceOrder: Record<string, string[]> | undefined,
   questionId: string,
@@ -72,7 +74,6 @@ function bubbleFor(
   recorded?: Record<string, string[]>
 ): number | null {
   if (!text) return null;
-  // An answer scanned before a choice was reworded still holds the wording printed then.
   for (const order of [choiceOrder?.[questionId], recorded?.[questionId]]) {
     if (!order) continue;
     let i = order.indexOf(text);
@@ -82,12 +83,10 @@ function bubbleFor(
     }
     if (i >= 0) return i;
   }
-  // A stub answer imported before the quiz was filled in is still a bare letter.
   const letter = CHOICE_LETTERS.indexOf(text.trim().toUpperCase());
   return letter < 0 ? null : letter;
 }
 
-/** Each rubric page's graded levels, from the response's rubric scores. */
 function rubricLevelsField(
   pageMaps: readonly PaperPageMap[],
   response: QuizResponse
@@ -108,19 +107,19 @@ function rubricLevelsField(
 
 function writtenTextsOf(
   pageMaps: readonly PaperPageMap[],
-  questions: ReadonlyMap<string, { text: string }>
+  questions: ReadonlyMap<string, { text: string; type?: string }>
 ): Record<string, string> {
   const texts: Record<string, string> = {};
   for (const map of pageMaps) {
     for (const item of map.items) {
-      const text = questions.get(item.questionId)?.text;
+      const q = questions.get(item.questionId);
+      const text = q?.type === 'FIB' ? letteredBlanks(q.text) : q?.text;
       if (item.kind === 'written' && text) texts[item.questionId] = text;
     }
   }
   return texts;
 }
 
-/** Redraws a paper response from its batch; no scan needed (D22). Null for online work. */
 export function planSheetReprint(
   response: QuizResponse,
   batch: PaperBatch,
@@ -129,14 +128,12 @@ export function planSheetReprint(
   if (!response.paperBatchId || response.paperSeat === undefined) return null;
   const seatMaps =
     batch.layoutVersion === 2 && batch.pageMaps?.length
-      ? // A prompt page holds nothing the student wrote, so a reprint leaves it out.
-        pageMapsForSeat(batch, response.paperSeat)?.filter((m) => !m.prompt)
+      ? pageMapsForSeat(batch, response.paperSeat)?.filter((m) => !m.prompt)
       : undefined;
   const pageMaps = seatMaps?.map((m, i) => ({ ...m, page: i + 1 }));
   const printedPages = seatMaps?.some((m, i) => m.page !== i + 1)
     ? seatMaps.map((m) => m.page)
     : undefined;
-  // A v2 batch reads its MC rows off the map, in sheet-row order; older batches recompute them.
   const rows = pageMaps
     ? pageMaps
         .flatMap(mcItemsOf)
@@ -186,13 +183,21 @@ export function planSheetReprint(
       if (Array.isArray(got)) filledSets[i] = got;
       if (Array.isArray(key)) correctSets[i] = key;
       groupTexts[row.questionId] ??= {
-        text: promptLabelOf(question),
+        text:
+          row.group === 'blank'
+            ? letteredBlanks(promptLabelOf(question))
+            : promptLabelOf(question),
         options,
         ...(row.group === 'match'
           ? {
               terms: matchingPairs(question.correctAnswer).map(([l]) => l),
             }
-          : {}),
+          : row.group === 'blank'
+            ? {
+                terms: paperBlankLetters(question),
+                ...partChoicesOf(question),
+              }
+            : {}),
       };
       return;
     }
@@ -255,7 +260,6 @@ export function planSheetReprint(
   };
 }
 
-/** The page number printed on reprint page `index` (0-based), which is what a kept page is filed under. */
 export function printedPageOf(
   reprint: Pick<SheetReprint, 'printedPages'>,
   index: number
@@ -267,11 +271,9 @@ export interface SheetReprintMarks {
   markAnswers: boolean;
   keyMode: 'off' | 'missed' | 'all';
   score?: string;
-  /** Crop, points and comment per written question id (D42). */
   written?: Readonly<Record<string, SheetWrittenFill>>;
 }
 
-/** The marks D23 draws: solid pick, margin ✓/✗ or "?", a ringed key per the key mode. */
 export function sheetFillFor(
   reprint: SheetReprint,
   options: SheetReprintMarks

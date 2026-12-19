@@ -34,7 +34,6 @@ export interface FocusModeOptions extends Pick<
   tabWarningThreshold?: number | 'off';
 }
 
-/** Focus mode with its auto-submit sub-rows, shared by the Quiz and Video Activity integrity steps. */
 export const FocusModeRows: React.FC<{
   options: FocusModeOptions;
   patch: (next: Partial<FocusModeOptions>) => void;
@@ -58,7 +57,6 @@ export const FocusModeRows: React.FC<{
       {focus && (
         <StepSubRows>
           <StepToggleRow
-            sub
             label="Auto-submit after repeated tab switches"
             anchor={tourFieldAttr(
               'assign-rule.toggle',
@@ -73,7 +71,7 @@ export const FocusModeRows: React.FC<{
             }
           />
           {threshold !== 'off' && (
-            <StepRow sub label="Warnings before auto-submit">
+            <StepRow label="Warnings before auto-submit">
               <StepNumberField
                 value={threshold}
                 min={TAB_WARNING_THRESHOLD_MIN}
@@ -93,7 +91,6 @@ export const FocusModeRows: React.FC<{
           )}
           {tabAwayTimerOn && (
             <StepToggleRow
-              sub
               label="Auto-submit if away too long"
               anchor={tourFieldAttr(
                 'assign-rule.toggle',
@@ -127,7 +124,6 @@ export const FocusModeRows: React.FC<{
           )}
           {pageProtectionsOn && (
             <StepToggleRow
-              sub
               label="Require fullscreen"
               anchor={tourFieldAttr(
                 'assign-rule.toggle',
@@ -144,7 +140,6 @@ export const FocusModeRows: React.FC<{
   );
 };
 
-/** Block copy and paste; with the focus-sessions flag it also blocks printing. */
 export const BlockCopyPasteRow: React.FC<{
   options: FocusModeOptions;
   patch: (next: Partial<FocusModeOptions>) => void;
@@ -170,13 +165,11 @@ export const BlockCopyPasteRow: React.FC<{
   );
 };
 
-/** "Quiz integrity": focus mode with its sub-settings, block copy and paste (D8). */
-export const QuizIntegrityStep: React.FC<QuizRuleStepProps> = ({
-  value,
-  onChange,
-  flashcards = false,
-}) => {
-  const stimulusQuotesOn = useQuizRuleGates().stimulusQuotesOn && !flashcards;
+export const QuizIntegrityStep: React.FC<
+  QuizRuleStepProps & { extraRows?: React.ReactNode }
+> = ({ value, onChange, flashcards = false, extraRows }) => {
+  const gates = useQuizRuleGates();
+  const stimulusQuotesOn = gates.stimulusQuotesOn && !flashcards;
   const o = value.sessionOptions;
   const patch = (next: Parameters<typeof patchQuizSessionOptions>[1]) =>
     onChange(patchQuizSessionOptions(value, next));
@@ -187,7 +180,7 @@ export const QuizIntegrityStep: React.FC<QuizRuleStepProps> = ({
       <BlockCopyPasteRow options={o} patch={patch} />
       {stimulusQuotesOn && (
         <StepToggleRow
-          label="Let students quote from passages"
+          label="Allow quoting from stimuli"
           anchor={tourFieldAttr(
             'assign-rule.toggle',
             'assign',
@@ -197,6 +190,7 @@ export const QuizIntegrityStep: React.FC<QuizRuleStepProps> = ({
           onChange={(allowStimulusQuotes) => patch({ allowStimulusQuotes })}
         />
       )}
+      {extraRows}
     </div>
   );
 };

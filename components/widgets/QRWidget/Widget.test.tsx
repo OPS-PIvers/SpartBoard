@@ -10,7 +10,6 @@ import { useAuth } from '@/context/useAuth';
 import { AuthContext } from '@/context/AuthContextValue';
 import { publishWidgetShareLink } from '@/utils/widgetShareLinks';
 
-// Mock the context using the standard pattern
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: vi.fn(),
 }));
@@ -38,8 +37,6 @@ const createMockWidget = (config: Partial<QRConfig> = {}): WidgetData => ({
   z: 1,
   flipped: false,
   config: {
-    // Default URL in QRWidget.tsx is 'https://google.com', but we can override it here.
-    // We will test the fallback explicitly in a separate test.
     url: 'https://example.com',
     ...config,
   },
@@ -56,7 +53,6 @@ describe('QRWidget', () => {
     (useFeaturePermissions as Mock).mockReturnValue({
       subscribeToPermission: vi.fn(
         (_type: string, callback: (p: unknown) => void) => {
-          // Mock default permission empty
           callback(null);
           return vi.fn();
         }
@@ -81,11 +77,9 @@ describe('QRWidget', () => {
   });
 
   it('renders with fallback URL when config.url is missing', () => {
-    // Create widget with explicit undefined url to trigger fallback
     const widget = createMockWidget({ url: undefined });
     render(<QRWidget widget={widget} />);
 
-    // Default fallback in QRWidget.tsx is 'https://google.com'
     const fallbackUrl = 'https://google.com';
     const img = screen.getByAltText('QR Code');
     expect(img).toHaveAttribute(
@@ -117,7 +111,6 @@ describe('QRWidget', () => {
   });
 
   it('applies global building defaults (url, color, bgcolor) when widget config lacks them', () => {
-    // Mock the permission hook to return global QR defaults
     (useFeaturePermissions as Mock).mockReturnValue({
       subscribeToPermission: vi.fn(
         (_type: string, callback: (p: unknown) => void) => {
@@ -137,11 +130,10 @@ describe('QRWidget', () => {
       ),
     });
 
-    const widget = createMockWidget({ url: undefined }); // simulate empty url
+    const widget = createMockWidget({ url: undefined });
     render(<QRWidget widget={widget} />);
 
     const img = screen.getByAltText('QR Code');
-    // Check fallback URL, color, and bgcolor
     expect(img).toHaveAttribute(
       'src',
       expect.stringContaining(encodeURIComponent('https://school.edu'))
@@ -155,7 +147,6 @@ describe('QRWidget', () => {
   });
 
   it('falls back to default colors for invalid hex codes in admin config', () => {
-    // Mock the permission hook to return global QR defaults with invalid colors
     (useFeaturePermissions as Mock).mockReturnValue({
       subscribeToPermission: vi.fn(
         (_type: string, callback: (p: unknown) => void) => {
@@ -178,7 +169,6 @@ describe('QRWidget', () => {
     render(<QRWidget widget={widget} />);
 
     const img = screen.getByAltText('QR Code');
-    // Should fallback to 000000 and ffffff
     expect(img).toHaveAttribute('src', expect.stringContaining('color=000000'));
     expect(img).toHaveAttribute(
       'src',
@@ -202,7 +192,6 @@ describe('QRWidget', () => {
 
   it('renders synced URL from Text Widget without writing to Firestore', () => {
     const targetText = 'https://synced-from-text.example';
-    // Mock a text widget in the dashboard
     mockActiveDashboard.widgets = [
       {
         id: 'text-widget-1',
@@ -211,8 +200,6 @@ describe('QRWidget', () => {
       } as WidgetData,
     ];
 
-    // QR Widget configured to sync — stored url is stale; the widget must
-    // derive the displayed URL from the text widget without writing back.
     const widget = createMockWidget({
       syncWithTextWidget: true,
       url: 'https://stale-stored.example',
@@ -225,17 +212,9 @@ describe('QRWidget', () => {
       'src',
       expect.stringContaining(encodeURIComponent(targetText))
     );
-    // No Firestore write — the URL is derived, not mirrored.
     expect(mockUpdateWidget).not.toHaveBeenCalled();
   });
 
-  // Regression test for the bug fixed in this PR. The previous implementation
-  // ran a useEffect that called updateWidget() any time activeDashboard.widgets
-  // changed identity (i.e. on every dashboard mutation), generating a Firestore
-  // write per dashboard render when stored qr.url differed from current text
-  // widget content. The fix derives the URL inline via useMemo; this test
-  // guards the regression by mutating the text content and asserting that the
-  // displayed url updates without any write back to the QR widget's config.
   it('reflects updated Text Widget content without writing to Firestore', () => {
     const initialText = 'https://initial.example';
     mockActiveDashboard.widgets = [
@@ -246,8 +225,6 @@ describe('QRWidget', () => {
       } as WidgetData,
     ];
 
-    // Stored url intentionally stale — the old code would have written
-    // updateWidget() on mount to "catch up" to the text content.
     const widget = createMockWidget({
       syncWithTextWidget: true,
       url: 'https://stored-but-ignored.example',
@@ -260,7 +237,6 @@ describe('QRWidget', () => {
     );
     expect(mockUpdateWidget).not.toHaveBeenCalled();
 
-    // Simulate the text widget content changing (and a sibling appearing).
     const updatedText = 'https://updated.example';
     mockActiveDashboard.widgets = [
       {
@@ -280,13 +256,10 @@ describe('QRWidget', () => {
     });
     rerender(<QRWidget widget={widget} />);
 
-    // Display updates live...
     expect(screen.getByAltText('QR Code')).toHaveAttribute(
       'src',
       expect.stringContaining(encodeURIComponent(updatedText))
     );
-    // ...and still no Firestore writes. The buggy implementation would have
-    // called updateWidget on both renders.
     expect(mockUpdateWidget).not.toHaveBeenCalled();
   });
 });
@@ -300,11 +273,6 @@ describe('QRSettings', () => {
       updateWidget: mockUpdateWidget,
     });
   });
-
-  // Note: Using fireEvent instead of userEvent here because the component is fully controlled
-  // via the useDashboard hook. In a unit test with mocks, the prop doesn't update
-  // after the event, causing userEvent.type to "snap back" the value on each keystroke,
-  // making it impossible to type a full string. fireEvent.change simulates the final state.
 
   it('updates URL when input changes', () => {
     const widget = createMockWidget();
@@ -353,7 +321,7 @@ describe('QRSettings', () => {
   });
 
   it('shows warning when synced but no text widget exists', () => {
-    mockActiveDashboard.widgets = []; // Ensure no widgets
+    mockActiveDashboard.widgets = [];
     const widget = createMockWidget({ syncWithTextWidget: true });
     render(<QRSettings widget={widget} />);
 
@@ -369,7 +337,6 @@ describe('QRSettings', () => {
         config: { content: syncedText },
       } as WidgetData,
     ];
-    // Stored url intentionally stale.
     const widget = createMockWidget({
       syncWithTextWidget: true,
       url: 'https://stale-stored.example',
@@ -472,7 +439,6 @@ describe('QRSettings', () => {
         );
         renderWithConnections(qr);
         expect(urlOf()).toContain(encodeURIComponent('https://wall.example/a'));
-        // The connection tab marks it instead of the pill.
         expect(screen.queryByText('Linked')).not.toBeInTheDocument();
 
         act(() =>

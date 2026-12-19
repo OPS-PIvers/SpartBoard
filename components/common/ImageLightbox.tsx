@@ -2,18 +2,16 @@ import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { Z_INDEX } from '@/config/zIndex';
+import { usePortalRoot } from './portalRoot';
 
 interface ImageLightboxProps {
   src: string;
   alt: string;
-  /** Text shown under the image, e.g. the answer the picture belongs to. */
   caption?: string;
-  /** Buttons under the image, e.g. Remove. */
   actions?: React.ReactNode;
   onClose: () => void;
 }
 
-/** Full-screen image viewer over a dimmed backdrop; Escape, backdrop click, or the X closes it. */
 export const ImageLightbox: React.FC<ImageLightboxProps> = ({
   src,
   alt,
@@ -22,18 +20,17 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
   onClose,
 }) => {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const { doc } = usePortalRoot();
 
-  // Focus the close button on open, return focus to the opener on close.
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
+    const opener = doc.activeElement as HTMLElement | null;
     closeRef.current?.focus();
     return () => opener?.focus?.();
-  }, []);
+  }, [doc]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Tab') {
-        // The close button is the only control unless actions are passed.
         const root = closeRef.current?.parentElement;
         const items = root
           ? Array.from(
@@ -43,7 +40,7 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
         if (items.length === 0) return;
         const first = items[0];
         const last = items[items.length - 1];
-        const active = document.activeElement;
+        const active = doc.activeElement;
         if (!root?.contains(active)) {
           e.preventDefault();
           first.focus();
@@ -60,11 +57,9 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
       e.stopPropagation();
       onClose();
     };
-    document.addEventListener('keydown', handleKeyDown, true);
-    return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [onClose]);
-
-  if (typeof document === 'undefined') return null;
+    doc.addEventListener('keydown', handleKeyDown, true);
+    return () => doc.removeEventListener('keydown', handleKeyDown, true);
+  }, [onClose, doc]);
 
   return createPortal(
     <div
@@ -111,6 +106,6 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
         />
       )}
     </div>,
-    document.body
+    doc.body
   );
 };

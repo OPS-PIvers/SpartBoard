@@ -1,6 +1,3 @@
-// Firestore security-rules regression for the gradebook data model (docs/plans/shipped/GRADEBOOK.md).
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -36,7 +33,6 @@ const ADMIN = 'admin-uid';
 const PLC = 'plc-gradebook';
 const SESSION = 'quiz-session-1';
 const OTHER_SESSION = 'quiz-session-2';
-// Mirrors GRADEBOOK_MARK_BATCH in utils/gradebook/gradebookModel.ts.
 const GRADEBOOK_MARK_BATCH = 8;
 const MARK_ID = `${SESSION}__${STUDENT}`;
 
@@ -457,6 +453,48 @@ describe('gradebook_columns', () => {
     );
   });
 
+  it.each([
+    ['flashcards', 'flashcard_sessions'],
+    ['mini-app', 'mini_app_sessions'],
+    ['projects', 'project_runs'],
+    ['writing', 'writing_assignment_sessions'],
+  ])(
+    'lets the owner tag a %s column with standards, and only the owner read them',
+    async (kind, collectionName) => {
+      const id = `${kind}-tagged-1`;
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), `${collectionName}/${id}`), {
+          teacherUid: TEACHER,
+        });
+      });
+      const tag = {
+        id: 'mn-ela-RL.5.1',
+        kind: 'standard',
+        code: 'RL.5.1',
+        label: 'Quote accurately',
+      };
+      const path = `gradebook_columns/${id}`;
+      await assertSucceeds(
+        setDoc(
+          doc(teacherDb(), path),
+          column({ kind, sessionId: id, targets: [tag] })
+        )
+      );
+      const snap = await assertSucceeds(getDoc(doc(teacherDb(), path)));
+      expect(snap.data()?.targets).toEqual([tag]);
+      await assertSucceeds(updateDoc(doc(teacherDb(), path), { targets: [] }));
+      await assertFails(getDoc(doc(otherDb(), path)));
+      await assertFails(getDoc(doc(studentDb(), path)));
+      await assertFails(updateDoc(doc(otherDb(), path), { targets: [tag] }));
+      await assertFails(
+        setDoc(
+          doc(otherDb(), path),
+          column({ kind, sessionId: id, ownerUid: OTHER, targets: [tag] })
+        )
+      );
+    }
+  );
+
   it('reads a column not set up yet as missing instead of failing', async () => {
     const snap = await assertSucceeds(
       getDoc(doc(teacherDb(), `gradebook_columns/${SESSION}`))
@@ -540,6 +578,30 @@ describe('personal settings and class state', () => {
     await assertFails(getDoc(doc(otherDb(), classPath)));
     await assertFails(
       setDoc(doc(teacherDb(), classPath), { ...classState, rosterId: 'x' })
+    );
+
+    const proficiency = {
+      scale: { source: 'district' },
+      method: 'decaying',
+      updatedAt: 2,
+    };
+    await assertSucceeds(
+      setDoc(doc(teacherDb(), classPath), { ...classState, proficiency })
+    );
+    await assertSucceeds(getDoc(doc(teacherDb(), classPath)));
+    await assertFails(getDoc(doc(otherDb(), classPath)));
+    await assertFails(
+      setDoc(doc(otherDb(), classPath), {
+        ...classState,
+        ownerUid: OTHER,
+        proficiency,
+      })
+    );
+    await assertFails(
+      setDoc(doc(teacherDb(), classPath), {
+        ...classState,
+        proficiency: 'decaying',
+      })
     );
   });
 });

@@ -16,7 +16,6 @@ interface CardLayout {
 const isCardId = (id: string): id is StudentCardId =>
   (STUDENT_CARD_IDS as readonly string[]).includes(id);
 
-/** Card order and hidden cards, saved per teacher per class. */
 export function useStudentCardLayout(): CardLayout & {
   save: (next: CardLayout) => void;
 } {

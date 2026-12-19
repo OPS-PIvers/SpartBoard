@@ -1,4 +1,3 @@
-// The answer-key side of a question's student keyboard: links, accent keys and math boxes.
 import React from 'react';
 import type { QuizQuestion } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
@@ -42,7 +41,6 @@ const renderMathKeyInput: RenderAnswerInput = (props) => (
 export const AnswerKeyKeyboard: React.FC<{
   question: QuizQuestion;
   onChange: (updates: Partial<QuizQuestion>) => void;
-  /** Absent where the student keyboard isn't offered. */
   keyboard: KeyboardSettings | undefined;
   children: (parts: {
     links: React.ReactNode;

@@ -13,6 +13,9 @@ import {
   saveAsNewPlan,
   switchPlan,
 } from './seatingPlans';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 
 interface SeatingPlanPickerProps {
   widgetId: string;
@@ -30,7 +33,6 @@ export const SeatingPlanPicker: React.FC<SeatingPlanPickerProps> = ({
   onPrint,
 }) => {
   const { showPrompt, showConfirm } = useDialog();
-  // Dialogs are async; read the newest config when they resolve.
   const configRef = useRef(config);
   useLayoutEffect(() => {
     configRef.current = config;
@@ -102,54 +104,49 @@ export const SeatingPlanPicker: React.FC<SeatingPlanPickerProps> = ({
     onChange(deletePlan(configRef.current, active.id));
   };
 
-  const iconButton =
-    'relative touch-target-expand p-1.5 rounded-md text-slate-500 hover:bg-slate-200 hover:text-slate-700 transition-colors disabled:opacity-40 disabled:hover:bg-transparent';
-
   return (
     <div className="p-2 border-b border-slate-200 space-y-1.5">
-      <p className="text-xxs font-black text-slate-500 uppercase tracking-widest">
+      <SectionLabel as="p" weight="black" space="none">
         Seating plan
-      </p>
+      </SectionLabel>
       {plans.length > 0 && (
         <div className="flex items-center gap-1">
-          <select
+          <Select
             aria-label="Seating plan"
-            {...tourAttr('seating.plan-select', widgetId, 'seating-chart')}
+            anchor={tourAttr('seating.plan-select', widgetId, 'seating-chart')}
+            size="sm"
+            className="flex-1"
             value={active?.id ?? ''}
-            onChange={(e) => {
-              if (e.target.value) void handleSwitch(e.target.value);
+            onChange={(id) => {
+              if (id) void handleSwitch(id);
             }}
-            className="flex-1 min-w-0 p-1.5 text-xs border border-slate-200 bg-white rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden font-bold text-slate-700"
-          >
-            {!active && <option value="">Unsaved seats</option>}
-            {plans.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              ...(active ? [] : [{ value: '', label: 'Unsaved seats' }]),
+              ...plans.map((p) => ({ value: p.id, label: p.name })),
+            ]}
+          />
           {active && (
             <>
-              <button
-                type="button"
+              <IconButton
+                icon={<Pencil className="w-3.5 h-3.5" />}
+                label="Rename plan"
+                variant="muted"
+                size="sm"
+                shape="rounded"
+                className="disabled:hover:bg-transparent"
                 {...tourAttr('seating.rename-plan', widgetId, 'seating-chart')}
                 onClick={() => void handleRename()}
-                className={iconButton}
-                title="Rename plan"
-                aria-label="Rename plan"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
+              />
+              <IconButton
+                icon={<Trash2 className="w-3.5 h-3.5" />}
+                label="Delete plan"
+                variant="muted"
+                size="sm"
+                shape="rounded"
+                className="disabled:hover:bg-transparent"
                 {...tourAttr('seating.delete-plan', widgetId, 'seating-chart')}
                 onClick={() => void handleDelete()}
-                className={iconButton}
-                title="Delete plan"
-                aria-label="Delete plan"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              />
             </>
           )}
         </div>

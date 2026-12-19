@@ -4,7 +4,6 @@ import { Z_INDEX } from '@/config/zIndex';
 
 interface FloatingControlsProps {
   widgetId: string;
-  /** Right: a column just past the window's right edge. Below: a row under the window. */
   side: 'right' | 'below';
   children: React.ReactNode;
 }
@@ -20,7 +19,6 @@ const sameRect = (a: Rect | null, b: Rect) =>
   a.right === b.right &&
   a.bottom === b.bottom;
 
-/** Controls that float outside a widget's window and follow it while it moves or resizes. */
 export const FloatingControls: React.FC<FloatingControlsProps> = ({
   widgetId,
   side,
@@ -28,9 +26,9 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
 }) => {
   const [rect, setRect] = useState<Rect | null>(null);
   const [height, setHeight] = useState(0);
+  const [panelWidth, setPanelWidth] = useState(120);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // The window can move by drag, resize or board pan, so track its box each frame while shown.
   useEffect(() => {
     let frame = 0;
     let last: Rect | null = null;
@@ -60,14 +58,16 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
   useLayoutEffect(() => {
     const el = panelRef.current;
     if (!el) return;
-    const measure = () => setHeight(el.offsetHeight);
+    const measure = () => {
+      setHeight(el.offsetHeight);
+      setPanelWidth(el.offsetWidth);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  // The widget's toolbar moves above the window so it never covers the row below.
   useEffect(() => {
     if (side !== 'below') return;
     window.dispatchEvent(
@@ -92,7 +92,14 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
     ? { visibility: 'hidden' }
     : side === 'right'
       ? {
-          left: Math.min(rect.right + GAP, window.innerWidth - MARGIN - 120),
+          left:
+            rect.right + GAP + panelWidth <= window.innerWidth - MARGIN ||
+            rect.left - GAP - panelWidth < MARGIN
+              ? Math.min(
+                  rect.right + GAP,
+                  window.innerWidth - MARGIN - panelWidth
+                )
+              : rect.left - GAP - panelWidth,
           top: Math.max(MARGIN, rect.top),
         }
       : {
@@ -107,6 +114,7 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
           ),
         };
 
+  // allow-popover: floating widget controls, not an anchored panel
   return createPortal(
     <div
       ref={panelRef}

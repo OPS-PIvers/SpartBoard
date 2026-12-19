@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useContext, useState } from 'react';
 import {
   AlertTriangle,
@@ -95,7 +96,6 @@ const AgendaFace: React.FC<{
 
   const choices = agendaChoices(courses, rosters ?? []);
   const choice = resolveAgendaChoice(config, choices);
-  // Rosters arrive before Courses, so a saved Course pick waits rather than flashing "No agenda yet".
   const waitingForCourse =
     loading && !!config.courseId && choice?.course?.id !== config.courseId;
   useAgendaDeckCheck(picking ? null : (choice?.course ?? null), saveCourse);
@@ -155,7 +155,6 @@ const AgendaFace: React.FC<{
   const aspect = agendaAspect(agenda);
   const openUrl = agenda ? agendaOpenUrl(agenda.fileId) : null;
   const blocked = deckBlocksStudents(course);
-  // Too small for the controls: the slide alone, which is what a tiny agenda is for.
   const slideOnly =
     !!embedUrl && !widget.maximized && (widget.w < 200 || widget.h < 200);
 
@@ -447,9 +446,10 @@ const FaceButton: React.FC<
     icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   } & React.ButtonHTMLAttributes<HTMLButtonElement>
 > = ({ icon: Icon, children, ...rest }) => (
-  <button
+  <Button
     type="button"
-    className="inline-flex items-center justify-center rounded-lg bg-brand-blue-primary font-semibold text-white hover:bg-brand-blue-light active:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2"
+    textCase="sentence"
+    size="sm"
     style={{
       marginTop: 'min(8px, 2cqmin)',
       fontSize: 'calc(min(15px, 4.5cqmin) * var(--widget-text-scale, 1))',
@@ -464,5 +464,5 @@ const FaceButton: React.FC<
       style={{ width: 'min(18px, 4.8cqmin)', height: 'min(18px, 4.8cqmin)' }}
     />
     {children}
-  </button>
+  </Button>
 );

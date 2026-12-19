@@ -1,17 +1,3 @@
-// Regression for the org-role hierarchy helpers — isSuperAdmin(),
-// isDomainAdmin(), isBuildingAdmin(), isOrgMember() — plus the three inline
-// identity checks in the same collections (members/{emailLower} self-probe
-// read, members/{emailLower} lastActive self-write, admins/{email} self-read)
-// that key off request.auth.token.email, a self-reported claim on this
-// project's Auth (email/password sign-in is also supported). Before this fix
-// none of these checked email_verified, so anyone who registered an
-// unverified account using a REAL org member's address inherited that
-// member's org-scoped access (up to and including the super-admin tier) without ever proving ownership of the address. Mirrors
-// adminEmailVerification.test.ts's proof for the sibling isAdmin() fix
-// (PR #2915).
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -39,9 +25,6 @@ const RULES_PATH = fileURLToPath(
 
 let testEnv: RulesTestEnvironment;
 
-// Same uid space an attacker could occupy: any self-registered account can
-// claim a real member's email as its token `email` — only `email_verified`
-// is out of their control (Google Sign-In sets it; email/password does not).
 const asUnverified = (uid: string, email: string) =>
   testEnv
     .authenticatedContext(uid, { email, email_verified: false })
@@ -134,7 +117,6 @@ beforeEach(async () => {
     await setDoc(doc(db, `organizations/${ORG_ID}/analytics/latest`), {
       users: 4,
     });
-    // The real site admin's /admins doc, independent of who claims that email.
     await setDoc(doc(db, `admins/${SITE_ADMIN_EMAIL}`), { addedAt: 1 });
   });
 });

@@ -1,5 +1,4 @@
-/** Share a Collection as a copy, Synced or View-Only. */
-
+import { Button } from '@/components/common/Button';
 import { type FC, useState, useId, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -23,14 +22,10 @@ import { Modal } from '@/components/common/Modal';
 interface ShareCollectionLinkCreatorModalProps {
   isOpen: boolean;
   collection: Collection | null;
-  /** Boards in the Collection and its sub-collections, in walk order. */
   boards: Dashboard[];
-  /** Where each board sits among the sub-collections. */
   tree?: CopyShareTree;
-  /** The collection, a parent or a sub-collection is already in a live share. */
   inLiveShare?: boolean;
   onClose: () => void;
-  /** Opens ShareWithSubModal. */
   onShareWithSub?: () => void;
 }
 
@@ -59,7 +54,6 @@ export const ShareCollectionLinkCreatorModal: FC<
 
   const linkedLive =
     !!collection?.linkedCollectionId && !collection.linkedCollectionEnded;
-  // Already in a live share, view-as, or no tree: only a copy is offered.
   const liveSharing = !linkedLive && !inLiveShare && !outward.active && !!tree;
   const effectiveMode: ShareMode = liveSharing ? mode : 'copy';
   const existingLiveUrl =
@@ -84,10 +78,6 @@ export const ShareCollectionLinkCreatorModal: FC<
       }
     }
     setBusy(true);
-    // try/finally guarantees `setBusy(false)` runs even if a future
-    // refactor adds an early `return` after a throw or an unawaited
-    // sub-action raises — without it, the modal would lock into a
-    // permanently "Creating…" state for the rest of the session.
     try {
       let url: string;
       try {
@@ -111,9 +101,6 @@ export const ShareCollectionLinkCreatorModal: FC<
           boardCount: boards.length,
           mode: effectiveMode,
         });
-        // `commitBoardBatches` re-throws partial-failure errors with a
-        // descriptive cause that's safe to show — surface verbatim so the
-        // host knows "X of Y boards committed" rather than a generic toast.
         const message =
           err instanceof Error
             ? err.message
@@ -282,20 +269,21 @@ export const ShareCollectionLinkCreatorModal: FC<
               </>
             )}
             <div className="flex justify-end gap-2 pt-2">
-              <button
+              <Button
                 type="button"
                 onClick={onClose}
                 {...tourAttr('share-collection.cancel')}
-                className="px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 rounded-sm"
+                variant="quiet"
+                textCase="sentence"
               >
                 {t('common.cancel', { defaultValue: 'Cancel' })}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => void handleCreate()}
                 disabled={busy}
                 {...tourAttr('share-collection.create')}
-                className="px-3 py-1.5 text-sm font-bold bg-brand-blue-primary text-white rounded-sm hover:bg-brand-blue-dark disabled:opacity-50"
+                textCase="sentence"
               >
                 {busy
                   ? t('shareCollection.creating', {
@@ -304,7 +292,7 @@ export const ShareCollectionLinkCreatorModal: FC<
                   : t('shareCollection.createLink', {
                       defaultValue: 'Create link',
                     })}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -345,7 +333,7 @@ export const ShareCollectionLinkCreatorModal: FC<
                 className="flex-1 px-2 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-sm select-all"
                 onFocus={(e) => e.currentTarget.select()}
               />
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   void (async () => {
@@ -359,20 +347,22 @@ export const ShareCollectionLinkCreatorModal: FC<
                   })();
                 }}
                 {...tourAttr('share-collection.copy-link')}
-                className="px-2 py-1.5 text-xs font-bold bg-slate-100 text-slate-700 rounded-sm hover:bg-slate-200"
+                variant="secondary"
+                textCase="sentence"
+                size="sm"
               >
                 {t('shareCollection.copy', { defaultValue: 'Copy' })}
-              </button>
+              </Button>
             </div>
             <div className="flex justify-end">
-              <button
+              <Button
                 type="button"
                 onClick={onClose}
                 {...tourAttr('share-collection.done')}
-                className="px-3 py-1.5 text-sm font-bold bg-brand-blue-primary text-white rounded-sm hover:bg-brand-blue-dark"
+                textCase="sentence"
               >
                 {t('common.done', { defaultValue: 'Done' })}
-              </button>
+              </Button>
             </div>
           </div>
         )}

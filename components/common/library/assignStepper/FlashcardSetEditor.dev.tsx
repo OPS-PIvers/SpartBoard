@@ -1,4 +1,3 @@
-// DEV-only: the Quiz-style Flashcards set editor, for /assign-stepper-dev?view=FlashcardSetEditor.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useContext } from 'react';
 import type { FlashcardSet } from '@/types';

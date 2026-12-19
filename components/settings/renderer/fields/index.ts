@@ -22,7 +22,6 @@ import { SoundPicker } from './SoundPicker';
 import { RosterPicker } from './RosterPicker';
 import { PartnerWidget } from './PartnerWidget';
 
-/** Total registry over the field union. */
 export const FIELD_COMPONENTS: Record<Field['type'], React.FC<FieldProps>> = {
   toggle: ToggleField as React.FC<FieldProps>,
   text: TextField as React.FC<FieldProps>,

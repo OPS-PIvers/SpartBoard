@@ -1,16 +1,16 @@
 {
   "$schema": "../scorecard.schema.json",
   "widgetType": "poll",
-  "rubricVersion": "1.1.0",
-  "gradedAt": "2026-10-20T02:45:06.451Z",
+  "rubricVersion": "1.2.0",
+  "gradedAt": "2026-12-07T05:06:04.739Z",
   "stale": false,
   "criteria": {
     "I5": {
       "score": null,
       "source": "script",
       "note": "N/A by rule",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "S1": {
@@ -22,35 +22,35 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/envelope-min__empty.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/envelope-min__typical.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/envelope-min__stress.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/envelope-min__empty.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/envelope-min__stress.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "At 150×100 everything shrinks uniformly: the third option is clipped off, the Reset Poll control is a 3.84 px label on an 8.81 px tap target, and the stress question runs into unreadable micro-text.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
-      "stale": true
+      "note": "At 150×100 the whole face shrinks evenly: text drops to about 4 px, the third option is cut off, Reset Poll becomes an untappable 9 px target, and the stress question is unreadable.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
+      "stale": false
     },
     "S2": {
-      "score": 2,
+      "score": 1,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 2
+        "judge": 1
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/large-1400x900__typical.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/large-1400x900__stress.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/large-1400x900__typical.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/large-1400x900__stress.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "At 1400×900 the title and rows barely grow while the bars stretch the full width, leaving a giant empty gap under three options.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "note": "At 1400×900 the text and bars keep their default size (1.01× growth) at the top, while the bars stretch across the full width and most of the card below them is empty.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "S3": {
@@ -62,17 +62,17 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/widest-aspect__typical.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/widest-aspect__stress.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/tallest-aspect__typical.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/tallest-aspect__stress.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/widest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/widest-aspect__stress.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/tallest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/tallest-aspect__stress.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "The same stacked list appears at every aspect, and the tallest shape leaves most of the card as a dead band under the three bars.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
-      "stale": true
+      "note": "The layout is the same at every shape; at the tallest aspect the three options sit at the top with a large empty band below them down to Reset Poll.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
+      "stale": false
     },
     "S4": {
       "score": 3,
@@ -82,30 +82,30 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "S5": {
-      "score": 1,
+      "score": 2,
       "source": "script",
       "candidates": {
-        "script": 1
+        "script": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__empty.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__stress.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__empty.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__stress.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "S6": {
@@ -116,17 +116,17 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/envelope-min__typical.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/envelope-min__stress.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__stress.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/large-1400x900__stress.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/maximized-1920x1080__stress.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/widest-aspect__stress.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/envelope-min__stress.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__stress.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/large-1400x900__stress.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/maximized-1920x1080__stress.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "S7": {
@@ -138,34 +138,34 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/envelope-min__typical.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "The global 150×100 floor suits a question-and-bars widget and does not hide any small-size problems.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "note": "The 150×100 minimum fits the question and about two options, which is about what a poll needs.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "S8": {
-      "score": 2,
+      "score": 1,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 2
+        "judge": 1
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/maximized-1920x1080__empty.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/maximized-1920x1080__typical.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/maximized-1920x1080__stress.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/maximized-1920x1080__empty.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/maximized-1920x1080__typical.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/maximized-1920x1080__stress.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "Maximized is just the card enlarged, with small labels and thin full-width bars in the top quarter and an empty screen below.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "note": "Maximized is the default layout stretched: small text and bars along the top edge with most of the screen empty, and the empty fixture is a blank gray screen.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "I1": {
@@ -176,12 +176,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "I2": {
@@ -192,12 +192,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "I3": {
@@ -209,12 +209,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "I4": {
@@ -225,12 +225,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "I6": {
@@ -242,13 +242,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "The faint Reset Poll text button is the only control on the face and shows no visible pressed or active styling.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "note": "Reset Poll is a faint gray text button with no visible pressed or active state, and the bars show no selected state.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "I7": {
@@ -259,16 +259,16 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/envelope-min__typical__selected.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical__selected.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/large-1400x900__typical__selected.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/widest-aspect__typical__selected.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/tallest-aspect__typical__selected.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/envelope-min__typical__selected.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical__selected.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/large-1400x900__typical__selected.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/widest-aspect__typical__selected.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/tallest-aspect__typical__selected.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "V1": {
@@ -280,14 +280,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "The bars are clean, but the face has gray-on-gray tiny Reset Poll text and all-caps type everywhere, so it looks dated.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
-      "stale": true
+      "note": "The layout is clean, but Reset Poll is faint gray text on a gray background and every label is in all caps, which looks dated.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
+      "stale": false
     },
     "V2": {
       "score": 3,
@@ -298,14 +298,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__stress.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__stress.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "From across the room it reads as a poll with results at a glance, and the proxies are low at 4 controls, 3 font sizes and 26 words.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "note": "The question and result bars read as a poll at a glance, and the face has only one control.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "V3": {
@@ -317,14 +317,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "The large bold question is clearly primary, and the option labels, counts and faint reset step down in size and weight.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
-      "stale": true
+      "note": "The bold question is clearly the main element, the option labels and bars step down from it, and Reset Poll stays small.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
+      "stale": false
     },
     "V4": {
       "score": 2,
@@ -335,13 +335,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "Shared components are used in settings, but the face has 5 raw controls, including the one-off Reset Poll text button.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "note": "The drawer uses shared components, but the face has 12 raw controls, no ScaledEmptyState, and the drawer still has native dropdowns.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "V5": {
@@ -352,12 +352,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "V6": {
@@ -369,21 +369,21 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "Labels like Reset Poll and option counts with percentages are short and plain, and every icon is lucide.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
-      "stale": true
+      "note": "Reset Poll and the other labels are short and plain with lucide icons only, though the drawer shows Import class twice in one box.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
+      "stale": false
     },
     "C1": {
       "score": 2,
       "source": "paul",
       "candidates": {
         "script": null,
-        "judge": 2,
+        "judge": 3,
         "paul": 2
       },
       "evidence": {
@@ -423,13 +423,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__empty.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__empty.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "With the default config the face is a blank gray card with only Reset Poll, so the widget is unusable until configured.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "note": "On first drop the face is a blank gray card with only Reset Poll, so it is unusable until a question is set up.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "C5": {
@@ -441,32 +441,32 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__empty.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__empty.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "On first drop the face is blank apart from Reset Poll, with no empty state or hint to add a question.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "note": "The empty fixture is a blank face with no title, no prompt and no button to open settings.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "R1": {
-      "score": 2,
+      "score": 1,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 2
+        "judge": 1
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__empty.png",
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__empty.png",
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "The results view is designed, but the empty state is a blank card with no ScaledEmptyState or recovery action.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "note": "The empty state is a blank card with no designed view, and no shared empty state component is used.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "R3": {
@@ -477,12 +477,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "R4": {
@@ -494,13 +494,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "The face shows only option labels and aggregate counts, with no student names or protected data.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "note": "The face shows only vote counts and percentages, and class names stay in the drawer.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "E1": {
@@ -512,13 +512,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "note": "Class and Drive connections exist through RosterGroupSelect and DriveFileAttachment, but nothing on the face shows the link, and there is no handoff to high-value targets such as sending results to another widget. Proposals: add a results export to the Scoreboard or Quiz flow and show the linked class on the face; remove nothing.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "note": "Class import works, but the face does not show which class the poll is linked to, and other high-value links, such as sending results to other widgets, are missing.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     },
     "E3": {
@@ -530,12 +530,28 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/poll-after3/screenshots/poll/default__typical.png"
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
         ],
-        "runId": "poll-after3"
+        "runId": "loop-poll-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:08:35.174Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
+      "stale": false
+    },
+    "R2": {
+      "score": 3,
+      "source": "script",
+      "candidates": {
+        "script": 3
+      },
+      "evidence": {
+        "screenshots": [
+          "scripts/widget-grader/out/loop-poll-2026-12-07/screenshots/poll/default__typical.png"
+        ],
+        "runId": "loop-poll-2026-12-07"
+      },
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:04.739Z",
       "stale": false
     }
   },
@@ -543,30 +559,30 @@
     "G1": {
       "pass": true,
       "evidence": {
-        "runId": "spot-2026-10-19"
+        "runId": "loop-poll-2026-12-07"
       },
-      "gradedAt": "2026-10-20T02:45:06.451Z"
+      "gradedAt": "2026-12-07T05:06:04.739Z"
     },
     "G2": {
       "pass": true,
       "evidence": {
-        "runId": "spot-2026-10-19"
+        "runId": "loop-poll-2026-12-07"
       },
-      "gradedAt": "2026-10-20T02:45:06.451Z"
+      "gradedAt": "2026-12-07T05:06:04.739Z"
     },
     "G3": {
       "pass": true,
       "evidence": {
-        "runId": "spot-2026-10-19"
+        "runId": "loop-poll-2026-12-07"
       },
-      "gradedAt": "2026-10-20T02:45:06.451Z"
+      "gradedAt": "2026-12-07T05:06:04.739Z"
     },
     "G4": {
       "pass": true,
       "evidence": {
-        "runId": "spot-2026-10-19"
+        "runId": "loop-poll-2026-12-07"
       },
-      "gradedAt": "2026-10-20T02:45:06.451Z"
+      "gradedAt": "2026-12-07T05:06:04.739Z"
     }
   }
 }

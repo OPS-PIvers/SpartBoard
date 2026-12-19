@@ -21,12 +21,10 @@ export type HelpItemFieldPatch = Partial<
   >
 >;
 
-// Updates never carry openCount, orgId or createdBy: the rules reject those.
 export const buildHelpItemFieldsPayload = (
   patch: HelpItemFieldPatch
 ): Record<string, unknown> => ({ ...patch, updatedAt: Date.now() });
 
-// orgId can't change on update, so a scope change recreates the item under a new id.
 export const buildScopeMovePayload = (
   item: HelpResourceItem,
   opts: { id: string; orgId: string | null; user: Pick<User, 'uid' | 'email'> }
@@ -77,7 +75,6 @@ export const buildSeedPayload = (
   uid: string
 ): Record<string, unknown> => buildCategoriesPayload(categories, uid);
 
-/** A blank building set filed in the Help Center, as New Picture guide starts it. */
 export const newPictureGuide = (
   uid: string | undefined,
   now = Date.now()

@@ -1,4 +1,3 @@
-/** RTF pictures (docs/plans/shipped/QUIZ_EXAMVIEW_IMPORT.md E11). */
 import { describe, it, expect, vi } from 'vitest';
 import { parseRtfDocument } from '@/utils/quizDocumentImport/rtfReader';
 import {
@@ -13,7 +12,6 @@ const HEADER = '{\\rtf1\\ansi\\deff0';
 const hex = (bytes: Uint8Array): string =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
-/** A 2×1 24-bit DIB: a 40-byte header and one padded row. */
 function dib(): Uint8Array {
   const out = new Uint8Array(40 + 8);
   const v = new DataView(out.buffer);
@@ -26,7 +24,6 @@ function dib(): Uint8Array {
   return out;
 }
 
-/** An ExamView-style metafile: header, a few state records, one META_STRETCHDIB, EOF. */
 function wmf(records: 'bitmap' | 'vector' = 'bitmap'): Uint8Array {
   const parts: number[] = [];
   const word = (n: number) => parts.push(n & 0xff, (n >> 8) & 0xff);
@@ -39,7 +36,6 @@ function wmf(records: 'bitmap' | 'vector' = 'bitmap'): Uint8Array {
     word(fn);
     parts.push(...body);
   };
-  // 18-byte header: type, header words, version, size, objects, max record, params.
   word(1);
   word(9);
   word(0x300);
@@ -52,7 +48,6 @@ function wmf(records: 'bitmap' | 'vector' = 'bitmap'): Uint8Array {
   if (records === 'bitmap') {
     record(0x0f43, [...new Array<number>(22).fill(0), ...dib()]);
   } else {
-    // META_POLYLINE: a drawing, not a bitmap.
     record(0x0325, [2, 0, 0, 0, 0, 0, 5, 0, 5, 0]);
   }
   record(0, []);
@@ -127,7 +122,6 @@ describe('parseRtfDocument pictures', () => {
   });
 
   it('gets a \\bin picture’s bytes back from the Windows-1252 decode', () => {
-    // WHATWG maps 0x81, 0x8D, 0x8F, 0x90 and 0x9D to U+0081 etc., never U+FFFD.
     const bytes = Uint8Array.from([
       0x80, 0x81, 0x8d, 0x8f, 0x90, 0x92, 0x9d, 0x9f, 0xff, 0x00,
     ]);

@@ -85,6 +85,9 @@ import { SavedPollsPanel } from './components/SavedPollsPanel';
 import { useTranslation } from 'react-i18next';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 export const PollSettings: React.FC<{
   widget: WidgetData;
   section?: 'all' | 'content' | 'behavior';
@@ -109,7 +112,6 @@ export const PollSettings: React.FC<{
 
   const questions = useMemo(() => getPollQuestions(config), [config]);
 
-  // Results come from the live or last session the teacher ran, else the board's own tallies.
   const resultsSessionId = showContent
     ? (activePollSessionId ?? config.lastPollSessionId ?? null)
     : null;
@@ -139,7 +141,6 @@ export const PollSettings: React.FC<{
             config.hiddenResponses ?? [],
             hiddenWords ?? undefined
           ).map((s) =>
-            // Until hidden words load, word clouds list nothing rather than a hidden word.
             hiddenWords === null && s.kind === 'words' ? { ...s, texts: [] } : s
           )
         : summarizeLocalPoll(questions),
@@ -153,9 +154,6 @@ export const PollSettings: React.FC<{
     ]
   );
 
-  // Editing cursor — deliberately separate from `currentQuestionIndex`, which
-  // is what every joined phone is showing. Clicking a chip to fix a typo must
-  // not yank the class to a different question.
   const [rawEditIndex, setRawEditIndex] = useState(
     () => config.currentQuestionIndex ?? 0
   );
@@ -171,18 +169,13 @@ export const PollSettings: React.FC<{
     [updateWidget, widget.id]
   );
 
-  // In-flight join-code reservation, shared by the mint effect and Start.
   const mintPromiseRef = useRef<Promise<string | null> | null>(null);
-  // The reserved code reached the config; once Reset or Load clears it, it is spent.
   const mintAppliedRef = useRef(false);
 
   const beginSession = async (mode: 'fresh' | 'resume') => {
     if (!user) return;
     setShowResumePopover(false);
     try {
-      // Adopt any in-flight code reservation instead of letting
-      // startPollSession mint a second one: two codes would leave the panel
-      // showing the reserved code while the live session answers to the other.
       const reserved = mintAppliedRef.current
         ? null
         : await mintPromiseRef.current;
@@ -193,8 +186,6 @@ export const PollSettings: React.FC<{
       const next = await startPollSession(base, user.uid, mode, boardShareId);
       applyConfig(next);
     } catch (err) {
-      // Surface the failure rather than leaving the teacher with a
-      // half-started session and a button that silently returned to idle.
       console.error('[PollSettings] startPollSession failed:', err);
       addToast(t('widgetSettings.poll.startError'), 'error');
     }
@@ -219,7 +210,6 @@ export const PollSettings: React.FC<{
     }
   };
 
-  // Push reveal state to the session phones are on (live or stopped), for its owner only.
   const syncHiddenResults = (next: PollConfig) => {
     const sessionId = activePollSessionId ?? config.lastPollSessionId ?? null;
     if (
@@ -242,7 +232,6 @@ export const PollSettings: React.FC<{
   };
 
   const handleHideResultsChange = (hideResults: boolean) => {
-    // Turning hiding on starts every question hidden again.
     const next: PollConfig = {
       ...config,
       hideResults,
@@ -252,10 +241,6 @@ export const PollSettings: React.FC<{
     syncHiddenResults(next);
   };
 
-  // Reserve the sticky join code (and its inert session doc) the first time
-  // this panel renders, so the link is copyable before voting ever opens.
-  // The promise is shared with beginSession so Start can adopt this code
-  // rather than racing it with a mint of its own.
   useEffect(() => {
     if (!showBehavior || !canOfferAnonymousJoin || !user || config.joinCode)
       return;
@@ -267,17 +252,12 @@ export const PollSettings: React.FC<{
     const pending = ensurePollJoinCode(config, user.uid, boardShareId).catch(
       (err) => {
         logError('PollSettings.ensureJoinCode', err);
-        // Clear so a later render can retry, and resolve rather than reject so
-        // an awaiting beginSession isn't taken down with it.
         mintPromiseRef.current = null;
         return null;
       }
     );
     mintPromiseRef.current = pending;
     void pending.then((code) => {
-      // Patch ONLY the minted keys. `updateWidget` merges config shallowly, so
-      // writing back a whole snapshot captured before this round-trip would
-      // revert any edit the teacher made while it was in flight.
       if (!code || mintPromiseRef.current !== pending) return;
       mintAppliedRef.current = true;
       applyConfig({ joinCode: code, joinCodeOwnerUid: user.uid });
@@ -291,7 +271,6 @@ export const PollSettings: React.FC<{
     boardShareId,
   ]);
 
-  // A copied board's link is another teacher's until Start mints this teacher's own.
   const shownJoinCode = isForeignPollCode(config, user?.uid, boardShareId)
     ? ''
     : config.joinCode;
@@ -311,18 +290,12 @@ export const PollSettings: React.FC<{
   const importClass = useImportClass();
   const activeRoster = importClass.roster ?? undefined;
 
-  // Group-scoped import (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D21). The
-  // scope is a one-shot import choice, not saved config — the list stays a
-  // hand-editable snapshot rather than becoming a live class binding.
   const rosterGroupsEnabled = useRosterGroupsGate();
   const [importGroupId, setImportGroupId] = useState<string | null>(null);
 
-  // AI file context state
   const [fileContext, setFileContext] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
 
-  // Question local state, re-seeded when the editing cursor or the saved text
-  // changes (adjusting state while rendering — no effect needed).
   const editKey = `${editIndex}:${editing.question}`;
   const [lastEditKey, setLastEditKey] = useState(editKey);
   const [localQuestion, setLocalQuestion] = useState(editing.question);
@@ -336,7 +309,6 @@ export const PollSettings: React.FC<{
 
   const saveEditingQuestion = (question: PollQuestion) => {
     const updated = withQuestionAt(config, editIndex, question);
-    // Changing options hides a shown answer, so phones never keep stale or early ticks.
     if (
       question.options !== editing.options &&
       config.answerShownQuestionIds?.includes(editing.id) === true
@@ -559,7 +531,6 @@ export const PollSettings: React.FC<{
   };
 
   const handleLoadSaved = (preset: SavedPollPreset) => {
-    // A different poll starts a new session with a new join code, so old votes never mix in.
     applyConfig(
       withPollQuestions(
         {
@@ -731,20 +702,21 @@ export const PollSettings: React.FC<{
                 {t('widgetSettings.poll.questions')}
               </SettingsLabel>
               {questions.length > 1 && (
-                <button
-                  onClick={() => void removeQuestion()}
-                  className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                  title={t('widgetSettings.poll.deleteQuestionNumber', {
+                <IconButton
+                  icon={<Trash2 className="w-3.5 h-3.5" />}
+                  label={t('widgetSettings.poll.deleteQuestionNumber', {
                     count: editIndex + 1,
                   })}
+                  variant="danger-hover"
+                  size="sm"
+                  shape="square"
+                  onClick={() => void removeQuestion()}
                   {...tourAttr(
                     'widget-settings.poll.delete-question',
                     widget.id,
                     widget.type
                   )}
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                />
               )}
             </div>
             {isLive && (
@@ -946,7 +918,7 @@ export const PollSettings: React.FC<{
                 {options.map((option, idx) => (
                   <div key={option.id} className="flex gap-2 items-center">
                     <OptionInput
-                      key={`${option.label}-${option.id}`} // Use label + id as key to reset internal state when external data changes
+                      key={`${option.label}-${option.id}`}
                       index={idx}
                       label={option.label}
                       onSave={updateOptionLabel}
@@ -969,19 +941,19 @@ export const PollSettings: React.FC<{
                     >
                       <CircleCheck className="w-4 h-4" />
                     </button>
-                    <button
+                    <IconButton
+                      icon={<Trash2 className="w-3.5 h-3.5" />}
+                      label={t('widgetSettings.poll.removeOption')}
+                      variant="danger-hover"
+                      shape="square"
                       onClick={() => removeOption(idx)}
-                      className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                      title={t('widgetSettings.poll.removeOption')}
                       {...tourFieldAttr(
                         'widget-settings.poll.delete-option',
                         widget.type,
                         `option-${idx + 1}`
                       )}
                       data-tour-widget={widget.id}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    />
                   </div>
                 ))}
               </div>
@@ -1101,13 +1073,13 @@ export const PollSettings: React.FC<{
                 >
                   {shownJoinCode}
                 </span>
-                <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+                <SectionLabel as="span" tracking="wider" block={false}>
                   {t(
                     isLive
                       ? 'widgetSettings.poll.votingOpen'
                       : 'widgetSettings.poll.notStarted'
                   )}
-                </span>
+                </SectionLabel>
               </div>
               <code className="text-xxs text-slate-500 break-all">
                 {joinUrl}
@@ -1142,7 +1114,6 @@ export const PollSettings: React.FC<{
             <Button
               variant="secondary"
               onClick={() => void handleStopClick()}
-              // A colleague's session on a shared board is theirs to stop.
               disabled={
                 !!boardShareId &&
                 !!config.activePollSessionOwnerUid &&
@@ -1188,17 +1159,18 @@ export const PollSettings: React.FC<{
                   {t('widgetSettings.poll.startFresh')}
                 </Button>
               </div>
-              <button
+              <TextLinkButton
                 onClick={() => setShowResumePopover(false)}
-                className="text-xxs text-slate-400 hover:text-slate-600 font-semibold"
-                {...tourAttr(
+                anchor={tourAttr(
                   'widget-settings.poll.resume-cancel',
                   widget.id,
                   widget.type
                 )}
+                tone="muted"
+                size="xxs"
               >
                 {t('widgetSettings.poll.cancel')}
-              </button>
+              </TextLinkButton>
             </div>
           ) : (
             <Button

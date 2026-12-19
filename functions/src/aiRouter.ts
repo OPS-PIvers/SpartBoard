@@ -22,7 +22,7 @@ import {
 } from './aiIntegrations';
 import {
   AUDIO_ONLY_MODEL_IDS,
-  TRANSCRIPT_INTEGRATIONS,
+  modelSupportsInputs,
   providerOf,
   type AiProvider,
   type AiTier,
@@ -30,8 +30,14 @@ import {
 import { CLAUDE_OUTPUT_TOKENS_DEFAULTS } from './aiLimits';
 import { normalizeModelName } from './shared';
 import { safeErr } from './safeLog';
+import { packageAllows } from './districtPackages';
+import {
+  currentDistrictCaller,
+  resolveCallerPackage,
+  type DistrictCaller,
+} from './districtScope';
+import { recordDistrictUsage } from './districtUsage';
 
-/** One of text, inline bytes or a file URI, in Gemini's part shape. */
 export interface AiPart {
   text?: string;
   inlineData?: { mimeType: string; data: string };
@@ -46,31 +52,23 @@ export interface AiRequest {
   responseSchema?: Schema;
   temperature?: number;
   maxOutputTokens?: number;
-  /** Gemini only; Claude uses effort by tier instead. */
   thinkingLevel?: ThinkingLevel;
-  /** Overrides the integration's registered tier (paper handwriting's admin setting). */
   tier?: AiTier;
-  /** A per-feature Gemini model saved before the AI tab existed; the AI tab's choice wins. */
   legacyModel?: unknown;
-  /** How long Claude may take before the call falls back to Gemini; leave room in the function's own timeout. */
   claudeTimeoutMs?: number;
-  /** Used only when the model is a transcription model, which takes no instructions. */
   transcription?: { languageCodes?: string[]; mode?: 'verbatim' | 'smart' };
+  caller?: DistrictCaller;
 }
 
 export interface AiResult {
   text: string;
   model: string;
   provider: AiProvider;
-  /** `complete` also covers a Gemini response with no finish reason. */
   stopped: 'complete' | 'max_tokens' | 'other';
   finishReason?: string;
   inputTokens: number;
-  /** Output plus thinking tokens. */
   outputTokens: number;
-  /** True when Claude was chosen but the call ran on Gemini. */
   fellBack: boolean;
-  /** True when the model config read failed and defaults were used. */
   usedFallbackConfig: boolean;
 }
 
@@ -82,7 +80,6 @@ const CLAUDE_MEDIA = new Set([
   'application/pdf',
 ]);
 
-/** The real key, or '' for a missing or placeholder value. */
 export function claudeApiKey(): string {
   let key: string;
   try {
@@ -102,10 +99,14 @@ const claudeCanRead = (parts: AiPart[]): boolean =>
       : !p.fileData && p.text !== undefined
   );
 
-/** A call an integration without fallback can't make: no usable model, or its model failed. */
 export class AiUnavailableError extends Error {}
 
-/** The configured model for this call, the Gemini model that backs it up, and whether the tier picked it. */
+export class AiNotInPackageError extends AiUnavailableError {
+  constructor() {
+    super("AI isn't part of your district's SpartBoard package.");
+  }
+}
+
 export function chooseModels(
   req: Pick<AiRequest, 'integration' | 'tier' | 'legacyModel'>,
   config: AiModelConfig
@@ -120,11 +121,13 @@ export function chooseModels(
     config.integrationModels[req.integration] ??
     normalizeModelName(req.legacyModel) ??
     allowedPreset;
-  // A transcription-only model can't return JSON or follow instructions, so other integrations skip it.
   const model =
     picked &&
-    AUDIO_ONLY_MODEL_IDS.includes(picked) &&
-    !TRANSCRIPT_INTEGRATIONS.includes(req.integration)
+    !modelSupportsInputs(
+      picked,
+      AI_INTEGRATIONS[req.integration].inputs,
+      req.integration
+    )
       ? undefined
       : picked;
   return {
@@ -134,7 +137,6 @@ export function chooseModels(
   };
 }
 
-/** Gemini's OpenAPI-style schema as the JSON Schema subset Claude's structured outputs accept. */
 export function toClaudeJsonSchema(schema: Schema): Record<string, unknown> {
   const type = schema.type ? String(schema.type).toLowerCase() : '';
   let out: Record<string, unknown> = {};
@@ -159,7 +161,6 @@ export function toClaudeJsonSchema(schema: Schema): Record<string, unknown> {
   return out;
 }
 
-/** A transcription model: audio parts only, and none of the instruction, thinking or schema settings. */
 async function callTranscriber(
   model: string,
   req: AiRequest
@@ -241,7 +242,6 @@ async function callGemini(
   };
 }
 
-/** A Claude response that came back but can't be used; it carries the billed tokens for the call log. */
 class ClaudeUnusableError extends Error {
   constructor(
     message: string,
@@ -258,7 +258,6 @@ async function callClaude(
   req: AiRequest
 ): Promise<Omit<AiResult, 'fellBack' | 'usedFallbackConfig'>> {
   const timeoutMs = req.claudeTimeoutMs ?? 60_000;
-  // Loaded on first Claude call so every function's cold start skips the SDK.
   const { default: AnthropicClient } = await import('@anthropic-ai/sdk');
   const client = new AnthropicClient({
     apiKey: claudeApiKey(),
@@ -304,7 +303,6 @@ async function callClaude(
         model,
         max_tokens: req.maxOutputTokens ?? CLAUDE_OUTPUT_TOKENS_DEFAULTS[tier],
         ...(system ? { system } : {}),
-        // Media before text, as Claude reads documents best that way.
         messages: [{ role: 'user', content: [...media, ...texts] }],
         thinking: { type: 'adaptive' },
         output_config: {
@@ -312,7 +310,6 @@ async function callClaude(
           ...(schema ? { format: { type: 'json_schema', schema } } : {}),
         },
       },
-      // The client timeout stops at response headers; this also caps the streamed body.
       { signal: AbortSignal.timeout(timeoutMs) }
     )
     .finalMessage();
@@ -360,8 +357,25 @@ interface CallLogEntry {
   failed: boolean;
 }
 
-/** One doc per day, integration and model in `ai_call_log`; never throws. */
 async function logAiCall(
+  db: admin.firestore.Firestore,
+  entry: CallLogEntry,
+  caller: DistrictCaller = {}
+): Promise<void> {
+  await Promise.all([
+    writeCallLog(db, entry),
+    recordDistrictUsage(db, caller, {
+      kind: 'ai',
+      integration: entry.integration,
+      model: entry.model,
+      inputTokens: entry.inputTokens,
+      outputTokens: entry.outputTokens,
+      failed: entry.failed,
+    }),
+  ]);
+}
+
+async function writeCallLog(
   db: admin.firestore.Firestore,
   entry: CallLogEntry
 ): Promise<void> {
@@ -391,11 +405,16 @@ async function logAiCall(
   }
 }
 
-/** The one entry point for model calls: picks the model, runs Claude or Gemini, falls back to Gemini, logs the call. */
 export async function generateAi(
   db: admin.firestore.Firestore,
   req: AiRequest
 ): Promise<AiResult> {
+  const caller = req.caller ?? currentDistrictCaller();
+  if (caller) req = { ...req, caller };
+  if (caller) {
+    const pkg = await resolveCallerPackage(db, caller);
+    if (!packageAllows(pkg, 'ai')) throw new AiNotInPackageError();
+  }
   const config = await getAiModelConfig(db);
   const tier = req.tier ?? AI_INTEGRATIONS[req.integration].tier;
   const { model, geminiFallback, fromTier } = chooseModels(req, config);
@@ -404,7 +423,6 @@ export async function generateAi(
     throw new AiUnavailableError(
       `No allowed model is set for ${req.integration}; pick one on the AI tab.`
     );
-  // The admin's output limit for this integration wins over the call site's.
   const adminOutput =
     config.integrationLimits[req.integration]?.maxOutputTokens;
   if (adminOutput) req = { ...req, maxOutputTokens: adminOutput };
@@ -419,29 +437,37 @@ export async function generateAi(
     if (claudeConfigured() && claudeCanRead(req.parts)) {
       try {
         const result = await callClaude(model, tier, req);
-        await logAiCall(db, {
-          ...result,
-          integration: req.integration,
-          fellBack: false,
-          failed: false,
-        });
+        await logAiCall(
+          db,
+          {
+            ...result,
+            integration: req.integration,
+            fellBack: false,
+            failed: false,
+          },
+          req.caller
+        );
         return { ...result, fellBack: false, usedFallbackConfig };
       } catch (error) {
         console.warn(
           `[aiRouter] ${req.integration} on ${model} failed; ${noFallback ? 'not retrying' : `retrying on ${geminiFallback}`}`,
           safeErr(error)
         );
-        await logAiCall(db, {
-          integration: req.integration,
-          model,
-          provider: 'claude',
-          inputTokens:
-            error instanceof ClaudeUnusableError ? error.inputTokens : 0,
-          outputTokens:
-            error instanceof ClaudeUnusableError ? error.outputTokens : 0,
-          fellBack: false,
-          failed: true,
-        });
+        await logAiCall(
+          db,
+          {
+            integration: req.integration,
+            model,
+            provider: 'claude',
+            inputTokens:
+              error instanceof ClaudeUnusableError ? error.inputTokens : 0,
+            outputTokens:
+              error instanceof ClaudeUnusableError ? error.outputTokens : 0,
+            fellBack: false,
+            failed: true,
+          },
+          req.caller
+        );
         if (noFallback)
           throw new AiUnavailableError(
             `${model}: ${error instanceof Error ? error.message : 'failed'}`
@@ -454,24 +480,31 @@ export async function generateAi(
   const geminiModel = providerOf(model) === 'gemini' ? model : geminiFallback;
   try {
     const result = await callGemini(geminiModel, req);
-    await logAiCall(db, {
-      ...result,
-      integration: req.integration,
-      fellBack,
-      failed: false,
-    });
+    await logAiCall(
+      db,
+      {
+        ...result,
+        integration: req.integration,
+        fellBack,
+        failed: false,
+      },
+      req.caller
+    );
     return { ...result, fellBack, usedFallbackConfig };
   } catch (error) {
-    await logAiCall(db, {
-      integration: req.integration,
-      model: geminiModel,
-      provider: 'gemini',
-      inputTokens: 0,
-      outputTokens: 0,
-      fellBack,
-      failed: true,
-    });
-    // Name the model in the message (callers surface it) without changing the error's type.
+    await logAiCall(
+      db,
+      {
+        integration: req.integration,
+        model: geminiModel,
+        provider: 'gemini',
+        inputTokens: 0,
+        outputTokens: 0,
+        fellBack,
+        failed: true,
+      },
+      req.caller
+    );
     if (error instanceof Error)
       error.message = `${geminiModel}: ${error.message}`;
     throw error;

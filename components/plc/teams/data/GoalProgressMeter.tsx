@@ -1,4 +1,3 @@
-// Goal progress meter (T21): the mock's GoalMeter drawing with translated labels and an optional baseline.
 
 import React from 'react';
 import { useTranslation } from 'react-i18next';

@@ -15,23 +15,14 @@ const NAV_SOURCE = {
 
 const BOARD_NAMES: Record<string, string> = { b1: 'Warm up', b2: 'Reading' };
 
-/** Board ids whose read has not come back yet. */
 let stillLoading = new Set<string>();
-/** Set to make every read fail, whichever board is asked for. */
 let readError: string | null = null;
-/** Every `attempt` the screen has asked the loader for, in order. */
 let attempts: number[] = [];
-/** What the board read reports as the content the sub is looking at. */
 let readVersion = 1;
-/** What the live watcher reports, i.e. what the teacher has pushed. */
 let liveVersion: number | null = 1;
-/** Every boardKey the provider has been given, in order. */
 let boardKeys: string[] = [];
-/** Every contentVersion the provider has been given, in order. */
 let contentVersions: number[] = [];
 
-// The name carries the content version so a test can tell a re-read apart
-// from a stale `shown` still holding the previous share object.
 const makeShare = (boardId: string): SubstituteShareDoc =>
   ({
     shareId: 'share-1',
@@ -43,8 +34,6 @@ const makeShare = (boardId: string): SubstituteShareDoc =>
   }) as unknown as SubstituteShareDoc;
 
 vi.mock('@/hooks/useSubstituteShares', () => ({
-  // A pure function of the board asked for — no state, so the test drives it
-  // by setting `stillLoading` / `readError` before the click.
   useSubstituteCollectionBoard: (
     _shareId: string,
     boardId: string,
@@ -157,8 +146,6 @@ describe('SubCollectionBoardScreen', () => {
     expect(screen.getByText('2 of 2')).toBeInTheDocument();
   });
 
-  // The provider holds every board's session state, so dropping back to a
-  // full-screen spinner mid-walk would throw the sub's work away (plan D3).
   it('keeps the open board on screen while the next one is read', () => {
     renderScreen('b1');
     stillLoading = new Set(['b2']);
@@ -174,9 +161,6 @@ describe('SubCollectionBoardScreen', () => {
     expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
   });
 
-  // Tearing the provider down over a network blip would lose every board's
-  // session state, so the failure is reported beside the board, not instead
-  // of it.
   it('keeps the open board when the next one fails to read', () => {
     renderScreen('b1');
     readError = 'This board is not part of the shared Collection.';
@@ -188,9 +172,6 @@ describe('SubCollectionBoardScreen', () => {
     );
   });
 
-  // Picking the failed board again sets state to the value it already holds,
-  // so React bails out and nothing re-reads — the banner's own button is what
-  // makes a retry of the same board possible.
   it('re-reads the same board when the sub tries again', () => {
     renderScreen('b1');
     readError = 'This board could not be loaded.';
@@ -204,8 +185,6 @@ describe('SubCollectionBoardScreen', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  // Plan §3.5: the sub is told, not interrupted. A teacher pushing new boards
-  // mid-lesson must not wipe a running timer.
   describe('a teacher pushing new boards', () => {
     const banner = () => screen.queryByText(/updated these boards/);
 
@@ -223,8 +202,6 @@ describe('SubCollectionBoardScreen', () => {
       ).toBeInTheDocument();
     });
 
-    // The whole point: the board keeps its key, so the provider keeps the
-    // widgets the sub has been working on.
     it('leaves the open board alone until the sub accepts', () => {
       liveVersion = 2;
       renderScreen('b1');
@@ -239,17 +216,11 @@ describe('SubCollectionBoardScreen', () => {
       fireEvent.click(reloadButton());
       expect(Math.max(...attempts)).toBe(1);
       expect(boardKeys.at(-1)).toBe('b1::2');
-      // Bundled content is cached per version, so the provider has to be told
-      // the new one or the sub keeps seeing pre-push drawings.
       expect(contentVersions.at(-1)).toBe(2);
       expect(banner()).not.toBeInTheDocument();
-      // The new content actually reaches the screen: `shown` has to be keyed
-      // on the request, not the board, or the re-read lands nowhere.
       expect(screen.getByTestId('board')).toHaveTextContent('Warm up v2');
     });
 
-    // Otherwise stepping to the next board would silently take the update and
-    // discard what the sub had done on the boards behind it.
     it('keeps asking when the sub walks to another board instead', () => {
       liveVersion = 2;
       renderScreen('b1');
@@ -260,10 +231,6 @@ describe('SubCollectionBoardScreen', () => {
       expect(boardKeys.at(-1)).toBe('b2::1');
     });
 
-    // The provider keeps widgets per board, but the background, display
-    // settings and viewport size come from the share doc, so serving a fresh
-    // read to a board the sub has already worked in would re-dress it around
-    // their own work without them accepting anything.
     it('shows a board the sub goes back to exactly as they left it', () => {
       liveVersion = 2;
       renderScreen('b1');
@@ -276,10 +243,6 @@ describe('SubCollectionBoardScreen', () => {
       expect(banner()).toBeInTheDocument();
     });
 
-    // Re-keying the board before the new read lands would reseed the provider
-    // from the copy the sub was already looking at, and the read that follows
-    // would find the key already there and never reseed — Reload would clear
-    // the banner and change nothing.
     it('waits for the new content before re-keying on accept', () => {
       liveVersion = 2;
       const { rerender } = renderScreen('b1');
@@ -304,9 +267,6 @@ describe('SubCollectionBoardScreen', () => {
       expect(boardKeys.at(-1)).toBe('b1::2');
     });
 
-    // A network blip must not cost the sub their work: accepting a version
-    // whose read never arrived would re-key the board and reseed it from the
-    // frozen copy with nothing new to show.
     it('keeps the board and its work when the reload fails', () => {
       liveVersion = 2;
       renderScreen('b1');
@@ -318,9 +278,6 @@ describe('SubCollectionBoardScreen', () => {
       expect(banner()).toBeInTheDocument();
     });
 
-    // The reload's read is cancelled when the sub navigates away, so leaving a
-    // pending accept alive would let it complete on a later visit and replace
-    // boards the sub has worked on in between.
     it('abandons a reload the sub walks away from', () => {
       liveVersion = 2;
       renderScreen('b1');
@@ -350,8 +307,6 @@ describe('SubCollectionBoardScreen', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
       expect(screen.getByTestId('board')).toHaveTextContent('Warm up v2');
       expect(boardKeys.at(-1)).toBe('b1::2');
-      // Bundled content is cached per version, so the provider has to be told
-      // the new one or the sub keeps seeing pre-push drawings.
       expect(contentVersions.at(-1)).toBe(2);
       expect(banner()).not.toBeInTheDocument();
     });

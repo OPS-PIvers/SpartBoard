@@ -54,6 +54,9 @@ const renderOverview = (count: number) =>
       firstName="Maya"
       nowMs={NOW}
       pseudonymUid="s1"
+      checks={{}}
+      onLockedClick={() => undefined}
+      onOpenGradeOnly={() => undefined}
     />
   );
 

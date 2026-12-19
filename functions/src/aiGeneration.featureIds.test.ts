@@ -20,8 +20,13 @@ describe('specificFeatureIdFor', () => {
   });
 
   it('keeps the old ids for callers that send no source', () => {
-    expect(specificFeatureIdFor('mini-app', undefined)).toBe('embed-mini-app');
     expect(specificFeatureIdFor('ocr', undefined)).toBe('ocr');
+  });
+
+  it('refuses a mini-app call with no source', () => {
+    expect(() => specificFeatureIdFor('mini-app', undefined)).toThrow(
+      'Unknown AI source.'
+    );
   });
 
   it('refuses a source it does not know instead of falling back', () => {
@@ -46,10 +51,6 @@ describe('missing-doc default for teachers', () => {
   it('keeps Flashcards AI closed to teachers until an admin saves its switch', () => {
     expect(specificFeatureIdFor('flashcards', undefined)).toBe('flashcards-ai');
     expect(missingDocDeniesNonAdmin('flashcards-ai')).toBe(true);
-  });
-
-  it('keeps the no-source mini-app id closed like the client', () => {
-    expect(missingDocDeniesNonAdmin('embed-mini-app')).toBe(true);
   });
 
   it('leaves features that default open alone', () => {

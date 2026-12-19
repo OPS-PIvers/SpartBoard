@@ -1,5 +1,3 @@
-// Phone remote for the Activity Wall: open/close, moderate the queue, show a join QR.
-
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Lock, QrCode, Trash2, Unlock } from 'lucide-react';
 import { WidgetData, ActivityWallConfig } from '@/types';
@@ -18,13 +16,13 @@ import {
   buildStudentWallLink,
 } from '@/utils/activityWallLinks';
 import { writeSessionMirror } from '@/components/widgets/ActivityWall/hooks/useActivityWallSession';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteActivityWallControlProps {
   widget: WidgetData;
   updateWidget: (id: string, updates: Partial<WidgetData>) => void;
 }
 
-/** Live submission shape mirrored from the widget's onSnapshot map. */
 interface RemoteSubmission {
   id: string;
   content: string;
@@ -51,7 +49,6 @@ export const RemoteActivityWallControl: React.FC<
     [activities, config.activeActivityId]
   );
   const isOpen = activeActivity?.acceptingResponses !== false;
-  // A wall that isn't in this teacher's library (a colleague's on a shared board): don't open or replace it.
   const foreignWall = config.activeActivityOwnerUid
     ? config.activeActivityOwnerUid !== user?.uid
     : !!config.activeActivityId && !libraryLoading && !activeActivity;
@@ -146,7 +143,6 @@ export const RemoteActivityWallControl: React.FC<
 
   const toggleOpen = () => {
     if (!user || foreignWall) return;
-    // With no wall selected, the first tap both selects the newest wall and opens it.
     const target = activeActivity ?? activities[0];
     if (!target) return;
     const next = activeActivity ? !isOpen : true;
@@ -182,9 +178,15 @@ export const RemoteActivityWallControl: React.FC<
 
   return (
     <div className="flex flex-col gap-5 p-6 h-full">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold text-center">
+      <SectionLabel
+        as="div"
+        size="xs"
+        tone="onDark"
+        space="none"
+        className="text-center"
+      >
         Activity Wall
-      </div>
+      </SectionLabel>
 
       <button /* no-tour-anchor: phone remote page, never on the board */
         onClick={toggleOpen}
@@ -273,9 +275,15 @@ export const RemoteActivityWallControl: React.FC<
       )}
 
       <div className="flex items-center justify-between">
-        <span className="text-white/50 text-xs uppercase tracking-wide font-bold">
+        <SectionLabel
+          as="span"
+          size="xs"
+          tracking="wide"
+          tone="onDarkDim"
+          block={false}
+        >
           Pending
-        </span>
+        </SectionLabel>
         <span
           className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-black"
           aria-label={`${pending.length} pending`}
@@ -299,9 +307,16 @@ export const RemoteActivityWallControl: React.FC<
             >
               <div className="flex-1 min-w-0">
                 {submission.participantLabel && (
-                  <div className="text-white/40 text-[10px] uppercase tracking-wide font-bold truncate">
+                  <SectionLabel
+                    as="div"
+                    size="micro"
+                    tracking="wide"
+                    tone="onDarkFaint"
+                    space="none"
+                    className="truncate"
+                  >
                     {submission.participantLabel}
-                  </div>
+                  </SectionLabel>
                 )}
                 <div className="text-white text-sm wrap-break-word">
                   {submission.content}

@@ -1,6 +1,10 @@
-// Write log, daily write cap and pre-edit snapshots for Claude writes (CC-D9, CC-D16).
 import * as admin from '../firebaseAdmin';
-import { DAILY_BOARD_OP_LIMIT, DAILY_WRITE_LIMIT, LOG_TTL_MS } from './config';
+import {
+  DAILY_BOARD_OP_LIMIT,
+  DAILY_CANVAS_SAVE_LIMIT,
+  DAILY_WRITE_LIMIT,
+  LOG_TTL_MS,
+} from './config';
 
 type Firestore = admin.firestore.Firestore;
 type WriteBatch = admin.firestore.WriteBatch;
@@ -17,7 +21,10 @@ export type ItemType =
   | 'guided_learning'
   | 'meeting_notes'
   | 'board'
-  | 'writing_assignment';
+  | 'writing_assignment'
+  | 'sketch'
+  | 'learning_module'
+  | 'learning_path';
 
 export interface ToolContext {
   db: Firestore;
@@ -33,7 +40,7 @@ const utcDay = (now: number): string =>
 
 async function reserve(
   ctx: ToolContext,
-  field: 'writes' | 'boardOps',
+  field: 'writes' | 'boardOps' | 'canvasSaves',
   limit: number,
   message: string,
   now: number
@@ -55,7 +62,6 @@ async function reserve(
   });
 }
 
-/** Reserve one write against today's cap; throws ToolError once the cap is reached. */
 export const reserveWrite = (ctx: ToolContext, now = Date.now()) =>
   reserve(
     ctx,
@@ -65,7 +71,15 @@ export const reserveWrite = (ctx: ToolContext, now = Date.now()) =>
     now
   );
 
-/** Gives back a reserved board call when its write did not land. */
+export const reserveCanvasSave = (ctx: ToolContext, now = Date.now()) =>
+  reserve(
+    ctx,
+    'canvasSaves',
+    DAILY_CANVAS_SAVE_LIMIT,
+    `Daily limit of ${DAILY_CANVAS_SAVE_LIMIT} sketch canvas saves reached. It resets at midnight UTC.`,
+    now
+  );
+
 export async function refundBoardOp(
   ctx: ToolContext,
   now = Date.now()
@@ -78,7 +92,6 @@ export async function refundBoardOp(
   });
 }
 
-/** Board calls have their own daily allowance; one create_board or edit_board call is one (AI_BOARDS D22). */
 export const reserveBoardOp = (ctx: ToolContext, now = Date.now()) =>
   reserve(
     ctx,
@@ -113,7 +126,6 @@ export function logActivity(
   });
 }
 
-/** Stores the pre-edit content; returns the revision id. */
 export function snapshotRevision(
   ctx: ToolContext,
   batch: WriteBatch,
@@ -137,5 +149,4 @@ export function snapshotRevision(
   return ref.id;
 }
 
-/** Set on every Claude write to a student-facing item; SpartBoard shows "Review before assigning" until the teacher opens the editor. */
 export const REVIEW_MARK = 'claudeReviewPendingAt';

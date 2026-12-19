@@ -1,5 +1,3 @@
-// Pure selectors for the team header: avatars, member rows and the live meeting banner line.
-
 import { personName } from '@/utils/personName';
 import type { TFunction } from 'i18next';
 import type { PlcMeeting, PlcMember, PlcNote, PlcRole } from '@/types';
@@ -37,7 +35,6 @@ export function roleLabel(t: TFunction, role: PlcRole): string {
   }
 }
 
-/** Members by role then name, with who is here now. */
 export function selectMemberRows(
   t: TFunction,
   members: readonly PlcMember[],
@@ -58,7 +55,6 @@ export function selectMemberRows(
     }));
 }
 
-/** Header avatars in roster order. */
 export function selectAvatarPeople(
   t: TFunction,
   rows: readonly TeamMemberRow[]
@@ -85,7 +81,6 @@ const timeFmt = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
 });
 
-/** "PLC meeting Oct 9 · started 3:16 PM · 3 here" */
 export function meetingBannerMeta(
   t: TFunction,
   meeting: PlcMeeting,

@@ -32,10 +32,29 @@ Once you're happy with your change:
 2. Paul opens the release PR, `dev-paul` into `main`, and merges it. Only Paul can merge into `main`.
 3. The prod deploy reuses the release PR's checks when the tree is identical, deploys changed backend targets, smoke-tests https://spartboard.web.app and rolls hosting back if the smoke test fails.
 
+### Merging into dev-paul without restarting CI
+
+`dev-paul` does not require a PR to be up to date with it. The push run after each merge reruns every check on the merged tree before any backend deploys, so that run is the integration check.
+
+- Rebase onto `origin/dev-paul` once, before the first push. After that, never update a PR only because `dev-paul` moved. Updating restarts its CI (about 6 minutes) and gains nothing.
+- Update a PR only when it conflicts (the `merge-conflict` label, or `mergeable: false`). Merge `origin/dev-paul` in, resolve and push.
+- A green `summary` merges as it is. Several green PRs merge back to back.
+- If the `dev-paul` run goes red after a batch, fix forward with a small PR, or revert the PR that caused it.
+- GitHub's merge queue is not offered on a repo owned by a personal account. PR Validation already listens for `merge_group`, so a queue works as soon as the repo is in an organization and the `dev-paul: checks` ruleset turns one on.
+
+### Sliced work: one integration branch, one PR
+
+A feature built in parallel slices lands through one integration branch, not one PR per slice into `dev-paul`.
+
+1. The lead creates `integration/<feature>` from `dev-paul` and pushes it.
+2. Each slice branches from it and opens its PR into `integration/<feature>`. PR Validation doesn't run there (it only runs for `main` and `dev-*`), so a slice merges after its own scoped checks (`pnpm check:changed`) and review.
+3. Slices that conflict merge `integration/<feature>` in and resolve. Nobody waits on CI between slices.
+4. The lead opens one PR from `integration/<feature>` into `dev-paul`. It runs CI once, gets the Claude review and Paul's screenshot OK for visible UI, and merges with `--squash`.
+
 ### Tips
 
 - **Share your dev URL** for early feedback (people sign in with their district account).
-- **Stay current**: `/preview` and `/ship` rebase onto `origin/dev-paul` for you.
+- **Stay current**: `/preview` and `/ship` rebase onto `origin/dev-paul` once, before the first push. Don't rebase a PR that's already green.
 
 ## Release Notes ("What's New")
 

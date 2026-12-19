@@ -1,9 +1,3 @@
-// Firestore security-rules tests for per-period access on mini-app sessions
-// (docs/plans/shipped/PER_PERIOD_ASSIGNMENT_ACCESS.md): the seat that names the
-// student's period, the maOpen gate on submissions, the teacher's gate writes
-// and the hidden content doc. Requires a running Firestore emulator; invoke
-// via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -304,6 +298,19 @@ describe('the mini-app content doc', () => {
     await assertFails(getDoc(doc(asStudent(OTHER_UID), contentPath(S))));
   });
 
+  it('stays hidden to a student scheduled for later, until their time starts', async () => {
+    await seedSession(S, {
+      accessMode: 'assessment',
+      periodAccess: { [CLASS_A]: period({ state: 'closed' }) },
+      studentAccess: { [STUDENT_UID]: FUTURE, [OTHER_UID]: FUTURE },
+      studentAccessFrom: { [STUDENT_UID]: FUTURE - 1, [OTHER_UID]: PAST },
+    });
+    await seedSeat(S, STUDENT_UID, CLASS_A);
+    await seedSeat(S, OTHER_UID, CLASS_A);
+    await assertFails(getDoc(doc(asStudent(), contentPath(S))));
+    await assertSucceeds(getDoc(doc(asStudent(OTHER_UID), contentPath(S))));
+  });
+
   it('is always readable by the teacher and an admin, not another teacher', async () => {
     await assertSucceeds(getDoc(doc(asTeacher(), contentPath(S))));
     await assertSucceeds(getDoc(doc(asAdmin(), contentPath(S))));
@@ -364,6 +371,43 @@ describe('gate writes on a mini-app session', () => {
     await assertSucceeds(
       updateDoc(doc(asTeacher(), sessionPath(S)), {
         [`studentAccess.${STUDENT_UID}`]: FUTURE,
+      })
+    );
+  });
+
+  it('lets the owner pause and resume one student, and no student', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(), sessionPath(S)), {
+        [`pausedStudents.${STUDENT_UID}`]: PAST,
+      })
+    );
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(), sessionPath(S)), { pausedStudents: {} })
+    );
+    await assertFails(
+      updateDoc(doc(asStudent(), sessionPath(S)), { pausedStudents: {} })
+    );
+  });
+
+  it('lets the owner schedule a student for later and hold the run for them', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(), sessionPath(S)), {
+        [`studentAccess.${STUDENT_UID}`]: FUTURE,
+        [`studentAccessFrom.${STUDENT_UID}`]: FUTURE - 1,
+        passHold: {
+          until: FUTURE,
+          students: { [STUDENT_UID]: { from: FUTURE - 1, until: FUTURE } },
+        },
+      })
+    );
+    await assertFails(
+      updateDoc(doc(asStudent(), sessionPath(S)), {
+        [`studentAccessFrom.${STUDENT_UID}`]: PAST,
+      })
+    );
+    await assertFails(
+      updateDoc(doc(asTeacher(OTHER_TEACHER_UID), sessionPath(S)), {
+        passHold: null,
       })
     );
   });
@@ -452,6 +496,43 @@ describe('submissions on a per-period mini-app session', () => {
     });
     await seedSeat(S, STUDENT_UID, CLASS_A);
     await assertSucceeds(
+      setDoc(
+        doc(asStudent(), submissionPath(S, 'ps-1')),
+        submission(STUDENT_UID)
+      )
+    );
+  });
+
+  it('refuses a submission from a student paused alone, after the 15 s grace', async () => {
+    await seedSession(S, {
+      accessMode: 'assignment',
+      periodAccess: { [CLASS_B]: period({ label: 'P3' }) },
+      studentAccess: { [STUDENT_UID]: FUTURE },
+      pausedStudents: { [STUDENT_UID]: PAST },
+    });
+    await seedSeat(S, STUDENT_UID, CLASS_B);
+    await assertFails(
+      setDoc(doc(b(), submissionPath(S, 'ps-1')), submission(STUDENT_UID))
+    );
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), sessionPath(S)), {
+        [`pausedStudents.${STUDENT_UID}`]: Date.now(),
+      });
+    });
+    await assertSucceeds(
+      setDoc(doc(b(), submissionPath(S, 'ps-1')), submission(STUDENT_UID))
+    );
+  });
+
+  it('refuses a submission from a student whose scheduled time has not started', async () => {
+    await seedSession(S, {
+      accessMode: 'assignment',
+      periodAccess: { [CLASS_A]: period({ state: 'closed' }) },
+      studentAccess: { [STUDENT_UID]: FUTURE },
+      studentAccessFrom: { [STUDENT_UID]: FUTURE - 1 },
+    });
+    await seedSeat(S, STUDENT_UID, CLASS_A);
+    await assertFails(
       setDoc(
         doc(asStudent(), submissionPath(S, 'ps-1')),
         submission(STUDENT_UID)

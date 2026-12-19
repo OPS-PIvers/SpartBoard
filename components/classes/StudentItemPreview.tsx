@@ -1,7 +1,7 @@
-// View Student Page's Open: one assignment as its students see it, local only; nothing is written.
+import { Button } from '@/components/common/Button';
 import React, { Suspense, lazy, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Eye, Loader2, ScrollText, X } from 'lucide-react';
+import { Eye, ScrollText, X } from 'lucide-react';
 import { Z_INDEX } from '@/config/zIndex';
 import { WritingStudentShell } from '@/components/student/writing/WritingStudentShell';
 import type { StudentPagePreviewItem } from '@/utils/studentPagePreviewLoad';
@@ -13,6 +13,7 @@ import { ProjectOwnGroupSteps } from '@/components/student/project/ProjectOwnGro
 import { ProjectGroupWork } from '@/components/student/project/ProjectGroupWork';
 import { ProjectRubricSheet } from '@/components/student/project/ProjectRubricSheet';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
+import { Spinner } from '@/components/common/Spinner';
 
 const QuizStudentView = lazy(() =>
   import('@/components/quiz/QuizStudentView').then((m) => ({
@@ -43,13 +44,6 @@ const VideoActivityPreviewPlayer = lazy(() =>
 const noWrite = (): Promise<void> => Promise.resolve();
 const noop = (): void => undefined;
 
-const Spinner: React.FC = () => (
-  <div className="flex h-full items-center justify-center bg-slate-50">
-    <Loader2 className="h-8 w-8 animate-spin text-brand-blue-primary" />
-  </div>
-);
-
-/** The quiz and mini app views bring their own bar; the rest share this one. */
 const Frame: React.FC<{
   title: string;
   onExit: () => void;
@@ -80,7 +74,13 @@ const Frame: React.FC<{
         </button>
       </div>
       <div className="relative min-h-0 flex-1">
-        <Suspense fallback={<Spinner />}>{children}</Suspense>
+        <Suspense
+          fallback={
+            <Spinner layout="block" size="lg" className="bg-slate-50" />
+          }
+        >
+          {children}
+        </Suspense>
       </div>
     </div>,
     document.body
@@ -144,15 +144,17 @@ const ProjectPreview: React.FC<{
             )}
           </div>
           {run.rubric && (
-            <button
+            <Button
               type="button"
               onClick={() => setRubricOpen(true)}
               // no-tour-anchor: student view inside a preview; tours don't walk it
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+              variant="outline"
+              textCase="sentence"
+              shape="xl"
             >
               <ScrollText className="h-4 w-4" strokeWidth={2.25} />
               How this is scored
-            </button>
+            </Button>
           )}
         </div>
         <section className="rounded-2xl border border-slate-200 bg-white p-4">

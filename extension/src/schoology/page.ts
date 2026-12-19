@@ -1,8 +1,5 @@
-// Which Schoology pages get a Send to SpartBoard button (SCHOOLOGY_QUIZ_IMPORT Q4, Q5), from the URL and the page itself.
-
 export type SchoologyItemKind = 'testQuiz' | 'assessment' | 'questionBank';
 
-/** A classic Test/Quiz bank is a Resources folder; an item bank holds Assessment questions. */
 export type BankType = 'classic' | 'item';
 
 export type SchoologyPage =
@@ -11,7 +8,6 @@ export type SchoologyPage =
   | { kind: 'materials'; sectionId: string }
   | { kind: 'resources'; collectionId: string; folderId?: string };
 
-/** One quiz or bank the Send button reads; a classic bank's `itemId` is its folder id. */
 export interface SchoologyItem {
   kind: SchoologyItemKind;
   itemId: string;
@@ -32,7 +28,6 @@ const ID = /^\d+$/;
 export const isSchoologyHost = (host: string): boolean =>
   /^[a-z0-9-]+\.schoology\.com$/i.test(host);
 
-/** The page kind from its URL alone; the content script still checks the page before showing a button. */
 export function schoologyPage(url: string): SchoologyPage | null {
   let parsed: URL;
   try {
@@ -42,7 +37,6 @@ export function schoologyPage(url: string): SchoologyPage | null {
   }
   if (parsed.protocol !== 'https:' || !isSchoologyHost(parsed.hostname))
     return null;
-  // Resources moves between folders in the page, keeping the real address after `#`.
   const route = parsed.hash.startsWith('#/')
     ? new URL(parsed.hash.slice(1), parsed.origin)
     : parsed;
@@ -73,7 +67,6 @@ export function schoologyPage(url: string): SchoologyPage | null {
   return null;
 }
 
-/** The course link in the page header: its section id and name. */
 export function courseOf(
   doc: Document
 ): { sectionId: string; name: string } | null {
@@ -85,17 +78,14 @@ export function courseOf(
   return sectionId && name ? { sectionId: sectionId[1], name } : null;
 }
 
-/** A plain assignment shares the `/assignment/{id}` URL; only a Test/Quiz links to its questions. */
 export const isClassicQuizPage = (doc: Document, itemId: string): boolean =>
   !!doc.querySelector(
     `a[href*="/assignment/${itemId}/assessment_questions"], .component-summary-wrapper`
   );
 
-/** The page title without Schoology's suffix. */
 export const pageTitle = (doc: Document): string =>
   doc.title.replace(/\s*\|\s*Schoology\s*$/i, '').trim();
 
-/** The Tests/Quizzes and Assessments listed in the Materials folder on screen. */
 export function materialsItems(
   doc: Document,
   sectionId: string
@@ -118,11 +108,9 @@ export function materialsItems(
   return items;
 }
 
-/** A Resources folder that is a classic question bank lists its questions in this table. */
 export const isClassicBankPage = (doc: Document): boolean =>
   !!doc.querySelector('table.collection-question-bank');
 
-/** The Resources path shown above a folder, from the collection down to the folder on screen. */
 export const resourcesCrumbs = (doc: Document): string[] =>
   Array.from(
     doc.querySelectorAll(
@@ -132,7 +120,6 @@ export const resourcesCrumbs = (doc: Document): string[] =>
     .map((node) => node.textContent?.trim() ?? '')
     .filter(Boolean);
 
-/** The question banks listed in the Resources folder on screen. */
 export function resourcesItems(
   doc: Document,
   collectionId: string
@@ -160,7 +147,6 @@ export function resourcesItems(
     const bankId = /^\/common-assessment-question-banks\/(\d+)/.exec(
       link?.getAttribute('href') ?? ''
     )?.[1];
-    // No collection on an item bank, so it shares one inbox entry with a send from its own page.
     if (bankId && row.querySelector('.common-assessment-question-bank-icon'))
       items.push({
         kind: 'questionBank',

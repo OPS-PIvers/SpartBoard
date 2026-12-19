@@ -1,5 +1,3 @@
-// Pure analyzers: turn FaceSnapshots into gate results and per-render metrics. No browser needed.
-
 import type { Box, ControlInfo, FaceSnapshot, TextInfo } from './snapshotTypes';
 import { worstContrast } from './contrast';
 import { PROTECTED_PATTERNS, type Thresholds } from './constants';
@@ -12,7 +10,6 @@ export interface Check {
 }
 
 const EDGE_TOLERANCE_PX = 1.5;
-// Text boxes include ascent and descent, so a tight line box may cut this much of the em (top and bottom together) without cutting ink.
 const TEXT_VERTICAL_SLACK_EM = 0.25;
 const MAX_OFFENDERS = 5;
 
@@ -45,7 +42,6 @@ const list = (items: string[]): string =>
 const visibleControls = (s: FaceSnapshot): ControlInfo[] =>
   s.controls.filter((c) => !c.transparent);
 
-/** G1: a front-face control is clipped, covered, or outside the card. */
 export function analyzeG1(s: FaceSnapshot): Check {
   const controls = visibleControls(s);
   const offenders: string[] = [];
@@ -93,7 +89,6 @@ const textCut = (t: TextInfo): boolean => {
   );
 };
 
-/** G2: text or media cut off by a box that does not scroll. */
 export function analyzeG2(s: FaceSnapshot): Check {
   const offenders: string[] = [];
   let clippedText = 0;
@@ -121,7 +116,6 @@ export function analyzeG2(s: FaceSnapshot): Check {
   };
 }
 
-/** G3: any console error, uncaught error or unhandled rejection. */
 export function analyzeG3(
   errors: string[],
   networkFailures: string[] = []
@@ -152,21 +146,15 @@ const tokens = (text: string): Set<string> =>
   );
 
 export interface G4Input {
-  /** Face text of the typical fixture on first load and after a reload. */
   beforeReload: string;
   afterReload: string;
-  /** Face text of the empty fixture, so default wording isn't counted as fixture content. */
   emptyText: string;
   typicalText: string;
-  /** Face text of a second instance added on default config beside the typical one. */
   secondText: string;
-  /** Words both instances may show legitimately, such as the board's shared roster names. */
   sharedText?: string;
-  /** Exact labels on this widget that can't trip the protected-data check. */
   allowedLabels?: string[];
 }
 
-/** G4: content lost on reload, content following the type to another instance, or protected data on the face. */
 export function analyzeG4(input: G4Input): Check {
   const reloadKeeps =
     normalize(input.beforeReload) === normalize(input.afterReload);
@@ -211,7 +199,6 @@ export interface RenderMetrics {
   minFontPx: number;
   textCount: number;
   minContrast: number;
-  /** Texts under 3:1, and texts under their R16 threshold (4.5:1, or 3:1 when large). */
   contrastUnder3: number;
   contrastFailures: number;
   contrastUnknown: number;

@@ -37,7 +37,9 @@ vi.mock('./firebaseAdmin', () => ({
   }),
 }));
 
+import { clearDistrictScopeCache, runAsDistrictCaller } from './districtScope';
 import {
+  AiNotInPackageError,
   AiUnavailableError,
   chooseModels,
   generateAi,
@@ -113,6 +115,24 @@ describe('chooseModels', () => {
     expect(
       chooseModels({ integration: 'speech-to-text-transcribe' }, cfg).model
     ).toBe('gemini-3.5-transcribe');
+  });
+
+  it('skips a model that cannot read the integration’s inputs', () => {
+    const cfg = config({
+      'speech-to-text-transcribe': 'claude-sonnet-5-5',
+      'video-activity': 'claude-sonnet-5-5',
+      'quiz-document-import': 'claude-sonnet-5-5',
+    });
+    for (const integration of [
+      'speech-to-text-transcribe',
+      'video-activity',
+    ] as const)
+      expect(chooseModels({ integration }, cfg)).toMatchObject({
+        fromTier: true,
+      });
+    expect(
+      chooseModels({ integration: 'quiz-document-import' }, cfg).model
+    ).toBe('claude-sonnet-5-5');
   });
 
   it('uses the tier model when nothing is chosen for the integration', () => {
@@ -513,5 +533,63 @@ describe('output limits', () => {
     expect(generateContentMock.mock.calls[0][0]).toMatchObject({
       config: { maxOutputTokens: 2_000 },
     });
+  });
+});
+
+describe('generateAi district package', () => {
+  const districtDb = (org: Record<string, unknown>): never => {
+    const base: Record<string, unknown> = fakeDb();
+    return {
+      ...base,
+      doc: () => ({
+        get: () => Promise.resolve({ exists: true, data: () => org }),
+      }),
+    } as never;
+  };
+
+  beforeEach(() => clearDistrictScopeCache());
+
+  it('refuses a district without the AI add-on before any model call', async () => {
+    await expect(
+      generateAi(districtDb({ plan: 'full', aiEnabled: false }), {
+        integration: 'quiz',
+        parts: [{ text: 'hi' }],
+        caller: { email: null, orgId: 'district-b' },
+      })
+    ).rejects.toBeInstanceOf(AiNotInPackageError);
+    expect(generateContentMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses through the request caller set by a wrapped callable', async () => {
+    await expect(
+      runAsDistrictCaller({ email: null, orgId: 'district-b' }, () =>
+        generateAi(districtDb({ plan: 'basic', aiEnabled: true }), {
+          integration: 'quiz',
+          parts: [{ text: 'hi' }],
+        })
+      )
+    ).rejects.toBeInstanceOf(AiNotInPackageError);
+  });
+
+  it('lets a district with the add-on through', async () => {
+    generateContentMock.mockResolvedValue(geminiOk());
+    await expect(
+      generateAi(districtDb({ plan: 'expanded', aiEnabled: true }), {
+        integration: 'quiz',
+        parts: [{ text: 'hi' }],
+        caller: { email: null, orgId: 'district-b' },
+      })
+    ).resolves.toMatchObject({ provider: 'gemini' });
+  });
+
+  it('ZERO CHANGE: an Orono caller is never refused', async () => {
+    generateContentMock.mockResolvedValue(geminiOk());
+    await expect(
+      generateAi(fakeDb(), {
+        integration: 'quiz',
+        parts: [{ text: 'hi' }],
+        caller: { email: 't@orono.k12.mn.us' },
+      })
+    ).resolves.toMatchObject({ provider: 'gemini' });
   });
 });

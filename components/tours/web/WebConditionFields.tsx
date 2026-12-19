@@ -5,6 +5,7 @@ import {
   cardLabel,
 } from '@/components/tours/editor/shell/stepCardParts';
 import { isHandoffPattern, openablePage, pageUrlOf } from './handoff';
+import { Select } from '@/components/common/Select';
 
 type Key = 'showWhen' | 'doneWhen';
 
@@ -26,7 +27,6 @@ const LABEL: Record<Key, string> = {
   doneWhen: 'Move on when',
 };
 
-/** The binding without the key, so Firestore never sees an undefined. */
 const without = (web: WebTourBinding, key: Key): WebTourBinding => {
   const next = { ...web };
   delete next[key];
@@ -51,11 +51,10 @@ const ConditionField: React.FC<{
       <label className={cardLabel}>
         {LABEL[field]}
         {/* no-tour-anchor: per-step controls repeat on every step */}
-        <select
-          className={cardInput}
+        <Select
           value={value?.kind ?? ''}
-          onChange={(e) => {
-            const kind = e.target.value;
+          onChange={(value) => {
+            const kind = value;
             set(
               kind === 'target'
                 ? { kind: 'target' }
@@ -68,7 +67,7 @@ const ConditionField: React.FC<{
           <option value="">{choices.none}</option>
           <option value="target">{choices.target}</option>
           <option value="url">{choices.url}</option>
-        </select>
+        </Select>
       </label>
       {value?.kind === 'url' && (
         <label className={cardLabel}>
@@ -94,7 +93,6 @@ const ConditionField: React.FC<{
   );
 };
 
-/** A web step's conditions (E6): when it plays and when it is done. */
 export const WebConditionFields: React.FC<{
   web: WebTourBinding;
   onChange: (web: WebTourBinding) => void;
@@ -105,7 +103,6 @@ export const WebConditionFields: React.FC<{
   </>
 );
 
-/** A web step's set page: Go and a start on this step open it instead of the guessed address. */
 export const WebStepPageField: React.FC<{
   web: WebTourBinding;
   onChange: (web: WebTourBinding) => void;
@@ -131,7 +128,6 @@ export const WebStepPageField: React.FC<{
   );
 };
 
-/** An https page an admin types: Start page on the tour, Step page on a step. */
 export const PageField: React.FC<{
   label: string;
   title: string;

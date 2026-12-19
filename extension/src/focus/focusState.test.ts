@@ -85,7 +85,6 @@ describe('isDistrictEmail', () => {
 
 describe('time left', () => {
   it('counts on the server clock and rounds minutes up', () => {
-    // The device runs 60s behind the server.
     const s = local({ offsetMs: 60_000 });
     expect(minutesLeft(s, 1_000_000 - 60_000 - 61_000)).toBe(2);
     expect(minutesLeft(s, 1_000_000 - 60_000 - 1)).toBe(1);

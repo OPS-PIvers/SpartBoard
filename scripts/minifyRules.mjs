@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Shortens bound names in firestore.rules for release, proven equivalent by Firebase's own compiler.
-// Usage: node scripts/minifyRules.mjs [path] [--write] [--map <file>]
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,7 +7,6 @@ import { fileURLToPath } from 'node:url';
 import { findEmulatorJar } from './rulesAst/emulatorJar.mjs';
 import { stripRulesComments } from './stripRulesComments.mjs';
 
-// Lexer keywords (FirebaseRulesLexer.VOCABULARY) and globals a bound name must never shadow or become.
 const RESERVED = new Set(
   (
     'allow arguments break case continue default deny do each else extends false for function goto ' +
@@ -36,7 +33,6 @@ function boundNames(source) {
   return names;
 }
 
-// A bare identifier is a reference; after '.' it is a field or method, after '/' a path segment.
 function isReference(source, index) {
   let i = index - 1;
   while (i >= 0 && /[ \t]/.test(source[i])) i--;
@@ -90,12 +86,11 @@ export function formatNameMap(map) {
   return [...map].map(([original, short]) => `${short} ${original}\n`).join('');
 }
 
-// Throws unless <after> compiles to <before>'s AST with only the mapped bound names changed.
 export function proveRenamed(before, after, map) {
   const jar = findEmulatorJar();
   if (!jar) {
     throw new Error(
-      'cannot prove minified rules: needs `java` (JDK 21) and the Firestore emulator jar ' +
+      'cannot prove minified rules: needs `java` (JDK 25) and the Firestore emulator jar ' +
         '(`pnpm exec firebase setup:emulators:firestore`). Set RULES_MINIFY=0 to release unminified.'
     );
   }
@@ -127,7 +122,6 @@ export function proveRenamed(before, after, map) {
   }
 }
 
-// Strip, minify and prove; the text that ships. A header comment costs source bytes only.
 export function releaseRulesText(source, { label = 'working tree' } = {}) {
   const stripped = stripRulesComments(source);
   const { text, map } = minifyRules(stripped);

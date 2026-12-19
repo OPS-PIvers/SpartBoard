@@ -72,7 +72,6 @@ describe('applySpeakWordFixes', () => {
     const cards = [card('1', 'Perro'), card('2', 'casa'), card('3', 'luz')];
     const out = applySpeakWordFixes(cards, 'es', fixes);
     expect(out[0].speak?.refs).toHaveLength(2);
-    // Same syllable count as the card's reading, so its stress carries over.
     expect(out[0].speak?.refs[1].stress).toEqual([0]);
     expect(out[1].speak?.status).toBe('unavailable');
     expect(out[2]).toBe(cards[2]);

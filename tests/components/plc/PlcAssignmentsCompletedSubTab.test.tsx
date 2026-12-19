@@ -1,12 +1,3 @@
-/**
- * Tests for PlcAssignmentsCompletedSubTab — kindFilter scoping (C3).
- *
- * The Completed sub-tab is a read-only history of `inactive` PLC-mode
- * assignments. It gained an optional `kindFilter` prop: when set, only
- * index entries whose `kind` matches render. These cases cover that
- * filtering over `inactive`-status entries.
- */
-
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
@@ -15,9 +6,6 @@ import i18n from 'i18next';
 import { PlcAssignmentsCompletedSubTab } from '@/components/plc/tabs/PlcAssignmentsCompletedSubTab';
 import type { Plc, PlcAssignmentIndexEntry } from '@/types';
 
-// ---------------------------------------------------------------------------
-// i18n stub
-// ---------------------------------------------------------------------------
 beforeAll(() => {
   void i18n.use(initReactI18next).init({
     lng: 'en',
@@ -27,13 +15,6 @@ beforeAll(() => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Module mocks
-// ---------------------------------------------------------------------------
-
-// Completed entries: a mix of quiz and video-activity, all `inactive` so the
-// only thing scoping them is the kindFilter. Mutable so each test can swap
-// the dataset; reset in beforeEach.
 const quizEntry: PlcAssignmentIndexEntry = {
   id: 'done-quiz-1',
   kind: 'quiz',
@@ -72,20 +53,12 @@ vi.mock('@/hooks/usePlcAssignmentIndex', () => ({
   }),
 }));
 
-// ---------------------------------------------------------------------------
-// Fixture data
-// ---------------------------------------------------------------------------
-
 const plc = {
   id: 'plc-1',
   name: 'Test PLC',
   leadUid: 'owner-1',
   memberUids: ['owner-1'],
 } as unknown as Plc;
-
-// ---------------------------------------------------------------------------
-// Render helper
-// ---------------------------------------------------------------------------
 
 const renderSubject = (
   props: Partial<
@@ -97,10 +70,6 @@ const renderSubject = (
       <PlcAssignmentsCompletedSubTab plc={plc} {...props} />
     </I18nextProvider>
   );
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('PlcAssignmentsCompletedSubTab — kindFilter', () => {
   beforeEach(() => {

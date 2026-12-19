@@ -5,6 +5,7 @@ import {
   getDoc,
   runTransaction,
   writeBatch,
+  type SetOptions,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import {
@@ -20,10 +21,10 @@ import {
   type AssignmentLifecyclePatches,
 } from '@/utils/sessionLifecycle';
 import { QUIZ_SESSIONS_COLLECTION } from '../useQuizSession';
+import { clearPublishedGrade, type GradeWrite } from './gradeDocs';
 
 export const QUIZ_ASSIGNMENTS_COLLECTION = 'quiz_assignments';
 
-/** Writes a Pause, Resume, End or Reopen in one transaction, refusing a stale Pause or Resume on a quiz that has ended. */
 export async function commitQuizLifecycle(
   userId: string,
   assignmentId: string,
@@ -34,7 +35,6 @@ export async function commitQuizLifecycle(
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(sessionRef);
     const session = snap.data() as QuizSession | undefined;
-    // Only an ended run is protected: End and Reopen always write, and Pause or Resume still repair a drifted assignment.
     const ended = session
       ? deriveRunState('quiz', session)?.phase === 'ended'
       : false;
@@ -43,12 +43,10 @@ export async function commitQuizLifecycle(
     }
     const now = Date.now();
     const patches = assignmentLifecyclePatches('quiz', event, now);
-    // The time limit skips this pause.
     const pauseSpans =
       session?.status === 'paused' && event.type === 'resume'
         ? appendPauseSpan(session.pauseSpans, session.pausedAt, now)
         : null;
-    // End and a whole-class Reopen drop a reopen for selected students; End also ends their passes.
     const clearPicks =
       event.type === 'end' || event.type === 'reopen'
         ? { reopenedFor: deleteField() }
@@ -62,18 +60,15 @@ export async function commitQuizLifecycle(
             ])
           )
         : {};
-    // A reopened or resumed quiz is no longer closed or moved to Finished (ASSIGNED_TAB D24).
     const clearMarks =
       event.type === 'reopen' || event.type === 'resume'
         ? { closedAt: deleteField(), doneAt: deleteField() }
         : {};
-    // D11 measures a single line left open from its last Resume.
     const opened = event.type === 'resume' ? { openedAt: now } : {};
     tx.update(
       doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId),
       { ...patches.assignment, ...clearPicks, ...clearMarks, ...opened }
     );
-    // A repeat Pause, or a Reopen after a paused End, keeps the open pause's start.
     const sessionPatch = { ...patches.session };
     if (
       session &&
@@ -95,22 +90,18 @@ export async function commitQuizLifecycle(
   });
 }
 
-/** Unique 6-char join code: one nobody has claimed yet, since a code has one owner for good. */
 export async function allocateJoinCode(): Promise<string> {
   const candidate = () =>
     Math.random().toString(36).substring(2, 8).toUpperCase().padEnd(6, '0');
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = candidate();
     if ((await readJoinCodeOwner(code)) !== null) continue;
-    // An unclaimed legacy code may still carry a live session; claiming it would take it over.
     const matches = await findQuizSessionsByCode(code);
     if (!matches.some((m) => acceptsStudents('quiz', m.data))) return code;
   }
-  // Last resort: an owned code fails the assign batch, which the teacher can retry.
   return candidate();
 }
 
-/** The session's frozen sections, for publishing; absent on a quiz without them. */
 export async function readSessionSections(
   assignmentId: string
 ): Promise<QuizSessionSection[] | undefined> {
@@ -123,42 +114,67 @@ const RESPONSE_BATCH_WRITES = 400;
 
 export interface ResponsePatch {
   ref: ReturnType<typeof doc>;
-  patch: Record<string, unknown>;
+  patch: Record<string, unknown> | null;
+  grade?: GradeWrite;
 }
 
-/** Commits `firstBatch` (holding `reserved` writes) plus patches, split under the batch cap. */
+export interface ResponseWrite {
+  patch: Record<string, unknown>;
+  grade?: GradeWrite;
+}
+
+interface WriteTarget {
+  update(ref: ReturnType<typeof doc>, data: Record<string, unknown>): unknown;
+  set(
+    ref: ReturnType<typeof doc>,
+    data: Record<string, unknown>,
+    options?: SetOptions
+  ): unknown;
+  delete(ref: ReturnType<typeof doc>): unknown;
+}
+
+const opsOf = (p: ResponsePatch) => (p.patch ? 1 : 0) + (p.grade ? 1 : 0);
+
+export function applyGradeWrite(target: WriteTarget, grade: GradeWrite): void {
+  if ('clearPublishedAt' in grade)
+    target.set(grade.ref, clearPublishedGrade(grade.clearPublishedAt), {
+      merge: true,
+    });
+  else if (grade.data) target.set(grade.ref, { ...grade.data });
+  else target.delete(grade.ref);
+}
+
+function applyResponsePatch(target: WriteTarget, p: ResponsePatch): void {
+  if (p.patch) target.update(p.ref, p.patch);
+  if (p.grade) applyGradeWrite(target, p.grade);
+}
+
 export async function commitResponsePatches(
   firstBatch: ReturnType<typeof writeBatch>,
   reserved: number,
   patches: ResponsePatch[]
 ): Promise<void> {
-  const firstChunk = Math.min(patches.length, RESPONSE_BATCH_WRITES - reserved);
-  for (let i = 0; i < firstChunk; i++) {
-    firstBatch.update(patches[i].ref, patches[i].patch);
-  }
-  await firstBatch.commit();
-  for (
-    let cursor = firstChunk;
-    cursor < patches.length;
-    cursor += RESPONSE_BATCH_WRITES
-  ) {
-    const chunkBatch = writeBatch(db);
-    for (const u of patches.slice(cursor, cursor + RESPONSE_BATCH_WRITES)) {
-      chunkBatch.update(u.ref, u.patch);
+  let batch = firstBatch;
+  let used = reserved;
+  for (const p of patches) {
+    const ops = opsOf(p);
+    if (ops === 0) continue;
+    if (used + ops > RESPONSE_BATCH_WRITES) {
+      await batch.commit();
+      batch = writeBatch(db);
+      used = 0;
     }
-    await chunkBatch.commit();
+    applyResponsePatch(batch, p);
+    used += ops;
   }
+  await batch.commit();
 }
 
 const PAPER_TRANSACTION_CONCURRENCY = 10;
 
-/** D39: re-reads and re-grades each paper row in a transaction so a transcript landing mid-publish survives. */
 export async function commitPaperWrittenPatches(
   refs: ReturnType<typeof doc>[],
-  buildPatch: (
-    data: QuizResponse,
-    responseKey: string
-  ) => Record<string, unknown> | null
+  buildPatch: (data: QuizResponse, responseKey: string) => ResponseWrite | null
 ): Promise<number> {
   let written = 0;
   for (let i = 0; i < refs.length; i += PAPER_TRANSACTION_CONCURRENCY) {
@@ -167,9 +183,10 @@ export async function commitPaperWrittenPatches(
         runTransaction(db, async (tx) => {
           const snap = await tx.get(ref);
           if (!snap.exists()) return false;
-          const patch = buildPatch(snap.data() as QuizResponse, snap.id);
-          if (!patch) return false;
-          tx.update(ref, patch);
+          const write = buildPatch(snap.data() as QuizResponse, snap.id);
+          if (!write) return false;
+          tx.update(ref, write.patch);
+          if (write.grade) applyGradeWrite(tx, write.grade);
           return true;
         })
       )

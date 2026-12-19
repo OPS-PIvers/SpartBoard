@@ -19,6 +19,12 @@ import {
   STANDARD_VERSION_ID,
   type StudentViewVersion,
 } from '@/utils/quizStudentViewVersions';
+import {
+  hasModifiedVersion,
+  modificationLevelFields,
+  modificationLevelOf,
+  type ServedModificationLevel,
+} from '@/utils/quizModificationLevels';
 import type { WhiteboardTake } from '@/hooks/useWhiteboardRecording';
 import { nextTakeIndex } from '@/utils/answerTakeOrdering';
 import {
@@ -48,35 +54,49 @@ import {
   type StudentViewFocusSettings,
 } from '@/utils/quizStudentViewSession';
 import { ActiveQuiz, QuizSubmittedWaitScreen } from './QuizStudentApp';
+import { Select } from '@/components/common/Select';
 
 interface LibraryStudentViewProps {
   quiz: QuizData;
   behavior: QuizBehaviorSettings;
-  /** Teacher has quiz-cross-out, so choices get the cross-out button as Assign stamps it. */
-  crossOutOn?: boolean;
-  /** Teacher has the quiz time limit, so a quiz-wide limit runs as Assign stamps it. */
   timeLimitOn?: boolean;
+  readAloudOn?: boolean;
+  stimulusQuotesOn?: boolean;
+  passageToolsOn?: boolean;
   assigned?: undefined;
 }
 
-/** A running assignment: the frozen copy students have, with its own settings. */
 interface AssignedStudentViewProps {
   assigned: AssignedStudentView;
   quiz?: undefined;
   behavior?: undefined;
-  crossOutOn?: undefined;
   timeLimitOn?: undefined;
+  readAloudOn?: undefined;
+  stimulusQuotesOn?: undefined;
+  passageToolsOn?: undefined;
 }
 
 type QuizStudentViewProps = (
   LibraryStudentViewProps | AssignedStudentViewProps
 ) & {
-  /** Mirrors Assign: the away limit exists only with the tab-away-timer flag. */
   tabAwayTimerOn: boolean;
-  /** Standard plus each modified version; the toolbar switches between them. */
   versions?: StudentViewVersion[];
   initialVersionId?: string;
+  levelsOn?: boolean;
   onExit: () => void;
+};
+
+const atLevel = (
+  override: StudentOverride | undefined,
+  level: ServedModificationLevel
+): StudentOverride | undefined => {
+  const {
+    modifiedQuestions: _m,
+    modificationLevel: _l,
+    ...rest
+  } = override ?? {};
+  const out: StudentOverride = { ...rest, ...modificationLevelFields(level) };
+  return Object.keys(out).length > 0 ? out : undefined;
 };
 
 const STUDENT_VIEW_UID = 'student-view';
@@ -95,23 +115,32 @@ const sameFocus = (a: StudentViewFocusSettings, b: StudentViewFocusSettings) =>
       )) &&
   (a.blockCopyPaste ?? false) === (b.blockCopyPaste ?? false);
 
-/** Teacher-only full-screen run of the real student player; nothing is written anywhere. */
 export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
   quiz,
   behavior,
   assigned,
   tabAwayTimerOn: teacherAwayTimerOn,
-  crossOutOn = false,
   timeLimitOn = false,
+  readAloudOn = false,
+  stimulusQuotesOn = false,
+  passageToolsOn = false,
   versions,
   initialVersionId,
+  levelsOn = false,
   onExit,
 }) => {
   const [versionId, setVersionId] = useState(
     initialVersionId ?? STANDARD_VERSION_ID
   );
   const version = versions?.find((v) => v.id === versionId);
-  // An assignment carries the away limit only when it was stamped with the flag.
+  const [levelPick, setLevelPick] = useState<{
+    versionId: string;
+    level: ServedModificationLevel;
+  } | null>(null);
+  const level =
+    levelPick?.versionId === versionId
+      ? levelPick.level
+      : modificationLevelOf(version?.override);
   const tabAwayTimerOn = assigned
     ? assigned.session.tabAwayLimitSeconds !== undefined
     : teacherAwayTimerOn;
@@ -121,10 +150,21 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
         ? assigned.session
         : buildStudentViewSession(quiz, behavior, tabAwayTimerOn, {
             stimulusTabs: true,
-            crossOut: crossOutOn,
             timeLimit: timeLimitOn,
+            readAloud: readAloudOn,
+            stimulusQuotes: stimulusQuotesOn,
+            passageTools: passageToolsOn,
           }),
-    [assigned, quiz, behavior, tabAwayTimerOn, crossOutOn, timeLimitOn]
+    [
+      assigned,
+      quiz,
+      behavior,
+      tabAwayTimerOn,
+      timeLimitOn,
+      readAloudOn,
+      stimulusQuotesOn,
+      passageToolsOn,
+    ]
   );
   const saved = useMemo(
     () =>
@@ -139,6 +179,11 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
     () => withFocusSettings(base, focus, tabAwayTimerOn),
     [base, focus, tabAwayTimerOn]
   );
+  const showLevels =
+    levelsOn && base.publicQuestions.some((q) => hasModifiedVersion(q));
+  const override = showLevels
+    ? atLevel(version?.override, level)
+    : version?.override;
 
   return createPortal(
     <div
@@ -161,14 +206,16 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
         versions={versions}
         versionId={versionId}
         onVersionChange={setVersionId}
+        level={showLevels ? level : undefined}
+        onLevelChange={(next) => setLevelPick({ versionId, level: next })}
       />
       {/* translateZ keeps the player's fixed overlays under the toolbar; the arbitrary variants fit its full-screen root to this box. */}
       <div className="relative flex-1 min-h-0 overflow-y-auto transform-[translateZ(0)] [&>.h-screen]:h-full [&>.min-h-screen]:min-h-full">
         <StudentViewAttempt
-          key={`${run}-${versionId}`}
+          key={`${run}-${versionId}-${level}`}
           session={session}
           drawIds={assigned?.drawIds}
-          override={version?.override}
+          override={override}
         />
       </div>
     </div>,
@@ -244,7 +291,6 @@ const StudentViewAttempt: React.FC<{
     setResponse((r) => ({ ...r, attemptStartedAt: Timestamp.now() }));
     return Promise.resolve();
   }, []);
-  // A take is kept in memory as uploaded, so the recorder and submit gate behave as for a student.
   const appendTake = useCallback(
     (
       questionId: string,
@@ -377,6 +423,12 @@ const StudentViewAttempt: React.FC<{
 
 const divider = 'flex items-center gap-1.5 border-l border-slate-700 pl-2';
 
+const LEVEL_CHOICES: { level: ServedModificationLevel; label: string }[] = [
+  { level: 0, label: 'Original' },
+  { level: 1, label: 'Level 1' },
+  { level: 2, label: 'Level 2' },
+];
+
 const StudentViewToolbar: React.FC<{
   focus: StudentViewFocusSettings;
   onChange: (next: Partial<StudentViewFocusSettings>) => void;
@@ -390,6 +442,8 @@ const StudentViewToolbar: React.FC<{
   versions?: StudentViewVersion[];
   versionId: string;
   onVersionChange: (id: string) => void;
+  level?: ServedModificationLevel;
+  onLevelChange: (level: ServedModificationLevel) => void;
 }> = ({
   focus,
   onChange,
@@ -403,6 +457,8 @@ const StudentViewToolbar: React.FC<{
   versions,
   versionId,
   onVersionChange,
+  level,
+  onLevelChange,
 }) => {
   const focusOn = focus.tabWarningsEnabled ?? true;
   const threshold = focus.tabWarningThreshold ?? DEFAULT_TAB_WARNING_THRESHOLD;
@@ -453,19 +509,45 @@ const StudentViewToolbar: React.FC<{
       {versions && versions.length > 1 && (
         <div className="flex items-center gap-1.5 border-r border-slate-700 pr-2">
           {/* no-tour-anchor: lives in the full-screen Student view, which tours don't open */}
-          <select
+          <Select
             value={versionId}
-            onChange={(e) => onVersionChange(e.target.value)}
+            onChange={(value) => onVersionChange(value)}
             aria-label="Version"
             title={versions.find((v) => v.id === versionId)?.label}
-            className="h-7 max-w-md truncate rounded-md border border-slate-600 bg-slate-800 px-2 font-semibold text-white"
+            size="xs"
+            look="dark"
+            className="w-auto max-w-md"
           >
             {versions.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.label}
               </option>
             ))}
-          </select>
+          </Select>
+        </div>
+      )}
+      {level !== undefined && (
+        <div className="flex items-center gap-1.5 border-r border-slate-700 pr-2">
+          <span id="student-view-level">Questions</span>
+          {/* no-tour-anchor: lives in the full-screen Student view, which tours don't open */}
+          <div
+            role="radiogroup"
+            aria-labelledby="student-view-level"
+            className="flex overflow-hidden rounded-md border border-slate-700"
+          >
+            {LEVEL_CHOICES.map((choice) => (
+              <button
+                key={choice.level}
+                type="button"
+                role="radio"
+                aria-checked={level === choice.level}
+                onClick={() => onLevelChange(choice.level)}
+                className={segment(level === choice.level)}
+              >
+                {choice.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       <label className="flex items-center gap-2 font-semibold text-white">

@@ -148,8 +148,6 @@ describe('HelpCenterModal', () => {
     expect(getLastHelpTab()).toBe('guides');
   });
 
-  // The global Ctrl+/ handler keys off this marker to toggle Help back closed
-  // even though the autofocused search box is a typing field.
   it('marks its search box and body as inside the Help modal', () => {
     render(<Harness initialTab="shortcuts" />);
     expect(

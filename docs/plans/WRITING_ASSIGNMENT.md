@@ -20,7 +20,7 @@ Non-goals for this plan:
 - A spell checker of our own. Dictation is the Speech to text accommodation, planned in `docs/plans/shipped/SPEECH_TO_TEXT.md`.
 - Pictures, tables, fonts or page layout in the editor.
 - Peer review, group writing and named draft stages (Outline, Draft 1, Final).
-- A saved comment bank.
+- A saved comment bank: now its own plan, [COMMENT_BANK.md](COMMENT_BANK.md).
 - Students who join with a PIN, and classes with no ClassLink link (D20).
 - A label or score that says a student cheated (D9).
 - Formatting in playback (D9).

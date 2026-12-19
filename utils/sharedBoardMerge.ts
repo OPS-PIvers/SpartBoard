@@ -9,18 +9,15 @@ import { mergeAnnotationObjects } from '@/utils/annotationMerge';
 import { stableStringify } from '@/utils/stableStringify';
 import { scrubWidgetsPII } from '@/utils/dashboardPII';
 
-/** The shared doc as this device last received it: the base for telling its own edits from a co-teacher's. */
 export interface SharedBoardBaseline {
   widgets: WidgetData[];
   background: Dashboard['background'] | undefined;
   settings: Dashboard['settings'];
   globalStyle: Dashboard['globalStyle'];
   annotationObjects: DrawableObject[];
-  /** Connections without Runs: a Run belongs to the device carrying it out. */
   connections: WidgetConnection[];
 }
 
-/** A board's Connections with Runs cleared, the form a share carries them in. */
 export const sharedConnections = (
   d: Pick<Dashboard, 'connections'>
 ): WidgetConnection[] =>
@@ -39,17 +36,10 @@ export const sharedBoardBaseline = (d: Dashboard): SharedBoardBaseline => ({
   connections: sharedConnections(d),
 });
 
-/**
- * Three-way merge of a Synced board's Connections by id, like its widgets:
- * this device's edits, adds and deletes stand, everything else takes the share.
- * Without a base (first snapshot here) the share wins. This device's Runs stay.
- * A host keeps its own Connections then, so a share an old client damaged heals.
- */
 export function mergeSharedConnections(
   local: Pick<Dashboard, 'connections'>,
   server: Pick<Dashboard, 'connections'>,
   base: Pick<SharedBoardBaseline, 'connections'> | undefined,
-  /** Without a base, also keep local Connections the share lacks (a host's own board). */
   keepLocalWithoutBase = false
 ): WidgetConnection[] {
   const localDefs = sharedConnections(local);
@@ -69,18 +59,17 @@ export function mergeSharedConnections(
       const lc = localById.get(sc.id);
       const bc = baseById.get(sc.id);
       if (!lc) {
-        if (!bc) merged.push(sc); // added by a co-teacher
-        continue; // removed here
+        if (!bc) merged.push(sc);
+        continue;
       }
       const changedHere = !bc || stableStringify(lc) !== stableStringify(bc);
       merged.push(changedHere ? lc : sc);
     }
     for (const lc of localDefs) {
       if (serverIds.has(lc.id)) continue;
-      if (!baseById.has(lc.id)) merged.push(lc); // added here, not on the share yet
+      if (!baseById.has(lc.id)) merged.push(lc);
     }
   }
-  // Kept as this device had it, `run: null` included, so an idle Sequence never reads as changed.
   const runs = new Map(
     (local.connections ?? []).flatMap((c) =>
       c.kind === 'sequence' && 'run' in c ? [[c.id, c.run] as const] : []
@@ -99,7 +88,6 @@ const withoutVersion = (w: WidgetData): WidgetData => {
   return rest;
 };
 
-// Config is compared by content: two teachers' concurrent edits reach the same `version`.
 const mergeSharedWidget = (
   local: WidgetData,
   server: WidgetData,
@@ -113,7 +101,6 @@ const mergeSharedWidget = (
   if (local.version === undefined && server.version === undefined) {
     return withoutVersion(merged);
   }
-  // A merged config the share lacks gets a newer version, or the mirror never sends it.
   const version =
     sharedConfig(merged) === sharedConfig(server)
       ? server.version
@@ -123,11 +110,6 @@ const mergeSharedWidget = (
     : { ...merged, version };
 };
 
-/**
- * Three-way widget merge for a Synced board. Widgets this device changed keep
- * their local fields, everything else takes the shared doc, and the result
- * follows the shared doc's order so two devices settle on the same array.
- */
 export function mergeSharedWidgets(
   local: WidgetData[],
   server: WidgetData[],
@@ -142,14 +124,14 @@ export function mergeSharedWidgets(
     const lw = localById.get(sw.id);
     const bw = baseById.get(sw.id);
     if (!lw) {
-      if (!bw) merged.push(sw); // added by a co-teacher
-      continue; // removed here
+      if (!bw) merged.push(sw);
+      continue;
     }
     merged.push(bw ? mergeSharedWidget(lw, sw, bw) : lw);
   }
   for (const lw of local) {
     if (serverIds.has(lw.id)) continue;
-    if (!baseById.has(lw.id)) merged.push(lw); // added here, not on the share yet
+    if (!baseById.has(lw.id)) merged.push(lw);
     // otherwise removed by a co-teacher
   }
   return merged;
@@ -160,7 +142,6 @@ const pickChanged = <T>(local: T, server: T, base: T): T =>
     ? local
     : server;
 
-/** The co-edited parts of a Synced board, merged against the last received copy. */
 export function mergeSharedBoard(
   local: Dashboard,
   server: Dashboard,

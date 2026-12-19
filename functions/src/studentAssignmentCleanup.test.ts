@@ -1,10 +1,3 @@
-// Unit tests for the assignment-deletion pointer cleanup triggers (M17 §5 A2b).
-//
-// The regression this guards: assignment deletion is a client `writeBatch` that
-// cannot touch `/student_assignments`, so without the trigger a deleted
-// assignment keeps showing on every targeted student's `/my-assignments`.
-// Pre-M17 assignments (no `targetStudents`) must remain a strict no-op.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -23,8 +16,6 @@ vi.mock('firebase-functions/logger', () => ({
   error: vi.fn(),
 }));
 
-// The cleanup module re-exports helpers from studentAssignmentTargets, which
-// registers its own onCall — so every secret that module touches needs a stub.
 vi.mock('./secrets', () => ({
   CLASSLINK_CLIENT_ID: { value: () => 'id' },
   CLASSLINK_CLIENT_SECRET: { value: () => 'secret' },
@@ -44,7 +35,7 @@ vi.mock('firebase-functions/v2/https', () => ({
 }));
 
 import * as admin from './firebaseAdmin';
-import { computeStudentUid } from './classlinkShared';
+import { computeStudentUid, DEFAULT_CLASSLINK_ORG_ID } from './classlinkShared';
 import {
   cleanupMiniAppAssignmentPointers,
   cleanupQuizAssignmentPointers,
@@ -61,7 +52,8 @@ let docs: Map<string, Record<string, unknown>>;
 
 const pointerPath = (uid: string) =>
   `student_assignments/${uid}/items/${ASSIGNMENT_ID}`;
-const uidOf = (sourcedId: string) => computeStudentUid(sourcedId, HMAC);
+const uidOf = (sourcedId: string) =>
+  computeStudentUid(sourcedId, HMAC, DEFAULT_CLASSLINK_ORG_ID);
 const ownedPointer = (
   uid: string,
   extra: Record<string, unknown> = {}
@@ -154,7 +146,11 @@ describe('deletePointersForAssignment', () => {
     { kind: 'classlink' as const, sourcedId: 'sid-1' },
     { kind: 'test' as const, email: 'kid@school.edu' },
   ];
-  const testUid = computeStudentUid('test:kid@school.edu', HMAC);
+  const testUid = computeStudentUid(
+    'test:kid@school.edu',
+    HMAC,
+    DEFAULT_CLASSLINK_ORG_ID
+  );
 
   it('deletes the pointer doc of every targeted student the owner fanned out', async () => {
     ownedPointer(uidOf('sid-1'));
@@ -307,9 +303,12 @@ describe('cleanupMiniAppAssignmentPointers', () => {
     params: Record<string, string>;
     data?: { data: () => Record<string, unknown> };
   }) => Promise<void>;
-  const STUDENT_DATA = ['receipts', 'submissions', 'published'].map(
-    (name) => `mini_app_sessions/session-1/${name}/*`
-  );
+  const STUDENT_DATA = [
+    'receipts',
+    'submissions',
+    'published',
+    'publishedOverride',
+  ].map((name) => `mini_app_sessions/session-1/${name}/*`);
   const run = (userId: string, data: Record<string, unknown>) =>
     (cleanupMiniAppAssignmentPointers as unknown as Handler)({
       params: { userId, assignmentId: ASSIGNMENT_ID },

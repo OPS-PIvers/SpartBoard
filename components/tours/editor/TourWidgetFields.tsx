@@ -12,6 +12,7 @@ import {
 import { TOOLS } from '@/config/tools';
 import { fieldKeysForWidgetType, hasFieldSchema } from './tourFieldKeys';
 import { fitActionToAnchor } from './stepStatus';
+import { Select } from '@/components/common/Select';
 
 const MAX_ROW_CHOICES = 10;
 
@@ -22,7 +23,6 @@ interface Props {
   inputClass: string;
 }
 
-/** Which widget, and which setting, a per-widget-type or per-field anchor points at. */
 export const TourWidgetFields: React.FC<Props> = ({
   tour,
   onChange,
@@ -77,10 +77,9 @@ export const TourWidgetFields: React.FC<Props> = ({
     <>
       <label className={labelClass}>
         {t('glStudio.tourWidget')}
-        <select
+        <Select
           value={widgetType ?? ''}
-          onChange={(e) => rebind(e.target.value || undefined)}
-          className={inputClass}
+          onChange={(value) => rebind(value || undefined)}
           data-testid="tour-editor-widget-type"
         >
           <option value="">{t('glStudio.tourWidgetPick')}</option>
@@ -92,15 +91,14 @@ export const TourWidgetFields: React.FC<Props> = ({
               {tool.label}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {rowPicker && widgetType && (
         <label className={labelClass}>
           {t('glStudio.tourRow')}
-          <select
+          <Select
             value={fieldKey ?? ''}
-            onChange={(e) => rebind(widgetType, e.target.value || undefined)}
-            className={inputClass}
+            onChange={(value) => rebind(widgetType, value || undefined)}
             data-testid="tour-editor-row-key"
           >
             {!fieldKey && (
@@ -115,17 +113,16 @@ export const TourWidgetFields: React.FC<Props> = ({
                 {t('glStudio.tourRowN', { n: i + 1 })}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       {perField && !rowPicker && widgetType && (
         <label className={labelClass}>
           {t('glStudio.tourField')}
           {schemaAvailable ? (
-            <select
+            <Select
               value={fieldKey ?? ''}
-              onChange={(e) => rebind(widgetType, e.target.value || undefined)}
-              className={inputClass}
+              onChange={(value) => rebind(widgetType, value || undefined)}
               data-testid="tour-editor-field-key"
             >
               <option value="">{t('glStudio.tourFieldPick')}</option>
@@ -134,7 +131,7 @@ export const TourWidgetFields: React.FC<Props> = ({
                   {key}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : (
             <input
               type="text"

@@ -1,7 +1,5 @@
-// Mirror of isAdminPreviewFeature in config/featureDefaults.ts; config/featureDefaults.test.ts keeps it in sync.
 export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'quiz-read-aloud',
-  'mini-app-share-link',
   'speech-to-text',
   'speech-to-text-ai-transcription',
   'speech-to-text-tidy-up',
@@ -12,11 +10,10 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'quiz-import-versions-plain',
   'paper-answer-sheets',
   'roster-groups',
-  'group-maker-looks',
   'quiz-document-import',
   'tab-away-timer',
   'clock-analog-face',
-  'pdf-page-drawing',
+  'student-discourse',
   'live-tour-editing-v2',
   'paper-handwritten-responses',
   'paper-written-hybrid',
@@ -26,10 +23,8 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'paper-image-markup',
   'paper-score-bubbles',
   'paper-rubric-pages',
-  'paper-copies-menu',
-  'rubric-print',
-  'rubric-attach-after-assign',
   'rubric-score-scaling',
+  'rubric-ai-import',
   'claude-connector',
   'web-tours',
   'freshservice-sync',
@@ -42,11 +37,11 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'quiz-live-view-nudge-note',
   'quiz-live-view-screenshot',
   'quiz-score-on-submit',
-  'quiz-roster-grading',
+  'choose-all-extra-picks',
   'gradebook',
+  'analysis',
   'student-gradebook',
   'quiz-time-limit',
-  'student-times-assign',
   'group-reminders',
   'share-content-safeguards',
   'guided-learning-ai',
@@ -56,18 +51,20 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'google-tasks-sync',
   'plc-goal-coach',
   'embed-reload',
-  'annotation-click-through',
-  'mini-app-results',
+  'scoreboard-face-edit',
+  'mini-app-student-results',
+  'mini-app-ai-graded',
   'quiz-stimulus-quotes',
-  'quiz-cross-out',
+  'quiz-passage-tools',
   'quiz-blank-types',
   'quiz-calculator-stimulus',
   'quiz-word-bank',
-  'lunch-count-redesign',
   'lunch-count-server-send',
   'need-do-put-then-redesign',
+  'previous-attempt-answers',
   'weather-details',
   'seating-chart-plans',
+  'seating-chart-v2',
   'noise-meter-pro',
   'document-camera-pro',
   'whiteboard-pro',
@@ -76,13 +73,15 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'input-signals',
   'managed-profile-check',
   'require-school-profile',
+  'results-fullscreen',
   'staff-audience',
+  'professional-learning',
+  'pl-reminder-emails',
   'universal-import',
   'import-extension-send',
   'import-board-drop',
   'import-flashcards',
   'import-google-forms',
-  'import-rubric',
   'import-activity-wall',
   'import-new-board',
   'import-guided-learning',
@@ -96,28 +95,33 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'import-schoology-course',
   'import-straight-to-board',
   'video-import-ai',
-  'embed-mini-app',
   'course-agenda',
   'assigned-tab',
+  'assignment-page',
   'writing-peer-review',
   'quiz-question-audio',
   'quiz-random-numbers',
   'quiz-keep-option-order',
-  'subs-live-tours',
   'student-live-tours',
+  'student-results-overview',
+  'modification-levels',
   'support-staff',
   'support-notes',
   'support-staff-run',
-  'quiz-section-order',
-  'class-read-aloud',
-  'quiz-teacher-audio-upload',
-  'results-final-score',
+  'library-page',
   'help-center-ai',
   'share-link-tracking',
-  'video-activity-share-sync',
+  'district-admins',
+  'writing-student-results',
+  'quiz-export',
+  'dice-modes',
+  'comment-bank',
+  'paper-copies-choice',
+  'assignment-passwords',
+  'student-let-in',
+  'widget-links',
 ];
 
-// Mirror of `missingDocPublic: true` flags and their `defaultMinTier` (null = none); config/featureDefaults.test.ts keeps it in sync.
 export const PUBLIC_MISSING_DOC_FEATURES: Readonly<
   Record<string, string | null>
 > = {
@@ -126,6 +130,7 @@ export const PUBLIC_MISSING_DOC_FEATURES: Readonly<
   'dashboard-sharing': null,
   'dashboard-import': null,
   'substitute-sharing': null,
+  'sharp-video-backgrounds': null,
   'district-library': null,
   'magic-layout': null,
   'smart-paste': null,
@@ -151,7 +156,6 @@ export const PUBLIC_MISSING_DOC_FEATURES: Readonly<
   'group-settings': null,
 };
 
-/** Who a missing `global_permissions` doc lets in, as the client's `canAccessFeature` decides it. */
 export type MissingDocAccess =
   | { audience: 'everyone'; minTier: string | null }
   | { audience: 'admins' }
@@ -169,6 +173,5 @@ export function missingDocAccess(featureId: string): MissingDocAccess {
     : { audience: 'nobody' };
 }
 
-/** Plan D7: admins pass a default-off flag (preview, or admin-default like `guided-learning-ai`) that has no saved doc yet. */
 export const adminPassesMissingDoc = (featureId: string): boolean =>
   ADMIN_PREVIEW_FEATURES.includes(featureId);

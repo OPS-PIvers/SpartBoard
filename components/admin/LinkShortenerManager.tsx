@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -10,7 +11,6 @@ import {
   ExternalLink,
   Save,
   X,
-  Loader2,
 } from 'lucide-react';
 
 import { useShortLinks } from '@/hooks/useShortLinks';
@@ -25,6 +25,10 @@ import {
 import { ShortLink } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { TextField } from '@/components/common/TextField';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const formatDate = (epoch: number | null | undefined): string => {
   if (!epoch) return '—';
@@ -35,16 +39,6 @@ const formatDate = (epoch: number | null | undefined): string => {
   });
 };
 
-// Renders a destination as a real link only when it validates, using the
-// normalized URL (.url) for the href. An invalid/non-http(s) destination
-// renders as plain text rather than an inert <a> (which screen readers still
-// announce as a link). XSS is already closed by the protocol check.
-//
-// Sibling of `DestinationLink` in components/admin/Analytics/LinksPanel.tsx.
-// The security decision is single-source in `validateDestination`; only this
-// render shell is duplicated (this variant adds the inline-flex layout + an
-// ExternalLink icon, which is why the two aren't merged behind one component).
-// If you change the validate→link/span/rel pattern, update BOTH to keep sync.
 const DestinationCell: React.FC<{ destination: string }> = ({
   destination,
 }) => {
@@ -85,14 +79,9 @@ const formatRelative = (epoch: number | null | undefined): string => {
 
 interface CreateFormProps {
   onSuccess?: (link: ShortLink) => void;
-  /** When true, hides the heading + uses tighter spacing (for Sidebar modal). */
   compact?: boolean;
 }
 
-/**
- * Standalone create form, exported so the Sidebar quick-action can reuse it
- * inside a lightweight modal without pulling in the full manager UI.
- */
 export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
   onSuccess,
   compact = false,
@@ -130,10 +119,6 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
     }
   };
 
-  // Reset the "Copied" pill 1.5s after a successful copy. Using an effect
-  // (instead of `setTimeout` inside the handler) lets React clear the
-  // timer if the form unmounts before it fires, so we never call
-  // `setCopied` on an unmounted component.
   useEffect(() => {
     if (!copied) return;
     const timerId = window.setTimeout(() => setCopied(false), 1500);
@@ -162,29 +147,27 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
         </div>
       )}
 
-      <div className="flex flex-col gap-1">
-        <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
-          Destination URL
-        </label>
-        <input
-          {...tourAttr('admin.links.destination')}
-          type="url"
-          value={destination}
-          onChange={(event) => setDestination(event.target.value)}
-          placeholder="https://docs.google.com/document/d/…"
-          required
-          className="px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
-        />
-      </div>
+      <TextField
+        label="Destination URL"
+        anchor={tourAttr('admin.links.destination')}
+        type="url"
+        value={destination}
+        onChange={setDestination}
+        placeholder="https://docs.google.com/document/d/…"
+        required
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
-            Custom slug{' '}
-            <span className="font-normal normal-case text-slate-400">
-              (optional)
-            </span>
-          </label>
+          <SectionLabel
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            tone="secondary"
+            block={false}
+          >
+            Custom slug
+          </SectionLabel>
           <div className="flex items-stretch rounded-lg border border-slate-300 focus-within:ring-2 focus-within:ring-brand-blue-primary overflow-hidden">
             <span className="px-2 py-2 bg-slate-100 text-slate-500 text-sm font-mono whitespace-nowrap">
               /r/
@@ -200,22 +183,13 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
-            Label{' '}
-            <span className="font-normal normal-case text-slate-400">
-              (optional)
-            </span>
-          </label>
-          <input
-            {...tourAttr('admin.links.label')}
-            type="text"
-            value={label}
-            onChange={(event) => setLabel(event.target.value)}
-            placeholder="Lesson 1 video"
-            className="px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
-          />
-        </div>
+        <TextField
+          label="Label"
+          anchor={tourAttr('admin.links.label')}
+          value={label}
+          onChange={setLabel}
+          placeholder="Lesson 1 video"
+        />
       </div>
 
       {error && (
@@ -224,19 +198,16 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
         </div>
       )}
 
-      <button
+      <Button
         {...tourAttr('admin.links.create')}
         type="submit"
         disabled={submitting}
-        className="self-start inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-blue-primary text-white text-sm font-semibold hover:bg-brand-blue-dark disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+        textCase="sentence"
+        className="self-start"
       >
-        {submitting ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
-        ) : (
-          <Plus className="w-4 h-4" />
-        )}
+        {submitting ? <Spinner size="sm" /> : <Plus className="w-4 h-4" />}
         Create short link
-      </button>
+      </Button>
 
       {created && (
         <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-3 flex items-center gap-2">
@@ -317,42 +288,51 @@ const EditModal: React.FC<EditModalProps> = ({ link, onClose, onSaved }) => {
               {buildShortUrl(link.code)}
             </p>
           </div>
-          <button
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label="Close"
+            variant="muted"
+            size="sm"
+            shape="square"
             {...tourAttr('admin.links.modal-close')}
-            type="button"
             onClick={onClose}
-            aria-label="Close"
-            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
-            Destination URL
-          </label>
-          <input
-            {...tourAttr('admin.links.edit-destination')}
-            type="url"
-            value={destination}
-            onChange={(event) => setDestination(event.target.value)}
-            required
-            className="px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
           />
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <SectionLabel
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            tone="secondary"
+            block={false}
+          >
+            Destination URL
+          </SectionLabel>
+          <TextField
+            anchor={tourAttr('admin.links.edit-destination')}
+            type="url"
+            value={destination}
+            onChange={setDestination}
+            required
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <SectionLabel
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            tone="secondary"
+            block={false}
+          >
             Label
-          </label>
-          <input
-            {...tourAttr('admin.links.edit-label')}
-            type="text"
+          </SectionLabel>
+          <TextField
+            anchor={tourAttr('admin.links.edit-label')}
             value={label}
-            onChange={(event) => setLabel(event.target.value)}
+            onChange={setLabel}
             placeholder="Optional"
-            className="px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
           />
         </div>
 
@@ -368,27 +348,24 @@ const EditModal: React.FC<EditModalProps> = ({ link, onClose, onSaved }) => {
         )}
 
         <div className="flex items-center justify-end gap-2 pt-2">
-          <button
+          <Button
             {...tourAttr('admin.links.edit-cancel')}
             type="button"
             onClick={onClose}
-            className="px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             {...tourAttr('admin.links.edit-save')}
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-brand-blue-primary text-white text-sm font-semibold hover:bg-brand-blue-dark disabled:opacity-60"
+            textCase="sentence"
           >
-            {saving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
+            {saving ? <Spinner size="sm" /> : <Save className="w-4 h-4" />}
             Save
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>
@@ -416,7 +393,6 @@ export const LinkShortenerManager: React.FC = () => {
     });
   }, [links, search]);
 
-  // The "copied" pill auto-dismisses; the effect owns the timer so unmount clears it.
   useEffect(() => {
     if (!copiedCode) return;
     const timerId = window.setTimeout(() => setCopiedCode(null), 1500);
@@ -487,8 +463,7 @@ export const LinkShortenerManager: React.FC = () => {
 
         {loading ? (
           <div className="px-5 py-10 flex items-center justify-center text-slate-500">
-            <Loader2 className="w-5 h-5 animate-spin mr-2" /> Loading short
-            links…
+            <Spinner size="md" className="mr-2" /> Loading short links…
           </div>
         ) : error ? (
           <div className="px-5 py-6 text-sm text-red-600">{error}</div>
@@ -572,19 +547,19 @@ export const LinkShortenerManager: React.FC = () => {
                     </td>
                     <td className="px-4 py-3 align-top text-right">
                       <div className="inline-flex items-center gap-1">
-                        <button
+                        <IconButton
+                          icon={<Pencil className="w-4 h-4" />}
+                          label="Edit link"
+                          variant="muted"
+                          size="sm"
+                          shape="rounded"
                           {...tourFieldAttr(
                             'admin.links.edit',
                             'admin',
                             link.code
                           )}
-                          type="button"
                           onClick={() => setEditing(link)}
-                          aria-label="Edit link"
-                          className="p-1.5 rounded-md hover:bg-slate-200 text-slate-600"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
+                        />
                         <button
                           {...tourFieldAttr(
                             'admin.links.delete',

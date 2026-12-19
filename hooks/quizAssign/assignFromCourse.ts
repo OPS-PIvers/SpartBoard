@@ -20,6 +20,7 @@ import {
   applyAssignTargetsCall,
   buildAssignCreateOptions,
   buildAssignQuizRef,
+  buildAssignSessionTargets,
   buildAssignSettings,
   buildAssignTargetsCall,
   resolveAssignTargeting,
@@ -28,9 +29,7 @@ import {
 import { resolveQuizPlcLinkageForAssign } from './plcLinkage';
 import { isDistrictLinkedCopy } from '@/utils/districtLibraryOrigin';
 
-/** The course a Schoology or Classroom launch assigns to. */
 export interface AssignCourse {
-  /** Shown as the assignment's class label, like "Schoology". */
   className: string;
   classIds: string[];
   rosterIds: string[];
@@ -60,7 +59,6 @@ export interface AssignFromCourseDeps {
   >[0]['loadSyncedTranslations'];
 }
 
-/** One quiz assign for a Schoology or Classroom launch: the Quiz widget's builders, open from the start. */
 export async function assignFromCourse({
   uid,
   meta,
@@ -71,6 +69,7 @@ export async function assignFromCourse({
   rosters,
   linkedRosterIds,
   course,
+  perClass = false,
   teacherName,
   plc,
   plcLibrary,
@@ -82,15 +81,13 @@ export async function assignFromCourse({
   meta: QuizMetadata;
   data: QuizData;
   behavior: QuizBehaviorSettings;
-  /** The modifications and window, with the When step already applied. */
   targeting: AssignTargetingValue;
   dueAt: number | null;
   rosters: ClassRoster[];
-  /** The SpartBoard rosters linked to the course, which expand to students. */
   linkedRosterIds: string[];
   course: AssignCourse;
+  perClass?: boolean;
   teacherName: string | undefined;
-  /** The PLC the teacher shares results with, if any. */
   plc: Plc | undefined;
   plcLibrary: readonly PlcQuizEntry[];
   deps: AssignFromCourseDeps;
@@ -98,7 +95,6 @@ export async function assignFromCourse({
   logScope: string;
 }): Promise<{ assignmentId: string; code: string; maxPoints: number }> {
   const { sessionMode: mode, sessionOptions, attemptLimit } = behavior;
-  // A District library copy is read-only, so it never becomes a PLC template.
   const districtCopy = isDistrictLinkedCopy(meta);
   const { plcLinkage, plcPoolSyncGroupId, plcTemplateSyncGroupId } =
     await resolveQuizPlcLinkageForAssign({
@@ -126,7 +122,6 @@ export async function assignFromCourse({
     });
   for (const warning of warnings) notify(warning, 'warning');
 
-  // The grade scale is the points a student can earn, so a 17/20 quiz reads 17/20 in the course.
   const maxPoints = quizMaxPoints(
     content.questions,
     sessionSectionsFor(
@@ -135,6 +130,18 @@ export async function assignFromCourse({
     ),
     content.bankSlots
   );
+
+  const { periodGate, sessionPeriodAccess } = perClass
+    ? buildAssignSessionTargets({
+        mode,
+        rosters,
+        rosterIds: course.rosterIds,
+        periodPlan: targeting.periodPlan,
+        sharedWindow: targeting,
+        bellWindow: undefined,
+        manualStart: false,
+      })
+    : { periodGate: undefined, sessionPeriodAccess: null };
 
   const plcOptions = {
     plcMode: !!plcLinkage,
@@ -174,8 +181,8 @@ export async function assignFromCourse({
       rosters,
       rosterIds: course.rosterIds,
       derived: course,
-      periodGate: undefined,
-      sessionPeriodAccess: null,
+      periodGate,
+      sessionPeriodAccess,
       resolvedTargeting,
       dueAt,
       dueAtByRosterId: undefined,

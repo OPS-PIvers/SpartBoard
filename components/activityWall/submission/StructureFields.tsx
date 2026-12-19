@@ -1,17 +1,17 @@
 import React from 'react';
+import { TextField } from '@/components/common/TextField';
 import type { ActivityWallSection, ActivityWallSession } from '@/types';
 import {
   EMPTY_DATE_FIELDS,
   MONTH_NAMES,
   daysInMonth,
   type WallDateFields,
-  type WallDatePrecision,
 } from '@/components/activityWall/render/timelineDates';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useStudentWallTour } from './studentWallTour';
 
-const selectClass =
-  'w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Select } from '@/components/common/Select';
 const labelClass = 'block text-sm font-semibold text-slate-700 mb-1';
 
 export interface StructureValue {
@@ -19,9 +19,7 @@ export interface StructureValue {
   rowId: string;
   colId: string;
   label: string;
-  /** Dated timelines only: the year/era/month/day pickers. */
   date: WallDateFields;
-  /** Dated timelines only: the end of a range, or null for a single date. */
   endDate: WallDateFields | null;
 }
 
@@ -29,14 +27,12 @@ interface StructureFieldsProps {
   session: ActivityWallSession;
   value: StructureValue;
   onChange: (patch: Partial<StructureValue>) => void;
-  /** Shown under the date pickers once the student has typed a year. */
   dateError?: string;
   endDateError?: string;
 }
 
 const options = (items: ActivityWallSection[] | undefined) => items ?? [];
 
-/** Year, era, accuracy, month and day pickers; an end date has no accuracy choice. */
 const DateRows: React.FC<{
   idPrefix: string;
   fields: WallDateFields;
@@ -61,43 +57,41 @@ const DateRows: React.FC<{
           <label className={labelClass} htmlFor={`${idPrefix}-year`}>
             Year
           </label>
-          <input
+          <TextField
             id={`${idPrefix}-year`}
-            {...tour(
+            anchor={tour(
               tourFieldAttr(
                 'student.activity-wall.date-year',
                 'student-wall',
                 dateKey
               )
             )}
-            className={selectClass}
             value={date.year}
             inputMode="numeric"
             autoComplete="off"
             maxLength={7}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? errorId : undefined}
-            onChange={(event) => setDate({ year: event.target.value })}
+            onChange={(v) => setDate({ year: v })}
           />
         </div>
         <div>
           <label className={labelClass} htmlFor={`${idPrefix}-era`}>
             Era
           </label>
-          <select
+          <Select
             id={`${idPrefix}-era`}
-            {...tour(
+            anchor={tour(
               tourFieldAttr(
                 'student.activity-wall.date-era',
                 'student-wall',
                 dateKey
               )
             )}
-            className={selectClass}
             value={date.era}
-            onChange={(event) =>
+            onChange={(value) =>
               setDate(
-                event.target.value === 'BCE'
+                value === 'BCE'
                   ? {
                       era: 'BCE',
                       precision:
@@ -109,26 +103,25 @@ const DateRows: React.FC<{
           >
             <option value="CE">CE</option>
             <option value="BCE">BCE</option>
-          </select>
+          </Select>
         </div>
         {!isEnd && (
           <div>
             <label className={labelClass} htmlFor={`${idPrefix}-precision`}>
               Accuracy
             </label>
-            <select
+            <Select
               id={`${idPrefix}-precision`}
-              {...tour(
+              anchor={tour(
                 tourFieldAttr(
                   'student.activity-wall.date-accuracy',
                   'student-wall',
                   dateKey
                 )
               )}
-              className={selectClass}
               value={date.precision}
-              onChange={(event) => {
-                const precision = event.target.value as WallDatePrecision;
+              onChange={(value) => {
+                const precision = value;
                 setDate(
                   precision === 'exact'
                     ? { precision }
@@ -142,7 +135,7 @@ const DateRows: React.FC<{
                 Decade
               </option>
               <option value="century">Century</option>
-            </select>
+            </Select>
           </div>
         )}
       </div>
@@ -151,22 +144,21 @@ const DateRows: React.FC<{
           <label className={labelClass} htmlFor={`${idPrefix}-month`}>
             Month
           </label>
-          <select
+          <Select
             id={`${idPrefix}-month`}
-            {...tour(
+            anchor={tour(
               tourFieldAttr(
                 'student.activity-wall.date-month',
                 'student-wall',
                 dateKey
               )
             )}
-            className={selectClass}
             value={date.month}
             disabled={date.precision !== 'exact'}
-            onChange={(event) =>
+            onChange={(value) =>
               setDate({
-                month: event.target.value,
-                day: event.target.value ? date.day : '',
+                month: value,
+                day: value ? date.day : '',
               })
             }
           >
@@ -176,25 +168,24 @@ const DateRows: React.FC<{
                 {name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div>
           <label className={labelClass} htmlFor={`${idPrefix}-day`}>
             Day
           </label>
-          <select
+          <Select
             id={`${idPrefix}-day`}
-            {...tour(
+            anchor={tour(
               tourFieldAttr(
                 'student.activity-wall.date-day',
                 'student-wall',
                 dateKey
               )
             )}
-            className={selectClass}
             value={date.day}
             disabled={!date.month || date.precision !== 'exact'}
-            onChange={(event) => setDate({ day: event.target.value })}
+            onChange={(value) => setDate({ day: value })}
           >
             <option value="">Any</option>
             {Array.from(
@@ -205,7 +196,7 @@ const DateRows: React.FC<{
                 </option>
               )
             )}
-          </select>
+          </Select>
         </div>
       </div>
       {error && (
@@ -221,7 +212,6 @@ const DateRows: React.FC<{
   );
 };
 
-/** Layout-specific placement fields: column, table cell, or timeline label. */
 export const StructureFields: React.FC<StructureFieldsProps> = ({
   session,
   value,
@@ -238,19 +228,18 @@ export const StructureFields: React.FC<StructureFieldsProps> = ({
         <label className={labelClass} htmlFor="aw-section">
           Column
         </label>
-        <select
+        <Select
           id="aw-section"
-          {...tour(tourAttr('student.activity-wall.column'))}
-          className={selectClass}
+          anchor={tour(tourAttr('student.activity-wall.column'))}
           value={value.sectionId}
-          onChange={(event) => onChange({ sectionId: event.target.value })}
+          onChange={(value) => onChange({ sectionId: value })}
         >
           {sections.map((section) => (
             <option key={section.id} value={section.id}>
               {section.label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
     );
   }
@@ -265,37 +254,35 @@ export const StructureFields: React.FC<StructureFieldsProps> = ({
           <label className={labelClass} htmlFor="aw-row">
             Row
           </label>
-          <select
+          <Select
             id="aw-row"
-            {...tour(tourAttr('student.activity-wall.table-row'))}
-            className={selectClass}
+            anchor={tour(tourAttr('student.activity-wall.table-row'))}
             value={value.rowId}
-            onChange={(event) => onChange({ rowId: event.target.value })}
+            onChange={(value) => onChange({ rowId: value })}
           >
             {rows.map((row) => (
               <option key={row.id} value={row.id}>
                 {row.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div>
           <label className={labelClass} htmlFor="aw-col">
             Column
           </label>
-          <select
+          <Select
             id="aw-col"
-            {...tour(tourAttr('student.activity-wall.table-column'))}
-            className={selectClass}
+            anchor={tour(tourAttr('student.activity-wall.table-column'))}
             value={value.colId}
-            onChange={(event) => onChange({ colId: event.target.value })}
+            onChange={(value) => onChange({ colId: value })}
           >
             {cols.map((col) => (
               <option key={col.id} value={col.id}>
                 {col.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
     );
@@ -312,12 +299,11 @@ export const StructureFields: React.FC<StructureFieldsProps> = ({
             <label className={labelClass} htmlFor="aw-group">
               Group
             </label>
-            <select
+            <Select
               id="aw-group"
-              {...tour(tourAttr('student.activity-wall.group'))}
-              className={selectClass}
+              anchor={tour(tourAttr('student.activity-wall.group'))}
               value={inGroup ? value.sectionId : ''}
-              onChange={(event) => onChange({ sectionId: event.target.value })}
+              onChange={(value) => onChange({ sectionId: value })}
             >
               {!inGroup && <option value="">No group</option>}
               {groups.map((group) => (
@@ -325,7 +311,7 @@ export const StructureFields: React.FC<StructureFieldsProps> = ({
                   {group.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
         <fieldset>
@@ -336,7 +322,6 @@ export const StructureFields: React.FC<StructureFieldsProps> = ({
             error={dateError}
             onChange={(patch) => {
               const next = { ...date, ...patch };
-              // Only an exact date can start a range.
               onChange(
                 next.precision === 'exact'
                   ? { date: next }
@@ -356,29 +341,32 @@ export const StructureFields: React.FC<StructureFieldsProps> = ({
                 onChange({ endDate: { ...endDate, ...patch } })
               }
             />
-            <button
-              type="button"
-              {...tour(tourAttr('student.activity-wall.remove-end-date'))}
-              className="mt-1 text-sm font-semibold text-slate-600 underline-offset-2 hover:underline"
+            <TextLinkButton
               onClick={() => onChange({ endDate: null })}
+              anchor={tour(tourAttr('student.activity-wall.remove-end-date'))}
+              tone="quiet"
+              size="sm"
+              underline
+              className="mt-1"
             >
               Remove end date
-            </button>
+            </TextLinkButton>
           </fieldset>
         ) : (
           date.precision === 'exact' && (
-            <button
-              type="button"
-              {...tour(tourAttr('student.activity-wall.add-end-date'))}
-              className="text-sm font-semibold text-brand-blue-primary underline-offset-2 hover:underline"
+            <TextLinkButton
               onClick={() =>
                 onChange({
                   endDate: { ...EMPTY_DATE_FIELDS, era: date.era },
                 })
               }
+              anchor={tour(tourAttr('student.activity-wall.add-end-date'))}
+              tone="brand"
+              size="sm"
+              underline
             >
               Add end date
-            </button>
+            </TextLinkButton>
           )
         )}
       </div>
@@ -391,14 +379,13 @@ export const StructureFields: React.FC<StructureFieldsProps> = ({
         <label className={labelClass} htmlFor="aw-label">
           When (label)
         </label>
-        <input
+        <TextField
           id="aw-label"
-          {...tour(tourAttr('student.activity-wall.when-label'))}
-          className={selectClass}
+          anchor={tour(tourAttr('student.activity-wall.when-label'))}
           value={value.label}
           maxLength={60}
           placeholder="e.g. Early 1800s"
-          onChange={(event) => onChange({ label: event.target.value })}
+          onChange={(v) => onChange({ label: v })}
         />
       </div>
     );

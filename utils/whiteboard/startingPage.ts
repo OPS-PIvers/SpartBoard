@@ -17,13 +17,10 @@ import {
   WHITEBOARD_STARTING_IMAGES_MAX,
 } from '@/config/quizRecordingDefaults';
 
-// Paints a whiteboard starting page (D6, D7) in page units; callers scale the context for the 2x bitmap.
-
 export { WHITEBOARD_BITMAP_SCALE };
 export const WHITEBOARD_PAGE_WIDTH = WHITEBOARD_PAGE.w;
 export const WHITEBOARD_PAGE_HEIGHT = WHITEBOARD_PAGE.h;
 
-// Matches the number-line tick cap in normalizeWhiteboardStartingPage.
 export const NUMBER_LINE_MAX_TICKS = 100;
 
 const PAGE_FILL = '#ffffff';
@@ -81,7 +78,6 @@ export const startingPageIssues = (
   return issues;
 };
 
-// Canonical JSON (sorted keys) so the id does not depend on property order.
 const canonical = (v: unknown): string => {
   if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
   if (v && typeof v === 'object') {
@@ -93,7 +89,6 @@ const canonical = (v: unknown): string => {
   return JSON.stringify(v);
 };
 
-// FNV-1a over the canonical spec; stable across sessions and devices (D7).
 export const startingPageId = (spec: WhiteboardStartingPage): string => {
   const text = canonical(spec);
   let hash = 0x811c9dc5;
@@ -104,7 +99,6 @@ export const startingPageId = (spec: WhiteboardStartingPage): string => {
   return `sp1_${(hash >>> 0).toString(16).padStart(8, '0')}`;
 };
 
-// Picks 1, 2 or 5 times a power of ten so an axis carries at most `maxLabels` labels.
 export const niceStep = (span: number, maxLabels: number): number => {
   if (!(span > 0)) return 1;
   const raw = span / maxLabels;
@@ -115,7 +109,6 @@ export const niceStep = (span: number, maxLabels: number): number => {
   return 10 * pow;
 };
 
-// Whole-number ranges never get half-unit grid lines.
 const axisStep = (min: number, max: number): number => {
   const step = niceStep(max - min, MAX_LABELS_PER_AXIS);
   return Number.isInteger(min) && Number.isInteger(max)
@@ -190,7 +183,6 @@ const drawCoordinatePlane = (
   }
   ctx.stroke();
 
-  // Axes sit at zero when zero is in range, otherwise on the nearest edge.
   const axisX = toX(Math.min(Math.max(0, p.xMin), p.xMax));
   const axisY = toY(Math.min(Math.max(0, p.yMin), p.yMax));
   ctx.strokeStyle = INK;
@@ -203,7 +195,6 @@ const drawCoordinatePlane = (
   ctx.lineTo(axisX, top - 24);
   ctx.stroke();
   drawArrowHead(ctx, right + 32, axisY, 0);
-  // A first-quadrant plane has no arrows pointing into negative numbers.
   if (p.xMin < 0) drawArrowHead(ctx, left - 32, axisY, Math.PI);
   drawArrowHead(ctx, axisX, top - 32, -Math.PI / 2);
   if (p.yMin < 0) drawArrowHead(ctx, axisX, bottom + 32, Math.PI / 2);
@@ -228,7 +219,6 @@ const drawCoordinatePlane = (
   }
 };
 
-// Smallest 1, 2, 5, 10... stride that keeps a number line at 21 labels or fewer.
 const labelStride = (tickCount: number): number => {
   for (let pow = 1; ; pow *= 10) {
     for (const m of [1, 2, 5]) {
@@ -283,7 +273,6 @@ const regularPolygon = (
 ): void => {
   ctx.beginPath();
   for (let i = 0; i < sides; i++) {
-    // Start at the top so a triangle points up and an even polygon sits flat.
     const a =
       -Math.PI / 2 +
       (i * 2 * Math.PI) / sides +
@@ -320,7 +309,6 @@ const drawShape = (
       return;
     }
     case 'triangle':
-      // Lift an up-pointing triangle so its bounding box is centred on the page.
       regularPolygon(ctx, cx, cy + (r * 1.15) / 4, r * 1.15, 3);
       return;
     case 'polygon':
@@ -336,7 +324,6 @@ export interface FitRect {
   h: number;
 }
 
-// Whole image, centred, never cropped (D6).
 export const fitImageToPage = (iw: number, ih: number): FitRect | null => {
   if (!(iw > 0) || !(ih > 0)) return null;
   const s = Math.min(WHITEBOARD_PAGE_WIDTH / iw, WHITEBOARD_PAGE_HEIGHT / ih);
@@ -350,14 +337,11 @@ export const fitImageToPage = (iw: number, ih: number): FitRect | null => {
   };
 };
 
-/** Decoded starting page images, keyed by `driveFileId`. */
 export type StartingPageImages = ReadonlyMap<string, CanvasImageSource>;
 
-// A data: URL only comes from dev fixtures; stored pages always load from Drive.
 export const startingImageSrc = (image: WhiteboardStartingImage): string =>
   image.url.startsWith('data:') ? image.url : driveImageUrl(image.driveFileId);
 
-/** The page's images in paint order; a legacy single image becomes one fitted placement. */
 export const placedImages = (
   spec: WhiteboardStartingPage | null | undefined
 ): WhiteboardPlacedImage[] => {
@@ -368,7 +352,6 @@ export const placedImages = (
   return rect ? [{ ...spec.image, ...rect }] : [];
 };
 
-/** Paints teacher ink strokes in page units with round caps and joins. */
 export const drawStartingInk = (
   ctx: CanvasRenderingContext2D,
   ink: readonly WhiteboardInkStroke[] | undefined
@@ -395,7 +378,6 @@ export const drawStartingInk = (
   }
 };
 
-// Paints in 1600x1200 page units: white fill, images, the pattern, then teacher ink on top.
 export const drawStartingPage = (
   ctx: CanvasRenderingContext2D,
   spec: WhiteboardStartingPage,
@@ -415,7 +397,6 @@ export const drawStartingPage = (
   }
 
   const p = spec.pattern;
-  // An invalid range or step paints nothing rather than a misleading axis.
   if (startingPageIssues(spec).length === 0) {
     switch (p.kind) {
       case 'blank':
@@ -445,7 +426,6 @@ export const drawStartingPage = (
   ctx.restore();
 };
 
-// Allocates a 3200x2400 canvas with the starting page painted at 2x.
 export const renderStartingPageCanvas = (
   spec: WhiteboardStartingPage,
   images?: StartingPageImages | null,

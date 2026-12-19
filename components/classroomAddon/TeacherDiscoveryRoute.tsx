@@ -1,28 +1,4 @@
-/**
- * Google Classroom Add-on teacher discovery (Attachment Setup) route.
- *
- * Route: /classroom-addon/teacher  (the add-on's Attachment Setup URI).
- * Classroom opens this iframe when a teacher picks SpartBoard from the
- * assignment "Add-ons" menu, passing courseId/itemId/itemType + an `addOnToken`
- * (+ login_hint).
- *
- * Flow (the real "attach an activity" pipe):
- *   1. Teacher signs into SpartBoard (Google) — gives a Firebase uid + a Drive
- *      access token so we can list/load their quiz / video-activity library.
- *   2. Teacher picks either a Quiz or a Video Activity from their library.
- *   3. We load the content and create a Classroom-targeted assignment
- *      (`classIds: [<linked sourcedId> | "classroom:<courseId>"]`):
- *        - Quiz → a persistent join `code` the student takes the quiz with.
- *        - Video Activity → a `sessionId` (VA has no join code); the student
- *          joins by sessionId.
- *      Both run async / self-paced (no live teacher session).
- *   4. A short GIS popup grants `classroom.addons.teacher`; the
- *      `createClassroomAttachment` CF validates the teacher launch via
- *      `getAddOnContext` and creates the attachment. The callable builds the
- *      studentViewUri from the params we pass:
- *        - Quiz → `/classroom-addon/student?code=<code>`
- *        - VA   → `/classroom-addon/student?kind=va&sessionId=<sessionId>`
- */
+import { TextField } from '@/components/common/TextField';
 import React, {
   useCallback,
   useEffect,
@@ -31,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { httpsCallable } from 'firebase/functions';
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { db, functions } from '@/config/firebase';
@@ -105,9 +82,8 @@ import {
   AddonSelect,
 } from './AddonShell';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
+import { Checkbox } from '@/components/common/Checkbox';
 
-// The teacher/discovery iframe creates attachments → needs the teacher scope.
-// (The SpartBoard sign-in above grants Drive separately, via AuthContext.)
 const ADDON_TEACHER_SCOPES = [
   'openid',
   'https://www.googleapis.com/auth/userinfo.email',
@@ -115,14 +91,6 @@ const ADDON_TEACHER_SCOPES = [
   'https://www.googleapis.com/auth/classroom.addons.teacher',
 ].join(' ');
 
-// Conservative PLAYER defaults for an async Classroom attachment — mirrors the
-// VA widget's own `defaultSessionSettings` (require a correct answer, no
-// skipping, no autoplay). This covers ONLY the player-behavior surface
-// (`sessionSettings`); the assignment-policy knobs (`sessionOptions`,
-// `attemptLimit`) are sourced from the activity's own configured behavior via
-// `getVideoActivityBehavior` at attach time, mirroring the normal VA flow. The
-// add-on route has no widget config to read a per-teacher player default from,
-// so this constant stands in for it.
 const VA_SESSION_SETTINGS: VideoActivitySessionSettings = {
   autoPlay: false,
   requireCorrectAnswer: true,
@@ -133,9 +101,6 @@ interface CreateAttachmentResult {
   attachmentId: string;
 }
 
-// Params the callable accepts. `quizCode` (quiz) and `sessionId`+`kind:'va'`
-// (video activity) are mutually exclusive per the pinned contract; the callable
-// builds the right studentViewUri from whichever set we pass.
 interface CreateAttachmentParams {
   accessToken: string;
   courseId: string;
@@ -147,25 +112,11 @@ interface CreateAttachmentParams {
   quizCode?: string;
   sessionId?: string;
   kind?: 'quiz' | 'va';
-  /**
-   * The grade scale for this attachment = the quiz's total points. Pushed
-   * student grades are capped to this so Classroom shows the same number/
-   * denominator as the SpartBoard quiz (e.g. 17/20). Quiz path only; the
-   * callable defaults to 100 when omitted (video-activity path).
-   */
   maxPoints?: number;
 }
 
 type ContentKind = 'quiz' | 'va';
 
-/**
- * Targeting derived for a Classroom attachment. `classIds` carries the identity-
- * bridge sourcedId (linked) or `classroom:<courseId>` (unlinked fallback) — this
- * is what gates student responses and is NEVER changed by this resolver. The
- * roster fields (`rosterIds`/`periodNames`/`classPeriodByClassId`) are what the
- * teacher monitor reads to show the assignment's targeted class; they're only
- * populated when the course is linked to a real SpartBoard roster.
- */
 interface ResolvedTargeting {
   classIds: string[];
   rosterIds: string[];
@@ -185,18 +136,14 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
   const itemId = params.get('itemId') ?? '';
   const itemType = params.get('itemType') ?? 'courseWork';
   const addOnToken = params.get('addOnToken') ?? '';
-  // Present when Classroom re-opens this route as the teacher VIEW of an
-  // already-created attachment (no addOnToken in that iframe).
   const existingAttachmentId = params.get('attachmentId') ?? '';
 
   const { user, signInWithGoogle, googleAccessToken } = useAuth();
-  // VA rules are edited here, prefilled from last-used else the activity (V3).
   const lastVaRules = useLastVideoAssignSettings(user?.uid, true);
   const [editedVaRules, setEditedVaRules] = useState<{
     activityId: string;
     rules: VideoAssignRules;
   } | null>(null);
-  // Classroom owns the due date: the When step sets a window only with Schedule on.
   const [windowOn, setWindowOn] = useState(false);
   const { lastUsed: lastAssignSettings, save: saveLastAssignSettings } =
     useLastQuizAssignSettings(user?.uid, true);
@@ -231,60 +178,36 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
   } = useVideoActivity(user?.uid);
   const { createAssignment: createVideoActivityAssignment } =
     useVideoActivityAssignments(user?.uid);
-  // PLC list for the quiz "Share with PLC" picker. usePlcs() reads `useAuth`
-  // (mounted on this route) — no DashboardProvider required.
   const { plcs } = usePlcs();
-  // M17 targeting needs the teacher's rosters (student pick-list) and rubrics
-  // (per-student rubric swap). Both wait on the Drive-backed teacher session.
   const { rosters } = useRosters(user && googleAccessToken ? user : null);
   const { rubrics } = useRubrics(user?.uid);
   const { setAssignmentTargets } = useSetAssignmentTargets();
 
-  // User-facing progress line (the latest step) + a sticky error banner. These
-  // replace the spike's always-visible scrolling log; no raw diagnostics are
-  // ever shown to teachers.
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [kind, setKind] = useState<ContentKind>('quiz');
-  // Unique id for the teacher-name field so the label/input pairing can't
-  // collide if the component is ever mounted more than once.
   const teacherNameId = useId();
   const [selectedQuizId, setSelectedQuizId] = useState('');
   const [selectedActivityId, setSelectedActivityId] = useState('');
   const [attachmentId, setAttachmentId] = useState('');
 
-  // ── Per-assignment settings (parity with the normal SpartBoard assign flow).
-  // All optional — a teacher can attach with no PLC. Class targeting is NOT
-  // here; it's auto-derived from the Classroom course link. The due date is
-  // intentionally NOT collected here: an add-on cannot set the parent
-  // assignment's due date (Google restricts courseWork.patch to the project
-  // that created the coursework), so the teacher sets it once in Classroom's
-  // own composer — the same screen this iframe is embedded in.
-  // Default the teacher name from the signed-in profile (used for PLC sheet
-  // attribution). Falls back to the email local-part, then empty.
   const defaultTeacherName =
     user?.displayName ?? user?.email?.split('@')[0] ?? '';
   const [teacherName, setTeacherName] = useState('');
-  // Quiz-only: opt into exporting results to a shared PLC sheet.
   const [plcShareEnabled, setPlcShareEnabled] = useState(false);
   const [selectedPlcId, setSelectedPlcId] = useState('');
-  // The PLC's library, so this run pools with teammates' runs of the same quiz.
   const { quizzes: plcLibrary } = usePlcQuizzes(
     plcShareEnabled && selectedPlcId ? selectedPlcId : null
   );
 
-  // Records the current step as the user-facing status message.
   const append = useCallback((line: string) => {
     setStatusMsg(line);
   }, []);
 
-  // M17 individual targeting + Availability & Due Date.
   const [assignTargeting, setAssignTargeting] = useState<AssignTargetingValue>(
     EMPTY_ASSIGN_TARGETING_VALUE
   );
-  // The SpartBoard roster this Google course is linked to. Without one there
-  // is no class to expand into students, so the modifications panel is hidden.
   const [linkedRosterId, setLinkedRosterId] = useState<string | null>(null);
   useEffect(() => {
     if (!courseId) return;
@@ -315,7 +238,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     () => ({ rosters, selectedRosterIds: addonSelectedRosterIds }),
     [rosters, addonSelectedRosterIds]
   );
-  // The resolved window and due date; a When step with Schedule off leaves the value as is.
   const resolveWindow = useCallback(
     (): AssignTargetingValue =>
       windowOn
@@ -332,16 +254,12 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
         : assignTargeting,
     [windowOn, assignWhen, assignTargeting, rosters, addonSelectedRosterIds]
   );
-  // Full quiz content backing the per-student override editor (question
-  // subset / MC-option hider). Loaded lazily on first expand, cached per quiz.
   const [targetingQuizData, setTargetingQuizData] = useState<QuizData | null>(
     null
   );
   const targetingQuizCacheRef = useRef<Map<string, QuizData>>(new Map());
   const loadedTargetingForRef = useRef<string | null>(null);
 
-  // Reset targeting when the teacher picks a different activity (adjusting
-  // state while rendering — no effect needed).
   const selectionKey = `${kind}:${kind === 'quiz' ? selectedQuizId : selectedActivityId}`;
   const [prevSelectionKey, setPrevSelectionKey] = useState(selectionKey);
   if (selectionKey !== prevSelectionKey) {
@@ -355,9 +273,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     loadedTargetingForRef.current = null;
   }
 
-  // Lazily fetch the selected quiz's body from Drive — only once the teacher
-  // actually opens "Edit or add modifications". A class-wide attach
-  // never touches this, so it still fetches exactly once (at attach time).
   const handleExpandIndividualTargeting = useCallback(() => {
     if (kind !== 'quiz' || !selectedQuizId) return;
     const meta = quizzes.find((q) => q.id === selectedQuizId);
@@ -372,7 +287,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     void loadQuizData(meta.driveFileId).then(
       (data) => {
         targetingQuizCacheRef.current.set(meta.id, data);
-        // Drop a response for a since-abandoned selection.
         if (loadedTargetingForRef.current === meta.id) {
           setTargetingQuizData(data);
         }
@@ -420,7 +334,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     }
   }, [append, signInWithGoogle]);
 
-  // One addons.teacher token for the targeting check and the attachment; Google tokens last an hour.
   const teacherTokenRef = useRef<{ token: Promise<string>; at: number } | null>(
     null
   );
@@ -441,7 +354,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     return token;
   }, [append, loginHint]);
 
-  // The server proves the teacher launch and returns the class ids this session may target.
   const resolveClassTargeting =
     // eslint-disable-next-line react-hooks/preserve-manual-memoization -- deps narrowed to user?.uid on purpose
     useCallback(async (): Promise<ResolvedTargeting> => {
@@ -466,7 +378,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
           addOnToken,
         }));
       } catch (err) {
-        // A refused token is not reused on the next try.
         teacherTokenRef.current = null;
         throw err;
       }
@@ -494,7 +405,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
         const linkedRosterId = linkSnap.exists()
           ? (linkSnap.data().rosterId as string | undefined)
           : undefined;
-        // Best-effort: a missing roster doc/name must not break attach.
         if (linkedRosterId && user?.uid) {
           let rosterName = 'Google Classroom';
           try {
@@ -528,9 +438,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
       user?.uid,
     ]);
 
-  // Mint the addons.teacher access token + create the Classroom attachment.
-  // `contentParams` carries the quiz-vs-VA discriminator (quizCode vs
-  // sessionId+kind) per the pinned createClassroomAttachment contract.
   const createAttachment = useCallback(
     async (
       title: string,
@@ -538,9 +445,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
         | { quizCode: string; kind: 'quiz'; maxPoints: number }
         | { sessionId: string; kind: 'va'; maxPoints: number }
     ): Promise<string> => {
-      // The addons.teacher grant is what getAddOnContext validates the teacher
-      // launch against — a separate, minimal grant from the SpartBoard Drive
-      // sign-in above.
       const accessToken = await teacherAccessToken();
 
       append('Creating the Classroom attachment…');
@@ -564,9 +468,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     [append, courseId, itemId, itemType, addOnToken, teacherAccessToken]
   );
 
-  // Build the PLC linkage when the teacher opted into "Share with PLC" and
-  // picked a PLC — the same builder the board and the PLC page use. Shared by
-  // the quiz and video-activity attach paths; results pool server-side (D2).
   const resolvePlcLinkageForAttach = useCallback((): PlcLinkage | undefined => {
     let plcLinkage: PlcLinkage | undefined;
     if (plcShareEnabled && !selectedPlcId) {
@@ -574,9 +475,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
         'PLC sharing was on but no PLC was picked — attaching without it.'
       );
     }
-    // Cache the selected PLC up front. `plcs` can repopulate on a cold load
-    // (usePlcs streams in after first render), so a picked-then-vanished id
-    // must not silently attach with an undefined `plc`.
     const selectedPlc = plcs.find((p) => p.id === selectedPlcId);
     if (plcShareEnabled && selectedPlcId && !selectedPlc) {
       append(
@@ -646,8 +544,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     append(`Assignment created (join code ${code}).`);
     saveLastAssignSettings(splitAssignSettings);
 
-    // Pass the quiz total so the Classroom attachment's maxPoints matches the
-    // quiz exactly — the grade scale pushed grades are later capped to.
     const attachmentId = await createAttachment(
       `SpartBoard: ${selectedQuiz.title}`,
       {
@@ -661,10 +557,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
         'the quiz inside Classroom.'
     );
 
-    // Persist the attachment linkage onto both the teacher's assignment doc
-    // and the session doc so the Results monitor can offer "Push grades to
-    // Google Classroom". Best-effort: a failure here must NOT break the
-    // already-completed attach flow — the activity is attached regardless.
     if (user?.uid) {
       const classroomAttachment = {
         attachmentId,
@@ -674,10 +566,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
         attachedAt: Date.now(),
       };
       try {
-        // Session doc is load-bearing: the Results monitor reads
-        // `session.classroomAttachment` (NOT the assignment doc) to show
-        // "Push grades". Write it FIRST so a partial failure where the
-        // second (archive) write fails still leaves the push button working.
         await updateDoc(doc(db, 'quiz_sessions', sessionId), {
           classroomAttachment,
         });
@@ -744,24 +632,14 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     append(`Loading "${selectedActivity.title}"…`);
     const activityData = await loadActivityData(selectedActivity.driveFileId);
 
-    // Classroom grade scale = activity's total points (e.g. 17/20), not a percentage.
     const maxPoints = videoActivityMaxPoints(activityData.questions);
 
     const targeting = await resolveClassTargeting();
 
-    // Respect the activity's OWN configured behavior, mirroring the normal VA
-    // assign flow: `sessionOptions` + `attemptLimit` come from the activity's
-    // behavior. The due date lives in Classroom (the teacher sets it in the
-    // native composer), so it is NOT folded in here. `sessionSettings` (player
-    // behavior) has no home on `behavior`, so it stays the conservative
-    // VA_SESSION_SETTINGS default the route already used. VA supports PLC
-    // sharing exactly like the quiz path — the sheet creator (`buildPlcLinkage`)
-    // is widget-agnostic — so we build the same linkage and pass it on settings.
     const behavior = getVideoActivityBehavior(selectedActivity);
     const effectiveTeacherName = teacherName.trim() || defaultTeacherName;
     const windowTargeting = resolveWindow();
     const dueAt = windowOn ? (windowTargeting.dueAt ?? null) : null;
-    // The assignment's rules replace the activity's behavior and the player defaults.
     const fromRules = vaRules ? videoRulesSessionFields(vaRules) : null;
     const sessionOptions: VideoActivitySessionOptions = {
       ...(fromRules?.sessionOptions ?? {
@@ -771,21 +649,8 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
       ...(dueAt != null ? { dueAt, dueAtHasTime: true } : {}),
     };
 
-    // Build the PLC linkage when the teacher opted into "Share with PLC" and
-    // picked a PLC — same shared builder the quiz path uses, so the linkage
-    // shape (optional sheet + name + member snapshot) is identical. A
-    // failed sheet auto-create keeps the link without a sheet and is logged.
     const plcLinkage = resolvePlcLinkageForAttach();
 
-    // VA has no join code — the assignment is identified by its sessionId
-    // (== assignment id). `createAssignment`'s args are POSITIONAL:
-    // (activity, settings, initialStatus?, classIds?, periodNames?, rosterIds?, mode?, window?).
-    // `periodNames` ALSO rides on the settings object (1st positional after the
-    // activity): the hook writes the assignment doc's `periodNames` from
-    // `settings.periodNames`, while the positional 5th arg only reaches the
-    // SESSION doc — so without it on settings the VA manager's class label is
-    // empty. periodNames/rosterIds are empty arrays when the course is unlinked,
-    // which the hook treats the same as the previous (undefined) behavior.
     append('Creating a class-targeted video-activity assignment…');
     const { id: sessionId } = await createVideoActivityAssignment(
       {
@@ -820,8 +685,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     append(`Video-activity session created (sessionId ${sessionId}).`);
     if (vaRules) lastVaRules.save(vaRules);
 
-    // Expanded once: the archive doc and the CF payload must agree, or a
-    // re-edit reads back overrides the fan-out never saw.
     const expandedTargeting = expandClassTargeting(
       windowTargeting,
       addonClassContext
@@ -845,7 +708,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
       );
     }
 
-    // Individual targeting only (§3a-G).
     {
       const payload = buildSetAssignmentTargetsPayload(
         undefined,
@@ -881,7 +743,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
             );
           }
         } catch (targetErr) {
-          // Non-fatal: the session/assignment docs already exist.
           logError('TeacherDiscoveryRoute.setAssignmentTargets', targetErr, {
             sessionId,
           });
@@ -892,8 +753,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
         }
     }
 
-    // Pass the activity total so the Classroom attachment's maxPoints matches
-    // the activity exactly — the grade scale pushed grades are later capped to.
     const attachmentId = await createAttachment(
       `SpartBoard: ${selectedActivity.title}`,
       {
@@ -907,10 +766,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
         'complete the video activity inside Classroom.'
     );
 
-    // Persist the attachment linkage onto both the teacher's assignment doc and
-    // the session doc so the Results view can offer "Push grades to Google
-    // Classroom". Best-effort: a failure here must NOT break the
-    // already-completed attach flow — the activity is attached regardless.
     if (user?.uid) {
       const classroomAttachment = {
         attachmentId,
@@ -920,10 +775,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
         attachedAt: Date.now(),
       };
       try {
-        // Session doc is load-bearing: the Results monitor reads
-        // `session.classroomAttachment` (NOT the assignment doc) to show
-        // "Push grades". Write it FIRST so a partial failure where the
-        // second (archive) write fails still leaves the push button working.
         await updateDoc(doc(db, 'video_activity_sessions', sessionId), {
           classroomAttachment,
         });
@@ -1023,7 +874,6 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
     );
   const canAttach = kind === 'quiz' ? !!selectedQuizId : !!selectedActivityId;
 
-  // Branded segmented selector for the activity type.
   const KIND_TABS: { value: ContentKind; label: string; icon: LucideIcon }[] = [
     { value: 'quiz', label: 'Quiz', icon: ClipboardList },
     { value: 'va', label: 'Video Activity', icon: Video },
@@ -1056,34 +906,19 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {/* Segmented Quiz / Video Activity selector */}
-          <div
-            role="tablist"
-            aria-label="Activity type"
-            className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1"
-          >
-            {KIND_TABS.map((tab) => {
-              const active = kind === tab.value;
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  disabled={busy}
-                  onClick={() => setKind(tab.value)}
-                  className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition disabled:opacity-50 ${
-                    active
-                      ? 'bg-linear-to-r from-brand-blue-primary to-brand-blue-light text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-white'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+          {/* no-tour-anchor: add-on page outside the tour surface */}
+          <SegmentedControl
+            fullWidth
+            ariaLabel="Activity type"
+            value={kind}
+            onChange={setKind}
+            options={KIND_TABS.map((tab) => ({
+              value: tab.value,
+              label: tab.label,
+              icon: tab.icon,
+              disabled: busy,
+            }))}
+          />
 
           {/* Library picker */}
           <AddonCard className="p-4">
@@ -1151,14 +986,12 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
                   Your name{' '}
                   <span className="font-normal text-slate-500">(optional)</span>
                 </label>
-                <input
+                <TextField
                   id={teacherNameId}
-                  type="text"
                   value={teacherName}
-                  onChange={(e) => setTeacherName(e.target.value)}
+                  onChange={setTeacherName}
                   placeholder={defaultTeacherName || 'Teacher name'}
                   disabled={busy}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light disabled:cursor-not-allowed disabled:opacity-50"
                 />
               </div>
 
@@ -1213,20 +1046,16 @@ export const ClassroomAddonTeacherSpike: React.FC = () => {
               {plcs.length > 0 && (
                 <div className="space-y-2">
                   <label className="flex items-center gap-2.5 text-sm text-slate-700">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={plcShareEnabled}
-                      onChange={(e) => {
-                        const on = e.target.checked;
+                      onChange={(checked) => {
+                        const on = checked;
                         setPlcShareEnabled(on);
-                        // Preselect the sole PLC so a one-PLC teacher doesn't
-                        // have to also pick from a single-item list.
                         if (on && !selectedPlcId && plcs.length === 1) {
                           setSelectedPlcId(plcs[0].id);
                         }
                       }}
                       disabled={busy}
-                      className="h-4 w-4 rounded-sm accent-brand-blue-light"
                     />
                     Share results with a PLC
                   </label>

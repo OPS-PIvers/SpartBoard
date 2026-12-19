@@ -1,4 +1,3 @@
-// DEV-only: the LTI / Classroom add-on Assignment settings card, with the step bodies (D22); `&activity=video` for Video Activity.
 /* eslint-disable react-refresh/only-export-components -- the harness reads a default { title, render } export */
 import React, { useState } from 'react';
 import type { QuizBehaviorSettings } from '@/types';

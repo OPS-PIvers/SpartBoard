@@ -1,5 +1,7 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useRef, useState } from 'react';
-import { FileUp, Link2, Loader2, Paperclip, Trash2 } from 'lucide-react';
+import { FileUp, Link2, Paperclip, Trash2 } from 'lucide-react';
 import type { ProjectStep, ProjectUpload, ProjectWorkLink } from '@/types';
 import {
   PROJECT_UPLOAD_ACCEPT,
@@ -7,13 +9,15 @@ import {
   uploadArchiveLabel,
 } from '@/components/widgets/Projects/projectUploads';
 import { makeWorkLink } from '@/components/widgets/Projects/projectSteps';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const formatSize = (bytes: number): string =>
   bytes >= 1024 * 1024
     ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
-/** Step label for a link or file tagged to one, so "ready for review" can point at something (D19). */
 const stepLabel = (steps: ProjectStep[], stepId?: string): string | null =>
   stepId ? (steps.find((s) => s.id === stepId)?.title ?? null) : null;
 
@@ -34,11 +38,11 @@ const StepPicker: React.FC<StepPickerProps> = ({
     <label className="sr-only" htmlFor={id}>
       Which step this is for
     </label>
-    <select
+    <Select
       id={id}
       value={value}
-      onChange={(event) => onChange(event.target.value)}
-      className="rounded-xl border border-slate-200 px-2 py-2 text-sm text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+      onChange={(value) => onChange(value)}
+      className="w-auto"
     >
       <option value="">No step</option>
       {steps.map((step) => (
@@ -46,7 +50,7 @@ const StepPicker: React.FC<StepPickerProps> = ({
           {step.title}
         </option>
       ))}
-    </select>
+    </Select>
   </>
 );
 
@@ -55,7 +59,6 @@ interface ProjectGroupWorkProps {
   workLinks: ProjectWorkLink[];
   uploads: ProjectUpload[];
   uploadsLoading: boolean;
-  /** False once the teacher closes the run; the lists stay readable. */
   canEdit: boolean;
   uid: string;
   onAddLink: (link: ProjectWorkLink) => Promise<void>;
@@ -144,7 +147,6 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
           <ul className="mt-2 space-y-1.5">
             {workLinks.map((link) => {
               const forStep = stepLabel(steps, link.stepId);
-              // `??` would keep an empty label; a blank one should show the url.
               const linkText = link.label?.trim() ? link.label : link.url;
               return (
                 <li
@@ -165,14 +167,15 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
                     )}
                   </div>
                   {canEdit && (
-                    <button
-                      type="button"
+                    <IconButton
+                      icon={<Trash2 className="h-4 w-4" strokeWidth={2.25} />}
+                      label={`Remove ${linkText}`}
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
+                      className="shrink-0"
                       onClick={() => void onRemoveLink(link)}
-                      aria-label={`Remove ${linkText}`}
-                      className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-50 hover:text-brand-red-primary"
-                    >
-                      <Trash2 className="h-4 w-4" strokeWidth={2.25} />
-                    </button>
+                    />
                   )}
                 </li>
               );
@@ -188,26 +191,23 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
             <label className="sr-only" htmlFor="project-link-url">
               Web address
             </label>
-            <input
+            <TextField
               id="project-link-url"
-              type="text"
               inputMode="url"
               value={urlDraft}
-              onChange={(event) => setUrlDraft(event.target.value)}
+              onChange={setUrlDraft}
               placeholder="Paste a link"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
             />
             <div className="flex gap-2">
               <label className="sr-only" htmlFor="project-link-label">
                 What this link is
               </label>
-              <input
+              <TextField
                 id="project-link-label"
-                type="text"
                 value={labelDraft}
-                onChange={(event) => setLabelDraft(event.target.value)}
+                onChange={setLabelDraft}
                 placeholder="What it is (optional)"
-                className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                className="min-w-0 flex-1"
               />
               {steps.length > 0 && (
                 <StepPicker
@@ -218,13 +218,15 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
                 />
               )}
             </div>
-            <button
+            <Button
               type="submit"
               disabled={addingLink || urlDraft.trim().length === 0}
-              className="w-full rounded-xl bg-brand-blue-primary px-3 py-2 text-sm font-bold text-white transition hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
+              shape="xl"
+              fullWidth
             >
               {addingLink ? 'Adding…' : 'Add link'}
-            </button>
+            </Button>
           </form>
         )}
       </section>
@@ -237,7 +239,7 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
 
         {uploadsLoading ? (
           <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Spinner size="sm" />
             Loading files…
           </p>
         ) : uploads.length === 0 ? (
@@ -275,14 +277,15 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
                     </span>
                   </div>
                   {canEdit && (
-                    <button
-                      type="button"
+                    <IconButton
+                      icon={<Trash2 className="h-4 w-4" strokeWidth={2.25} />}
+                      label={`Remove ${upload.fileName}`}
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
+                      className="shrink-0"
                       onClick={() => void onRemoveUpload(upload)}
-                      aria-label={`Remove ${upload.fileName}`}
-                      className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-50 hover:text-brand-red-primary"
-                    >
-                      <Trash2 className="h-4 w-4" strokeWidth={2.25} />
-                    </button>
+                    />
                   )}
                 </li>
               );
@@ -314,7 +317,7 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
             />
             {uploading && (
               <p className="flex items-center gap-2 text-xs text-slate-500">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                <Spinner size="xs" />
                 Uploading…
               </p>
             )}

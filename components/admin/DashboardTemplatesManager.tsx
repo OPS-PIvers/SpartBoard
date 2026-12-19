@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -29,12 +31,14 @@ import {
   Plus,
   Trash2,
   LayoutTemplate,
-  Loader2,
   Save,
   Shield,
   Globe,
   Users,
 } from 'lucide-react';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 type AccessLevel = 'admin' | 'beta' | 'public';
 
@@ -82,19 +86,16 @@ export const DashboardTemplatesManager: React.FC = () => {
     'all'
   );
 
-  // Local editable copies keyed by template id
   const [localTemplates, setLocalTemplates] = useState<
     Map<string, AnyTemplate>
   >(new Map());
   const [unsavedIds, setUnsavedIds] = useState<Set<string>>(new Set());
   const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
 
-  // New template form
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<NewTemplateFormState>(DEFAULT_FORM);
   const [creating, setCreating] = useState(false);
 
-  // Subscribe to templates collection
   useEffect(() => {
     if (isAuthBypass) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
@@ -113,14 +114,12 @@ export const DashboardTemplatesManager: React.FC = () => {
           return {
             ...data,
             id: d.id,
-            // targetBuildings may hold a legacy long-form id that would never match building.id's canonical form.
             targetBuildings: canonicalizeBuildingIds(
               data.targetBuildings ?? []
             ),
           };
         });
         setTemplates(loaded);
-        // Seed local copies for any template not already being edited
         setLocalTemplates((prev) => {
           const next = new Map(prev);
           for (const t of loaded) {
@@ -128,7 +127,6 @@ export const DashboardTemplatesManager: React.FC = () => {
               next.set(t.id, t);
             }
           }
-          // Remove entries for deleted templates
           for (const key of next.keys()) {
             if (!loaded.find((t) => t.id === key)) {
               next.delete(key);
@@ -278,14 +276,17 @@ export const DashboardTemplatesManager: React.FC = () => {
         <h2 className="text-lg font-bold text-slate-800">
           Dashboard Templates
         </h2>
-        <button
+        <Button
           {...tourAttr('admin.templates.new-template')}
           onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 px-4 py-2 bg-brand-blue-primary text-white rounded-xl font-bold text-sm hover:bg-brand-blue-dark transition-colors shrink-0"
+          type="button"
+          textCase="sentence"
+          shape="xl"
+          className="shrink-0"
         >
           <Plus className="w-4 h-4" />
           New Template
-        </button>
+        </Button>
       </div>
 
       {/* Create Form (blank template shell) */}
@@ -297,59 +298,48 @@ export const DashboardTemplatesManager: React.FC = () => {
           </h3>
 
           <div className="space-y-1">
-            <label className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
-              Template Name *
-            </label>
-            <input
-              {...tourAttr('admin.templates.new-name')}
-              type="text"
+            <SectionLabel block={false}>Template Name *</SectionLabel>
+            <TextField
+              anchor={tourAttr('admin.templates.new-name')}
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              onChange={(v) => setForm({ ...form, name: v })}
               placeholder="e.g. K-2 Morning Routine"
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-xxs font-bold text-slate-500 uppercase tracking-widest">
-              Description
-            </label>
-            <input
-              {...tourAttr('admin.templates.new-description')}
-              type="text"
+            <SectionLabel block={false}>Description</SectionLabel>
+            <TextField
+              anchor={tourAttr('admin.templates.new-description')}
               value={form.description}
-              onChange={(e) =>
-                setForm({ ...form, description: e.target.value })
-              }
+              onChange={(v) => setForm({ ...form, description: v })}
               placeholder="What is this template for?"
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30"
             />
           </div>
 
           <div className="flex gap-2 pt-1">
-            <button
+            <Button
               {...tourAttr('admin.templates.create')}
               onClick={() => void handleCreate()}
               disabled={creating || !form.name.trim()}
-              className="flex items-center gap-2 px-4 py-2 bg-brand-blue-primary text-white rounded-lg font-bold text-sm hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+              type="button"
+              textCase="sentence"
             >
-              {creating ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Plus className="w-4 h-4" />
-              )}
+              {creating ? <Spinner size="sm" /> : <Plus className="w-4 h-4" />}
               Create
-            </button>
-            <button
+            </Button>
+            <Button
               {...tourAttr('admin.templates.cancel')}
               onClick={() => {
                 setShowForm(false);
                 setForm(DEFAULT_FORM);
               }}
-              className="px-4 py-2 bg-slate-100 text-slate-600 rounded-lg font-bold text-sm hover:bg-slate-200 transition-colors"
+              type="button"
+              variant="secondary"
+              textCase="sentence"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -357,7 +347,7 @@ export const DashboardTemplatesManager: React.FC = () => {
       {/* Template Rows */}
       {loading ? (
         <div className="flex items-center justify-center py-12 text-slate-400">
-          <Loader2 className="w-5 h-5 animate-spin mr-2" />
+          <Spinner size="md" className="mr-2" />
           <span className="text-sm">Loading templates…</span>
         </div>
       ) : errored ? (
@@ -594,23 +584,23 @@ export const DashboardTemplatesManager: React.FC = () => {
                           }`}
                         >
                           {isSaving ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <Spinner size="sm" />
                           ) : (
                             <Save className="w-4 h-4" />
                           )}
                         </button>
-                        <button
+                        <IconButton
+                          icon={<Trash2 className="w-4 h-4" />}
+                          label="Delete template"
+                          variant="danger-hover"
+                          shape="square"
                           {...tourFieldAttr(
                             'admin.templates.delete',
                             'admin',
                             template.id
                           )}
                           onClick={() => void handleDelete(template)}
-                          title="Delete template"
-                          className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        />
                       </div>
                     </div>
 

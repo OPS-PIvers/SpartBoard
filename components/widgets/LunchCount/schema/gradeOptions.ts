@@ -2,10 +2,6 @@ import type { LunchCountConfig } from '@/types';
 
 export type LunchCountSchoolSite = LunchCountConfig['schoolSite'];
 
-// District-specific option data (site names + grade codes). Labels are
-// widgetSettings.lunchCount leaves, not literal English — Segmented/Select
-// resolve `option.label` through i18n per render, and validateSchema warns
-// on a literal-looking (space/uppercase) option label that doesn't resolve.
 export const SCHOOL_SITE_OPTIONS: {
   value: LunchCountSchoolSite;
   label: string;

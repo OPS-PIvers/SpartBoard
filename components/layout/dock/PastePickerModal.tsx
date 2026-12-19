@@ -4,18 +4,18 @@ import { GlassCard } from '@/components/common/GlassCard';
 import { Modal } from '@/components/common/Modal';
 import { GlobalStyle } from '@/types';
 import { tourAttr, type TourAnchorId } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PastePickerModalProps {
   subtitle?: string;
   closeTourId: TourAnchorId;
   onClose: () => void;
   globalStyle?: GlobalStyle;
-  /** Shown between the header and the choices, e.g. a preview of what was pasted. */
   preview?: React.ReactNode;
   children: React.ReactNode;
 }
 
-/** The shared "How should this be pasted?" dialog; each paste kind supplies its own choices. */
 export const PastePickerModal: React.FC<PastePickerModalProps> = ({
   subtitle,
   closeTourId,
@@ -31,23 +31,29 @@ export const PastePickerModal: React.FC<PastePickerModalProps> = ({
     >
       <div className="flex items-center justify-between px-6 pt-6 pb-4">
         <div>
-          <h3 className="text-sm font-black uppercase tracking-widest text-slate-800">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            weight="black"
+            tone="ink"
+            space="none"
+          >
             How should this be pasted?
-          </h3>
+          </SectionLabel>
           {subtitle && (
             <p className="text-xs text-slate-500 mt-0.5 font-bold">
               {subtitle}
             </p>
           )}
         </div>
-        <button
+        <IconButton
+          icon={<X className="w-4 h-4" />}
+          label="Close"
+          size="sm"
+          shape="square"
           onClick={onClose}
           {...tourAttr(closeTourId)}
-          className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
-          aria-label="Close"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        />
       </div>
       {preview}
       <div className="px-6 pb-6 grid grid-cols-2 gap-3">{children}</div>

@@ -1,10 +1,8 @@
 import { type RefObject, useEffect, useLayoutEffect, useState } from 'react';
 import { type CalloutFit, fitCalloutText } from '../../utils/fitCalloutText';
 
-/** CSS variable the card reads its body font size from. */
 export const FIT_BODY_VAR = '--gl-fit-body';
 
-// A hidden copy of the card at w px wide, with an auto height, for measuring.
 function cloneAtWidth(card: HTMLElement, w: number): HTMLElement {
   const clone = card.cloneNode(true) as HTMLElement;
   clone.removeAttribute('data-gl-callout');
@@ -25,14 +23,12 @@ function cloneAtWidth(card: HTMLElement, w: number): HTMLElement {
     minHeight: '0px',
     maxHeight: 'none',
     animation: 'none',
-    // A running font-size transition would make every probe read the first size.
     transition: 'none',
   });
   card.parentElement?.appendChild(clone);
   return clone;
 }
 
-/** Fits a card's text to a w x h px box by measuring a hidden clone beside it. */
 export function measureCalloutFit(
   card: HTMLElement,
   w: number,
@@ -50,7 +46,6 @@ export function measureCalloutFit(
   return fit;
 }
 
-/** The card's height at w px wide with its body text at bodyPx. */
 export function measureCalloutHeight(
   card: HTMLElement,
   w: number,
@@ -63,7 +58,6 @@ export function measureCalloutHeight(
   return h;
 }
 
-/** Fits a callout's text to its box by measuring a hidden clone at the box's pixel width. */
 export function useFitCalloutText(
   cardRef: RefObject<HTMLElement | null>,
   box: { w: number; h: number } | undefined,
@@ -71,7 +65,6 @@ export function useFitCalloutText(
   paused = false
 ): CalloutFit | null {
   const [fit, setFit] = useState<CalloutFit | null>(null);
-  // Bumped when a web font finishes loading, so a fit measured on the fallback font is redone.
   const [fontsVersion, setFontsVersion] = useState(0);
 
   useEffect(() => {

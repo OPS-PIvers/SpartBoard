@@ -9,7 +9,6 @@ interface CalcState {
   operand1: number | null;
   operator: CalcOp;
   waitingForOperand: boolean;
-  // Sign kept when the next digit replaces a % or +/− operand 2; null when digits append.
   replaceWith: '' | '-' | null;
   hasError: boolean;
 }
@@ -27,12 +26,10 @@ const initState = (): CalcState => ({
 const formatResult = (n: number): string =>
   Number.isInteger(n) ? String(n) : parseFloat(n.toPrecision(10)).toString();
 
-// True when % or +/− copies operand 1 into a pending operator's empty operand 2.
 const derivesOperand2 = (prev: CalcState): boolean =>
   prev.operator !== null &&
   (prev.waitingForOperand || prev.replaceWith !== null);
 
-// Expression after replacing the display value; a pending operator takes it as operand 2.
 const syncExpression = (prev: CalcState, next: string): string => {
   if (prev.waitingForOperand) {
     return prev.operator === null ? next : prev.expression + next;
@@ -112,10 +109,6 @@ export const CalculatorTool: React.FC = () => {
       return {
         ...prev,
         display: newDisplay,
-        // Mirror the strategy used in pressDigit: replace the old display
-        // portion at the tail of the expression with the new display value.
-        // Without this, pressing '.' on the initial '0' produces expression
-        // "." while display shows "0." — they diverge until the next digit.
         expression:
           prev.expression === ''
             ? newDisplay
@@ -129,7 +122,6 @@ export const CalculatorTool: React.FC = () => {
       if (prev.hasError || !op) return prev;
       const current = parseFloat(prev.display);
       if (prev.operand1 !== null && !prev.waitingForOperand) {
-        // Chain calculation
         let result = current;
         if (prev.operator === '+') result = prev.operand1 + current;
         else if (prev.operator === '−') result = prev.operand1 - current;
@@ -215,11 +207,12 @@ export const CalculatorTool: React.FC = () => {
         display: toggled,
         expression,
         waitingForOperand: prev.operator === null && prev.waitingForOperand,
-        replaceWith: derivesOperand2(prev)
-          ? toggled.startsWith('-')
-            ? '-'
-            : ''
-          : prev.replaceWith,
+        replaceWith:
+          prev.replaceWith !== null || derivesOperand2(prev)
+            ? toggled.startsWith('-')
+              ? '-'
+              : ''
+            : prev.replaceWith,
       };
     });
   }, []);
@@ -235,7 +228,7 @@ export const CalculatorTool: React.FC = () => {
         display: displayResult,
         expression,
         waitingForOperand: prev.operator === null && prev.waitingForOperand,
-        replaceWith: derivesOperand2(prev) ? '' : prev.replaceWith,
+        replaceWith: '',
       };
     });
   }, []);

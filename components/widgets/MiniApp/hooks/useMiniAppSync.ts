@@ -3,6 +3,7 @@ import { useAuth } from '@/context/useAuth';
 import { MiniAppItem, GlobalMiniAppItem } from '@/types';
 import { db } from '@/config/firebase';
 import { canonicalizeBuildingIds } from '@/config/buildings';
+import { withSubmitCheck } from '@/utils/miniAppSubmitCheck';
 import {
   collection,
   onSnapshot,
@@ -14,7 +15,6 @@ import {
 
 const STORAGE_KEY = 'spartboard_miniapps_library';
 
-/** `enabled: false` opens no listener — a substitute has no library to show. */
 export const useMiniAppSync = (
   addToast: (msg: string, type: 'success' | 'error' | 'info') => void,
   enabled = true
@@ -22,8 +22,8 @@ export const useMiniAppSync = (
   const { user, selectedBuildings } = useAuth();
   const [library, setLibrary] = useState<MiniAppItem[]>([]);
   const [globalLibrary, setGlobalLibrary] = useState<GlobalMiniAppItem[]>([]);
+  const [loadedUid, setLoadedUid] = useState<string | null>(null);
 
-  // Firestore Sync & Migration for Personal Apps
   useEffect(() => {
     if (!enabled || !user) return;
 
@@ -35,12 +35,12 @@ export const useMiniAppSync = (
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const apps = snapshot.docs.map(
-        (d) => ({ ...d.data(), id: d.id }) as MiniAppItem
+      const apps = snapshot.docs.map((d) =>
+        withSubmitCheck({ ...d.data(), id: d.id } as MiniAppItem)
       );
       setLibrary(apps);
+      setLoadedUid(user.uid);
 
-      // Migration check: if Firestore is empty but localStorage has data
       if (apps.length === 0) {
         const local = localStorage.getItem(STORAGE_KEY);
         if (local) {
@@ -79,7 +79,6 @@ export const useMiniAppSync = (
     return () => unsubscribe();
   }, [enabled, user, addToast]);
 
-  // Global library listener
   useEffect(() => {
     if (!enabled) return;
     const q = query(
@@ -88,16 +87,14 @@ export const useMiniAppSync = (
     );
 
     const unsubscribe = onSnapshot(q, (snap) => {
-      const allApps = snap.docs.map(
-        (d) => ({ ...d.data(), id: d.id }) as GlobalMiniAppItem
+      const allApps = snap.docs.map((d) =>
+        withSubmitCheck({ ...d.data(), id: d.id } as GlobalMiniAppItem)
       );
       const filtered = allApps.filter((app) => {
-        // Treat absent or empty buildings as "all buildings"
         const appBuildings = Array.isArray(app.buildings) ? app.buildings : [];
         const isGlobal = appBuildings.length === 0;
         if (isGlobal) return true;
         if (selectedBuildings.length === 0) return false;
-        // appBuildings may still hold a legacy long-form id; canonicalize before comparing against selectedBuildings (always canonical).
         const canonicalAppBuildings = canonicalizeBuildingIds(appBuildings);
         return canonicalAppBuildings.some((b) => selectedBuildings.includes(b));
       });
@@ -110,5 +107,6 @@ export const useMiniAppSync = (
   return {
     library,
     globalLibrary,
+    loaded: !!user && loadedUid === user.uid,
   };
 };

@@ -1,4 +1,3 @@
-// One line of the support staff record (S22, C21), worded the same in the Support staff dialog and on both pages.
 import type { TFunction } from 'i18next';
 import type { SupportStaffLogRow } from './contract';
 
@@ -63,6 +62,21 @@ export function supportStaffLogLine(
         });
       return t('supportStaff.log.note', {
         defaultValue: '{{actor}} wrote a note about {{student}}.',
+        ...vars,
+      });
+    case 'note-edited':
+      return t('supportStaff.log.noteEdited', {
+        defaultValue: '{{actor}} changed a note about {{student}}.',
+        ...vars,
+      });
+    case 'note-deleted':
+      if (row.detail?.reply === true)
+        return t('supportStaff.log.noteReplyDeleted', {
+          defaultValue: '{{actor}} deleted a reply about {{student}}.',
+          ...vars,
+        });
+      return t('supportStaff.log.noteDeleted', {
+        defaultValue: '{{actor}} deleted a note about {{student}}.',
         ...vars,
       });
     case 'run-reopen':

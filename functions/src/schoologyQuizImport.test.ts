@@ -1,4 +1,3 @@
-// The Schoology import inbox: token and flag checks, payload validation and what gets stored.
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -167,6 +166,11 @@ describe('parseInboxPayload', () => {
       body({
         pictures: [
           { id: PIC, mime: 'image/jpeg', data: PNG.toString('base64') },
+        ],
+      }),
+      body({
+        pictures: [
+          { id: PIC, mime: 'constructor', data: PNG.toString('base64') },
         ],
       }),
       body({ pictures: [{ id: PIC, mime: 'image/png', data: 'not base64!' }] }),

@@ -22,7 +22,6 @@ import { dirname, join } from 'path';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Admin emails to grant admin access
 const ADMIN_EMAILS = [
   'paul.ivers@orono.k12.mn.us',
   'bailey.nett@orono.k12.mn.us',
@@ -34,8 +33,6 @@ const ADMIN_EMAILS = [
 
 async function setupAdmins() {
   try {
-    // Try to load credentials from environment variable first (for GitHub Actions/Secrets)
-    // then fall back to the service-account-key.json file
     let serviceAccount;
     const serviceAccountEnv = process.env.FIREBASE_SERVICE_ACCOUNT;
     const serviceAccountPath = join(__dirname, 'service-account-key.json');
@@ -72,7 +69,6 @@ async function setupAdmins() {
       }
     }
 
-    // Initialize Firebase Admin
     initializeApp({
       credential: cert(serviceAccount),
     });
@@ -81,7 +77,6 @@ async function setupAdmins() {
 
     console.log('\n🚀 Setting up admin users...\n');
 
-    // Create admin documents
     for (const email of ADMIN_EMAILS) {
       const normalizedEmail = email.toLowerCase();
       await db.collection('admins').doc(normalizedEmail).set({

@@ -26,24 +26,17 @@ import {
 import { copyText } from '@/utils/copyText';
 
 export interface PublicLinkControls {
-  /** The ⋯ menu's footer; null when the steps-view flag is off, so nothing new shows. */
   footer: React.ReactNode | null;
-  /** The second confirm; rendered outside the menu so closing the menu never closes it. */
   dialog: React.ReactNode;
-  /** A short part for the editor's status line. */
   statusNote: { text: string; tone: 'public' | 'warn' } | null;
-  /** The public address while the link is on, for Copy link. */
   publicUrl: string | null;
   status: PublicLinkStatus;
-  /** Whether this viewer can turn the link on now. */
   canTurnOn: boolean;
-  /** Opens the second confirm; `after` gets the public address once the link is on. */
   requestOn: (after?: (url: string) => void) => void;
 }
 
 const linkBtn = `inline-flex min-h-8 items-center gap-1.5 self-start rounded-md px-1.5 text-sm font-semibold text-brand-blue-primary hover:bg-brand-blue-lighter ${focusRing}`;
 
-/** The public-link switch (TOURS_10X.md S6) for one tour: admins only, a second confirm to turn on, one click to turn off. */
 export function usePublicLinkControls({
   setId,
   published,
@@ -51,15 +44,11 @@ export function usePublicLinkControls({
   author = false,
 }: {
   setId: string;
-  /** A web tour author who isn't an admin gets the switch too (WEB_TOUR_AUTHORS.md P3). */
   author?: boolean;
-  /** The editor's own Copy link item copies the public link, so the footer doesn't repeat it. */
   menuCopies?: boolean;
-  /** The published copy; undefined while it loads, null when the tour isn't published. */
   published: GuidedLearningSet | null | undefined;
 }): PublicLinkControls {
   const { t } = useTranslation();
-  // Read without throwing: a screen without auth simply has no switch.
   const auth = useContext(AuthContext);
   const seed = publicLinkDevSeed();
   const admin = seed ? seed.admin !== false : auth?.isAdmin === true || author;

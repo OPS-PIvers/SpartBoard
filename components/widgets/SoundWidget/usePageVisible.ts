@@ -6,6 +6,5 @@ const subscribe = (onChange: () => void) => {
 };
 const isVisible = () => document.visibilityState !== 'hidden';
 
-/** False while the browser tab is hidden, when the meter's animation loop is paused. */
 export const usePageVisible = () =>
   useSyncExternalStore(subscribe, isVisible, () => true);

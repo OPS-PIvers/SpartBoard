@@ -1,10 +1,10 @@
+import { Button } from '@/components/common/Button';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   CheckCircle2,
-  Loader2,
   OctagonAlert,
   PanelTopOpen,
   Radar,
@@ -30,9 +30,9 @@ import {
 } from '@/components/tours/tourHealth';
 import { requestEditTour } from '@/components/tours/editor/tourEditStore';
 import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour';
+import { Spinner } from '@/components/common/Spinner';
 
 interface LoadedTour {
-  /** What teachers run: the published snapshot, or the saved set before its first publish. */
   runs: GuidedLearningSet;
   published: boolean;
   field: TourFieldStats | null;
@@ -103,11 +103,9 @@ async function loadTour(id: string): Promise<LoadedTour | null> {
 
 interface TourHealthPanelProps {
   setId: string;
-  /** The set's last save; a change reloads its health. */
   updatedAt?: number;
 }
 
-/** One Live tour's health in the Help Center detail pane: state, real runs and each step's verdict (H18). */
 const TourHealthPanel: React.FC<TourHealthPanelProps> = ({
   setId,
   updatedAt,
@@ -142,7 +140,7 @@ const TourHealthPanel: React.FC<TourHealthPanelProps> = ({
   if (loaded?.key !== loadKey) {
     return (
       <p className="flex items-center gap-2 text-sm text-slate-500">
-        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+        <Spinner size="sm" />
         {t('tourHealth.loading')}
       </p>
     );
@@ -154,7 +152,6 @@ const TourHealthPanel: React.FC<TourHealthPanelProps> = ({
   const steps = tourHealthOf(set);
   if (steps.length === 0) return null;
 
-  // A check from before the set changed would mark the wrong steps.
   const found = live?.key === loadKey ? live.found : undefined;
   const title = set.title || t('tourHealth.untitledSet');
   const verdicts = steps.map((h) =>
@@ -192,15 +189,17 @@ const TourHealthPanel: React.FC<TourHealthPanelProps> = ({
               : t('tourHealth.runsUnavailable')}
           </p>
         </div>
-        <button
+        <Button
           type="button"
           onClick={checkLive}
           {...tourAttr('admin.help-center.check-live')}
-          className="flex shrink-0 items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 hover:bg-slate-50"
+          variant="outline"
+          textCase="sentence"
+          className="shrink-0"
         >
           <Radar className="w-4 h-4" aria-hidden="true" />
           {t('tourHealth.checkLive')}
-        </button>
+        </Button>
       </div>
 
       <ol className="divide-y divide-slate-100 text-xs">

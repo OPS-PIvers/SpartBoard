@@ -10,10 +10,8 @@ import type {
 import { AssignModal } from '@/components/common/library/AssignModal';
 import type { AssignClassPickerValue } from '@/components/common/AssignClassPicker.helpers';
 import { ClassChecklist } from '@/components/common/library/assignStepper/ClassChecklist';
-import {
-  AssignmentSettingsToggleGroup,
-  ToggleRow,
-} from '@/components/common/library/AssignmentSettingsToggleGroup';
+import { AssignmentSettingsToggleGroup } from '@/components/common/library/AssignmentSettingsToggleGroup';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { CollapsibleSection } from '@/components/common/library/CollapsibleSection';
 import { TabWarningThresholdRow } from '@/components/common/library/TabWarningRows';
 import type { AssignModeOption } from '@/components/common/library/types';
@@ -25,6 +23,7 @@ import {
   MAX_GAME_MINUTES,
 } from '@/utils/reviewLaunch';
 import { tourAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 const RANK_LIMITS: { value: ReviewBoardRankLimit; label: string }[] = [
   { value: 5, label: 'Top 5' },
@@ -37,9 +36,7 @@ export interface StartReviewModalProps {
   rosters: ClassRoster[];
   initialRosterIds: string[];
   initialSettings: ReviewLaunchSettings;
-  /** Questions that need a teacher grade and are left out of the game. */
   skippedCount: number;
-  /** Every question needs a teacher grade, so there is nothing to play. */
   nothingToPlay: boolean;
   handRaiseMode: QuizHandRaiseMode;
   readAloudAvailable: boolean;
@@ -143,19 +140,19 @@ export const StartReviewModal: React.FC<StartReviewModalProps> = ({
                 {t('reviewStart.gameLength', 'Game length')}
               </span>
               <div className="flex items-center gap-2">
-                <select
+                <Select
                   aria-label={t('reviewStart.gameLength', 'Game length')}
                   // no-tour-anchor: the game-length row above already carries the anchor
                   value={customMinutes ? 'custom' : String(gameMinutes)}
-                  onChange={(e) => {
-                    if (e.target.value === 'custom') {
+                  onChange={(value) => {
+                    if (value === 'custom') {
                       setCustomMinutes(true);
                       return;
                     }
                     setCustomMinutes(false);
-                    setGameMinutes(Number(e.target.value));
+                    setGameMinutes(Number(value));
                   }}
-                  className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm font-bold text-slate-700"
+                  className="w-auto"
                 >
                   {GAME_MINUTE_CHOICES.map((minutes) => (
                     <option key={minutes} value={minutes}>
@@ -168,7 +165,7 @@ export const StartReviewModal: React.FC<StartReviewModalProps> = ({
                   <option value="custom">
                     {t('reviewStart.customLength', 'Custom')}
                   </option>
-                </select>
+                </Select>
                 {customMinutes && (
                   <input
                     type="number"
@@ -274,7 +271,6 @@ export const StartReviewModal: React.FC<StartReviewModalProps> = ({
             options={opts}
             onOptionsChange={(next) => setOpts(next)}
             afterTabWarningsSlot={
-              // A game has no submit, so tab exits are only reported.
               !isGame &&
               (opts.tabWarningsEnabled ?? true) && (
                 <div {...tourAttr('review-start.tab-warning')}>

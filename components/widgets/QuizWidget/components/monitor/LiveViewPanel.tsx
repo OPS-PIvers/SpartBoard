@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { createPortal } from 'react-dom';
 import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
 import {
@@ -15,7 +16,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
-  Loader2,
   X,
 } from 'lucide-react';
 import type {
@@ -26,7 +26,6 @@ import type {
   QuizSession,
   StudentOverride,
 } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
 import { Z_INDEX } from '@/config/zIndex';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { NUDGE_NOTE_IDS, NUDGE_NOTE_TEXT } from '@/utils/quizNudgeNotes';
@@ -73,10 +72,12 @@ import { getServerNow } from '@/utils/serverTime';
 import { formatAwayDuration } from '@/utils/tabAwayLimit';
 import type { MonitorStudent } from './useMonitorData';
 import { LiveLogList } from './LiveLogList';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 interface LiveViewPanelProps {
   session: QuizSession;
-  /** In-progress students, in roster order, for previous and next. */
   students: MonitorStudent[];
   studentKey: string;
   onSelect: (key: string) => void;
@@ -89,7 +90,6 @@ const noTabSwitch = () => Promise.resolve(0);
 const neverRetry = () => false;
 const SCREENSHOT_FOLDER = 'Quiz Live View';
 
-// The shared Live view frame: Writing renders these with its own body and stats.
 export const LiveViewStat: React.FC<{
   label: string;
   children: React.ReactNode;
@@ -105,7 +105,6 @@ export const LiveViewStat: React.FC<{
 const navButton =
   'flex items-center gap-1 rounded-md px-2 py-1 hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent';
 
-/** The portal, top bar and two panes; `body` and `aside` are null while the student is gone. */
 export const LiveViewFrame: React.FC<{
   name: string;
   onPrevious?: () => void;
@@ -116,7 +115,6 @@ export const LiveViewFrame: React.FC<{
     next: TourAnchorAttrs;
     close: TourAnchorAttrs;
   };
-  /** Shown instead of the panes when the student can no longer be watched. */
   gone: { title: string; line: string } | null;
   body: React.ReactNode;
   aside: React.ReactNode;
@@ -191,13 +189,10 @@ export const LiveViewFrame: React.FC<{
     document.body
   );
 
-/** Notify student when viewing, and Nudge with an optional note. */
 export const LiveViewControls: React.FC<{
-  /** Hidden when the admin setting always tells the student. */
   showTell: boolean;
   tell: boolean;
   onTell: (next: boolean) => void;
-  /** The banner text the student sees, shown while they are told. */
   notifyText: string | null;
   canNudge: boolean;
   canNudgeNote: boolean;
@@ -227,18 +222,16 @@ export const LiveViewControls: React.FC<{
 }) => (
   <div className="mt-4 space-y-3 border-t border-slate-200 pt-4">
     {showTell && (
-      <label className="flex items-center justify-between gap-3 font-semibold text-slate-800">
-        Notify student when viewing
-        <span {...anchors.tell}>
-          <Toggle
-            checked={tell}
-            onChange={onTell}
-            size="sm"
-            showLabels={false}
-            label="Notify student when viewing"
-          />
-        </span>
-      </label>
+      <SettingsRow
+        labelClassName="font-semibold text-slate-800"
+        label="Notify student when viewing"
+        toggle={{
+          checked: tell,
+          onChange: onTell,
+          showLabels: false,
+          anchor: anchors.tell,
+        }}
+      />
     )}
     {notifyText && (
       <p className="text-xs text-slate-600">
@@ -248,12 +241,12 @@ export const LiveViewControls: React.FC<{
     {canNudge && (
       <div className="flex items-center gap-2">
         {canNudgeNote && (
-          <select
-            {...anchors.note}
+          <Select
+            anchor={anchors.note}
             aria-label="Nudge note"
             value={noteId}
-            onChange={(e) => onNoteId(e.target.value as QuizNudgeNoteId | '')}
-            className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2 py-2 text-sm text-slate-800"
+            onChange={(value) => onNoteId(value)}
+            className="min-w-0 flex-1"
           >
             <option value="">No note</option>
             {NUDGE_NOTE_IDS.map((id) => (
@@ -261,7 +254,7 @@ export const LiveViewControls: React.FC<{
                 {NUDGE_NOTE_TEXT[id]}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         <button
           type="button"
@@ -279,7 +272,6 @@ export const LiveViewControls: React.FC<{
   </div>
 );
 
-/** The ticking stats; the clock lives here so the mirror beside it doesn't redraw every second. */
 const LiveViewStatsList: React.FC<{
   session: QuizSession;
   response: QuizResponse;
@@ -355,7 +347,6 @@ const LiveViewStatsList: React.FC<{
   );
 };
 
-/** One student's in-progress attempt, redrawn from saved data; only the assigning teacher opens it. */
 export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
   session,
   students,
@@ -405,7 +396,6 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
   const questionId =
     reported?.questionId ??
     (response ? newestAnswerQuestionId(response) : null);
-  // The student's device reads the shuffle once per attempt; its own report wins over the panel's latch.
   const attemptKey = `${studentKey}:${response?.completedAttempts ?? 0}`;
   const [shuffleLatch, setShuffleLatch] = useState(() => ({
     key: attemptKey,
@@ -462,7 +452,6 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
       logError('QuizLiveView.stamp', err, { sessionId })
     );
   });
-  // Opening with the banner on is logged once, alongside the student's earlier entries.
   const openLog = useEffectEvent(async (): Promise<QuizLiveLogEntry[]> => {
     const banner = notify
       ? await addLiveLogEntry(teacherUid, assignmentId, {
@@ -485,10 +474,8 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  // The stamp tells this one student's page to report its question; clearing it on close stops that.
   useEffect(() => {
     if (!watching) return;
-    // Drop any report left from an earlier watch (or a closed tab) before asking for a fresh one.
     deleteLiveState(sessionId, studentKey).catch(() => undefined);
     stamp();
     const renew = window.setInterval(stamp, LIVE_VIEW_RENEW_MS);
@@ -510,7 +497,6 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
       clearLiveView(sessionId, studentKey).catch((err: unknown) =>
         logError('QuizLiveView.clear', err, { sessionId })
       );
-      // The next open starts from a fresh report, and nothing is left behind.
       deleteLiveState(sessionId, studentKey).catch(() => undefined);
     };
   }, [watching, sessionId, studentKey, assignmentId]);
@@ -557,7 +543,6 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
     const at = getServerNow();
     setShotAt(at);
     try {
-      // One frame so the caption carries the capture time.
       await new Promise((resolve) => requestAnimationFrame(resolve));
       const { toBlob } = await import('html-to-image');
       const blob = await toBlob(node, {
@@ -724,7 +709,7 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
                     className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md border border-slate-300 font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
                   >
                     {shotAt != null ? (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                      <Spinner size="sm" />
                     ) : (
                       <Camera className="h-4 w-4" aria-hidden />
                     )}
@@ -738,9 +723,9 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
             </LiveViewControls>
             {entries.length > 0 && (
               <div className="mt-4 border-t border-slate-200 pt-4">
-                <h3 className="mb-1 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <SectionLabel as="h3" size="xs" tracking="wider" space="xs">
                   Live view log
-                </h3>
+                </SectionLabel>
                 <LiveLogList entries={entries} />
               </div>
             )}

@@ -7,7 +7,6 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 interface PageJumpMenuProps {
   pageUrls: string[];
   sections?: NotebookSection[];
-  /** Pages hidden from presenting; still listed here, dimmed and flagged. */
   hiddenPages?: number[];
   currentPage: number;
   onSelect: (page: number) => void;
@@ -20,13 +19,6 @@ interface PageGroup {
   pages: number[];
 }
 
-/**
- * Popover that lists every page of the active notebook as a thumbnail grid so
- * teachers can jump straight to a page instead of stepping through dozens of
- * slides. Thumbnails are the same page URLs the Viewer already loads, so once
- * a notebook has been opened in this session the browser cache covers most
- * fetches; `loading="lazy"` keeps the first-open burst small.
- */
 export const PageJumpMenu: React.FC<PageJumpMenuProps> = ({
   pageUrls,
   sections,
@@ -48,8 +40,6 @@ export const PageJumpMenu: React.FC<PageJumpMenuProps> = ({
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // Bring the current page's thumb into view when the menu opens. Without this
-  // a teacher on page 60 of 76 would land on a popover scrolled to page 1.
   useEffect(() => {
     menuRef.current
       ?.querySelector<HTMLElement>('[data-current="true"]')

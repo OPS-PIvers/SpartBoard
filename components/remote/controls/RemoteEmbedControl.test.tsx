@@ -35,8 +35,6 @@ describe('RemoteEmbedControl', () => {
     const btn = screen.getByRole('button', { name: /feature on board/i });
     await userEvent.click(btn);
 
-    // Must match the existing Maximize button mechanism exactly
-    // (RemoteWidgetCard handleMaximize): { maximized, flipped: false }.
     expect(updateWidget).toHaveBeenCalledWith('widget-1', {
       maximized: true,
       flipped: false,

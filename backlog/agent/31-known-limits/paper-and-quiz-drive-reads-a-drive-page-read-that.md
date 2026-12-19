@@ -1,0 +1,1 @@
+- Paper and Quiz Drive reads (release 2026.11.30): a Drive page read that times out after 60 s keeps downloading in the background, and a Google Doc over 20 pages whose Word export fails shows the page-limit message instead of a download error.

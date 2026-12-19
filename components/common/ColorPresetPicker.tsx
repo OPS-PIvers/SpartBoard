@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { Palette, LucideIcon } from 'lucide-react';
 import { SettingsLabel } from './SettingsLabel';
 import { handleRadioGroupKeyDown } from './radioGroupKeyNav';
@@ -8,7 +9,6 @@ import type { ColorPreset } from '@/config/widgetAppearance';
 const HEX_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const BARE_HEX_RE = /^([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
-// Native color inputs only accept 6-digit lowercase hex; expand shortform and reject anything else.
 const toInputHex = (color: string | undefined, fallback: string): string => {
   const hex = color && HEX_RE.test(color) ? color.slice(1) : fallback.slice(1);
   const full =
@@ -18,7 +18,6 @@ const toInputHex = (color: string | undefined, fallback: string): string => {
   return `#${full}`.toLowerCase();
 };
 
-// Near-white swatches get a hairline border so they stay visible on the pale settings surface.
 const isNearWhite = (hex: string): boolean => {
   const n = parseInt(hex.slice(1), 16);
   const r = (n >> 16) & 255;
@@ -30,21 +29,15 @@ const isNearWhite = (hex: string): boolean => {
 type Option = { name: string; hex: string | undefined };
 
 interface ColorPresetPickerProps {
-  /** Group heading; also seeds the swatch and custom-input accessible names. */
   label: string;
-  /** Noun used inside per-control aria-labels, e.g. "text color". Defaults to lower-cased `label`. */
   subject?: string;
   presets: readonly ColorPreset[];
-  /** Current hex, or undefined when the caller's default/fallback applies. */
   value: string | undefined;
-  /** Hex painted when `value` is undefined. */
   fallback: string;
   onChange: (hex: string) => void;
-  /** When set, a dashed "default" swatch leads the row and clears the value. */
   onClear?: () => void;
   clearLabel?: string;
   icon?: LucideIcon | React.ElementType;
-  /** Skip the SettingsLabel heading; pass `labelId` to point the group at the caller's own heading. */
   hideLabel?: boolean;
   labelId?: string;
 }
@@ -98,7 +91,6 @@ export const ColorPresetPicker: React.FC<ColorPresetPickerProps> = ({
     if (BARE_HEX_RE.test(next)) next = `#${next}`;
     if (HEX_RE.test(next)) {
       const normalized = toInputHex(next, fallback);
-      // A cleared or unparseable value still needs an explicit pick even when it equals the fallback.
       const showsFallback = !(value && HEX_RE.test(value));
       if (normalized !== current || (showsFallback && edited))
         onChange(normalized);
@@ -179,11 +171,10 @@ export const ColorPresetPicker: React.FC<ColorPresetPickerProps> = ({
             aria-label={`Custom ${noun}`}
           />
         </label>
-        <input
-          type="text"
+        <TextField
           value={draft}
-          onChange={(e) => {
-            setDraft(e.target.value);
+          onChange={(v) => {
+            setDraft(v);
             setDraftEdited(true);
           }}
           onBlur={commitDraft}
@@ -195,8 +186,10 @@ export const ColorPresetPicker: React.FC<ColorPresetPickerProps> = ({
           }}
           spellCheck={false}
           maxLength={7}
-          className="h-7 w-19 rounded-md border border-slate-200 bg-white px-2 font-mono text-xs text-slate-700 focus:border-brand-blue-primary focus:outline-hidden focus:ring-1 focus:ring-brand-blue-primary"
           aria-label={`${label} hex value`}
+          size="sm"
+          variant="mono"
+          className="h-7 w-19"
         />
       </div>
     </div>

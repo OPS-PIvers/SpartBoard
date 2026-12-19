@@ -1,10 +1,3 @@
-// Rules for group meeting recordings (docs/plans/shipped/PLC_MEETING_RECORDING.md):
-//   - plcs/{plcId}/recordings/{id}: members read; clients cannot write (plcNotesWriteV1 does).
-//   - .../transcript/main: members read; server writes.
-//   - Storage plc_meeting_audio/{plcId}/{id}/{part}/{segment}.webm: members read, recorder uploads.
-//
-// Requires the Firestore and Storage emulators. Invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -278,8 +271,6 @@ describe('transcript', () => {
   });
 });
 
-// The Storage emulator does not resolve firestore.get() (see viewAs.test.ts), so
-// every allow path is unobservable here; these cases pin the denials.
 describe('storage: meeting audio', () => {
   it('denies uploads by other members or outsiders', async () => {
     await seed();

@@ -1,4 +1,3 @@
-// Pictures a teacher shares with Claude: a 30-minute ticket, raw-body POSTs into the teacher's Drive, then `picture:` refs.
 import {
   Timestamp,
   type Firestore,
@@ -27,30 +26,22 @@ import { READ_ONLY, CREATES, run } from './toolKit';
 import { sniffImageType } from '../fetchImportImage';
 
 export const PICTURE_UPLOAD_TICKETS = 'mcp_picture_upload_tickets';
-/** Admin SDK only (rules default deny): users/{uid}/claude_pictures/{id}. */
 export const PICTURES = 'claude_pictures';
 const picturesOf = (db: Firestore, uid: string) =>
   db.collection('users').doc(uid).collection(PICTURES);
 export const UPLOAD_TICKET_MS = 30 * 60 * 1000;
 export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
-/** Uploads one ticket allows, so a leaked ticket can't fill a Drive. */
 export const MAX_UPLOADS_PER_TICKET = 30;
 const LIST_WINDOW_MS = 24 * 60 * 60 * 1000;
-/** Pictures older than this are trashed from Drive by the daily sweep or the teacher's next upload. */
 export const PICTURE_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
-/** TTL backstop for picture docs of teachers who never upload again. */
 export const PICTURE_DOC_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const PRUNE_LIMIT = 20;
 const PRUNE_CONCURRENCY = 4;
-/** Failed trash attempts after which a picture is left for the doc TTL. */
 export const PRUNE_MAX_FAILURES = 3;
 const PRUNE_PAGES = 5;
 const SWEEP_PAGE = 200;
-/** Pictures one sweep tries to trash. */
 export const SWEEP_MAX_DOCS = 2000;
-/** Docs one sweep reads, given-up ones included. */
 const SWEEP_MAX_READS = 20000;
-/** Longest a new ticket waits on the prune; the rest is picked up next time. */
 export const PRUNE_WAIT_MS = 5000;
 const LIST_LIMIT = 20;
 const SHOW_LIMIT = 6;
@@ -79,7 +70,6 @@ export interface PictureDoc {
 
 export const isPictureRef = (value: string): boolean => PICTURE_REF.test(value);
 
-/** The direct functions URL, since cloud sandboxes often refuse the hosting rewrite on *.web.app. */
 export const pictureUploadUrl = (): string => {
   const project = process.env.GCLOUD_PROJECT;
   if (!project || process.env.MCP_PUBLIC_ORIGIN) return hostingUploadUrl();
@@ -88,9 +78,7 @@ export const pictureUploadUrl = (): string => {
 export const hostingUploadUrl = (): string =>
   `${publicOrigin()}/mcp/picture-uploads`;
 
-/** A ticket, good for 30 minutes, for posting pictures into this teacher's Drive. */
 export async function issueUploadTicket(ctx: ToolContext, now = Date.now()) {
-  // Fails early with the reconnect message when SpartBoard can't reach their Drive.
   const token = await driveTokenFor(ctx.uid);
   await Promise.race([
     pruneOldPictures(ctx, token, now),
@@ -106,7 +94,6 @@ export async function issueUploadTicket(ctx: ToolContext, now = Date.now()) {
       email: ctx.email,
       grantId: ctx.grantId,
       expiresAt,
-      // TTL field, so spent tickets are deleted.
       expireAt: Timestamp.fromMillis(expiresAt),
       uses: 0,
     });
@@ -133,15 +120,12 @@ interface TicketDoc {
 
 type PruneOutcome = 'trashed' | 'failed' | 'skipped';
 
-/** Trashes one picture's Drive file, then its doc; only a Drive refusal is counted on the doc. */
 async function prunePicture(
   d: QueryDocumentSnapshot,
   token: string | null
 ): Promise<PruneOutcome> {
   const { driveId, pruneFailures } = d.data() as Partial<PictureDoc>;
-  // No token says nothing about the file, so it waits for a later run without a strike.
   if (driveId && !token) return 'skipped';
-  // The doc is the only pointer to the file, so it stays until the trash succeeds.
   if (driveId && token && !(await tryTrashDriveFile(token, driveId))) {
     await d.ref.update({ pruneFailures: (pruneFailures ?? 0) + 1 });
     return 'failed';
@@ -153,14 +137,12 @@ async function prunePicture(
 const givenUp = (d: QueryDocumentSnapshot) =>
   ((d.data() as Partial<PictureDoc>).pruneFailures ?? 0) >= PRUNE_MAX_FAILURES;
 
-/** Trashes the teacher's week-old uploaded pictures and their docs; never fails the caller. */
 export async function pruneOldPictures(
   ctx: ToolContext,
   token: string,
   now = Date.now()
 ): Promise<void> {
   try {
-    // The token is known good here, so given-up pictures get another try; paging keeps stuck ones from starving the rest.
     let last: QueryDocumentSnapshot | undefined;
     for (let page = 0; page < PRUNE_PAGES; page += 1) {
       let query = picturesOf(ctx.db, ctx.uid)
@@ -185,7 +167,6 @@ export async function pruneOldPictures(
   }
 }
 
-/** Every teacher's week-old pictures, for those who never upload again before the doc TTL drops the pointer. */
 export async function sweepOldPictures(
   db: Firestore,
   now = Date.now(),
@@ -208,7 +189,6 @@ export async function sweepOldPictures(
   const result = { scanned: 0, trashed: 0, failed: 0, skipped: 0 };
   let attempted = 0;
   let last: QueryDocumentSnapshot | undefined;
-  // Given-up docs are read past, not counted against the attempt cap, so they never starve newer pictures.
   while (attempted < SWEEP_MAX_DOCS && result.scanned < SWEEP_MAX_READS) {
     let query = db
       .collectionGroup(PICTURES)
@@ -242,7 +222,6 @@ export type UploadOutcome =
   | { status: 200; body: { ref: string; name: string; type: string } }
   | { status: 400 | 401 | 403 | 413 | 415; body: { error: string } };
 
-/** Saves one posted picture to the ticket owner's Drive; the ticket is the only credential. */
 export async function savePictureUpload(
   db: Firestore,
   input: { ticket: string; body: Buffer | undefined; fileName?: string },
@@ -289,7 +268,6 @@ export async function savePictureUpload(
       status: 415,
       body: { error: 'Use a PNG, JPEG, GIF or WebP picture.' },
     };
-  // Counted only once the picture is valid, in a transaction so parallel posts can't pass the cap.
   const counted = await db.runTransaction(async (tx) => {
     const data = (await tx.get(ref)).data() as TicketDoc | undefined;
     if (!usable(data)) return false;
@@ -321,7 +299,6 @@ export async function savePictureUpload(
   return { status: 200, body: { ref: `picture:${id}`, name, type } };
 }
 
-/** A readable file name with the right extension, from whatever the client sent. */
 export function cleanName(
   raw: string | undefined,
   fallback: string,
@@ -343,7 +320,6 @@ export function cleanName(
   return `${base}.${EXTENSIONS[type]}`;
 }
 
-/** The teacher's own uploaded picture behind a `picture:` ref. */
 export async function resolvePicture(
   ctx: ToolContext,
   ref: string
@@ -359,7 +335,6 @@ export async function resolvePicture(
   return data;
 }
 
-/** Bytes of a teacher's uploaded picture, read back from their Drive. */
 export async function pictureBytes(
   ctx: ToolContext,
   picture: PictureDoc
@@ -371,11 +346,9 @@ export async function pictureBytes(
   return { contentType: picture.mimeType, body: data };
 }
 
-/** Pictures one tool call may copy, so Drive's rate limit isn't hit. */
 export const MAX_PICTURES_PER_CALL = 20;
 const COPY_CONCURRENCY = 4;
 
-/** Checks the flag, each ref and its size before anything is written. */
 export async function checkPictures(
   ctx: ToolContext,
   refs: readonly string[],
@@ -397,7 +370,6 @@ export async function checkPictures(
   return pictures;
 }
 
-/** Shared copies of the teacher's pictures in one Assets folder, made a few at a time and all trashed if one fails. */
 export async function copyPicturesTo(
   ctx: ToolContext,
   token: string,
@@ -523,7 +495,6 @@ export function registerPictureTools(server: McpServer, ctx: ToolContext) {
   );
 }
 
-/** Mirrors MAX_FLASHCARD_IMAGE_BYTES in utils/flashcardImages.ts. */
 export const MAX_CARD_PICTURE_BYTES = 5 * 1024 * 1024;
 
 export interface CardPictureInput {
@@ -531,7 +502,6 @@ export interface CardPictureInput {
   definition_picture?: string | null;
 }
 
-/** Sets or clears card pictures from refs; returns a cleanup that trashes the new copies if the save fails. */
 export async function applyCardPictures(
   ctx: ToolContext,
   inputs: readonly CardPictureInput[],

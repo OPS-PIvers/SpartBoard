@@ -257,7 +257,7 @@ describe('Speak carry-through', () => {
         }),
       }) as unknown as Parameters<typeof guardPublicShare>[0];
     await expect(guardPublicShare(dbFor(), 'me', 's')).rejects.toThrow(
-      /Sharing for this set changed/
+      /share link is broken/
     );
     await expect(
       guardPublicShare(dbFor({ teacherUid: 'me' }), 'me', 's')
@@ -330,7 +330,6 @@ describe('Speak carry-through', () => {
       example: true,
       locked: false,
     });
-    // A named level's groups are rebuilt for the set's language, dropping a stale id.
     expect(
       (byId['s-chosen'].speak as { groups: Record<string, string> }).groups
     ).not.toHaveProperty('es-trill-stale');

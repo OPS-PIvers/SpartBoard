@@ -2,13 +2,9 @@ import React from 'react';
 import { tourFieldAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { MonitorData } from './useMonitorData';
 
-export type BucketKey = 'notStarted' | 'inProgress' | 'done';
+import { BUCKETS, type BucketKey } from './bucketLabels';
 
-const BUCKETS: { key: BucketKey; label: string }[] = [
-  { key: 'notStarted', label: 'Not started' },
-  { key: 'inProgress', label: 'In progress' },
-  { key: 'done', label: 'Done' },
-];
+export type { BucketKey };
 
 interface StatusBucketsProps {
   counts: MonitorData['counts'];
@@ -16,13 +12,9 @@ interface StatusBucketsProps {
   idleCount: number;
   openBucket: BucketKey | null;
   onToggle: (key: BucketKey) => void;
-  /** Each count's tour anchor; defaults to the Quiz monitor's. */
   anchor?: (key: BucketKey) => TourAnchorAttrs;
-  /** Buckets to show, in order; defaults to all three. */
   keys?: BucketKey[];
-  /** Replaces a bucket's label, e.g. Submitted for a Flashcards Check. */
   labels?: Partial<Record<BucketKey, string>>;
-  /** Extra line under a bucket's label. */
   notes?: Partial<Record<BucketKey, React.ReactNode>>;
 }
 

@@ -1,5 +1,3 @@
-// Normalizes the artifact db export (an ArtifactData list of decks/<deckId>/grades) into GradeRow[].
-
 import type { Level } from '../types.ts';
 import type { GradeRow } from './types.ts';
 
@@ -10,7 +8,6 @@ const asRecord = (v: unknown): Record<string, unknown> | null =>
     ? (v as Record<string, unknown>)
     : null;
 
-/** Accepts GradeRow[], [{id, data}], or {docs|documents|items: [...]}. Rows that don't validate are dropped. */
 export function parseGradeRows(raw: unknown): GradeRow[] {
   const top = asRecord(raw);
   const list: unknown[] = Array.isArray(raw)

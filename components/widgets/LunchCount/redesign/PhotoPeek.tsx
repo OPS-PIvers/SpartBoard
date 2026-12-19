@@ -14,7 +14,6 @@ interface PhotoPeekProps {
   onClose: () => void;
 }
 
-// Same behaviour as the legacy peek: 4 s auto-close, Esc and outside click close, focus held on Close.
 export const PhotoPeek: React.FC<PhotoPeekProps> = ({
   widget,
   item,

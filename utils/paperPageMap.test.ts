@@ -60,7 +60,6 @@ const wr = (n: number, size: PaperBoxSize): PaperSheetEntry => ({
   size,
 });
 
-/** Entries numbered 1..n in order; `written` maps a number to its box size. */
 const sheet = (
   n: number,
   written: Record<number, PaperBoxSize> = {}
@@ -82,7 +81,6 @@ const plan = (
 
 const GRIDS: PaperGrid[] = [2, 1, 'questions'];
 
-/** Every bubble and written rect a page prints, for overlap checks. */
 const itemRects = (map: PaperPageMap): RectMm[] => [
   ...mcItemsOf(map).flatMap((m) =>
     Array.from({ length: MAX_CHOICE_COUNT }, (_, c) =>
@@ -103,7 +101,6 @@ const MARKER_RECT: RectMm = (() => {
   };
 })();
 
-/** Seeded so a failure reproduces. */
 function randomSheet(seed: number): PaperSheetEntry[] {
   let s = seed;
   const rand = () => {
@@ -131,7 +128,6 @@ describe('planPaperPages geometry', () => {
           const entries = randomSheet(seed);
           const maps = plan(entries, grid, stems);
           const placed = maps.flatMap((m) => m.items.map((i) => i.questionId));
-          // Every entry placed exactly once, in test order.
           expect(placed).toEqual(entries.map((e) => e.questionId));
           maps.forEach((map, index) => {
             expect(map.page).toBe(index + 1);
@@ -165,7 +161,6 @@ describe('planPaperPages geometry', () => {
             });
             expect(clash).toEqual([]);
             for (const w of writtenItemsOf(map)) {
-              // The header sits directly above its box, and the box is ruled throughout.
               expect(w.headerMm.y + w.headerMm.h).toBeLessThanOrEqual(
                 w.boxMm.y
               );
@@ -234,7 +229,6 @@ describe('planPaperPages packing', () => {
     expect(rows.map((r) => r.originMm.x)).toEqual([24, 24, 24, 116, 116, 116]);
     expect(rows.map((r) => r.originMm.y)).toEqual([58, 66, 74, 58, 66, 74]);
     const [box] = writtenItemsOf(page);
-    // One empty row between the last bubbles and the box's header.
     expect(box.headerMm.y).toBe(90);
     expect(box.lines).toBe(paperBoxLines('M'));
   });
@@ -245,12 +239,10 @@ describe('planPaperPages packing', () => {
     const rows = mcItemsOf(page);
     const below = box.boxMm.y + box.boxMm.h;
     for (const r of rows) expect(r.originMm.y).toBeGreaterThan(below);
-    // Header row, three lines, then one empty row.
     expect(rows[0].originMm.y).toBe(58 + (1 + 3 + 1) * 8);
   });
 
   it('never splits a box: one that does not fit starts the next page', () => {
-    // 45 rows fill rows 0..22 of a two-column page; an L box needs 14.
     const maps = plan(sheet(46, { 46: 'L' }), 2);
     expect(maps).toHaveLength(2);
     expect(writtenItemsOf(maps[0])).toHaveLength(0);
@@ -262,7 +254,6 @@ describe('planPaperPages packing', () => {
     const maps = plan(sheet(61, { 61: 'M' }), 2);
     expect(mcItemsOf(maps[0])).toHaveLength(50);
     expect(mcItemsOf(maps[1])).toHaveLength(10);
-    // Tail of 10 before a box: five rows a column.
     expect(mcItemsOf(maps[1]).filter((r) => r.originMm.x === 24)).toHaveLength(
       5
     );
@@ -330,7 +321,6 @@ describe('planPaperPages packing', () => {
   });
 
   it('pushes a stimulus-sheet box past the bottom corner window onto the next page', () => {
-    // 16 rows leave 9, enough rows for a header and 6 lines but not above the corner window.
     const maps = plan(sheet(17, { 17: 'M' }), 1);
     expect(maps).toHaveLength(2);
     expect(writtenItemsOf(maps[1])[0].headerMm.y).toBe(58);
@@ -344,10 +334,8 @@ describe('planPaperPages packing', () => {
     const [page, next] = plan(sheet(4, { 2: 'M', 4: 'L' }), 'questions');
     const [m] = writtenItemsOf(page);
     expect(m.lines).toBe(8);
-    // Full-stem row, gap, then the M box's header.
     expect(m.headerMm.y).toBe(QUESTION_GRID_TOP_MM + 41 + QUESTION_ROW_GAP_MM);
     expect(mcItemsOf(page)).toHaveLength(2);
-    // The L box no longer fits under the M box and row 3.
     expect(writtenItemsOf(next)[0].headerMm.y).toBe(QUESTION_GRID_TOP_MM);
   });
 
@@ -389,7 +377,6 @@ describe('planPaperPages packing', () => {
 
   it('assumes a full stem for a question with no measured lines', () => {
     const maps = plan(sheet(8), 'questions');
-    // 41 mm rows with 5 mm gaps: four to a page.
     expect(maps.map((m) => m.items.length)).toEqual([4, 4]);
     expect(mcItemsOf(maps[0])[1].originMm.y).toBe(QUESTION_GRID_TOP_MM + 46);
   });
@@ -475,7 +462,6 @@ describe('custom box sizes and prompts on the box page', () => {
       expect(box.headerMm.y).toBe(OWN_PAGE_TOP_MM);
       expect(box.headerMm.h).toBe(6 * 8 - 3);
       expect(box.boxMm.y).toBe(OWN_PAGE_TOP_MM + 6 * 8 - 3);
-      // A 1 page box takes every row the prompt leaves.
       expect(box.lines).toBe(ownPageLines(6));
     }
   );
@@ -507,7 +493,6 @@ describe('custom box sizes and prompts on the box page', () => {
     expect(promptHeaderRows('Short prompt', 0, false)).toBe(2);
     const long = 'word '.repeat(120);
     expect(promptHeaderRows(long, 0, false)).toBeGreaterThan(2);
-    // Figures need room of their own even beside a short prompt.
     expect(promptHeaderRows('Short prompt', 1, false)).toBe(8);
     expect(promptHeaderRows('word '.repeat(2000), 0, true)).toBe(
       PROMPT_MAX_ROWS
@@ -565,7 +550,6 @@ describe('planPaperPages score rows', () => {
           }
           const bubbles = scoreBubbles(item.score);
           const bottom = Math.max(...bubbles.map((b) => b.centerMm.y)) + 2.5;
-          // The row sits clear of the crop margin and inside the box's old footprint.
           expect(item.score.originMm.y - (item.boxMm.y + item.boxMm.h)).toBe(
             SCORE_GAP_ABOVE_MM
           );

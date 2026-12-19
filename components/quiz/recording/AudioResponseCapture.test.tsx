@@ -85,7 +85,6 @@ function liveDeps(clock: { now: number }): AudioRecordingDeps {
   };
 }
 
-// After a turn-in the record button reads Redo.
 const RECORD = /^(Record|Redo)$/i;
 
 beforeEach(() => {
@@ -124,7 +123,6 @@ describe('AudioResponseCapture — notice reminder overlay', () => {
     expect(
       await screen.findByRole('button', { name: /Stop recording/i })
     ).toBeTruthy();
-    // The reminder is open while capture runs; Stop is still reachable.
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 

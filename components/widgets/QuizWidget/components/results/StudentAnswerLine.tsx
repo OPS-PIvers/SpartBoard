@@ -1,4 +1,6 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { MathText } from '@/components/common/MathText';
 import { plainPromptText } from '@/utils/promptMath';
 import {
@@ -78,7 +80,6 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({
   </div>
 );
 
-/** The student's order, one item per line, with the items out of order marked. */
 const OrderingAnswer: React.FC<{
   given: string[];
   expected: string[];
@@ -178,20 +179,14 @@ function answerLabel(line: StudentQuestionLine): string {
   return line.answerText;
 }
 
-/** One question in the expanded student row, laid out like the printed report. */
 export const StudentAnswerLine: React.FC<{
   line: StudentQuestionLine;
   onOpenGrader?: () => void;
-  /** Swaps this answer in for the one that counts in its section. */
   onCountInstead?: () => void;
-  /** The student used Speech to text on this answer. */
   dictated?: boolean;
-  /** The translated key for the language this student was served. */
   translatedKey?: { label: string; text: string };
-  /** Accepts this typed answer for every student in the assignment. */
   onAccept?: () => void;
   accepting?: boolean;
-  /** An Upload audio button for a recording question. */
   uploadAction?: React.ReactNode;
 }> = ({
   line,
@@ -401,5 +396,59 @@ export const StudentAnswerLine: React.FC<{
         ))}
       </dl>
     </li>
+  );
+};
+
+export const StudentStepProgress: React.FC<{
+  progress: { furthestStepIdx: number; updatedAt: number | null } | undefined;
+  tracked: boolean;
+  stepCount: number | null;
+  className?: string;
+  style?: React.CSSProperties;
+}> = ({ progress, tracked, stepCount, className, style }) => {
+  const { t } = useTranslation();
+  const now = useMinuteClock();
+
+  if (!progress) {
+    if (tracked) return null;
+    return (
+      <p className={className} style={style}>
+        {t('glStudentProgress.notTracked')}
+      </p>
+    );
+  }
+
+  const current = progress.furthestStepIdx + 1;
+  const slide =
+    stepCount && stepCount > 0
+      ? t('glStudentProgress.slideOf', {
+          current: Math.min(current, stepCount),
+          total: stepCount,
+        })
+      : t('glStudentProgress.slide', { current });
+
+  let active: string | null = null;
+  if (progress.updatedAt !== null) {
+    const minutes = Math.max(
+      0,
+      Math.floor((now - progress.updatedAt) / 60_000)
+    );
+    if (minutes < 1) active = t('glStudentProgress.activeNow');
+    else if (minutes < 60)
+      active = t('glStudentProgress.activeMinutes', { count: minutes });
+    else if (minutes < 60 * 24)
+      active = t('glStudentProgress.activeHours', {
+        count: Math.floor(minutes / 60),
+      });
+    else
+      active = t('glStudentProgress.activeDays', {
+        count: Math.floor(minutes / (60 * 24)),
+      });
+  }
+
+  return (
+    <p className={className} style={style}>
+      {active ? `${slide} · ${active}` : slide}
+    </p>
   );
 };

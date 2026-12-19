@@ -56,30 +56,23 @@ const STATUS_TONE: Record<FocusRowStatus['kind'], string> = {
 export interface FocusLiveActions {
   extend: () => Promise<void>;
   release: (studentUid?: string) => Promise<void>;
-  /** Resolves false when the server refused the site, so the typed text stays. */
   addSite: (site: FocusSite) => Promise<boolean>;
   end: () => Promise<void>;
 }
 
-/** The running session: time left, the roster and the F8 controls. A sub sees Release class and End only. */
 export const FocusLive: React.FC<{
   widgetId: string;
   session: FocusSessionRow;
   students: FocusStudentRow[];
   nameOf: (uid: string) => string | null;
-  /** Names come from the teacher's ClassLink lookup; a sub sees counts only. */
   isSub: boolean;
   now: number;
   busy: string | null;
   error: string | null;
   actions: FocusLiveActions;
-  /** A small window shows time left, the counts and End only. */
   compact?: boolean;
-  /** Maximized: larger type for showing on a projector. */
   presenting?: boolean;
-  /** The teacher turned names off in settings; the face shows counts only. */
   hideNames?: boolean;
-  /** A wide, short window puts the header and buttons in a side column so the roster keeps its height. */
   wide?: boolean;
 }> = ({
   widgetId,
@@ -97,7 +90,6 @@ export const FocusLive: React.FC<{
   wide = false,
 }) => {
   const [addingSite, setAddingSite] = useState(false);
-  // One tab stop for the roster; arrow keys move between its Release buttons.
   const [rovingUid, setRovingUid] = useState<string | null>(null);
   const rows = students
     .flatMap((r) => (isFocusSummary(r.doc) ? [] : [{ uid: r.uid, doc: r.doc }]))

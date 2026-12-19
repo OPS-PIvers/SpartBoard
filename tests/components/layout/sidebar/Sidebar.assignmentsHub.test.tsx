@@ -118,7 +118,6 @@ describe('Sidebar Assignments entry', () => {
     const assignmentsButton = await screen.findByRole('button', {
       name: 'Assignments',
     });
-    // Decision-8-consistent: no ambient signal on this entry (no badge/count).
     expect(within(assignmentsButton).queryByText(/^\d+$/)).toBeNull();
 
     expect(screen.queryByTestId('assignments-hub-modal')).toBeNull();

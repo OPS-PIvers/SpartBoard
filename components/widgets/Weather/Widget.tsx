@@ -22,8 +22,9 @@ import { useWeatherDetailsAllowed } from './useWeatherDetailsAllowed';
 import { WeatherDetailsLayout } from './WeatherDetailsPanel';
 import { RecessGearFace } from './RecessGearFace';
 import { resolveBaseTextScale } from '@/config/widgetAppearance';
+import { matchTemperatureRanges } from '@/utils/temperatureRange';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
-/** Drops markup from a message template; the text only sizes the headline and is never rendered as HTML. */
 const plainText = (text: string): string => {
   let out = '';
   let tag: string | null = null;
@@ -35,7 +36,6 @@ const plainText = (text: string): string => {
     else if (tag !== null) tag += ch;
     else if (ch !== '>') out += ch;
   }
-  // An unclosed '<' was not a tag: keep the text after it.
   return tag === null ? out : out + tag;
 };
 
@@ -65,7 +65,6 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const detailsOn = detailsAllowed && (detailFields?.length ?? 0) > 0;
   const [now, setNow] = useState(() => Date.now());
 
-  // UV, moon and the sun's position follow the clock, so rebuild them each minute.
   useEffect(() => {
     if (!detailsOn) return;
     const id = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -80,13 +79,9 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const globalConfig = weatherPermission?.config as
     WeatherGlobalConfig | undefined;
 
-  // Use local config if set, otherwise fallback to global config
   const showFeelsLike =
     localShowFeelsLike ?? globalConfig?.showFeelsLike ?? false;
 
-  // Keep a ref to the latest config values so the Firestore callbacks can read
-  // them without being listed as effect dependencies (which would cause the
-  // subscription to be torn down and recreated on every weather update).
   const weatherStateRef = React.useRef({
     temp,
     feelsLike,
@@ -106,7 +101,6 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     };
   }, [temp, feelsLike, condition, lastSync, config, detailsAllowed]);
 
-  // Initial Admin Proxy Fetch — only re-runs when the strategy itself changes
   useEffect(() => {
     if (!isAuto || globalConfig?.fetchingStrategy !== 'admin_proxy') return;
 
@@ -144,7 +138,6 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     detailsAllowed,
   ]);
 
-  // Admin Proxy Subscription — stable; reads current values via ref to avoid restart
   useEffect(() => {
     if (!isAuto) return;
     if (globalConfig?.fetchingStrategy !== 'admin_proxy') return;
@@ -162,7 +155,6 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             config,
             detailsAllowed,
           } = weatherStateRef.current;
-          // Only update widget if data actually changed to avoid write loops
           if (
             Math.round(data.temp) !== Math.round(temp) ||
             data.feelsLike !== feelsLike ||
@@ -191,13 +183,9 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     return () => unsubscribe();
   }, [isAuto, globalConfig?.fetchingStrategy, widget.id, updateWidget]);
 
-  // Nexus Connection: Weather -> Background Theme
-  // Maps weather conditions to preset IDs from BACKGROUND_GRADIENTS
   useEffect(() => {
     if (!syncBackground || !activeDashboard) return;
 
-    // Don't override user-selected image or video backgrounds (URLs).
-    // The weather sync only applies to Tailwind class-based backgrounds.
     if (isExternalBackground(activeDashboard.background)) return;
 
     const getBackgroundForCondition = (cond: string) => {
@@ -228,7 +216,6 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     };
 
     const targetBg = getBackgroundForCondition(condition);
-    // Only update if different to avoid loops/fighting
     if (activeDashboard.background !== targetBg) {
       setBackground(targetBg);
     }
@@ -264,7 +251,6 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     }
   };
 
-  // Clothing and ranges go by feels-like; Manual mode with details on has no live one.
   const effectiveTemp = detailsOn && !isAuto ? temp : (feelsLike ?? temp);
 
   const getClothing = () => {
@@ -280,7 +266,6 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const clothing = getClothing();
   const accentClass = 'text-brand-blue-primary';
 
-  // Custom Message/Image Logic
   let displayMessage: React.ReactNode = (
     <Trans
       i18nKey="widgets.weather.messageTemplate"
@@ -309,11 +294,10 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   let imageUrl: string | undefined;
 
   if (globalConfig?.temperatureRanges) {
-    const match = globalConfig.temperatureRanges.find((r) => {
-      if (r.type === 'above') return effectiveTemp > r.min;
-      if (r.type === 'below') return effectiveTemp < r.max;
-      return effectiveTemp >= r.min && effectiveTemp <= r.max;
-    });
+    const [match] = matchTemperatureRanges(
+      globalConfig.temperatureRanges,
+      effectiveTemp
+    );
     if (match) {
       displayMessage = match.message;
       displayText = match.message;
@@ -321,13 +305,11 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     }
   }
 
-  // With details on, Manual mode shows no feels-like left over from an earlier sync.
   const staleFeelsLike = detailsOn && !isAuto;
   const shownFeelsLike = staleFeelsLike ? undefined : feelsLike;
   const tempText = `${Math.round(
     showFeelsLike && shownFeelsLike !== undefined ? shownFeelsLike : temp
   )}°`;
-  // Approximate width in em, so the temperature shrinks to fit beside its icon.
   const tempWidthEm = [...tempText]
     .reduce((w, ch) => w + (ch === '-' ? 0.5 : ch === '°' ? 0.42 : 0.66), 0)
     .toFixed(2);
@@ -335,7 +317,6 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const detailRows =
     detailsOn && detailFields
       ? buildDetailRows(detailFields, {
-          // Manual mode shows no station readings, even ones saved by an earlier sync.
           details: isAuto ? details : undefined,
           feelsLike: shownFeelsLike,
           now: new Date(now),
@@ -346,12 +327,10 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         })
       : [];
 
-  // Details replace the recess gear, since they share the space.
   const hasDetails = detailRows.length > 0;
   const noGear = hideClothing === true && !hasDetails;
   const showGear = !noGear && !hasDetails;
 
-  // In the gear layout the temperature gets its own region, sized like the no-gear face.
   const temperatureBlock = (
     <div
       className="flex flex-col items-center justify-center w-full"
@@ -381,8 +360,14 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       </div>
 
       {((showFeelsLike && !staleFeelsLike) || shownFeelsLike !== undefined) && (
-        <div
-          className="font-black uppercase tracking-wider whitespace-nowrap leading-none text-center"
+        <SectionLabel
+          as="div"
+          size="inherit"
+          weight="black"
+          tracking="wider"
+          tone="inherit"
+          space="none"
+          className="whitespace-nowrap leading-none text-center"
           style={{
             fontSize:
               'min(min(12cqh, 10cqw), calc(min(12cqh, 10cqw) * var(--widget-text-scale, 1)))',
@@ -394,7 +379,7 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           {showFeelsLike
             ? `${t('widgets.weather.actual')} ${Math.round(temp)}°`
             : `${t('widgets.weather.feelsLike')} ${Math.round(shownFeelsLike ?? temp)}°`}
-        </div>
+        </SectionLabel>
       )}
     </div>
   );
@@ -415,7 +400,6 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     />
   );
 
-  // Without gear (hidden, or replaced by details) the temperature fills the face.
   const plainFace = (
     <div
       className={`flex flex-col items-center justify-center h-full w-full ${fontClass}`}
@@ -458,8 +442,14 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
         {((showFeelsLike && !staleFeelsLike) ||
           shownFeelsLike !== undefined) && (
-          <div
-            className="font-black uppercase tracking-wider whitespace-nowrap leading-none text-center"
+          <SectionLabel
+            as="div"
+            size="inherit"
+            weight="black"
+            tracking="wider"
+            tone="inherit"
+            space="none"
+            className="whitespace-nowrap leading-none text-center"
             style={{
               fontSize: noGear
                 ? 'min(min(12cqh, 10cqw), calc(min(12cqh, 10cqw) * var(--widget-text-scale, 1)))'
@@ -472,7 +462,7 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             {showFeelsLike
               ? `${t('widgets.weather.actual')} ${Math.round(temp)}°`
               : `${t('widgets.weather.feelsLike')} ${Math.round(shownFeelsLike ?? temp)}°`}
-          </div>
+          </SectionLabel>
         )}
       </div>
     </div>

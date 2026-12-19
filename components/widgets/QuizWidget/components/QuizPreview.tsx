@@ -1,13 +1,15 @@
-/**
- * QuizPreview — interactive preview of a quiz in student-like view.
- * Teachers navigate through questions and see correct/incorrect highlighting.
- */
-
+import { Button } from '@/components/common/Button';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
 import { MathText } from '@/components/common/MathText';
 import { PromptText } from '@/components/common/PromptText';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,7 +20,7 @@ import {
   BookOpen,
   Eye,
 } from 'lucide-react';
-import { QuizData, QuizQuestion } from '@/types';
+import { QuizData, QuizQuestion, isFreeResponseType } from '@/types';
 import { gradeAnswer } from '@/hooks/useQuizSession';
 import { inEditorOrder, keepsOptionOrder } from '@/utils/quizChoiceRows';
 import { sampleCalcQuestion } from '@/utils/quizCalcResponse';
@@ -43,8 +45,21 @@ import {
 } from '@/utils/quizAnswerImages';
 import { AnswerPictureText } from '@/components/quiz/AnswerPictureText';
 import { StimulusRenderer } from '@/components/quiz/QuizStimulusView';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { StimulusSelectionToolbar } from '@/components/quiz/StimulusSelectionToolbar';
+import {
+  hasSelectableStimulus,
+  useQuizPassageTools,
+} from '@/components/quiz/useQuizPassageTools';
+import { STUDENT_VIEW_SESSION_ID } from '@/utils/quizStudentViewSession';
+import type { WrittenResponseEditorHandle } from '@/components/quiz/WrittenResponseEditor';
 
-/** Unbiased Fisher-Yates in-place shuffle (returns new array) */
+const WrittenResponseEditor = React.lazy(() =>
+  import('@/components/quiz/WrittenResponseEditor').then((m) => ({
+    default: m.WrittenResponseEditor,
+  }))
+);
+
 function fisherYatesShuffle<T>(arr: T[]): T[] {
   const result = [...arr];
   for (let i = result.length - 1; i > 0; i--) {
@@ -56,19 +71,36 @@ function fisherYatesShuffle<T>(arr: T[]): T[] {
 
 interface QuizPreviewProps {
   quiz: QuizData;
-  /** Absent inside a substitute share, where the preview is the whole widget. */
   onBack?: () => void;
+  passageToolsOn?: boolean;
+  stimulusQuotesOn?: boolean;
 }
 
-export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
+export const QuizPreview: React.FC<QuizPreviewProps> = ({
+  quiz,
+  onBack,
+  passageToolsOn = false,
+  stimulusQuotesOn = false,
+}) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [showAnswer, setShowAnswer] = useState(false);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [prevIndex, setPrevIndex] = useState(currentIndex);
+  const passageTools = useQuizPassageTools(
+    {
+      id: STUDENT_VIEW_SESSION_ID,
+      allowStimulusHighlights: passageToolsOn,
+      allowLineReader: passageToolsOn,
+      allowStimulusQuotes: stimulusQuotesOn,
+    },
+    null
+  );
+  const [written, setWritten] = useState<Record<string, string>>({});
+  const [writtenRev, setWrittenRev] = useState(0);
+  const writtenRef = useRef<WrittenResponseEditorHandle | null>(null);
 
   const rawQuestion = quiz.questions[currentIndex];
-  // Random-number questions preview with one sample student's numbers.
   const question = useMemo(
     () => (rawQuestion ? sampleCalcQuestion(rawQuestion) : rawQuestion),
     [rawQuestion]
@@ -81,13 +113,11 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
     setTimeLeft(tl > 0 ? tl : null);
   }, [question]);
 
-  // Derived state pattern: Reset state when question changes
   if (currentIndex !== prevIndex) {
     setPrevIndex(currentIndex);
     reset();
   }
 
-  // Derived state pattern: End countdown
   if (
     currentIndex === prevIndex &&
     timeLeft !== null &&
@@ -97,7 +127,6 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
     setShowAnswer(true);
   }
 
-  // Countdown timer
   useEffect(() => {
     if (timeLeft === null || showAnswer || timeLeft <= 0) return;
     const id = setInterval(
@@ -107,7 +136,6 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
     return () => clearInterval(id);
   }, [timeLeft, showAnswer]);
 
-  // Shuffle once per question
   const shuffledOptions = useMemo(() => {
     if (question?.type !== 'MA' && question?.type !== 'MC') return [];
     const all =
@@ -130,10 +158,13 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
         subtitle="This quiz has no questions to preview."
         action={
           onBack ? (
-            <button
+            <Button
               onClick={onBack}
               {...tourTypeAttr('quiz-library.preview-go-back', 'quiz')}
-              className="bg-brand-blue-primary text-white font-bold rounded-xl"
+              type="button"
+              textCase="sentence"
+              size="sm"
+              shape="xl"
               style={{
                 padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
                 fontSize:
@@ -142,15 +173,32 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
               }}
             >
               Go Back
-            </button>
+            </Button>
           ) : undefined
         }
       />
     );
   }
 
+  const stimuli = resolveStimuli(question.stimulusIds, quiz.stimuli);
+  const writtenBox =
+    stimulusQuotesOn &&
+    isFreeResponseType(question.type) &&
+    !question.recording;
+
   return (
     <div className="flex flex-col h-full font-sans bg-brand-blue-lighter/10">
+      {(!!passageTools.annotations || writtenBox) &&
+        hasSelectableStimulus(stimuli) && (
+          <StimulusSelectionToolbar
+            onQuote={
+              writtenBox
+                ? (quote) => writtenRef.current?.insertQuote(quote)
+                : undefined
+            }
+            annotations={passageTools.annotations}
+          />
+        )}
       {/* Header */}
       <div
         className="flex items-center gap-3 border-b border-brand-blue-primary/10"
@@ -222,7 +270,11 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
             </div>
           )}
           <button
-            onClick={reset}
+            onClick={() => {
+              reset();
+              setWritten(({ [question.id]: _cleared, ...rest }) => rest);
+              setWrittenRev((n) => n + 1);
+            }}
             {...tourTypeAttr('quiz-library.preview-reset', 'quiz')}
             className="p-2 hover:bg-brand-blue-primary/10 rounded-xl transition-all active:rotate-180 duration-500 text-brand-blue-primary"
             title="Reset question"
@@ -253,7 +305,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
                     : question.type === 'FIB'
                       ? 'bg-amber-100 text-amber-700'
                       : question.type === 'Matching'
-                        ? 'bg-purple-100 text-purple-700'
+                        ? 'bg-orange-100 text-orange-700'
                         : question.type === 'free-response'
                           ? 'bg-rose-100 text-rose-700'
                           : 'bg-teal-100 text-teal-700'
@@ -286,15 +338,16 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
             )}
           </div>
 
-          {(question.stimulusIds?.length ?? 0) > 0 && (
+          {stimuli.length > 0 && (
             <div className="space-y-3">
-              {resolveStimuli(question.stimulusIds, quiz.stimuli).map((s) => (
+              {stimuli.map((s) => (
                 <StimulusRenderer
                   key={s.id}
                   stimulus={s}
                   light
                   enforcePlayLimit={false}
                   cqScaled
+                  {...passageTools.stimulusProps}
                 />
               ))}
             </div>
@@ -342,7 +395,27 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
               />
             )}
 
-            {question.type === 'free-response' && (
+            {writtenBox && (
+              <React.Suspense fallback={null}>
+                <WrittenResponseEditor
+                  key={`${question.id}:${writtenRev}`}
+                  questionKey={`${question.id}:${writtenRev}`}
+                  value={written[question.id] ?? ''}
+                  onChange={(html) =>
+                    setWritten((all) => ({ ...all, [question.id]: html }))
+                  }
+                  placeholder={question.placeholder}
+                  minWords={question.minWords}
+                  maxWords={question.maxWords}
+                  enforceWordLimit={question.enforceWordLimit}
+                  spellCheck={question.noSpellCheck !== true}
+                  light
+                  ref={writtenRef}
+                />
+              </React.Suspense>
+            )}
+
+            {question.type === 'free-response' && !writtenBox && (
               <p
                 className="text-slate-600 italic"
                 style={{
@@ -445,13 +518,16 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
           ))}
         </div>
 
-        <button
+        <Button
           onClick={() =>
             setCurrentIndex((i) => Math.min(quiz.questions.length - 1, i + 1))
           }
           disabled={currentIndex === quiz.questions.length - 1}
           {...tourTypeAttr('quiz-library.preview-next', 'quiz')}
-          className="flex items-center bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-30 text-white font-bold rounded-xl shadow-md transition-all active:scale-90"
+          type="button"
+          textCase="sentence"
+          size="sm"
+          shape="xl"
           style={{
             gap: 'min(6px, 1.5cqmin)',
             padding: 'min(8px, 2cqmin) min(14px, 3.5cqmin)',
@@ -465,13 +541,11 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
               height: 'min(16px, 4.5cqmin)',
             }}
           />
-        </button>
+        </Button>
       </div>
     </div>
   );
 };
-
-// ─── Sub-components ────────────────────────────────────────────────────────────
 
 const PreviewAnswerImage: React.FC<{ src?: string }> = ({ src }) =>
   src?.startsWith('https://') ? (
@@ -486,7 +560,6 @@ const PreviewAnswerImage: React.FC<{ src?: string }> = ({ src }) =>
     />
   ) : null;
 
-/** An answer's text, kept for screen readers only when the answer is just a picture. */
 const PreviewLabel: React.FC<{ question: QuizQuestion; text: string }> = ({
   question,
   text,
@@ -599,14 +672,18 @@ const MultiAnswerArea: React.FC<{
   const result = showAnswer ? gradeAnswer(question, selectedAnswer) : null;
   return (
     <div className="flex flex-col" style={{ gap: 'min(10px, 2.5cqmin)' }}>
-      <p
-        className="text-brand-blue-primary font-black uppercase tracking-widest"
+      <SectionLabel
+        as="p"
+        size="inherit"
+        weight="black"
+        tone="brand"
+        space="none"
         style={{
           fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         Choose all that apply
-      </p>
+      </SectionLabel>
       {options.map((opt, optIndex) => {
         const isSelected = selected.has(opt);
         const isCorrect = correct.has(opt);

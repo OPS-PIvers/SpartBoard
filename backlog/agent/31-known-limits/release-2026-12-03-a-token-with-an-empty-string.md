@@ -1,0 +1,1 @@
+- Release 2026.12.03 (#7175): a token with an empty-string email claim (PIN only, none in practice) now makes `notDeactivated()` attempt a `get()` on a malformed members path the old guard skipped; it reads no document and every verdict is unchanged.

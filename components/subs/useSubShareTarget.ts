@@ -1,17 +1,3 @@
-/**
- * Resolving a `/subs/s/{shareId}[/{boardId}]` link into a view.
- *
- * A link carries no building, and the `/subs` screens need one, so this reads
- * the share and takes the building from the doc itself. That is not a
- * weakening: the read rules never gated a substitute share on building — any
- * verified district account can already fetch any unexpired one by id — and
- * the teacher sending the link is the signal that this sub should have it. The
- * directory path keeps its own building check, which still guards against
- * navigating sideways out of the building the sub picked.
- *
- * Expiry is enforced here, as it is on every other read path.
- */
-
 import { useEffect, useState } from 'react';
 import {
   collection,
@@ -80,7 +66,6 @@ function resolveCollection(
   };
 }
 
-/** A share that is denied only because its first day is still ahead; the directory query may list it. */
 async function notOpenYetMessage(shareId: string): Promise<string | null> {
   const snap = await getDocs(
     query(
@@ -100,7 +85,6 @@ async function notOpenYetMessage(shareId: string): Promise<string | null> {
   return `This share opens on ${day}.`;
 }
 
-/** Everything but `loading`, which is derived from the key instead. */
 type ResolvedTarget = Exclude<SubShareTarget, { status: 'loading' }>;
 
 interface TargetSnapshot {
@@ -138,8 +122,6 @@ export function useSubShareTarget(link: SubsDeepLink | null): SubShareTarget {
           return;
         }
 
-        // Substitute shares made before collections were a thing live in
-        // /shared_boards, and their links are still in teachers' outboxes.
         const boardSnap = await getDoc(doc(db, 'shared_boards', shareId));
         if (cancelled) return;
         const legacy = boardSnap.exists()
@@ -175,8 +157,6 @@ export function useSubShareTarget(link: SubsDeepLink | null): SubShareTarget {
           return;
         }
         logError('useSubShareTarget', err, { shareId });
-        // A denied read is what an ended share looks like from here, so say
-        // that rather than something the sub cannot act on.
         setTarget({ status: 'error', message: NOT_FOUND });
       }
     })();

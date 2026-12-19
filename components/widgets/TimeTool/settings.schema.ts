@@ -27,20 +27,17 @@ const renderVoiceLevel = (ctx: CustomRenderCtx) =>
 const renderTrafficColor = (ctx: CustomRenderCtx) =>
   React.createElement(TimeToolTrafficColorField, { ctx });
 
-// Same synthesis the timer plays at zero; the context must be resumed from the click first.
 export const previewTimerSound = (sound: string) => {
   void resumeAudio().then(() => playTimerAlert(sound));
 };
 
 const isTimerMode = (ctx: FieldCtx) => (ctx.config.mode ?? 'timer') === 'timer';
 
-// `startLength` names the profile-backed field only; it is never written to widget config.
 export default defineSettings<TimeToolConfig & { startLength?: never }>({
   groups: [
     {
       id: 'content',
       fields: [
-        // schema-gap: segmentedWithReset
         {
           type: 'custom',
           key: 'mode',
@@ -71,7 +68,6 @@ export default defineSettings<TimeToolConfig & { startLength?: never }>({
           step: 5,
           visibleWhen: isTimerMode,
         },
-        // Saved to the teacher's profile, not this widget; `startLength` is not a config key.
         {
           type: 'custom',
           key: 'startLength',
@@ -80,7 +76,6 @@ export default defineSettings<TimeToolConfig & { startLength?: never }>({
           visibleWhen: isTimerMode,
           render: renderStartLength,
         },
-        // Timer-end partner cards: each disables while its partner is off the board and offers a one-tap add.
         {
           type: 'partnerWidget',
           key: 'timerEndVoiceLevel',
@@ -88,7 +83,6 @@ export default defineSettings<TimeToolConfig & { startLength?: never }>({
           section: 'timerEndSection',
           partner: 'expectations',
           visibleWhen: (ctx) => isTimerMode(ctx) && hiddenWithConnections(ctx),
-          // schema-gap: segmentedNullable
           control: {
             type: 'custom',
             key: 'timerEndVoiceLevel',
@@ -103,7 +97,6 @@ export default defineSettings<TimeToolConfig & { startLength?: never }>({
           section: 'timerEndSection',
           partner: 'traffic',
           visibleWhen: (ctx) => isTimerMode(ctx) && hiddenWithConnections(ctx),
-          // schema-gap: segmentedNullable
           control: {
             type: 'custom',
             key: 'timerEndTrafficColor',

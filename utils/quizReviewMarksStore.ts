@@ -1,5 +1,3 @@
-// Mark for review state kept in this tab's sessionStorage only, so a reload keeps it and teachers never see it (M24).
-
 export interface ReviewState {
   marked: string[];
   open: boolean;
@@ -8,7 +6,6 @@ export interface ReviewState {
 
 const EMPTY: ReviewState = { marked: [], open: false, returnTo: false };
 
-/** One key per session, response and attempt; null until the response is known. */
 export function reviewStateKey(
   sessionId: string,
   responseKey: string | undefined,
@@ -60,7 +57,6 @@ export function clearReviewState(key: string): void {
   }
 }
 
-/** The question this tab was last on for one attempt; null when none is saved. */
 export function loadResumeQuestion(key: string | null): string | null {
   if (!key) return null;
   try {
@@ -78,7 +74,6 @@ export function saveResumeQuestion(key: string, questionId: string): void {
   }
 }
 
-/** Drops every attempt's saved state for one response; runs once it is turned in. */
 export function clearAllReviewStates(
   sessionId: string,
   responseKey: string | undefined

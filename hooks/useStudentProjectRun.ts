@@ -1,5 +1,3 @@
-/** The student page's view of one run (§6); separate from `useProjectRun`, which is teacher-only. */
-
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -27,13 +25,18 @@ const groupsFrom = (docs: { id: string; data: () => unknown }[]): GroupDocs =>
     id: snapshotDoc.id,
   }));
 
+const parseOverride = (
+  data: unknown
+): { points: number; note?: string } | null => {
+  const { points, note } = (data ?? {}) as { points?: unknown; note?: unknown };
+  if (typeof points !== 'number' || !Number.isFinite(points)) return null;
+  return typeof note === 'string' ? { points, note } : { points };
+};
+
 interface UseStudentProjectRunResult {
   run: ProjectRun | null;
-  /** The caller's own group, the only one they may write to. */
   myGroup: ProjectGroup | null;
-  /** D40 — `private/work`, or the legacy group-doc field until it is backfilled. */
   workLinks: ProjectWorkLink[];
-  /** Null until the teacher releases it — an unreleased grade is unreadable. */
   grade: ProjectGroupGrade | null;
   loading: boolean;
   error: string | null;
@@ -87,7 +90,6 @@ export function useStudentProjectRun(
     );
   }, [runId]);
 
-  // A student reads only their own group; the rules admit no other query shape.
   useEffect(() => {
     if (!runId || !uid) return undefined;
     return onSnapshot(
@@ -111,9 +113,6 @@ export function useStudentProjectRun(
   const myGroupId = myGroup?.id ?? null;
   const work = useProjectGroupWork(runId, myGroupId, myGroup?.workLinks);
 
-  // Clearing on a group change is a render-time adjustment, not an effect:
-  // an effect that calls setState costs an extra render pass and would leave
-  // the previous group's score on screen for one of them.
   const [previousGroupId, setPreviousGroupId] = useState(myGroupId);
   if (previousGroupId !== myGroupId) {
     setPreviousGroupId(myGroupId);
@@ -121,8 +120,6 @@ export function useStudentProjectRun(
     setMyOverride(null);
   }
 
-  // A2 — an unreleased grade fails the read rule rather than arriving and being
-  // hidden, so a permission error here is the expected quiet case, not a fault.
   useEffect(() => {
     if (!runId || !myGroupId) return undefined;
     return onSnapshot(
@@ -135,7 +132,6 @@ export function useStudentProjectRun(
     );
   }, [myGroupId, runId]);
 
-  // Only the caller's own override doc is readable, and only once the grade is released.
   const released = grade?.released === true;
   useEffect(() => {
     if (!runId || !myGroupId || !uid || !released) return undefined;
@@ -143,9 +139,7 @@ export function useStudentProjectRun(
       doc(db, RUNS_COLLECTION, runId, 'grades', myGroupId, 'overrides', uid),
       (snapshot) =>
         setMyOverride(
-          snapshot.exists()
-            ? (snapshot.data() as { points: number; note?: string })
-            : null
+          snapshot.exists() ? parseOverride(snapshot.data()) : null
         ),
       () => setMyOverride(null)
     );
@@ -153,10 +147,10 @@ export function useStudentProjectRun(
 
   const gradeWithOwn = useMemo(
     () =>
-      grade && uid && myOverride
+      grade && uid && released && myOverride
         ? { ...grade, overridesByUid: { [uid]: myOverride } }
         : grade,
-    [grade, myOverride, uid]
+    [grade, myOverride, uid, released]
   );
 
   const actor = useMemo(

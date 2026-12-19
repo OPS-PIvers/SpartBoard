@@ -26,27 +26,6 @@ import {
   DEFAULT_THEN_ITEMS,
 } from '@/components/widgets/NeedDoPutThen/constants';
 
-/**
- * Per-widget-type behavior when the device viewport's aspect ratio differs
- * from the authoring aspect ratio:
- *   - `'preserve-aspect'` (default): widget keeps its authored visual shape;
- *     the rendered pixel rect is the largest aspect-locked rect that fits
- *     inside the proportional rect, centered. Best for widgets where shape
- *     carries meaning (clock, dice, webcam preview, lunch-count grid).
- *   - `'fill'`: widget always fills its proportional rect, even if that
- *     distorts internal content. Appropriate for widgets whose layout adapts
- *     gracefully to any rect (drawing canvas, embeds/iframes, PDFs, free-form
- *     hotspot images, AI-built custom widgets).
- *
- * Widget types not listed here default to `'preserve-aspect'`.
- */
-/**
- * Widgets that require real-time position updates for inter-widget
- * functionality (Catalyst components read each other's positions). Shared by
- * DraggableWindow's drag/resize hot path and WidgetRenderer's memo
- * comparator — a Set so the per-frame lookup is O(1) and the list can't
- * silently diverge between the two call sites.
- */
 export const POSITION_AWARE_WIDGETS: ReadonlySet<WidgetType> = new Set([
   'catalyst',
   'catalyst-instruction',
@@ -65,7 +44,6 @@ export const WIDGET_STRETCH_BEHAVIOR: Partial<
   smartNotebook: 'fill',
 };
 
-// Widgets that open into the library shell; wide enough for the full folder panel and a one-line toolbar.
 export const LIBRARY_WIDGET_SIZE = { w: 1180, h: 700 } as const;
 
 export const WIDGET_DEFAULTS: Record<WidgetType, Partial<WidgetData>> = {
@@ -160,7 +138,16 @@ export const WIDGET_DEFAULTS: Record<WidgetType, Partial<WidgetData>> = {
   dice: {
     w: 240,
     h: 240,
-    config: { count: 1, diceColor: '#ffffff', dotColor: '#1e293b' },
+    config: {
+      count: 1,
+      diceColor: '#ffffff',
+      dotColor: '#1e293b',
+      mode: 'dice',
+      sides: 6,
+      numberMin: 1,
+      numberMax: 100,
+      showTally: false,
+    },
   },
   sound: {
     w: 300,
@@ -250,8 +237,8 @@ export const WIDGET_DEFAULTS: Record<WidgetType, Partial<WidgetData>> = {
     h: 260,
     config: {
       teams: [
-        { id: 'team-a', name: 'Team A', score: 0, color: 'bg-blue-500' },
-        { id: 'team-b', name: 'Team B', score: 0, color: 'bg-red-500' },
+        { id: 'team-a', name: 'Team 1', score: 0, color: 'bg-blue-500' },
+        { id: 'team-b', name: 'Team 2', score: 0, color: 'bg-red-500' },
       ],
       layout: 'cards',
     },

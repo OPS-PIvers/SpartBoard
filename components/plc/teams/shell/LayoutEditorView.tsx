@@ -1,5 +1,3 @@
-// The lead's team layout editor (T2, T3, T5, T6): pages, landing, hero pin and landing cards.
-
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Home, RotateCcw, X } from 'lucide-react';
@@ -14,7 +12,7 @@ import { Modal } from '@/components/common/Modal';
 import { Button } from '@/components/common/Button';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { OrderRow } from '@/components/plc/redesignMockup/LayoutEditorModal';
-import { EYEBROW, INPUT, META } from '@/components/plc/redesignMockup/ui';
+import { META } from '@/components/plc/redesignMockup/ui';
 import { TEAM_PAGE_REGISTRY } from '@/components/plc/teams/pageRegistry';
 import {
   teamCardRowLabel,
@@ -35,6 +33,9 @@ import {
 } from './layoutDraft';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { teamTypeHubPage } from '@/config/teamTypePresets';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 export interface HeroPinGroup {
   label: string;
@@ -45,15 +46,11 @@ export interface LayoutEditorViewProps {
   groupType: PlcGroupType;
   layout: PlcTeamLayout;
   heroRule: TeamHeroRule;
-  /** What Reset restores; null when the admin defaults couldn't be read, which hides Reset. */
   districtDefault: PlcTeamLayout | null;
   pinGroups: HeroPinGroup[];
-  /** Newer data than the item being pinned, if any. */
   newerFor?: (ref: TeamHeroRef) => NewerHeroData | null;
   isLead: boolean;
-  /** PLC Home is on, so a Data overview landing opens on Home instead. */
   plcHome?: boolean;
-  /** Written as `pinnedBy` when this save pins a new item. */
   pinner?: TeamHeroPinner;
   saving?: boolean;
   onSave: (layout: PlcTeamLayout) => void;
@@ -95,7 +92,6 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
   const selectedRef = selectedKey ? refByKey.get(selectedKey) : undefined;
   const newer = selectedRef && newerFor ? newerFor(selectedRef) : null;
   const landings = landingOptions(draft.pages);
-  // The hero sits on the hub page, so it is only the first thing seen when the team lands there.
   const heroHeading =
     draft.landing === teamTypeHubPage(groupType) &&
     !(plcHome && draft.landing === 'dataOverview')
@@ -197,22 +193,22 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
               defaultValue: 'Everyone on the team sees this layout.',
             })}
           </span>
-          <button
-            type="button"
+          <IconButton
+            icon={<X size={20} />}
+            label={t('plcDashboard.close', { defaultValue: 'Close' })}
+            variant="on-dark"
+            size="xs"
+            className="ml-auto"
             onClick={onClose}
             {...tourAttr('teams.layout.close')}
-            className="ml-auto rounded-full p-1 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
-            aria-label={t('plcDashboard.close', { defaultValue: 'Close' })}
-          >
-            <X size={20} />
-          </button>
+          />
         </div>
       }
       footer={footer}
     >
-      <h4 className={`${EYEBROW} mt-2`}>
+      <SectionLabel as="h4" size="xs" space="none" className="mt-2">
         {t('teams.layout.pages', { defaultValue: 'Pages' })}
-      </h4>
+      </SectionLabel>
       <ul className="divide-y divide-slate-100">
         {draft.pages.map((p, i) => {
           const label = teamPageLabel(t, p.id, isLead);
@@ -250,12 +246,18 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
               })}
               note={
                 tagLanding && (
-                  <span className="inline-flex items-center gap-1 text-xxs font-bold uppercase tracking-wider text-brand-blue-primary">
+                  <SectionLabel
+                    as="span"
+                    tracking="wider"
+                    tone="brand"
+                    block={false}
+                    className="inline-flex items-center gap-1"
+                  >
                     <Home className="h-3 w-3" aria-hidden="true" />
                     {t('teams.layout.landingPage', {
                       defaultValue: 'Landing page',
                     })}
-                  </span>
+                  </SectionLabel>
                 )
               }
               onMove={(d) => update({ pages: moveRow(draft.pages, i, d) })}
@@ -274,24 +276,24 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
         <span className="w-28 shrink-0 font-semibold">
           {t('teams.layout.landingPage', { defaultValue: 'Landing page' })}
         </span>
-        <select
+        <Select
           value={draft.landing}
-          {...tourAttr('teams.layout.landing-select')}
-          onChange={(e) =>
-            update({ landing: e.target.value as LayoutDraft['landing'] })
-          }
-          className={`${INPUT} py-1.5`}
+          anchor={tourAttr('teams.layout.landing-select')}
+          onChange={(value) => update({ landing: value })}
+          className="w-auto"
         >
           {landings.map((id) => (
             <option key={id} value={id}>
               {landingLabel(id)}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
 
       <div className="mt-6 border-t border-slate-200 pt-5">
-        <h4 className={`${EYEBROW} mb-3`}>{heroHeading}</h4>
+        <SectionLabel as="h4" size="xs" space="lg">
+          {heroHeading}
+        </SectionLabel>
         <SegmentedControl
           role="radiogroup"
           anchor={tourAttr('teams.layout.hero-mode')}
@@ -317,11 +319,11 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
               <span className="w-28 shrink-0 font-semibold">
                 {t('teams.layout.pinnedItem', { defaultValue: 'Pinned item' })}
               </span>
-              <select
+              <Select
                 value={selectedKey ?? ''}
-                {...tourAttr('teams.layout.pinned-item-select')}
-                onChange={(e) => update({ heroKey: e.target.value })}
-                className={`${INPUT} min-w-0 flex-1 py-1.5`}
+                anchor={tourAttr('teams.layout.pinned-item-select')}
+                onChange={(value) => update({ heroKey: value })}
+                className="min-w-0 flex-1"
               >
                 {pinGroups
                   .filter((g) => g.options.length > 0)
@@ -337,7 +339,7 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
                       ))}
                     </optgroup>
                   ))}
-              </select>
+              </Select>
             </label>
             {newer && (
               <HeroStaleNudgeView
@@ -354,12 +356,12 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
       </div>
 
       <div className="mt-6 border-t border-slate-200 pt-5">
-        <h4 className={EYEBROW}>
+        <SectionLabel as="h4" size="xs" space="none">
           {t('teams.layout.pageCards', {
             page: landingLabel(teamTypeHubPage(groupType)),
             defaultValue: '{{page}} cards',
           })}
-        </h4>
+        </SectionLabel>
         <ul className="divide-y divide-slate-100">
           {draft.cards.map((c, i) => {
             const blocked = cardBlocked(c.ids, draft.pages);

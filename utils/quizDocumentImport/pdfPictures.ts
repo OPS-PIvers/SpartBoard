@@ -1,9 +1,3 @@
-/**
- * Finding the pictures on a PDF page from pdf.js's operator list, so the
- * browser reader can bring them in without AI (QUIZ_IMPORT_RELIABILITY.md PR 4).
- * Pure: the browser wiring hands in the list, the viewport and the text.
- */
-
 import { matchQuestionOpening } from '@/utils/questionNumbering';
 import {
   FIGURE_PADDING,
@@ -15,7 +9,6 @@ import {
 } from './pdfFigures';
 import type { DocLine, ExtractedImage, ExtractedQuestion } from './types';
 
-/** The `OPS` codes this module reads; pass pdf.js's own `OPS` object. */
 export interface PdfPictureOps {
   save: number;
   restore: number;
@@ -30,7 +23,6 @@ export interface PdfPictureOps {
   paintImageMaskXObjectRepeat: number;
   paintInlineImageXObjectGroup: number;
   paintImageMaskXObjectGroup: number;
-  /** Read when present, so a cropped picture is its visible part and a ruled table is found. */
   clip?: number;
   eoClip?: number;
   constructPath?: number;
@@ -41,14 +33,12 @@ export interface PdfOperatorListLike {
   argsArray: ArrayLike<unknown>;
 }
 
-/** A page viewport at scale 1: its size and the PDF-space → viewport matrix. */
 export interface PdfViewportLike {
   width: number;
   height: number;
   transform: number[];
 }
 
-/** A text fragment as pdf.js gives it; `width`/`height` are in PDF units. */
 export interface PdfPictureTextItem {
   str: string;
   transform: number[];
@@ -56,11 +46,8 @@ export interface PdfPictureTextItem {
   height?: number;
 }
 
-/** A box on one page, as fractions of it from the top-left corner. */
 export type PageBox = Omit<FigureBox, 'page'> & {
-  /** Captions printed with it, like `figure 2`, that questions name it by. */
   labels?: string[];
-  /** A ruled table rather than an image. */
   table?: boolean;
 };
 
@@ -68,28 +55,18 @@ type Matrix = [number, number, number, number, number, number];
 
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
 
-/** Pieces narrower and shorter than this share of the page are glyphs, not tiles. */
 const MIN_PIECE = 0.03;
-/** A merged picture must be at least this wide and tall to count. */
 const MIN_PICTURE_WIDTH = 0.05;
 const MIN_PICTURE_HEIGHT = 0.03;
-/** A picture this large on both axes is a page scan or a background. */
 const FULL_PAGE = 0.9;
-/** Pieces closer than this share of the page belong to one picture. */
 const MERGE_GAP = 0.005;
-/** A picture repeating in this top or bottom share of the page is a header or footer. */
 const EDGE_BAND = 0.12;
-/** Pieces with nothing printed between them, this close, are one figure. */
 const MAX_FIGURE_GAP = 0.1;
-/** A table rule is thinner than this share of the page and at least `MIN_RULE` long. */
 const RULE_THICKNESS = 0.004;
 const MIN_RULE = 0.03;
 const MIN_TABLE_WIDTH = 0.15;
-/** A caption or letter label this close to a picture is part of it. */
 const CAPTION_GAP = 0.03;
-/** How far a line of text rises above and drops below its baseline, as a share of the page. */
 const LINE_ASCENT = 0.014;
-/** How far the letters themselves rise, without the room above them. */
 const INK_HEIGHT = 0.011;
 const LINE_DESCENT = 0.004;
 
@@ -113,7 +90,6 @@ function apply(m: readonly number[], x: number, y: number): [number, number] {
   return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 }
 
-/** A path's bounds as a fraction box, kept even when it is a line with no thickness. */
 function pathBox(
   minMax: unknown,
   ctm: readonly number[],
@@ -144,7 +120,6 @@ function intersect(a: PageBox, b: PageBox): PageBox | null {
   return { x, y, width: r - x, height: btm - y };
 }
 
-/** The unit square under `ctm`, as a fraction box of the viewport. */
 function unitSquareBox(ctm: Matrix, viewport: PdfViewportLike): PageBox | null {
   return rectBox([0, 0, 1, 1], ctm, viewport);
 }
@@ -170,11 +145,6 @@ function rectBox(
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-/**
- * Every image drawn on the page, one box per draw. Each paint op fills the
- * unit square of the current transform, which save/restore/transform and
- * form XObjects move around.
- */
 export function imageBoxesFromOperatorList(
   list: PdfOperatorListLike,
   ops: PdfPictureOps,
@@ -183,7 +153,6 @@ export function imageBoxesFromOperatorList(
   return pageDrawings(list, ops, viewport).images;
 }
 
-/** The page's images, each cut to the clip it was drawn under, and its thin ruled lines. */
 export function pageDrawings(
   list: PdfOperatorListLike,
   ops: PdfPictureOps,
@@ -194,7 +163,6 @@ export function pageDrawings(
   const stack: { ctm: Matrix; clip: PageBox | null }[] = [];
   let ctm: Matrix = IDENTITY;
   let clip: PageBox | null = null;
-  /** A clip op names the path built just after it. */
   let clipNext = false;
   const push = (box: PageBox | null) => {
     const seen = box && clip ? intersect(box, clip) : box;
@@ -342,7 +310,6 @@ const wholePicture = (b: PageBox): boolean =>
 const sameSpan = (a0: number, a1: number, b0: number, b1: number): boolean =>
   Math.abs(a0 - b0) <= 0.01 && Math.abs(a1 - b1) <= 0.01;
 
-/** Two full-size pictures that only sit next to each other, not strips of one, are two figures. */
 function separateFigures(a: PageBox, b: PageBox): boolean {
   if (!wholePicture(a) || !wholePicture(b)) return false;
   if (near(a, b, -MERGE_GAP)) return false;
@@ -352,7 +319,6 @@ function separateFigures(a: PageBox, b: PageBox): boolean {
   );
 }
 
-/** Tiles of one picture (a scan in strips, a picture with a mask) become one box. */
 export function mergeBoxes(boxes: readonly PageBox[]): PageBox[] {
   const merged = [...boxes];
   let changed = true;
@@ -375,7 +341,6 @@ export function mergeBoxes(boxes: readonly PageBox[]): PageBox[] {
   return merged;
 }
 
-/** The empty strip between two boxes stacked or side by side; null when they are neither or it is too wide. */
 function stripBetween(a: PageBox, b: PageBox): PageBox | null {
   const x = Math.min(a.x, b.x);
   const y = Math.min(a.y, b.y);
@@ -394,7 +359,6 @@ function stripBetween(a: PageBox, b: PageBox): PageBox | null {
   return null;
 }
 
-/** Pieces of one drawing set apart, with nothing printed between them, become one figure. */
 export function mergeAcrossGaps(
   boxes: readonly PageBox[],
   text: readonly PageBox[]
@@ -421,7 +385,6 @@ export function mergeAcrossGaps(
   return merged;
 }
 
-/** Ruled lines that cross into a grid are a table; its outline is the box. */
 export function tableBoxes(rules: readonly PageBox[]): PageBox[] {
   const groups = rules.map((rule) => {
     const flat = rule.width >= rule.height;
@@ -456,7 +419,6 @@ export function tableBoxes(rules: readonly PageBox[]): PageBox[] {
     .map((g) => ({ ...g.box, table: true }));
 }
 
-/** A text fragment's box, from its baseline transform and advance width. */
 function textBox(
   item: PdfPictureTextItem,
   viewport: PdfViewportLike
@@ -468,7 +430,6 @@ function textBox(
   const width = item.width ?? item.str.length * size * 0.5;
   const height =
     item.height !== undefined && item.height > 0 ? item.height : size;
-  // Baseline space: the glyphs rise from y = 0; a little room for descenders.
   const unit = [t[0] / size, t[1] / size, t[2] / size, t[3] / size, t[4], t[5]];
   return rectBox([0, -0.2 * height, width, 0.8 * height], unit, viewport);
 }
@@ -481,11 +442,6 @@ function centreInside(inner: PageBox, outer: PageBox): boolean {
   );
 }
 
-/**
- * The pictures worth bringing in on one page: tiles merged, glyph-sized
- * pieces and page-sized scans dropped, and each box grown to take in the
- * labels drawn over it.
- */
 export function picturesOnPage(
   list: PdfOperatorListLike,
   ops: PdfPictureOps,
@@ -510,14 +466,12 @@ export function picturesOnPage(
       .filter((label) => centreInside(label, picture))
       .reduce((box, label) => union(box, label), picture)
   );
-  // A grid drawn over a picture is that picture's own.
   const tables = tableBoxes(drawn.rules).filter(
     (table) => !grown.some((picture) => near(table, picture, 0))
   );
   return [...grown, ...tables];
 }
 
-/** Pictures too small to bring in by themselves: an equation or a symbol set as an image. */
 export function inlineImagesOnPage(
   list: PdfOperatorListLike,
   ops: PdfPictureOps,
@@ -534,10 +488,6 @@ export function inlineImagesOnPage(
 const roundedKey = (b: PageBox) =>
   [b.x, b.y, b.width, b.height].map((n) => Math.round(n * 100)).join(':');
 
-/**
- * Drops a logo or rule that repeats in the same spot near the top or bottom
- * of more than one page. `boxesByPage[i]` is page i + 1.
- */
 export function dropRepeatedEdgePictures(
   boxesByPage: readonly PageBox[][]
 ): PageBox[][] {
@@ -555,7 +505,6 @@ export function dropRepeatedEdgePictures(
   );
 }
 
-/** One line of a page with where it sits, as fractions of the page. */
 export interface PositionedLine {
   line: DocLine;
   top: number;
@@ -563,7 +512,6 @@ export interface PositionedLine {
   right?: number;
 }
 
-/** A picture line carries its box's `figureKey` until the crop gives it a real id. */
 export const pictureLine = (box: FigureBox & PageBox): DocLine => {
   const key = figureKey(box);
   return {
@@ -574,7 +522,6 @@ export const pictureLine = (box: FigureBox & PageBox): DocLine => {
   };
 };
 
-/** A sentence is text, even where a picture's box runs over it. */
 const MAX_LABEL_WORDS = 10;
 
 const isSentence = (line: DocLine): boolean =>
@@ -583,7 +530,6 @@ const isSentence = (line: DocLine): boolean =>
 
 const OPTION_LINE = /^\s*\(?[A-Fa-f][.)](?:\s|$)/;
 
-/** A line that opens a question or an answer choice is never part of a picture. */
 const isStructural = (line: DocLine): boolean =>
   matchQuestionOpening(line.text.trim()) !== null ||
   (line.segments ?? [{ text: line.text }]).some((s) =>
@@ -598,11 +544,9 @@ const within = (l: PositionedLine, picture: PageBox): boolean =>
   l.top >= picture.y &&
   l.top <= bottom(picture);
 
-/** A line wholly inside a picture is one of its labels, unless it is a sentence, a question or a choice. */
 const insidePicture = (l: PositionedLine, picture: PageBox): boolean =>
   !isSentence(l.line) && !isStructural(l.line) && within(l, picture);
 
-/** "(Figure 2)", "Graph 1", "Table A: Melting points": the kind and the number or letter. */
 const CAPTION =
   /^\(?\s*(fig(?:ure)?\.?|graph|table|diagram|chart|image|picture|map)\s*#?\s*(\d{1,3}|[A-Z])\s*\)?(?=\s*(?:$|[.:)\-–—]))/i;
 const MAX_CAPTION_WORDS = 8;
@@ -610,7 +554,6 @@ const MAX_CAPTION_WORDS = 8;
 const kindOf = (word: string): string =>
   /^fig/i.test(word) ? 'figure' : word.toLowerCase().replace(/s$/, '');
 
-/** A caption line's label as questions name it, `figure 2`; null when the line is no caption. */
 export function captionLabel(text: string): string | null {
   const trimmed = text.trim();
   const m = CAPTION.exec(trimmed);
@@ -618,7 +561,6 @@ export function captionLabel(text: string): string | null {
   return `${kindOf(m[1])} ${m[2].toLowerCase()}`;
 }
 
-/** Every caption on a line that holds nothing else, "(Figure 3)    (Figure 4)"; none when it holds other text. */
 export function captionLabels(text: string): string[] {
   const parts = text
     .trim()
@@ -630,7 +572,6 @@ export function captionLabels(text: string): string[] {
 
 const HEADING_WORD = /^(?:section|part|unit|chapter|topic|name|date|class)\b/i;
 
-/** "A", "B", "Reaction 1": a few words that can only be a picture's own lettering. */
 function isShortLabel(line: DocLine): boolean {
   const text = line.text.trim();
   return (
@@ -643,7 +584,6 @@ function isShortLabel(line: DocLine): boolean {
   );
 }
 
-/** The last words of a paragraph wrapped onto their own line, not a label. */
 function isWrapTail(
   l: PositionedLine,
   previous: PositionedLine | undefined
@@ -652,13 +592,22 @@ function isWrapTail(
     return false;
   }
   const drop = l.top - previous.top;
+  const x = l.line.segments?.[0]?.x;
+  const underColumn =
+    x !== undefined &&
+    /^\p{Ll}{2,}/u.test(l.line.text.trim()) &&
+    (previous.line.segments ?? []).some(
+      (s) => s.x !== undefined && Math.abs(s.x - x) <= COLUMN_TAIL_PT
+    );
   return (
     drop > 0 &&
     drop <= CAPTION_GAP &&
-    Math.abs(l.left - previous.left) <= 0.012 &&
+    (Math.abs(l.left - previous.left) <= 0.012 || underColumn) &&
     previous.line.text.trim().split(/\s+/).length > 3
   );
 }
+
+const COLUMN_TAIL_PT = 3;
 
 const lineBox = (l: PositionedLine): PageBox | null =>
   l.left === undefined || l.right === undefined
@@ -670,11 +619,6 @@ const lineBox = (l: PositionedLine): PageBox | null =>
         height: LINE_ASCENT + LINE_DESCENT,
       };
 
-/**
- * Each picture grown to take in the caption and letters printed right above
- * or below it, with the captions kept as the names questions call it by. A
- * table holding a question, a choice or a sentence is layout, so it is dropped.
- */
 export function growPicturesToLabels(
   lines: readonly PositionedLine[],
   pictures: readonly PageBox[]
@@ -717,7 +661,6 @@ export function growPicturesToLabels(
           .filter((label): label is string => label !== null)
       ),
     ];
-    // The crop's margin stops short of the line of text printed just under or over it.
     let top = box.y;
     let end = bottom(box);
     for (const l of lines) {
@@ -740,17 +683,9 @@ export function growPicturesToLabels(
   return out;
 }
 
-/** A question's number with nothing after it. */
 const LONE_NUMBER = /^(?:_{2,}\s*)?\d{1,3}[.)]$/;
-/** How far above a picture's top its lone number may start, as a share of the page. */
 const LONE_NUMBER_REACH = 0.03;
 
-/**
- * One page's lines with a picture line put where the picture sits. A picture
- * with a question printed beside it goes to that question; otherwise it goes
- * after the last line in reading order that starts above it. Labels inside
- * it leave the text.
- */
 export function placePictureLines(
   page: number,
   lines: readonly PositionedLine[],
@@ -759,16 +694,13 @@ export function placePictureLines(
   const labels = new Set<PositionedLine>();
   lines.forEach((l, i) => {
     if (!pictures.some((picture) => insidePicture(l, picture))) return;
-    // A paragraph's last words can drop into the top of a picture's box.
     const previous = lines[i - 1];
     if (previous && !labels.has(previous) && isWrapTail(l, previous)) return;
     labels.add(l);
   });
   const label = (l: PositionedLine) => labels.has(l);
-  /** Picture keys that go straight onto a question's opening line. */
   const onLine = new Map<number, string[]>();
   const leading = new Set<PageBox>();
-  /** Pictures that went to more than one question by position alone. */
   const sharedBeside = new Set<PageBox>();
 
   const insertAt = pictures.map((picture) => {
@@ -785,7 +717,6 @@ export function placePictureLines(
       }
     });
 
-    // A test bank prints the number by itself in the margin, level with the picture's top.
     const numbered = lines.findIndex(
       (l) =>
         !label(l) &&
@@ -811,7 +742,6 @@ export function placePictureLines(
     if (beside.length > 0) {
       const left = Math.min(...beside.map(({ l }) => l.left ?? 0));
       const rightEdge = Math.max(...beside.map(({ l }) => l.right ?? 0));
-      // On a two-column page the picture sits under its own column's text, not beside the other column's.
       const neighbour =
         above ??
         lines.find((l) => l.top > bottom(picture) && overlaps(l) && !label(l));
@@ -839,12 +769,10 @@ export function placePictureLines(
       }
     }
 
-    // A picture heading the page belongs to the question under it, not the page before.
     const under = lines.find((l, index) => index >= at && !label(l));
     if (at === 0 && under && matchQuestionOpening(under.line.text.trim())) {
       leading.add(picture);
     }
-    // A paragraph's last words stay with it, above the picture.
     while (at > 0 && lines[at] && isWrapTail(lines[at], lines[at - 1])) {
       at += 1;
     }
@@ -885,21 +813,14 @@ export function placePictureLines(
   return out;
 }
 
-/** "questions 3–4", "questions 5 and 6", "Questions # 10 and 11", "Questions 7 through 9". */
 const QUESTION_RANGE =
   /\bquestions?\s*#?\s*(\d{1,3})\s*(?:-|–|—|to|through|thru|and|&)\s*#?\s*(\d{1,3})\b/i;
-/** Lines looked back over for a "use this for questions n–m" instruction. */
 const RANGE_LOOKBACK = 3;
 const MAX_RANGE = 10;
 
 const isPictureOnly = (line: DocLine) =>
   !line.text.trim() && (line.imageIds?.length ?? 0) > 0;
 
-/**
- * A picture under "Use the diagram for questions 3–4" belongs to 3 and 4, not
- * to whichever question it happens to follow. Its ids move onto those
- * questions' opening lines, so the picture stays one image linked twice (D14).
- */
 export function sharePicturesAcrossRanges(
   lines: readonly DocLine[]
 ): DocLine[] {
@@ -960,7 +881,6 @@ export function sharePicturesAcrossRanges(
   return out.filter((_, index) => !dropped.has(index));
 }
 
-/** The picture keys questions point at, as the boxes to crop. */
 export function usedPictureBoxes(
   pictures: readonly FigureBox[],
   questions: readonly { imageIds: readonly string[] }[]
@@ -975,7 +895,6 @@ export function usedPictureBoxes(
   });
 }
 
-/** Swaps picture keys for the cropped images' ids; a picture that didn't crop is dropped. */
 export function resolvePictureIds<Q extends { imageIds: string[] }>(
   questions: readonly Q[],
   idByBox: ReadonlyMap<string, string>
@@ -995,7 +914,6 @@ export function resolvePictureIds<Q extends { imageIds: string[] }>(
 const CHOICES_AS_LETTERS =
   'This question’s choices are pictures or equations the reader can’t type, so the whole question was added as a picture and the choices are named by their letters.';
 
-/** Swaps each picture choice's key for its image id; a choice whose picture didn't crop goes back to its letter. */
 export function resolveChoicePictures(
   question: ExtractedQuestion,
   idByBox: ReadonlyMap<string, string>
@@ -1031,10 +949,6 @@ export function resolveChoicePictures(
 export const PDF_PICTURES_FAILED =
   'Pictures in this PDF couldn’t be brought in — add them in the editor.';
 
-/**
- * Crops the pictures the questions point at and swaps their keys for image
- * ids. Opening the PDF for cropping failing costs the pictures, not the read.
- */
 export async function attachPdfPictures(
   file: Blob,
   questions: readonly ExtractedQuestion[],
@@ -1045,7 +959,6 @@ export async function attachPdfPictures(
   images: ExtractedImage[];
   warnings: string[];
 }> {
-  // A picture of a whole question is boxed by the parser, so only its key says where it is.
   const known = new Set(pictures.map((box) => figureKey(box)));
   const choiceKeys = questions.map((q) => [
     ...q.options.flatMap((o) => (o.imageId ? [o.imageId] : [])),

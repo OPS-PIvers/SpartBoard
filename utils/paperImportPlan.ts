@@ -1,12 +1,3 @@
-/**
- * Turns reviewed paper sheets into the payload `importPaperResponsesV1`
- * accepts, and a bubbled ANSWER KEY sheet into the quiz's answer key.
- *
- * Pure. Names and PINs come from the in-memory Drive rosters and only the
- * PIN + period travel to the function, the same two fields an anonymous
- * joiner's response already carries.
- */
-
 import type {
   ClassRoster,
   PaperBatch,
@@ -22,59 +13,53 @@ import {
   analyzePaperQuiz,
   isPlaceholderLetterChoices,
   matchingPairs,
+  paperGroupRowOptions,
+  paperGroupShape,
 } from './paperSheetPlan';
 import { encodeMultiAnswer, parseMultiAnswer } from './quizMultiAnswer';
+import { joinBlanks, fibBlankCount, splitBlanks } from './quizFibBlanks';
 import { normalizeAnswer } from '@/hooks/useQuizSession';
 import { pageMapsForSeat } from './paperSheetVersions';
 import { paperCropStoragePath } from './paperWritten';
 import {
   hasArrangedOrder,
+  inEditorOrder,
   questionFromRows,
   rowsFromQuestion,
 } from './quizChoiceRows';
 
-/** Client mirror of the function's `ImportPaperAnswer`. */
 export interface ImportPaperAnswerPayload {
   questionId: string;
   answer: string;
   unresponded?: 'passed' | 'paper-unclear';
 }
 
-/** Client mirror of `PaperWrittenPayloadBox` (functions/src/paperWrittenTypes.ts), payload v2. */
 export interface ImportPaperWrittenPayload {
   questionId: string;
   page: number;
   state: 'ink' | 'blank';
   storagePath: string;
-  /** The uploaded crop's type; the modal fills it from the encoded blob. */
   mimeType?: 'image/webp' | 'image/png';
-  /** Bubbled teacher score (`paper-score-bubbles`). */
   score?: number;
 }
 
-/** Client mirror of `PaperRubricPayload` (functions/src/paperWrittenTypes.ts). */
 export interface ImportPaperRubricPayload {
   questionId: string;
   page: number;
-  /** Categories left blank, or in doubt and unsettled, are absent. */
   levels: { criterionId: string; levelId: string }[];
 }
 
-/** Client mirror of the function's `ImportPaperSheet`. */
 export interface ImportPaperSheetPayload {
   seat: number;
   rosterId: string;
   pin: string;
   classPeriod: string;
   answers: ImportPaperAnswerPayload[];
-  /** Handwritten boxes on a page-map batch, blank ones included (D22); written questions never appear in `answers`. */
   written?: ImportPaperWrittenPayload[];
-  /** Scanned rubric pages (`paper-rubric-pages`); mirrors `PaperRubricPayload`. */
   rubrics?: ImportPaperRubricPayload[];
   replaceExisting?: boolean;
 }
 
-/** Request fields a page-map batch's import must carry (D30); none for older batches. */
 export function paperImportRequestFields(
   batch: Pick<PaperBatch, 'layoutVersion'>,
   scanId: string
@@ -106,7 +91,6 @@ const grams = (s: string) => {
   return new Set([...chars, ...chars.slice(1).map((c, i) => chars[i] + c)]);
 };
 
-/** Dice similarity of two normalized texts over their characters and character pairs, 0..1. */
 function similarity(a: string, b: string): number {
   const x = grams(a);
   const y = grams(b);
@@ -115,15 +99,11 @@ function similarity(a: string, b: string): number {
   return x.size + y.size === 0 ? 0 : (2 * shared) / (x.size + y.size);
 }
 
-/** A changed choice moved when another changed slot's old text beats its own by this much, or when two changed choices each lean to the other's. */
 const MOVE_MARGIN = 0.25;
 
-/** One-character or short-number texts have too few character pairs to compare. */
 const tiny = (...texts: string[]) =>
   texts.every((t) => Array.from(t).length <= 1 || /^\d{1,2}$/.test(t));
 
-// Mirrors isRewordOnly in functions/src/paperRewordSync.ts, which adds blank and duplicate guards.
-/** True when every choice kept its letter: unchanged, or reworded without looking like another changed choice's old text (a letter stub has no wording to compare). */
 export function isRewordOnly(
   recorded: readonly string[],
   current: readonly string[]
@@ -137,7 +117,6 @@ export function isRewordOnly(
     return false;
   }
   if (changed.length < 2 || isPlaceholderLetterChoices(recorded)) return true;
-  // How much closer a changed choice sits to slot j's old text than to its own.
   const pull = (i: number, j: number) =>
     similarity(now[i], was[j]) - similarity(now[i], was[i]);
   return changed.every((i) =>
@@ -150,26 +129,34 @@ export function isRewordOnly(
   );
 }
 
-/**
- * The options a sheet's bubbles stand for, in letter order (plan Q36). A stub
- * sheet recorded bare letters; once the quiz was filled in from the teacher's
- * paper, those letters mean the filled options in the order her paper prints.
- */
+export const readsThroughEditorOrder = (
+  batch: Pick<PaperBatch, 'answersOnly' | 'editorLetters'>
+): boolean => batch.answersOnly === true && batch.editorLetters !== true;
+
 export function printedOptionsFor(
-  batch: Pick<PaperBatch, 'choiceOrder'>,
+  batch: Pick<PaperBatch, 'choiceOrder' | 'answersOnly' | 'editorLetters'>,
   question: QuizQuestion | undefined,
   questionId: string
 ): string[] {
   const recorded = batch.choiceOrder?.[questionId];
+  if (
+    readsThroughEditorOrder(batch) &&
+    recorded &&
+    !isPlaceholderLetterChoices(recorded) &&
+    question &&
+    (question.type === 'MC' || question.type === 'MA')
+  ) {
+    const editor = inEditorOrder(question, recorded);
+    const current = new Set(rowsFromQuestion(question).map((r) => r.text));
+    if (recorded.every((t) => current.has(t))) return editor;
+  }
   if (recorded && !isPlaceholderLetterChoices(recorded)) {
-    // A teacher's own paper reworded after printing keeps its letters, so new scans use today's wording.
     if (question?.paperOwnTest && question.type === 'MC') {
       const current = rowsFromQuestion(question).map((r) => r.text);
       if (isRewordOnly(recorded, current)) return current;
     }
     return [...recorded];
   }
-  // An own-test fill or an editor arrangement keeps the paper's letters; an older document fill stored the answer first.
   if (
     question &&
     (question.paperOwnTest || hasArrangedOrder(question)) &&
@@ -186,9 +173,8 @@ export function printedOptionsFor(
       );
 }
 
-/** Each recorded question's printed options, read through the filled quiz for a stub batch. */
 export function printedChoiceOrder(
-  batch: Pick<PaperBatch, 'choiceOrder'>,
+  batch: Pick<PaperBatch, 'choiceOrder' | 'answersOnly' | 'editorLetters'>,
   questions: readonly QuizQuestion[]
 ): Record<string, string[]> | undefined {
   const out: Record<string, string[]> = {};
@@ -203,9 +189,8 @@ export function printedChoiceOrder(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-/** Option text a bubbled choice stands for; a stub's is the letter until the quiz is filled in. */
 export function answerTextFor(
-  batch: Pick<PaperBatch, 'choiceOrder'>,
+  batch: Pick<PaperBatch, 'choiceOrder' | 'answersOnly' | 'editorLetters'>,
   question: QuizQuestion | undefined,
   questionId: string,
   choice: number
@@ -216,10 +201,6 @@ export function answerTextFor(
   );
 }
 
-/**
- * Question ids in sheet-row order, so row i of the sheet is `rowIds[i]`. A
- * page-map batch answers from its maps, which recorded what actually printed.
- */
 export function sheetRowQuestionIds(
   quiz: QuizData,
   batch?: Pick<PaperBatch, 'layoutVersion' | 'pageMaps'>
@@ -234,7 +215,6 @@ export function sheetRowQuestionIds(
   return analyzePaperQuiz(quiz).rows.map((r) => r.questionId);
 }
 
-/** What each sheet row is: its question and, for a grouped question, which of its rows. */
 export interface SheetRowInfo {
   questionId: string;
   group?: PaperRowGroup;
@@ -242,7 +222,6 @@ export interface SheetRowInfo {
   across?: true;
 }
 
-/** Every sheet row in order; a grouped question takes several. */
 export function sheetRowInfos(
   quiz: QuizData,
   batch?: Pick<PaperBatch, 'layoutVersion' | 'pageMaps'>
@@ -264,19 +243,27 @@ export function sheetRowInfos(
   return analyzePaperQuiz(quiz).rows.map((r) => ({ questionId: r.questionId }));
 }
 
-/** One read row of a grouped question. */
 export interface GroupRowRead {
   part: number;
   choice: number | null;
   marked?: readonly number[];
 }
 
-/**
- * The answer a grouped question's bubbles spell, in the form its online
- * grading reads; empty when nothing was bubbled.
- */
+type GroupKey = Pick<
+  QuizQuestion,
+  'type' | 'correctAnswer' | 'incorrectAnswers'
+> &
+  Partial<Pick<QuizQuestion, 'blankType' | 'blankChoices' | 'wordBank'>>;
+
+const rowOptionsOf = (
+  question: GroupKey,
+  options: readonly string[],
+  part: number
+): readonly string[] =>
+  paperGroupRowOptions(options, part, paperGroupShape(question)?.partChoices);
+
 export function groupAnswerText(
-  question: Pick<QuizQuestion, 'type' | 'correctAnswer' | 'incorrectAnswers'>,
+  question: GroupKey,
   options: readonly string[],
   group: PaperRowGroup,
   rows: readonly GroupRowRead[],
@@ -288,6 +275,15 @@ export function groupAnswerText(
       options[c] !== undefined ? [options[c]] : []
     );
     return encodeMultiAnswer(picked, options);
+  }
+  if (group === 'blank') {
+    if (!byPart.some((r) => r.choice !== null)) return '';
+    const parts = Array.from({ length: fibBlankCount(question) }, () => '');
+    for (const r of byPart) {
+      if (r.choice !== null && r.part < parts.length)
+        parts[r.part] = rowOptionsOf(question, options, r.part)[r.choice] ?? '';
+    }
+    return joinBlanks(parts);
   }
   if (group === 'match') {
     const lefts = matchingPairs(question.correctAnswer).map(([left]) => left);
@@ -301,7 +297,6 @@ export function groupAnswerText(
       )
       .join('|');
   }
-  // Ordering across a question-text sheet: each row is an item and its bubble is the item's place.
   if (across) {
     return byPart
       .flatMap((r) =>
@@ -322,15 +317,16 @@ export function groupAnswerText(
     .join('|');
 }
 
-/** The bubbles an answer fills on one row of a grouped question: one index, a set for choose all, or null. */
 export function groupRowBubbles(
-  question: Pick<QuizQuestion, 'correctAnswer'>,
-  options: readonly string[],
+  question: GroupKey,
+  allOptions: readonly string[],
   group: PaperRowGroup,
   part: number,
   across: boolean,
   answer: string
 ): number | number[] | null {
+  const options =
+    group === 'blank' ? rowOptionsOf(question, allOptions, part) : allOptions;
   const at = (text: string | undefined): number | null => {
     if (text === undefined) return null;
     const i = options.indexOf(text);
@@ -346,6 +342,7 @@ export function groupRowBubbles(
       return i === null ? [] : [i];
     });
   }
+  if (group === 'blank') return at(splitBlanks(answer)[part]);
   if (group === 'match') {
     const left = matchingPairs(question.correctAnswer)[part]?.[0];
     if (left === undefined) return null;
@@ -356,7 +353,6 @@ export function groupRowBubbles(
   }
   const steps = answer.split('|');
   if (!across) return at(steps[part]);
-  // Across rows: row `part` is the printed item and its bubble is the item's place.
   const item = options[part];
   if (item === undefined) return null;
   const place = steps.findIndex(
@@ -384,11 +380,9 @@ export interface BuildImportInput {
   quiz: QuizData;
   rosters: readonly ClassRoster[];
   sheets: readonly AssembledSheet[];
-  /** Spares the teacher assigned in review, by seat. */
   spareAssignments: Readonly<
     Record<number, { rosterId: string; studentId: string }>
   >;
-  /** Importing teacher and this scan's id; page-map batches need it to name each crop's Storage path. */
   scan?: { uid: string; scanId: string };
 }
 
@@ -397,11 +391,6 @@ export interface BuildImportResult {
   skipped: SkippedSheet[];
 }
 
-/**
- * Every question gets exactly one answer entry: the bubbled option, or
- * `passed` for a blank row or a missing page, or `paper-unclear` when the
- * reader doubted the row and the teacher left it (plan Q20/Q22).
- */
 export function buildImportPayload(input: BuildImportInput): BuildImportResult {
   const batchRows = sheetRowInfos(input.quiz, input.batch);
   const questionById = new Map(input.quiz.questions.map((q) => [q.id, q]));
@@ -444,7 +433,6 @@ export function buildImportPayload(input: BuildImportInput): BuildImportResult {
           const rows = infos.flatMap((r, k) =>
             r.questionId === questionId ? [{ row: k, info: r }] : []
           );
-          // A skipped page leaves the whole question out, so earlier answers stay.
           if (rows.some((r) => leftOut.has(r.row))) return [];
           const reads = rows.map((r) => {
             const read = byQuestion.get(r.row);
@@ -455,7 +443,6 @@ export function buildImportPayload(input: BuildImportInput): BuildImportResult {
               doubt: !!read?.doubt,
             };
           });
-          // One unread row makes the whole answer unclear, as a doubtful single row does.
           if (reads.some((r) => r.doubt)) {
             return [{ questionId, answer: '', unresponded: 'paper-unclear' }];
           }
@@ -509,13 +496,11 @@ export function buildImportPayload(input: BuildImportInput): BuildImportResult {
               sheet.seat,
               w.questionId
             ),
-            // A doubt left unsettled sends no score, so the answer stays ungraded (D5).
             ...(w.score !== undefined && !w.scoreDoubt
               ? { score: w.score }
               : {}),
           }))
         : null;
-    // D5, D6: settled categories only; a doubt left unsettled stays unscored, as a blank does.
     const rubrics: ImportPaperRubricPayload[] = (sheet.rubrics ?? []).flatMap(
       (r) => {
         const levels = r.picks.flatMap((p) =>
@@ -542,7 +527,6 @@ export function buildImportPayload(input: BuildImportInput): BuildImportResult {
   return { payload, skipped };
 }
 
-/** Choice index bubbled on the key sheet per question id; null where blank or doubtful. */
 export function keySheetChoices(
   keySheet: AssembledSheet,
   quiz: QuizData,
@@ -557,11 +541,6 @@ export function keySheetChoices(
   return out;
 }
 
-/**
- * Write a confirmed key into the quiz (plan Q30). For a stub the choices are
- * the letters, so the key letter becomes `correctAnswer` and the rest the
- * distractors; an authored quiz maps through its printed order.
- */
 export function applyKeyToQuiz(
   quiz: QuizData,
   batch: PaperBatch,
@@ -573,7 +552,6 @@ export function applyKeyToQuiz(
     if (choice === null || choice === undefined || q.type !== 'MC') return q;
     let options = printedOptionsFor(batch, q, q.id);
     const current = rowsFromQuestion(q).map((r) => r.text);
-    // Printed text the quiz no longer has: keep its current wording by position, or leave the question alone.
     if (!options.every((t) => current.includes(t))) {
       if (
         !(q.paperOwnTest || hasArrangedOrder(q)) ||
@@ -586,7 +564,6 @@ export function applyKeyToQuiz(
     }
     const correct = options[choice];
     if (correct === undefined) return q;
-    // Keep each option where the sheet lettered it, so a reprint letters it the same way.
     const { optionOrder } = questionFromRows(
       options.map((text, i) => ({ text, correct: i === choice })),
       false

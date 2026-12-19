@@ -78,6 +78,11 @@ import {
 } from '@/utils/paperBatchStore';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
 import { logError } from '@/utils/logError';
+import {
+  assignPasswordsRequest,
+  hasAssignPasswords,
+  saveQuizPasswords,
+} from '@/utils/quizPasswords';
 
 interface UseQuizAssignArgs {
   user: AuthContextType['user'];
@@ -87,11 +92,9 @@ interface UseQuizAssignArgs {
   addToast: DashboardContextValue['addToast'];
   updateWidget: DashboardContextValue['updateWidget'];
   canAccessFeature: AuthContextType['canAccessFeature'];
-  /** The teacher may share join codes, so a student link is copied. */
   joinCodeAllowed: boolean;
   quizAssignmentMode: ReturnType<AuthContextType['getAssignmentMode']>;
   kindTag: { widgetKind: QuizWidgetKind };
-  /** Quiz assigns in Assessment Mode and saves last-used rules; Review does neither. */
   assessmentAssign: boolean;
   assignPeriodCtx: AssignPeriodAccessContext | undefined;
   plcs: Plc[];
@@ -130,7 +133,6 @@ interface UseQuizAssignArgs {
   saveLastAssignSettings: LastQuizAssignSettings['save'];
 }
 
-// A fresh handler every render, as the inline JSX prop it replaces was.
 export const useQuizAssign = ({
   user,
   widgetId,
@@ -175,33 +177,22 @@ export const useQuizAssign = ({
     dueAtByRosterId?: Record<string, number>,
     stepper?: QuizStepperAssign
   ): Promise<void> => {
-    // A failure rejects so the stepper stays open and shows it inline.
     const fail = (message: string): never => {
       throw new Error(message);
     };
-    // F1 fix — reuse the content QuizManager already fetched for the
-    // B2 override editor (when the teacher expanded individual
-    // targeting) instead of hitting Drive a second time. Class-wide
-    // assigns never populate `preloadedQuizData`, so they still fetch
-    // exactly once, here.
     const data = preloadedQuizData ?? (await loadQuiz(meta));
     if (!data) throw new Error('Could not load the quiz.');
-    // Autosave persists unfinished work, so assign can no longer assume
-    // a saved quiz is a finished one.
     const blocker = quizAssignBlocker(data);
     if (blocker) {
       fail(`This quiz can't be assigned yet: ${blocker}.`);
       return;
     }
-    // Behavior comes from the assign modal — the quiz's saved settings
-    // plus any per-assignment overrides the teacher made there.
     const {
       sessionMode: mode,
       sessionOptions,
       attemptLimit,
     } = assessmentAssign ? toAssessmentBehavior(behavior) : behavior;
 
-    // Bank slots freeze into a Drive snapshot so grading sees the pool.
     let assignQuestions = data.questions;
     let assignStimuli = data.stimuli;
     let assignDriveFileId = meta.driveFileId;
@@ -256,7 +247,6 @@ export const useQuizAssign = ({
       sessionBankSlots = resolved.sessionSlots;
     }
 
-    // Hidden option ids resolve to option text here so they never reach a student-readable pointer doc.
     const {
       warnings: hiddenOptionWarnings,
       mixedTargeting,
@@ -273,7 +263,6 @@ export const useQuizAssign = ({
       addToast(warning, 'warning');
     }
 
-    // Languages the targeted students need are translated before publish, so nobody waits on a teacher step.
     const translationIndex =
       stepper?.audience === 'staff'
         ? meta.translations
@@ -283,7 +272,6 @@ export const useQuizAssign = ({
             resolvedTargeting.overridesByKey
           );
 
-    // `classIds` feeds the student SSO gate via Firestore rules.
     const { derived, periodGate, sessionPeriodAccess } =
       buildAssignSessionTargets({
         mode,
@@ -294,13 +282,19 @@ export const useQuizAssign = ({
         bellWindow: assignPeriodCtx?.bellWindow,
         manualStart: stepper?.manualStart,
       });
+    if (
+      stepper?.passwords &&
+      hasAssignPasswords(stepper.passwords) &&
+      !sessionPeriodAccess
+    )
+      fail(
+        'A quiz password works only for a self-paced quiz with a class. Select a class or turn off Require a password.'
+      );
 
-    // PLC link only (D2): results pool server-side, no sheet is created here.
     const selectedPlc =
       plcOptions.plcMode && plcOptions.plcId
         ? plcs.find((p) => p.id === plcOptions.plcId)
         : undefined;
-    // Cold load: the PLC list may not have arrived, so the assign goes out unshared.
     if (plcOptions.plcMode && plcOptions.plcId && user && !selectedPlc) {
       addToast(
         "PLC info wasn't ready yet — the assignment was created without PLC sharing. Try again in a moment.",
@@ -341,7 +335,6 @@ export const useQuizAssign = ({
           withPaperBoxSizes({ questions: assignQuestions }, boxSizes),
           boxStyles
         ).questions;
-        // Saved after the assignment, so a failure never leaves the quiz changed; a District copy is read-only.
         if (!isDistrictCopy(meta)) {
           saveBoxSetup = async () => {
             try {
@@ -442,7 +435,6 @@ export const useQuizAssign = ({
         });
     }
 
-    // Frozen after the box setup, so a reprint from the copy matches the printed sheets.
     const frozenDriveFileId = resolvedDriveFileId
       ? undefined
       : await freezeForAssign({ ...data, questions: assignQuestions });
@@ -495,10 +487,20 @@ export const useQuizAssign = ({
         createOptions
       );
       assignmentSaved = true;
+      if (stepper?.passwords) {
+        await saveQuizPasswords(
+          assignPasswordsRequest(assignmentId, stepper.passwords)
+        ).catch((err: unknown) => {
+          console.warn('[QuizWidget] quiz password not saved:', err);
+          addToast(
+            'The quiz password was not saved. Open the quiz settings and set it again.',
+            'error'
+          );
+        });
+      }
       printWritten?.();
       await saveBoxSetup?.();
       if (printedVersionsOn && stepper?.printedGroups?.length) {
-        // Neither the plan write nor the translation load holds up the rest of assign.
         if (user?.uid)
           void savePrintedCopyPlan(
             user.uid,
@@ -507,7 +509,6 @@ export const useQuizAssign = ({
           ).catch((err: unknown) =>
             console.warn('[QuizWidget] printed group plan not saved:', err)
           );
-        // Bank pulls print from the pools this assignment froze, like its students' draws.
         void queuePrintedGroups(
           assignmentId,
           sessionBankSlots ? data : { ...data, questions: assignQuestions },
@@ -540,11 +541,6 @@ export const useQuizAssign = ({
         });
       }
 
-      // M17 B3 acceptance criterion: class-wide (`targetMode: 'class'`)
-      // assignments never invoke the CF — zero behavior change from
-      // today. Individual targeting fans the pick-list out to
-      // `/student_assignments` pointer docs; skipped refs are surfaced,
-      // never silently dropped.
       const targetsResult = await applyAssignTargetsCall({
         targetsCall: buildAssignTargetsCall({
           assignmentId,
@@ -563,8 +559,6 @@ export const useQuizAssign = ({
         }));
       }
 
-      // Persist the teacher's last-used rosters per quiz so
-      // re-launching the same quiz pre-selects the same classes.
       updateWidget(
         widgetId,
         {
@@ -600,7 +594,6 @@ export const useQuizAssign = ({
         toastFor('failed');
       }
     } catch (err) {
-      // Drop the written-sheet batch when its assignment never saved.
       if (paperWritten && !assignmentSaved && user) {
         void deletePaperBatch(user.uid, paperWritten.batchId).catch(
           () => undefined
@@ -608,7 +601,6 @@ export const useQuizAssign = ({
       }
       const message =
         err instanceof Error ? err.message : 'Failed to start session';
-      // Once saved, the assignment exists, so the stepper closes as before.
       if (assignmentSaved) addToast(message, 'error');
       else fail(message);
     }

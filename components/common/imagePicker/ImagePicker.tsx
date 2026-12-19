@@ -1,4 +1,4 @@
-// The one image picker: upload, paste, drop, Google Drive or an image link, as a settings field or a small button.
+import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
   useImperativeHandle,
@@ -20,13 +20,14 @@ import {
   type ImageSources,
   type ImageSourcesBase,
 } from './useImageSources';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 export type ImagePickerSlot =
   'open' | 'upload' | 'drive' | 'link' | 'linkInput' | 'linkAdd' | 'remove';
 
 type Anchors = Partial<Record<ImagePickerSlot, TourAnchorAttrs>>;
 
-/** Opens a 'detached' picker under any element, such as a menu's row. */
 export interface ImagePickerHandle {
   openAt: (el: HTMLElement) => void;
 }
@@ -34,19 +35,14 @@ export interface ImagePickerHandle {
 interface ImagePickerOwnProps extends Omit<ImageSourcesBase, 'scopeRef'> {
   value?: string;
   onRemove?: () => void;
-  /** 'field' fills a settings row; 'button' opens the picker under a button; 'detached' opens it through handleRef. */
   layout?: 'field' | 'button' | 'detached';
   handleRef?: React.Ref<ImagePickerHandle>;
-  /** Names the button and the panel it opens. */
   label?: string;
-  /** Live-tour scope: the widget type (or area) and field key every control is tagged with. */
   tourScope: { type: string; field: string };
-  /** Existing anchor ids a migrated control keeps instead of the shared ones. */
   tourOverrides?: Anchors;
   buttonClassName?: string;
   buttonStyle?: React.CSSProperties;
   iconStyle?: React.CSSProperties;
-  /** What the 'button' layout shows instead of its icon, such as an icon and a word. */
   buttonContent?: (busy: boolean) => React.ReactNode;
 }
 
@@ -65,7 +61,6 @@ const SLOT_TAGS: Record<
   remove: (t, f) => tourFieldAttr('image-picker.remove', t, f),
 };
 
-/** Sits above whatever surface holds the picker, even a z-critical dialog. */
 const layerZ = (el: Element | null | undefined): number => {
   let z: number = Z_INDEX.popover;
   for (let n = el ?? null; n; n = n.parentElement) {
@@ -75,7 +70,6 @@ const layerZ = (el: Element | null | undefined): number => {
   return z;
 };
 
-/** Drops any host layer above the Google Picker below it while the picker is open; returns the undo. */
 const belowGooglePicker = (el: Element | null | undefined): (() => void) => {
   const lowered: Array<[HTMLElement, string]> = [];
   for (let n = el?.parentElement ?? null; n; n = n.parentElement) {
@@ -91,8 +85,6 @@ const belowGooglePicker = (el: Element | null | undefined): (() => void) => {
 
 const btn =
   'inline-flex min-h-9 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:border-brand-blue-primary hover:text-brand-blue-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary disabled:opacity-40';
-const iconBtn =
-  'touch-target-expand rounded-md p-1.5 text-slate-500 hover:bg-slate-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary disabled:opacity-40';
 
 const LinkRow: React.FC<{
   src: ImageSources;
@@ -129,29 +121,30 @@ const LinkRow: React.FC<{
         className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
         disabled={src.busy || src.disabled}
       />
-      <button
+      <Button
         {...tag('linkAdd')}
         type="button"
         onClick={submit}
         disabled={src.busy || src.disabled || !url.trim()}
-        className="min-h-9 shrink-0 rounded-lg bg-brand-blue-primary px-3 py-2 text-xs font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+        textCase="sentence"
+        size="sm"
+        className="min-h-9 shrink-0"
       >
         Add
-      </button>
+      </Button>
       {/* no-tour-anchor: closes the link field the Image link button opened */}
-      <button
-        type="button"
+      <IconButton
+        icon={<X size={16} aria-hidden />}
+        label="Cancel image link"
+        variant="muted"
+        size="sm"
+        shape="rounded"
         onClick={onCancel}
-        aria-label="Cancel image link"
-        className={`${iconBtn} hover:text-slate-800`}
-      >
-        <X size={16} aria-hidden />
-      </button>
+      />
     </div>
   );
 };
 
-/** Upload, Google Drive and Image link side by side; Image link opens its field in place. */
 const SourceButtons: React.FC<{
   src: ImageSources;
   tag: (slot: ImagePickerSlot) => TourAnchorAttrs;
@@ -238,11 +231,9 @@ type PanelPos = {
   top: number;
   left: number;
   z: number;
-  /** Where the button was when the panel was placed. */
   at: { top: number; left: number };
 };
 
-/** Places the panel under the button, or above it near the bottom of the screen. */
 const panelPos = (el: HTMLElement): PanelPos => {
   const r = el.getBoundingClientRect();
   const width = Math.min(360, window.innerWidth - 16);
@@ -255,7 +246,6 @@ const panelPos = (el: HTMLElement): PanelPos => {
   };
 };
 
-/** The drop box in a small panel under the button, above any dialog. */
 const Panel: React.FC<{
   anchor: React.RefObject<HTMLElement | null>;
   pos: PanelPos;
@@ -266,19 +256,16 @@ const Panel: React.FC<{
 }> = ({ anchor, pos, label, onClose, children, panelRef }) => {
   const ignore = useMemo(() => [anchor], [anchor]);
   useClickOutside(panelRef, onClose, ignore);
-  // Focus moves into the panel so Tab, Escape and paste work there.
   useEffect(() => {
     panelRef.current
       ?.querySelector<HTMLElement>('button:not([disabled])')
       ?.focus();
   }, [panelRef]);
-  // The panel is placed once, so it closes when its button moves.
   const closeRef = useRef(onClose);
   useLayoutEffect(() => {
     closeRef.current = onClose;
   });
   useEffect(() => {
-    // A late scroll from the click's own focus leaves the button where the panel was placed.
     const moved = () => {
       const now = anchor.current?.getBoundingClientRect();
       return (
@@ -384,12 +371,10 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
   const src = useImageSources({
     ...sourceOptions,
     ...delivery,
-    // A small button takes a paste only while its panel is open.
     pasteScope:
       isButton && !open ? 'off' : (sourceOptions.pasteScope ?? 'dialog'),
     scopeRef: isButton ? panelRef : fieldRef,
   });
-  // The Google Picker must sit above the panel and any z-critical host while it is open.
   const pickFromDrive = async () => {
     const host = isButton ? anchorEl() : fieldRef.current;
     if (isButton) setOpen(false);
@@ -433,12 +418,7 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
             {buttonContent ? (
               buttonContent(src.busy)
             ) : src.busy ? (
-              <Loader2
-                style={iconStyle}
-                size={16}
-                className="animate-spin"
-                aria-hidden
-              />
+              <Spinner size="sm" style={iconStyle} />
             ) : (
               <ImagePlus style={iconStyle} size={16} aria-hidden />
             )}
@@ -486,17 +466,16 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
               {src.busy ? 'Adding image' : 'Image added'}
             </div>
             {onRemove && (
-              <button
+              <IconButton
+                icon={<Trash2 size={16} aria-hidden />}
+                label="Remove image"
+                variant="danger-hover"
+                size="sm"
+                shape="rounded"
                 {...tag('remove')}
-                type="button"
                 onClick={onRemove}
                 disabled={src.busy || src.disabled}
-                aria-label="Remove image"
-                title="Remove image"
-                className={`${iconBtn} hover:text-brand-red-primary`}
-              >
-                <Trash2 size={16} aria-hidden />
-              </button>
+              />
             )}
           </div>
           <SourceButtons src={view} tag={tag} stretch />

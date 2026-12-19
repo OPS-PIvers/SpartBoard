@@ -1,5 +1,3 @@
-// The student landing v2 page on fixture data, for /student-landing-dev and the admin Student page preview.
-
 import React, { useMemo, useState } from 'react';
 import type {
   AssignmentSummary,
@@ -23,7 +21,6 @@ import { StudentLandingLayout } from './StudentLandingLayout';
 import type { LandingClass, LandingTab } from './types';
 
 const DAY = 24 * 60 * 60 * 1000;
-// Fri Oct 2 2026, 3:40 PM local.
 const AFTER_SCHOOL = new Date(2026, 9, 2, 15, 40).getTime();
 const IN_CLASS = new Date(2026, 9, 2, 10, 12).getTime();
 const at = (days: number, hour = 23, minute = 59): number =>
@@ -59,13 +56,106 @@ interface Fixture {
   graded?: boolean;
   flashcardKind?: 'check' | 'study';
   live?: boolean;
-  /** A Manual start class: closed until the teacher starts it, started, or paused. */
   manualStart?: 'closed' | 'open' | 'paused';
-  /** The teacher paused the whole quiz. */
   paused?: boolean;
-  /** Picked by name on a run for a class the student isn't in. */
   outsideClasses?: boolean;
+  attempts?: { limit: number | null; used: number };
 }
+
+const RETAKE_FIXTURES: Fixture[] = [
+  {
+    id: 'r1',
+    cls: 'eng',
+    kind: 'quiz',
+    title: 'Ch. 4 reading quiz',
+    turnIn: 'turned-in',
+    dueAt: at(2),
+    graded: true,
+    attempts: { limit: 3, used: 1 },
+  },
+  {
+    id: 'r2',
+    cls: 'eng',
+    kind: 'flashcards',
+    flashcardKind: 'check',
+    title: 'Ch. 4 vocabulary check',
+    turnIn: 'turned-in',
+    dueAt: at(4),
+    attempts: { limit: 2, used: 1 },
+  },
+];
+
+/** A short list where the only Up next row is a submitted quiz with results published, on the dev harness. */
+const RESULTS_FIXTURES: Fixture[] = [
+  {
+    id: 'x1',
+    cls: 'bio',
+    kind: 'quiz',
+    title: 'Chemical reactions and gases test',
+    turnIn: 'turned-in',
+    dueAt: at(5),
+    graded: true,
+    attempts: { limit: null, used: 1 },
+  },
+  {
+    id: 'x2',
+    cls: 'eng',
+    kind: 'video-activity',
+    title: 'Steinbeck and the Dust Bowl',
+    turnIn: 'not-started',
+    dueAt: at(3),
+  },
+  {
+    id: 'x3',
+    cls: 'eng',
+    kind: 'quiz',
+    title: 'Ch. 1-2 reading quiz',
+    turnIn: 'turned-in',
+    dueAt: at(-3),
+    ended: true,
+    graded: true,
+  },
+  {
+    id: 'x4',
+    cls: 'alg',
+    kind: 'flashcards',
+    flashcardKind: 'check',
+    title: 'Formula check',
+    turnIn: 'turned-in',
+    dueAt: at(-5),
+    ended: true,
+    graded: true,
+  },
+  {
+    id: 'x5',
+    cls: 'bio',
+    kind: 'guided-learning',
+    title: 'Cell organelles walkthrough',
+    turnIn: 'turned-in',
+    dueAt: at(-6),
+    ended: true,
+    graded: true,
+  },
+  {
+    id: 'x6',
+    cls: 'his',
+    kind: 'quiz',
+    title: 'Ancient Greece quiz',
+    turnIn: 'turned-in',
+    dueAt: at(-9),
+    ended: true,
+    graded: true,
+  },
+  {
+    id: 'x7',
+    cls: 'his',
+    kind: 'video-activity',
+    title: 'The fall of Rome',
+    turnIn: 'turned-in',
+    dueAt: at(-2),
+    ended: true,
+  },
+];
 
 function fixtures(inClass: boolean): Fixture[] {
   return [
@@ -368,6 +458,7 @@ function toSummary(f: Fixture, nowMs: number): AssignmentSummary {
     live: f.live,
     held: f.paused ? 'paused' : undefined,
     outsideClasses: f.outsideClasses ? true : undefined,
+    attemptLimit: f.attempts?.limit,
     periodGate: f.manualStart
       ? {
           accessMode: 'assessment',
@@ -465,17 +556,18 @@ function gradesFor(classId: string): StudentGradesData {
 }
 
 interface StudentLandingSampleProps {
-  /** Mid-morning with a live quiz in English, instead of after school. */
   inClass?: boolean;
   gradesEnabled: boolean;
   initialClassId?: string | null;
   initialTab?: LandingTab;
-  /** Fill the parent box instead of the viewport. */
   embedded?: boolean;
-  /** Fixture Agenda and links per class, on the dev harness only. */
   classTopFor?: (classId: string) => React.ReactNode;
-  /** Adds a run picked from another class's roster, on the dev harness only. */
   outsideClassesDemo?: boolean;
+  retakes?: boolean;
+  /** Published results on the Overview and Up next rows. */
+  results?: boolean;
+  /** Only work that shows where results appear, on the dev harness only. */
+  resultsDemo?: boolean;
 }
 
 export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
@@ -486,6 +578,9 @@ export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
   embedded,
   classTopFor,
   outsideClassesDemo,
+  retakes = false,
+  results,
+  resultsDemo = false,
 }) => {
   const nowMs = inClass ? IN_CLASS : AFTER_SCHOOL;
   const [selected, setSelected] = useState<string | null>(
@@ -493,7 +588,7 @@ export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
   );
   const [tab, setTab] = useState<LandingTab>(initialTab);
   const { assignments, checks } = useMemo(() => {
-    const list = fixtures(inClass);
+    const list = resultsDemo ? [...RESULTS_FIXTURES] : fixtures(inClass);
     if (outsideClassesDemo)
       list.push({
         id: 'h9',
@@ -502,6 +597,7 @@ export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
         title: 'Grammar Test 2 M1',
         outsideClasses: true,
       });
+    if (retakes) list.push(...RETAKE_FIXTURES);
     const map: TurnInMap = {};
     for (const f of list) {
       if (f.turnIn) {
@@ -509,11 +605,12 @@ export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
           turnIn: f.turnIn,
           lockedOut: false,
           resultsOverride: null,
+          ...(f.attempts ? { attemptsUsed: f.attempts.used } : {}),
         };
       }
     }
     return { assignments: list.map((f) => toSummary(f, nowMs)), checks: map };
-  }, [inClass, nowMs, outsideClassesDemo]);
+  }, [inClass, nowMs, outsideClassesDemo, retakes, resultsDemo]);
   const partition = useMemo(
     () => partitionLanding(assignments, checks, nowMs, 'dev-student'),
     [assignments, checks, nowMs]
@@ -525,7 +622,6 @@ export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
         : undefined,
     [gradesEnabled, selected]
   );
-  // Everything seen before except the newest score, so one row shows New.
   const initialSeen = useMemo(
     () =>
       seenMarksFor(
@@ -563,6 +659,7 @@ export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
       onOpenGradeOnly={() => undefined}
       embedded={embedded}
       classTop={selected && classTopFor ? classTopFor(selected) : undefined}
+      results={results}
     />
   );
 };

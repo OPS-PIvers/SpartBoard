@@ -1,11 +1,3 @@
-/**
- * Regression test: stimuliEqual (the isDirty compare for QuizData.stimuli)
- * must include readAloudText/readAloudSource, the fields the read-aloud
- * feature (PR1) added to QuizStimulus after stimuliEqual was written.
- * Mirrors QuizEditorModal.isDirty.test.tsx's minWords/enforceWordLimit case,
- * but for stimuli instead of questions.
- */
-
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
@@ -121,7 +113,7 @@ describe('QuizEditorModal isDirty (stimuli compare)', () => {
     );
     expect(dirtyAttr()).toBe('false');
 
-    fireEvent.click(screen.getByRole('button', { name: /^stimuli$/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^stimuli$/i }));
 
     const context = within(screen.getByTestId('context-pane'));
     fireEvent.click(context.getByRole('button', { name: 'Expand stimulus' }));
@@ -134,8 +126,6 @@ describe('QuizEditorModal isDirty (stimuli compare)', () => {
   });
 
   it('flips dirty when a passage is edited (D16)', () => {
-    // The compare is field by field, so a new stimulus field that isn't in
-    // it leaves Save disabled and the teacher's passage unsaved.
     const passageQuiz: QuizData = {
       ...stimulusQuiz,
       stimuli: [
@@ -159,7 +149,7 @@ describe('QuizEditorModal isDirty (stimuli compare)', () => {
     );
     expect(dirtyAttr()).toBe('false');
 
-    fireEvent.click(screen.getByRole('button', { name: /^stimuli$/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^stimuli$/i }));
 
     const context = within(screen.getByTestId('context-pane'));
     fireEvent.click(context.getByRole('button', { name: 'Expand stimulus' }));

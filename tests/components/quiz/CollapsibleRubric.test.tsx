@@ -1,9 +1,3 @@
-/**
- * M12 Phase 3-H — rubric preview shown to students while answering a
- * written question. `CollapsibleRubric` is exported from QuizStudentApp.tsx
- * for direct testing (the full answering screen wires Firestore listeners).
- */
-
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CollapsibleRubric } from '@/components/quiz/QuizStudentApp';

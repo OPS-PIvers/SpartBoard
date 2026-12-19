@@ -1,24 +1,3 @@
-/**
- * Block A smoke test — the shared section bodies should all be importable
- * React function components.
- *
- * This is intentionally a static-shape test, not a render test. The
- * bodies pull in real Firestore / Drive collaborators through their
- * hooks; rendering them in a vitest environment requires the full mock
- * scaffolding the matching subTab tests already maintain. The high-
- * value regression that THIS test catches is "the body file ships
- * unimported because a wrapper rename dropped the re-export" — every
- * one of these symbols has to exist and be a function.
- *
- * Wave-4 cleanup (§6.5 / Decision 4.4) deleted the no-value `tabs/*`
- * shims (`PlcQuizLibraryTab`, `PlcVideoActivitiesTab`, `PlcNotesTab`,
- * `PlcTodosTab`, `PlcSharedBoardsTab`) — the dashboard now routes
- * straight to the bodies (`PlcAssessmentsBody`, `NotesDocsBody`,
- * `PlcSharedBoardsBody`). This test now asserts the live bodies are
- * exported function components. The legacy `TodosBody` was removed in
- * §7.4 — the to-do list merged into note action items.
- */
-
 import { describe, it, expect } from 'vitest';
 
 import { PlcAssessmentsBody } from '@/components/plc/bodies/PlcAssessmentsBody';

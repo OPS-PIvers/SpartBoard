@@ -62,7 +62,6 @@ export const RandomWheel: React.FC<RandomWheelProps> = ({
           const startAngle = i * sliceAngle;
           const endAngle = (i + 1) * sliceAngle;
 
-          // Path calculation
           const x1 =
             centerX + radius * Math.cos((Math.PI * (startAngle - 90)) / 180);
           const y1 =
@@ -80,10 +79,8 @@ export const RandomWheel: React.FC<RandomWheelProps> = ({
             'Z',
           ].join(' ');
 
-          // Radial Text Position: Mid-angle of the slice
           const midAngle = startAngle + sliceAngle / 2;
 
-          // Dynamic Font Scaling
           const nameFactor = Math.max(1, name.length / 10);
           const classFactor = Math.max(1, totalNames / 15);
           const fontSize = Math.max(
@@ -136,9 +133,6 @@ export const RandomWheel: React.FC<RandomWheelProps> = ({
           <div
             className="bg-white rounded-4xl shadow-[0_25px_60px_rgba(0,0,0,0.3)] text-indigo-900 animate-pulse text-center max-w-[90%]"
             style={{
-              // 300px hard cap matches RandomFlash so the new 80cqw / 60cqh
-              // ceilings in RandomWidget can't drive a tiny-string winner
-              // ("1.", "X") past the winner-overlay card on a large wheel.
               fontSize:
                 typeof resultFontSize === 'number'
                   ? `min(300px, ${resultFontSize}px)`

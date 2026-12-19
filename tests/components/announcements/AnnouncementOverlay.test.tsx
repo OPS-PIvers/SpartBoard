@@ -1,12 +1,3 @@
-/**
- * Unit tests for AnnouncementOverlay and its pure helper logic.
- *
- * Strategy: the pure helper functions (isDismissed, isScheduledTimeReached,
- * isScheduledDismissalPast, building filter) live inside the module and are
- * not exported. We exercise them indirectly by controlling the Firestore
- * snapshot, localStorage, and the clock, then asserting what the overlay
- * renders (or doesn't).
- */
 import { render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -14,12 +5,6 @@ import { AnnouncementOverlay } from '@/components/announcements/AnnouncementOver
 import { Announcement } from '@/types';
 import { where } from 'firebase/firestore';
 
-// ---------------------------------------------------------------------------
-// Module mocks
-// ---------------------------------------------------------------------------
-
-// Firebase – onSnapshot returns an unsubscribe no-op by default; individual
-// tests call the captured callback to inject announcement data.
 let firestoreCallback:
   ((snap: { forEach: (fn: (d: unknown) => void) => void }) => void) | null =
   null;
@@ -30,7 +15,7 @@ vi.mock('firebase/firestore', () => ({
   where: vi.fn(),
   onSnapshot: vi.fn((_ref: unknown, cb: typeof firestoreCallback) => {
     firestoreCallback = cb;
-    return vi.fn(); // unsubscribe no-op
+    return vi.fn();
   }),
 }));
 
@@ -43,16 +28,11 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: vi.fn(),
 }));
 
-// Lazy widget registry – we just need to avoid a real dynamic import in tests
 vi.mock('@/components/widgets/WidgetRegistry', () => ({
   WIDGET_COMPONENTS: {},
 }));
 
 import { useAuth } from '@/context/useAuth';
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 const MOCK_USER = { uid: 'user-1', email: 'test@example.com' };
 
@@ -69,11 +49,8 @@ function mockAuth(
     selectedBuildings,
     isAdmin: false,
     loading: false,
-    // Default to 'internal' so existing behavior-tests subscribe (Orono path).
     userTier: opts.userTier ?? 'internal',
     orgId: opts.orgId ?? null,
-    // Default true so existing tests (written before the roleResolved gate)
-    // keep exercising post-resolution behavior; opt into false to test the gate.
     roleResolved: opts.roleResolved ?? true,
   } as ReturnType<typeof useAuth>);
 }
@@ -105,10 +82,6 @@ function emitAnnouncements(announcements: Announcement[]) {
   });
 }
 
-// ---------------------------------------------------------------------------
-// localStorage helpers
-// ---------------------------------------------------------------------------
-
 const DISMISSALS_KEY = 'spart_announcement_dismissals';
 
 function clearDismissals() {
@@ -122,10 +95,6 @@ function storeDismissal(id: string, activatedAt: number | null) {
   localStorage.setItem(DISMISSALS_KEY, JSON.stringify(record));
 }
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 describe('AnnouncementOverlay', () => {
   beforeEach(() => {
     clearDismissals();
@@ -136,10 +105,6 @@ describe('AnnouncementOverlay', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
-
-  // -------------------------------------------------------------------------
-  // Rendering
-  // -------------------------------------------------------------------------
 
   it('renders nothing when there are no announcements', () => {
     const { container } = render(<AnnouncementOverlay />);
@@ -159,10 +124,6 @@ describe('AnnouncementOverlay', () => {
     expect(screen.queryByText('Test Announcement')).not.toBeInTheDocument();
   });
 
-  // -------------------------------------------------------------------------
-  // Dismissal logic (localStorage)
-  // -------------------------------------------------------------------------
-
   it('hides an announcement that has already been dismissed in this epoch', () => {
     storeDismissal(BASE_ANNOUNCEMENT.id, BASE_ANNOUNCEMENT.activatedAt);
     render(<AnnouncementOverlay />);
@@ -171,10 +132,8 @@ describe('AnnouncementOverlay', () => {
   });
 
   it('shows an announcement again when activatedAt changes (new push epoch)', () => {
-    // Dismiss with old activatedAt
     storeDismissal(BASE_ANNOUNCEMENT.id, BASE_ANNOUNCEMENT.activatedAt);
     render(<AnnouncementOverlay />);
-    // New push: bumped activatedAt
     emitAnnouncements([{ ...BASE_ANNOUNCEMENT, activatedAt: 2000000 }]);
     expect(screen.getByText('Test Announcement')).toBeInTheDocument();
   });
@@ -202,10 +161,6 @@ describe('AnnouncementOverlay', () => {
     expect(stored[expectedKey]).toBeDefined();
   });
 
-  // -------------------------------------------------------------------------
-  // Scheduled activation
-  // -------------------------------------------------------------------------
-
   describe('scheduled activation', () => {
     beforeEach(() => {
       vi.useFakeTimers();
@@ -216,7 +171,6 @@ describe('AnnouncementOverlay', () => {
     });
 
     it('hides a scheduled announcement whose activation time has not yet passed', () => {
-      // Set clock to 08:00, activation at 09:00
       vi.setSystemTime(new Date('2024-01-01T08:00:00'));
       render(<AnnouncementOverlay />);
       emitAnnouncements([
@@ -231,7 +185,6 @@ describe('AnnouncementOverlay', () => {
     });
 
     it('shows a scheduled announcement whose activation time has passed', () => {
-      // Set clock to 10:00, activation at 09:00
       vi.setSystemTime(new Date('2024-01-01T10:00:00'));
       render(<AnnouncementOverlay />);
       emitAnnouncements([
@@ -246,10 +199,6 @@ describe('AnnouncementOverlay', () => {
     });
   });
 
-  // -------------------------------------------------------------------------
-  // Date-bounded activation window
-  // -------------------------------------------------------------------------
-
   describe('date window (auto-deactivate)', () => {
     beforeEach(() => {
       vi.useFakeTimers();
@@ -260,7 +209,6 @@ describe('AnnouncementOverlay', () => {
     });
 
     it('hides a scheduled announcement before its start date+time', () => {
-      // Clock: May 5, 7:30 AM. Window starts May 5, 8:00 AM.
       vi.setSystemTime(new Date(2026, 4, 5, 7, 30));
       render(<AnnouncementOverlay />);
       emitAnnouncements([
@@ -276,7 +224,6 @@ describe('AnnouncementOverlay', () => {
     });
 
     it('shows a scheduled announcement during its window', () => {
-      // Clock: May 5, 9:00 AM. Window: May 5 08:00 → May 5 17:00.
       vi.setSystemTime(new Date(2026, 4, 5, 9, 0));
       render(<AnnouncementOverlay />);
       emitAnnouncements([
@@ -294,7 +241,6 @@ describe('AnnouncementOverlay', () => {
     });
 
     it('hides a scheduled announcement after its end date+time', () => {
-      // Clock: May 5, 18:00. Window ended at 17:00.
       vi.setSystemTime(new Date(2026, 4, 5, 18, 0));
       render(<AnnouncementOverlay />);
       emitAnnouncements([
@@ -312,7 +258,6 @@ describe('AnnouncementOverlay', () => {
     });
 
     it('shows a manual announcement with end window before the end moment', () => {
-      // Clock: May 5, 14:00. Manual + end May 5 17:00.
       vi.setSystemTime(new Date(2026, 4, 5, 14, 0));
       render(<AnnouncementOverlay />);
       emitAnnouncements([
@@ -328,7 +273,6 @@ describe('AnnouncementOverlay', () => {
     });
 
     it('hides a manual announcement after its end window', () => {
-      // Clock: May 5, 18:00. Manual + end May 5 17:00.
       vi.setSystemTime(new Date(2026, 4, 5, 18, 0));
       render(<AnnouncementOverlay />);
       emitAnnouncements([
@@ -344,8 +288,6 @@ describe('AnnouncementOverlay', () => {
     });
 
     it('shows a multi-day windowed announcement after midnight crossing', () => {
-      // Clock: May 6, 02:00 (crossed midnight from May 5).
-      // Window: May 5 14:00 → May 6 08:00. 02:00 < 08:00 so still within window.
       vi.setSystemTime(new Date(2026, 4, 6, 2, 0));
       render(<AnnouncementOverlay />);
       emitAnnouncements([
@@ -363,7 +305,6 @@ describe('AnnouncementOverlay', () => {
     });
 
     it('hides a multi-day windowed announcement after the next morning end', () => {
-      // Clock: May 6, 09:00. Window ended at May 6 08:00.
       vi.setSystemTime(new Date(2026, 4, 6, 9, 0));
       render(<AnnouncementOverlay />);
       emitAnnouncements([
@@ -381,7 +322,6 @@ describe('AnnouncementOverlay', () => {
     });
 
     it('falls back to time-only comparison for legacy announcements without a start date', () => {
-      // Clock: 10:00. Legacy schedule: time only at 09:00, no date set.
       vi.setSystemTime(new Date(2026, 4, 5, 10, 0));
       render(<AnnouncementOverlay />);
       emitAnnouncements([
@@ -389,17 +329,12 @@ describe('AnnouncementOverlay', () => {
           ...BASE_ANNOUNCEMENT,
           activationType: 'scheduled',
           scheduledActivationTime: '09:00',
-          // no scheduledActivationDate — legacy data
           isActive: true,
         },
       ]);
       expect(screen.getByText('Test Announcement')).toBeInTheDocument();
     });
   });
-
-  // -------------------------------------------------------------------------
-  // Building targeting
-  // -------------------------------------------------------------------------
 
   it('shows an announcement with no building targeting to any user', () => {
     mockAuth(['BuildingA']);
@@ -427,7 +362,7 @@ describe('AnnouncementOverlay', () => {
   });
 
   it('shows only untargeted announcements to a user with no building set', () => {
-    mockAuth([]); // no buildings
+    mockAuth([]);
     render(<AnnouncementOverlay />);
     const targeted: Announcement = {
       ...BASE_ANNOUNCEMENT,
@@ -444,10 +379,6 @@ describe('AnnouncementOverlay', () => {
     expect(screen.queryByText('Test Announcement')).not.toBeInTheDocument();
     expect(screen.getByText('Untargeted')).toBeInTheDocument();
   });
-
-  // -------------------------------------------------------------------------
-  // User email targeting
-  // -------------------------------------------------------------------------
 
   it('shows an announcement targeted to the current user email', () => {
     mockAuth([]);
@@ -477,7 +408,7 @@ describe('AnnouncementOverlay', () => {
   });
 
   it('shows announcement when user matches email but not building (OR logic)', () => {
-    mockAuth(['BuildingB']); // user is in BuildingB
+    mockAuth(['BuildingB']);
     render(<AnnouncementOverlay />);
     emitAnnouncements([
       {
@@ -515,10 +446,6 @@ describe('AnnouncementOverlay', () => {
     expect(screen.queryByText('Test Announcement')).not.toBeInTheDocument();
   });
 
-  // -------------------------------------------------------------------------
-  // ARIA accessibility
-  // -------------------------------------------------------------------------
-
   it('renders windowed announcement as a dialog', () => {
     render(<AnnouncementOverlay />);
     emitAnnouncements([BASE_ANNOUNCEMENT]);
@@ -543,10 +470,6 @@ describe('AnnouncementOverlay', () => {
     ).toBeInTheDocument();
   });
 
-  // -------------------------------------------------------------------------
-  // Dismissal type UI
-  // -------------------------------------------------------------------------
-
   it('shows countdown chip for duration dismissal', () => {
     render(<AnnouncementOverlay />);
     emitAnnouncements([
@@ -556,7 +479,6 @@ describe('AnnouncementOverlay', () => {
         dismissalDurationSeconds: 30,
       },
     ]);
-    // Should start at full 30 s
     expect(screen.getByLabelText(/Closes in 30 seconds/i)).toBeInTheDocument();
   });
 
@@ -566,14 +488,8 @@ describe('AnnouncementOverlay', () => {
     expect(screen.getByText(/Admin only/i)).toBeInTheDocument();
   });
 
-  // -------------------------------------------------------------------------
-  // Multi-tenant org isolation (work item W6 — the CRITICAL leak)
-  // -------------------------------------------------------------------------
-
   describe('org isolation', () => {
     it('never subscribes to the announcements collection for free-tier users', () => {
-      // A no-org ("free") teacher must NOT open the global listener at all.
-      // firestoreCallback stays null because the onSnapshot effect early-returns.
       mockAuth([], { userTier: 'free', orgId: null });
       const { container } = render(<AnnouncementOverlay />);
       expect(firestoreCallback).toBeNull();
@@ -583,7 +499,6 @@ describe('AnnouncementOverlay', () => {
     it('subscribes for org/internal users (Orono path unchanged)', () => {
       mockAuth([], { userTier: 'internal', orgId: 'orono' });
       render(<AnnouncementOverlay />);
-      // The listener opened — callback captured — and legacy (no orgId) docs render.
       emitAnnouncements([BASE_ANNOUNCEMENT]);
       expect(screen.getByText('Test Announcement')).toBeInTheDocument();
     });
@@ -591,7 +506,6 @@ describe('AnnouncementOverlay', () => {
     it('shows a legacy (no orgId) announcement to an org user — Orono zero-change', () => {
       mockAuth([], { userTier: 'internal', orgId: 'orono' });
       render(<AnnouncementOverlay />);
-      // BASE_ANNOUNCEMENT has no orgId field (legacy / pre-isolation).
       emitAnnouncements([BASE_ANNOUNCEMENT]);
       expect(screen.getByText('Test Announcement')).toBeInTheDocument();
     });
@@ -604,11 +518,6 @@ describe('AnnouncementOverlay', () => {
     });
 
     it('does NOT hide an org-stamped announcement while orgId is still resolving (Orono no-flicker)', () => {
-      // userTier resolves to 'internal' from the email domain immediately, so
-      // the listener is open and streams Orono's orgId:'orono' docs — but the
-      // membership snapshot hasn't landed yet, so useAuth().orgId is still null.
-      // The client filter must NOT hide the doc during this window, otherwise
-      // post-backfill an Orono user sees their announcement flicker off then on.
       mockAuth([], { userTier: 'internal', orgId: null });
       render(<AnnouncementOverlay />);
       emitAnnouncements([{ ...BASE_ANNOUNCEMENT, orgId: 'orono' }]);
@@ -642,27 +551,18 @@ describe('AnnouncementOverlay', () => {
     });
   });
 
-  // -------------------------------------------------------------------------
-  // Server-side org query scoping (W6 — PATH A / PATH B query branch)
-  // -------------------------------------------------------------------------
-
   describe('server-side org query scoping', () => {
     beforeEach(() => {
       vi.mocked(where).mockClear();
     });
 
     it('PATH A: builds where("orgId","==",orgId) when orgId is set', () => {
-      // When orgId is a resolved non-null string the listener must be scoped
-      // to the user's org using a single-field equality filter — no composite
-      // index required.
       mockAuth([], { userTier: 'internal', orgId: 'orono' });
       render(<AnnouncementOverlay />);
       expect(vi.mocked(where)).toHaveBeenCalledWith('orgId', '==', 'orono');
     });
 
     it('PATH A: does NOT use where("isActive",...) as a server constraint when orgId is set', () => {
-      // isActive is checked client-side on PATH A to avoid needing a composite
-      // index (orgId + isActive would require one).
       mockAuth([], { userTier: 'internal', orgId: 'orono' });
       render(<AnnouncementOverlay />);
       const isActiveCalls = vi
@@ -672,8 +572,6 @@ describe('AnnouncementOverlay', () => {
     });
 
     it('PATH A: filters out inactive docs client-side when orgId is set', () => {
-      // The server query returns all of the org's docs regardless of isActive.
-      // The useMemo / isWithinActiveWindow check must still suppress inactive ones.
       mockAuth([], { userTier: 'internal', orgId: 'orono' });
       render(<AnnouncementOverlay />);
       emitAnnouncements([
@@ -691,14 +589,6 @@ describe('AnnouncementOverlay', () => {
     });
 
     it('PATH B: builds where("orgId","==",null) when orgId is null', () => {
-      // Regression (data leak): a bare where('isActive','==',true) scan has no
-      // orgId filter for Firestore to structurally enforce. Confirmed against
-      // the real Firestore emulator that this lets a foreign org's doc come
-      // back even though a direct getDoc() on that same doc is correctly
-      // denied by firestore.rules — list queries only get the isolation the
-      // rule promises when the query itself is scoped to the same field the
-      // rule branches on. where('orgId','==',null) is a real equality filter
-      // Firestore can prove safe.
       mockAuth([], { userTier: 'internal', orgId: null });
       render(<AnnouncementOverlay />);
       expect(vi.mocked(where)).toHaveBeenCalledWith('orgId', '==', null);
@@ -714,9 +604,6 @@ describe('AnnouncementOverlay', () => {
     });
 
     it('does not subscribe while membership resolution is still pending (roleResolved=false)', () => {
-      // The listener must fail closed during the loading window rather than
-      // open the (formerly unsafe) unscoped query. Once roleResolved flips to
-      // true the effect re-runs and subscribes with the correct scoped query.
       mockAuth([], { userTier: 'internal', orgId: null, roleResolved: false });
       render(<AnnouncementOverlay />);
       expect(firestoreCallback).toBeNull();
@@ -724,12 +611,8 @@ describe('AnnouncementOverlay', () => {
     });
 
     it('re-subscribes with org-scoped query when orgId resolves from null to a string', () => {
-      // Simulates the membership snapshot landing: orgId starts null (PATH B),
-      // then resolves to 'orono' (PATH A). The effect must clean up the old
-      // listener and open a new org-scoped one.
       const { rerender } = render(<AnnouncementOverlay />);
 
-      // Initial render: orgId null → PATH B (orgId==null, not yet the real org)
       mockAuth([], { userTier: 'internal', orgId: null });
       rerender(<AnnouncementOverlay />);
       expect(vi.mocked(where)).toHaveBeenCalledWith('orgId', '==', null);
@@ -737,16 +620,12 @@ describe('AnnouncementOverlay', () => {
 
       vi.mocked(where).mockClear();
 
-      // orgId resolves → PATH A
       mockAuth([], { userTier: 'internal', orgId: 'orono' });
       rerender(<AnnouncementOverlay />);
       expect(vi.mocked(where)).toHaveBeenCalledWith('orgId', '==', 'orono');
     });
 
     it("PATH A: an org user cannot see another org's announcement (cross-org isolation)", () => {
-      // Even if somehow a foreign-org doc arrived in the snapshot (e.g., during
-      // the PATH B→PATH A transition window), the client-side org filter must
-      // suppress it. Defense-in-depth on top of the server query scoping.
       mockAuth([], { userTier: 'org', orgId: 'orono' });
       render(<AnnouncementOverlay />);
       emitAnnouncements([

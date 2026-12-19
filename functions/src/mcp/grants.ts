@@ -1,4 +1,3 @@
-// Grant lifecycle: one grant per Claude connection, under users/{uid}/mcp_grants (CC-D10).
 import type * as admin from '../firebaseAdmin';
 import {
   ACCESS_TOKEN_TTL_S,
@@ -29,7 +28,6 @@ export interface GrantDoc {
   rotatedAt: number;
   refreshExpiresAt: number;
   revokedAt: number | null;
-  /** Set on grants minted by Enterprise Managed Auth; they never refresh. */
   managedIssuer?: string;
 }
 
@@ -100,7 +98,6 @@ export async function createGrant(
   return issue(db, input.uid, input.email, ref.id, secret);
 }
 
-/** One live grant per teacher and issuer, re-used on every hourly exchange; no refresh token. */
 export async function issueManagedGrant(
   db: Firestore,
   input: {
@@ -113,7 +110,6 @@ export async function issueManagedGrant(
   now = Date.now()
 ): Promise<ManagedTokenResponse> {
   const grants = db.collection(`users/${input.uid}/mcp_grants`);
-  // One transaction, so two simultaneous first exchanges can't each create a grant.
   const grantId = await db.runTransaction(async (tx) => {
     const live = await tx.get(
       grants
@@ -121,7 +117,6 @@ export async function issueManagedGrant(
         .where('revokedAt', '==', null)
         .limit(1)
     );
-    // A revoked grant is never revived, so tokens minted before a Disconnect stay dead.
     if (!live.empty) {
       const id = live.docs[0].id;
       tx.update(grantRef(db, input.uid, id), {
@@ -160,7 +155,6 @@ export async function issueManagedGrant(
   };
 }
 
-/** Rotate a refresh token; re-checks membership and the gate (CC-D5, CC-D7). */
 export async function refreshGrant(
   db: Firestore,
   refreshToken: string,
@@ -183,7 +177,6 @@ export async function refreshGrant(
       safeEqual(presented, grant.prevRefreshHash) &&
       now - grant.rotatedAt <= REFRESH_REUSE_GRACE_MS;
     if (!isCurrent && !isRetry) {
-      // A stale token replayed outside the retry window: treat the grant as stolen.
       if (
         grant.prevRefreshHash !== null &&
         safeEqual(presented, grant.prevRefreshHash)
@@ -196,7 +189,6 @@ export async function refreshGrant(
     tx.update(ref, {
       refreshHash: sha256(secret),
       prevRefreshHash: isCurrent ? grant.refreshHash : grant.prevRefreshHash,
-      // Retries must not move the anchor, or a replayed old token could keep the window open forever.
       ...(isCurrent ? { rotatedAt: now } : {}),
       lastRefreshedAt: now,
       refreshExpiresAt: now + REFRESH_IDLE_TTL_MS,
@@ -215,7 +207,6 @@ export async function refreshGrant(
   return issue(db, parsed.uid, outcome.email, parsed.grantId, outcome.secret);
 }
 
-/** RFC 7009: revoke by refresh token. Unknown tokens are not an error. */
 export async function revokeByRefreshToken(
   db: Firestore,
   refreshToken: string,

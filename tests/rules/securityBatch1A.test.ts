@@ -1,9 +1,3 @@
-// Quiz responses: one PIN doc per roster seat, sign-in PINs join through the
-// bridge on rostered sessions, the PIN length cap, the non-owner admin write
-// limits, and the seated-only leaderboard names doc.
-//
-// Requires a running Firestore emulator: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -286,7 +280,6 @@ describe('rostered sessions: sign-in PINs join through the bridge', () => {
     );
   });
 
-  // A ClassLink class without rosterIds is still rostered (N4wfY): the PIN goes through the bridge.
   it('refuses a long PIN on a ClassLink session missing its rosterIds', async () => {
     await assertFails(
       setDoc(
@@ -381,7 +374,6 @@ describe('live leaderboard names', () => {
   it('hides names from a signed-in user who has not joined', async () => {
     await assertFails(getDoc(doc(anonDb(ANON_OTHER), namesPath)));
     await assertFails(getDoc(doc(ssoDb(), namesPath)));
-    // The session doc itself stays readable by id for the join flow.
     await assertSucceeds(
       getDoc(doc(anonDb(ANON_OTHER), `quiz_sessions/${SESSION}`))
     );

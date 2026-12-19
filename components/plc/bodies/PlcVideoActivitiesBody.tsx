@@ -1,38 +1,4 @@
-/**
- * PlcVideoActivitiesBody — Phase 4 body for the PLC Video Activity Library.
- *
- * Owns the row list, the import modal, and the inline editor for the canonical activity.
- *
- *   - "Add to my library" — opens `PlcVideoActivityImportModal` (sync-or-
- *     copy picker). On Sync we pull canonical content from
- *     `synced_video_activities/{groupId}`, save a fresh personal copy,
- *     join the synced group via `callJoinPlcVideoActivitySyncGroup`, and
- *     attach the sync linkage so the user's library card thereafter
- *     surfaces the "Synced" / "Sync available" pills. On Copy we just
- *     pull canonical and save a fresh personal copy (no sync linkage).
- *
- *   - "Edit" — opens `VideoActivityEditorModal` against the user's
- *     personal copy. If the user doesn't yet have one, we auto-import
- *     via Sync mode first so the editor has a Drive-backed canonical
- *     to write into. Saving calls `saveActivity`, which publishes the
- *     edit to the canonical `synced_video_activities/{groupId}` (when
- *     `meta.sync` is set) BEFORE the Drive replica write, with a
- *     `version` invariant — concurrent peer publishes throw
- *     `SyncedVideoActivityVersionConflictError`, caught below to auto-
- *     pull the peer's content and surface a "your edits weren't saved"
- *     warning. Mirrors the quiz body's conflict UX.
- *
- *   - "Unshare" — any current member can remove a PLC video activity
- *     entry (PLC-owned model). The canonical synced group doc is left in
- *     place; orphan-tolerant per the Phase 2/Phase 4 spec.
- *
- *   - Already-imported indicator — when the user's personal library
- *     carries `sync.groupId === plcVideoActivity.syncGroupId`, the row
- *     shows an "In your library" badge. Re-importing in Sync mode is a
- *     no-op (informational toast); Copy mode still creates a fresh
- *     snapshot.
- */
-
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -41,7 +7,6 @@ import {
   ExternalLink,
   Film,
   History,
-  Loader2,
   Pencil,
   Plus,
   Trash2,
@@ -70,8 +35,6 @@ import {
   useSyncedVideoActivityGroupsByIds,
 } from '@/hooks/useSyncedVideoActivityGroups';
 import { syncedPlayback } from '@/utils/videoActivityClip';
-// Clean-detach shim (Decision 5.3) — kind-agnostic, lives alongside the quiz
-// sync callables but routes to the PLC's video_activities header server-side.
 import { callDetachPlcSyncLinkage } from '@/hooks/useSyncedQuizGroups';
 import { usePlcAutoPullSync } from '@/hooks/usePlcAutoPullSync';
 import { logError } from '@/utils/logError';
@@ -88,6 +51,10 @@ import {
 } from '../PlcSharePickerModal';
 import { VideoActivityEditorModal } from '@/components/widgets/VideoActivityWidget/components/VideoActivityEditorModal';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcVideoActivitiesBodyProps {
   plc: Plc;
@@ -142,18 +109,13 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
     activity: VideoActivityData;
     meta: VideoActivityMetadata;
   } | null>(null);
-  // Replica whose save is in flight; its own canonical bump must not prompt.
   const [savingReplicaId, setSavingReplicaId] = useState<string | null>(null);
   const [sharePickerOpen, setSharePickerOpen] = useState(false);
-  // Open "Version history" panel target. Hidden for viewers (see `canEdit`).
   const [versionTarget, setVersionTarget] = useState<{
     syncGroupId: string;
     title: string;
   } | null>(null);
 
-  // Viewers can read the library but not edit/restore content (Decision 3.2 +
-  // §4 rules `plcCanEditContent`). Gate the "Version history" affordance on it
-  // client-side too (defense-in-depth; the rules hard-deny a viewer restore).
   const canEdit = useMemo(
     () => (user ? canEditPlcContent(plc, user.uid) : false),
     [plc, user]
@@ -167,17 +129,11 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
     return map;
   }, [personalActivities]);
 
-  // SyncGroupIds already shared with THIS PLC, so the picker can flag
-  // duplicates without writing a second PLC subcollection header for the
-  // same canonical group.
   const plcSyncGroupIds = useMemo(
     () => new Set(plcEntries.map((a) => a.syncGroupId)),
     [plcEntries]
   );
 
-  // §5.2 auto-pull-when-safe (Decision 5.2). The synced personal replicas that
-  // belong to THIS PLC's shared library — we only auto-reconcile copies the
-  // teacher imported from this PLC, not unrelated synced activities elsewhere.
   const syncedReplicas = useMemo(
     () =>
       personalActivities.filter(
@@ -195,9 +151,6 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
   const { groups: canonicalGroups } = useSyncedVideoActivityGroupsByIds(
     syncedReplicaGroupIds
   );
-  // A replica is "dirty" while its editor is open with unsaved edits — an
-  // auto-pull then would clobber those in-flight changes, so we route to a
-  // conflict prompt instead. Saving publishes immediately (LWW), clearing it.
   const dirtyReplicaId = editing?.meta.id ?? null;
   const { conflicts, resolveConflict } =
     usePlcAutoPullSync<VideoActivityMetadata>({
@@ -208,8 +161,6 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
       enabled: canEdit && isDriveConnected,
       pull: pullSyncedVideoActivity,
       acknowledgeVersion: (replica, canonicalVersion) => {
-        // `syncedReplicas` is filtered to carry `sync`, so this is always set;
-        // the guard keeps TS/lint happy without a non-null assertion.
         if (!replica.sync) return Promise.resolve();
         return attachSyncLinkage(replica.id, {
           groupId: replica.sync.groupId,
@@ -364,11 +315,6 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
           plcVideoActivityId: target.plcVideoActivityId,
           mode,
         });
-        // Rollback: if we joined the
-        // synced group before the failure, leave it so we don't pollute
-        // the participants map with a non-member. Likewise, if we saved
-        // a local copy before the failure, delete it. Both rollback
-        // calls are best-effort.
         if (joinedGroupId) {
           try {
             await callLeaveSyncedVideoActivityGroup(joinedGroupId);
@@ -563,12 +509,6 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
           'success'
         );
       } catch (err) {
-        // Mirror the quiz body's conflict UX: a teammate published mid-
-        // edit, the canonical's `expectedVersion` check failed, our
-        // Drive replica is untouched. Auto-pull the canonical so the
-        // local copy catches up; the editor stays closed because the
-        // teacher's unsaved edits are stale relative to the new
-        // canonical. They can reopen + re-apply.
         if (err instanceof SyncedVideoActivityVersionConflictError) {
           try {
             await pullSyncedVideoActivity(editing.meta);
@@ -601,20 +541,6 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
     [addToast, editing, plc.id, pullSyncedVideoActivity, saveActivity, t]
   );
 
-  /**
-   * Phase 4 "Share with this PLC" — invoked from the in-tab picker.
-   * Mirrors `VideoActivityWidget.handleShareWithPlc`: load Drive
-   * content, mint a synced group if one doesn't exist yet, attach sync
-   * linkage, then write the PLC subcoll header.
-   *
-   * Failure modes: if the PLC header write fails after a new group was
-   * minted, `shareVideoActivityWithPlc` unlinks the activity and leaves it.
-   *
-   * The caller (`PlcSharePickerModal.handlePick`) does NOT re-throw —
-   * surfacing the failure via toast inside the catch is enough, and
-   * re-throwing would leave a dangling unhandled-rejection on the React
-   * event handler.
-   */
   const handleShareFromPicker = useCallback(
     async (personalActivityId: string): Promise<void> => {
       try {
@@ -691,7 +617,6 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
     ]
   );
 
-  // Soft delete with undo (Decision 3.1) plus clean-detach (Decision 5.3); restore re-joins.
   const unshareWithUndo = useCallback(
     async (plcVideoActivityId: string, title: string): Promise<void> => {
       await softDelete({
@@ -700,8 +625,6 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
         title,
         runDelete: async () => {
           await unshareVideoActivityFromPlc(plcVideoActivityId);
-          // Best-effort: a detach failure must not block the unshare.
-          // gcPlcOrphans is the backstop for unreachable participants.
           try {
             await callDetachPlcSyncLinkage(
               plc.id,
@@ -717,8 +640,6 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
         },
         runRestore: async () => {
           await restoreVideoActivityInPlc(plcVideoActivityId);
-          // Re-attach the caller so the restored header is live-synced
-          // again. Idempotent on the server; failure is non-fatal.
           try {
             await callJoinPlcVideoActivitySyncGroup(plc.id, plcVideoActivityId);
           } catch (rejoinErr) {
@@ -743,13 +664,13 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full min-h-[200px] text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
       </div>
     );
   }
 
   const shareCta = !canEdit ? null : (
-    <button
+    <Button
       {...tourAttr('plc-video.share')}
       type="button"
       onClick={() => setSharePickerOpen(true)}
@@ -768,13 +689,14 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                   'Pick a video activity from your personal library to share with this team.',
               })
       }
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-blue-primary text-white text-xs font-bold hover:bg-brand-blue-dark transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+      textCase="sentence"
+      size="sm"
     >
       <Plus className="w-3.5 h-3.5" aria-hidden="true" />
       {t('plcDashboard.videoActivities.shareCta.label', {
         defaultValue: 'Share video activity',
       })}
-    </button>
+    </Button>
   );
 
   const sharePickerModal = sharePickerOpen ? (
@@ -825,11 +747,11 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
   return (
     <div className="flex flex-col gap-3 px-1">
       <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="h3" size="xs" tone="faint" space="none">
           {t('plcDashboard.videoActivities.heading', {
             defaultValue: 'Shared Video Activities',
           })}
-        </h3>
+        </SectionLabel>
         <div className="flex items-center gap-3">
           <span className="text-xxs text-slate-400">
             {t('plcDashboard.videoActivities.count', {
@@ -870,12 +792,12 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                     {activity.title}
                   </div>
                   {inLibrary && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                    <StatusBadge tone="success">
                       <Cloud className="w-3 h-3" aria-hidden="true" />
                       {t('plcDashboard.videoActivities.inLibrary', {
                         defaultValue: 'In your library',
                       })}
-                    </span>
+                    </StatusBadge>
                   )}
                 </div>
                 <div className="text-xxs text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
@@ -923,10 +845,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                   }
                 >
                   {isBusy ? (
-                    <Loader2
-                      className="w-3 h-3 animate-spin"
-                      aria-hidden="true"
-                    />
+                    <Spinner size="xxs" />
                   ) : (
                     <Download className="w-3 h-3" aria-hidden="true" />
                   )}
@@ -941,9 +860,15 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                   </span>
                 </button>
                 {canEdit && (
-                  <button
+                  <IconButton
+                    icon={<Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
+                    label={t('plcDashboard.videoActivities.editAction', {
+                      defaultValue: 'Edit',
+                    })}
+                    variant="brand-hover"
+                    size="sm"
+                    shape="square"
                     {...tourFieldAttr('plc-video.edit', 'plc', activity.id)}
-                    type="button"
                     onClick={() =>
                       void handleEdit({
                         plcVideoActivityId: activity.id,
@@ -953,9 +878,6 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                       })
                     }
                     disabled={isBusy || !isDriveConnected}
-                    aria-label={t('plcDashboard.videoActivities.editAction', {
-                      defaultValue: 'Edit',
-                    })}
                     title={
                       inLibrary
                         ? t('plcDashboard.videoActivities.editTooltip', {
@@ -970,19 +892,25 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                             }
                           )
                     }
-                    className="p-1.5 rounded-lg text-slate-400 hover:bg-brand-blue-lighter hover:text-brand-blue-primary transition-colors disabled:opacity-40"
-                  >
-                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
+                  />
                 )}
                 {canEdit && (
-                  <button
+                  <IconButton
+                    icon={
+                      <History className="w-3.5 h-3.5" aria-hidden="true" />
+                    }
+                    label={t('plcDashboard.versions.openAriaLabel', {
+                      title: activity.title,
+                      defaultValue: 'Version history for {{title}}',
+                    })}
+                    variant="brand-hover"
+                    size="sm"
+                    shape="square"
                     {...tourFieldAttr(
                       'plc-video.version-history',
                       'plc',
                       activity.id
                     )}
-                    type="button"
                     onClick={() =>
                       setVersionTarget({
                         syncGroupId: activity.syncGroupId,
@@ -990,32 +918,25 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                       })
                     }
                     disabled={isBusy}
-                    aria-label={t('plcDashboard.versions.openAriaLabel', {
-                      title: activity.title,
-                      defaultValue: 'Version history for {{title}}',
-                    })}
                     title={t('plcDashboard.versions.open', {
                       defaultValue: 'Version history',
                     })}
-                    className="p-1.5 rounded-lg text-slate-400 hover:bg-brand-blue-lighter hover:text-brand-blue-primary transition-colors disabled:opacity-40 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
-                  >
-                    <History className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
+                  />
                 )}
                 {canEdit && (
-                  <button
+                  <IconButton
+                    icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                    label={t('plcDashboard.videoActivities.unshareAction', {
+                      defaultValue: 'Unshare',
+                    })}
+                    variant="danger-hover"
+                    size="sm"
+                    shape="square"
                     {...tourFieldAttr('plc-video.unshare', 'plc', activity.id)}
-                    type="button"
                     onClick={() =>
                       void handleUnshare(activity.id, activity.title)
                     }
                     disabled={isBusy}
-                    aria-label={t(
-                      'plcDashboard.videoActivities.unshareAction',
-                      {
-                        defaultValue: 'Unshare',
-                      }
-                    )}
                     title={
                       isMine
                         ? t('plcDashboard.videoActivities.groupUnshareYours', {
@@ -1029,10 +950,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                             }
                           )
                     }
-                    className="p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-40"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
+                  />
                 )}
               </div>
             </div>
@@ -1066,7 +984,6 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
         activity={editing?.activity ?? null}
         behavior={editing ? getVideoActivityBehavior(editing.meta) : undefined}
         onClose={() => setEditing(null)}
-        // A save here publishes to teammates, so it stays explicit.
         autosave={false}
         onSave={handleSaveEdit}
       />

@@ -24,7 +24,6 @@ export interface WhiteboardPlaybackTarget extends Omit<
   PlaybackRequest,
   'part'
 > {
-  /** The take's picture id; re-pinning the graded take must not show the cached one. */
   pictureId: string;
   hasLog: boolean;
   hasAudio: boolean;
@@ -55,7 +54,6 @@ function decodeLog(data: string): WhiteboardLog | null {
   }
 }
 
-/** Lazy fetch of the student's own whiteboard take: the picture is required, log and audio are best effort. */
 export function useQuizWhiteboardPlayback(
   request: WhiteboardPlaybackTarget | null,
   fetchPlayback: FetchPlayback = defaultFetchPlayback
@@ -64,7 +62,6 @@ export function useQuizWhiteboardPlayback(
     phase: 'idle',
   });
   const urlsRef = useRef<string[]>([]);
-  // The take on screen and the take being fetched; an answer for any other take is stale.
   const currentPictureRef = useRef<string | null>(null);
   const inFlightRef = useRef<string | null>(null);
   const pictureId = request?.pictureId ?? null;

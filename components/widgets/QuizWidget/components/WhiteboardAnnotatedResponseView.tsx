@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -53,7 +54,6 @@ const driveIdOf = (file: TakeFile | undefined): string | undefined =>
 const makeId = (): string =>
   `ann_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 
-/** Grader view of one whiteboard take: final picture, timed replay, notes on its timeline. */
 export const WhiteboardAnnotatedResponseView: React.FC<
   WhiteboardAnnotatedResponseViewProps
 > = ({
@@ -94,7 +94,6 @@ export const WhiteboardAnnotatedResponseView: React.FC<
   const error = current?.error ?? null;
   const loading = !!pictureId && !current;
 
-  // The three files live in the teacher's own Drive; fetch them together.
   useEffect(() => {
     if (!pictureId) return;
     let cancelled = false;
@@ -102,7 +101,6 @@ export const WhiteboardAnnotatedResponseView: React.FC<
     const resolve = (id: string | undefined): Promise<string | null> =>
       id
         ? resolverRef.current(id).then((url) => {
-            // A file that lands after cleanup has no one left to revoke it.
             if (cancelled) URL.revokeObjectURL(url);
             else created.push(url);
             return url;
@@ -111,7 +109,6 @@ export const WhiteboardAnnotatedResponseView: React.FC<
     Promise.all([
       resolve(pictureId),
       resolve(audioId),
-      // A missing or unreadable log still leaves the picture to grade.
       resolve(logId)
         .then(async (url) =>
           url ? parseWhiteboardLog(await (await fetch(url)).text()) : null
@@ -150,7 +147,6 @@ export const WhiteboardAnnotatedResponseView: React.FC<
     [annotations, activeId]
   );
 
-  // Every parent jump or note click bumps the summed nonce; the newest source wins.
   const seek = {
     ms: localSeek.base === seekNonce ? localSeek.ms : seekToMs,
     nonce: seekNonce + localSeek.count,
@@ -172,7 +168,6 @@ export const WhiteboardAnnotatedResponseView: React.FC<
   };
 
   const unplayable = takeUnplayableReason(take);
-  // Narration still archiving (or lost) would otherwise replay silently.
   const audioFile = files?.audio;
   const audioReason = audioFile
     ? takeUnplayableReason({
@@ -250,16 +245,19 @@ export const WhiteboardAnnotatedResponseView: React.FC<
         seekToMs={seek.ms}
         seekNonce={seek.nonce}
         controlsEnd={
-          <button
+          <Button
             type="button"
             onClick={addAtCursor}
             {...tourTypeAttr('quiz-grading.whiteboard-add-comment', 'quiz')}
             disabled={disabled}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
+            className="shrink-0"
           >
             <MessageSquarePlus aria-hidden className="h-3.5 w-3.5" />
             {t('quizMediaResponse.grading.player.addComment')}
-          </button>
+          </Button>
         }
       />
       <TimedNotesList

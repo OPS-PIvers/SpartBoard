@@ -1,19 +1,6 @@
-/**
- * "Use my own Spotify" panel rendered inside the Music widget settings when
- * `config.source === 'personal'`. Encapsulates:
- *   - Connect / Disconnect flow (via `useSpotifyAuth`)
- *   - Premium-required dialog gate (first-time-per-user)
- *   - Account status display (email + Premium badge)
- *
- * Track/playlist selection lives on the widget front face (Search tab), which
- * writes `config.personalSpotifyUrl` directly — this panel is purely config.
- *
- * Kept as its own file because the settings flow is the most complex part of
- * the widget and would otherwise dominate Settings.tsx.
- */
-
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useState } from 'react';
-import { CheckCircle2, Crown, Loader2, LogOut, Music2 } from 'lucide-react';
+import { CheckCircle2, Crown, LogOut, Music2 } from 'lucide-react';
 import { WidgetData } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
@@ -22,6 +9,8 @@ import { SpotifyPremiumDialog } from '@/components/spotify/SpotifyPremiumDialog'
 import { hasDismissedSpotifyPremiumNotice } from '@/utils/spotifyPremiumNotice';
 import type { TranslateFn } from '@/components/settings/schema/types';
 import { tourAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface Props {
   widget: WidgetData;
@@ -40,9 +29,6 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
   const label = (leaf: string) => t(`widgetSettings.music.${leaf}`);
 
   const triggerConnect = useCallback(async () => {
-    // Error prettification + state surfacing live in `useSpotifyAuth` so
-    // every subscriber (panel + already-mounted player) sees the same
-    // message. We just need to fire the popup here.
     setDisconnectWarning(null);
     await connect();
   }, [connect]);
@@ -71,9 +57,6 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
 
   const handlePremiumCancel = useCallback(() => {
     setShowPremiumDialog(false);
-    // Revert source so the widget goes back to curated stations.
-    // updateWidget merges partial config into existing state in
-    // DashboardContext, so only the changed key is passed.
     updateWidget(widget.id, { config: { source: 'curated' } });
   }, [widget.id, updateWidget]);
 
@@ -90,7 +73,7 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
       {/* ── Connection status / Connect button ── */}
       {state.status === 'unknown' && (
         <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg border border-slate-200 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" />
+          <Spinner size="sm" />
           {label('spotifyChecking')}
         </div>
       )}
@@ -113,7 +96,7 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
 
       {state.status === 'connecting' && (
         <div className="flex items-center gap-2 p-3 bg-green-50 rounded-lg border border-green-200 text-sm text-green-700">
-          <Loader2 className="w-4 h-4 animate-spin" />
+          <Spinner size="sm" />
           {label('spotifyWaiting')}
         </div>
       )}
@@ -143,7 +126,7 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
             )}
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={triggerDisconnect}
               {...tourAttr(
@@ -151,10 +134,12 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
                 widget.id,
                 widget.type
               )}
-              className="flex-1 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-sm font-medium transition"
+              variant="outline"
+              textCase="sentence"
+              className="flex-1"
             >
               {label('spotifyDisconnect')}
-            </button>
+            </Button>
             <button
               type="button"
               onClick={handleConnectClick}
@@ -199,20 +184,19 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
                 </p>
               </div>
             </div>
-            <button
-              type="button"
+            <IconButton
+              icon={<LogOut className="w-4 h-4" />}
+              label={label('spotifyDisconnect')}
+              variant="danger-hover"
+              size="sm"
+              shape="tight"
               onClick={() => void triggerDisconnect()}
               {...tourAttr(
                 'widget-settings.music.spotify-disconnect',
                 widget.id,
                 widget.type
               )}
-              className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-sm transition"
-              title={label('spotifyDisconnect')}
-              aria-label={label('spotifyDisconnect')}
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            />
           </div>
 
           {disconnectWarning && (

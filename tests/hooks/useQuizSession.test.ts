@@ -28,10 +28,6 @@ const drawCallable = vi.hoisted(() => vi.fn());
 vi.mock('firebase/functions', () => ({
   httpsCallable: vi.fn(() => drawCallable),
 }));
-// The join-code -> session lookup has its own coverage against the emulator
-// (tests/rules/quizJoinCodeLookup.test.ts). Here it stays a thin shim over the
-// mocked getDocs so these cases keep driving session SELECTION, which is what
-// they are about, through the same fixtures as before.
 vi.mock('@/utils/quizJoinCodes', () => ({
   findQuizSessionsByCode: vi.fn(async () => {
     const { getDocs } = await import('firebase/firestore');
@@ -45,8 +41,6 @@ vi.mock('@/utils/quizJoinCodes', () => ({
 vi.mock('firebase/auth', () => ({
   signInAnonymously: vi.fn().mockResolvedValue({ user: { uid: 'anon-uid' } }),
 }));
-
-// ─── Pure helpers ─────────────────────────────────────────────────────────────
 
 describe('normalizeAnswer', () => {
   it('lowercases, trims, and collapses internal whitespace', () => {
@@ -225,7 +219,6 @@ describe('gradeAnswer', () => {
         points: 6,
         allowPartialCredit: true,
       };
-      // 2 of 3 pairs correct → 4/6 points.
       const partial = gradeAnswer(q, 'dog:bark|cat:meow|cow:wrong');
       expect(partial.isCorrect).toBe(false);
       expect(partial.pointsMax).toBe(6);
@@ -244,16 +237,12 @@ describe('gradeAnswer', () => {
         points: 4,
         allowPartialCredit: true,
       };
-      // Student picked one real pair and a distractor for the other → 1/2.
       const grade = gradeAnswer(q, 'dog:bark|cat:quack');
       expect(grade.isCorrect).toBe(false);
       expect(grade.pointsEarned).toBeCloseTo(2, 5);
     });
 
     it('Matching: duplicate same-pair submission cannot fake full credit', () => {
-      // Regression: an earlier set-membership grader scored "a:1|a:1" as
-      // matched=2/total=2 because both copies hit the correctSet. Per-left
-      // matching means each prompt is graded at most once.
       const q: QuizQuestion = {
         id: 'pm-dup',
         timeLimit: 0,
@@ -267,7 +256,6 @@ describe('gradeAnswer', () => {
       expect(grade.isCorrect).toBe(false);
       expect(grade.pointsEarned).toBe(0);
 
-      // And under partial credit, the dup answer earns 1/2, not 2/2.
       const partialQ: QuizQuestion = { ...q, allowPartialCredit: true };
       const partial = gradeAnswer(partialQ, 'a:1|a:1');
       expect(partial.isCorrect).toBe(false);
@@ -275,31 +263,20 @@ describe('gradeAnswer', () => {
     });
 
     it('Matching: duplicate left-term in answer key does not make question ungradeable', () => {
-      // Regression: if the stored correctAnswer has a duplicate left-term
-      // (e.g. authored as "a:1|a:2|b:3" — last write wins in the correctMap,
-      // leaving a→2, b→3), `total` must reflect the number of *unique* prompts
-      // (2), not the raw pair count (3).  With the old code (total=3) a student
-      // who correctly supplies both unique prompts "a:2|b:3" scores matched=2
-      // but total=3, earning only 2/3 partial credit and never achieving
-      // isCorrect=true — a question that is mathematically impossible to ace.
       const q: QuizQuestion = {
         id: 'pm-dup-key',
         timeLimit: 0,
         text: 'Match',
         type: 'Matching',
-        // duplicate left-term 'a': last entry (a:2) wins in correctMap
         correctAnswer: 'a:1|a:2|b:3',
         incorrectAnswers: [],
         points: 2,
         allowPartialCredit: true,
       };
-      // Student answers the two *unique* prompts correctly per the map (a→2, b→3)
       const grade = gradeAnswer(q, 'a:2|b:3');
-      // Should earn full credit for matching all unique prompts
       expect(grade.isCorrect).toBe(true);
       expect(grade.pointsEarned).toBe(2);
 
-      // Strict (non-partial) variant
       const strictQ: QuizQuestion = { ...q, allowPartialCredit: false };
       const strict = gradeAnswer(strictQ, 'a:2|b:3');
       expect(strict.isCorrect).toBe(true);
@@ -333,7 +310,6 @@ describe('gradeAnswer', () => {
         points: 4,
         allowPartialCredit: true,
       };
-      // correct=A,B,C,D ; given=B,C,D,A → LIS through B,C,D = 3 → 3/4 points.
       const grade = gradeAnswer(q, 'B|C|D|A');
       expect(grade.isCorrect).toBe(false);
       expect(grade.pointsEarned).toBeCloseTo(3, 5);
@@ -386,8 +362,6 @@ describe('gradeAnswer', () => {
     });
 
     it('Ordering: handles duplicate items in correctAnswer positionally so a perfect answer scores full credit', () => {
-      // Regression: a value→index map (last-write-wins) made a perfect
-      // answer to "A|B|A" score 2/3. Positional pairing fixes it.
       const q: QuizQuestion = {
         id: 'po-dup',
         timeLimit: 0,
@@ -404,7 +378,6 @@ describe('gradeAnswer', () => {
     });
 
     it('Ordering: isCorrect stays consistent with pointsEarned when the given answer has an extra item not in correctAnswer', () => {
-      // Regression: an edited question leaves a stale answer with an extra item; pointsEarned reaches max via LIS but isCorrect must not stay false.
       const q: QuizQuestion = {
         id: 'po-extra',
         timeLimit: 0,
@@ -530,8 +503,6 @@ describe('toPublicQuestion', () => {
   });
 
   it('preserves a colon inside a matching definition end-to-end', () => {
-    // Regression: split(':') destructuring truncated definitions like "9:00 AM"
-    // to "9". indexOf(':') + slice keeps the rest intact.
     const q: QuizQuestion = {
       id: 'q-colon',
       timeLimit: 0,
@@ -546,7 +517,6 @@ describe('toPublicQuestion', () => {
       expect.arrayContaining(['9:00 AM', '12:30 PM'])
     );
 
-    // gradeAnswer also has to round-trip the same wire format correctly.
     const grade = gradeAnswer(q, 'breakfast:9:00 AM|lunch:12:30 PM');
     expect(grade.isCorrect).toBe(true);
   });
@@ -563,14 +533,10 @@ describe('toPublicQuestion', () => {
     };
     const pub = toPublicQuestion(q);
     expect(pub.matchingLeft).toEqual(['dog', 'cat']);
-    // Bank contains real definitions + distractors merged together.
     expect(pub.matchingRight).toHaveLength(4);
     expect(pub.matchingRight).toEqual(
       expect.arrayContaining(['bark', 'meow', 'quack', 'oink'])
     );
-    // Distractors must NOT appear as a separate field — exposing them in the
-    // student-readable session doc would let a student pop devtools and read
-    // off exactly which entries are wrong.
     expect(pub).not.toHaveProperty('matchingDistractors');
   });
 
@@ -637,7 +603,6 @@ describe('toPublicQuestion', () => {
     };
     const pub = toPublicQuestion(q);
     expect(pub.rubricSnapshot).toEqual(q.rubricSnapshot);
-    // Never leaks correctAnswer alongside the rubric.
     expect(pub).not.toHaveProperty('correctAnswer');
   });
 
@@ -710,14 +675,6 @@ describe('toPublicQuestion', () => {
   });
 });
 
-// ─── Draft-write defensive predicates ─────────────────────────────────────────
-//
-// `isUnsafeBlankDraft` and `shouldSnapshotHistory` are the two guards
-// `submitAnswer` consults before writing the response doc. They are
-// extracted as pure predicates so the race / overwrite logic can be
-// tested without setting up a full Firestore mock — the hook integration
-// is covered separately by the component-level cache tests.
-
 describe('isUnsafeBlankDraft (#1 guard)', () => {
   const priorWithText: QuizResponseAnswer = {
     questionId: 'q1',
@@ -737,8 +694,6 @@ describe('isUnsafeBlankDraft (#1 guard)', () => {
   });
 
   it('allows a draft autosave writing "" when the prior answer was also empty', () => {
-    // Both sides reduce to '' — no data loss possible, the write is a no-op
-    // on the data dimension but still legitimate (timestamps may update).
     expect(isUnsafeBlankDraft('', true, priorEmpty)).toBe(false);
   });
 
@@ -747,13 +702,10 @@ describe('isUnsafeBlankDraft (#1 guard)', () => {
   });
 
   it('allows a draft autosave writing non-empty text over a non-empty prior', () => {
-    // Normal "student kept typing" path — must not be blocked.
     expect(isUnsafeBlankDraft('new text', true, priorWithText)).toBe(false);
   });
 
   it('allows an explicit (non-draft) submit of "" over a non-empty prior', () => {
-    // Student deliberately cleared and clicked Submit — only autosaves are
-    // gated; explicit intent is respected.
     expect(isUnsafeBlankDraft('', false, priorWithText)).toBe(false);
   });
 });
@@ -771,8 +723,6 @@ describe('isUnsafeStatusDowngrade (review fix)', () => {
     answeredAt: 100,
     status: 'draft',
   };
-  // Predates the draft flag — `status` field omitted, treated as
-  // submitted everywhere else via `isAnswerSubmitted`.
   const legacyPrior: QuizResponseAnswer = {
     questionId: 'q1',
     answer: 'legacy answer',
@@ -780,17 +730,10 @@ describe('isUnsafeStatusDowngrade (review fix)', () => {
   };
 
   it('refuses a draft autosave when the prior entry was status=submitted', () => {
-    // The back-nav listener-lag race: cache holds the just-submitted value,
-    // `submitted` state briefly flips false, and the autosave would otherwise
-    // rewrite the entry as a draft.
     expect(isUnsafeStatusDowngrade(true, submittedPrior)).toBe(true);
   });
 
   it('refuses a draft autosave when the prior entry was legacy (status=undefined)', () => {
-    // Legacy docs without a `status` field are treated as submitted by
-    // `isAnswerSubmitted`. The downgrade guard must match — without it,
-    // a back-nav race on a legacy entry would silently flip the doc to
-    // `status: 'draft'` and drop it from the teacher's "Finished" view.
     expect(isUnsafeStatusDowngrade(true, legacyPrior)).toBe(true);
   });
 
@@ -803,8 +746,6 @@ describe('isUnsafeStatusDowngrade (review fix)', () => {
   });
 
   it('allows an explicit submit even over a previously-submitted entry', () => {
-    // A real student-paced re-submit must always pass — the gate only
-    // applies to background draft writes.
     expect(isUnsafeStatusDowngrade(false, submittedPrior)).toBe(false);
   });
 });
@@ -822,9 +763,6 @@ describe('shouldSnapshotHistory (#5 throttle)', () => {
     answeredAt: 100,
     status: 'submitted',
   };
-  // Legacy entry — predates the draft flag, `status` omitted. Treated
-  // as submitted everywhere via `isAnswerSubmitted`, so a downgrade
-  // attempt on it must still snapshot.
   const priorLegacy: QuizResponseAnswer = {
     questionId: 'q1',
     answer: 'legacy answer',
@@ -846,7 +784,6 @@ describe('shouldSnapshotHistory (#5 throttle)', () => {
   });
 
   it('skips when no prior entry exists', () => {
-    // First write for this question — nothing to snapshot.
     expect(
       shouldSnapshotHistory(undefined, 'first text', true, 0, 1e9, THROTTLE)
     ).toBe(false);
@@ -865,8 +802,6 @@ describe('shouldSnapshotHistory (#5 throttle)', () => {
   });
 
   it('skips when the new value matches the prior text AND the status is not being downgraded', () => {
-    // Autosaves can fire with no actual content change in some races;
-    // a snapshot would be wasteful when both text and status are unchanged.
     expect(
       shouldSnapshotHistory(
         priorWithText,
@@ -880,9 +815,6 @@ describe('shouldSnapshotHistory (#5 throttle)', () => {
   });
 
   it('captures a snapshot on a status downgrade even with identical text', () => {
-    // The back-nav race silently writes the same text back as a draft over
-    // a previously-submitted entry — the 'submitted' fact is being destroyed
-    // and must be recoverable.
     expect(
       shouldSnapshotHistory(
         priorSubmitted,
@@ -896,9 +828,6 @@ describe('shouldSnapshotHistory (#5 throttle)', () => {
   });
 
   it('captures a snapshot on a status downgrade from legacy (status=undefined) even with identical text', () => {
-    // Legacy submitted-equivalents (status omitted) must be recoverable
-    // when a draft write would overwrite them — same protection as the
-    // explicit `status: 'submitted'` case above.
     expect(
       shouldSnapshotHistory(
         priorLegacy,
@@ -912,7 +841,6 @@ describe('shouldSnapshotHistory (#5 throttle)', () => {
   });
 
   it('throttles back-to-back snapshots inside the window', () => {
-    // Previous snapshot was 1s ago, throttle is 5s → not yet allowed.
     expect(
       shouldSnapshotHistory(
         priorWithText,
@@ -925,8 +853,6 @@ describe('shouldSnapshotHistory (#5 throttle)', () => {
     ).toBe(false);
   });
 });
-
-// ─── Student hook ─────────────────────────────────────────────────────────────
 
 function buildSessionDoc(
   id: string,
@@ -1042,19 +968,9 @@ describe('useQuizSessionStudent — lookupSession', () => {
 describe('useQuizSessionStudent — joinQuizSession', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Default getDoc resolution: any read not explicitly stubbed with a
-    // `mockResolvedValueOnce` — notably the per-assignment attempt-ledger probe
-    // joinQuizSession now runs for every non-anonymous joiner — resolves to a
-    // non-existent doc. Per-test `...Once` stubs are consumed first and win.
     (firestore.getDoc as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
       { exists: () => false }
     );
-    // Default current user has no `isAnonymous` flag (falsy), matching the
-    // pre-SSO test expectations: response doc is keyed by `auth.uid` and the
-    // legacy-key probe is skipped. Tests that need the anonymous PIN-join
-    // semantics (PIN-required guard, legacy-key probe path) override
-    // `isAnonymous: true` locally; SSO branch tests assert against
-    // `isAnonymous: false` explicitly.
     (auth as unknown as { currentUser: { uid: string } | null }).currentUser = {
       uid: 'student-uid-1',
     };
@@ -1081,8 +997,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
   });
 
   it('throws "PIN is required" when the PIN is only whitespace (anonymous joiner)', async () => {
-    // Anonymous PIN joiners must always supply a PIN — that's their identity.
-    // Non-anonymous (SSO) users skip this guard; covered separately below.
     (
       auth as unknown as {
         currentUser: { uid: string; isAnonymous: boolean } | null;
@@ -1147,7 +1061,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
       studentUid: string;
       status: string;
     };
-    // A signed-in joiner keys by uid, and a uid seat carries no unproven PIN.
     expect(writtenResponse.pin).toBeUndefined();
     expect(writtenResponse.studentUid).toBe('student-uid-1');
     expect(writtenResponse.status).toBe('joined');
@@ -1347,16 +1260,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
     ).toBe(false);
   });
 
-  // Regression: PR #1441. Same shape as the legacy-key permission-denied
-  // case below, but for the FIRST getDoc — the deterministic pin-based
-  // probe. A doc may already exist at `pin-{period}-{pin}` written by a
-  // different anon UID (real PIN+period collision across two students,
-  // OR same student rejoining from a fresh browser session under a rotated
-  // anon UID). The response read rule denies because
-  // `request.auth.uid != resource.data.studentUid`; the fix swallows the
-  // denial so the join falls through to the legacy probe / setDoc path.
-  // Without this, the rejection propagated as an "Uncaught (in promise)
-  // FirebaseError: Missing or insufficient permissions." in the browser.
   it('treats permission-denied on the deterministic-key getDoc as "no doc" for anon joiners', async () => {
     (
       auth as unknown as {
@@ -1372,14 +1275,11 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
     });
 
     const getDocMock = firestore.getDoc as unknown as ReturnType<typeof vi.fn>;
-    // 1st call: deterministic pin-based key — colliding doc owned by a
-    // different (older) anon UID, so the rule rejects the read.
     const permissionDenied = Object.assign(
       new Error('Missing or insufficient permissions.'),
       { code: 'permission-denied' }
     );
     getDocMock.mockRejectedValueOnce(permissionDenied);
-    // 2nd call: legacy authUid-keyed slot — no doc.
     getDocMock.mockResolvedValueOnce({ exists: () => false });
 
     const setDocMock = firestore.setDoc as unknown as ReturnType<typeof vi.fn>;
@@ -1392,8 +1292,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
     });
 
     expect(sessionId).toBe('s1');
-    // Join proceeded to write a new response doc at the deterministic key;
-    // the permission-denied did NOT propagate.
     expect(setDocMock).toHaveBeenCalledTimes(1);
     const writtenResponse = setDocMock.mock.calls[0][1] as {
       studentUid: string;
@@ -1403,9 +1301,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
     expect(writtenResponse.status).toBe('joined');
   });
 
-  // Symmetric blast-radius guard for the deterministic probe: only
-  // permission-denied is swallowed. Any other Firestore failure must still
-  // propagate so it isn't silently treated as "no doc, write a new one".
   it('still propagates non-permission-denied errors from the deterministic-key getDoc', async () => {
     (
       auth as unknown as {
@@ -1434,10 +1329,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
     });
   });
 
-  // Companion guard: for SSO/studentRole users (non-anonymous), a
-  // permission-denied on the deterministic probe means a legitimate
-  // class-gate denial — it must propagate (fail fast) instead of being
-  // swallowed and falling through to a doomed setDoc.
   it('propagates permission-denied on the deterministic-key getDoc for non-anonymous (studentRole) joiners', async () => {
     (
       auth as unknown as {
@@ -1467,13 +1358,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
     });
   });
 
-  // Regression: PR #1409 review. An anonymous student whose device has a
-  // stale in-flight response doc keyed by a PRIOR anon uid will trigger a
-  // legacy-key getDoc that Firestore rejects with permission-denied (the
-  // updated response-read rule requires request.auth.uid ==
-  // resource.data.studentUid, and the stale doc's studentUid is the old
-  // uid). The fallback must swallow that rejection and treat it as
-  // "no legacy doc" rather than bubbling out as a generic join error toast.
   it('treats permission-denied on the legacy-key getDoc as "no legacy doc" for anon joiners', async () => {
     (
       auth as unknown as {
@@ -1492,11 +1376,7 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
     });
 
     const getDocMock = firestore.getDoc as unknown as ReturnType<typeof vi.fn>;
-    // 1st call: deterministic pin-based key — no doc yet.
     getDocMock.mockResolvedValueOnce({ exists: () => false });
-    // 2nd call: legacy authUid-keyed slot — a doc exists from a previous
-    // anon session on this device, but its studentUid field is the OLD uid,
-    // so the security rule rejects the read.
     const permissionDenied = Object.assign(
       new Error('Missing or insufficient permissions.'),
       { code: 'permission-denied' }
@@ -1513,8 +1393,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
     });
 
     expect(sessionId).toBe('s1');
-    // New response doc was written at the deterministic key (legacy slot
-    // was ignored), and the permission-denied error did NOT propagate.
     expect(setDocMock).toHaveBeenCalledTimes(1);
     const writtenResponse = setDocMock.mock.calls[0][1] as {
       studentUid: string;
@@ -1524,9 +1402,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
     expect(writtenResponse.status).toBe('joined');
   });
 
-  // Guard the blast radius of the above catch: only permission-denied is
-  // swallowed. Any other Firestore failure (unavailable, network, etc.)
-  // must still propagate so it's not silently treated as "no legacy doc".
   it('still propagates non-permission-denied errors from the legacy-key getDoc', async () => {
     (
       auth as unknown as {
@@ -1559,12 +1434,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
     });
   });
 
-  // ─── SSO `studentRole` branch ───────────────────────────────────────────────
-  // Students arriving from /my-assignments are signed in via custom token
-  // (non-anonymous Firebase user with `claims.studentRole === true`). The
-  // hook keys the response doc by `auth.uid` and omits the `pin` field — the
-  // teacher's grading view resolves their name via getPseudonymsForAssignmentV1.
-
   it('does not require a PIN for non-anonymous (studentRole) joiners', async () => {
     (
       auth as unknown as {
@@ -1587,7 +1456,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
     const { result } = renderHook(() => useQuizSessionStudent());
     let sessionId = '';
     await act(async () => {
-      // Note: no PIN argument.
       sessionId = await result.current.joinQuizSession('ABC123');
     });
 
@@ -1597,8 +1465,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
       string,
       unknown
     >;
-    // studentUid is the SSO auth uid, and `pin` is omitted entirely so the
-    // teacher's name-resolution path falls through to byStudentUid.
     expect(writtenResponse.studentUid).toBe('sso-uid-1');
     expect(writtenResponse).not.toHaveProperty('pin');
     expect(writtenResponse.status).toBe('joined');
@@ -1631,26 +1497,16 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
       await result.current.joinQuizSession('ABC123', undefined, 'Period 1');
     });
 
-    // The hook calls `doc(db, QUIZ_SESSIONS_COLLECTION, sessionId,
-    // RESPONSES_COLLECTION, responseKey)` once for the existence probe
-    // (handled by getDoc) and once for the eventual write. Find a call
-    // whose final segment is the response-doc key.
     const responseKeys: string[] = (docMock.mock.calls as unknown[][])
       .map((args) => args[args.length - 1])
       .filter((v): v is string => typeof v === 'string');
     expect(responseKeys).toContain('sso-uid-2');
-    // No pin-derived key should ever be requested for an SSO joiner.
     expect(
       responseKeys.some((k) => typeof k === 'string' && k.startsWith('pin-'))
     ).toBe(false);
   });
 
   it('keys the attempt ledger by SESSION id (per-assignment), not quiz id', async () => {
-    // Regression for the per-assignment ledger fix: the cross-launch attempt
-    // ledger was keyed `${quizId}__${uid}`, which capped a student across EVERY
-    // assignment built from the same library quiz. It must key by the session id
-    // (= assignmentId) so each assignment from a quiz template is independently
-    // takeable.
     (
       auth as unknown as {
         currentUser: { uid: string; isAnonymous: boolean } | null;
@@ -1663,8 +1519,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
       empty: false,
       docs: [buildSessionDoc('sess-1', { status: 'active', quizId: 'quiz-1' })],
     });
-    // Response existence probe → not found (a fresh response is created); the
-    // ledger probe falls through to the beforeEach default (non-existent).
     (
       firestore.getDoc as unknown as ReturnType<typeof vi.fn>
     ).mockResolvedValueOnce({ exists: () => false });
@@ -1681,9 +1535,7 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
     const lastSegments = (docMock.mock.calls as unknown[][])
       .map((args) => args[args.length - 1])
       .filter((v): v is string => typeof v === 'string');
-    // The ledger is resolved at the SESSION-keyed path…
     expect(lastSegments).toContain('sess-1__sso-uid');
-    // …and never at the quiz-template-keyed path.
     expect(lastSegments).not.toContain('quiz-1__sso-uid');
   });
 
@@ -1700,10 +1552,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
   });
 
   it('writes classId on the SSO response when the token claim overlaps the session', async () => {
-    // SSO student carries `classIds: ['classlink-A']` in their custom-token
-    // claims; the session is targeted at `classIds: ['classlink-A']` —
-    // exactly one match, so the join writes that id onto the response so
-    // the teacher's results view can resolve it back to a roster name.
     (
       auth as unknown as {
         currentUser: {
@@ -1753,11 +1601,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
   });
 
   it('omits classId when the SSO claim does not overlap the session', async () => {
-    // The student's claim points at a class the session is NOT targeted at
-    // — leave classId unset rather than guessing. The teacher will see the
-    // student appear without a class period (same as today's behavior),
-    // which is recoverable: a Re-export run after fixing targeting will
-    // pick up the field once it's set.
     (
       auth as unknown as {
         currentUser: {
@@ -1805,8 +1648,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
   });
 
   it('omits classId when the SSO claim intersection is ambiguous', async () => {
-    // Two-way overlap: targeting/claim mismatch the teacher should fix.
-    // We refuse to guess rather than writing a wrong period to the sheet.
     (
       auth as unknown as {
         currentUser: {
@@ -1856,8 +1697,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
   });
 
   it('prefers the ClassLink class over the Schoology section when a bridged claim matches both', async () => {
-    // A Schoology launch bridged to ClassLink carries [classlinkId, schoology:ctx];
-    // the session lists both once the section has been unioned at launch.
     (
       auth as unknown as {
         currentUser: {
@@ -1912,12 +1751,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
   });
 
   it('does not resolve classId for anonymous PIN joiners', async () => {
-    // PIN joiners pick a period through the picker — the student-side
-    // shortcut `if (!currentUser.isAnonymous && !classPeriod)` short-circuits
-    // for them, so classId is never written. Anonymous joiners take the
-    // double-probe path through findExistingResponseDoc (deterministic
-    // pin-key, then legacy auth-uid key for rejoin) so we mock two
-    // misses before setDoc.
     (
       auth as unknown as {
         currentUser: { uid: string; isAnonymous: boolean } | null;
@@ -1979,12 +1812,10 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
       firestore.getDoc as unknown as ReturnType<typeof vi.fn>;
     const setDocMock = () =>
       firestore.setDoc as unknown as ReturnType<typeof vi.fn>;
-    // Response creates only; a refused create also writes the clock-probe doc.
     const creates = () =>
       setDocMock().mock.calls.filter(
         ([, d]) => !!d && typeof d === 'object' && 'studentUid' in d
       ).length;
-    // Refusing every write also ends the clock resync at once instead of after its timeout.
     const refuseCreates = () => setDocMock().mockRejectedValue(denied);
     const join = async () => {
       const { result } = renderHook(() => useQuizSessionStudent());
@@ -2097,11 +1928,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
   });
 
   it('snapshots classPeriod from session.classPeriodByClassId when the SSO claim resolves unambiguously', async () => {
-    // The new fix: when the session carries a classId→periodName map and
-    // the student's claim resolves to a single classId, write `classPeriod`
-    // directly onto the response so the teacher's results page doesn't
-    // depend on roster-side enrichment to populate the period dropdown
-    // and the export sheet's Class Period column.
     (
       auth as unknown as {
         currentUser: {
@@ -2152,11 +1978,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
   });
 
   it('omits classPeriod when the session lacks a classPeriodByClassId entry for the resolved classId', async () => {
-    // Legacy session (created before the snapshot field shipped, or
-    // retargeted via a path that didn't populate the map): we still
-    // resolve and write classId, but classPeriod stays unset and the
-    // teacher-side roster enrichment in QuizResults remains the path
-    // that populates it for downstream surfaces.
     (
       auth as unknown as {
         currentUser: {
@@ -2206,11 +2027,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
   });
 
   it('backfills classPeriod (only) on SSO rejoin — classId is create-only per firestore.rules', async () => {
-    // Existing in-flight response (joined before the fix) lacks
-    // classPeriod; on rejoin we patch ONLY classPeriod. classId stays
-    // unchanged because the student-update rule's `changedKeys.hasOnly`
-    // allowlist (firestore.rules:936) does not include classId — a
-    // patch that touched classId would be denied wholesale.
     (
       auth as unknown as {
         currentUser: {
@@ -2244,8 +2060,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
       firestore.getDoc as unknown as ReturnType<typeof vi.fn>
     ).mockResolvedValueOnce({
       exists: () => true,
-      // Legacy in-flight response: 'in-progress' status keeps us off the
-      // attempt-limit reset branch and into the targeted-backfill branch.
       data: () => ({
         studentUid: 'sso-uid-backfill-1',
         status: 'in-progress',
@@ -2273,11 +2087,6 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
   });
 
   it('skips the backfill update when the existing SSO response already has classPeriod current', async () => {
-    // Idempotent rejoin: response already carries the resolved
-    // classPeriod. Patch is empty, so updateDoc is not called —
-    // guards against an extra Firestore write per rejoin. classId
-    // is irrelevant here (we never touch it on rejoin per the rules
-    // allowlist).
     (
       auth as unknown as {
         currentUser: {
@@ -2337,13 +2146,7 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
 });
 
 describe('useQuizSessionStudent — submitAnswer field ownership (RR-08 sd-9)', () => {
-  // The rewrite must spread the prior entry (preserving sibling fields the
-  // write does not own — future artifacts[]/takeIndex, server-written data)
-  // while re-owning speedBonus and isCorrect so stale values can't ride along.
   let responseCallback: ((snap: unknown) => void) | null = null;
-  // Mirrors `submitAnswer`'s transaction read via `tx.get()` — updated by
-  // `joinAndSeedPrior` alongside the onSnapshot payload so both the live
-  // listener and the transaction mock agree on current state.
   let latestResponseData: Record<string, unknown> = {
     status: 'in-progress',
     answers: [] as Record<string, unknown>[],
@@ -2358,8 +2161,6 @@ describe('useQuizSessionStudent — submitAnswer field ownership (RR-08 sd-9)', 
     (auth as unknown as { currentUser: { uid: string } | null }).currentUser = {
       uid: 'student-uid-1',
     };
-    // Two student listeners arm after join: session doc first, response doc
-    // second — capture the response-doc callback so tests can seed answers.
     let snapshotCallIndex = 0;
     (
       firestore.onSnapshot as unknown as ReturnType<typeof vi.fn>
@@ -2389,11 +2190,6 @@ describe('useQuizSessionStudent — submitAnswer field ownership (RR-08 sd-9)', 
     (
       firestore.updateDoc as unknown as ReturnType<typeof vi.fn>
     ).mockResolvedValue(undefined);
-    // Default `runTransaction`: reads the same data the onSnapshot listener
-    // last saw, and forwards its `tx.update()` patch (plus any returned
-    // value, e.g. `submitAnswer`'s history-snapshot decision) through the
-    // `updateDoc` mock so `updateMock.mock.calls` keeps working unchanged
-    // for every test that doesn't care about transaction mechanics.
     (
       firestore.runTransaction as unknown as ReturnType<typeof vi.fn>
     ).mockImplementation(
@@ -2556,7 +2352,6 @@ describe('useQuizSessionStudent — submitAnswer field ownership (RR-08 sd-9)', 
       status: 'submitted',
       speedBonus: 25,
       isCorrect: true,
-      // Fields this write does not own — must survive the rewrite.
       takeIndex: 0,
       artifacts: [makeTestArtifact({ id: 'art-1' })],
     });
@@ -2625,11 +2420,6 @@ describe('useQuizSessionStudent — submitAnswer field ownership (RR-08 sd-9)', 
   });
 
   it('writes a draft autosave via a plain updateDoc, not runTransaction', async () => {
-    // Draft autosaves are the hot debounced-typing path and the
-    // beforeunload/visibilitychange flush's last resort — both need
-    // updateDoc's single-round-trip, offline-tolerant write rather than
-    // runTransaction's mandatory read-then-write, which cannot complete
-    // at all while offline. Only explicit submits use the transaction.
     const result = await joinAndSeedPrior({
       questionId: 'q1',
       answer: 'old answer',
@@ -2657,7 +2447,6 @@ describe('useQuizSessionStudent — submitAnswer field ownership (RR-08 sd-9)', 
       answers: Record<string, unknown>[];
     };
     expect(payload.answers[0].answer).toBe('typing...');
-    // The cached doc can predate a teacher's finalize, so a draft never restates status.
     expect(payload).not.toHaveProperty('status');
   });
 
@@ -2714,7 +2503,6 @@ describe('useQuizSessionStudent — submitAnswer field ownership (RR-08 sd-9)', 
   });
 
   it('saves a changed answer on a Live view revisit of a submitted question and keeps it submitted', async () => {
-    // Live view bug: a student who went back and changed an answered question wrote nothing until Next.
     const result = await joinAndSeedPrior({
       questionId: 'q1',
       answer: 'Wrong',
@@ -2823,6 +2611,36 @@ describe('useQuizSessionStudent — submitAnswer field ownership (RR-08 sd-9)', 
     });
   });
 
+  it('drops the unanswered marker when a student writes over a close-time blank', async () => {
+    const result = await joinAndSeedPrior({
+      questionId: 'q1',
+      answer: '',
+      answeredAt: 100,
+      status: 'submitted',
+      unresponded: 'abandoned',
+    });
+    const updateMock = firestore.updateDoc as unknown as ReturnType<
+      typeof vi.fn
+    >;
+    updateMock.mockClear();
+
+    await act(async () => {
+      await result.current.submitAnswer('q1', '<p>Mi ensayo</p>', undefined, {
+        isDraft: true,
+        liveRevisit: true,
+      });
+    });
+
+    const payload = updateMock.mock.calls[0][1] as {
+      answers: Record<string, unknown>[];
+    };
+    expect(payload.answers[0]).toMatchObject({
+      answer: '<p>Mi ensayo</p>',
+      status: 'submitted',
+    });
+    expect(payload.answers[0]).not.toHaveProperty('unresponded');
+  });
+
   it('skips a draft that repeats a submitted answer', async () => {
     const result = await joinAndSeedPrior({
       questionId: 'q1',
@@ -2869,12 +2687,6 @@ describe('useQuizSessionStudent — submitAnswer field ownership (RR-08 sd-9)', 
   });
 
   it('does not drop a submitAnswer write when it races setArtifactUploadState for a different question (cross-function lost-update guard)', async () => {
-    // Mirrors #2885's own cross-function race test (commitRecordingTake vs.
-    // setArtifactUploadState). Before this fix, submitAnswer read/wrote
-    // `answers` off the stale `myResponseRef` snapshot via a plain
-    // `updateDoc`, so a submit for one question racing a sibling
-    // transaction for a different question could silently drop whichever
-    // write landed second.
     const result = await joinAndSeedPrior({
       questionId: 'q2',
       answer: '',
@@ -2885,10 +2697,6 @@ describe('useQuizSessionStudent — submitAnswer field ownership (RR-08 sd-9)', 
       ],
     });
 
-    // A minimal server-side document + version counter standing in for
-    // Firestore: `runTransaction` only commits when nothing else has
-    // written since its `get()` — retrying with a fresh read otherwise,
-    // exactly like real Firestore transaction conflict handling.
     let serverDoc: Record<string, unknown> = {
       ...latestResponseData,
     };
@@ -3003,9 +2811,6 @@ describe('useQuizSessionStudent — submitAnswer field ownership (RR-08 sd-9)', 
 
 describe('useQuizSessionStudent — commitRecordingTake / markUnresponded', () => {
   let responseCallback: ((snap: unknown) => void) | null = null;
-  // Mirrors the response doc `commitRecordingTake`'s transaction reads via
-  // `tx.get()` — updated by `joinAndSeed` alongside the onSnapshot payload so
-  // both the live listener and the transaction mock agree on current state.
   let latestResponseData: Record<string, unknown> = {
     status: 'in-progress',
     answers: [] as Record<string, unknown>[],
@@ -3049,11 +2854,6 @@ describe('useQuizSessionStudent — commitRecordingTake / markUnresponded', () =
     (
       firestore.updateDoc as unknown as ReturnType<typeof vi.fn>
     ).mockResolvedValue(undefined);
-    // Default `runTransaction`: reads the same data the onSnapshot listener
-    // last saw, and forwards its `tx.update()` patch through the `updateDoc`
-    // mock so `lastAnswers()` keeps working unchanged for every test that
-    // doesn't care about transaction mechanics. Tests exercising concurrent
-    // commits install their own richer mock with conflict/retry semantics.
     (
       firestore.runTransaction as unknown as ReturnType<typeof vi.fn>
     ).mockImplementation(
@@ -3218,11 +3018,6 @@ describe('useQuizSessionStudent — commitRecordingTake / markUnresponded', () =
     const result = await joinAndSeed([]);
     (firestore.updateDoc as unknown as ReturnType<typeof vi.fn>).mockClear();
 
-    // A minimal server-side document + version counter standing in for
-    // Firestore: `updateDoc` writes through unconditionally (as the real
-    // client SDK does), while `runTransaction` only commits when nothing
-    // else has written since its `get()` — retrying with a fresh read
-    // otherwise, exactly like real Firestore transaction conflict handling.
     let serverDoc: Record<string, unknown> = {
       answers: [] as Record<string, unknown>[],
       status: 'in-progress',
@@ -3580,26 +3375,17 @@ describe('useQuizSessionStudent — commitRecordingTake / markUnresponded', () =
   });
 });
 
-// ─── Teacher hook ─────────────────────────────────────────────────────────────
-
 const DELETE_FIELD_SENTINEL = Symbol('__deleteField__');
 
 type SnapshotCallback = (snap: unknown) => void;
 
 interface TeacherMockEnv {
-  /** Latest captured session-doc snapshot callback. */
   sessionCallback: SnapshotCallback | null;
-  /** Latest captured responses-collection snapshot callback. */
   responsesCallback: SnapshotCallback | null;
-  /** All `doc(...)` calls in argument-array form (post-db). */
   docCalls: unknown[][];
-  /** All `collection(...)` calls in argument-array form (post-db). */
   collectionCalls: unknown[][];
-  /** The session doc a transaction reads: the last one the listener delivered unless a test overrides it. */
   storedSession: unknown;
-  /** Session-doc writes made inside a transaction (Next, auto-advance). */
   sessionTxUpdate: ReturnType<typeof vi.fn>;
-  /** Mock writeBatch instance the hook will use during finalize. */
   batch: {
     set: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
@@ -3608,14 +3394,6 @@ interface TeacherMockEnv {
   };
 }
 
-/**
- * Wire up the firebase/firestore mocks for the teacher hook.
- *
- * The teacher hook subscribes via two `onSnapshot` calls — first to the
- * session doc, then (gated on `hasSession`) to the responses subcollection.
- * We capture each callback so tests can drive state transitions
- * deterministically (no fake timers needed).
- */
 function setupTeacherMocks(): TeacherMockEnv {
   const env: TeacherMockEnv = {
     sessionCallback: null,
@@ -3634,7 +3412,6 @@ function setupTeacherMocks(): TeacherMockEnv {
 
   (firestore.doc as unknown as ReturnType<typeof vi.fn>).mockImplementation(
     (...args: unknown[]) => {
-      // Drop the db ref (first arg) — tests assert on the path segments.
       env.docCalls.push(args.slice(1));
       return { __type: 'doc', path: args.slice(1) };
     }
@@ -3673,7 +3450,6 @@ function setupTeacherMocks(): TeacherMockEnv {
   (firestore.writeBatch as unknown as ReturnType<typeof vi.fn>).mockReturnValue(
     env.batch
   );
-  // The End finalize runs one transaction per response; its writes land on `env.batch.update`.
   responseFixtures.clear();
   (
     firestore.runTransaction as unknown as ReturnType<typeof vi.fn>
@@ -3696,10 +3472,6 @@ function setupTeacherMocks(): TeacherMockEnv {
       },
     })
   );
-  // removeStudent fetches the answer-history subcollection to cascade-
-  // delete it before removing the parent response. Default to an empty
-  // result so the common path issues no history batch; tests that need
-  // orphan cleanup override this with `mockResolvedValueOnce`.
   (firestore.getDocs as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
     docs: [],
     empty: true,
@@ -3713,7 +3485,6 @@ interface ResponseDocFixture {
   data: QuizResponse;
 }
 
-/** What a finalize transaction reads back, keyed by response id. */
 const responseFixtures = new Map<string, QuizResponse>();
 
 function buildResponseDocs(fixtures: ResponseDocFixture[]) {
@@ -3731,9 +3502,6 @@ function buildResponseDocs(fixtures: ResponseDocFixture[]) {
 function buildSession(
   partial: Partial<QuizSession> & { status: QuizSession['status'] }
 ): QuizSession {
-  // Cast through unknown — only the fields the hook reads are required for
-  // these unit tests, and inventing a fully-typed session would make the
-  // fixtures noisy without exercising additional code paths.
   return {
     code: 'ABC123',
     publicQuestions: [] as QuizPublicQuestion[],
@@ -3762,20 +3530,11 @@ describe('useQuizSessionTeacher — removeStudent / revealAnswer / hideAnswer', 
     const { result } = renderHook(() => useQuizSessionTeacher('sess-1'));
 
     await act(async () => {
-      // PIN-derived key — distinct from any studentUid value in the doc.
       await result.current.removeStudent('pin-period_1-9999');
     });
 
-    // Phase 2: removeStudent now writes through a batch so the response
-    // delete and the cross-launch ledger delete commit atomically. With
-    // no matching response loaded into the snapshot list (this hook
-    // started without a subscribeToSession call), the ledger ref is
-    // unresolvable — the batch should still issue the response delete
-    // exactly once and commit.
     expect(env.batch.delete).toHaveBeenCalledTimes(1);
     expect(env.batch.commit).toHaveBeenCalledTimes(1);
-    // Confirm the path segments target the responses subcollection at the
-    // PIN-derived key, which is what the teacher monitor passes in.
     const responseRef = env.batch.delete.mock.calls[0][0] as {
       path: string[];
     };
@@ -3794,16 +3553,11 @@ describe('useQuizSessionTeacher — removeStudent / revealAnswer / hideAnswer', 
       await result.current.removeStudent('pin-period_1-9999');
     });
 
-    // No batch should be created when sessionId is null.
     expect(env.batch.delete).not.toHaveBeenCalled();
     expect(env.batch.commit).not.toHaveBeenCalled();
   });
 
   it('cascade-deletes the answer-history subcollection before removing the parent response', async () => {
-    // Firestore does not cascade subcollection deletes, so removeStudent
-    // must sweep `responses/{key}/history/*` itself — otherwise the
-    // snapshots orphan and a rejoined student under the same
-    // deterministic key could read their prior-attempt drafts.
     const historyDocs = [
       {
         ref: {
@@ -3841,9 +3595,7 @@ describe('useQuizSessionTeacher — removeStudent / revealAnswer / hideAnswer', 
       await result.current.removeStudent('pin-period_1-9999');
     });
 
-    // Both history docs + the parent response doc are deleted.
     expect(env.batch.delete).toHaveBeenCalledTimes(3);
-    // One commit for the history chunk, one for the archive/delete batch.
     expect(env.batch.commit).toHaveBeenCalledTimes(2);
     const deletedPaths = env.batch.delete.mock.calls.map(
       (c) => (c[0] as { path: string[] }).path
@@ -3867,22 +3619,12 @@ describe('useQuizSessionTeacher — removeStudent / revealAnswer / hideAnswer', 
   });
 
   it('skips the ledger delete (and still commits) when the response has no attempt-ledger doc', async () => {
-    // Regression: removeStudent batch-deleted the cross-launch ledger
-    // UNCONDITIONALLY. SSO students who were idle auto-submitted, joined
-    // but never submitted, or anonymous PIN joiners have NO ledger doc —
-    // and the ledger delete rule null-derefs `resource.data.teacherUid` on
-    // a missing doc, rolling back the WHOLE batch ("Missing or insufficient
-    // permissions"). The hook must probe the ledger and only enqueue its
-    // delete when it exists.
     (auth as unknown as { currentUser: { uid: string } | null }).currentUser = {
       uid: 'teacher-1',
     };
 
     const { result } = renderHook(() => useQuizSessionTeacher('sess-1'));
 
-    // Drive the session snapshot so `session.quizId` is set — that's what
-    // makes removeStudent resolve a ledger ref at all. Sync state update, so
-    // no await (act returns a non-thenable for a synchronous callback).
     act(() => {
       env.sessionCallback?.({
         exists: () => true,
@@ -3890,9 +3632,6 @@ describe('useQuizSessionTeacher — removeStudent / revealAnswer / hideAnswer', 
       });
     });
 
-    // getDoc #1: fallback response fetch (snapshot list is empty, so the
-    // hook fetches the doc directly to build the archive).
-    // getDoc #2: the ledger existence probe → NOT FOUND.
     const getDocMock = firestore.getDoc as unknown as ReturnType<typeof vi.fn>;
     getDocMock
       .mockResolvedValueOnce({
@@ -3910,9 +3649,6 @@ describe('useQuizSessionTeacher — removeStudent / revealAnswer / hideAnswer', 
       await result.current.removeStudent('sso-key');
     });
 
-    // Archive is written and the response is deleted, but the non-existent
-    // ledger delete is skipped — so delete fires exactly once and the batch
-    // still commits (no permission-denied rollback).
     expect(env.batch.set).toHaveBeenCalledTimes(1);
     expect(env.batch.delete).toHaveBeenCalledTimes(1);
     expect(env.batch.commit).toHaveBeenCalledTimes(1);
@@ -3925,16 +3661,12 @@ describe('useQuizSessionTeacher — removeStudent / revealAnswer / hideAnswer', 
   });
 
   it('deletes the attempt-ledger atomically when one exists', async () => {
-    // The guard must not over-correct: when the ledger DOES exist it still
-    // has to be removed in the same batch (frees the cross-launch attempt
-    // slot so the student can rejoin under the cap).
     (auth as unknown as { currentUser: { uid: string } | null }).currentUser = {
       uid: 'teacher-1',
     };
 
     const { result } = renderHook(() => useQuizSessionTeacher('sess-1'));
 
-    // Sync state update, so no await (see the no-ledger test above).
     act(() => {
       env.sessionCallback?.({
         exists: () => true,
@@ -3963,7 +3695,6 @@ describe('useQuizSessionTeacher — removeStudent / revealAnswer / hideAnswer', 
       await result.current.removeStudent('sso-key');
     });
 
-    // Response + ledger both deleted in the one batch.
     expect(env.batch.delete).toHaveBeenCalledTimes(2);
     expect(env.batch.commit).toHaveBeenCalledTimes(1);
     const deletedPaths = env.batch.delete.mock.calls.map(
@@ -3976,17 +3707,12 @@ describe('useQuizSessionTeacher — removeStudent / revealAnswer / hideAnswer', 
   });
 
   it('skips the ledger probe entirely for anonymous PIN joiners (pin- keys never have a ledger)', async () => {
-    // A `pin-…` responseKey is an anonymous joiner whose uid rotates per
-    // device — they never write a cross-launch ledger, so probing it is a
-    // guaranteed miss. removeStudent must skip the getDoc round-trip (and the
-    // ledger delete) for them; only the fallback response fetch runs.
     (auth as unknown as { currentUser: { uid: string } | null }).currentUser = {
       uid: 'teacher-1',
     };
 
     const { result } = renderHook(() => useQuizSessionTeacher('sess-1'));
 
-    // Sync state update, so no await (see the no-ledger test above).
     act(() => {
       env.sessionCallback?.({
         exists: () => true,
@@ -3994,7 +3720,6 @@ describe('useQuizSessionTeacher — removeStudent / revealAnswer / hideAnswer', 
       });
     });
 
-    // Exactly ONE getDoc — the fallback response fetch. No ledger probe.
     const getDocMock = firestore.getDoc as unknown as ReturnType<typeof vi.fn>;
     getDocMock.mockResolvedValueOnce({
       exists: () => true,
@@ -4011,7 +3736,6 @@ describe('useQuizSessionTeacher — removeStudent / revealAnswer / hideAnswer', 
     });
 
     expect(getDocMock).toHaveBeenCalledTimes(1);
-    // Response deleted, no ledger delete enqueued.
     expect(env.batch.delete).toHaveBeenCalledTimes(1);
     expect(env.batch.commit).toHaveBeenCalledTimes(1);
     const deletedPaths = env.batch.delete.mock.calls.map(
@@ -4060,9 +3784,6 @@ describe('useQuizSessionTeacher — unlockResultsForStudent', () => {
   });
 
   it('decrements resultsTabWarnings by 1, clears the lockout, and removes resultsLockedOutAt', async () => {
-    // The teacher unlock is deliberately a *decrement*, not a full reset:
-    // a single additional tab-switch post-unlock should re-lock the
-    // student. Stub the response read so the hook sees prior warnings.
     (
       firestore.getDoc as unknown as ReturnType<typeof vi.fn>
     ).mockResolvedValueOnce({
@@ -4088,8 +3809,6 @@ describe('useQuizSessionTeacher — unlockResultsForStudent', () => {
   });
 
   it('floors resultsTabWarnings at 0 when the prior value is already 0 or missing', async () => {
-    // Defensive case: rules + UI shouldn't ever leave us here, but if the
-    // read returns no warnings at all the decrement must not produce -1.
     (
       firestore.getDoc as unknown as ReturnType<typeof vi.fn>
     ).mockResolvedValueOnce({
@@ -4213,7 +3932,6 @@ describe('useQuizSessionTeacher — endQuizSession', () => {
     expect(sessionPatch.endedAt).toBeGreaterThanOrEqual(before);
     expect(sessionPatch.endedAt).toBeLessThanOrEqual(after);
 
-    // finalizeAllResponses must touch only the two non-completed docs.
     expect(env.batch.update).toHaveBeenCalledTimes(2);
     const updateCalls = env.batch.update.mock.calls as Array<
       [
@@ -4233,10 +3951,53 @@ describe('useQuizSessionTeacher — endQuizSession', () => {
     for (const call of updateCalls) {
       expect(call[1]).toMatchObject({ status: 'completed', unlocked: false });
       expect(typeof call[1].submittedAt).toBe('number');
-      // Blank attempts use no slot, matching Submit for student and the idle sweep.
       expect(call[1]).not.toHaveProperty('completedAttempts');
     }
     expect(firestore.runTransaction).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves a scanned written-answers row the student never opened', async () => {
+    (
+      firestore.getDocs as unknown as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce({
+      docs: buildResponseDocs([
+        {
+          id: 'pin-default-aaa',
+          data: {
+            studentUid: 'a',
+            pin: 'aaa',
+            joinedAt: 1,
+            status: 'joined',
+            paperWrittenBatchId: 'b1',
+            answers: [],
+            score: null,
+            submittedAt: null,
+          },
+        },
+        {
+          id: 'pin-default-bbb',
+          data: {
+            studentUid: 'b',
+            pin: 'bbb',
+            joinedAt: 2,
+            status: 'in-progress',
+            answers: [],
+            score: null,
+            submittedAt: null,
+          },
+        },
+      ]),
+    });
+
+    const { result } = renderHook(() => useQuizSessionTeacher('sess-1'));
+    await act(async () => {
+      await result.current.endQuizSession();
+    });
+
+    const refs = (
+      env.batch.update.mock.calls as Array<[{ path: string[] }]>
+    ).map((c) => c[0].path[3]);
+    expect(refs).toEqual(['pin-default-bbb']);
   });
 
   it('promotes drafts, clears unlocked and counts the attempt from the fresh read', async () => {
@@ -4359,7 +4120,6 @@ describe('useQuizSessionTeacher — advanceQuestion', () => {
     env = setupTeacherMocks();
   });
 
-  /** Drive the session listener to populate hook state with `session`. */
   function emitSession(session: QuizSession) {
     if (!env.sessionCallback) {
       throw new Error('Session listener was never subscribed');
@@ -4426,7 +4186,6 @@ describe('useQuizSessionTeacher — advanceQuestion', () => {
     });
 
     const updateMock = env.sessionTxUpdate;
-    // Should advance directly, not enter review.
     expect(updateMock).toHaveBeenCalledTimes(1);
     const patch = updateMock.mock.calls[0][1] as Record<string, unknown>;
     expect(patch.currentQuestionIndex).toBe(1);
@@ -4512,7 +4271,6 @@ describe('useQuizSessionTeacher — advanceQuestion', () => {
       string,
       unknown
     >;
-    // Already reviewing → must advance to next question, not re-enter review.
     expect(patch.currentQuestionIndex).toBe(1);
     expect(patch.questionPhase).toBe('answering');
   });
@@ -4562,7 +4320,6 @@ describe('useQuizSessionTeacher — advanceQuestion', () => {
     expect(patch.questionPhase).toBe(DELETE_FIELD_SENTINEL);
     expect(typeof patch.endedAt).toBe('number');
 
-    // finalizeAllResponses ran inside the same advance call, after the session transaction.
     expect(env.batch.update).toHaveBeenCalledTimes(1);
     expect(firestore.runTransaction).toHaveBeenCalledTimes(2);
   });
@@ -4710,7 +4467,6 @@ describe('useQuizSessionTeacher — responses listener stability + throttling', 
     env = setupTeacherMocks();
   });
 
-  /** Drive the session-doc listener with a (possibly changed) session. */
   function emitSession(session: QuizSession) {
     act(() => {
       env.sessionCallback?.({
@@ -4720,7 +4476,6 @@ describe('useQuizSessionTeacher — responses listener stability + throttling', 
     });
   }
 
-  /** Drive the responses listener with the given response fixtures. */
   function emitResponses(fixtures: ResponseDocFixture[]) {
     act(() => {
       env.responsesCallback?.({ docs: buildResponseDocs(fixtures) });
@@ -4743,15 +4498,8 @@ describe('useQuizSessionTeacher — responses listener stability + throttling', 
     >;
     renderHook(() => useQuizSessionTeacher('sess-1'));
 
-    // Two listeners arm at mount: the session doc and the responses
-    // subcollection. The responses listener no longer depends on
-    // `hasSession`, so it arms immediately rather than after the first
-    // session snapshot.
     expect(onSnapshotMock).toHaveBeenCalledTimes(2);
 
-    // Churn the session state repeatedly — load, advance the question,
-    // reveal, end. Previously each `!!session` transition re-subscribed the
-    // responses listener; now the subscription must stay put.
     emitSession(buildSession({ status: 'active', currentQuestionIndex: 0 }));
     emitSession(buildSession({ status: 'active', currentQuestionIndex: 1 }));
     emitSession(
@@ -4759,7 +4507,6 @@ describe('useQuizSessionTeacher — responses listener stability + throttling', 
     );
     emitSession(buildSession({ status: 'ended' }));
 
-    // Still exactly two `onSnapshot` subscriptions — no tear-down/recreate.
     expect(onSnapshotMock).toHaveBeenCalledTimes(2);
   });
 
@@ -4769,15 +4516,11 @@ describe('useQuizSessionTeacher — responses listener stability + throttling', 
       const { result } = renderHook(() => useQuizSessionTeacher('sess-1'));
       emitSession(buildSession({ status: 'active' }));
 
-      // First snapshot fires immediately (leading edge).
       emitResponses([{ id: 'a', data: buildResponse({ studentUid: 'a' }) }]);
       expect(result.current.responses.map((r) => r._responseKey)).toEqual([
         'a',
       ]);
 
-      // A burst of further snapshots within the throttle window must NOT
-      // each push a render — the leading value is still shown until the
-      // trailing flush.
       emitResponses([
         { id: 'a', data: buildResponse({ studentUid: 'a' }) },
         { id: 'b', data: buildResponse({ studentUid: 'b' }) },
@@ -4791,8 +4534,6 @@ describe('useQuizSessionTeacher — responses listener stability + throttling', 
         'a',
       ]);
 
-      // After the window elapses, the trailing flush applies the latest
-      // buffered snapshot exactly once.
       act(() => {
         vi.advanceTimersByTime(200);
       });
@@ -4855,9 +4596,7 @@ describe('useQuizSessionTeacher — responses listener stability + throttling', 
       );
       emitSession(buildSession({ status: 'active' }));
 
-      // Leading edge.
       emitResponses([{ id: 'a', data: buildResponse({ studentUid: 'a' }) }]);
-      // Buffered (within the window, not yet flushed).
       emitResponses([
         { id: 'a', data: buildResponse({ studentUid: 'a' }) },
         { id: 'b', data: buildResponse({ studentUid: 'b' }) },
@@ -4866,9 +4605,6 @@ describe('useQuizSessionTeacher — responses listener stability + throttling', 
         'a',
       ]);
 
-      // Unmounting tears down the listener; the cleanup flush should not
-      // throw and should clear the pending timer (no leaked timer fires
-      // afterwards).
       act(() => {
         unmount();
       });
@@ -4956,8 +4692,6 @@ describe('useQuizSessionStudent — subscribeForReview', () => {
   });
 
   it('prefers a published-score session over a plain ended one when both share the code', async () => {
-    // Two ended sessions with the same code; only `published` carries
-    // scoreVisibility so it must win the tie-break ahead of `recent`.
     const recentDoc = buildSessionDoc('recent', {
       status: 'ended',
       endedAt: 9999,
@@ -4985,8 +4719,6 @@ describe('useQuizSessionStudent — subscribeForReview', () => {
       await result.current.subscribeForReview('ABC123');
     });
 
-    // The response-existence probe should target the PUBLISHED session,
-    // not the more-recent unpublished one.
     const responseProbeCall = docMock.mock.calls.find((args: unknown[]) =>
       args.includes('published')
     );
@@ -5185,6 +4917,7 @@ describe('useQuizSessionTeacher — reopenStudentAttempt vs unlockStudentAttempt
               status: 'completed',
               answers: [{ questionId: 'q1', answer: 'a' }],
               completedAttempts: 1,
+              tabSwitchWarnings: 3,
             } as unknown as QuizResponse,
           },
         ]),
@@ -5257,6 +4990,23 @@ describe('useQuizSessionTeacher — reopenStudentAttempt vs unlockStudentAttempt
     expect(patch).toMatchObject({
       unlocked: true,
       unlockKind: DELETE_FIELD_SENTINEL,
+    });
+  });
+  it('takes back one tab warning only when asked', async () => {
+    const { result } = mountWithTurnedIn();
+    await act(async () => {
+      await result.current.unlockStudentAttempt('stu-1');
+    });
+    expect(env.batch.update.mock.calls[0][1]).not.toHaveProperty(
+      'tabSwitchWarnings'
+    );
+    await act(async () => {
+      await result.current.unlockStudentAttempt('stu-1', {
+        takeBackWarning: true,
+      });
+    });
+    expect(env.batch.update.mock.calls[1][1]).toMatchObject({
+      tabSwitchWarnings: 2,
     });
   });
 });

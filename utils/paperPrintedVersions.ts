@@ -1,4 +1,3 @@
-// A modification group's printed version of a device quiz.
 import type {
   PaperBatch,
   PaperCopyGroupPlan,
@@ -16,6 +15,12 @@ import { matchingPairs } from '@/utils/paperSheetPlan';
 import type { ResolvedQuizAssignment } from '@/utils/questionBanks';
 import { QUIZ_TRANSLATION_LANGUAGES } from '@/config/quizTranslation';
 import {
+  modificationLevelFields,
+  modificationLevelOf,
+  modifiedPartsFor,
+  modifiedTextFor,
+} from '@/utils/quizModificationLevels';
+import {
   hiddenOptionIdsForRule,
   type ModificationGroup,
   type PrintedGroupPick,
@@ -23,7 +28,6 @@ import {
 
 const INCORRECT_ID = /-incorrect-(\d+)$/;
 
-/** Applies trimmed options, dropping `optionOrder` when the editor order is answer-first again. */
 function withOrder(
   q: QuizQuestion,
   fields: Pick<QuizQuestion, 'incorrectAnswers' | 'optionOrder'>
@@ -34,13 +38,12 @@ function withOrder(
     : { ...rest, incorrectAnswers: fields.incorrectAnswers };
 }
 
-/** The quiz as this group's students see it: fewer answer choices, modified wording and stimuli. */
 export function printedGroupQuiz(
   quiz: QuizData,
   group: Pick<
     ModificationGroup,
     'answerChoices' | 'modifiedQuestions' | 'questionIds'
-  >,
+  > & { modificationLevel?: 1 | 2 },
   copy?: StudentCopyRules
 ): QuizData {
   const hiddenChoices = copy?.hiddenChoices;
@@ -51,13 +54,16 @@ export function printedGroupQuiz(
       toOverrideEditorQuestions(quiz),
       group.answerChoices
     ) ?? {};
+  const level = modificationLevelOf(group);
   const questions = quiz.questions.map((q): QuizQuestion => {
     let next = q;
-    const modified = q.modifiedText?.trim();
-    if (group.modifiedQuestions && modified) next = { ...next, text: modified };
-    if (group.modifiedQuestions && q.modifiedStimulusIds?.length)
-      next = { ...next, stimulusIds: q.modifiedStimulusIds };
-    // The teacher's own test paper letters every option, so its rows stay whole.
+    if (level !== 0) {
+      const parts = modifiedPartsFor(q, level);
+      const modified = parts.text?.trim();
+      if (modified) next = { ...next, text: modified };
+      if (parts.stimulusIds?.length)
+        next = { ...next, stimulusIds: parts.stimulusIds };
+    }
     const ids = q.paperOwnTest ? undefined : hidden[q.id];
     if (ids?.length) {
       const drop = new Set(
@@ -74,7 +80,6 @@ export function printedGroupQuiz(
     const hiddenText = q.paperOwnTest ? undefined : hiddenChoices?.[q.id];
     if (hiddenText?.length) {
       const drop = new Set(hiddenText);
-      // One wrong answer always stays, as on the student's device.
       const kept = next.incorrectAnswers.filter((a) => !drop.has(a));
       if (kept.length > 0 && kept.length < next.incorrectAnswers.length) {
         next = withOrder(
@@ -91,25 +96,22 @@ export function printedGroupQuiz(
   };
 }
 
-/** A student copy's own rules beyond its group's: hidden option text and a question subset. */
 export type StudentCopyRules = Pick<
   PaperPrintedGroupRecord,
   'hiddenChoices' | 'questionIds'
 >;
 
-/** The assignment's bank pools as this group's students see them. */
 export function printedGroupResolved(
   resolved: ResolvedQuizAssignment,
   quiz: QuizData,
   group: Pick<
     ModificationGroup,
     'answerChoices' | 'modifiedQuestions' | 'questionIds'
-  >,
+  > & { modificationLevel?: 1 | 2 },
   hiddenChoices?: StudentCopyRules['hiddenChoices']
 ): ResolvedQuizAssignment {
   return {
     ...resolved,
-    // A bank draw replaces a question subset, as on devices.
     questions: printedGroupQuiz(
       { ...quiz, questions: resolved.questions, stimuli: resolved.stimuli },
       { ...group, questionIds: undefined },
@@ -118,7 +120,6 @@ export function printedGroupResolved(
   };
 }
 
-/** Supports printed at the end of the test paper; a link or Drive file prints as its title and address. */
 export interface PrintedSupport {
   title: string;
   body: string;
@@ -137,7 +138,6 @@ export function printedSupports(
   });
 }
 
-/** "Group 2 · Spanish", or "Group 2 · English" when that language has nothing reviewed to print. */
 export function printedGroupLabel(
   number: number,
   language: string | undefined,
@@ -160,16 +160,12 @@ export function printedGroupLabel(
   return `${base} · ${translated ? name : 'English'}`;
 }
 
-/** What a stack printed for one student from the monitor is called. */
 export const STUDENT_COPY_LABEL = 'Student copy';
 
-/** What a stack of copies printed with no student on them is called. */
 export const BLANK_COPY_LABEL = 'Blank copies';
 
-/** What a stack printed from the assignment's menu for picked students is called. */
 export const PAPER_COPIES_LABEL = 'Paper copies';
 
-/** The record for a stack printed from the assignment's Print paper copies dialog. */
 export function paperCopiesRecord(
   batch: Pick<PaperBatch, 'seats'>
 ): PaperPrintedGroupRecord {
@@ -178,7 +174,6 @@ export function paperCopiesRecord(
     : { number: 0, answerChoices: 'all', blank: true };
 }
 
-/** What the print dialog needs for one printed group. */
 export function printedGroupForPrint(
   pick: PrintedGroupPick,
   translation?: PrintedTranslation
@@ -207,16 +202,17 @@ export function printedGroupForPrint(
   };
 }
 
-/** What a printed group's stack records about its version. */
 export function printedGroupRecord(
   pick: PrintedGroupPick
 ): PaperPrintedGroupRecord {
-  const { answerChoices, modifiedQuestions, supports, language } = pick.group;
+  const { answerChoices, supports, language } = pick.group;
   const questionIds = pick.questionIds ?? pick.group.questionIds;
+  const level = modificationLevelOf(pick.group);
   return {
     number: pick.number,
     answerChoices,
-    ...(modifiedQuestions ? { modifiedQuestions: true } : {}),
+    ...(level !== 0 ? { modifiedQuestions: true } : {}),
+    ...(level === 2 ? { modificationLevel: 2 as const } : {}),
     ...(supports?.length ? { supports } : {}),
     ...(language ? { language } : {}),
     ...(pick.single ? { single: true as const } : {}),
@@ -228,7 +224,6 @@ export function printedGroupRecord(
   };
 }
 
-/** One student's paper copy from the monitor, carrying their own modifications. */
 export function studentCopyPick(
   student: { rosterId: string; studentId: string },
   override: StudentOverride | undefined
@@ -249,14 +244,13 @@ export function studentCopyPick(
       readAloud: false,
       speechToText: false,
       printed: true,
-      ...(override?.modifiedQuestions ? { modifiedQuestions: true } : {}),
+      ...modificationLevelFields(modificationLevelOf(override)),
       ...(override?.supports?.length ? { supports: override.supports } : {}),
       ...(override?.language ? { language: override.language } : {}),
     },
   };
 }
 
-/** Copies with no student on them: the whole quiz as assigned, every answer choice. */
 export function blankCopyPick(): PrintedGroupPick {
   return {
     number: 0,
@@ -274,7 +268,6 @@ export function blankCopyPick(): PrintedGroupPick {
   };
 }
 
-/** Whether a student's copy differs from the assignment's quiz, so it prints as its own stack. */
 export function hasOwnPaperVersion(
   override: StudentOverride | undefined
 ): boolean {
@@ -289,12 +282,10 @@ export function hasOwnPaperVersion(
   );
 }
 
-/** What the assignment keeps about a printed group, so it can print later. */
 export function printedCopyPlan(pick: PrintedGroupPick): PaperCopyGroupPlan {
   return { ...printedGroupRecord(pick), students: pick.students };
 }
 
-/** Planned groups with no stack yet, as picks for the print dialog. */
 export function unprintedCopyPicks(
   plans: readonly PaperCopyGroupPlan[] | undefined,
   batches: readonly Pick<PaperBatch, 'printedGroup'>[]
@@ -314,7 +305,6 @@ export function unprintedCopyPicks(
     .map((p) => recordPick(p, p.students));
 }
 
-/** A saved group record back as a pick, for the print dialog or its translation. */
 export function recordPick(
   record: PaperPrintedGroupRecord,
   students: PrintedGroupPick['students'] = []
@@ -323,6 +313,7 @@ export function recordPick(
     number,
     answerChoices,
     modifiedQuestions,
+    modificationLevel,
     supports,
     language,
     single,
@@ -346,14 +337,15 @@ export function recordPick(
       readAloud: false,
       speechToText: false,
       printed: true,
-      ...(modifiedQuestions ? { modifiedQuestions } : {}),
+      ...modificationLevelFields(
+        modificationLevelOf({ modifiedQuestions, modificationLevel })
+      ),
       ...(supports?.length ? { supports } : {}),
       ...(language ? { language } : {}),
     },
   };
 }
 
-/** A device assignment's printed stacks in group order, each with the quiz version it printed. */
 export function printedReprintGroups(
   quiz: QuizData,
   batches: readonly PaperBatch[],
@@ -363,7 +355,6 @@ export function printedReprintGroups(
   quiz: QuizData;
   batch: PaperBatch;
   translation?: PrintedTranslation;
-  /** The group's recorded language. */
   language?: string;
 }[] {
   return printedStackOrder(batches).map((batch, i) => {
@@ -386,7 +377,6 @@ export function printedReprintGroups(
   });
 }
 
-/** Printed stacks in group order; `printedReprintGroups` translations follow this order. */
 export const printedStackOrder = (
   batches: readonly PaperBatch[]
 ): PaperBatch[] =>
@@ -394,23 +384,19 @@ export const printedStackOrder = (
     (a, b) => (a.printedGroup?.number ?? 0) - (b.printedGroup?.number ?? 0)
   );
 
-/** A group's language for the printed test paper: display text only, so the answer sheet and its import stay in English. */
 export interface PrintedTranslation {
   title?: string;
-  /** Language code, for the fixed words printed around stimuli. */
   language?: string;
   questions: Record<
     string,
     {
       text?: string;
       choices?: Record<string, string>;
-      /** Matching terms, English to localized. */
       terms?: Record<string, string>;
     }
   >;
 }
 
-/** English to localized, only when both lists line up one to one. */
 const zipWords = (
   english: readonly string[],
   localized: readonly string[] | undefined
@@ -420,7 +406,6 @@ const zipWords = (
     ? Object.fromEntries(english.map((e, i) => [e, localized[i]]))
     : undefined;
 
-/** Matching and ordering: their printed options and terms, from the translation's own fields. */
 const groupWords = (
   q: QuizQuestion,
   tr: QuestionTranslation
@@ -454,11 +439,12 @@ const englishChoices = (q: QuizQuestion): string[] | null => {
   return null;
 };
 
-/** The printed test paper's strings in one language, from reviewed and current translations only. */
 export function printedTranslation(
   quiz: QuizData,
   entries: Readonly<Record<string, QuestionTranslation>>,
-  group: Pick<ModificationGroup, 'modifiedQuestions'>,
+  group: Pick<ModificationGroup, 'modifiedQuestions'> & {
+    modificationLevel?: 1 | 2;
+  },
   title?: string
 ): PrintedTranslation | undefined {
   const questions: PrintedTranslation['questions'] = {};
@@ -466,8 +452,7 @@ export function printedTranslation(
     const tr = entries[q.id];
     if (!tr) continue;
     const out: PrintedTranslation['questions'][string] = {};
-    // A group's modified wording is the teacher's own text, so it prints as written.
-    const modified = group.modifiedQuestions && !!q.modifiedText?.trim();
+    const modified = !!modifiedTextFor(q, modificationLevelOf(group));
     if (!modified && tr.text) out.text = tr.text;
     const english = englishChoices(q);
     const localized = tr.choices;
@@ -486,7 +471,6 @@ export function printedTranslation(
   return { ...(title ? { title } : {}), questions };
 }
 
-/** Import picker order: the assignment's own stack, then groups by number, then blank copies. */
 export function importStackOrder(
   batch: Pick<PaperBatch, 'id' | 'printedGroup'>,
   assignment: { paperBatchId?: string }

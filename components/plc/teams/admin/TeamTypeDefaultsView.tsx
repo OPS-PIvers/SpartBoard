@@ -1,17 +1,10 @@
-// Admin Settings > Team type defaults (TEAMS_REDESIGN T3, T12, T22); props-driven so the harness can render it on fixtures.
-
 import React, { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { OrderRow } from '@/components/plc/redesignMockup/LayoutEditorModal';
-import {
-  EYEBROW,
-  INPUT,
-  META,
-  TextLink,
-} from '@/components/plc/redesignMockup/ui';
+import { INPUT, META, TextLink } from '@/components/plc/redesignMockup/ui';
 import { BUILT_IN_TEAM_TYPE_PRESETS } from '@/config/teamTypePresets';
 import { GOAL_COACH_MAX_CRITERIA } from '@/config/goalCoachRubric';
 import {
@@ -40,10 +33,11 @@ import {
   type RubricDraftRow,
 } from './teamTypeDefaultsModel';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 export interface TeamTypeDefaultsViewProps {
   defaults: TeamTypeDefaults;
-  /** Rejects to keep the edits on screen. */
   onSave: (
     type: PlcGroupType,
     preset: TeamTypePreset,
@@ -70,7 +64,9 @@ const PanelSection: React.FC<{
 }> = ({ title, extra, children }) => (
   <section className="pt-6">
     <div className="mb-1 flex items-center gap-3">
-      <h3 className={EYEBROW}>{title}</h3>
+      <SectionLabel as="h3" size="xs" space="none">
+        {title}
+      </SectionLabel>
       <span className="flex-1" />
       {extra}
     </div>
@@ -195,9 +191,14 @@ export const TeamTypeDefaultsView: React.FC<TeamTypeDefaultsViewProps> = ({
                 }}
                 note={
                   landing && (
-                    <span className="text-xxs font-bold uppercase tracking-wider text-brand-blue-primary">
+                    <SectionLabel
+                      as="span"
+                      tracking="wider"
+                      tone="brand"
+                      block={false}
+                    >
                       Landing page
-                    </span>
+                    </SectionLabel>
                   )
                 }
                 onMove={(d) => edit({ pages: move(draft.pages, i, d) })}
@@ -255,19 +256,19 @@ export const TeamTypeDefaultsView: React.FC<TeamTypeDefaultsViewProps> = ({
       </PanelSection>
 
       <PanelSection title="Hero default">
-        <select
+        <Select
           aria-label="Hero default"
-          {...tourAttr('teams.admin-defaults.hero-rule')}
+          anchor={tourAttr('teams.admin-defaults.hero-rule')}
           value={draft.heroRule}
-          onChange={(e) => edit({ heroRule: e.target.value as TeamHeroRule })}
-          className={`${INPUT} mt-1 py-1.5`}
+          onChange={(value) => edit({ heroRule: value })}
+          className="mt-1"
         >
           {heroOptions.map((h) => (
             <option key={h} value={h}>
               {HERO_RULE_LABELS[h]}
             </option>
           ))}
-        </select>
+        </Select>
       </PanelSection>
 
       <PanelSection
@@ -292,27 +293,27 @@ export const TeamTypeDefaultsView: React.FC<TeamTypeDefaultsViewProps> = ({
                   )}
                   className={`${INPUT} min-w-0 flex-1 py-1.5`}
                 />
-                <select
+                <Select
                   value={s.kind}
-                  onChange={(e) =>
+                  onChange={(value) =>
                     setSection(i, {
-                      kind: e.target.value as MeetingNoteBlockKind,
+                      kind: value,
                     })
                   }
                   aria-label={`Block for ${s.heading}`}
-                  {...tourFieldAttr(
+                  anchor={tourFieldAttr(
                     'teams.admin-defaults.section-kind',
                     'teams-admin-defaults',
                     String(i)
                   )}
-                  className={`${INPUT} py-1.5`}
+                  className="w-auto"
                 >
                   {MEETING_NOTE_BLOCK_KINDS.map((k) => (
                     <option key={k} value={k}>
                       {BLOCK_KIND_LABELS[k]}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <IconButton
                   icon={<Trash2 className="h-3.5 w-3.5" />}
                   label="Remove section"

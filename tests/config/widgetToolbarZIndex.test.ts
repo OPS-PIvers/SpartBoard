@@ -3,7 +3,6 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Z_INDEX, type ZIndexLayer } from '@/config/zIndex';
 
-// The widget toolbar is portalled to <body>, so it competes with every full-screen overlay.
 const BELOW_TOOLBAR: ZIndexLayer[] = [
   'base',
   'decorator',
@@ -30,9 +29,9 @@ const BELOW_TOOLBAR: ZIndexLayer[] = [
   'shareChip',
   'drawer',
   'widgetActionBar',
+  'bellReminder',
 ];
 
-// Full-screen surfaces that sit under the toolbar on purpose.
 const ALLOWED_LOW_OVERLAYS = new Set([
   'components/layout/DashboardView.tsx:backdrop', // spotlight dim; the spotlit widget keeps its toolbar
   'components/layout/AnnotationOverlay.tsx:annotationChrome', // pointer-events-none annotation chrome
@@ -88,7 +87,7 @@ describe('widget toolbar stacking', () => {
           key && /^\d+$/.test(key)
             ? src.includes('createPortal')
               ? Number(key)
-              : undefined // a numeric z on an inline surface stays inside its parent's stacking context
+              : undefined
             : key && key in Z_INDEX
               ? Z_INDEX[key as ZIndexLayer]
               : undefined;

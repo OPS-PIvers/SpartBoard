@@ -1,8 +1,3 @@
-/**
- * A Word file or exported Google Doc with figures, a table and chemistry:
- * what the reader keeps, and what it tells the teacher it could not.
- * Fixtures are real .docx archives built with JSZip.
- */
 import { describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
 import { readDocx } from '@/utils/quizDocumentImport/docxReader';
@@ -38,7 +33,11 @@ async function makeDocx(body: string, pictures: string[] = []): Promise<Blob> {
       .map((id) => `<Relationship Id="${id}" Target="media/${id}.png"/>`)
       .join('')}</Relationships>`
   );
-  for (const id of pictures) zip.file(`word/media/${id}.png`, id);
+  for (const id of pictures)
+    zip.file(
+      `word/media/${id}.png`,
+      new Uint8Array([0x89, 0x50, 0x4e, 0x47, ...new TextEncoder().encode(id)])
+    );
   return zip.generateAsync({ type: 'blob' });
 }
 

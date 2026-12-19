@@ -1,4 +1,3 @@
-// District library origin marker (QUIZ_MCA_PRACTICE.md M27-M30): library content stays read-only when linked and never goes on a share link.
 import type { QuizMetadata } from '@/types';
 
 export const DISTRICT_READ_ONLY_MESSAGE =
@@ -7,7 +6,6 @@ export const DISTRICT_READ_ONLY_MESSAGE =
 export const DISTRICT_SHARE_REFUSAL =
   "This quiz uses District library questions, which stay inside the district, so it can't go on a share link. Share it with your PLC instead.";
 
-/** Library id of a teacher's linked copy, so adding the same item twice finds the first copy. */
 export const districtLinkedQuizId = (itemId: string): string =>
   `district-${itemId}`;
 
@@ -25,7 +23,6 @@ const markOf = (m: Marked | null | undefined): string | null =>
     ? m.districtItemId
     : null;
 
-/** Library item ids the content came from: marked questions and slots that draw from library banks. */
 export function districtItemIdsOf(content: MarkedContent): string[] {
   const out = new Set<string>();
   for (const q of content.questions ?? []) {
@@ -44,7 +41,6 @@ export type DistrictMetaFields = Pick<
   'districtOrigin' | 'districtLinkedItemId'
 >;
 
-/** Marker fields to write with quiz metadata; the origin only grows, so removing library questions never clears it. */
 export function districtMetaFields(
   content: MarkedContent,
   existing?: DistrictMetaFields | null,
@@ -65,12 +61,10 @@ export function districtMetaFields(
   };
 }
 
-/** True for a teacher's linked, read-only copy of a library quiz. */
 export const isDistrictLinkedCopy = (
   meta: Pick<QuizMetadata, 'districtLinkedItemId'> | null | undefined
 ): boolean => !!meta?.districtLinkedItemId;
 
-/** True when the quiz, its draw banks or its metadata carry library content. */
 export function hasDistrictContent(
   content: MarkedContent,
   banks: Iterable<MarkedContent & Marked> = [],
@@ -84,7 +78,6 @@ export function hasDistrictContent(
   return false;
 }
 
-/** Throws the share refusal for library content (M30: no share links). */
 export function assertShareableOutsideLibrary(
   content: MarkedContent,
   banks?: Iterable<MarkedContent & Marked>,
@@ -95,7 +88,6 @@ export function assertShareableOutsideLibrary(
   }
 }
 
-/** Responses that answered a question the newer version drops; "Sync to latest" warns before losing them from scoring. */
 export function responsesAnsweringRemoved(
   previousIds: readonly string[],
   nextIds: readonly string[],
@@ -111,7 +103,6 @@ export function responsesAnsweringRemoved(
   return { removed, responseCount };
 }
 
-/** The removed-questions warning before Sync to latest: District library copies only, and never when bank draws are involved, whose served ids never match the canonical's fixed questions. */
 export function shouldCheckSyncRemovals(input: {
   linkedCopy: boolean;
   assignmentDrewFromBanks: boolean;

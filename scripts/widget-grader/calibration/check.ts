@@ -1,6 +1,3 @@
-// R22 calibration check: the judge's blind runs on held-out widgets against Paul's scores.
-// node scripts/widget-grader/calibration/check.ts --held-out a,b,c,d,e --runs out/x/judge/a.run1.json,...
-
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,7 +35,6 @@ export interface AgreementFile {
 
 const round = (n: number): number => Math.round(n * 1000) / 1000;
 
-/** Latest Paul score per widget and criterion. */
 export function latestPaulScores(
   examples: CalibrationExample[],
   widgets: string[]
@@ -99,7 +95,6 @@ export function computeAgreement(opts: {
       }
     }
     maxSpread = Math.max(maxSpread, Math.max(...levels) - Math.min(...levels));
-    // Level 0 is the gate failure where a gate covers it; the judge must catch it on every run.
     if (e.paul === 0) {
       gateTotal++;
       if (levels.every((l) => l === 0)) gateCaught++;

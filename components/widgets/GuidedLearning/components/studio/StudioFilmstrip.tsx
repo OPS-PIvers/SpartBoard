@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useContext,
@@ -45,6 +46,9 @@ import { modShortcutLabel } from './useStudioShortcuts';
 import { useFileDrop } from './useFileDrop';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StudioWelcomeCard } from './StudioWelcomeCard';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SlideItem {
   id: string;
@@ -72,9 +76,7 @@ interface SlideThumbProps {
   onDuplicate: (index: number) => void;
   onPaste: (index: number) => void;
   onReplace: (index: number) => void;
-  /** Copies a Claude starter prompt for the slide; absent without connector access. */
   onCopyForClaude?: (index: number) => void;
-  /** Steps waiting on the clipboard. */
   pasteCount: number;
 }
 
@@ -201,7 +203,6 @@ const SlideThumbBody = React.memo(function SlideThumbBody({
   );
 });
 
-// Only the thumbnails whose state changed re-render when the current slide moves.
 const SlideThumb: React.FC<SlideThumbProps> = (props) => {
   const { index, counts } = useContext(CurrentSlideContext);
   const i = props.slide.index;
@@ -257,12 +258,10 @@ type FilmstripState = Pick<
 
 interface FilmstripBodyProps extends FilmstripState {
   stepCounts: number[];
-  /** `order[i]` is the old index of the slide now at `i`; `moved` is the dragged slide's old index. */
   onReorderSlides: (order: number[], moved: number) => void;
   collapsed: boolean;
   onToggleCollapsed?: () => void;
   onCopyForClaude?: (index: number) => void;
-  /** Whether the pinned Welcome card is selected. */
   welcomeSelected: boolean;
   onSelectWelcome?: () => void;
 }
@@ -275,7 +274,6 @@ const sameProps = (a: FilmstripBodyProps, b: FilmstripBodyProps) =>
       : Object.is(a[k], b[k])
   );
 
-// Step edits leave the slides as they were, so typing skips the whole strip.
 const FilmstripBody = React.memo(function FilmstripBody({
   imageUrls,
   imageKinds,
@@ -332,7 +330,6 @@ const FilmstripBody = React.memo(function FilmstripBody({
   );
   const takeReplacement = useCallback(
     ([file]: File[]) => {
-      // The slide may have moved while the picker was open.
       const at = replaceIndexRef.current;
       const url = replaceUrlRef.current;
       const index = imageUrls[at] === url ? at : imageUrls.indexOf(url);
@@ -344,7 +341,6 @@ const FilmstripBody = React.memo(function FilmstripBody({
   const [captureMode, setCaptureMode] = useState<CaptureMode | null>(null);
   const drop = useFileDrop((files) => void uploadFromFiles(files));
 
-  // Slide URLs can repeat, so items are keyed by position and reordered by index.
   const slides = useMemo<SlideItem[]>(
     () =>
       imageUrls.map((url, index) => ({
@@ -399,7 +395,6 @@ const FilmstripBody = React.memo(function FilmstripBody({
     ]
   );
 
-  // Ctrl/⌘+V anywhere outside a text field adds the clipboard image as a slide.
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -411,7 +406,6 @@ const FilmstripBody = React.memo(function FilmstripBody({
       ) {
         return;
       }
-      // The Welcome image and pickers in other dialogs take their own paste.
       const own = navRef.current?.closest('[role="dialog"]');
       const dialog =
         target instanceof Element ? target.closest('[role="dialog"]') : null;
@@ -442,18 +436,16 @@ const FilmstripBody = React.memo(function FilmstripBody({
         className="relative flex min-h-0 flex-col items-center gap-2 border-r border-slate-200 bg-white py-3"
         {...drop.handlers}
       >
-        <button
-          type="button"
+        <IconButton
+          icon={<PanelLeftOpen className="h-4 w-4" aria-hidden="true" />}
+          label={t('glStudio.showSlides')}
+          variant="muted"
+          shape="square"
           onClick={onToggleCollapsed}
           aria-expanded={false}
-          aria-label={t('glStudio.showSlides')}
-          title={t('glStudio.showSlides')}
           {...tourAttr('studio.slides-show')}
           data-testid="gl-studio-filmstrip-toggle"
-          className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
-        >
-          <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
-        </button>
+        />
         {imageUrls.length > 0 && (
           <span className="text-center text-xxs font-bold tabular-nums text-slate-600">
             {t('glStudio.slidePosition', {
@@ -487,25 +479,25 @@ const FilmstripBody = React.memo(function FilmstripBody({
       {...drop.handlers}
     >
       <div className="flex shrink-0 items-center gap-2 py-2 pl-3 pr-1.5">
-        <h2 className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="h2" tracking="wider" space="none">
           {t('glStudio.slides')}
-        </h2>
+        </SectionLabel>
         <span className="min-w-0 flex-1 truncate text-right text-xxs text-slate-400">
           {imageUrls.length > 1 && t('glStudio.dragToReorder')}
         </span>
         {onToggleCollapsed && (
-          <button
-            type="button"
+          <IconButton
+            icon={<PanelLeftClose className="h-4 w-4" aria-hidden="true" />}
+            label={t('glStudio.hideSlides')}
+            variant="muted"
+            size="xs"
+            shape="rounded"
+            className="shrink-0"
             onClick={onToggleCollapsed}
             aria-expanded
-            aria-label={t('glStudio.hideSlides')}
-            title={t('glStudio.hideSlides')}
             {...tourAttr('studio.slides-hide')}
             data-testid="gl-studio-filmstrip-toggle"
-            className="shrink-0 rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
-          >
-            <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-          </button>
+          />
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 custom-scrollbar">
@@ -532,7 +524,7 @@ const FilmstripBody = React.memo(function FilmstripBody({
         </CurrentSlideContext.Provider>
         {uploadProgress && (
           <p className="mt-2 flex items-center gap-1.5 text-xxs font-bold text-brand-blue-primary">
-            <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
+            <Spinner size="xxs" className="shrink-0" />
             <span className="truncate">
               {t('glStudio.uploadingFile', {
                 name: uploadProgress.fileName,
@@ -581,16 +573,17 @@ const FilmstripBody = React.memo(function FilmstripBody({
             }
           />
         </div>
-        <button
+        <Button
           type="button"
           {...tourAttr('studio.paste-slide')}
           onClick={() => void uploadFromClipboard()}
           title={t('glStudio.pasteHint')}
-          className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-slate-700 transition-colors hover:border-slate-400"
+          variant="outline"
+          textCase="sentence"
         >
           <Clipboard className="h-4 w-4" aria-hidden="true" />
           {t('glStudio.paste')}
-        </button>
+        </Button>
       </div>
       {dropOverlay}
       {captureMode && (
@@ -606,20 +599,15 @@ const FilmstripBody = React.memo(function FilmstripBody({
 
 interface StudioFilmstripProps {
   state: GuidedLearningEditorController;
-  /** Deletes a slide; the Studio passes one that offers Undo. */
   onDeleteSlide?: (index: number) => void;
-  /** Folded to a narrow rail that shows only the current slide. */
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
   onCopyForClaude?: (index: number) => void;
-  /** Picks a slide; the Studio passes one that also leaves the Welcome card. */
   onSelectSlide?: (index: number) => void;
-  /** Shows the pinned Welcome card. */
   onSelectWelcome?: () => void;
   welcomeSelected?: boolean;
 }
 
-/** Left column: slide thumbnails to pick, reorder, add, replace and delete. */
 export const StudioFilmstrip: React.FC<StudioFilmstripProps> = ({
   state,
   onDeleteSlide,
@@ -633,7 +621,6 @@ export const StudioFilmstrip: React.FC<StudioFilmstripProps> = ({
   const { t } = useTranslation();
   const { showConfirm } = useDialog();
   const { steps, imageUrls, reorderImages, slideMoveReordersSteps } = state;
-  // Asks only when taking the slide's steps along would change play order.
   const onReorderSlides = useCallback(
     (order: number[], moved: number) => {
       if (!slideMoveReordersSteps(order, moved)) {

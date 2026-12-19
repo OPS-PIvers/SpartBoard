@@ -1,17 +1,8 @@
-/**
- * Quiz translation (docs/plans/QUIZ_TRANSLATION.md §5, §6). Two callables:
- *
- *   - `translateQuizV1` (teacher): one Gemini call per quiz per language,
- *     server-validated for index alignment, metered per teacher and per org.
- *   - `translateResponseV1` (teacher): back-translation of one free-response
- *     answer for grading.
- *
- * The client owns Drive, so this function returns the payload and the
- * per-question source hashes; it never writes a sidecar itself.
- */
 import './functionsInit';
+import { usageDistrict } from './usageDistrict';
 import { ANTHROPIC_API_KEY } from './secrets';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { withDistrictCaller } from './districtScope';
 import * as admin from './firebaseAdmin';
 import { Type, Schema, ThinkingLevel } from '@google/genai';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -32,7 +23,6 @@ type Firestore = admin.firestore.Firestore;
 
 export const QUIZ_TRANSLATION_SETTINGS_DOC = 'quiz_translation';
 
-// Mirrors config/quizTranslation.ts; functions cannot import the root package.
 export const QUIZ_TRANSLATION_LANGUAGES: readonly {
   code: string;
   label: string;
@@ -44,7 +34,6 @@ export const QUIZ_TRANSLATION_LANGUAGES: readonly {
 ];
 export const DEFAULT_MONTHLY_CAP_UNITS = 2000;
 export const DEFAULT_MONTHLY_CAP_OUTPUT_TOKENS = 8_000_000;
-/** Teacher-per-day ceilings (§5, §6). */
 export const TEACHER_DAILY_LIMIT = 40;
 export const BACK_TRANSLATION_DAILY_LIMIT = 200;
 
@@ -54,7 +43,6 @@ export interface QuizTranslationSettings {
   monthlyCapOutputTokens: number;
 }
 
-/** Free-response rubric shape; structurally mirrored by the translation. */
 export interface TranslatableRubric {
   criteria?: { name?: string; descriptors?: string[] }[];
 }
@@ -64,11 +52,9 @@ export interface TranslatableQuestion extends HashableQuestion {
   incorrectAnswers?: string[];
   matchingDistractors?: string[];
   rubricSnapshot?: TranslatableRubric;
-  /** Answers that are only a picture: their generated labels are never sent to the model. */
   imageOnlyAnswers?: { text?: unknown }[];
 }
 
-/** Stands in for a picture-only answer in the prompt; the label goes back in after. */
 export const PICTURE_TOKEN = '[picture]';
 
 const imageOnlyLabels = (q: TranslatableQuestion | undefined): Set<string> =>
@@ -79,7 +65,6 @@ const imageOnlyLabels = (q: TranslatableQuestion | undefined): Set<string> =>
     )
   );
 
-/** Puts each picture-only label back where the model saw the token, so it is never translated. */
 export function restoreImageOnlyLabels(
   q: TranslatableQuestion | undefined,
   t: QuestionTranslation
@@ -126,7 +111,6 @@ export function restoreImageOnlyLabels(
 
 export interface QuestionTranslation {
   text: string;
-  /** FIB only: the translated accepted answer, snapshotted onto the assignment for grading. */
   answer?: string;
   choices?: string[];
   matchingLeft?: string[];
@@ -156,16 +140,13 @@ export interface TranslateQuizResponse {
   cap: { remaining: number; total: number };
 }
 
-/** Which ceiling stopped the call; surfaced in the `resource-exhausted` details. */
 export type QuotaReason = 'daily' | 'units' | 'outputTokens';
 
-/** Request-size ceilings — a hostile payload must not reach Gemini or Firestore. */
 export const MAX_TRANSLATABLE_QUESTIONS = 200;
 export const MAX_TRANSLATABLE_QUESTIONS_BYTES = 200_000;
 export const MAX_TRANSLATABLE_TITLE_CHARS = 1000;
 export const MAX_BACK_TRANSLATION_CHARS = 5000;
 
-/** Injected so tests exercise the decisions, not Vertex or Firestore. */
 export interface TranslationDeps {
   db: Firestore;
   generate: (input: {
@@ -176,15 +157,12 @@ export interface TranslationDeps {
     maxOutputTokens: number;
   }) => Promise<{
     text: string | undefined;
-    /** `MAX_TOKENS` when the output was cut off. */
     finishReason?: string;
     outputTokens: number;
     model: string;
   }>;
   now: () => number;
 }
-
-// ── Ids, settings and quota ────────────────────────────────────────────────
 
 export function monthlyTranslationDocId(nowMs: number): string {
   const d = new Date(nowMs);
@@ -237,17 +215,12 @@ const usageRefs = (db: Firestore, uid: string, nowMs: number) => ({
     .doc(teacherDailyTranslationDocId(uid, nowMs)),
 });
 
-/**
- * Reserve one translation unit BEFORE the model call. Reading and incrementing
- * in one transaction is what makes the caps real: a failed generation is still
- * paid for, and two concurrent calls at cap-1 cannot both pass.
- * Hard block (never degrade): translation has no cheaper tier.
- */
 export async function reserveTranslationUnit(
   db: Firestore,
   uid: string,
   settings: QuizTranslationSettings,
-  nowMs: number
+  nowMs: number,
+  district: { orgId?: string } = {}
 ): Promise<{ remaining: number; total: number }> {
   const { monthlyRef, dailyRef } = usageRefs(db, uid, nowMs);
   const permRef = db.collection('global_permissions').doc('quiz-translation');
@@ -285,12 +258,15 @@ export async function reserveTranslationUnit(
     if (config.dailyLimitEnabled !== false && num(daily, 'count') >= dailyLimit)
       block('daily', 'Daily translation limit reached. Try again tomorrow.');
     tx.set(monthlyRef, { units: inc(1), updatedAt: nowMs }, { merge: true });
-    tx.set(dailyRef, { count: inc(1), updatedAt: nowMs }, { merge: true });
+    tx.set(
+      dailyRef,
+      { count: inc(1), updatedAt: nowMs, ...district },
+      { merge: true }
+    );
     return { remaining: Math.max(0, remaining - 1), total };
   });
 }
 
-/** Post-call token spend for a reserved unit. Runs on success AND on failure. */
 export async function billTranslationTokens(
   db: Firestore,
   uid: string,
@@ -299,26 +275,17 @@ export async function billTranslationTokens(
 ): Promise<void> {
   if (outputTokens <= 0) return;
   const { monthlyRef } = usageRefs(db, uid, nowMs);
-  // Only the monthly doc's outputTokens is ever read (reserveTranslationUnit's
-  // token-cap check) — no daily write to keep.
   await monthlyRef.set(
     { outputTokens: inc(outputTokens), updatedAt: nowMs },
     { merge: true }
   );
 }
 
-/**
- * Reserve one back-translation unit BEFORE the model call, mirroring
- * `reserveTranslationUnit`: a failed generation is still paid for, and two
- * concurrent calls at cap-1 cannot both pass. Back-translation is metered on
- * its own ceiling only (`answerDailyLimit` on the quiz-translation row, default 200/teacher/day), so it never spends the org's
- * quiz-translation cap. `backUnits` on the monthly doc is for visibility,
- * not for any gate.
- */
 export async function reserveBackTranslationUnit(
   db: Firestore,
   uid: string,
-  nowMs: number
+  nowMs: number,
+  district: { orgId?: string } = {}
 ): Promise<void> {
   const { monthlyRef, dailyRef } = usageRefs(db, uid, nowMs);
   const permRef = db.collection('global_permissions').doc('quiz-translation');
@@ -341,7 +308,11 @@ export async function reserveBackTranslationUnit(
         'resource-exhausted',
         'Daily back-translation limit reached. Try again tomorrow.'
       );
-    tx.set(dailyRef, { backCount: inc(1), updatedAt: nowMs }, { merge: true });
+    tx.set(
+      dailyRef,
+      { backCount: inc(1), updatedAt: nowMs, ...district },
+      { merge: true }
+    );
     tx.set(
       monthlyRef,
       { backUnits: inc(1), updatedAt: nowMs },
@@ -350,7 +321,6 @@ export async function reserveBackTranslationUnit(
   });
 }
 
-/** Post-call token spend for a reserved back-translation unit. */
 export async function billBackTranslationTokens(
   db: Firestore,
   uid: string,
@@ -365,9 +335,6 @@ export async function billBackTranslationTokens(
   );
 }
 
-// ── Feature flag (server mirror of the client's canAccessFeature) ───────────
-
-/** Server twin of `canAccessFeature('quiz-translation')`: an absent doc passes admins only. */
 export async function assertQuizTranslationFeature(
   db: Firestore,
   email: string | undefined,
@@ -386,7 +353,6 @@ export async function assertQuizTranslationFeature(
     );
 }
 
-/** The `gemini-functions` kill switch, and its exclude list, stop translation too. */
 export async function assertGeminiEnabled(
   db: Firestore,
   email?: string | null
@@ -402,12 +368,9 @@ export async function assertGeminiEnabled(
     );
 }
 
-// ── Alignment helpers ──────────────────────────────────────────────────────
-
 const nonBlank = (s: string | undefined): s is string =>
   !!s && s.trim().length > 0;
 
-/** MC: answer then distractors. MA: right options then wrong (mirrors utils/quizMultiAnswer multiAnswerOptions). */
 export const filteredChoices = (q: TranslatableQuestion): string[] =>
   isMultiAnswer(q.type)
     ? [
@@ -436,13 +399,11 @@ export function parseMatchingPairs(
 export const orderingItems = (q: TranslatableQuestion): string[] =>
   (q.correctAnswer ?? '').split('|').filter(Boolean);
 
-/** A run of two or more underscores is how a FIB stem writes a blank. */
 const FIB_BLANK_RE = /_{2,}/g;
 const FIB_TOKEN_RE = /\[\[\d+\]\]/g;
 
 export const isFillInTheBlank = (type: string) => type === 'FIB';
 
-/** Replace each blank with `[[n]]` so the model cannot reflow or drop it. */
 export function tokenizeFibStem(text: string): {
   text: string;
   blanks: string[];
@@ -458,14 +419,10 @@ export function tokenizeFibStem(text: string): {
 export const fibTokens = (text: string): string[] =>
   text.match(FIB_TOKEN_RE) ?? [];
 
-/** Put the original underscore runs back; an unknown token is left as-is. */
-// Joins per-blank answers in a multi-blank key; mirrors utils/quizFibBlanks.ts.
 const FIB_BLANK_SEP = '\u001F';
 
-/** 1 for a single-answer key. */
 const fibKeyBlanks = (key: string): number => key.split(FIB_BLANK_SEP).length;
 
-/** A multi-blank key as the model reads it: "red | blue". */
 const fibAnswerForPrompt = (key: string): string =>
   key.split(FIB_BLANK_SEP).join(' | ');
 
@@ -476,10 +433,8 @@ export function restoreFibStem(text: string, blanks: string[]): string {
   });
 }
 
-/** Sorted token multiset, so order changes in the target language are allowed. */
 const sortedTokens = (text: string): string => fibTokens(text).sort().join(',');
 
-// Mirrors hooks/useQuizSession.ts normalizeAnswer.
 const normalizeAnswer = (s: string): string =>
   s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ё/g, 'е');
 
@@ -494,10 +449,6 @@ const isFreeResponse = (type: string) => type === 'free-response';
 const hasForbiddenChar = (values: string[]): boolean =>
   values.some((v) => v.includes('|') || v.includes(':'));
 
-/**
- * Index alignment is the load-bearing invariant: every array must match the
- * FILTERED source array in length and order. Returns null when valid.
- */
 export function validateQuizTranslation(
   source: TranslatableQuestion[],
   requestedIds: string[],
@@ -564,7 +515,6 @@ export function validateQuizTranslation(
       const expected = tokenizeFibStem(q.text ?? '');
       if (sortedTokens(t.text) !== sortedTokens(expected.text))
         return `Question ${id}: the translated stem must keep exactly the ${expected.blanks.length} blank token(s) from the English stem.`;
-      // An English FIB with no answer key has nothing to translate.
       if (
         (q.correctAnswer ?? '').trim() !== '' &&
         (typeof t.answer !== 'string' || t.answer.trim() === '')
@@ -594,8 +544,6 @@ export function validateQuizTranslation(
   }
   return null;
 }
-
-// ── Prompt and schema ──────────────────────────────────────────────────────
 
 export function buildQuizTranslationResponseSchema(): Schema {
   const stringArray = { type: Type.ARRAY, items: { type: Type.STRING } };
@@ -641,7 +589,6 @@ export function buildQuizTranslationResponseSchema(): Schema {
   };
 }
 
-/** Per-language conventions appended to the system instruction. */
 export const TRANSLATION_LOCALE_NOTES: Readonly<Record<string, string>> = {
   es: 'Use neutral Latin American Spanish familiar to students in US schools, with “ ” quotation marks throughout.',
   so: 'Use standard Somali Latin-script orthography as used in Somali-language schooling.',
@@ -657,7 +604,6 @@ export function buildSystemInstruction(
   return [
     `You are an experienced K-12 teacher and professional translator who writes classroom assessments in ${languageLabel}.`,
     `Translate an English quiz into ${languageLabel} (BCP-47 code "${locale}") for students who are still learning English.`,
-    // Quality
     `Translate meaning, not words. Write what a native ${languageLabel}-speaking teacher would put on a test: natural, clear, grade-appropriate wording with the everyday school vocabulary students know. Avoid literal calques and legal or technical register.`,
     'Render US school terms (grade levels, high school, assessments, academic integrity) with their usual equivalents in that language.',
     'Students read the source materials (articles, passages, videos) in English. Every title of an article, section, book or video, and every phrase the English puts in quotation marks, is something students must find there: write your translation followed by the original English in parentheses.',
@@ -672,7 +618,6 @@ export function buildSystemInstruction(
     'Keep the assessment fair: add no hints or explanations, do not simplify away the concept being tested, keep answer choices parallel in grammar and length, and never make the correct choice easier to spot than the distractors.',
     'Use the target language’s quotation marks and punctuation, and proofread for spelling and grammar.',
     ...(note ? [note] : []),
-    // Structure
     'Preserve numbers, units, code, LaTeX and markup verbatim.',
     'Keep every array the same length and the same order as the input array it mirrors.',
     'Multiple-choice options must remain mutually distinct after translation.',
@@ -743,15 +688,12 @@ interface RawTranslatedQuestion extends QuestionTranslation {
   rubric?: TranslatableRubric;
 }
 
-/** Keep only the fields that belong to the question's type — never spread. */
 function pickForType(
   type: string,
   q: RawTranslatedQuestion
 ): QuestionTranslation {
   const text = typeof q.text === 'string' ? q.text : '';
   if (isMultipleChoice(type))
-    // Invariant: `choices` follow filteredChoices order (MC: [0] is correct), so
-    // consumers map by index onto the shuffled English array — never render in order.
     return { text, ...(q.choices ? { choices: q.choices } : {}) };
   if (isMatching(type))
     return {
@@ -793,13 +735,11 @@ function shapeOutput(
   const questions: Record<string, QuestionTranslation> = {};
   for (const q of parsed.questions ?? []) {
     if (!q || typeof q.id !== 'string') continue;
-    // Unknown ids are kept so the validator can reject them by name.
     const source = byId.get(q.id);
     const shaped = restoreImageOnlyLabels(
       source,
       pickForType(source?.type ?? '', q)
     );
-    // An audio-only prompt has no text, so the model must not invent one.
     if (source && !source.text?.trim()) shaped.text = '';
     questions[q.id] = shaped;
   }
@@ -808,8 +748,6 @@ function shapeOutput(
     questions,
   };
 }
-
-// ── Core ───────────────────────────────────────────────────────────────────
 
 export function parseTranslateQuizRequest(raw: unknown): TranslateQuizRequest {
   const data = (raw ?? {}) as Record<string, unknown>;
@@ -865,14 +803,14 @@ export function parseTranslateQuizRequest(raw: unknown): TranslateQuizRequest {
   };
 }
 
-/** D17: v1 only translates quizzes whose source is English or unset. */
 export const isEnglishSource = (lang: string | undefined): boolean =>
   !lang || lang.toLowerCase().startsWith('en');
 
 export async function translateQuiz(
   request: TranslateQuizRequest,
   uid: string,
-  deps: TranslationDeps
+  deps: TranslationDeps,
+  district: { orgId?: string } = {}
 ): Promise<TranslateQuizResponse> {
   if (request.bankSlots != null)
     throw new HttpsError(
@@ -918,12 +856,14 @@ export async function translateQuiz(
   const maxOutputTokens = isFullQuiz ? 16384 : 4096;
   const byId = new Map(request.questions.map((q) => [q.id, q]));
 
-  // Reserve the unit first: a rejected or truncated generation costs real tokens
-  // and must not be retryable for free. One reserved unit may fund the initial
-  // generate call plus its single repair retry; real spend stays bounded by the
-  // outputTokens ceiling regardless.
   const nowMs = deps.now();
-  const cap = await reserveTranslationUnit(deps.db, uid, settings, nowMs);
+  const cap = await reserveTranslationUnit(
+    deps.db,
+    uid,
+    settings,
+    nowMs,
+    district
+  );
 
   let outputTokens = 0;
   let shaped: {
@@ -947,7 +887,6 @@ export async function translateQuiz(
       });
       outputTokens += result.outputTokens;
       model = result.model;
-      // A truncated array is a MISALIGNED array — never serve it.
       if (result.finishReason === 'MAX_TOKENS')
         throw new HttpsError(
           'invalid-argument',
@@ -984,7 +923,6 @@ export async function translateQuiz(
       complaint ?? 'The translation did not match the quiz structure.'
     );
 
-  // Blanks come back as tokens; put the underscore runs back before the sidecar sees them.
   for (const [id, entry] of Object.entries(shaped.questions)) {
     const q = byId.get(id);
     if (!q || !isFillInTheBlank(q.type)) continue;
@@ -1018,7 +956,8 @@ export async function translateQuiz(
 export async function translateResponse(
   input: { text: string; sourceLocale: string },
   uid: string,
-  deps: TranslationDeps
+  deps: TranslationDeps,
+  district: { orgId?: string } = {}
 ): Promise<{ text: string; model: string }> {
   const settings = await loadTranslationSettings(deps.db);
   if (!settings.enabledLanguages.includes(input.sourceLocale))
@@ -1027,10 +966,8 @@ export async function translateResponse(
       'That language is not enabled for translation.'
     );
 
-  // Reserve before the model call: a rejected or truncated generation still
-  // costs real tokens and must not be retryable for free (mirrors translateQuiz).
   const nowMs = deps.now();
-  await reserveBackTranslationUnit(deps.db, uid, nowMs);
+  await reserveBackTranslationUnit(deps.db, uid, nowMs, district);
 
   let outputTokens = 0;
   try {
@@ -1085,7 +1022,6 @@ function buildDefaultDeps(): TranslationDeps {
         systemInstruction,
         responseMimeType: 'application/json',
         ...(responseSchema ? { responseSchema } : {}),
-        // Flash models reject MINIMAL; LOW is accepted by lite and flash alike.
         thinkingLevel: ThinkingLevel.LOW,
         temperature: 0.2,
         maxOutputTokens,
@@ -1102,8 +1038,6 @@ function buildDefaultDeps(): TranslationDeps {
   };
 }
 
-// ── Callables ──────────────────────────────────────────────────────────────
-
 export const translateQuizV1 = onCall(
   {
     memory: '512MiB',
@@ -1113,13 +1047,12 @@ export const translateQuizV1 = onCall(
     invoker: 'public',
     secrets: [ANTHROPIC_API_KEY],
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     if (!request.auth)
       throw new HttpsError('unauthenticated', 'Sign-in required.');
     if (request.auth.token.studentRole === true)
       throw new HttpsError('permission-denied', 'Teacher account required.');
-    // Unverified claims can't prove ownership of the caller's address (email/password sign-in allows a self-reported one) — same rail as organizationUserActivity.ts / isAdmin().
     if (request.auth.token.email_verified !== true)
       throw new HttpsError(
         'permission-denied',
@@ -1136,9 +1069,10 @@ export const translateQuizV1 = onCall(
     return translateQuiz(
       parseTranslateQuizRequest(request.data),
       request.auth.uid,
-      deps
+      deps,
+      usageDistrict(request.auth.token)
     );
-  }
+  })
 );
 
 export const translateResponseV1 = onCall(
@@ -1150,13 +1084,12 @@ export const translateResponseV1 = onCall(
     invoker: 'public',
     secrets: [ANTHROPIC_API_KEY],
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     if (!request.auth)
       throw new HttpsError('unauthenticated', 'Sign-in required.');
     if (request.auth.token.studentRole === true)
       throw new HttpsError('permission-denied', 'Teacher account required.');
-    // Unverified claims can't prove ownership of the caller's address (email/password sign-in allows a self-reported one) — same rail as organizationUserActivity.ts / isAdmin().
     if (request.auth.token.email_verified !== true)
       throw new HttpsError(
         'permission-denied',
@@ -1182,6 +1115,11 @@ export const translateResponseV1 = onCall(
       request.auth.uid
     );
     await assertGeminiEnabled(deps.db, request.auth.token.email);
-    return translateResponse({ text, sourceLocale }, request.auth.uid, deps);
-  }
+    return translateResponse(
+      { text, sourceLocale },
+      request.auth.uid,
+      deps,
+      usageDistrict(request.auth.token)
+    );
+  })
 );

@@ -1,10 +1,3 @@
-/**
- * RR-10 sub-decision 7: every authored control must be shown to reach a
- * runtime code path that reads it. Each case authors through the real
- * section, projects the question the way the session does, and drives the
- * real student-side reader — closing the editor→runtime loop that the Video
- * Activity `shuffleAnswerOptions` toggle never closed.
- */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
@@ -29,10 +22,6 @@ const baseQuestion = (over: Partial<QuizQuestion> = {}): QuizQuestion => ({
   ...over,
 });
 
-/**
- * Mirrors `useQuizEditorState.updateQuestion`: merge the partial, and let an
- * explicit `undefined` delete the key.
- */
 function applyUpdates(
   question: QuizQuestion,
   updates: Partial<QuizQuestion>
@@ -44,7 +33,6 @@ function applyUpdates(
   return next as unknown as QuizQuestion;
 }
 
-/** Renders the real section and returns the question the teacher authored. */
 function author(
   seed: QuizQuestion,
   interact: () => void

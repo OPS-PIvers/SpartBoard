@@ -7,32 +7,12 @@ import { AbsentStudentsModal } from '@/components/common/AbsentStudentsModal';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
 interface AbsentButtonProps {
-  /**
-   * The roster whose absent list this button reads/writes. When null or
-   * empty the button renders nothing — keeps widget headers tidy when no
-   * class is selected.
-   */
   roster: ClassRoster | null | undefined;
   className?: string;
-  /**
-   * Optional click override. When provided, the parent owns the modal state
-   * and `AbsentButton` renders only the button (no modal). Used by Randomizer,
-   * which hoists modal state so its empty-state branch can also trigger it.
-   * When omitted, the button is fully self-contained.
-   */
   onClick?: () => void;
   anchor?: TourAnchorAttrs;
 }
 
-/**
- * Compact "mark students absent" button styled to pair with the compact
- * variant of `ActiveClassChip` (white shell, slate border, brand-blue accent,
- * `min()`-based container-query scaling).
- *
- * Absence is persisted on the roster doc itself, so marking students absent
- * here syncs to every other widget pointed at the same class via the
- * Firestore listener — Stations and Randomizer share state automatically.
- */
 export const AbsentButton: React.FC<AbsentButtonProps> = ({
   roster,
   className,

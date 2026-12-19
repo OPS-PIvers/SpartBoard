@@ -30,7 +30,7 @@ describe('useWritingReturnedDrafts', () => {
 
   it('reads the returned copies with one query', () => {
     const { result } = renderHook(() =>
-      useWritingReturnedDrafts('S1', 'stu', 9)
+      useWritingReturnedDrafts('S1', 'stu', 'returned')
     );
     expect(listened).toEqual([
       {
@@ -45,9 +45,19 @@ describe('useWritingReturnedDrafts', () => {
     expect(result.current).toEqual([{ id: '3', number: 3, returnedAt: 9 }]);
   });
 
+  it('reads every copy while shown results allow it', () => {
+    renderHook(() => useWritingReturnedDrafts('S1', 'stu', 'all'));
+    expect(listened).toEqual([
+      {
+        ref: 'writing_assignment_sessions/S1/responses/stu/drafts',
+        constraints: [{ orderBy: ['number', 'desc'] }, { limit: 50 }],
+      },
+    ]);
+  });
+
   it('opens nothing before the work is returned', () => {
     const { result } = renderHook(() =>
-      useWritingReturnedDrafts('S1', 'stu', undefined)
+      useWritingReturnedDrafts('S1', 'stu', null)
     );
     expect(listened).toEqual([]);
     expect(result.current).toEqual([]);

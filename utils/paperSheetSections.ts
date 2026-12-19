@@ -1,4 +1,3 @@
-// Section headings on a response sheet with question text, by the first printed question of each section.
 import type { QuizData } from '@/types';
 import {
   chooseLineFor,
@@ -11,10 +10,8 @@ import {
   type SheetStimulusBlock,
 } from './paperSheetStimulusBlocks';
 
-/** Tallest heading a sheet prints; a longer one sends the questions to a separate test paper. */
 export const MAX_SECTION_HEADING_MM = 30;
 
-/** Each section's heading block, keyed by the first of its questions the sheet prints. */
 export function sheetSectionHeadings(
   quiz: QuizData,
   printedIds: readonly string[],

@@ -1,5 +1,3 @@
-// Phone remote for a live quiz: the private hands/idle list the board deliberately hides.
-
 import React, { useMemo, useState } from 'react';
 import { Clock, Hand } from 'lucide-react';
 import {
@@ -12,13 +10,13 @@ import {
 import { useDashboard } from '@/context/useDashboard';
 import { useQuizSessionTeacher } from '@/hooks/useQuizSession';
 import { useMonitorData } from '@/components/widgets/QuizWidget/components/monitor/useMonitorData';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteQuizControlProps {
   widget: WidgetData;
   updateWidget: (id: string, updates: Partial<WidgetData>) => void;
 }
 
-// The remote never scores or shows questions, so the answer key is not fetched on a phone.
 const EMPTY_QUIZ: QuizData = {
   id: 'remote',
   title: '',
@@ -84,9 +82,9 @@ const FlagsPanel: React.FC<{
     <div className="flex flex-col gap-4 p-4">
       {hands.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-slate-300">
+          <SectionLabel as="h3" size="xs" tone="onDarkSlate" space="none">
             Raised hands ({hands.length})
-          </h3>
+          </SectionLabel>
           {hands.map((s) => (
             <div
               key={s.key}
@@ -120,9 +118,9 @@ const FlagsPanel: React.FC<{
 
       {idle.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-slate-300">
+          <SectionLabel as="h3" size="xs" tone="onDarkSlate" space="none">
             Idle ({idle.length})
-          </h3>
+          </SectionLabel>
           {idle.map((s) => (
             <div
               key={s.key}

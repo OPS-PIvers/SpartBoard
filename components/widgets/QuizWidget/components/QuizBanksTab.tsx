@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   CheckSquare,
@@ -5,11 +6,11 @@ import {
   Eye,
   FileUp,
   Library,
-  Loader2,
   Plus,
   FolderMinus,
   Folder,
   FolderOpen,
+  Users2,
 } from 'lucide-react';
 import type { Plc, QuestionBankMetadata } from '@/types';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -43,8 +44,9 @@ import { visibleTeammateBanks } from './teammateBankRows';
 import { placementSourceKey } from '@/hooks/useLibraryPlacements';
 import { useBankMenuActions } from './useBankMenuActions';
 import { LibraryKindIcon } from './LibraryKindIcon';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
-/** Banks filed in the Quiz library's folders, listed flat beside the Quiz sidebar. */
 export interface BankLibraryFolders {
   state: UseFoldersResult;
   folderOf: (bank: QuestionBankMetadata) => string | null;
@@ -56,12 +58,9 @@ export interface QuizBanksTabProps {
   userId?: string;
   banks: QuestionBankMetadata[];
   loading: boolean;
-  /** Teammates' shared banks (kind 'plc'); own banks are excluded upstream. */
   sharedBankSources: BankSource[];
-  /** District library banks the teacher added (kind 'district'); read-only. */
   districtBankSources?: BankSource[];
   onRemoveDistrictBank?: (source: BankSource) => void | Promise<void>;
-  /** Set when district banks live in the library's District library folder: they list as that one folder. */
   onOpenDistrictFolder?: () => void;
   plcs: readonly Plc[];
   shell: Pick<
@@ -74,31 +73,25 @@ export interface QuizBanksTabProps {
     | 'widgetType'
     | 'clearsConnectionTab'
     | 'assignedLayout'
+    | 'pageTitle'
   >;
   onNewBank: () => void;
-  /** Replaces the New bank and Import buttons when banks share the Quiz library header. */
   headerAction?: LibraryShellProps['primaryAction'];
-  /** Opens the CSV / Google Sheet import wizard for a new bank. */
   onImportBank?: () => void;
   onEditBank: (meta: QuestionBankMetadata) => void;
   onDuplicateBank: (meta: QuestionBankMetadata) => void | Promise<void>;
-  /** Confirms and deletes one bank. */
   onDeleteBank: (meta: QuestionBankMetadata) => unknown;
-  /** Confirms and deletes the selection; resolves true when a delete was attempted. */
   onBulkDeleteBanks?: (banks: QuestionBankMetadata[]) => Promise<boolean>;
-  /** The widget's delete path for the folder delete dialog's "delete everything" choice. */
   folderDeleteActions?: FolderDeleteActions;
   onReorderBanks?: (orderedIds: string[]) => Promise<void> | void;
-  /** Opens the widget's PLC picker for this bank. */
   onShareBankWithPlc?: (meta: QuestionBankMetadata) => void;
+  onBulkShareBanksWithPlc?: (banks: QuestionBankMetadata[]) => void;
   onUnshareBankFromPlc?: (
     meta: QuestionBankMetadata,
     plcId: string
   ) => void | Promise<void>;
   onPreviewBank?: (source: BankSource) => void;
-  /** Surfaces a failed folder move (drag or bulk) as a toast. */
   onError?: (message: string) => void;
-  /** Set when banks share the Quiz library's folders. */
   libraryFolders?: BankLibraryFolders;
 }
 
@@ -168,6 +161,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
   folderDeleteActions,
   onReorderBanks,
   onShareBankWithPlc,
+  onBulkShareBanksWithPlc,
   onUnshareBankFromPlc,
   onPreviewBank,
   onError,
@@ -183,7 +177,6 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
     onUnshareBankFromPlc,
   });
 
-  // ─── Folders ─────────────────────────────────────────────────────────────
   const bankFolderState = useFolders(
     libraryFolders ? undefined : userId,
     'question_bank'
@@ -193,7 +186,6 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
     useState<QuestionBankMetadata | null>(null);
   const folderItemCounts = useMemo(() => countItemsByFolder(banks), [banks]);
 
-  // Teammates' banks live in "From your PLCs" until filed (D21-D24).
   const folderViewEnabled = !libraryFolders;
   const teammateBanks = useMemo(
     () =>
@@ -250,7 +242,6 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
     ...folderDeleteActions,
   });
 
-  // ─── Selection / view / reorder ───────────────────────────────────────────
   const selection = useLibrarySelection();
   const [selectionMode, setSelectionMode] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -340,7 +331,6 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
     }
   }, [banks, selection, onBulkDeleteBanks]);
 
-  // ─── Card content ─────────────────────────────────────────────────────────
   const renderSubtitle = (bank: QuestionBankMetadata): React.ReactNode => (
     <span>
       {plural(bank.questionCount, 'question')} ·{' '}
@@ -417,7 +407,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
             : undefined
         }
         secondaryActions={actions}
-        onDoubleClick={
+        onClick={
           onPreviewBank && !source.unavailable
             ? () => onPreviewBank(source)
             : undefined
@@ -455,7 +445,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
             }
           : undefined
       }
-      onDoubleClick={
+      onClick={
         onPreviewBank && !source.unavailable
           ? () => onPreviewBank(source)
           : undefined
@@ -499,7 +489,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
         onClick: () => onEditBank(bank),
       }}
       secondaryActions={buildSecondaryActions(bank)}
-      onDoubleClick={() => onEditBank(bank)}
+      onClick={() => onEditBank(bank)}
       viewMode="list"
       sortable={!overlay && enableCardDrag}
       isDragOverlay={overlay}
@@ -516,7 +506,6 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
     Boolean(userId) && (!selectionMode || libraryView.folderView != null);
   const orderedIds = reorder.orderedItems.map(GET_ID);
 
-  // ─── Shell slots ──────────────────────────────────────────────────────────
   const folderSidebarSlot = libraryFolders ? (
     libraryFolders.sidebar
   ) : userId ? (
@@ -590,15 +579,16 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
         titleClassName="text-brand-blue-primary"
         subtitleClassName="text-brand-blue-primary/60"
         action={
-          <button
+          <Button
             type="button"
             {...tourTypeAttr('quiz-banks.empty-new-bank', 'quiz')}
             onClick={onNewBank}
-            className="flex items-center gap-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-2xl transition-all shadow-md active:scale-95 px-5 py-2.5 text-sm"
+            textCase="sentence"
+            shape="xl"
           >
             <Plus className="w-4 h-4" />
             New bank
-          </button>
+          </Button>
         }
       />
     ) : (
@@ -607,7 +597,6 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
       </div>
     );
 
-  // Without the folder view (hosted in the quiz library), teammates' banks list below the library.
   const showSharedBanks = !libraryView.folderView;
   const sharedRows = visibleTeammateBanks(
     teammateBanks.map((t) => ({ ...t, title: t.source.title })),
@@ -615,7 +604,6 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
     libraryView.state.search,
     folderIdOf
   ).map(({ source, key }) => renderSharedRow(source, key));
-  // District library banks list on the top level and in search, never inside a folder.
   const districtQuery = libraryView.state.search.trim().toLowerCase();
   const districtRows = districtBankSources
     .filter((s) =>
@@ -641,7 +629,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
           onClick: onOpenDistrictFolder,
           anchor: tourTypeAttr('quiz-library.district-folder', 'quiz'),
         }}
-        onDoubleClick={onOpenDistrictFolder}
+        onClick={onOpenDistrictFolder}
         viewMode="list"
         sortable={false}
         meta={null}
@@ -656,7 +644,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
 
   const body = loading ? (
     <div className="flex flex-col items-center justify-center h-full text-brand-blue-primary gap-3 py-10">
-      <Loader2 className="w-8 h-8 animate-spin" />
+      <Spinner size="lg" />
       <span className="text-sm font-medium">Loading banks…</span>
     </div>
   ) : (
@@ -665,7 +653,22 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
         <BulkActionBar
           count={selection.count}
           onClear={() => selection.clear()}
-          actions={[]}
+          actions={
+            onBulkShareBanksWithPlc
+              ? [
+                  {
+                    id: 'share-plc',
+                    label: 'Share with PLC',
+                    icon: Users2,
+                    onClick: () =>
+                      onBulkShareBanksWithPlc(
+                        banks.filter((b) => selection.selectedIds.has(b.id))
+                      ),
+                    anchor: tourTypeAttr('quiz-banks.bulk-share-plc', 'quiz'),
+                  },
+                ]
+              : []
+          }
           folders={folderState.folders}
           onMove={handleBulkMove}
           onDelete={handleBulkDelete}
@@ -691,9 +694,9 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
           aria-label="Banks shared with me"
           className="flex flex-col gap-2"
         >
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <SectionLabel as="h4" size="xs" tracking="wider" space="none">
             Shared with me ({sharedBankSources.length})
-          </h4>
+          </SectionLabel>
           <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
             {sharedBankSources.map((source) => (
               <li
@@ -717,7 +720,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
                   </span>
                 </span>
                 {onPreviewBank && (
-                  <button
+                  <Button
                     type="button"
                     {...tourFieldAttr(
                       'quiz-banks.shared-preview',
@@ -725,11 +728,14 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
                       source.key
                     )}
                     onClick={() => onPreviewBank(source)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100"
+                    variant="outline"
+                    textCase="sentence"
+                    size="xs"
+                    className="shrink-0"
                   >
                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                     Preview
-                  </button>
+                  </Button>
                 )}
               </li>
             ))}

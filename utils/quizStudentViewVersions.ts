@@ -1,11 +1,10 @@
+import { modificationLevelOf } from '@/utils/quizModificationLevels';
 import type { QuizQuestion, StudentOverride } from '@/types';
 import { translateHiddenOptionIdsToText } from '@/utils/quizHiddenOptions';
 
-/** One form of an assignment the teacher can run in Student view. */
 export interface StudentViewVersion {
   id: string;
   label: string;
-  /** Absent for the standard version. */
   override?: StudentOverride;
 }
 
@@ -15,7 +14,6 @@ export const STANDARD_VERSION: StudentViewVersion = {
   label: 'Standard',
 };
 
-/** Only what changes the questions a student sees; focus rules stay on the toolbar. */
 export function previewOverride(
   override: StudentOverride | undefined
 ): StudentOverride | undefined {
@@ -32,6 +30,7 @@ export function previewOverride(
   if (override.speechToText === true) out.speechToText = true;
   if (override.language) out.language = override.language;
   if (override.modifiedQuestions === true) out.modifiedQuestions = true;
+  if (modificationLevelOf(override) === 2) out.modificationLevel = 2;
   if (override.supports?.length) out.supports = override.supports;
   return Object.keys(out).length > 0 ? out : undefined;
 }
@@ -47,7 +46,6 @@ const stableKey = (value: unknown): string =>
       : v
   );
 
-/** Rule labels for a saved override, e.g. "1.5x time, modified questions". */
 export function overrideRuleLabels(
   override: StudentOverride,
   languageLabel: (code: string) => string
@@ -69,7 +67,12 @@ export function overrideRuleLabels(
         ? '1 question'
         : `${override.questionIds.length} questions`
     );
-  if (override.modifiedQuestions) parts.push('modified questions');
+  if (override.modifiedQuestions)
+    parts.push(
+      modificationLevelOf(override) === 2
+        ? 'modified: Level 2'
+        : 'modified questions'
+    );
   if (override.readAloud) parts.push('read aloud');
   if (override.speechToText) parts.push('speech to text');
   if (override.language) parts.push(languageLabel(override.language));
@@ -81,7 +84,6 @@ export function overrideRuleLabels(
 
 const studentsLabel = (n: number) => (n === 1 ? '1 student' : `${n} students`);
 
-/** Standard plus every distinct version an assignment's saved overrides serve, most students first. */
 export function versionsFromOverrides(
   overrides: Record<string, StudentOverride> | undefined,
   languageLabel: (code: string) => string
@@ -105,7 +107,6 @@ export function versionsFromOverrides(
   return [STANDARD_VERSION, ...versions];
 }
 
-/** Assign-step versions carry option ids; the student player hides by option text, as Assign saves it. */
 export function versionsWithOptionText(
   versions: StudentViewVersion[],
   questions: QuizQuestion[]

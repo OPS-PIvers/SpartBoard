@@ -1,5 +1,3 @@
-// Neutral stand-in for a page, card or hero no slice has registered yet.
-
 import React from 'react';
 import { PAGE, Section, SectionHead } from '@/components/plc/redesignMockup/ui';
 

@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react';
 import * as firestore from 'firebase/firestore';
 import { useFirestore } from './useFirestore';
 import type { Dashboard } from '@/types';
+import { sharedBoardBaseline } from '@/utils/sharedBoardMerge';
 
 vi.mock('firebase/firestore');
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
@@ -57,6 +58,31 @@ describe('useFirestore – shareDashboard with a fixed share id', () => {
     const tx = mockTx(null);
     await expect(shareFixed('host')).resolves.toBe('L1_b1');
     expect(tx.set).toHaveBeenCalledTimes(1);
+  });
+
+  it('always writes shareConnections on a new share, empty when the board has none', async () => {
+    const tx = mockTx(null);
+    await shareFixed('host');
+    expect(tx.set.mock.calls[0][1]).toHaveProperty('shareConnections', []);
+    const follow = {
+      id: 'c1',
+      kind: 'follow',
+      leaderId: 'a',
+      followerId: 'b',
+    } as const;
+    const withOne: Dashboard = { ...board, connections: [follow] };
+    const tx2 = mockTx(null);
+    await renderHook(() => useFirestore('host')).result.current.shareDashboard(
+      withOne,
+      'synced',
+      'Host',
+      undefined,
+      'L1',
+      'L1_b1'
+    );
+    expect(tx2.set.mock.calls[0][1]).toHaveProperty('shareConnections', [
+      follow,
+    ]);
   });
 
   it('accepts a doc this user already wrote, as a second tab does', async () => {
@@ -261,5 +287,97 @@ describe('useFirestore – shareDashboard records the board’s items as the hos
     await vi.waitFor(() =>
       expect(recordPicks).toHaveBeenCalledWith('host', 'new-share', [])
     );
+  });
+});
+
+describe('useFirestore – shares record the host’s board id', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (firestore.doc as unknown as Fn).mockReturnValue({});
+    (firestore.collection as unknown as Fn).mockReturnValue({});
+    (firestore.addDoc as unknown as Fn).mockResolvedValue({ id: 'new-share' });
+    (firestore.updateDoc as unknown as Fn).mockResolvedValue(undefined);
+  });
+
+  it('writes it on a new Synced or View-Only share', async () => {
+    const tx = mockTx(null);
+    await shareFixed('host');
+    expect(tx.set.mock.calls[0][1]).toHaveProperty('hostDashboardId', 'b1');
+    const hook = renderHook(() => useFirestore('host')).result.current;
+    await hook.shareDashboard(board, 'view-only', 'Host');
+    const added = (firestore.addDoc as unknown as Fn).mock
+      .calls[0][1] as unknown;
+    expect(added).toHaveProperty('hostDashboardId', 'b1');
+  });
+
+  it('leaves it off a copy share', async () => {
+    const hook = renderHook(() => useFirestore('host')).result.current;
+    await hook.shareDashboard(board, 'copy', 'Host');
+    const added = (firestore.addDoc as unknown as Fn).mock
+      .calls[0][1] as unknown;
+    expect(added).not.toHaveProperty('hostDashboardId');
+  });
+
+  it('the host’s mirror write stamps it', async () => {
+    const hook = renderHook(() => useFirestore('host')).result.current;
+    await hook.mirrorSharedBoard('s1', {
+      ...board,
+      linkedShareId: 's1',
+      linkedShareRole: 'owner',
+    });
+    const patch = (firestore.updateDoc as unknown as Fn).mock
+      .calls[0][1] as unknown;
+    expect(patch).toHaveProperty('hostDashboardId', 'b1');
+  });
+
+  it('the host’s mirror write stamps it in the transaction too', async () => {
+    const update = vi.fn();
+    (firestore.runTransaction as unknown as Fn).mockImplementation(
+      (_db: unknown, fn: (t: unknown) => Promise<unknown>) =>
+        fn({
+          get: () =>
+            Promise.resolve({
+              exists: () => true,
+              data: () => ({ widgets: [] }),
+            }),
+          update,
+        })
+    );
+    const hook = renderHook(() => useFirestore('host')).result.current;
+    const hosts: Dashboard = {
+      ...board,
+      linkedShareId: 's1',
+      linkedShareRole: 'owner',
+    };
+    await hook.mirrorSharedBoard('s1', hosts, sharedBoardBaseline(hosts));
+    expect(update.mock.calls[0][1]).toHaveProperty('hostDashboardId', 'b1');
+  });
+
+  it('a collaborator’s mirror write leaves it as is', async () => {
+    const update = vi.fn();
+    (firestore.runTransaction as unknown as Fn).mockImplementation(
+      (_db: unknown, fn: (t: unknown) => Promise<unknown>) =>
+        fn({
+          get: () =>
+            Promise.resolve({
+              exists: () => true,
+              data: () => ({ widgets: [], hostDashboardId: 'host-board' }),
+            }),
+          update,
+        })
+    );
+    const hook = renderHook(() => useFirestore('collab')).result.current;
+    const mine: Dashboard = {
+      ...board,
+      id: 'collab-board',
+      linkedShareId: 's1',
+      linkedShareRole: 'collaborator',
+    };
+    await hook.mirrorSharedBoard('s1', mine, sharedBoardBaseline(mine));
+    expect(update.mock.calls[0][1]).not.toHaveProperty('hostDashboardId');
+    await hook.mirrorSharedBoard('s1', mine);
+    const patch = (firestore.updateDoc as unknown as Fn).mock
+      .calls[0][1] as unknown;
+    expect(patch).not.toHaveProperty('hostDashboardId');
   });
 });

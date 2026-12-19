@@ -7,7 +7,7 @@ import {
 } from '@/config/buildings';
 import { BuildingSelector } from './BuildingSelector';
 import { RandomGlobalConfig, BuildingRandomDefaults } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { Card } from '@/components/common/Card';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
@@ -32,7 +32,6 @@ export const RandomConfigurationPanel: React.FC<
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
@@ -110,27 +109,22 @@ export const RandomConfigurationPanel: React.FC<
         </div>
 
         {/* Sound Enabled */}
-        <Card
-          rounded="lg"
-          padding="sm"
-          className="flex items-center justify-between shadow-none"
-        >
-          <span className="text-xxs font-bold text-slate-700 block">
-            Sound Effects
-          </span>
-          <Toggle
-            anchor={tourFieldAttr(
-              'admin.widget-config.field',
-              'random',
-              'soundEnabled'
-            )}
+        <Card rounded="lg" padding="sm" className="shadow-none">
+          <SettingsRow
+            labelClassName="text-xxs font-bold text-slate-700"
             label="Sound Effects"
-            checked={currentBuildingConfig.soundEnabled ?? true}
-            onChange={(checked) =>
-              handleUpdateBuilding({ soundEnabled: checked })
-            }
-            size="xs"
-            showLabels={false}
+            toggle={{
+              checked: currentBuildingConfig.soundEnabled ?? true,
+              onChange: (checked) =>
+                handleUpdateBuilding({ soundEnabled: checked }),
+              size: 'xs',
+              showLabels: false,
+              anchor: tourFieldAttr(
+                'admin.widget-config.field',
+                'random',
+                'soundEnabled'
+              ),
+            }}
           />
         </Card>
       </Card>

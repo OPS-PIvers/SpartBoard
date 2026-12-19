@@ -1,19 +1,9 @@
-/**
- * Reads an OpenDocument text file (.odt, from LibreOffice or a Word/Docs
- * "Save as ODT") into the same lines and pictures the Word reader produces,
- * so the question parser never learns which one ran.
- *
- * An .odt is a zip: `content.xml` holds the text and its automatic styles,
- * `styles.xml` the named ones, and pictures sit in the archive at the path a
- * `draw:image` points at. Bold, underline and highlight come from the styles
- * a span or paragraph names, which is how a teacher marks the right answer.
- */
-
 import JSZip from 'jszip';
 import {
   DOCUMENT_UNZIP_TOO_LARGE,
   MAX_DOCUMENT_UNZIPPED_BYTES,
 } from './limits';
+import { ownEntry, verifiedRaster } from './rasterPicture';
 import { unzipCapped, unzipText, type UnzipBudget } from './zipBudget';
 import { formatNumber } from './docxNumbering';
 import type { DocLine, DocSegment, ExtractedImage } from './types';
@@ -21,7 +11,6 @@ import type { DocLine, DocSegment, ExtractedImage } from './types';
 const CONTENT_PATH = 'content.xml';
 const STYLES_PATH = 'styles.xml';
 
-/** Extensions Quiz can show as an image stimulus. */
 const IMAGE_TYPES: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
@@ -38,7 +27,6 @@ export interface OdtContent {
 const localName = (el: Element): string =>
   el.tagName.includes(':') ? el.tagName.split(':')[1] : el.tagName;
 
-/** An attribute by its prefixed name, falling back to the bare local name. */
 const attr = (el: Element, name: string): string | null =>
   el.getAttribute(name) ?? el.getAttribute(name.split(':')[1] ?? name);
 
@@ -53,7 +41,6 @@ interface StyleInfo {
   emphasized: boolean;
 }
 
-/** Text properties a teacher uses to mark an answer. */
 function propsEmphasized(props: Element | undefined): boolean {
   if (!props) return false;
   const weight = attr(props, 'fo:font-weight');
@@ -75,7 +62,6 @@ interface ListLevel {
   start: number;
 }
 
-/** ODF's `style:num-format` in the names `formatNumber` takes; null prints nothing. */
 function numberFormat(format: string | null): string | null {
   switch (format) {
     case '1':
@@ -93,7 +79,6 @@ function numberFormat(format: string | null): string | null {
   }
 }
 
-/** Every named and automatic style and list style across both XML parts. */
 class OdtStyles {
   private readonly styles = new Map<string, StyleInfo>();
   private readonly lists = new Map<string, Map<number, ListLevel>>();
@@ -137,7 +122,6 @@ class OdtStyles {
     this.lists.set(name, levels);
   }
 
-  /** Whether a style, or one it inherits from, marks its text. */
   emphasized(name: string | null): boolean {
     const seen = new Set<string>();
     let current = name;
@@ -156,7 +140,6 @@ class OdtStyles {
   }
 }
 
-/** Counts list items per list style, so a continued list keeps counting. */
 class ListCounters {
   private readonly counts = new Map<string, number[]>();
 
@@ -166,7 +149,6 @@ class ListCounters {
     this.counts.set(listStyle, []);
   }
 
-  /** The printed prefix for the next item at this depth, or '' for a bullet. */
   next(listStyle: string, depth: number, startOverride?: number): string {
     const levels = this.counts.get(listStyle) ?? [];
     this.counts.set(listStyle, levels);
@@ -181,7 +163,6 @@ class ListCounters {
   }
 }
 
-/** Parts of a paragraph that are never read as its own text. */
 const SKIPPED = new Set([
   'note',
   'annotation',
@@ -195,11 +176,6 @@ const SKIPPED = new Set([
   'forms',
 ]);
 
-/**
- * Pull the text and pictures out of an .odt. Pictures come back as blobs with
- * the paragraph they were anchored to recorded on that line; nothing is
- * uploaded here. A table row is one line with one segment per cell.
- */
 export async function readOdt(file: Blob): Promise<OdtContent> {
   const zip = await new JSZip().loadAsync(file);
   const budget: UnzipBudget = { remaining: MAX_DOCUMENT_UNZIPPED_BYTES };
@@ -233,28 +209,30 @@ export async function readOdt(file: Blob): Promise<OdtContent> {
 
   const images: ExtractedImage[] = [];
   const imageIdByPath = new Map<string, string>();
+  const rejected = new Set<string>();
 
   const imageFor = async (frame: Element): Promise<string | null> => {
     for (const image of childrenNamed(frame, 'image')) {
       const href = (attr(image, 'xlink:href') ?? '').replace(/^\.?\//, '');
-      const contentType = IMAGE_TYPES[extensionOf(href)];
-      if (!href || !contentType) continue;
-      // One picture used by several questions stays one stimulus (D14).
+      const named = ownEntry(IMAGE_TYPES, extensionOf(href));
+      if (!href || !named || rejected.has(href)) continue;
       const known = imageIdByPath.get(href);
       if (known) return known;
       const entry = zip.file(href);
       if (!entry) continue;
+      const verified = await verifiedRaster(
+        new Blob(await unzipCapped(entry, budget, DOCUMENT_UNZIP_TOO_LARGE))
+      );
+      if (!verified) {
+        rejected.add(href);
+        continue;
+      }
       const id = `img-${images.length + 1}`;
       imageIdByPath.set(href, id);
       images.push({
         id,
-        blob: new Blob(
-          await unzipCapped(entry, budget, DOCUMENT_UNZIP_TOO_LARGE),
-          {
-            type: contentType,
-          }
-        ),
-        contentType,
+        blob: verified.blob,
+        contentType: verified.contentType,
         name: href.split('/').pop() ?? href,
       });
       return id;
@@ -265,7 +243,6 @@ export async function readOdt(file: Blob): Promise<OdtContent> {
   interface ParagraphRead {
     segments: DocSegment[];
     imageIds: string[];
-    /** Text boxes anchored here, read as lines of their own after it. */
     boxes: Element[];
   }
 
@@ -286,7 +263,6 @@ export async function readOdt(file: Blob): Promise<OdtContent> {
       for (const node of Array.from(el.childNodes)) {
         const current = segments[segments.length - 1];
         if (node.nodeType === 3) {
-          // XML whitespace collapses like HTML's; `text:s` carries real spaces.
           const chunk = (node.textContent ?? '').replace(/[\r\n\t]+/g, ' ');
           current.text += chunk;
           if (emphasized && /[A-Za-z0-9]/.test(chunk))
@@ -337,7 +313,6 @@ export async function readOdt(file: Blob): Promise<OdtContent> {
     });
   };
 
-  /** Everything inside a cell flattened into one segment, nested tables included. */
   const readCell = async (
     cell: Element
   ): Promise<{ segment: DocSegment; imageIds: string[] }> => {
@@ -407,7 +382,6 @@ export async function readOdt(file: Blob): Promise<OdtContent> {
         if (name === 'list') {
           await walkList(c, attr(c, 'text:style-name') ?? listStyle, depth + 1);
         } else if (name === 'p' || name === 'h') {
-          // Only an item's first paragraph carries its number.
           await readBlock(c, prefix);
           prefix = '';
         } else {

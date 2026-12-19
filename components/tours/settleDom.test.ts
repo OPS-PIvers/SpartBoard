@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { waitForSettle } from './playbackEngine';
 import { domSettleHost, SETTLE_MAX_RECORDS } from './settleDom';
 
-// jsdom has no layout: each element's box comes from this map, so moving one is not a mutation.
 const xOf = new WeakMap<Element, number>();
 const rectReads: Element[] = [];
 const place = (el: HTMLElement, x: number) => {
@@ -47,7 +46,6 @@ describe('domSettleHost', () => {
     document.body.append(target, near, far);
     const host = domSettleHost(document, { near: () => target, margin: 48 });
     const first = track(waitForSettle(host, { quietMs: 100, capMs: 2000 }));
-    // A clock ticking across the page doesn't hold the tour.
     for (let i = 0; i < 5; i++) {
       far.style.width = `${i}px`;
       await flush(30);
@@ -98,7 +96,6 @@ describe('domSettleHost', () => {
     document.body.append(target);
     const host = domSettleHost(document, { near: () => target });
     const wait = track(waitForSettle(host, { quietMs: 100, capMs: 2000 }));
-    // A CSS transition: the box moves every frame for 300ms.
     for (let t = 0; t < 300; t += 16) {
       place(target, t);
       await flush(16);
@@ -183,7 +180,6 @@ describe('domSettleHost', () => {
     document.body.append(target, ...far);
     const host = domSettleHost(document, { near: () => target });
     track(waitForSettle(host, { quietMs: 100, capMs: 2000 }));
-    // Between frames, so only the batch reads boxes.
     await flush(1);
     rectReads.length = 0;
     for (const el of far) el.style.width = '1px';
@@ -225,7 +221,6 @@ describe('domSettleHost', () => {
     document.body.append(label, target);
     const host = domSettleHost(document, { near: () => target });
     const wait = track(waitForSettle(host, { quietMs: 100, capMs: 2000 }));
-    // A label growing letter by letter pushes the button along: only text mutates, the button's box moves.
     for (let i = 1; i <= 15; i++) {
       label.textContent = 'Loading'.padEnd(i, '.');
       place(target, 100 + i * 6);

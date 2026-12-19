@@ -1,6 +1,3 @@
-// The costliest ordinary student writes to a quiz response keep about 25 expressions spare under Firestore's 1,000-expression limit.
-// Requires a running Firestore emulator: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -194,6 +191,47 @@ const writes: Record<
         revealedRubrics: { q1: { rubric: { id: 'r1' } } },
       },
       revealedRubrics: { q1: { rubric: { id: 'r1' } } },
+      grading: { q1: { pointsAwarded: 1, gradedBy: 't', gradedAt: 1 } },
+      countedChoices: { attempt: 1, bySection: { s1: ['q1'] } },
+      ...(c.timed ? { timeUp: true } : {}),
+    },
+    {
+      status: 'joined',
+      answers: [],
+      score: null,
+      submittedAt: null,
+      preSyncVersion: 0,
+      partsDone: deleteField(),
+      lastWriteAt: serverTimestamp(),
+      revealedAnswers: deleteField(),
+      'resultsOverride.revealedAnswers': deleteField(),
+      'resultsOverride.revealedExplanations': deleteField(),
+      revealedRubrics: deleteField(),
+      'resultsOverride.revealedRubrics': deleteField(),
+      grading: deleteField(),
+      countedChoices: deleteField(),
+      ...(c.timed
+        ? { attemptStartedAt: serverTimestamp(), timeUp: deleteField() }
+        : {}),
+    },
+  ],
+  'an older client retake that keeps grades and picks': (c) => [
+    {
+      status: 'completed',
+      submittedAt: now - 5000,
+      servedQuestionIds: served,
+      revealedAnswers: Object.fromEntries(served.map((q) => [q, 'A'])),
+      resultsOverride: {
+        mode: 'shown',
+        visibility: 'score-responses-and-answers',
+        publishedAt: 1000,
+        revealedAnswers: { q1: 'A' },
+        revealedExplanations: { q1: 'Because' },
+        revealedRubrics: { q1: { rubric: { id: 'r1' } } },
+      },
+      revealedRubrics: { q1: { rubric: { id: 'r1' } } },
+      grading: { q1: { pointsAwarded: 1, gradedBy: 't', gradedAt: 1 } },
+      countedChoices: { attempt: 1, bySection: { s1: ['q1'] } },
       ...(c.timed ? { timeUp: true } : {}),
     },
     {

@@ -1,27 +1,11 @@
-/**
- * AssignmentSettingsToggleGroup — shared toggle surface used by every
- * Quiz-style assignment widget.
- *
- * Replaces the previously-duplicated `Quiz Integrity / Question Randomization /
- * Answer Feedback` sections that were copy-pasted between
- * `QuizManager.AssignExtraSlot`, `QuizAssignmentSettingsModal.extraSlot`, and
- * (now) the Video Activity assign modal. Widget-specific blocks (Quiz
- * gamification, VA rewind/penalty/scoreVisibility) plug in via `trailingSlot`.
- *
- * The component renders against the shared `BaseSessionOptions` shape — Quiz
- * and Video Activity options types both extend it. Widget-specific knobs
- * stay on the per-widget extension type and are owned by the parent.
- */
-
 import React, { useId, useState } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { Info, Lock } from 'lucide-react';
-import { Toggle } from '@/components/common/Toggle';
 import { CollapsibleSection } from './CollapsibleSection';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import type { BaseSessionOptions } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
-
-/* ─── AttemptLimitRow ─────────────────────────────────────────────────────── */
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface AttemptOption {
   label: string;
@@ -38,15 +22,10 @@ const ATTEMPT_OPTIONS: AttemptOption[] = [
 export interface AttemptLimitRowProps {
   value: number | null;
   onChange: (v: number | null) => void;
-  /** Tooltip on the row label. Defaults to the attempt-reset instruction. */
   tooltip?: string;
-  /** Visible row label. Defaults to the assignment-settings wording. */
   label?: string;
-  /** Accessible name for the button group. Defaults to the visible label. */
   ariaLabel?: string;
-  /** Label on the `null` option. Defaults to "Unlimited". */
   unlimitedLabel?: string;
-  /** Explanation behind an info button beside the label; tapping it shows the text under the row. */
   info?: string;
   infoAnchor?: TourAnchorAttrs;
 }
@@ -65,7 +44,7 @@ export const AttemptLimitRow: React.FC<AttemptLimitRowProps> = ({
   const infoId = useId();
   return (
     <div>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span className="inline-flex items-center gap-1.5">
           <span
             className="text-sm font-bold text-brand-blue-dark"
@@ -130,78 +109,11 @@ export const AttemptLimitRow: React.FC<AttemptLimitRowProps> = ({
   );
 };
 
-/* ─── SectionHeader ───────────────────────────────────────────────────────── */
-
 export const SectionHeader: React.FC<{ label: string }> = ({ label }) => (
-  <p className="text-xxs font-bold text-brand-blue-primary/60 uppercase tracking-widest pt-1">
+  <SectionLabel as="p" tone="brandSoft" space="none" className="pt-1">
     {label}
-  </p>
+  </SectionLabel>
 );
-
-/* ─── ToggleRow ───────────────────────────────────────────────────────────── */
-
-export interface ToggleRowProps {
-  label: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  hint?: string;
-  disabled?: boolean;
-  /**
-   * When true, the label renders in the small uppercase brand-blue style
-   * used inside `CollapsibleSection` bodies. Top-level rows (e.g. Tab
-   * Switch Detection) use the default bold-dark label.
-   */
-  compact?: boolean;
-  anchor?: TourAnchorAttrs;
-}
-
-export const ToggleRow: React.FC<ToggleRowProps> = ({
-  label,
-  checked,
-  onChange,
-  hint,
-  disabled,
-  compact = false,
-  anchor,
-}) => (
-  <div className={disabled ? 'opacity-40' : ''}>
-    <div className="flex items-center justify-between">
-      <span
-        className={
-          compact
-            ? 'text-xxs font-bold text-brand-blue-primary/60 uppercase tracking-widest'
-            : 'text-sm font-bold text-brand-blue-dark'
-        }
-      >
-        {label}
-      </span>
-      {/*
-        Forward `label` so the switch gets an accessible name (Toggle maps
-        `label` to `aria-label`). Without it, screen readers announce the
-        switch as just "switch, off". The visible "ON"/"OFF" text is driven
-        by `showLabels`, not `label`, so this does not double up the label.
-
-        Forward `disabled` to the switch itself (not just the wrapper). The
-        old `pointer-events-none` wrapper blocked the mouse but left the
-        button keyboard-focusable/activatable and gave assistive tech no
-        disabled state. The `disabled` attribute removes it from the tab
-        order and announces it correctly.
-      */}
-      <Toggle
-        checked={checked}
-        onChange={onChange}
-        size="sm"
-        showLabels
-        label={label}
-        disabled={disabled}
-        anchor={anchor}
-      />
-    </div>
-    {hint && <p className="text-xxs text-slate-500 mt-0.5">{hint}</p>}
-  </div>
-);
-
-/* ─── Toggle group ────────────────────────────────────────────────────────── */
 
 export type AssignmentSettingsSection =
   'integrity' | 'randomization' | 'feedback';
@@ -209,67 +121,20 @@ export type AssignmentSettingsSection =
 export interface AssignmentSettingsToggleGroupProps {
   options: BaseSessionOptions;
   onOptionsChange: (next: BaseSessionOptions) => void;
-  /**
-   * Optional cap on the number of completed attempts; `null` is unlimited.
-   * When `attemptLimit` and `onAttemptLimitChange` are both provided, the
-   * Attempts row renders inside the Quiz Integrity section. Omit both to
-   * hide it (e.g. widgets that don't track attempt counts yet).
-   */
   attemptLimit?: number | null;
   onAttemptLimitChange?: (next: number | null) => void;
-  /**
-   * Header label for the integrity section. Defaults to "Quiz Integrity"
-   * for backwards compat; widgets that aren't Quiz should pass a more
-   * appropriate label (e.g. "Activity Integrity" for Video Activity).
-   */
   integritySectionLabel?: string;
-  /**
-   * Quiz-only: when true, renders a "Session mode locked" banner above the
-   * toggle group. VA has no session modes today and passes false.
-   */
   modeLocked?: boolean;
-  /**
-   * When false, the "Shuffle Questions" toggle is rendered disabled with a
-   * self-paced-only hint. Quiz passes false for teacher/auto modes.
-   * Defaults to true.
-   */
   shuffleQuestionsAvailable?: boolean;
-  /** Hint shown while Shuffle Questions is unavailable. */
   shuffleQuestionsHint?: string;
-  /** Hide the "Shuffle Questions" row (Video Activity plays questions in video order). */
   hideShuffleQuestions?: boolean;
-  /**
-   * Hide entire sections. Currently no widget needs this, but it keeps the
-   * door open for widgets that don't expose, e.g., tab-switch detection.
-   */
   excludeSections?: AssignmentSettingsSection[];
-  /**
-   * Show the "Block Copy & Paste" toggle directly under Focus mode
-   * in the integrity section. Quiz opts in (it has free-text answer fields a
-   * student could paste into); Video Activity has no text inputs and leaves
-   * this off. Defaults to false.
-   */
   showCopyPasteToggle?: boolean;
-  /** Hide "Show correct answer on board" (Quiz after the Review split has no board reveal). */
   hideCorrectOnBoard?: boolean;
-  /** Quiz-only: expose the learning-target grouping toggle in Answer Feedback. */
   showLearningTargetsToggle?: boolean;
-  /** Rows rendered first inside Answer Feedback (Quiz's "Show score on submit"). */
   feedbackLeadingSlot?: React.ReactNode;
-  /**
-   * Optional content rendered directly under the Focus mode row
-   * (still inside the integrity section). Quiz uses this for the M17 B4
-   * during-taking auto-submit threshold control; VA leaves it unset.
-   */
   afterTabWarningsSlot?: React.ReactNode;
-  /** Rendered right after the attempt limit row (Quiz: overall time limit). */
   afterAttemptLimitSlot?: React.ReactNode;
-  /**
-   * Optional content rendered after the standard sections. Quiz uses this
-   * for the gamification block; VA uses this for rewind/penalty/score
-   * visibility. The trailing block can use the exported `SectionHeader`
-   * and `ToggleRow` to match the visual style.
-   */
   trailingSlot?: React.ReactNode;
   anchors?: {
     focusMode?: TourAnchorAttrs;
@@ -315,13 +180,18 @@ export const AssignmentSettingsToggleGroup: React.FC<
   return (
     <>
       {modeLocked && (
-        <div className="flex items-center gap-1.5 text-xxs font-bold text-slate-400 uppercase tracking-widest -mt-2">
+        <SectionLabel
+          as="div"
+          tone="faint"
+          block={false}
+          className="flex items-center gap-1.5 -mt-2"
+        >
           <Lock className="w-3 h-3" />
           Session mode locked
           <span className="font-normal text-slate-400 normal-case tracking-normal">
             — make this assignment inactive to change it.
           </span>
-        </div>
+        </SectionLabel>
       )}
 
       {showSection('integrity') && (

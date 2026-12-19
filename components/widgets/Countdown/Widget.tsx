@@ -16,10 +16,8 @@ interface CountdownDay {
 const MAX_PAST_GRID_DAYS = 366;
 const MAX_FUTURE_GRID_DAYS = 366;
 
-// Usable face width in cqw once the title's side padding is taken off.
 const TEXT_CQW = 88;
 
-// Rough advance of a bold glyph in em, wide enough that a measured word never overflows.
 const glyphEm = (ch: string): number => {
   if (/[ijlI.,'!|:;]/.test(ch)) return 0.3;
   if (/[frt]/.test(ch)) return 0.42;
@@ -70,10 +68,6 @@ export const CountdownWidget: React.FC<{ widget: WidgetData }> = ({
   const fontClass = getFontClass(fontFamily, globalStyle.fontFamily);
   const titleWordEm = longestWordEm(title ?? '');
 
-  // Stable "today at midnight" timestamp, refreshed every minute so the
-  // widget recomputes automatically when the calendar day changes. Without
-  // this ticker the useMemo dependency arrays never change at midnight and
-  // the countdown stays frozen until the user edits a config field.
   const [todayMidnightMs, setTodayMidnightMs] = useState(() =>
     normalizeDate(new Date()).getTime()
   );
@@ -97,7 +91,6 @@ export const CountdownWidget: React.FC<{ widget: WidgetData }> = ({
       countStart.setDate(countStart.getDate() + 1);
     }
 
-    // If event is in the past or today (and we don't count today)
     if (event < countStart) {
       return 0;
     }
@@ -117,11 +110,9 @@ export const CountdownWidget: React.FC<{ widget: WidgetData }> = ({
 
     const validDays: CountdownDay[] = [];
     const countedDays: Date[] = [];
-    // Start no earlier than a year of crossed-out days so a far-past startDate can't render thousands of cells.
     const gridStart = new Date(countStart);
     gridStart.setDate(gridStart.getDate() - MAX_PAST_GRID_DAYS);
     const current = new Date(Math.max(start.getTime(), gridStart.getTime()));
-    // Stop a year past the count start so a far-future event can't render millions of cells.
     const gridEnd = new Date(countStart);
     gridEnd.setDate(gridEnd.getDate() + MAX_FUTURE_GRID_DAYS);
     const totalCounted = countDaysBetween(countStart, event, includeWeekends);

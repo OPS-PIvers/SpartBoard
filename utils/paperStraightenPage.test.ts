@@ -30,7 +30,6 @@ const paint = (over: { rotated?: boolean; skewDeg?: number }): RasterPage =>
     questionCount: 40,
     choiceCount: 4,
     marks: [{ row: 0, choice: 2 }],
-    // A 200 dpi scan, fed a little off-centre.
     pxPerMm: 200 / 25.4,
     offsetPx: { x: 14, y: -9 },
     seed: 3,
@@ -72,7 +71,6 @@ describe('straightenPage', () => {
     expect(straight.width).toBe(Math.round(PAGE_WIDTH_MM * SCALE));
     expect(straight.height).toBe(Math.round(PAGE_HEIGHT_MM * SCALE));
 
-    // Pixel (i, j) samples the millimetre at its centre, so a mark at x mm sits at x × scale − 0.5.
     const dark = Uint8Array.from(straight.data, (v) => (v < 128 ? 1 : 0));
     const marks = findRegistrationMarks(dark, straight.width, straight.height);
     expect(marks).not.toBeNull();
@@ -82,7 +80,6 @@ describe('straightenPage', () => {
       expect(Math.abs(px.y - (mm.y * SCALE - 0.5))).toBeLessThan(1);
     });
 
-    // Read back, the straightened page is upright with the same marker and answer.
     const again = read(toRgba(straight));
     expect(again.rotated).toBe(false);
     expect(again.marker).toEqual(first.marker);

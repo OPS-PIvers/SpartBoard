@@ -4,12 +4,10 @@ import { DialogContext } from '@/context/DialogContextValue';
 import { convertRubricTemplate, isScoringGuide } from '@/utils/rubricGuide';
 import { rubricMaxPoints } from '@/utils/rubricPoints';
 
-/** Converts a draft between levels and a scoring guide, confirming first when wording or points would change. */
 export const useRubricTemplateSwitch = (
   draft: Rubric | null,
   onConverted: (next: Rubric) => void
 ) => {
-  // Optional so hosts without a DialogProvider (the Classroom add-on grader) still switch.
   const showConfirm =
     useContext(DialogContext)?.showConfirm ?? (() => Promise.resolve(true));
   return async (toGuide: boolean) => {
@@ -39,15 +37,9 @@ export const useRubricTemplateSwitch = (
       }
     }
     const hasExamples = draft.criteria.some((c) => c.guide?.examples?.length);
-    if (!toGuide && (hasExamples || draft.scale)) {
+    if (!toGuide && hasExamples) {
       const ok = await showConfirm(
-        [
-          hasExamples &&
-            'Levels rubrics have no example responses, so the examples are removed.',
-          draft.scale && 'This change will remove the scale.',
-        ]
-          .filter(Boolean)
-          .join(' '),
+        'Levels rubrics have no example responses, so the examples are removed.',
         {
           title: 'Switch to levels?',
           variant: 'warning',

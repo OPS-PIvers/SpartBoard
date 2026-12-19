@@ -1,4 +1,3 @@
-// Draggable divider between the sources panel and the question; arrow keys move it, Enter or a double-click resets it.
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {

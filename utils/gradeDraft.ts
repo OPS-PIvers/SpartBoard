@@ -11,10 +11,8 @@ import {
 } from '@/utils/rubricPoints';
 import { sanitizeQuizResponse } from '@/utils/security';
 
-/** Teacher's call on a slot whose capture never worked. */
 export type Adjudication = 'none' | 'excuse' | 'blank' | 'substitute';
 
-/** Everything the grader holds in form state for one target. */
 export interface GradeDraft {
   pointsInput: string;
   comment: string;
@@ -24,27 +22,19 @@ export interface GradeDraft {
   adjudication: Adjudication;
 }
 
-/** What the target itself contributes to validation and the payload. */
 export interface GradeDraftContext {
   kind: 'text' | 'media';
   captureUnavailable: boolean;
   maxPoints: number;
   rubricCriteriaCount: number;
-  /** The rubric being graded with; its Total points and Scale convert the picked levels. */
   rubric?: Rubric;
   teacherUid: string;
-  /** Typed answer for text targets; annotations need something to anchor to. */
   answerText: string;
   existingSnapshot?: string;
-  /** Take the media grade is about; ignored for text targets. */
   gradedTakeIndex?: number;
-  /** Comments only (ungraded Writing): no score is asked for, and a comment or highlight completes it. */
   scoreless?: boolean;
-  /** An auto-scored question: the saved score replaces the computed one (D6). */
   override?: boolean;
-  /** The bubbled paper score; it stays on the grade, and a different score overrides it. */
   paperScore?: { scanId: string; score: number };
-  /** The bubbled rubric levels; they stay on the grade, and other picked levels override them. */
   paperRubric?: PaperRubricScore;
 }
 
@@ -62,7 +52,6 @@ export type BuildGradeResult =
 export const clampPoints = (points: number, maxPoints: number): number =>
   Math.max(0, Math.min(points, maxPoints));
 
-/** Finite number inside `[0, maxPoints]`, else null. */
 export function parsePoints(input: string, maxPoints: number): number | null {
   const trimmed = input.trim();
   if (trimmed === '') return null;
@@ -76,7 +65,6 @@ const rubricActive = (ctx: GradeDraftContext) =>
   ctx.rubricCriteriaCount > 0 &&
   !(ctx.kind === 'media' && ctx.captureUnavailable);
 
-/** A complete draft is one the teacher is done with: it gets written without a Save click. */
 export function isGradeComplete(
   draft: GradeDraft,
   ctx: GradeDraftContext
@@ -102,7 +90,6 @@ export function isGradeComplete(
   return parsePoints(draft.pointsInput, ctx.maxPoints) !== null;
 }
 
-/** Same validation the old Save button ran, as data instead of side effects. */
 export function buildGradeFromDraft(
   draft: GradeDraft,
   ctx: GradeDraftContext,
@@ -135,7 +122,6 @@ export function buildGradeFromDraft(
   const trimmed = ctx.scoreless ? '0' : draft.pointsInput.trim();
   let points: number;
   if (trimmed === '') {
-    // A rubric with any selection banks its running sum, no typed total needed.
     if (!rubricActive(ctx) || draft.rubricScores.length === 0)
       return { ok: false, error: 'numericScore' };
     points = clampPoints(
@@ -155,10 +141,11 @@ export function buildGradeFromDraft(
     draft.rubricScores.length > 0 ? draft.rubricScores : undefined;
 
   if (ctx.kind === 'media') {
-    // A note tagged to a rubric strand says something even with no text;
-    // dropping it here would silently discard the teacher's tag.
     const cleaned = draft.annotations.filter(
-      (a) => (a.comment ?? '').trim() || (a.rubricCriteria?.length ?? 0) > 0
+      (a) =>
+        (a.comment ?? '').trim() ||
+        (a.rubricCriteria?.length ?? 0) > 0 ||
+        (a.bankComments?.length ?? 0) > 0
     );
     return {
       ok: true,
@@ -166,7 +153,6 @@ export function buildGradeFromDraft(
         pointsAwarded: points,
         overallComment: draft.comment.trim() || undefined,
         annotations: cleaned.length > 0 ? cleaned : undefined,
-        // Timeline comments are milliseconds, not character offsets.
         ...(cleaned.length > 0 ? { annotationUnit: 'ms' as const } : {}),
         rubricScores,
         gradedTakeIndex: ctx.gradedTakeIndex,
@@ -176,7 +162,6 @@ export function buildGradeFromDraft(
     };
   }
 
-  // The snapshot freezes on the first annotated save so offsets stay anchored.
   const hasAnnotations = draft.annotations.length > 0;
   if (hasAnnotations && !ctx.existingSnapshot && !ctx.answerText.trim())
     return { ok: false, error: 'emptyAnnotations' };

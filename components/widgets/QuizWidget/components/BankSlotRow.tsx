@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { NumberField } from '@/components/common/TextField';
+import { TextField } from '@/components/common/TextField';
 import { GripVertical, Shuffle, Trash2 } from 'lucide-react';
 import type { QuizBankSlot } from '@/types';
 import {
@@ -8,11 +10,15 @@ import {
   type BankContent,
 } from '@/utils/questionBanks';
 import { findSlotSource, slotEligibleFromSource } from './bankSlotHelpers';
-import { labelClass, inputClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { BankTargetFilter } from './BankTargetFilter';
 import { BankDokFilter } from './BankDokFilter';
 import type { QuizEditorBankApi } from './QuizEditorModal';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 
 interface BankSlotRowProps {
   slot: QuizBankSlot;
@@ -71,10 +77,10 @@ export const BankSlotRow = React.memo(function BankSlotRow({
       <span className="text-slate-400 font-mono font-bold text-xs w-5 shrink-0 text-center">
         ×{slot.count ?? 0}
       </span>
-      <span className="shrink-0 flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-xxs font-bold uppercase tracking-wider bg-indigo-100 text-indigo-700">
+      <StatusBadge tone="info" shape="tag" className="shrink-0">
         <Shuffle className="w-2.5 h-2.5" aria-hidden />
         Bank
-      </span>
+      </StatusBadge>
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className="text-sm text-slate-700 truncate">
           {slot.bankTitle}
@@ -83,23 +89,22 @@ export const BankSlotRow = React.memo(function BankSlotRow({
           {describeBankSlot(slot, eligibleCount)}
         </span>
       </span>
-      <button
-        type="button"
+      <IconButton
+        icon={<Trash2 className="w-3.5 h-3.5" />}
+        label="Remove bank slot"
+        variant="danger-hover"
+        size="xs"
+        shape="tight"
+        className="opacity-0 group-hover:opacity-100"
         {...tourFieldAttr('quiz-banks.slot-remove-icon', 'quiz', slot.id)}
         onClick={(e) => {
           e.stopPropagation();
           onRemove(slot.id);
         }}
-        aria-label="Remove bank slot"
-        className="text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-sm p-1 transition-colors opacity-0 group-hover:opacity-100"
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-      </button>
+      />
     </div>
   );
 }, bankSlotRowPropsEqual);
-
-// ─── Detail pane body for a selected slot ────────────────────────────────────
 
 interface BankSlotDetailProps {
   slot: QuizBankSlot;
@@ -125,7 +130,6 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
   const sourceKey = source?.key ?? null;
   const [load, setLoad] = useState<LoadState>({ status: 'idle' });
 
-  // Bank content comes from Drive / Firestore: fetched once per source key.
   useEffect(() => {
     if (!bankApi || !source) return;
     let cancelled = false;
@@ -165,10 +169,19 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
   return (
     <div className="flex flex-col h-full">
       <div className="px-5 py-4 border-b border-slate-200 bg-white sticky top-0 z-10">
-        <div className="text-xs uppercase tracking-wider text-slate-500 font-bold flex items-center gap-1.5">
-          <Shuffle className="w-3.5 h-3.5 text-indigo-500" aria-hidden />
+        <SectionLabel
+          as="div"
+          size="xs"
+          tracking="wider"
+          block={false}
+          className="flex items-center gap-1.5"
+        >
+          <Shuffle
+            className="w-3.5 h-3.5 text-brand-blue-primary"
+            aria-hidden
+          />
           Random from bank
-        </div>
+        </SectionLabel>
         <h4 className="text-base font-bold text-slate-900 truncate mt-0.5">
           {slot.bankTitle}
         </h4>
@@ -189,12 +202,11 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
         <div>
           <label className={labelClass}>Bank</label>
           {/* no-tour-anchor: read-only display of the chosen bank's title */}
-          <input
-            type="text"
+          <TextField
             value={slot.bankTitle}
+            onChange={() => undefined}
             readOnly
             aria-label="Bank title"
-            className={`${inputClass} bg-slate-100 text-slate-600`}
           />
           {source?.kind === 'plc' && (
             <p className="mt-1 text-xs text-slate-600">
@@ -209,19 +221,14 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
             <label className={labelClass} htmlFor="bank-slot-count">
               Questions per attempt
             </label>
-            <input
+            <NumberField
               id="bank-slot-count"
-              {...tourTypeAttr('quiz-banks.slot-count', 'quiz')}
-              type="number"
+              anchor={tourTypeAttr('quiz-banks.slot-count', 'quiz')}
               min={1}
               max={eligible ?? undefined}
               value={count}
-              onChange={(e) =>
-                onUpdate(slot.id, {
-                  count: Math.max(0, parseInt(e.target.value, 10) || 0),
-                })
-              }
-              className={inputClass}
+              normalize={(n) => Math.max(0, Math.trunc(n))}
+              onChange={(n) => onUpdate(slot.id, { count: n })}
             />
             <p
               className={`mt-1 text-xs ${overdrawn || count < 1 ? 'text-brand-red-dark font-semibold' : 'text-slate-600'}`}
@@ -237,22 +244,14 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
             <label className={labelClass} htmlFor="bank-slot-points">
               Points each
             </label>
-            <input
+            <NumberField
               id="bank-slot-points"
-              {...tourTypeAttr('quiz-banks.slot-points', 'quiz')}
-              type="number"
+              anchor={tourTypeAttr('quiz-banks.slot-points', 'quiz')}
               min={1}
               max={100}
               value={slot.points ?? 1}
-              onChange={(e) =>
-                onUpdate(slot.id, {
-                  points: Math.min(
-                    100,
-                    Math.max(1, parseInt(e.target.value, 10) || 1)
-                  ),
-                })
-              }
-              className={inputClass}
+              normalize={(n) => Math.min(100, Math.max(1, Math.trunc(n)))}
+              onChange={(n) => onUpdate(slot.id, { points: n })}
             />
           </div>
         </div>
@@ -261,20 +260,19 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
           <label className={labelClass} htmlFor="bank-slot-dealing">
             Draw
           </label>
-          <select
+          <Select
             id="bank-slot-dealing"
-            {...tourTypeAttr('quiz-banks.slot-dealing', 'quiz')}
+            anchor={tourTypeAttr('quiz-banks.slot-dealing', 'quiz')}
             value={slot.dealing === 'balanced' ? 'balanced' : 'random'}
-            onChange={(e) =>
+            onChange={(value) =>
               onUpdate(slot.id, {
-                dealing: e.target.value === 'balanced' ? 'balanced' : undefined,
+                dealing: value === 'balanced' ? 'balanced' : undefined,
               })
             }
-            className={inputClass}
           >
             <option value="random">At random</option>
             <option value="balanced">Evenly in each class</option>
-          </select>
+          </Select>
         </div>
 
         <div>

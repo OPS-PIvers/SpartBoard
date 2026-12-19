@@ -1,7 +1,8 @@
-/** Balanced bank slots on paper: print-time dealing and self-contained written pages (QUIZ_IMPORT_VERSIONS.md V24-V25). */
-
 import { promptLabelOf } from '@/utils/quizPromptText';
-import { choicePictureFields } from '@/utils/quizAnswerImages';
+import {
+  choicePictureFields,
+  groupPictureFields,
+} from '@/utils/quizAnswerImages';
 import type {
   PaperBatch,
   PaperBatchVersion,
@@ -25,6 +26,7 @@ import {
 import {
   analyzePaperQuiz,
   matchingPairs,
+  paperBlankLetters,
   paperGroupOrder,
   seededRandom,
   type AnalyzePaperQuizOptions,
@@ -32,20 +34,17 @@ import {
 } from './paperSheetPlan';
 import { splitBlanks } from './quizFibBlanks';
 import { promptHeaderRows } from './paperPageMap';
-import { isPaperBoxSize, paperBoxRoom } from './paperWritten';
+import { isPaperBoxSize, letteredBlanks, paperBoxRoom } from './paperWritten';
 import type {
   PaperGroupText,
   PaperPrintVersion,
   PaperPromptPage,
 } from './paperSheetPrint';
 
-/** Most distinct versions one stack prints; past it the slots stay off paper. */
 export const MAX_PAPER_VERSIONS = 26;
 
-/** A stem this long, or with a line break, has more than a written header can show. */
 const LONG_PROMPT_CHARS = 200;
 
-/** One version's questions in print order, before the analysis lays them out. */
 export interface PaperVersionDraft {
   label: string;
   servedQuestionIds: string[];
@@ -54,21 +53,15 @@ export interface PaperVersionDraft {
 }
 
 export interface PaperVersionPlan {
-  /** Version 0's analysis, its written boxes widened to the largest any version needs. */
   template: PaperQuizAnalysis;
   versions: PaperVersionDraft[];
-  /** Batch records, in the same order as `versions`. */
   records: PaperBatchVersion[];
-  /** Every question any version prints, by id. */
   questionsById: Map<string, QuizQuestion>;
-  /** Template question ids whose box prints the whole prompt above it, because some version's question needs it. */
   promptIds: Set<string>;
   stimuli: QuizStimulus[];
-  /** Versions are random forms, dealt one per sheet across the whole stack rather than per class. */
   dealBySheet: boolean;
 }
 
-/** True when the question should print its prompt and figures on a page of their own (V25). */
 export function needsPromptPage(
   question: Pick<QuizQuestion, 'type' | 'text' | 'stimulusIds' | 'recording'>,
   stimuli: readonly Pick<QuizStimulus, 'id' | 'type'>[]
@@ -80,7 +73,6 @@ export function needsPromptPage(
   return stimuli.some((s) => ids.has(s.id) && s.type === 'image');
 }
 
-/** The question's image stimuli as sheet stimuli, so the print can lay them out like the band. */
 export function promptStimuliFor(
   question: Pick<QuizQuestion, 'stimulusIds'>,
   stimuli: readonly QuizStimulus[]
@@ -101,7 +93,6 @@ export function promptStimuliFor(
   });
 }
 
-/** Written questions that print their whole prompt, raised to Full unless the teacher picked a size. */
 function withPromptBoxes(
   analysis: PaperQuizAnalysis,
   questionsById: ReadonlyMap<string, QuizQuestion>,
@@ -127,7 +118,6 @@ function withPromptBoxes(
   };
 }
 
-/** Prompt pages for a quiz without versions (a split FRQ), or `analysis` unchanged when none qualify. */
 export function promptAnalysis(
   quiz: QuizData,
   analysis: PaperQuizAnalysis
@@ -154,7 +144,6 @@ const sameShape = (a: PaperQuizAnalysis, b: PaperQuizAnalysis): boolean =>
 
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
-/** Turns until every balanced slot is back where it started. */
 function rotationPeriod(slots: ResolvedQuizAssignment['sessionSlots']): number {
   let period = 1;
   for (const slot of slots) {
@@ -166,17 +155,13 @@ function rotationPeriod(slots: ResolvedQuizAssignment['sessionSlots']): number {
   return period;
 }
 
-/** How many sheets a stack with random bank pulls draws for, and the seed that keeps each draw stable. */
 export interface PaperRandomForms {
-  /** Sheets to draw for; one form each, up to {@link MAX_PAPER_VERSIONS}. */
   count: number;
   seed: string;
 }
 
-/** A pool question's printed shape: `mc`, `written:<blanks>:<style>`, or `off` when it cannot print. */
 type PaperKind = string;
 
-/** What a pool question prints as on its own: a bubble row, a written box, or nothing. */
 function paperKindOf(
   quiz: QuizData,
   question: QuizQuestion,
@@ -196,11 +181,6 @@ function paperKindOf(
   return entry ? entryShape(entry) : 'off';
 }
 
-/**
- * Each form's draw for one random slot. Questions that print are drawn first,
- * and every form keeps the first form's mix of bubble rows and written boxes
- * so one sheet layout serves the whole stack.
- */
 function drawRandomForms(
   pool: readonly string[],
   count: number,
@@ -237,12 +217,6 @@ function drawRandomForms(
   return forms;
 }
 
-/**
- * Deal each balanced slot in turn, one version per turn, until the rotation
- * repeats. Random slots draw one form per sheet instead (`forms`). Null when
- * the quiz has no slot, random slots with no `forms`, too many balanced
- * versions, or versions that would not share one layout.
- */
 export function planPaperVersions(
   quiz: QuizData,
   resolved: ResolvedQuizAssignment,
@@ -251,7 +225,6 @@ export function planPaperVersions(
 ): PaperVersionPlan | null {
   const plan = planVersions(quiz, resolved, options, forms);
   if (plan || !forms) return plan;
-  // Balanced pools that would not share one layout fall back to a random draw per sheet.
   return planVersions(
     quiz,
     {
@@ -279,7 +252,6 @@ function planVersions(
   );
   if (randomDraws && !forms) return null;
   const rotation = rotationPeriod(slots);
-  // A rotation too long for one stack deals its turns one per sheet instead.
   const dealBySheet = randomDraws || (rotation > MAX_PAPER_VERSIONS && !!forms);
   const period = dealBySheet
     ? Math.min(Math.max(1, Math.floor(forms?.count ?? 1)), MAX_PAPER_VERSIONS)
@@ -345,7 +317,6 @@ function planVersions(
       resolved.stimuli
     );
     const labels = servedVersionLabels(slots, servedQuestionIds);
-    // Random forms are numbered so each sheet, test paper and key can be matched.
     if (randomDraws && period > 1) labels.push(`Version ${turn + 1}`);
     versions.push({
       label: labels.join(', '),
@@ -357,7 +328,6 @@ function planVersions(
   const first = versions[0].analysis;
   if (!versions.every((v) => sameShape(first, v.analysis))) return null;
 
-  // One layout serves every version, so each box is as large as its largest version needs.
   const sizeAt = (i: number): PaperBoxSize =>
     versions.reduce<PaperBoxSize>((size, v) => {
       const e = v.analysis.entries[i];
@@ -365,7 +335,6 @@ function planVersions(
         ? e.size
         : size;
     }, 'S');
-  // A score row is sized to the most points any version asks at that slot (QUIZ_PAPER_SCORE_BUBBLES.md D13).
   const pointsAt = (i: number): number =>
     Math.max(
       0,
@@ -434,7 +403,6 @@ function planVersions(
   };
 }
 
-/** The question id a seat's sheet printed where the page maps say `questionId`. */
 export function seatQuestionId(
   batch: Pick<PaperBatch, 'versions' | 'seatVersions'>,
   seat: number,
@@ -444,7 +412,6 @@ export function seatQuestionId(
   return version?.swaps[questionId] ?? questionId;
 }
 
-/** The batch's page maps as one seat's sheet printed them. */
 export function pageMapsForSeat(
   batch: Pick<PaperBatch, 'pageMaps' | 'versions' | 'seatVersions'>,
   seat: number
@@ -460,11 +427,9 @@ export function pageMapsForSeat(
   }));
 }
 
-/** The version a turn of the rotation prints. */
 export const versionForTurn = (turn: number, versionCount: number): number =>
   versionCount > 0 ? turn % versionCount : 0;
 
-/** Header rows each prompted question needs, the most any version's prompt takes. */
 export function promptRowsFor(
   promptSets: readonly Readonly<Record<string, PaperPromptPage>>[],
   labelled: boolean
@@ -484,7 +449,6 @@ export function promptRowsFor(
   return out;
 }
 
-/** Ids of the written questions in `analysis` that print their whole prompt above the box. */
 export function promptQuestionIds(
   analysis: Pick<PaperQuizAnalysis, 'written'>,
   questionsById: ReadonlyMap<string, QuizQuestion>,
@@ -500,7 +464,6 @@ export function promptQuestionIds(
   );
 }
 
-/** Prompt page content by question id. */
 export function promptPagesFor(
   ids: ReadonlySet<string>,
   questionsById: ReadonlyMap<string, QuizQuestion>,
@@ -514,7 +477,6 @@ export function promptPagesFor(
   return out;
 }
 
-/** Question id per sheet row for multiple choice rows; null for each row a grouped question takes. */
 export function sheetRowSlots(
   analysis: Pick<PaperQuizAnalysis, 'entries'>
 ): (string | null)[] {
@@ -527,7 +489,6 @@ export function sheetRowSlots(
   );
 }
 
-/** Text around each grouped question's rows, keyed by `at` (the page maps' id) for each of `analysis`'s groups. */
 export function groupTextsFor(
   analysis: Pick<PaperQuizAnalysis, 'groups'>,
   questionsById: ReadonlyMap<string, QuizQuestion>,
@@ -538,18 +499,33 @@ export function groupTextsFor(
   analysis.groups.forEach((g, i) => {
     const q = questionsById.get(g.questionId);
     if (!q) return;
+    const options = [...(choiceOrder[q.id] ?? paperGroupOrder(q))];
+    const terms =
+      g.group === 'match'
+        ? matchingPairs(q.correctAnswer).map(([left]) => left)
+        : g.group === 'blank'
+          ? paperBlankLetters(q)
+          : undefined;
+    const { choicePictures, termPictures } = groupPictureFields(
+      q,
+      options,
+      g.group === 'match' ? terms : undefined
+    );
     out[at(g.questionId, i)] = {
-      text: promptLabelOf(q),
-      options: [...(choiceOrder[q.id] ?? paperGroupOrder(q))],
-      ...(g.group === 'match'
-        ? { terms: matchingPairs(q.correctAnswer).map(([left]) => left) }
-        : {}),
+      text:
+        g.group === 'blank'
+          ? letteredBlanks(promptLabelOf(q))
+          : promptLabelOf(q),
+      options,
+      ...(terms ? { terms } : {}),
+      ...(g.partChoices ? { partChoices: g.partChoices } : {}),
+      ...(choicePictures ? { pictures: choicePictures } : {}),
+      ...(termPictures ? { termPictures } : {}),
     };
   });
   return out;
 }
 
-/** What each version prints, keyed by the template's ids so one set of page maps serves all of them. */
 export function printVersionsFor(
   plan: PaperVersionPlan,
   choiceOrder: Readonly<Record<string, readonly string[]>>,
@@ -565,7 +541,6 @@ export function printVersionsFor(
       const q = plan.questionsById.get(e.questionId);
       if (!q || e.kind !== 'written') return;
       if (q.type === 'FIB') blankAnswers[at] = splitBlanks(q.correctAnswer);
-      // A box after a prompt page leaves its header to the number alone.
       if (q.text && !plan.promptIds.has(at)) writtenTexts[at] = q.text;
       if (plan.promptIds.has(at))
         prompts[at] = {
@@ -587,7 +562,6 @@ export function printVersionsFor(
         (_, i) => templateGroups[i]?.questionId ?? ''
       ),
       prompts,
-      // Always set, so a version's key never falls back to the first version's answers.
       blankAnswers,
       ...(questionText
         ? {
@@ -616,7 +590,6 @@ export function printVersionsFor(
   });
 }
 
-/** Every MC question any version bubbles, so the batch records each one's printed order. */
 export function versionSheetQuestions(plan: PaperVersionPlan): QuizQuestion[] {
   const seen = new Set<string>();
   const out: QuizQuestion[] = [];
@@ -632,7 +605,6 @@ export function versionSheetQuestions(plan: PaperVersionPlan): QuizQuestion[] {
   return out;
 }
 
-/** Printed stem lines per template row, as tall as the tallest version's stem. */
 export function versionStemLines(
   plan: PaperVersionPlan,
   linesOf: (questions: readonly QuizQuestion[]) => Record<string, number>

@@ -46,7 +46,6 @@ const AT = '2026-10-05T00:00:00.000Z';
 const criteriaOf = (dim: string): CriterionId[] =>
   rubric.dimensions.find((d) => d.id === dim)?.criteria.map((c) => c.id) ?? [];
 
-/** Every criterion at `base`, with overrides. */
 function card(
   widgetType: string,
   base: Level,
@@ -92,7 +91,6 @@ const allAt = (dim: string, level: Level) =>
 describe('queue: distance and picking', () => {
   it('weights each dimension shortfall below 3.0', () => {
     expect(distanceFromTarget(rubric, card('a', 3))).toBe(0);
-    // layout (25) one level short
     expect(distanceFromTarget(rubric, card('a', 3, allAt('layout', 2)))).toBe(
       0.25
     );

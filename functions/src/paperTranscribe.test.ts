@@ -14,11 +14,18 @@ import {
   cropMimeType,
   locateUncertainSpans,
   parseTranscribeResponse,
+  TRANSCRIBE_PROMPT,
   transcribePaperPage,
   transcriptToHtml,
   type PaperTranscribeDeps,
 } from './paperTranscribe';
 import { cleanBlanks, MAX_FIB_BLANKS } from './paperWrittenTypes';
+
+describe('TRANSCRIBE_PROMPT', () => {
+  it('tells the model write-in lines take one answer each and no spacer lines', () => {
+    expect(TRANSCRIBE_PROMPT).toContain('never add blank spacer lines');
+  });
+});
 
 describe('transcriptToHtml', () => {
   it('makes one paragraph per blank-line break and joins wrapped lines', () => {

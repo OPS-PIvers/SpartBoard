@@ -58,15 +58,11 @@ interface GroupRowProps {
   steps: ProjectStep[];
   collapsed: boolean;
   dense: boolean;
-  /** A substitute sees the tracker but cannot move it. */
   readOnly: boolean;
-  /** The live run id; null in a sub share, which opens no listeners. */
   runId: string | null;
-  /** D36 — open this row's work/upload listeners for dots even when not expanded. */
   watchWork: boolean;
   expanded: boolean;
   onToggleExpand: () => void;
-  /** Opens the group's student view; the chevron alone then toggles the details. */
   onOpenGroup: () => void;
   busyKeys: ReadonlySet<string>;
   onPickState: (
@@ -75,9 +71,7 @@ interface GroupRowProps {
     state: ProjectStepState
   ) => void;
   stickyStyle: React.CSSProperties;
-  /** Submitted, Late or Missing on a run that takes submissions. */
   submitStatus?: ProjectSubmitStatus | null;
-  /** Clears the submission so the group can edit and submit again. */
   onReopen?: () => Promise<void>;
 }
 

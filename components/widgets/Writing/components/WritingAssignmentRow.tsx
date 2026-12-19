@@ -1,4 +1,4 @@
-// One assigned Writing session on the In Progress or Completed tab.
+import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
 import React, { useCallback } from 'react';
 import {
   BarChart3,
@@ -49,7 +49,6 @@ export const WritingAssignmentRow: React.FC<{
   onResults,
 }) => {
   const { rosters, addToast } = useDashboard();
-  // Manual: each class starts paused; Start and Pause go through the server, as no client writes the session.
   const perPeriod = mode === 'active' && hasPeriodAccess(r);
   const commit = useCallback(
     (patch: PeriodAccessPatch) =>
@@ -117,7 +116,7 @@ export const WritingAssignmentRow: React.FC<{
       ? [
           {
             id: 'deactivate',
-            label: 'End',
+            label: CLOSE_ALL_LABEL,
             icon: PowerOff,
             destructive: true,
             onClick: () => onEnd(r),

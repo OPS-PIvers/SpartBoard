@@ -151,16 +151,48 @@ describe('buildStudentViewSession stimulus tabs', () => {
 });
 
 describe('buildStudentViewSession cross-out', () => {
-  it('leaves cross-out off without the teacher’s flag', () => {
+  it('stamps cross-out, as Assign does', () => {
     const s = buildStudentViewSession(QUIZ, BEHAVIOR, false);
-    expect(s).not.toHaveProperty('allowCrossOut');
+    expect(s.allowCrossOut).toBe(true);
+  });
+});
+
+describe('buildStudentViewSession class-wide supports', () => {
+  const withReadAloud = {
+    ...BEHAVIOR,
+    sessionOptions: {
+      ...BEHAVIOR.sessionOptions,
+      readAloudAll: true,
+      allowStimulusQuotes: false,
+    },
+  };
+
+  it('stamps read aloud for the whole class only with the teacher’s flag', () => {
+    expect(
+      buildStudentViewSession(QUIZ, withReadAloud, false)
+    ).not.toHaveProperty('readAloudAll');
+    expect(
+      buildStudentViewSession(QUIZ, withReadAloud, false, { readAloud: true })
+        .readAloudAll
+    ).toBe(true);
+    expect(
+      buildStudentViewSession(QUIZ, BEHAVIOR, false, { readAloud: true })
+    ).not.toHaveProperty('readAloudAll');
   });
 
-  it('stamps cross-out with the flag, as Assign does', () => {
-    const s = buildStudentViewSession(QUIZ, BEHAVIOR, false, {
-      crossOut: true,
-    });
-    expect(s.allowCrossOut).toBe(true);
+  it('stamps passage quotes with the flag, defaulting on as Assign does', () => {
+    expect(buildStudentViewSession(QUIZ, BEHAVIOR, false)).not.toHaveProperty(
+      'allowStimulusQuotes'
+    );
+    expect(
+      buildStudentViewSession(QUIZ, BEHAVIOR, false, { stimulusQuotes: true })
+        .allowStimulusQuotes
+    ).toBe(true);
+    expect(
+      buildStudentViewSession(QUIZ, withReadAloud, false, {
+        stimulusQuotes: true,
+      }).allowStimulusQuotes
+    ).toBe(false);
   });
 });
 

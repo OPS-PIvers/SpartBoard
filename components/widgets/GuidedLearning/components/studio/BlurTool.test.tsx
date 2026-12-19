@@ -27,7 +27,6 @@ const storage = vi.hoisted(() => {
     uploadGuidedLearningImage: vi.fn(),
     deleteFile: vi.fn(),
     deleteDriveFile: vi.fn(),
-    // The editor's close flush releases in one batch; forwarded to the per-file spies.
     releaseGuidedLearningFiles: (
       _setId: string,
       _building: boolean,

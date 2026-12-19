@@ -1,4 +1,3 @@
-// Runs the real bundled ffmpeg against the transcode's length, size and time caps.
 import { describe, it, expect, vi } from 'vitest';
 import { execFileSync } from 'child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'fs';
@@ -71,7 +70,6 @@ import {
 
 const ffmpegPath = ffmpegStatic;
 
-// FLAC silence compresses to almost nothing, so hours of audio fit in a tiny upload.
 function silentFlac(seconds: number): Buffer {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'transcode-test-'));
   const out = path.join(dir, 'in.flac');

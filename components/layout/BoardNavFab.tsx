@@ -9,6 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
+import { MenuPanel } from '@/components/common/MenuPanel';
 import { useTranslation } from 'react-i18next';
 import { useConfirmLinkedBoardRemoval } from '@/hooks/useConfirmLinkedBoardRemoval';
 import {
@@ -43,7 +44,7 @@ import {
 import { shiftId } from '@/utils/reorderIds';
 import {
   MENU_HEADER_CLASS,
-  MENU_PANEL_CLASS,
+  MENU_PANEL_POSITION,
   ROW_ACTIONS_CLASS,
   moveFocusWithinRow,
   refocusIfLost,
@@ -78,7 +79,6 @@ export const BoardNavFab: FC = () => {
       reorderSiblings,
     },
   } = useDashboard();
-  // A pen/shape tool is armed: ink, not this FAB, owns the pointer.
   const inkingOwnsPointer =
     annotationActive && annotationState?.activeTool !== 'select';
   const [isBoardsMenuOpen, setIsBoardsMenuOpen] = useState(false);
@@ -102,13 +102,6 @@ export const BoardNavFab: FC = () => {
     [dashboards, activeCollectionId]
   );
 
-  // Pinned section sits at the top of the Boards menu — surfaces every
-  // pinned board from OTHER Collections so a teacher can jump to a
-  // frequently-used board without remembering which Collection it lives in.
-  // Pinned boards inside the current Collection are excluded here: they'd
-  // already appear in the in-collection list below and showing them twice
-  // is just noise. Sorted alphabetically for predictability (pin order
-  // isn't meaningful when the source set is "boards from anywhere").
   const pinnedBoards = useMemo(
     () =>
       dashboards
@@ -124,13 +117,6 @@ export const BoardNavFab: FC = () => {
     return boardsInCollection.findIndex((d) => d.id === activeDashboard.id);
   }, [boardsInCollection, activeDashboard]);
 
-  // Slot layout in itemRefs:
-  //   [0 .. pinnedBoards.length - 1]                              pinned items
-  //   [pinnedBoards.length .. pinnedBoards.length + n - 1]         in-collection items
-  //   [pinnedBoards.length + n]                                    "New Board"
-  //   [pinnedBoards.length + n + 1]                                "Manage all boards"
-  // Keep this offset in one named constant so the render, keyboard nav,
-  // and focus-on-open all agree.
   const collectionSlotStart = pinnedBoards.length;
   const newBoardSlot = pinnedBoards.length + boardsInCollection.length;
   const manageSlot = newBoardSlot + 1;
@@ -138,9 +124,6 @@ export const BoardNavFab: FC = () => {
 
   const showCollectionsButton = collections.length >= 1;
   const showPrevNext = boardsInCollection.length >= 2;
-  // Render the row whenever there's anything navigable. Without this guard the
-  // single-board user would lose their only path to BoardsModal once the
-  // always-on breadcrumb pill becomes transient.
   const showFabRow = dashboards.length > 1 || collections.length > 0;
 
   const resetBoardsMenuModes = useCallback(() => {
@@ -166,9 +149,6 @@ export const BoardNavFab: FC = () => {
 
   useClickOutside(containerRef, handleClickOutside);
 
-  // Seed focus to the active board (or first item) on first menu open. Tracks
-  // "already focused this open cycle" via a ref so Firestore snapshots that
-  // reorder dashboards don't yank focus from where the user navigated.
   const didFocusOnOpenRef = useRef(false);
   useEffect(() => {
     if (!isBoardsMenuOpen) {
@@ -177,16 +157,11 @@ export const BoardNavFab: FC = () => {
     }
     if (didFocusOnOpenRef.current) return;
     didFocusOnOpenRef.current = true;
-    // Offset into the collection section since pinned items occupy the
-    // leading slots. Falls back to the first menu item (pinned or
-    // in-collection) when the active board isn't represented.
     const targetIdx =
       currentIndex >= 0 ? collectionSlotStart + currentIndex : 0;
     itemRefs.current[targetIdx]?.focus();
   }, [isBoardsMenuOpen, currentIndex, collectionSlotStart]);
 
-  // Drop trailing ref slots when the dashboard list shrinks so we don't
-  // dispatch focus to detached buttons after a board is deleted.
   useEffect(() => {
     itemRefs.current.length = totalMenuItems;
   }, [totalMenuItems]);
@@ -214,7 +189,6 @@ export const BoardNavFab: FC = () => {
 
   const handleCreateBoard = async (name: string) => {
     closeBoardsMenu();
-    // createNewDashboard switches to the new board and toasts on failure.
     try {
       await createNewDashboard(name, undefined, {
         collectionId: activeCollectionId,
@@ -269,14 +243,12 @@ export const BoardNavFab: FC = () => {
   };
 
   const reorderBoards = (ids: string[]) => {
-    // reorderDashboards toasts and rolls back on failure.
     reorderDashboards(ids).catch(() => undefined);
   };
 
   const handleMenuKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     const active = document.activeElement;
     if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-      // Alt+Arrow moves the focused in-collection board; pinned rows aren't reorderable.
       const row = active?.closest<HTMLElement>('[data-reorderable-board-id]');
       const id = row?.getAttribute('data-reorderable-board-id');
       if (!id) return;
@@ -289,7 +261,6 @@ export const BoardNavFab: FC = () => {
       if (next) reorderBoards(next);
       return;
     }
-    // Row action buttons count as their row's slot for up/down navigation.
     const focusedIdx = itemRefs.current.findIndex(
       (el, i) =>
         i < totalMenuItems &&
@@ -300,7 +271,6 @@ export const BoardNavFab: FC = () => {
     switch (e.key) {
       case 'Escape':
         e.preventDefault();
-        // Stop the bubble to DashboardView's global Escape handler, which would otherwise minimize an unrelated widget.
         e.stopPropagation();
         closeBoardsMenu();
         break;
@@ -448,14 +418,11 @@ export const BoardNavFab: FC = () => {
       ref={containerRef}
       data-screenshot="exclude"
       data-tour-obstacle=""
-      // inert (not aria-disabled on a div) so the faded FAB is unreachable by
-      // keyboard too while the pen owns the pointer.
       inert={inkingOwnsPointer}
       className={`fixed bottom-6 left-4 z-dock transition-opacity ${
         inkingOwnsPointer ? 'pointer-events-none opacity-40' : ''
       }`}
       style={{
-        // Above #dashboard-ink-layer so the FAB stays clickable in Select mode.
         zIndex: annotationActive ? Z_INDEX.annotationChromeLift : undefined,
       }}
     >
@@ -523,12 +490,8 @@ export const BoardNavFab: FC = () => {
       )}
 
       {isBoardsMenuOpen && !isCollectionMenuOpen && !movingBoard && (
-        <div
-          role="menu"
-          // Fall back to an inline aria-label when the in-collection section
-          // (which owns the labeled header) isn't rendered — otherwise
-          // aria-labelledby would point at a non-existent element and
-          // screen readers would announce no accessible name for the menu.
+        <MenuPanel
+          look="glass"
           {...(boardsInCollection.length > 0
             ? { 'aria-labelledby': headerId }
             : {
@@ -537,7 +500,7 @@ export const BoardNavFab: FC = () => {
                 }),
               })}
           onKeyDown={handleMenuKeyDown}
-          className={MENU_PANEL_CLASS}
+          className={MENU_PANEL_POSITION}
         >
           {pinnedBoards.length > 0 && (
             <>
@@ -636,7 +599,7 @@ export const BoardNavFab: FC = () => {
               })}
             </button>
           </div>
-        </div>
+        </MenuPanel>
       )}
 
       <div className="absolute bottom-full left-0 mb-1.5 flex items-center">

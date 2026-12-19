@@ -1,6 +1,6 @@
-// Authoring-time text extraction for image/pdf quiz stimuli
-// (docs/plans/shipped/QUIZ_READ_ALOUD.md §4.2): PDF text layer first, Gemini OCR fallback.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { usageDistrict } from './usageDistrict';
+import { withDistrictCaller } from './districtScope';
 import { isLiveAdmin } from './authz';
 import * as admin from './firebaseAdmin';
 import axios from 'axios';
@@ -53,12 +53,13 @@ export interface ExtractDeps {
   pdfText: (bytes: Buffer) => Promise<{ text: string; pages: number }>;
   pdfFirstPages: (bytes: Buffer, count: number) => Promise<Buffer>;
   ocr: (bytes: Buffer, mimeType: string) => Promise<string>;
-  /** Throws `resource-exhausted` past the teacher's daily OCR allowance. */
-  chargeOcr: (uid: string, email: string | null) => Promise<void>;
+  chargeOcr: (
+    uid: string,
+    email: string | null,
+    district: { orgId?: string }
+  ) => Promise<void>;
   now: () => number;
 }
-
-// ── Pure helpers ───────────────────────────────────────────────────────────
 
 export function parseExtractRequest(raw: unknown): ExtractRequest {
   const d = (raw ?? {}) as Record<string, unknown>;
@@ -82,7 +83,6 @@ export function parseExtractRequest(raw: unknown): ExtractRequest {
   return { stimulusId, type: d.type, driveFileId, url };
 }
 
-/** Only public https hosts; blocks loopback, link-local and RFC1918 literals. */
 export function assertFetchableUrl(url: string): void {
   let parsed: URL;
   try {
@@ -103,7 +103,6 @@ export function assertFetchableUrl(url: string): void {
     throw new HttpsError('invalid-argument', 'That url cannot be fetched.');
 }
 
-/** Collapses whitespace runs, keeps paragraph breaks, caps stored length (R4). */
 export function normalizeExtractedText(raw: string): string {
   const text = raw
     .replace(/\r\n?/g, '\n')
@@ -118,7 +117,6 @@ export function normalizeExtractedText(raw: string): string {
     .trim();
 }
 
-/** A text layer thinner than 40 characters per page is treated as absent. */
 export function hasUsableTextLayer(text: string, pages: number): boolean {
   const chars = text.replace(/\s+/g, '').length;
   return chars >= MIN_CHARS_PER_PAGE * Math.max(1, pages);
@@ -145,8 +143,6 @@ export function isPdf(bytes: Buffer): boolean {
   return bytes.length >= 5 && bytes.toString('ascii', 0, 5) === '%PDF-';
 }
 
-// ── Core ───────────────────────────────────────────────────────────────────
-
 async function withDeadline<T>(
   work: Promise<T>,
   ms: number
@@ -172,6 +168,7 @@ export async function extractStimulusReadAloudText(
     email: string | null;
     emailVerified: boolean;
     studentRole: boolean;
+    orgId?: string;
   },
   deps: ExtractDeps
 ): Promise<ExtractResult> {
@@ -228,11 +225,13 @@ export async function extractStimulusReadAloudText(
     mimeType = sniffImageMime(bytes);
   }
 
-  // Quota is charged only once OCR can actually run within the deadline.
   const remaining = OCR_DEADLINE_MS - (deps.now() - startedAt);
   if (remaining <= 0) return { text: '', source: 'needs-manual' };
-  // An unverified (self-reported) email must never reach the admin bypass.
-  await deps.chargeOcr(caller.uid, caller.emailVerified ? caller.email : null);
+  await deps.chargeOcr(
+    caller.uid,
+    caller.emailVerified ? caller.email : null,
+    usageDistrict(caller)
+  );
   let outcome: Awaited<ReturnType<typeof withDeadline<string>>>;
   try {
     outcome = await withDeadline(deps.ocr(ocrBytes, mimeType), remaining);
@@ -244,8 +243,6 @@ export async function extractStimulusReadAloudText(
   const text = normalizeExtractedText(outcome.value);
   return text ? { text, source: 'ocr' } : { text: '', source: 'needs-manual' };
 }
-
-// ── Default deps ───────────────────────────────────────────────────────────
 
 const OCR_PROMPT =
   'Transcribe every piece of readable text in this document in natural reading order. ' +
@@ -265,7 +262,6 @@ export type PublicGet = (
   addresses: ResolvedAddress[]
 ) => Promise<PublicResponse>;
 
-/** One GET pinned to the already-validated addresses; redirects are returned, never followed. */
 const pinnedGet: PublicGet = async (url, addresses) => {
   const res = await axios.get<ArrayBuffer>(url, {
     maxContentLength: MAX_SOURCE_BYTES,
@@ -284,7 +280,6 @@ const pinnedGet: PublicGet = async (url, addresses) => {
   };
 };
 
-/** Redirects are followed by hand; every hop is resolved and checked, then pinned, so no SSRF via 302 or DNS. */
 export async function fetchPublicUrl(
   url: string,
   get: PublicGet = pinnedGet,
@@ -343,7 +338,6 @@ async function geminiOcr(bytes: Buffer, mimeType: string): Promise<string> {
   const { generateAi } = await import('./aiRouter');
   const result = await generateAi(admin.firestore(), {
     integration: 'quiz-stimulus-ocr',
-    // Leaves the Gemini retry room inside OCR_DEADLINE_MS.
     claudeTimeoutMs: 25_000,
     parts: [
       { text: OCR_PROMPT },
@@ -354,12 +348,12 @@ async function geminiOcr(bytes: Buffer, mimeType: string): Promise<string> {
   return result.text;
 }
 
-/** Mirrors generateWithAI's per-feature `ocr` counter; admins are uncapped. */
 export async function chargeOcrQuota(
   db: Firestore,
   uid: string,
   email: string | null,
-  nowMs: number
+  nowMs: number,
+  district: { orgId?: string } = {}
 ): Promise<void> {
   const today = new Date(nowMs).toISOString().slice(0, 10);
   const isAdmin = email ? await isLiveAdmin(db, email) : false;
@@ -408,10 +402,15 @@ export async function chargeOcrQuota(
         readAloudCount: inc(1),
         lastUsed: stamp,
         featureId: OCR_FEATURE_ID,
+        ...district,
       },
       { merge: true }
     );
-    tx.set(overallRef, { count: inc(1), lastUsed: stamp }, { merge: true });
+    tx.set(
+      overallRef,
+      { count: inc(1), lastUsed: stamp, ...district },
+      { merge: true }
+    );
   });
 }
 
@@ -423,7 +422,6 @@ export function buildDefaultExtractDeps(): ExtractDeps {
       let email: string | null;
       try {
         const user = await admin.auth().getUser(teacherUid);
-        // Same unverified-email rule as chargeOcr — see above.
         email = user.emailVerified ? (user.email ?? null) : null;
       } catch {
         email = null;
@@ -453,12 +451,11 @@ export function buildDefaultExtractDeps(): ExtractDeps {
     pdfText: pdfTextLayer,
     pdfFirstPages: pdfFirstPagesBytes,
     ocr: geminiOcr,
-    chargeOcr: (uid, email) => chargeOcrQuota(db, uid, email, Date.now()),
+    chargeOcr: (uid, email, district) =>
+      chargeOcrQuota(db, uid, email, Date.now(), district),
     now: () => Date.now(),
   };
 }
-
-// ── Callable ───────────────────────────────────────────────────────────────
 
 export const extractStimulusReadAloudTextV1 = onCall(
   {
@@ -468,7 +465,7 @@ export const extractStimulusReadAloudTextV1 = onCall(
     invoker: 'public',
     secrets: [ANTHROPIC_API_KEY],
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     if (!request.auth)
       throw new HttpsError('unauthenticated', 'Sign in required.');
@@ -481,8 +478,9 @@ export const extractStimulusReadAloudTextV1 = onCall(
         email: request.auth.token.email ?? null,
         emailVerified: request.auth.token.email_verified === true,
         studentRole: request.auth.token.studentRole === true,
+        ...usageDistrict(request.auth.token),
       },
       buildDefaultExtractDeps()
     );
-  }
+  })
 );

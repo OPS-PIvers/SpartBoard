@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
@@ -21,6 +22,7 @@ import { ProjectScoreCard } from '@/components/student/project/ProjectScoreCard'
 import { stepStateOf } from '../../projectSteps';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { IconButton } from '@/components/common/IconButton';
 
 interface GroupViewModalProps {
   run: ProjectRun;
@@ -31,7 +33,6 @@ interface GroupViewModalProps {
 
 const noWrite = (): Promise<void> => Promise.resolve();
 
-/** One group's project as its students see it on `/project/:runId`, with step states editable by the teacher. */
 export const GroupViewModal: React.FC<GroupViewModalProps> = ({
   run,
   group,
@@ -42,7 +43,6 @@ export const GroupViewModal: React.FC<GroupViewModalProps> = ({
   const work = useProjectGroupWork(run.id, group.id, group.workLinks);
   const files = useProjectUploads(run.id, group.id, user?.uid, 'teacher');
   const { gradesByGroupId } = useProjectGrades(run.id);
-  // Students only ever read a released grade.
   const grade = gradesByGroupId[group.id];
   const releasedGrade = grade?.released ? grade : null;
 
@@ -95,25 +95,26 @@ export const GroupViewModal: React.FC<GroupViewModalProps> = ({
             </div>
             <div className="flex items-center gap-2">
               {run.rubric && (
-                <button
+                <Button
                   type="button"
                   onClick={() => setRubricOpen(true)}
                   {...tourTypeAttr('projects.view-rubric', 'projects')}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+                  variant="outline"
+                  textCase="sentence"
+                  shape="xl"
                 >
                   <ScrollText className="h-4 w-4" strokeWidth={2.25} />
                   How this is scored
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
+              <IconButton
+                icon={<X size={20} />}
+                label="Close"
+                variant="on-dark"
+                size="xs"
                 onClick={onClose}
-                aria-label="Close"
                 {...tourTypeAttr('projects.view-close', 'projects')}
-                className="rounded-full p-1 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
-              >
-                <X size={20} />
-              </button>
+              />
             </div>
           </div>
         }

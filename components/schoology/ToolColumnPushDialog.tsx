@@ -1,5 +1,7 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
-import { AlertTriangle, Loader2, Plus, X } from 'lucide-react';
+import { AlertTriangle, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { functions } from '@/config/firebase';
@@ -12,14 +14,15 @@ import {
 } from '@/utils/schoologyToolColumns';
 import { shownCourseRows } from '@/utils/schoologyShownCourseRows';
 
+import { AddLink } from '@/components/common/AddLink';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 interface ToolColumnPushDialogProps {
   data: ToolColumnCategoriesData;
   sessionId: string;
   kind: ToolColumnKind;
   title: string;
-  /** How many students with no submission the push marks Missing. */
   missingCount: number;
-  /** YYYY-MM-DD to start the due date picker on; omitted hides the picker. */
   initialDueDate?: string;
   onCancel: () => void;
   onConfirm: (
@@ -44,7 +47,6 @@ let rowKey = 0;
 const toRows = (cats: RecommendedCategory[]): DraftRow[] =>
   cats.map((c) => ({ key: ++rowKey, title: c.title, weight: c.weight }));
 
-/** D9/D13 first-push confirmation: one category menu per section, and an offer to create categories. */
 export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
   data,
   sessionId,
@@ -142,17 +144,17 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
       >
         Cancel
       </button>
-      <button
+      <Button
         type="button"
         disabled={undecided}
         onClick={() =>
           onConfirm(picks, showDueDate && dueDate ? dueDate : null)
         }
         {...tourAttr('schoology-push.confirm')}
-        className="text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        textCase="sentence"
       >
         Push
-      </button>
+      </Button>
     </div>
   );
 
@@ -198,16 +200,15 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
             >
               <p className="font-semibold text-slate-800">{sectionName(s)}</p>
               {s.categories && s.categories.length > 0 && (
-                <select
+                <Select
                   aria-label={`Category for ${sectionName(s)}`}
                   value={picks[s.contextId] ?? ''}
-                  onChange={(ev) =>
+                  onChange={(value) =>
                     setPicks((p) => ({
                       ...p,
-                      [s.contextId]: ev.target.value,
+                      [s.contextId]: value,
                     }))
                   }
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
                 >
                   <option value="">Choose a category…</option>
                   {s.categories.map((c) => (
@@ -216,7 +217,7 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                       {c.weight > 0 ? ` (${c.weight}%)` : ''}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
               {weightingOff.has(s.contextId) && (
                 <p className="flex items-start gap-1.5 text-xs text-amber-700">
@@ -246,20 +247,18 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                   </p>
                   {e.rows.map((r, i) => (
                     <div key={r.key} className="flex items-center gap-2">
-                      <input
+                      <TextField
                         aria-label={`Category ${i + 1} name`}
                         value={r.title}
                         maxLength={60}
-                        onChange={(ev) =>
+                        onChange={(v) =>
                           patchEmpty(s.contextId, {
                             rows: e.rows.map((x) =>
-                              x.key === r.key
-                                ? { ...x, title: ev.target.value }
-                                : x
+                              x.key === r.key ? { ...x, title: v } : x
                             ),
                           })
                         }
-                        className="flex-1 min-w-0 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                        className="flex-1 min-w-0"
                       />
                       <input
                         aria-label={`Category ${i + 1} weight`}
@@ -307,8 +306,7 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                     </div>
                   ))}
                   <div className="flex items-center justify-between">
-                    <button
-                      type="button"
+                    <AddLink
                       onClick={() =>
                         patchEmpty(s.contextId, {
                           rows: [
@@ -318,15 +316,15 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                         })
                       }
                       disabled={e.rows.length >= 10}
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'schoology-push.add-category',
                         'schoology-push',
                         courseKey
                       )}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-brand-blue-primary disabled:opacity-50"
+                      tone="brand"
                     >
-                      <Plus size={13} /> Add category
-                    </button>
+                      Add category
+                    </AddLink>
                     <span
                       className={`text-xs font-bold ${total === 100 ? 'text-slate-500' : 'text-amber-700'}`}
                     >
@@ -337,7 +335,7 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                     <p className="text-xs text-brand-red-primary">{e.error}</p>
                   )}
                   <div className="flex items-center gap-2">
-                    <button
+                    <Button
                       type="button"
                       disabled={!rowsValid || e.creating}
                       onClick={() => void handleCreate(s)}
@@ -346,13 +344,12 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                         'schoology-push',
                         courseKey
                       )}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-3 py-1.5 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                      textCase="sentence"
+                      size="sm"
                     >
-                      {e.creating && (
-                        <Loader2 size={12} className="animate-spin" />
-                      )}
+                      {e.creating && <Spinner size="xxs" />}
                       Create categories
-                    </button>
+                    </Button>
                     <button
                       type="button"
                       disabled={e.creating}

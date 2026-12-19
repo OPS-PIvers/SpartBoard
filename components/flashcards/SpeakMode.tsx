@@ -10,7 +10,6 @@ import {
   Check,
   Download,
   ExternalLink,
-  Loader2,
   Mic,
   MicOff,
   Play,
@@ -77,15 +76,15 @@ import {
   stressSyllables,
 } from './speak/speakJudge';
 import { withMicPermissionPrompt } from '@/utils/permissionPrompt';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
-// A phrase of up to four words fits well inside 8 seconds; the hook stops the take at the limit.
 const SPEAK_RECORDING: RecordingConfig = {
   prepSeconds: 0,
   limitSeconds: 8,
   prepExpiry: 'armed',
   takeLimit: null,
 };
-// F25: the Chromebook gate measured these; noise suppression smears consonants.
 const SPEAK_BITS_PER_SECOND = 128000;
 const SPEAK_CONSTRAINTS: MediaTrackConstraints = {
   echoCancellation: false,
@@ -102,9 +101,7 @@ const HEARD_LEVEL = 0.15;
 const AUTO_CONTINUE_MS = 3000;
 
 export interface SpeakModeProps {
-  /** True inside a graded Check, where Speak is the only mode. */
   inCheck?: boolean;
-  /** Missed-card pile for the round summary; absent hides it. */
   missed?: RoundSummaryMissed;
   cards: FlashcardCard[];
   round: number;
@@ -124,11 +121,8 @@ export interface SpeakModeProps {
   onStar: (cardId: string) => void;
   onNextRound: () => void;
   onRestart?: () => void;
-  /** Keyboard shortcuts pause while the settings drawer is open. */
   paused?: boolean;
-  /** A decided card moves on by itself after a short countdown on Continue. */
   autoContinue?: boolean;
-  /** Admin Say it only: saves what the recognizer heard as another accepted reading. */
   onSaveHeard?: (
     cardId: string,
     refs: FlashcardSpeakReference[]
@@ -152,7 +146,6 @@ type Phase =
 const sizeLabel = (bytes: number): string => `${Math.round(bytes / 1e6)} MB`;
 
 const SLOT = '\u0000';
-/** Text before and after a placeholder, so a translated sentence can wrap rich content. */
 const aroundSlot = (text: string): [string, string] => {
   const [before, after = ''] = text.split(SLOT);
   return [before, after];
@@ -163,7 +156,6 @@ const isTypingTarget = (target: EventTarget | null): boolean =>
   (target.isContentEditable ||
     ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
-/** The Speak study mode (plan §4.4, §4.5, F5, F12, F23-F29); scoring stays on the device. */
 export const SpeakMode: React.FC<SpeakModeProps> = (props) => {
   const recognizer = getRecognizer();
   const state = useSyncExternalStore(
@@ -179,7 +171,6 @@ export const SpeakMode: React.FC<SpeakModeProps> = (props) => {
       .catch(() => null)
       .then((cached) => {
         if (cancelled) return;
-        // F28: a cached model starts on its own; a first download waits for the student's tap.
         if (cached) void recognizer.prepare({ allowMetered: false });
         else setCacheChecked(true);
       });
@@ -409,10 +400,10 @@ const SpeakSetup: React.FC<{
           fontSize: 'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
         }}
       >
-        <Loader2
-          aria-hidden="true"
-          className="animate-spin motion-reduce:animate-none"
+        <Spinner
+          size="ml"
           style={iconStyle}
+          className="motion-reduce:animate-none"
         />
         {t('flashcards.speak.setup.starting')}
       </p>
@@ -447,7 +438,6 @@ const BLOCK_COPY: Record<SpeakBlockReason, { title: string; body?: string }> = {
   'no-capture': { title: 'flashcards.speak.unavailable.unsupported' },
 };
 
-/** F12: Speak shown disabled with the reason; the other modes keep working. */
 const SpeakBlocked: React.FC<{
   dark: boolean;
   inCheck?: boolean;
@@ -464,18 +454,19 @@ const SpeakBlocked: React.FC<{
           className={cx('mx-auto', dark ? 'text-white/70' : 'text-slate-500')}
           style={{ width: 'min(28px, 6cqmin)', height: 'min(28px, 6cqmin)' }}
         />
-        <p
-          className={cx(
-            'font-black uppercase tracking-widest',
-            dark ? 'text-white/70' : 'text-slate-600'
-          )}
+        <SectionLabel
+          as="p"
+          size="inherit"
+          weight="black"
+          tone={dark ? 'onDarkMid' : 'secondary'}
+          space="none"
           style={{
             marginTop: 'min(8px, 2cqmin)',
             fontSize: 'calc(min(10px, 2.7cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {t('flashcards.speak.unavailable.title')}
-        </p>
+        </SectionLabel>
         <PanelTitle>{t(copy.title)}</PanelTitle>
         {copy.body && <PanelBody dark={dark}>{t(copy.body)}</PanelBody>}
         {reason === 'mic-blocked' && isChromeOs() && (
@@ -563,14 +554,11 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
   const [retried, setRetried] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [, setVoicesVersion] = useState(0);
-  // Once the mic has given a take, each next card starts listening on its own.
   const [micWorked, setMicWorked] = useState(false);
   const [autoTake, setAutoTake] = useState(false);
-  // Any other tap on a result holds the countdown, so the student can look and listen.
   const [held, setHeld] = useState(false);
   const runRef = useRef(0);
   const discardRef = useRef(false);
-  // A held Enter that repeats onto Stop must not end the take Continue just opened.
   const stopArmedRef = useRef(true);
   const takeUrlRef = useRef<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -614,7 +602,6 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
 
   useEffect(
     () => () => {
-      // A result that lands after unmount must not record a card the student left.
       runRef.current += 1;
       if (takeUrlRef.current) URL.revokeObjectURL(takeUrlRef.current);
       audioRef.current?.pause();
@@ -657,7 +644,6 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
       if (pass) setPassed((count) => count + 1);
       else setFailed((count) => count + 1);
     }
-    // Taps before this result don't hold its countdown.
     setHeld(false);
     setHeardSave('idle');
     setPhase({ kind: 'result', judgement, decided, passed: pass, heard });
@@ -669,13 +655,11 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
     setAutoTake(false);
     setStream(null);
     if (discardRef.current) {
-      // An auto take the student never spoke into goes back to the Start speaking button.
       discardRef.current = false;
       setPhase({ kind: 'armed' });
       return;
     }
     setMicWorked(true);
-    // The browser may only now remember the answer the student gave its prompt.
     if (permission !== 'granted')
       void micPermission().then((value) => setPermission(value));
     const run = runRef.current;
@@ -712,7 +696,6 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
       })
       .catch((err: unknown) => {
         if (runRef.current !== run) return;
-        // too-slow moves the recognizer to unsupported, which swaps in the F12 panel.
         if (err instanceof RecognizerError && err.code === 'too-slow') return;
         void recognizer.prepare({ allowMetered: false });
         setPhase({ kind: 'unclear' });
@@ -742,7 +725,6 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
   const recording =
     capture.phase === 'recording' || capture.phase === 'requesting-permission';
 
-  // The student just speaks; the take ends itself, and Stop stays for anyone who wants it.
   useSpeechEnd(capture.phase === 'recording' ? stream : null, (event) => {
     if (event === 'no-speech' && autoTake) discardRef.current = true;
     capture.stop();
@@ -792,17 +774,14 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
 
   const playExample = () => {
     if (!canHear || !hearDialect) return;
-    // No recorder exists yet to cancel, so the example would be recorded once it opens.
     if (capture.phase === 'requesting-permission') return;
     setHeld(true);
     if (autoTake && capture.phase === 'recording') {
-      // Echo cancellation is off, so the example would land in the take; drop the take instead.
       discardRef.current = true;
       capture.stop();
     }
     audioRef.current?.pause();
     stopHearRef.current?.();
-    // A looked-up variant, never the raw term with its slashes or blanks.
     const heard = !card
       ? word
       : refText(
@@ -828,10 +807,8 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
     else {
       setIndex((current) => current + 1);
       focusSoon(micButtonRef);
-      // Listen on the next card, but only with a remembered permission so nothing prompts per card.
       if (micWorked && permission === 'granted' && !blockReason && !paused) {
         discardRef.current = false;
-        // No key is down when the countdown moves on, so Stop works straight away.
         stopArmedRef.current = byTimer;
         setAutoTake(true);
         void capture.start();
@@ -842,7 +819,6 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
   const next = () => advance(false);
 
   const decidedResult = phase.kind === 'result' && phase.decided;
-  // Only a passed card moves on by itself; a missed one waits so the marks get read.
   const counting =
     autoContinue &&
     decidedResult &&
@@ -1179,11 +1155,12 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
           )}
           style={{ padding: 'min(22px, 5cqmin)' }}
         >
-          <div
-            className={cx(
-              'font-black uppercase tracking-widest',
-              dark ? 'text-cyan-200' : 'text-rose-700'
-            )}
+          <SectionLabel
+            as="div"
+            size="inherit"
+            weight="black"
+            tone={dark ? 'onDarkCyan' : 'rose'}
+            space="none"
             style={{
               fontSize:
                 'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
@@ -1195,7 +1172,7 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
                 : 'flashcards.speak.player.prompt'
             )}{' '}
             · {index + 1}/{cards.length}
-          </div>
+          </SectionLabel>
           <h2
             lang={language}
             className="mx-auto max-w-[26ch] font-black leading-tight wrap-anywhere text-balance"
@@ -1321,10 +1298,10 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
                 'calc(min(14px, 3.6cqmin) * var(--widget-text-scale, 1))',
             }}
           >
-            <Loader2
-              aria-hidden="true"
-              className="animate-spin motion-reduce:animate-none"
+            <Spinner
+              size="ml"
               style={iconStyle}
+              className="motion-reduce:animate-none"
             />
             {t('flashcards.speak.player.checking')}
           </p>
@@ -1376,7 +1353,6 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
               {...tourAttr('flashcards.present-speak-mic')}
               aria-keyshortcuts="Space"
               title={t('flashcards.speak.player.keys')}
-              // aria-disabled keeps focus here while the mic opens; startTake ignores the press.
               aria-disabled={capture.phase === 'requesting-permission'}
               className={cx(
                 'inline-flex items-center rounded-full font-black text-white shadow-lg transition focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-rose-300 aria-disabled:opacity-60',
@@ -1446,7 +1422,6 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
   );
 };
 
-/** §4.4: after three unclear takes in a row, a level meter shows whether the mic hears anything. */
 const MicCheck: React.FC<{
   dark: boolean;
   word: string;

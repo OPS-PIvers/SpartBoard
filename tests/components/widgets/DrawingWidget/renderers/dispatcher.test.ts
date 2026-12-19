@@ -211,7 +211,6 @@ describe('renderObject dispatcher', () => {
       src: 'about:blank',
     };
     renderObject(ctx as unknown as CanvasRenderingContext2D, img);
-    // First call allocates the Image but doesn't draw yet.
     expect(ctx.drawImage).not.toHaveBeenCalled();
   });
 
@@ -247,8 +246,6 @@ describe('renderObject dispatcher', () => {
       'eraser',
       4
     );
-    // After the function returns, composite op is reset to source-over so
-    // a follow-up renderObject doesn't paint destructively.
     expect(ctx.globalCompositeOperation).toBe('source-over');
   });
 
@@ -283,8 +280,6 @@ describe('renderObject rotation', () => {
     expect(ctx.translate).toHaveBeenCalledWith(50, 25);
     expect(ctx.rotate).toHaveBeenCalledWith(Math.PI / 4);
     expect(ctx.translate).toHaveBeenCalledWith(-50, -25);
-    // strokeRect still uses the OBJECT's coordinates — the rotation is
-    // applied via the transform stack, not by mutating object x/y/w/h.
     expect(ctx.strokeRect).toHaveBeenCalledWith(0, 0, 100, 50);
   });
 

@@ -1,4 +1,3 @@
-// Gradebook D8: map each student on a teacher's ClassLink or test-class roster to their stable uid.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from '../firebaseAdmin';
 import axios from 'axios';
@@ -13,6 +12,8 @@ import {
   ALLOWED_ORIGINS,
   CLASSLINK_FUNCTION_TIMEOUT_SECONDS,
   computeStudentUid,
+  computeTestStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
 } from '../classlinkShared';
 import {
   loadClassLinkMembership,
@@ -23,7 +24,6 @@ import { assertViewAsAllowed } from '../viewAsGuard';
 export type GradebookRosterSource = 'classlink' | 'test';
 
 export interface GradebookRosterEntry {
-  /** `classlink:{sourcedId}` or `test:{emailLower}`, the `studentTargetRefKey` format. */
   refKey: string;
   studentUid: string;
 }
@@ -35,7 +35,6 @@ export interface GradebookRosterResult {
   students: GradebookRosterEntry[];
 }
 
-/** Membership loaders, injected so the handler is testable without ClassLink. */
 export interface GradebookRosterLoaders {
   classlink: (classId: string) => Promise<Map<string, string>>;
   test: (testClassId: string) => Promise<{
@@ -74,7 +73,6 @@ export async function handleGetGradebookRoster(
   const classlinkClassId = nonEmptyString(snap.get('classlinkClassId'));
   const testClassId = nonEmptyString(snap.get('testClassId'));
 
-  // Roster docs are client-writable; the loaders return nothing for a class the caller does not teach.
   if (classlinkClassId) {
     const membership = await loaders.classlink(classlinkClassId);
     const students: GradebookRosterEntry[] = [];
@@ -82,7 +80,11 @@ export async function handleGetGradebookRoster(
       if (classId !== classlinkClassId) continue;
       students.push({
         refKey: `classlink:${sourcedId}`,
-        studentUid: computeStudentUid(sourcedId, hmacSecret),
+        studentUid: computeStudentUid(
+          sourcedId,
+          hmacSecret,
+          DEFAULT_CLASSLINK_ORG_ID
+        ),
       });
     }
     return {
@@ -106,13 +108,12 @@ export async function handleGetGradebookRoster(
       if (classId !== testClassId) continue;
       students.push({
         refKey: `test:${emailLower}`,
-        studentUid: computeStudentUid(`test:${emailLower}`, hmacSecret),
+        studentUid: computeTestStudentUid(emailLower, hmacSecret),
       });
     }
     return { rosterId, source: 'test', classId: testClassId, students };
   }
 
-  // D8: local rosters have no stable uid and stay out of the gradebook.
   throw new HttpsError(
     'failed-precondition',
     'Only ClassLink and test-class rosters can open in the gradebook.'
@@ -138,7 +139,6 @@ export const getGradebookRosterV1 = onCall(
       throw new HttpsError('unauthenticated', 'Sign in required.');
     }
     const teacherEmail = request.auth.token.email;
-    // Students share the staff domain; the ClassLink staff-role lookup below is what keeps them out.
     if (!teacherEmail || request.auth.token.studentRole === true) {
       throw new HttpsError('permission-denied', 'Teacher account required.');
     }

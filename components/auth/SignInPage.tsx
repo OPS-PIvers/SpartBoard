@@ -1,10 +1,3 @@
-/**
- * The signed-out page at `/`, and in its minimal form at `/remote`.
- *
- * Deliberately just a door: identical for every visitor, with nothing to read
- * past, so a teacher signing in each morning isn't marketed to. What SpartBoard
- * is lives at /about; pilot and district enquiries at /request.
- */
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
@@ -12,7 +5,6 @@ import { APP_NAME } from '@/config/constants';
 import { useAuth } from '@/context/useAuth';
 import { AuthShell } from './AuthShell';
 
-// Google's own mark, required by their branding guidelines on this button.
 const GoogleMark: React.FC = () => (
   <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
     <path
@@ -35,8 +27,6 @@ const GoogleMark: React.FC = () => (
 );
 
 interface SignInPageProps {
-  /** `/remote` drops the secondary links and legal footer — a paired phone
-   *  belongs to someone who already has a board. */
   minimal?: boolean;
 }
 

@@ -8,7 +8,6 @@ const student = (id: string, first: string, sso: boolean) => ({
   ...(sso ? { classLinkSourcedId: `SID-${id}` } : {}),
 });
 
-/** Test and harness rosters: Sample 1 has two students without a school sign-in. */
 export const SAMPLE_ROSTERS: ClassRoster[] = [
   {
     id: 'c1',

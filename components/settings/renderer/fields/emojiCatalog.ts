@@ -2,7 +2,6 @@ import { firstGraphemeOf } from '@/utils/graphemes';
 
 export type EmojiGroup = { leaf: string; emoji: ReadonlyArray<string> };
 
-/** Curated classroom-appropriate set; screen readers announce each emoji by its Unicode name. */
 export const CURATED_EMOJI_GROUPS: ReadonlyArray<EmojiGroup> = [
   {
     leaf: 'emojiFaces',
@@ -89,7 +88,6 @@ export const CURATED_EMOJI_GROUPS: ReadonlyArray<EmojiGroup> = [
   },
 ];
 
-/** First grapheme cluster of the text, so a pasted string collapses to one emoji. */
 export function firstGrapheme(text: string): string {
   const trimmed = text.trim();
   if (!trimmed) return '';

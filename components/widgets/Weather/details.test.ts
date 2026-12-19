@@ -18,7 +18,6 @@ const minutesCentral = (ms: number) => {
 
 describe('weather details', () => {
   it('computes Orono sunrise and sunset within a few minutes of NOAA', () => {
-    // NOAA for 2026-10-26 Orono, MN: sunrise 7:44 AM CDT, sunset 6:11 PM CDT.
     const times = sunTimes(
       new Date('2026-10-26T17:00:00Z'),
       ORONO.lat,
@@ -34,7 +33,6 @@ describe('weather details', () => {
   });
 
   it("keeps today's sun times just after midnight", () => {
-    // Tests run in UTC, where 00:30 is past midnight but before Orono's solar midnight.
     const early = sunTimes(
       new Date('2026-10-27T00:30:00Z'),
       ORONO.lat,
@@ -52,10 +50,8 @@ describe('weather details', () => {
   });
 
   it('names moon phases by Central calendar day', () => {
-    // Full moon 2026-10-25 11:12 PM CDT; WeatherBug shows waning gibbous on Oct 26.
     expect(moonPhase(new Date('2026-10-25T05:00:00Z'))).toBe('fullMoon');
     expect(moonPhase(new Date('2026-10-26T05:00:00Z'))).toBe('waningGibbous');
-    // New moon 2026-11-09 1:02 AM CST, last quarter 2026-11-01 2:28 PM CST.
     expect(moonPhase(new Date('2026-11-09T06:00:00Z'))).toBe('newMoon');
     expect(moonPhase(new Date('2026-11-01T06:00:00Z'))).toBe('lastQuarter');
     expect(moonPhase(new Date('2026-11-03T06:00:00Z'))).toBe('waningCrescent');

@@ -1,5 +1,3 @@
-// Mini App results v2 in the student runner (docs/plans/shipped/MINI_APP_RESULTS.md D2, D6, D8): v2 sessions
-// get the helper and submit through the callable; v1 and view-only sessions are untouched.
 import '@testing-library/jest-dom';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -59,7 +57,10 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 import { MiniAppStudentApp } from '@/components/miniApp/MiniAppStudentApp';
-import { injectContextMenuGuard } from '@/utils/miniAppHelper';
+import {
+  injectContextMenuGuard,
+  injectStorageShim,
+} from '@/utils/miniAppHelper';
 
 const APP =
   '<!DOCTYPE html><html><head><title>t</title></head><body></body></html>';
@@ -88,7 +89,6 @@ async function mountFrame() {
   const postMessage = vi.fn();
   const frameWindow = { postMessage } as unknown as Window;
   Object.defineProperty(iframe, 'contentWindow', { value: frameWindow });
-  // Let the runner's message listener and summary check settle.
   await act(async () => {
     await new Promise((r) => setTimeout(r, 0));
   });
@@ -112,7 +112,9 @@ describe('v1 sessions are unchanged', () => {
   it('runs the app as-is and writes a legacy result directly', async () => {
     h.session = session();
     const { iframe, frameWindow, postMessage } = await mountFrame();
-    expect(iframe.getAttribute('srcdoc')).toBe(injectContextMenuGuard(APP));
+    expect(iframe.getAttribute('srcdoc')).toBe(
+      injectContextMenuGuard(injectStorageShim(APP))
+    );
 
     iframe.dispatchEvent(new Event('load'));
     expect(postMessage).toHaveBeenCalledWith(
@@ -152,7 +154,9 @@ describe('v1 sessions are unchanged', () => {
       resultsVersion: 2,
     });
     const { iframe, frameWindow } = await mountFrame();
-    expect(iframe.getAttribute('srcdoc')).toBe(injectContextMenuGuard(APP));
+    expect(iframe.getAttribute('srcdoc')).toBe(
+      injectContextMenuGuard(injectStorageShim(APP))
+    );
     post(frameWindow, { type: 'SPART_MINIAPP_RESULT', payload: { score: 3 } });
     await new Promise((r) => setTimeout(r, 20));
     expect(h.submit).not.toHaveBeenCalled();

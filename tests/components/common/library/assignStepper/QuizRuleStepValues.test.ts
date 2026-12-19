@@ -82,9 +82,7 @@ describe('formatQuizFeedbackValue', () => {
   const on = { scoreOnSubmitOn: true };
 
   it('reads each feedback level', () => {
-    expect(formatQuizFeedbackValue(make(), on)).toBe(
-      'Nothing until I release results'
-    );
+    expect(formatQuizFeedbackValue(make(), on)).toBe('When published manually');
     expect(formatQuizFeedbackValue(make({ showScoreOnSubmit: true }), on)).toBe(
       'Their score'
     );
@@ -114,9 +112,9 @@ describe('formatQuizFeedbackValue', () => {
 
   it('ignores the score when its flag is off or a question needs a teacher grade', () => {
     const v = make({ showScoreOnSubmit: true });
-    expect(formatQuizFeedbackValue(v)).toBe('Nothing until I release results');
+    expect(formatQuizFeedbackValue(v)).toBe('When published manually');
     expect(formatQuizFeedbackValue(v, { ...on, hasManualGrading: true })).toBe(
-      'Nothing until I release results'
+      'When published manually'
     );
   });
 

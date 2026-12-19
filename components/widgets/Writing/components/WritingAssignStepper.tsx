@@ -1,4 +1,3 @@
-// Writing assign on the shared accordion stepper: Classes, When, Writing rules, Integrity (WRITING_ASSIGNMENT.md §4.3).
 import React, { useContext, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAssignWhen } from '@/hooks/useLastAssignWhen';
@@ -65,10 +64,9 @@ export interface WritingAssignStepperProps {
   item: WritingAssignmentDefinition;
   rosters: ClassRoster[];
   onClose: () => void;
-  /** Resolves false when the assign failed. */
   onAssign: (submission: WritingAssignSubmission) => Promise<boolean | void>;
-  /** This item's assignments, to lock classes it is open for. */
   openAssignments?: AssignOpenProps['openAssignments'];
+  onEditOpen?: AssignOpenProps['onEditOpen'];
 }
 
 const CTX = { kind: 'work' as const };
@@ -80,6 +78,7 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
   onClose,
   onAssign,
   openAssignments,
+  onEditOpen,
 }) => {
   const { t } = useTranslation();
   const auth = useContext(AuthContext);
@@ -115,7 +114,9 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
   const openCheck = useAssignOpenCheck(
     openAssignments,
     rosters.filter((r) => !r.loadError),
-    classes
+    classes,
+    undefined,
+    { onEdit: onEditOpen, noun: 'writing assignment', editLabel: 'Monitor' }
   );
   const timedStudents = useStudentsToTime(classes, rosters);
   const disabledReason = openCheck.pickedOpen
@@ -252,6 +253,7 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
     <AssignStepper
       isOpen={isOpen}
       onClose={onClose}
+      liveAlert={openCheck.liveAlert}
       title={title}
       steps={steps}
       submitLabel="Assign"

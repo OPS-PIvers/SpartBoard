@@ -59,12 +59,10 @@ describe('RubricScoringPanel evidence counts', () => {
         onJumpToTagged={onJump}
       />
     );
-    // The accessible name opens with the visible text (WCAG 2.5.3), so a
-    // voice-control user saying what they can see matches the button.
     const link = screen.getByRole('button', {
       name: '2 highlights as evidence for Thesis',
     });
-    expect(link).toHaveTextContent('2 highlights');
+    expect(link).toHaveTextContent(/^2$/);
     fireEvent.click(link);
     expect(onJump).toHaveBeenCalledWith('c1');
   });
@@ -82,7 +80,7 @@ describe('RubricScoringPanel evidence counts', () => {
     );
     expect(
       screen.getByRole('button', { name: /notes? as evidence for thesis/i })
-    ).toHaveTextContent('1 note');
+    ).toHaveTextContent(/^1$/);
   });
 
   it('renders no link at all when the parent wires no jump handler', () => {

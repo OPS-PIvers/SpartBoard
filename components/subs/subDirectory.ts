@@ -5,7 +5,6 @@ const UNKNOWN_TEACHER = 'A teacher in this building';
 
 export interface DirectoryBoardLink {
   id: string;
-  /** Absent on pre-v2 shares, which carry only board ids. */
   name?: string;
 }
 
@@ -17,7 +16,6 @@ export type DirectoryEntry =
       boardName: string;
       widgetCount?: number;
       expiresAt?: number;
-      /** Legacy `/shared_boards` share id. */
       shareId: string;
     }
   | {
@@ -40,7 +38,6 @@ export type DirectoryEntry =
       boards: DirectoryBoardLink[];
     };
 
-/** A collection share's boards in walk order, named where the share names them. */
 export function collectionBoardLinks(
   c: SharedCollection
 ): DirectoryBoardLink[] {
@@ -54,10 +51,6 @@ export function collectionBoardLinks(
   });
 }
 
-/**
- * One card per share, grouped by teacher. A single board shared on its own is
- * stored as a one-board collection share, so it lists as a board here.
- */
 export function buildDirectoryEntries(
   boardShares: SubstituteShareDoc[],
   collectionShares: SharedCollection[]

@@ -74,8 +74,6 @@ describe('PlcTargetPicker', () => {
         onChange={onChange}
       />
     );
-    // The membership-scoped default would return an empty list for an admin
-    // who isn't a member — the picker must opt into admin mode.
     expect(usePlcs).toHaveBeenCalledWith({ asAdmin: true });
   });
 
@@ -166,7 +164,6 @@ describe('PlcTargetPicker', () => {
         onChange={onChange}
       />
     );
-    // The misleading "No PLCs available" empty state must NOT show on error.
     expect(screen.queryByText(/no plcs available/i)).not.toBeInTheDocument();
     expect(screen.getByText(/couldn't load plcs/i)).toBeInTheDocument();
   });

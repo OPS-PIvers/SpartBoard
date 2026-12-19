@@ -164,7 +164,7 @@ describe('getAssignStepTitle', () => {
       'When'
     );
     expect(getAssignStepTitle('check', 'flashcards', { kind: 'work' })).toBe(
-      'How students are checked'
+      'Mode'
     );
   });
 });

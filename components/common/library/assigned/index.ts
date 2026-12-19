@@ -10,7 +10,20 @@ export {
   type AssignedBulkOps,
 } from './assignedBulkContext';
 export { assignedMenu, type AssignedMenuOptions } from './assignedMenu';
+export { CLOSE_ALL_LABEL, confirmCloseAll } from './closeAll';
 export {
   AssignedReopenDialog,
   type AssignedReopenDialogProps,
 } from './AssignedReopenDialog';
+export {
+  AssignedMergeDialog,
+  type AssignedMergeDialogProps,
+  type AssignedMergeState,
+  type MergeColumn,
+  type MergeRow,
+} from './AssignedMergeDialog';
+export * from './assignedPageWording';
+export {
+  AssignmentPageViews,
+  type AssignmentPageView,
+} from './AssignmentPageViews';

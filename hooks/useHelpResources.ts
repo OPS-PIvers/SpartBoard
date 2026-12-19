@@ -33,9 +33,7 @@ import {
 
 interface UseHelpResourcesOptions {
   includeHidden: boolean;
-  // Super admins read the whole collection instead of the global + own-org queries.
   allOrgs?: boolean;
-  /** Whose published items to keep when hidden ones are left out; teachers by default. */
   audience?: HelpAudience;
 }
 
@@ -46,7 +44,6 @@ export interface UseHelpResourcesResult {
   error: string | null;
 }
 
-/** What an audience may see: Published, filed, theirs, and not a retired embed (H8, H16). */
 export const isFacingHelpItem = (
   item: HelpResourceItem,
   audience: HelpAudience
@@ -84,7 +81,6 @@ export const useHelpResources = ({
   const [globalLoaded, setGlobalLoaded] = useState(false);
   const [orgLoaded, setOrgLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Reset orgLoaded synchronously when orgId changes, during render rather than in an effect (CLAUDE.md "adjusting state while rendering").
   const [trackedOrgId, setTrackedOrgId] = useState(orgId);
   if (trackedOrgId !== orgId) {
     setTrackedOrgId(orgId);
@@ -164,7 +160,6 @@ export const useHelpResources = ({
   }, [allOrgs]);
 
   useEffect(() => {
-    // No org query to run; the render-time fallback below reports loaded.
     if (!orgId || allOrgs || !isConfigured) return;
     const q = query(
       collection(db, 'help_resources'),
@@ -183,7 +178,6 @@ export const useHelpResources = ({
         setError(null);
       },
       (err) => {
-        // Teacher hook must tolerate permission-denied on the org query.
         logError('useHelpResources org', err);
         setOrgItems([]);
         setOrgLoaded(true);
@@ -224,7 +218,6 @@ export const useHelpResources = ({
   };
 };
 
-// Module-level shared listener: created lazily on the first subscriber, torn down when the last unsubscribes, so many SettingsPanel mounts share one Firestore subscription per page.
 interface SharedHelpState {
   items: HelpResourceItem[];
   loading: boolean;
@@ -303,15 +296,12 @@ const startSharedOrgListener = (orgId: string | null) => {
   );
 };
 
-/** Every teacher-facing help item and whether it's still loading, from the listener shared with the widget help buttons. */
 export const useSharedHelpState = (): SharedHelpState => {
-  // Read the context directly so the settings panel still renders outside an AuthProvider (tests, standalone surfaces).
   const orgId = useContext(AuthContext)?.orgId ?? null;
   const [state, setState] = useState<SharedHelpState>(sharedState);
   const subscriberRef = useRef<((state: SharedHelpState) => void) | null>(null);
 
   useEffect(() => {
-    // No Firebase project configured (tests, static surfaces): skip the listeners entirely.
     if (!isConfigured) return;
     const listener = (next: SharedHelpState) => setState(next);
     subscriberRef.current = listener;
@@ -358,7 +348,6 @@ export const useHelpItemsForWidget = (
 ): HelpResourceItem[] =>
   useSharedHelpItems().filter((item) => item.widgetTypes.includes(widgetType));
 
-// Deduped per item per page load so reopening the same guide counts once.
 const countedHelpItemIds = new Set<string>();
 
 export const incrementHelpOpenCount = async (itemId: string): Promise<void> => {
@@ -370,7 +359,6 @@ export const incrementHelpOpenCount = async (itemId: string): Promise<void> => {
       openCount: increment(1),
     });
   } catch (err) {
-    // Permission denials never succeed on retry; anything else may, so let it be counted again.
     const code = (err as { code?: string } | null)?.code;
     if (code !== 'permission-denied') countedHelpItemIds.delete(itemId);
     console.warn('[useHelpResources] open count not recorded', err);

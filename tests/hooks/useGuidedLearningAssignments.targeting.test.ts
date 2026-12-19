@@ -4,10 +4,6 @@ import { setDoc } from 'firebase/firestore';
 import { useGuidedLearningAssignments } from '@/hooks/useGuidedLearningAssignments';
 import type { StudentOverride } from '@/types';
 
-// M17 §5 B3-gl — createAssignment persists the new targeting/window fields
-// onto the teacher's assignment doc, omitting anything unset so legacy
-// class-wide assignments stay free of the new fields.
-
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
   deleteField: vi.fn(),

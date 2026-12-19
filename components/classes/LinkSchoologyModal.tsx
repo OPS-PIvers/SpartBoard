@@ -1,20 +1,6 @@
-/**
- * LinkSchoologyModal — the "Link to Schoology" review screen (Item D part 2).
- *
- * Lists the Schoology sections SpartBoard has SEEN via a launch but the teacher
- * hasn't linked yet, each pre-matched (best-effort, by roster-email overlap) to
- * one of the teacher's ClassLink classes so the common case is a one-click
- * confirm. Schoology has no "list my courses" API, so the inventory comes from
- * the passive seen-sections feed (a section appears only after a student has
- * launched the teacher's assignment in it).
- *
- * Linking pairs a section's `context_id` to a ClassLink class server-side
- * (`linkLtiCourseV1`, trust-anchored on the carried sessionId) and mirrors the
- * `ltiContextId` onto the roster for link-state display. Shared by SidebarClasses
- * and the dashboard nudge.
- */
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { GraduationCap, Loader2, Check, AlertTriangle } from 'lucide-react';
+import { GraduationCap, Check, AlertTriangle } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { functions } from '@/config/firebase';
 import type { ClassRoster } from '@/types';
@@ -31,19 +17,18 @@ import { SchoologyPasteLink } from './SchoologyPasteLink';
 import { SchoologyLinkedCourses } from './SchoologyLinkedCourses';
 import { SchoologyFindCourses } from './SchoologyFindCourses';
 import { syncRosterMirrors } from '@/utils/ltiRosterMirrors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 interface LinkSchoologyModalProps {
   isOpen: boolean;
   onClose: () => void;
-  /** All of the teacher's rosters (ClassLink ones are the link candidates). */
   rosters: ClassRoster[];
-  /** The seen-Schoology-section inventory (from useSchoologySeenSections). */
   seenSections: SchoologySeenSection[];
   addToast: (message: string, type: 'success' | 'error' | 'info') => void;
   updateRoster: (id: string, updates: Partial<ClassRoster>) => Promise<void>;
-  /** Show "Paste a Schoology course link" (the teacher has a ClassLink or test class). */
   pasteLinkEnabled?: boolean;
-  /** Show Find my Schoology courses (the sidebar does; the dashboard nudge doesn't). */
   findCoursesEnabled?: boolean;
 }
 
@@ -64,22 +49,16 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
     user?.uid,
     isOpen && pasteLinkEnabled
   );
-  // ClassLink rosters and admin test classes (mock ClassLink) can be paired.
   const candidateRosters = useMemo(
     () => rosters.filter((r) => !!r.classlinkClassId || !!r.testClassId),
     [rosters]
   );
-  // Auto-match overlaps OneRoster emails, so only real ClassLink classes take part.
   const matchCandidates = useMemo(
     () => candidateRosters.filter((r) => !!r.classlinkClassId),
     [candidateRosters]
   );
 
-  // A section is already linked when some roster mirrors its contextId. Track
-  // ones linked in THIS session too, so a just-linked row leaves the list
-  // immediately (before the roster snapshot round-trips).
   const [linkedHere, setLinkedHere] = useState<Set<string>>(new Set());
-  // The Find list unmounts with the dialog, so its shown flag resets on open and close.
   const [findListShown, setFindListShown] = useState(false);
   const [openedFor, setOpenedFor] = useState(isOpen);
   if (openedFor !== isOpen) {
@@ -96,16 +75,12 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
     [seenSections, rosters, linkedHere]
   );
 
-  // Per-section chosen rosterId + row status + the auto-match hint.
   const [selections, setSelections] = useState<Record<string, string>>({});
   const [rowState, setRowState] = useState<Record<string, RowState>>({});
   const [hints, setHints] = useState<
     Record<string, { ambiguous: boolean } | undefined>
   >({});
 
-  // Ask the server to auto-match each unlinked section ONCE per open (an
-  // external call, so it belongs in an effect). Best-effort: a failure just
-  // leaves the manual picker. Keyed by a per-open nonce so re-opening re-runs.
   const suggestedRef = useRef(false);
   useEffect(() => {
     if (!isOpen) {
@@ -118,10 +93,6 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
       return;
     }
     if (suggestedRef.current) return;
-    // Don't burn the once-per-open guard until the data is actually present:
-    // if the modal opens before seenSections/rosters load, set the ref only when
-    // we truly run the suggest, and let the length deps re-trigger this effect
-    // when the inventory arrives (otherwise auto-match would silently never run).
     if (unlinkedSections.length === 0 || matchCandidates.length === 0) return;
     suggestedRef.current = true;
     const candidates = matchCandidates.map((r) => ({
@@ -142,7 +113,6 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
           );
           if (!roster) continue;
           setSelections((prev) =>
-            // Don't clobber a choice the teacher already made mid-suggest.
             prev[section.contextId]
               ? prev
               : { ...prev, [section.contextId]: roster.id }
@@ -162,7 +132,6 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, unlinkedSections.length, matchCandidates.length]);
 
-  // An unlinked or replaced section goes back on the list to link.
   const forgetLinked = (contextIds: string[]) => {
     setLinkedHere((prev) => {
       const next = new Set(prev);
@@ -197,8 +166,6 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
           : { testClassId: roster.testClassId }),
         rosterId: roster.id,
       });
-      // Mirror onto the roster so link state shows everywhere (best-effort —
-      // the canonical link is the server doc that just succeeded).
       try {
         await syncRosterMirrors(
           rosters,
@@ -234,7 +201,6 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
   );
   const handleLinkAll = async () => {
     for (const section of linkableNow) {
-      // Sequential so one consent/error doesn't race the next; each is awaited.
       await handleLink(section);
     }
   };
@@ -245,9 +211,9 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
         <GraduationCap size={20} />
       </span>
       <div className="min-w-0">
-        <p className="text-xxs font-bold text-white/80 uppercase tracking-widest">
+        <SectionLabel as="p" tone="onDarkStrong" space="none">
           Link to Schoology
-        </p>
+        </SectionLabel>
         <h3 className="font-black text-base text-white truncate">
           Link your Schoology sections to classes
         </h3>
@@ -272,16 +238,14 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
           Done
         </button>
         {linkableNow.length > 1 && (
-          <button
+          <Button
             type="button"
-            // Disable while any row is mid-link so a second click can't kick off
-            // a concurrent handleLinkAll (duplicate link calls / racing toasts).
             disabled={Object.values(rowState).some((s) => s === 'linking')}
             onClick={() => void handleLinkAll()}
-            className="inline-flex items-center gap-2 text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            textCase="sentence"
           >
             Link all ({linkableNow.length})
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -367,17 +331,17 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  <select
+                  <Select
                     aria-label={`Class for ${section.contextTitle ?? 'Schoology section'}`}
                     value={selections[section.contextId] ?? ''}
                     disabled={state === 'linking' || state === 'linked'}
-                    onChange={(e) =>
+                    onChange={(value) =>
                       setSelections((p) => ({
                         ...p,
-                        [section.contextId]: e.target.value,
+                        [section.contextId]: value,
                       }))
                     }
-                    className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 disabled:opacity-50"
+                    className="flex-1"
                   >
                     <option value="">Choose a class…</option>
                     {candidateRosters.map((r) => (
@@ -385,8 +349,8 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                         {r.name}
                       </option>
                     ))}
-                  </select>
-                  <button
+                  </Select>
+                  <Button
                     type="button"
                     onClick={() => void handleLink(section)}
                     disabled={
@@ -399,13 +363,12 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                       'schoology-link',
                       `row-${i + 1}`
                     )}
-                    className="inline-flex items-center gap-1.5 text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                    textCase="sentence"
+                    className="shrink-0"
                   >
-                    {state === 'linking' && (
-                      <Loader2 size={14} className="animate-spin" />
-                    )}
+                    {state === 'linking' && <Spinner size="xs" />}
                     {state === 'linked' ? 'Linked' : 'Link'}
-                  </button>
+                  </Button>
                 </div>
                 {hint?.ambiguous && state !== 'linked' && (
                   <p className="flex items-start gap-1.5 text-xs text-amber-600">

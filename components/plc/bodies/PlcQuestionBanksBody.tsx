@@ -1,15 +1,7 @@
-// Question Banks tab of the PLC Assessments section: lists banks members shared with this PLC.
-
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Download,
-  Library,
-  Loader2,
-  Share2,
-  Trash2,
-  Users2,
-} from 'lucide-react';
+import { Download, Library, Share2, Trash2, Users2 } from 'lucide-react';
 import type { Plc, PlcQuestionBankEntry } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -23,6 +15,10 @@ import { logError } from '@/utils/logError';
 import { PlcSharePickerModal } from '@/components/plc/PlcSharePickerModal';
 import { PlcViewerReadOnlyBadge } from '@/components/plc/viewer/PlcViewerReadOnlyBadge';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcQuestionBanksBodyProps {
   plc: Plc;
@@ -190,7 +186,7 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
         role="status"
         className="flex items-center justify-center py-10 text-slate-400"
       >
-        <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
         <span className="sr-only">
           {t('plcDashboard.bankLibrary.loading', {
             defaultValue: 'Loading question banks…',
@@ -201,7 +197,7 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
   }
 
   const shareCta = canEdit ? (
-    <button
+    <Button
       {...tourAttr('plc-banks.share')}
       type="button"
       onClick={() => setSharePickerOpen(true)}
@@ -213,23 +209,23 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
             })
           : undefined
       }
-      className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white rounded-lg text-xxs font-bold uppercase tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+      size="sm"
     >
       <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
       {t('plcDashboard.bankLibrary.shareCta', {
         defaultValue: 'Share a bank',
       })}
-    </button>
+    </Button>
   ) : null;
 
   return (
     <div className="flex flex-col gap-3 px-1">
       <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="h3" size="xs" tone="faint" space="none">
           {t('plcDashboard.bankLibrary.heading', {
             defaultValue: 'Shared Question Banks',
           })}
-        </h3>
+        </SectionLabel>
         <div className="flex items-center gap-3">
           {!error && (
             <span className="text-xxs text-slate-400">
@@ -322,15 +318,17 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
                   {targets.length > 0 && (
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {targets.map((tg) => (
-                        <span
+                        <StatusBadge
                           key={tg.id}
-                          className="inline-flex max-w-full items-center rounded-full bg-slate-100 px-2 py-0.5 text-xxs font-semibold text-slate-600"
+                          tone="neutral"
+                          uppercase={false}
+                          className="max-w-full"
                           title={tg.label}
                         >
                           <span className="truncate">
                             {tg.code ?? tg.label}
                           </span>
-                        </span>
+                        </StatusBadge>
                       ))}
                     </div>
                   )}
@@ -362,19 +360,19 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
                     </button>
                   )}
                   {isOwner && canEdit && (
-                    <button
-                      {...tourFieldAttr('plc-banks.unshare', 'plc', entry.id)}
-                      type="button"
-                      onClick={() => void handleUnshare(entry)}
-                      disabled={isBusy}
-                      aria-label={t('plcDashboard.bankLibrary.unshareLabel', {
+                    <IconButton
+                      icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
+                      label={t('plcDashboard.bankLibrary.unshareLabel', {
                         title: entry.title,
                         defaultValue: 'Stop sharing {{title}}',
                       })}
-                      className="p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-40"
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
+                      {...tourFieldAttr('plc-banks.unshare', 'plc', entry.id)}
+                      onClick={() => void handleUnshare(entry)}
+                      disabled={isBusy}
+                    />
                   )}
                 </div>
               </div>

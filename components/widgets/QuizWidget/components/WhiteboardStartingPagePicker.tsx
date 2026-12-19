@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eye, ImagePlus } from 'lucide-react';
@@ -9,7 +10,7 @@ import type {
 } from '@/types';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { placedImages } from '@/utils/whiteboard/startingPage';
-import { labelClass, inputClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { DraftNumberInput } from './DraftNumberInput';
 import {
   BLANK_STARTING_PAGE,
@@ -19,6 +20,7 @@ import {
 import { WhiteboardStartingPagePreviewModal } from './WhiteboardStartingPagePreviewModal';
 import { WhiteboardInsertImageModal } from './WhiteboardInsertImageModal';
 import { withEdits } from './whiteboardStartingPageEdit';
+import { Select } from '@/components/common/Select';
 
 type PatternKind = WhiteboardStartingPattern['kind'];
 
@@ -42,7 +44,6 @@ const SHAPE_ORDER: WhiteboardShapeKind[] = [
 export interface WhiteboardStartingPagePickerProps {
   value: WhiteboardStartingPage | undefined;
   onChange: (next: WhiteboardStartingPage) => void;
-  /** Uploads through the quiz-stimulus Drive path; null when cancelled. */
   onUploadImage: (file: File) => Promise<WhiteboardStartingImage | null>;
 }
 
@@ -93,39 +94,44 @@ export const WhiteboardStartingPagePicker: React.FC<
           {tk('startingPageLabel')}
         </label>
         <div className="flex items-center gap-2">
-          <select
+          <Select
             id="wb-starting-page"
             value={pattern.kind}
-            onChange={(e) =>
-              setPattern(defaultPattern(e.target.value as PatternKind))
-            }
-            className={`${inputClass} appearance-none min-w-0 flex-1 max-w-[16rem]`}
-            {...tourTypeAttr('quiz-editor.whiteboard-starting-page', 'quiz')}
+            onChange={(value) => setPattern(defaultPattern(value))}
+            anchor={tourTypeAttr(
+              'quiz-editor.whiteboard-starting-page',
+              'quiz'
+            )}
+            className="min-w-0 flex-1 max-w-[16rem]"
           >
             {PATTERN_ORDER.map((kind) => (
               <option key={kind} value={kind}>
                 {tk(`pattern.${kind}`)}
               </option>
             ))}
-          </select>
-          <button
+          </Select>
+          <Button
             type="button"
             onClick={() => setInsertOpen(true)}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-brand-blue-primary hover:bg-slate-50"
+            variant="outline"
+            textCase="sentence"
+            className="shrink-0 whitespace-nowrap"
             {...tourTypeAttr('quiz-editor.whiteboard-image', 'quiz')}
           >
             <ImagePlus className="h-4 w-4" aria-hidden />
             {tk('insertImage')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => setPreviewOpen(true)}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-brand-blue-primary hover:bg-slate-50"
+            variant="outline"
+            textCase="sentence"
+            className="shrink-0 whitespace-nowrap"
             {...tourTypeAttr('quiz-editor.whiteboard-preview', 'quiz')}
           >
             <Eye className="h-4 w-4" aria-hidden />
             {tk('previewPage')}
-          </button>
+          </Button>
         </div>
 
         {pattern.kind === 'coordinate-plane' && (
@@ -172,24 +178,23 @@ export const WhiteboardStartingPagePicker: React.FC<
               <label className={labelClass} htmlFor="wb-shape">
                 {tk('shapeLabel')}
               </label>
-              <select
+              <Select
                 id="wb-shape"
                 value={pattern.shape}
-                onChange={(e) =>
+                onChange={(value) =>
                   setPattern({
                     kind: 'shape',
-                    shape: e.target.value as WhiteboardShapeKind,
+                    shape: value,
                   })
                 }
-                className={`${inputClass} appearance-none`}
-                {...tourTypeAttr('quiz-editor.whiteboard-shape', 'quiz')}
+                anchor={tourTypeAttr('quiz-editor.whiteboard-shape', 'quiz')}
               >
                 {SHAPE_ORDER.map((s) => (
                   <option key={s} value={s}>
                     {tk(`shape.${s}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             {pattern.shape === 'polygon' &&
               num('sides', tk('sides'), pattern.sides ?? 6, (n) => ({

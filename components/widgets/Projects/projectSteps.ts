@@ -6,7 +6,6 @@ import type {
   ProjectWorkLink,
 } from '@/types';
 
-/** The hard ceiling on steps; the board draws every one (D31). */
 export const MAX_STEPS = 32;
 
 export const STEP_STATE_ORDER: ProjectStepState[] = [
@@ -23,7 +22,6 @@ export const STEP_STATE_LABELS: Record<ProjectStepState, string> = {
   done: 'Done',
 };
 
-/** One line per step (D16); a line keeps its id while its text is unchanged. */
 export function parseStepLines(
   text: string,
   existing: ProjectStep[] = []
@@ -49,7 +47,6 @@ export function parseStepLines(
 export const stepLinesFrom = (steps: ProjectStep[]): string =>
   steps.map((step) => step.title).join('\n');
 
-/** Denormalized for `firestore.rules`, which cannot walk a nested list. */
 export const approvalStepIdsFrom = (steps: ProjectStep[]): string[] =>
   steps.filter((step) => step.requiresApproval).map((step) => step.id);
 
@@ -58,7 +55,6 @@ export const stepStateOf = (
   stepId: string
 ): ProjectStepState => group.stepStates?.[stepId] ?? 'notStarted';
 
-/** D1 — position comes from step states. */
 export function completedStepCount(
   group: Pick<ProjectGroup, 'stepStates'>,
   steps: ProjectStep[]
@@ -66,14 +62,12 @@ export function completedStepCount(
   return steps.filter((step) => stepStateOf(group, step.id) === 'done').length;
 }
 
-/** The state a student may move a step into. Approval steps stop short of done (D2/D3). */
 export function studentStateOptions(step: ProjectStep): ProjectStepState[] {
   return step.requiresApproval
     ? STEP_STATE_ORDER.filter((state) => state !== 'done')
     : STEP_STATE_ORDER;
 }
 
-/** Groups keep the order the teacher gave them (D38 removed the help flag that jumped the queue). */
 export function sortGroupsForBoard<
   T extends Pick<ProjectGroup, 'order' | 'name'>,
 >(groups: T[]): T[] {
@@ -83,21 +77,17 @@ export function sortGroupsForBoard<
   });
 }
 
-/** D6 — no ClassLink or test class means `local:<rosterId>`, which no student claim matches. */
 export function projectClassIdFor(
   roster:
     { id: string; classlinkClassId?: string; testClassId?: string } | undefined
 ): string | null {
   if (!roster) return null;
-  // Empty string, not just undefined: that is the shape a hand-built roster has.
   const classlink = roster.classlinkClassId?.trim() ?? '';
   if (classlink.length > 0) return classlink;
-  // A test-class student's sign-in claim carries the test class slug.
   const testClass = roster.testClassId?.trim() ?? '';
   return testClass.length > 0 ? testClass : `local:${roster.id}`;
 }
 
-/** D32 — the board renders only the groups in its picked class. */
 export function groupsForClass<T extends Pick<ProjectGroup, 'classId'>>(
   groups: T[],
   classId: string | null | undefined
@@ -108,7 +98,6 @@ export function groupsForClass<T extends Pick<ProjectGroup, 'classId'>>(
 
 const HTTP_URL = /^https?:\/\//i;
 
-/** Work links are teacher- and student-typed, so only http(s) ever gets stored. */
 export function normalizeWorkLinkUrl(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
@@ -141,7 +130,6 @@ export function makeWorkLink(
   return link;
 }
 
-/** D33 — group colors, no purples; ordered so neighbouring groups contrast. */
 export const PROJECT_GROUP_COLORS = [
   'bg-blue-500',
   'bg-orange-500',
@@ -160,25 +148,21 @@ export const PROJECT_GROUP_COLORS = [
 
 const KNOWN_GROUP_COLORS = new Set<string>(PROJECT_GROUP_COLORS);
 
-/** D33 — a group's default color, dealt from the palette by order. */
 export const defaultGroupColor = (index: number): string =>
   PROJECT_GROUP_COLORS[
     ((index % PROJECT_GROUP_COLORS.length) + PROJECT_GROUP_COLORS.length) %
       PROJECT_GROUP_COLORS.length
   ];
 
-/** A stored color outside the palette (an old purple) falls back to the one dealt by order. */
 export const resolveGroupColor = (
   color: string | undefined,
   order: number
 ): string =>
   color && KNOWN_GROUP_COLORS.has(color) ? color : defaultGroupColor(order);
 
-/** The palette color after `color`, for the Manage groups swatch. */
 export const nextGroupColor = (color: string | undefined): string =>
   defaultGroupColor(PROJECT_GROUP_COLORS.findIndex((c) => c === color) + 1);
 
-/** D43 — display names for the classes an import touches, from the teacher's rosters. */
 export function classNamesForEntries(
   entries: Pick<ProjectGroupImportEntry, 'classId'>[],
   rosters: {
@@ -198,11 +182,9 @@ export function classNamesForEntries(
   return names;
 }
 
-/** D45 — shown wherever a class is picked whose students cannot open the project. */
 export const NO_STUDENT_SIGN_IN_WARNING =
   "Students can't open this project because this roster isn't linked to ClassLink. You can still track progress yourself.";
 
-/** D45 — false when no student on the roster could ever open the project. */
 export function rosterHasStudentSignIn(
   roster:
     | {
@@ -217,7 +199,6 @@ export function rosterHasStudentSignIn(
   const classId = projectClassIdFor(roster);
   if (!classId || classId.startsWith('local:')) return false;
   const testClass = !roster.classlinkClassId?.trim();
-  // An empty roster has nobody to warn about yet.
   if (roster.students.length === 0) return true;
   return roster.students.some(
     (s) =>

@@ -1,5 +1,3 @@
-// Per-period Mini-app sessions: the results view carries one chip per period plus
-// Start/Pause all, writing through to the session and its archive row (a distinct id).
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -100,7 +98,7 @@ beforeEach(() => {
 });
 
 describe('SubmissionsModal — per-period access', () => {
-  it('shows a chip per period with Start and Pause all', () => {
+  it('shows a chip per period', () => {
     renderModal(session());
     expect(
       screen.getByRole('button', { name: /Start P1, now Closed/ })
@@ -108,8 +106,6 @@ describe('SubmissionsModal — per-period access', () => {
     expect(
       screen.getByRole('button', { name: /Pause P3, now Live/ })
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Start all' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Pause all' })).toBeVisible();
   });
 
   it('starts a period on the session and on the archive row by its own id', async () => {
@@ -127,11 +123,10 @@ describe('SubmissionsModal — per-period access', () => {
     ).toEqual(['periodAccess', 'cl-1', 'state']);
   });
 
-  it('pauses every period at once', async () => {
+  it('pauses one live period', async () => {
     renderModal(session());
-    fireEvent.click(screen.getByRole('button', { name: 'Pause all' }));
+    fireEvent.click(screen.getByRole('button', { name: /Pause P3, now Live/ }));
     await waitFor(() => expect(batchCommit).toHaveBeenCalledTimes(1));
-    expect(batchUpdate).toHaveBeenCalledTimes(4);
   });
 
   it('shows no chips on a legacy or ended session', () => {
@@ -150,6 +145,6 @@ describe('SubmissionsModal — per-period access', () => {
     unmount();
     renderModal(session({ resultsVersion: undefined }));
     expect(screen.getByRole('combobox', { name: 'Class' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Start all' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Class periods' })).toBeNull();
   });
 });

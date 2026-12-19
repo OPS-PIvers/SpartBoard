@@ -4,7 +4,14 @@ import { db, isAuthBypass } from '@/config/firebase';
 import { AuthContext } from '@/context/AuthContextValue';
 import { QuizDriveService } from '@/utils/quizDriveService';
 import { useVideoActivityKeyQuestions } from '@/hooks/useVideoActivityKeyQuestions';
-import { computeQuestionStats } from '@/utils/quizQuestionStats';
+import {
+  computeQuestionStats,
+  makeQuestionGradeFn,
+} from '@/utils/quizQuestionStats';
+import {
+  fibGradingFromAssignment,
+  type FibGradingContext,
+} from '@/utils/quizFibAnswers';
 import {
   currentShortAnswerGrading,
   gradeVideoActivityAnswer,
@@ -20,14 +27,17 @@ import type {
   VideoActivitySession,
 } from '@/types';
 import type { GradebookKind } from '@/utils/gradebook/gradebookCore';
-import { assignmentFrozenFileId } from '@/utils/quizAssignBankDraw';
+import {
+  assignmentFrozenFileId,
+  keyFixOptionsFor,
+  loadAssignmentAnswerKeyQuiz,
+} from '@/utils/quizAssignBankDraw';
+import type { BankContent } from '@/utils/questionBanks';
 
 export interface ItemAnalysisRow {
   id: string;
-  /** "Q3 · RL.1" */
   label: string;
   title: string;
-  /** Class mean of earned / possible on this question, 0-100. */
   pct: number | null;
 }
 
@@ -38,9 +48,14 @@ function rowLabel(n: number, targets?: QuestionTargetTag[]): string {
 
 export function quizItemRows(
   questions: QuizQuestion[],
-  responses: QuizResponse[]
+  responses: QuizResponse[],
+  fibGrading?: FibGradingContext | null
 ): ItemAnalysisRow[] {
-  const stats = computeQuestionStats(questions, responses);
+  const stats = computeQuestionStats(
+    questions,
+    responses,
+    makeQuestionGradeFn(fibGrading)
+  );
   return questions.map((q, i) => {
     const s = stats.get(q.id);
     const auto = s && s.autoTotal > 0 ? (s.correct / s.autoTotal) * 100 : null;
@@ -68,7 +83,6 @@ export function videoItemRows(
         continue;
       }
       const g = gradeVideoActivityAnswer(q, a.answer, r.grading?.[q.id]);
-      // An unmarked short answer has no score yet, so it stays out of the average.
       if (g.state !== 'awaiting-grade') ratios.push(g.pointsEarned / max);
     }
     return {
@@ -92,10 +106,6 @@ interface Loaded {
   rows: ItemAnalysisRow[] | 'none';
 }
 
-/**
- * D28 item analysis for one column, over this class's students only.
- * Quiz and Video Activity have per-question data; other kinds return 'none'.
- */
 export function useItemAnalysis(
   kind: GradebookKind,
   sessionId: string,
@@ -135,19 +145,36 @@ export function useItemAnalysis(
           doc(db, 'users', teacherUid, 'quiz_assignments', sessionId)
         );
         const assignment = a.data() as QuizAssignment | undefined;
-        const fileId =
-          assignmentFrozenFileId(assignment) ?? assignment?.quizDriveFileId;
+        const frozenId = assignmentFrozenFileId(assignment);
+        const fileId = frozenId ?? assignment?.quizDriveFileId;
         if (!fileId || !googleAccessToken || isAuthBypass) return done('none');
+        const drive = new QuizDriveService(
+          googleAccessToken,
+          refreshGoogleToken
+        );
         const [quiz, snap] = await Promise.all([
-          new QuizDriveService(googleAccessToken, refreshGoogleToken).loadQuiz(
-            fileId
+          loadAssignmentAnswerKeyQuiz(
+            assignment?.quizDriveFileId ?? fileId,
+            frozenId,
+            {
+              loadQuizData: (id) => drive.loadQuiz(id),
+              loadBankContentsForQuiz: () =>
+                Promise.resolve(new Map<string, BankContent>()),
+            },
+            keyFixOptionsFor(assignment)
           ),
           getDocs(collection(db, 'quiz_sessions', sessionId, 'responses')),
         ]);
         const responses = snap.docs
           .map((d) => d.data() as QuizResponse)
           .filter((r) => inClass.has(r.studentUid));
-        done(quizItemRows(quiz.questions, responses));
+        done(
+          quizItemRows(
+            quiz.questions,
+            responses,
+            fibGradingFromAssignment(assignment)
+          )
+        );
       })().catch(fail);
     } else if (kind === 'video-activity') {
       void (async () => {

@@ -98,7 +98,6 @@ describe('MiniAppManager assignment rows', () => {
     );
     expect(screen.getByRole('tab', { name: /Completed/ })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: /Archive/ })).toBeNull();
-    // The app title repeats the assignment name, so it isn't shown twice.
     expect(screen.getAllByText('Brain Explorer')).toHaveLength(1);
     expect(screen.getByText('1 class')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Monitor' }));

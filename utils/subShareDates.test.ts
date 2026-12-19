@@ -9,7 +9,6 @@ import {
 } from './subShareDates';
 
 const HOUR = 60 * 60 * 1000;
-// Mon Dec 1 2026, 9:00 AM local.
 const NOW = new Date(2026, 11, 1, 9, 0).getTime();
 
 describe('sub share dates', () => {

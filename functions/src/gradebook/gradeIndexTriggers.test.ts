@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   stampTurnIn: vi.fn(),
+  stampModificationLevel: vi.fn(),
   applyAttemptWrite: vi.fn(),
   applyDocWrite: vi.fn(),
 }));
@@ -22,6 +23,9 @@ vi.mock('firebase-functions/logger', () => ({
   error: vi.fn(),
 }));
 vi.mock('../quizTurnIn', () => ({ stampTurnIn: mocks.stampTurnIn }));
+vi.mock('../quizModificationStamp', () => ({
+  stampModificationLevel: mocks.stampModificationLevel,
+}));
 vi.mock('../quizAttemptHistory', () => ({
   applyAttemptWrite: mocks.applyAttemptWrite,
   applyAttemptGradeWrite: vi.fn(),
@@ -66,13 +70,12 @@ describe('handleQuizResponseWrite', () => {
     mocks.applyDocWrite.mockReset();
     mocks.stampTurnIn.mockReset();
     mocks.stampTurnIn.mockImplementation((...a: unknown[]) => a[5]);
+    mocks.stampModificationLevel.mockImplementation((...a: unknown[]) => a[3]);
   });
 
   it('still runs the index step, then fails the event when the attempt copy fails', async () => {
     mocks.applyAttemptWrite.mockRejectedValue(new Error('copy failed'));
-    await expect(handleQuizResponseWrite(event as never)).rejects.toThrow(
-      'copy failed'
-    );
+    await expect(handleQuizResponseWrite(event)).rejects.toThrow('copy failed');
     expect(mocks.applyDocWrite).toHaveBeenCalledTimes(1);
   });
 
@@ -89,9 +92,7 @@ describe('handleQuizResponseWrite', () => {
   it('retries a fresh stamp failure but drops a stale one', async () => {
     mocks.applyAttemptWrite.mockResolvedValue(undefined);
     mocks.stampTurnIn.mockRejectedValue(new Error('contention'));
-    await expect(handleQuizResponseWrite(event as never)).rejects.toThrow(
-      'contention'
-    );
+    await expect(handleQuizResponseWrite(event)).rejects.toThrow('contention');
     expect(mocks.applyAttemptWrite).not.toHaveBeenCalled();
     await expect(
       handleQuizResponseWrite({
@@ -104,9 +105,7 @@ describe('handleQuizResponseWrite', () => {
 
   it('resolves when both steps succeed', async () => {
     mocks.applyAttemptWrite.mockResolvedValue(undefined);
-    await expect(
-      handleQuizResponseWrite(event as never)
-    ).resolves.toBeUndefined();
+    await expect(handleQuizResponseWrite(event)).resolves.toBeUndefined();
   });
 });
 
@@ -118,9 +117,7 @@ describe('handleVideoResponseWrite', () => {
 
   it('fails the event, and skips the index step, when the stamp fails so the trigger retries', async () => {
     mocks.stampTurnIn.mockRejectedValue(new Error('contention'));
-    await expect(handleVideoResponseWrite(event as never)).rejects.toThrow(
-      'contention'
-    );
+    await expect(handleVideoResponseWrite(event)).rejects.toThrow('contention');
     expect(mocks.applyDocWrite).not.toHaveBeenCalled();
   });
 });

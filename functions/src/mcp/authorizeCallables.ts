@@ -1,4 +1,3 @@
-// Callables behind the /connect consent page and the Connected apps Disconnect button (CC-D1, CC-D10).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
@@ -56,15 +55,13 @@ export async function authorize(
   if (caller.token.studentRole === true) {
     throw new HttpsError(
       'permission-denied',
-      'Student accounts cannot connect Claude.'
+      'Student accounts cannot connect apps.'
     );
   }
 
   const clientId = str(data.clientId);
   const redirectUri = str(data.redirectUri);
   const client = clientId ? await verifyClientId(db, clientId) : null;
-  // Never redirect to a URI the client did not register: that would be an open redirect.
-  // Any-port loopback matching applies only to CIMD clients; registered clients keep exact match.
   const redirectOk =
     client &&
     (isCimdClientId(clientId)
@@ -73,7 +70,7 @@ export async function authorize(
   if (!client || !redirectOk) {
     throw new HttpsError(
       'invalid-argument',
-      'This connection link is not valid. Start again from Claude.'
+      "This connection link is not valid. Start again from the app you're connecting."
     );
   }
   const codeChallenge = str(data.codeChallenge);
@@ -83,7 +80,7 @@ export async function authorize(
   ) {
     throw new HttpsError(
       'invalid-argument',
-      'This connection link is missing PKCE. Start again from Claude.'
+      "This connection link is missing PKCE. Start again from the app you're connecting."
     );
   }
   const resource = str(data.resource);
@@ -120,17 +117,16 @@ export async function authorize(
   if (decision !== 'approve') {
     throw new HttpsError('invalid-argument', 'Unknown decision.');
   }
-  // A View as session never mints a grant for the account it is viewing.
   if (caller.token.viewAs != null) {
     throw new HttpsError(
       'permission-denied',
-      "Claude can't be connected while using View as."
+      "Apps can't be connected while using View as."
     );
   }
   if (!eligibility.ok) {
     throw new HttpsError(
       'permission-denied',
-      'Your account cannot connect Claude yet.'
+      'Your account cannot connect apps yet.'
     );
   }
   const code = await mintAuthCode(db, {

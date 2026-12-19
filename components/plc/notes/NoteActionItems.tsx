@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +33,10 @@ import {
 } from '@/utils/plcActionItemView';
 import { NoteActionItemsToolbar } from './NoteActionItemsToolbar';
 import { openFieldPicker } from '@/utils/datePicker';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 
 interface NoteActionItemsProps {
   items: PlcActionItem[];
@@ -38,7 +44,6 @@ interface NoteActionItemsProps {
   canEdit: boolean;
   onChange: (next: PlcActionItem[]) => void;
   currentUid: string;
-  /** Side panel: no heading, and assignee and due date sit under the text. */
   panel?: boolean;
 }
 
@@ -48,7 +53,6 @@ const NO_HANDLE: SortableListDragHandleProps = {
   isDragging: false,
 };
 
-/** Parse a date input value into ms at local midnight, or null. */
 function dateInputToMs(value: string): number | null {
   if (!value) return null;
   const [y, m, d] = value.split('-').map(Number);
@@ -56,7 +60,6 @@ function dateInputToMs(value: string): number | null {
   return new Date(y, m - 1, d).getTime();
 }
 
-/** Format ms as a date input value (local date), or ''. */
 function msToDateInput(ms: number | null | undefined): string {
   if (ms == null) return '';
   const d = new Date(ms);
@@ -72,7 +75,6 @@ const formatDue = (ms: number) =>
     day: 'numeric',
   });
 
-/** Due date shown as plain text; clicking it opens the browser's date picker. */
 const DueDateText: React.FC<{
   dueAt: number | null;
   overdue: boolean;
@@ -129,16 +131,6 @@ const DueDateText: React.FC<{
   );
 };
 
-/**
- * Per-note action item list — checkbox, inline text, assignee, due date, and
- * remove per row, plus an "add" input. Shared by every note kind (§7.4).
- *
- * Rows drag to reorder, and the stored array order is that manual order. Sort
- * and filter are a view over it, local to whoever set them: dragging is
- * therefore offered only under "Manual order", where what the user drags is
- * what gets written. A drag while filtered still works — the moved row lands
- * among its visible neighbours and the hidden rows keep their slots.
- */
 export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
   items,
   members,
@@ -155,7 +147,6 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
     [members]
   );
   const [view, setView] = useState<ActionItemView>(DEFAULT_ACTION_ITEM_VIEW);
-  // Lazy-init so `Date.now()` isn't called impurely during render.
   const [now] = useState(() => Date.now());
   const emit = (next: PlcActionItem[]) =>
     onChange(pruneClearedActionItems(next, now));
@@ -223,19 +214,18 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
             <GripVertical className="w-3.5 h-3.5" />
           </button>
         )}
-        <input
-          {...tourFieldAttr('plc-notes.action-check', 'plc', item.id)}
-          type="checkbox"
+        <Checkbox
+          anchor={tourFieldAttr('plc-notes.action-check', 'plc', item.id)}
           checked={item.done}
           disabled={!canEdit}
-          onChange={(e) =>
+          onChange={(checked) =>
             updateItem(item.id, {
-              done: e.target.checked,
-              doneAt: e.target.checked ? Date.now() : null,
-              ...(e.target.checked ? {} : { clearedAt: null }),
+              done: checked,
+              doneAt: checked ? Date.now() : null,
+              ...(checked ? {} : { clearedAt: null }),
             })
           }
-          aria-label={
+          ariaLabel={
             item.done
               ? t('plcDashboard.notes.actionItems.markOpen', {
                   defaultValue: 'Mark open',
@@ -244,7 +234,6 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
                   defaultValue: 'Mark done',
                 })
           }
-          className="shrink-0 h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
         />
         {panel ? (
           <textarea
@@ -276,18 +265,19 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
     const metaControls = (
       <>
         {canEdit ? (
-          <select
-            {...tourFieldAttr('plc-notes.action-owner', 'plc', item.id)}
+          <Select
+            anchor={tourFieldAttr('plc-notes.action-owner', 'plc', item.id)}
             value={item.assigneeUid ?? ''}
-            onChange={(e) =>
+            onChange={(value) =>
               updateItem(item.id, {
-                assigneeUid: e.target.value || null,
+                assigneeUid: value || null,
               })
             }
             aria-label={t('plcDashboard.notes.actionItems.assignee', {
               defaultValue: 'Assignee',
             })}
-            className="shrink-0 rounded-md border border-slate-200 bg-white px-1.5 py-1 text-xxs text-slate-600 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+            size="xs"
+            className="w-auto shrink-0"
           >
             <option value="">
               {t('plcDashboard.notes.actionItems.unassigned', {
@@ -299,7 +289,7 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
                 {m.displayName}
               </option>
             ))}
-          </select>
+          </Select>
         ) : (
           item.assigneeUid && (
             <span className="shrink-0 text-xxs text-slate-400">
@@ -334,18 +324,18 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
             aria-hidden
           />
           {canEdit ? (
-            <select
-              {...tourFieldAttr('plc-notes.action-owner', 'plc', item.id)}
+            <Select
+              anchor={tourFieldAttr('plc-notes.action-owner', 'plc', item.id)}
               value={item.assigneeUid ?? ''}
-              onChange={(e) =>
-                updateItem(item.id, { assigneeUid: e.target.value || null })
+              onChange={(value) =>
+                updateItem(item.id, { assigneeUid: value || null })
               }
               aria-label={t('plcDashboard.notes.actionItems.assignee', {
                 defaultValue: 'Assignee',
               })}
-              className={`w-32 truncate appearance-none bg-none bg-transparent border-0 p-0 text-xs cursor-pointer rounded hover:text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${
-                item.assigneeUid ? 'text-slate-600' : 'text-slate-400'
-              }`}
+              size="xs"
+              look="quiet"
+              className="w-32"
             >
               <option value="">
                 {t('plcDashboard.notes.actionItems.unassigned', {
@@ -357,7 +347,7 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
                   {m.displayName}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : (
             <span
               className={item.assigneeUid ? 'text-slate-600' : 'text-slate-400'}
@@ -381,17 +371,18 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
     const removeControl = (
       <>
         {canEdit && (
-          <button
-            {...tourFieldAttr('plc-notes.action-remove', 'plc', item.id)}
-            type="button"
-            onClick={() => removeItem(item.id)}
-            aria-label={t('plcDashboard.notes.actionItems.remove', {
+          <IconButton
+            icon={<Trash2 className="w-3.5 h-3.5" />}
+            label={t('plcDashboard.notes.actionItems.remove', {
               defaultValue: 'Remove action item',
             })}
-            className="shrink-0 p-1 text-slate-300 hover:text-red-500 rounded-sm transition-colors"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+            variant="danger-hover"
+            size="xs"
+            shape="tight"
+            className="shrink-0"
+            {...tourFieldAttr('plc-notes.action-remove', 'plc', item.id)}
+            onClick={() => removeItem(item.id)}
+          />
         )}
       </>
     );
@@ -427,11 +418,10 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
       <div
         className={`shrink-0 flex items-center gap-2 ${panel ? 'mb-2' : 'mt-2'}`}
       >
-        <input
-          {...tourAttr('plc-notes.action-text')}
-          type="text"
+        <TextField
+          anchor={tourAttr('plc-notes.action-text')}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={setDraft}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -441,9 +431,9 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
           placeholder={t('plcDashboard.notes.actionItems.addPlaceholder', {
             defaultValue: 'What needs to happen?',
           })}
-          className="flex-1 min-w-0 rounded-md border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+          className="flex-1 min-w-0"
         />
-        <button
+        <Button
           {...tourAttr('plc-notes.add-action')}
           type="button"
           onClick={addItem}
@@ -454,14 +444,15 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
                 })
               : undefined
           }
-          className="shrink-0 inline-flex items-center gap-1 px-2 py-1 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xxs font-bold uppercase tracking-wider rounded-md transition-colors"
+          size="xs"
+          className="shrink-0"
         >
           <Plus className={panel ? 'w-4 h-4' : 'w-3 h-3'} />
           {!panel &&
             t('plcDashboard.notes.actionItems.add', {
               defaultValue: 'Add action item',
             })}
-        </button>
+        </Button>
       </div>
     ) : (
       <p className="shrink-0 text-xxs text-slate-400 mt-2">
@@ -492,11 +483,11 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
       }`}
     >
       {!panel && (
-        <h4 className="shrink-0 text-xxs font-bold uppercase tracking-widest text-slate-500 mb-2">
+        <SectionLabel as="h4" space="md" className="shrink-0">
           {t('plcDashboard.notes.actionItems.title', {
             defaultValue: 'Action items',
           })}
-        </h4>
+        </SectionLabel>
       )}
       {active.length > 0 && (
         <NoteActionItemsToolbar

@@ -107,7 +107,6 @@ describe('planSheetReprint', () => {
       }),
       quiz(questions)
     );
-    // The written question is not on the sheet, so rows are q1, q2, q3.
     expect(plan).toMatchObject({
       seat: 7,
       questionCount: 3,
@@ -380,6 +379,22 @@ describe('reprint of a batch with written boxes (layoutVersion 2)', () => {
     expect(filled).toEqual([at(0, 2), at(2, 3)]);
     expect(html).toContain('wr-rule');
     expect(html).not.toContain('class="cell"');
+  });
+
+  it('letters the blanks of a multi-blank fill-in-the-blank stem', () => {
+    const fib = {
+      ...mc('w', 'a', []),
+      type: 'FIB',
+      text: 'The ___ and the ___ meet.',
+    } as QuizQuestion;
+    const reprint = planSheetReprint(
+      response([{ questionId: 'q1', answer: 'Oslo' }]),
+      v2,
+      quiz([questions[0], fib, questions[2], questions[3]])
+    );
+    expect(reprint?.writtenTexts).toEqual({
+      w: 'The ___ (a) and the ___ (b) meet.',
+    });
   });
 
   const sheetFor = (

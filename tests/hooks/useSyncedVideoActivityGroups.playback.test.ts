@@ -1,4 +1,3 @@
-// Clip and notes threading through the synced Video Activity canonical doc, its version snapshots and restore.
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import * as firestore from 'firebase/firestore';
 import {
@@ -155,7 +154,7 @@ describe('buildVideoActivityVersionContent', () => {
 
   it('keeps empty notes so restore can clear playback', () => {
     expect(
-      buildVideoActivityVersionContent(baseGroup({ notes: [] }) as never)
+      buildVideoActivityVersionContent(baseGroup({ notes: [] }))
     ).toMatchObject({ notes: [] });
   });
 });

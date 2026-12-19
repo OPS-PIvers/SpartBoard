@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
-import { BloomsQuestionStarters } from './QuestionStarters';
+import { BloomsQuestionStarters } from './QuestionStarters.tsx';
 import { BLOOMS_QUESTION_STARTERS } from './questionStarters';
 
 describe('BloomsQuestionStarters', () => {

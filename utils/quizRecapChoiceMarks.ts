@@ -4,13 +4,13 @@ import { normalizeAnswer } from '@/hooks/useQuizSession';
 
 export type RecapChoiceMark = 'right' | 'wrong' | 'picked' | 'key' | 'none';
 
-/** Per-option marks; with no key, only the whole-question verdict can color a pick. */
 export function recapChoiceMarks(
   type: QuizPublicQuestion['type'],
   choices: readonly string[],
   studentAnswer: string,
   verdict: boolean | undefined,
-  correctAnswer: string | undefined
+  correctAnswer: string | undefined,
+  rightPicks?: readonly string[]
 ): RecapChoiceMark[] {
   const split = (v: string) =>
     type === 'MA' ? parseMultiAnswer(v) : v ? [v] : [];
@@ -18,6 +18,7 @@ export function recapChoiceMarks(
   const key = correctAnswer
     ? new Set(split(correctAnswer).map(normalizeAnswer))
     : null;
+  const rightSet = rightPicks ? new Set(rightPicks.map(normalizeAnswer)) : null;
   return choices.map((c) => {
     const n = normalizeAnswer(c);
     const isPicked = picked.has(n);
@@ -27,7 +28,7 @@ export function recapChoiceMarks(
     }
     if (!isPicked) return 'none';
     if (verdict === true) return 'right';
-    // A wrong MC has one pick, so it is the wrong one; a wrong MA can't say which.
+    if (type === 'MA' && rightSet) return rightSet.has(n) ? 'right' : 'wrong';
     if (verdict === false && type === 'MC') return 'wrong';
     return 'picked';
   });

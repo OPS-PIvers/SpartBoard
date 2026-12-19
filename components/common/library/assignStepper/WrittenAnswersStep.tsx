@@ -1,4 +1,3 @@
-// Quiz assign: written questions answered on the device or on a printed sheet that is scanned back in.
 import React from 'react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import type { PaperSheetStimulus } from '@/types';
@@ -56,11 +55,8 @@ export const WrittenAnswersStep: React.FC<{
   value: WrittenAnswersValue;
   onChange: (next: WrittenAnswersValue) => void;
   count: number;
-  /** The written questions with this step's picks applied. */
   rows?: readonly PaperWrittenBoxRow[];
-  /** The quiz's images a custom image box can print. */
   images?: readonly PaperSheetStimulus[];
-  /** Most pages one written answer can take. */
   maxPages?: number;
 }> = ({ value, onChange, count, rows = [], images = [], maxPages = 1 }) => {
   const setStyle = (
@@ -79,7 +75,7 @@ export const WrittenAnswersStep: React.FC<{
   };
   return (
     <div className="space-y-1.5">
-      <StepRow label="Students write answers">
+      <StepRow label="Students write answers" wrap>
         <StepSegmented
           label="Students write answers"
           options={OPTIONS}
@@ -141,7 +137,6 @@ export const WrittenAnswersStep: React.FC<{
       {value.where === 'paper' && (
         <StepRow
           label="Spare sheets"
-          sub
           hint={`${count} written question${count === 1 ? '' : 's'} print on a sheet for each student. Multiple choice stays on the device.`}
         >
           <StepNumberField

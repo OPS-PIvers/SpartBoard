@@ -29,7 +29,6 @@ export const initialVideoActivityLiveState = (
   updatedAt: now,
 });
 
-/** The questions a response is scored over: every question, or only the asked ones in a live session (D11). */
 export function scoredVideoActivityQuestions<
   Q extends Pick<VideoActivityQuestion, 'id'>,
 >(session: LiveSessionFields | null | undefined, questions: Q[]): Q[] {
@@ -38,7 +37,6 @@ export function scoredVideoActivityQuestions<
   return questions.filter((q) => asked.has(q.id));
 }
 
-/** Question ids a live session never asked (skipped or never reached); empty for self-paced. */
 export function notAskedVideoActivityQuestionIds(
   session: LiveSessionFields | null | undefined,
   questions: Pick<VideoActivityQuestion, 'id'>[]
@@ -55,7 +53,6 @@ interface MakeUpResponseLike {
   answers: { questionId: string }[];
 }
 
-/** A former PIN names its student only for a join made before the re-roll. */
 const joinedBeforeRetire = (
   joinedAt: number | null | undefined,
   formerPinsAt: number | undefined
@@ -63,7 +60,6 @@ const joinedBeforeRetire = (
   typeof joinedAt === 'number' &&
   joinedAt < (formerPinsAt ?? LEGACY_FORMER_PINS_AT);
 
-/** Roster students with no answers in a live session: the make-up's default targets (D18). */
 export function makeUpTargetStudents(
   rosters: ClassRoster[],
   rosterIds: string[],
@@ -83,7 +79,6 @@ export function makeUpTargetStudents(
   const currentPins = new Set(
     selected.flatMap((r) => r.students.map((s) => s.pin))
   );
-  // A former PIN counts only when no selected student holds it now.
   const hasAnswered = new Map<string, boolean>();
   for (const s of selected.flatMap((r) => r.students)) {
     hasAnswered.set(
@@ -112,7 +107,6 @@ type LivePacing = Pick<
   'askedQuestionIds' | 'skippedQuestionIds'
 >;
 
-/** Asked/skipped lists after a seek: unopened questions in (prev, next] become skipped (D12). */
 export function computeSkippedOnSeek(
   prevSeconds: number,
   nextSeconds: number,
@@ -136,7 +130,6 @@ export function computeSkippedOnSeek(
   return { askedQuestionIds, skippedQuestionIds };
 }
 
-/** The first unasked, unskipped question forward playback crossed in (prev, next], or null. */
 export function questionCrossed<Q extends TimedQuestion>(
   prevSeconds: number,
   nextSeconds: number,
@@ -156,7 +149,6 @@ export function questionCrossed<Q extends TimedQuestion>(
 
 export type LiveQuestionState = 'upcoming' | 'open' | 'closed' | 'skipped';
 
-/** Jump-list chip state for one question. */
 export function liveQuestionState(
   questionId: string,
   live: Pick<
@@ -193,7 +185,6 @@ interface LiveResponseLike extends StaffResponseFields {
 const nameKey = (s: string): string =>
   s.trim().replace(/\s+/g, ' ').toLowerCase();
 
-/** Who hasn't answered the open question: joined without an answer, and roster students not joined (D15). */
 export function whoHasntAnswered(
   questionId: string,
   responses: LiveResponseLike[],

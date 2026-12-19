@@ -1,10 +1,3 @@
-// Firestore security-rules tests for the Getting Started list and sidebar switch:
-//   /admin_settings/getting_started — any authed user reads it (teachers
-//   read it for the page); only an admin curates it.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

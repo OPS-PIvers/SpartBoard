@@ -22,8 +22,9 @@ import {
   RESPONSES_COLLECTION,
 } from '@/hooks/useQuizSession';
 import { ANY_LOCALE } from '@/utils/quizFibAnswers';
+import { quizGradeDoc, quizGradeRef } from '@/hooks/quizAssignments/gradeDocs';
+import { applyGradeWrite } from '@/hooks/quizAssignments/writers';
 
-/** Adds a typed answer to this assignment's key and re-scores each current response; earlier attempts keep their scores. */
 export async function acceptFibAnswer(opts: {
   sessionId: string;
   questionId: string;
@@ -66,9 +67,7 @@ export async function acceptFibAnswer(opts: {
           const data = fresh.data() as QuizResponse | undefined;
           if (!data || typeof data.score !== 'number') return;
           const graded = gradeResponseForPublish(data, ctx, d.id);
-          // A slot still owed a grade keeps the saved score until the teacher grades it.
           if (graded.score === null) return;
-          // Verdicts follow the new key only where the teacher's publish shows them.
           const answers = verdictsPatch(
             data,
             graded,
@@ -77,6 +76,15 @@ export async function acceptFibAnswer(opts: {
           tx.update(d.ref, {
             ...publishScoreFields(graded),
             ...(answers ? { answers } : {}),
+          });
+          applyGradeWrite(tx, {
+            ref: quizGradeRef(opts.sessionId, d.id),
+            data: quizGradeDoc(
+              { ...data, answers: answers ?? data.answers },
+              graded,
+              session.scoreVisibility,
+              Date.now()
+            ),
           });
         })
       )

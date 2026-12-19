@@ -1,12 +1,9 @@
-// Writing peer review: find a partner's note in text that kept changing, and map plain-text offsets to the DOM.
 import { editorPlainText } from '@/hooks/useInputSignals';
 import { sanitizeQuizResponse } from '@/utils/security';
 import type { WritingPeerMark } from '@/types';
 
-/** Elements the reader sees but that are not the writer's text, such as a suggested insert. */
 export const PEER_SKIP_ATTR = 'data-peer-skip';
 
-/** The draft's plain text, the same text the edit log and every note offset count in. */
 export function peerPlainText(html: string): string {
   if (typeof document === 'undefined') return '';
   const el = document.createElement('div');
@@ -14,7 +11,6 @@ export function peerPlainText(html: string): string {
   return editorPlainText(el);
 }
 
-/** Where `quote` sits now: the match nearest `near`, or -1 once the writer changed it. */
 export function locateQuote(text: string, quote: string, near: number): number {
   if (!quote) return -1;
   let best = -1;
@@ -28,11 +24,9 @@ export function locateQuote(text: string, quote: string, near: number): number {
 }
 
 export interface PlacedMark extends WritingPeerMark {
-  /** False once the quoted text is gone; the note still lists, unmarked. */
   placed: boolean;
 }
 
-/** Moves each note onto its quote in the current text. */
 export function placeMarks(
   text: string,
   marks: readonly WritingPeerMark[]
@@ -45,7 +39,6 @@ export function placeMarks(
   });
 }
 
-/** The smallest change a suggested edit makes, for showing it: kept text around a removed and an added part. */
 export function editParts(
   quote: string,
   insert: string
@@ -67,7 +60,6 @@ export function editParts(
   };
 }
 
-/** The offset into the shown plain text of a DOM point inside `root`, skipping suggested inserts. */
 export function textOffset(root: Node, node: Node, offset: number): number {
   const range = document.createRange();
   range.setStart(root, 0);
@@ -94,7 +86,6 @@ const BLOCK_TAGS = new Set([
   'PRE',
 ]);
 
-/** A DOM range over plain-text offsets `start`..`end`, counted as `editorPlainText` counts them. */
 export function plainRange(
   root: Node,
   start: number,
@@ -133,11 +124,9 @@ export function plainRange(
   return range;
 }
 
-/** Puts a partner's accepted edit into the editor; false when its quote is no longer there. */
 export function applyPeerEditToEditor(
   el: HTMLElement,
   mark: Pick<WritingPeerMark, 'start' | 'quote' | 'insert'>,
-  /** Only checks that the edit would apply. */
   dryRun = false
 ): boolean {
   const text = editorPlainText(el);

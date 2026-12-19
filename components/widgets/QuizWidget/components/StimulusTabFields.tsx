@@ -1,10 +1,11 @@
-// Tab name and picture placement for one stimulus (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M12–M13).
+import { TextField } from '@/components/common/TextField';
 import React, { useContext } from 'react';
 import type { QuizStimulus, QuizStimulusPlacement } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { hasStimulusTab } from '@/utils/quizStimulusTabs';
-import { inputClass, labelClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { StimulusTourTypeContext } from './stimulusTourType';
+import { Select } from '@/components/common/Select';
 
 export const StimulusTabFields: React.FC<{
   stimulus: QuizStimulus;
@@ -19,22 +20,22 @@ export const StimulusTabFields: React.FC<{
         <label htmlFor={`tab-label-${s.id}`} className={labelClass}>
           Tab name
         </label>
-        <input
+        <TextField
           id={`tab-label-${s.id}`}
-          type="text"
           value={s.tabLabel ?? ''}
           maxLength={40}
-          onChange={(e) =>
-            onChange({ tabLabel: e.target.value ? e.target.value : undefined })
-          }
+          onChange={(v) => onChange({ tabLabel: v ? v : undefined })}
           placeholder="Numbered when empty"
           title={
             tourType === 'quiz'
               ? 'Students see this name on the tab when a question has two or more stimuli.'
               : 'Students see this name on the tab when there are two or more stimuli.'
           }
-          {...tourFieldAttr('quiz-stimuli.tab-label', tourType, String(index))}
-          className={inputClass}
+          anchor={tourFieldAttr(
+            'quiz-stimuli.tab-label',
+            tourType,
+            String(index)
+          )}
         />
       </div>
       {s.type === 'image' && (
@@ -42,27 +43,26 @@ export const StimulusTabFields: React.FC<{
           <label htmlFor={`placement-${s.id}`} className={labelClass}>
             Show
           </label>
-          <select
+          <Select
             id={`placement-${s.id}`}
             value={s.placement === 'inline' ? 'inline' : 'panel'}
-            onChange={(e) =>
+            onChange={(value) =>
               onChange({
                 placement:
-                  e.target.value === 'inline'
+                  value === 'inline'
                     ? ('inline' satisfies QuizStimulusPlacement)
                     : undefined,
               })
             }
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'quiz-stimuli.placement',
               tourType,
               String(index)
             )}
-            className={`${inputClass} appearance-none`}
           >
             <option value="panel">Beside the question</option>
             <option value="inline">In the question</option>
-          </select>
+          </Select>
         </div>
       )}
     </div>

@@ -1,4 +1,3 @@
-// Dropdown and Drag blanks (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6, M10); the value is the same blank-joined string a typed FIB writes.
 import React from 'react';
 import {
   DndContext,
@@ -16,6 +15,7 @@ import type { QuizPublicQuestion } from '@/types';
 import { joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
 import { placementsFromValue } from '@/utils/quizBlankTypes';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const BANK_ID = '__word-bank__';
 
@@ -66,7 +66,7 @@ const DropdownBlanks: React.FC<Props> = ({
     );
   const selectCls = light
     ? 'bg-white border-slate-300 text-slate-900 focus:border-brand-blue-light'
-    : 'bg-slate-800 border-slate-700 text-white focus:border-violet-500';
+    : 'bg-slate-800 border-slate-700 text-white focus:border-brand-blue-lighter';
   return (
     <div className="space-y-3">
       {lists.map((blank, i) => {
@@ -104,7 +104,6 @@ const DropdownBlanks: React.FC<Props> = ({
   );
 };
 
-/** A word chip: a real button for tap and keyboard, draggable by pointer only. */
 const WordChip: React.FC<{
   id: string;
   word: string;
@@ -142,10 +141,10 @@ const WordChip: React.FC<{
           : selected
             ? light
               ? 'bg-brand-blue-primary border-brand-blue-light text-white ring-2 ring-brand-blue-light/40'
-              : 'bg-violet-500 border-violet-400 text-white ring-2 ring-violet-300'
+              : 'bg-brand-blue-light border-brand-blue-lighter text-white ring-2 ring-brand-blue-lighter'
             : light
               ? 'bg-white border-slate-300 text-slate-700 hover:border-brand-blue-light/60'
-              : 'bg-slate-700 border-slate-600 text-white hover:border-violet-500/60'
+              : 'bg-slate-700 border-slate-600 text-white hover:border-brand-blue-lighter/60'
       } ${disabled ? 'cursor-default opacity-60' : 'cursor-grab active:cursor-grabbing'}`}
     >
       {word}
@@ -182,7 +181,7 @@ const Slot: React.FC<{
             isOver || armed
               ? light
                 ? 'border-brand-blue-light bg-brand-blue-lighter text-brand-blue-primary'
-                : 'border-violet-400 bg-violet-500/20 text-white'
+                : 'border-brand-blue-lighter bg-brand-blue-light/40 text-white'
               : light
                 ? 'border-slate-300 bg-slate-50 text-slate-500'
                 : 'border-slate-600 bg-slate-800/40 text-slate-300'
@@ -207,7 +206,7 @@ const Bank: React.FC<{
         isOver
           ? light
             ? 'border-brand-blue-light bg-brand-blue-lighter'
-            : 'border-violet-400 bg-violet-500/10'
+            : 'border-brand-blue-lighter bg-brand-blue-light/20'
           : light
             ? 'border-slate-300 bg-slate-50'
             : 'border-slate-700 bg-slate-900/40'
@@ -234,7 +233,6 @@ const DragBlanks: React.FC<Props> = ({
   const [picked, setPicked] = React.useState<number | null>(null);
   const [announcement, setAnnouncement] = React.useState('');
   const [undo, setUndo] = React.useState<string | null>(null);
-  // The tapped chip unmounts, so focus follows the word to where it landed.
   const rootRef = React.useRef<HTMLDivElement>(null);
   const focusNextRef = React.useRef<string | null>(null);
   React.useEffect(() => {
@@ -256,7 +254,6 @@ const DragBlanks: React.FC<Props> = ({
       ? t('quizBlanks.blankN', 'Blank {{n}}', { n: slot + 1 })
       : t('quizBlanks.theBlank', 'The blank');
 
-  // Pointer only: chips are real buttons, so Enter and Space reach the tap path.
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } })
   );
@@ -329,7 +326,6 @@ const DragBlanks: React.FC<Props> = ({
           })
     );
   };
-  // A filled blank takes the selected word, or gives its own word back.
   const tapPlaced = (slot: number) => {
     if (picked !== null) {
       focusNextRef.current = `placed-${slot}`;
@@ -387,11 +383,15 @@ const DragBlanks: React.FC<Props> = ({
         </div>
         <Bank light={light}>
           <div className="flex items-center justify-between mb-2">
-            <span
-              className={`text-xs uppercase tracking-wider font-bold ${light ? 'text-slate-500' : 'text-slate-300'}`}
+            <SectionLabel
+              as="span"
+              size="xs"
+              tracking="wider"
+              tone={light ? 'muted' : 'onDarkSlate'}
+              block={false}
             >
               {t('quizBlanks.wordBank', 'Word Bank')}
-            </span>
+            </SectionLabel>
             <button
               {...tourAttr('student.quiz.word-bank-reset')}
               type="button"

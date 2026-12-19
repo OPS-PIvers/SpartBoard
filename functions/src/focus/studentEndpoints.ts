@@ -1,4 +1,3 @@
-// focusStatusV1 and focusReportV1: the student's extension, signed in with its Chrome Google token (CHROME_EXTENSION.md F3, H7).
 import '../functionsInit';
 import { createHash } from 'node:crypto';
 import { onRequest } from 'firebase-functions/v2/https';
@@ -36,6 +35,8 @@ import {
   focusReport,
   focusStatus,
   isSessionRunning,
+  isStudentDeviceRequest,
+  STUDENT_DEVICES_OFF,
   type FocusStudentStore,
 } from './studentStatus';
 
@@ -49,7 +50,6 @@ const UID_CACHE_MS = 60 * 60_000;
 const NO_UID_CACHE_MS = 10 * 60_000;
 const SETTINGS_CACHE_MS = 30_000;
 
-/** Insertion-ordered map that drops its oldest entry when full. */
 class BoundedCache<V> {
   private readonly map = new Map<string, V>();
   get(key: string): V | undefined {
@@ -68,12 +68,32 @@ class BoundedCache<V> {
 const sha256 = (value: string) =>
   createHash('sha256').update(value).digest('hex');
 
-// Instance memory only: each student device checks every 5 minutes, so Google and ClassLink see a fraction of the calls.
 const tokenCache = new BoundedCache<{ email: string; until: number }>();
 const uidCache = new BoundedCache<{ uid: string | null; until: number }>();
 const pushCache = new BoundedCache<{ print: string; until: number }>();
 const PUSH_CACHE_MS = 10 * 60_000;
-let settingsCache: { showLiveSite: boolean; until: number } | null = null;
+let settingsCache: {
+  showLiveSite: boolean;
+  studentDevices: boolean;
+  until: number;
+} | null = null;
+
+async function focusSwitches(
+  db: Firestore
+): Promise<{ showLiveSite: boolean; studentDevices: boolean }> {
+  const now = Date.now();
+  if (settingsCache && settingsCache.until > now) return settingsCache;
+  const snap = await db
+    .collection('admin_settings')
+    .doc(FOCUS_SETTINGS_DOC)
+    .get();
+  settingsCache = {
+    showLiveSite: snap.get('showLiveSite') === true,
+    studentDevices: snap.get('studentDevices') === true,
+    until: now + SETTINGS_CACHE_MS,
+  };
+  return settingsCache;
+}
 
 async function tokenEmail(
   token: string,
@@ -94,7 +114,6 @@ async function tokenEmail(
         return info;
       },
     },
-    // Staff and students share the district domain; the roster lookup tells them apart.
     DISTRICT_DOMAIN,
     SIGN_IN
   );
@@ -105,7 +124,6 @@ async function tokenEmail(
   return email;
 }
 
-/** The student's pseudonym uid, or null when they aren't a ClassLink student or in a mock class. */
 async function studentUid(
   db: Firestore,
   email: string,
@@ -129,7 +147,6 @@ async function studentUid(
     uid = (
       await resolveStudentByEmail(
         db,
-        // Access-token tokeninfo has no `hd`; students sit in the district Workspace, which studentLoginV1 sees as `hd`.
         { email, hd: DISTRICT_DOMAIN },
         secrets,
         'focusStudent'
@@ -148,7 +165,6 @@ async function studentUid(
   return uid;
 }
 
-// Fixed field order: Firestore returns map keys sorted, the client sends them in its own order.
 const pushFingerprint = (
   p: { endpoint: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | null
 ) =>
@@ -199,7 +215,6 @@ function firestoreStore(db: Firestore): FocusStudentStore {
         )
           return false;
         const status: unknown = student.get('status');
-        // Another check may have handed the student over a moment ago.
         if (status === 'waiting' || status === 'on-task' || status === 'away')
           return true;
         if (status !== 'other-session') return false;
@@ -235,16 +250,7 @@ function firestoreStore(db: Firestore): FocusStudentStore {
       pushCache.set(uid, { print, until: now + PUSH_CACHE_MS });
     },
     async showLiveSite() {
-      const now = Date.now();
-      if (settingsCache && settingsCache.until > now)
-        return settingsCache.showLiveSite;
-      const snap = await db
-        .collection('admin_settings')
-        .doc(FOCUS_SETTINGS_DOC)
-        .get();
-      const showLiveSite = snap.get('showLiveSite') === true;
-      settingsCache = { showLiveSite, until: now + SETTINGS_CACHE_MS };
-      return showLiveSite;
+      return (await focusSwitches(db)).showLiveSite;
     },
     report(sessionId, uid, apply) {
       return db.runTransaction(async (tx) => {
@@ -261,7 +267,6 @@ function firestoreStore(db: Firestore): FocusStudentStore {
         );
         if (write && student.exists) tx.update(student.ref, { ...write });
         else if (write)
-          // The start normally writes this doc; a missing one keeps the session's TTL so it still expires.
           tx.set(student.ref, {
             ...write,
             otherSessionEndsAt: null,
@@ -310,8 +315,12 @@ const studentEndpoint = (handler: Handler) =>
           clientId,
           now
         );
+        if (
+          isStudentDeviceRequest(req.body) &&
+          !(await focusSwitches(db)).studentDevices
+        )
+          throw new FocusCallError(403, STUDENT_DEVICES_OFF);
         const uid = await studentUid(db, email, now);
-        // Staff never enforce (F3): only a ClassLink student or a mock-class member gets past here.
         if (!uid) throw new FocusCallError(403, "You aren't a student.");
         res.json(await handler(req.body, uid, firestoreStore(db), now));
       } catch (error) {
@@ -322,7 +331,6 @@ const studentEndpoint = (handler: Handler) =>
           res.status(error.status).json({ error: error.message });
           return;
         }
-        // Class of failure only: never the token, the email or the request.
         console.error(
           '[focusStudent] failed:',
           error instanceof Error ? error.name : 'unknown'
@@ -332,12 +340,10 @@ const studentEndpoint = (handler: Handler) =>
     }
   );
 
-/** The student's one running session, or none; also keeps their Web Push subscription. */
 export const focusStatusV1 = studentEndpoint((body, uid, store, now) =>
   focusStatus(body, uid, store, now)
 );
 
-/** On task, away and blocked tries for the student's session, at most once a minute plus each change. */
 export const focusReportV1 = studentEndpoint((body, uid, store, now) =>
   focusReport(body, uid, store, now)
 );

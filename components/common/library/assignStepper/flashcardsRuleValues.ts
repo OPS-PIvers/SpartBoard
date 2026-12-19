@@ -1,4 +1,3 @@
-// Flashcards Check rules on Quiz's rule steps (Flashcards and Quiz alignment, slice 2).
 import type {
   FlashcardCheckRules,
   FlashcardCheckSessionOptions,
@@ -34,7 +33,6 @@ const BOOLEAN_KEYS = [
   'handRaiseEnabled',
 ] as const satisfies readonly (keyof FlashcardCheckSessionOptions)[];
 
-/** Quiz's defaults, with the score shown on submit as Flashcards always did. */
 export const DEFAULT_FLASHCARD_CHECK_RULES: FlashcardCheckRules = {
   attemptLimit: 1,
   sessionOptions: {
@@ -50,7 +48,6 @@ export const DEFAULT_FLASHCARD_CHECK_RULES: FlashcardCheckRules = {
 const inRange = (v: unknown, min: number, max: number): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 
-/** Keeps only well-typed rules; anything else falls back to the defaults. */
 export function parseFlashcardCheckRules(
   raw: unknown
 ): FlashcardCheckRules | null {
@@ -98,7 +95,6 @@ export function parseFlashcardCheckRules(
   return { attemptLimit, sessionOptions };
 }
 
-/** Seeds the switches from an older saved score visibility. */
 export function rulesFromScoreVisibility(
   visibility: FlashcardPublishedVisibility
 ): FlashcardCheckRules {
@@ -115,7 +111,6 @@ export function rulesFromScoreVisibility(
   };
 }
 
-/** The class results level the What students see switches stand for, in Quiz's terms. */
 export function scoreVisibilityFromRules(
   rules: FlashcardCheckRules
 ): QuizScoreVisibility {
@@ -127,17 +122,14 @@ export function scoreVisibilityFromRules(
     : 'score-and-responses';
 }
 
-/** The rules as Quiz's behavior shape, so Quiz's rule steps edit them directly. */
 export const flashcardRulesToBehavior = (
   rules: FlashcardCheckRules
 ): QuizBehaviorSettings => ({
   sessionMode: 'student',
   attemptLimit: rules.attemptLimit,
-  // Test always shuffles multiple-choice options; false keeps the summary from naming them.
   sessionOptions: { ...rules.sessionOptions, shuffleAnswerOptions: false },
 });
 
-/** Back from Quiz's behavior shape, keeping only the keys Flashcards stamps. */
 export const behaviorToFlashcardRules = (
   behavior: QuizBehaviorSettings
 ): FlashcardCheckRules => {

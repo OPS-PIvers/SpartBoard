@@ -6,6 +6,7 @@ import { followerIds } from '@/utils/connectionEngine';
 import { usesLegacyToggles } from '@/utils/legacyConnections';
 import { useAuth } from '@/context/useAuth';
 import { NOISE_METER_PRO } from '@/components/widgets/SoundWidget/noiseTarget';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteSoundControlProps {
   widget: WidgetData;
@@ -28,7 +29,6 @@ export const RemoteSoundControl: React.FC<RemoteSoundControlProps> = ({
   const config = widget.config as SoundConfig;
   const pro = useAuth().canAccessFeature(NOISE_METER_PRO);
   const visuals = pro ? [...VISUALS, LEVEL_VISUAL] : VISUALS;
-  // Without the flag a saved Level face shows the Thermometer, so the remote does too.
   const shownVisual =
     config.visual === 'level' && !pro ? 'thermometer' : config.visual;
 
@@ -38,7 +38,6 @@ export const RemoteSoundControl: React.FC<RemoteSoundControlProps> = ({
   const setVisual = (visual: SoundConfig['visual']) =>
     updateWidget(widget.id, { config: { ...config, visual } });
 
-  // With Connections on, the button adds or removes "Traffic Light follows Sound"; an unmigrated widget also honours its old toggle.
   const connectionsOn = useConnectionsEnabled();
   const useLegacy = usesLegacyToggles(connectionsOn, config);
   const dashboard = useContext(DashboardContext);
@@ -54,7 +53,6 @@ export const RemoteSoundControl: React.FC<RemoteSoundControlProps> = ({
   const trafficOn = followOn || legacyOn;
 
   const toggleTrafficLight = () => {
-    // Without a Follow to edit, or turning an unmigrated widget on, the old toggle is the switch.
     if (!connectionsOn || (useLegacy && !trafficOn)) {
       updateWidget(widget.id, {
         config: { ...config, autoTrafficLight: !config.autoTrafficLight },
@@ -92,16 +90,22 @@ export const RemoteSoundControl: React.FC<RemoteSoundControlProps> = ({
 
   return (
     <div className="flex flex-col gap-6 p-6 h-full justify-center">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="div" size="xs" tone="onDark" space="none">
         Noise Meter
-      </div>
+      </SectionLabel>
 
       {/* Sensitivity */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <span className="text-white/60 text-xs font-bold uppercase tracking-wide">
+          <SectionLabel
+            as="span"
+            size="xs"
+            tracking="wide"
+            tone="onDark"
+            block={false}
+          >
             Sensitivity
-          </span>
+          </SectionLabel>
           <span className="text-white font-black tabular-nums">
             {Math.round(config.sensitivity ?? 50)}
           </span>
@@ -126,9 +130,15 @@ export const RemoteSoundControl: React.FC<RemoteSoundControlProps> = ({
 
       {/* Visual style */}
       <div>
-        <div className="text-white/60 text-xs font-bold uppercase tracking-wide mb-3">
+        <SectionLabel
+          as="div"
+          size="xs"
+          tracking="wide"
+          tone="onDark"
+          space="lg"
+        >
           Visual Style
-        </div>
+        </SectionLabel>
         <div className="grid grid-cols-2 gap-2">
           {visuals.map(({ value, label, icon }) => {
             const isActive = shownVisual === value;

@@ -13,7 +13,6 @@ import { PRONUNCIATION_MODEL } from '@/config/pronunciationModel';
 
 const SR = 16000;
 
-// Half a second of tone between silences, so trimming and voiced time have something to find.
 function speechLike(): Float32Array {
   const out = new Float32Array(SR * 1.5);
   for (let i = SR * 0.5; i < SR; i++) out[i] = 0.3 * Math.sin(i / 5);

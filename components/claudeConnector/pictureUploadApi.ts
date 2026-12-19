@@ -1,11 +1,9 @@
-// Posts one picture to the connector's upload endpoint (functions/src/mcp/pictureUploads.ts).
 export const PICTURE_TYPES = [
   'image/png',
   'image/jpeg',
   'image/gif',
   'image/webp',
 ];
-/** Pictures above this shrink first, so they also fit flashcards (MAX_CARD_PICTURE_BYTES on the server). */
 export const MAX_PICTURE_BYTES = 5 * 1024 * 1024;
 const MAX_EDGE = 3000;
 
@@ -37,7 +35,6 @@ export async function uploadPicture(
   };
 }
 
-/** A smaller WebP (it keeps transparency) for a picture over the size limit; GIFs and failures come back unchanged. */
 export async function shrinkPicture(file: File): Promise<File> {
   if (file.type === 'image/gif') return file;
   try {

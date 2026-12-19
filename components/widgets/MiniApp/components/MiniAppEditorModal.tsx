@@ -1,14 +1,10 @@
-/**
- * MiniAppEditorModal — full-screen modal editor for mini-app content.
- * Launched from the mini-app library view. Wraps the shared
- * EditorModalShell so it stays visually aligned with other content
- * editors (Quiz, Video Activity, Guided Learning).
- */
-
+import { TextAreaField } from '@/components/common/TextField';
+import { Button } from '@/components/common/Button';
+import { AiActionButton } from '@/components/common/AiActionButton';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Code2, Eye, FileText, Play, Undo2, Wand2 } from 'lucide-react';
+import { Code2, Eye, FileText, Play, Undo2 } from 'lucide-react';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { injectMiniAppHelper } from '@/utils/miniAppHelper';
+import { injectMiniAppHelper, injectStorageShim } from '@/utils/miniAppHelper';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import {
   LibraryFolder,
@@ -25,6 +21,13 @@ import {
   type MiniAppQuestionDraft,
 } from '@/utils/miniAppEditorDraft';
 import { MiniAppKeyPanel } from './MiniAppKeyPanel';
+import { useMiniAppHtml } from '@/hooks/useMiniAppHtml';
+import {
+  MINI_APP_INLINE_MAX_BYTES,
+  isDriveHtml,
+  miniAppHtmlBytes,
+} from '@/utils/miniAppHtmlFile';
+import { MiniAppHtmlGate } from '@/components/miniApp/MiniAppHtmlGate';
 import { MiniAppTryAsStudent } from './MiniAppTryAsStudent';
 import { EditorModalShell } from '@/components/common/EditorModalShell';
 import { FolderSelectField } from '@/components/common/library/FolderSelectField';
@@ -32,16 +35,16 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { DriveFileAttachment } from '@/components/common/DriveFileAttachment';
 import { AIGeneratorOverlay } from '@/components/common/AIGeneratorOverlay';
-import {
-  AI_PANEL_LINK_CLASS,
-  AI_PROMPT_TEXTAREA_CLASS,
-} from '@/components/common/aiPanelStyles';
+import { AI_PROMPT_TEXTAREA_CLASS } from '@/components/common/aiPanelStyles';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 import {
   generateMiniAppCode,
   editMiniAppCode,
   buildPromptWithFileContext,
 } from '@/utils/ai';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { TargetsField } from '@/components/quiz/targets/TargetsField';
+import { labelClass } from '@/components/widgets/QuizWidget/components/quizEditorFieldStyles';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 
 interface MiniAppEditorModalProps {
@@ -49,38 +52,46 @@ interface MiniAppEditorModalProps {
   app: MiniAppItem | null;
   onClose: () => void;
   onSave: (updated: MiniAppItem) => Promise<void>;
-  /** Optional folder picker. When `folders` and `onFolderChange` are both provided, a folder-select field is shown. */
   folders?: LibraryFolder[];
   folderId?: string | null;
   onFolderChange?: (folderId: string | null) => void;
-  /** Results v2 is on (flag plus submissions mode): shows the answer key panel. */
   resultsOn?: boolean;
+  asPage?: { backLabel: string };
 }
 
 export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
   isOpen,
-  app,
+  app: appProp,
   onClose,
   onSave,
   folders,
   folderId,
   onFolderChange,
   resultsOn = false,
+  asPage,
 }) => {
   const { canAccessFeature, user } = useAuth();
   const { addToast, activeDashboard } = useDashboard();
-  // Try as student needs only the flag; Preview/Code shows for everyone.
-  const editorOn = resultsOn || canAccessFeature('mini-app-results');
   const aiOn =
     canAccessFeature('gemini-functions') && canAccessFeature('mini-app-ai');
 
-  // --- Snapshot originals ---
+  const htmlState = useMiniAppHtml(appProp);
+  const htmlReady = htmlState.status === 'ready';
+  const loadedHtml = htmlReady ? htmlState.html : null;
+  const app = useMemo(
+    () =>
+      appProp && isDriveHtml(appProp) && loadedHtml !== null
+        ? { ...appProp, html: loadedHtml }
+        : appProp,
+    [appProp, loadedHtml]
+  );
+
   const originalTitle = app?.title ?? '';
   const originalHtml = app?.html ?? '';
 
-  // --- Local draft state ---
   const [title, setTitle] = useState(originalTitle);
   const [html, setHtml] = useState(originalHtml);
+  const [targets, setTargets] = useState(app?.targets);
   const [saving, setSaving] = useState(false);
   const [collectsResults, setCollectsResults] = useState(
     app?.collectsResults ?? false
@@ -88,8 +99,12 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
   const [rows, setRows] = useState<MiniAppQuestionDraft[]>(() =>
     toDrafts(app?.manifest, null)
   );
+  const [rowEdits, setRowEdits] = useState(0);
+  const editRows = (next: MiniAppQuestionDraft[]) => {
+    setRows(next);
+    setRowEdits((n) => n + 1);
+  };
   const [loadedKey, setLoadedKey] = useState<MiniAppAnswerKey | null>(null);
-  // The key is written only after its read succeeds, so a slow or failed read never blanks it.
   const [keyStatus, setKeyStatus] = useState<'loading' | 'ready' | 'failed'>(
     'loading'
   );
@@ -99,26 +114,31 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
     app?.html.trim() ? 'preview' : 'code'
   );
 
-  // AI generator state
   const [prompt, setPrompt] = useState('');
   const [showPromptInput, setShowPromptInput] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [fileContext, setFileContext] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [aiMode, setAiMode] = useState<'edit' | 'draft'>('edit');
-  // The code before the last AI change, until the teacher types or undoes it.
-  const [beforeAi, setBeforeAi] = useState<string | null>(null);
+  const [beforeAi, setBeforeAi] = useState<{
+    html: string;
+    collectsResults: boolean;
+    rows: MiniAppQuestionDraft[];
+  } | null>(null);
   const canEditWithAi = aiOn && html.trim() !== '';
+  // With results on, AI drafts come with questions and an answer key.
+  const aiGraded = resultsOn && canAccessFeature('mini-app-ai-graded');
   const editing = canEditWithAi && aiMode === 'edit';
 
-  // --- Reset state when app prop identity changes ---
   const [prevApp, setPrevApp] = useState<MiniAppItem | null>(app);
   if (app !== prevApp) {
     setPrevApp(app);
     setTitle(app?.title ?? '');
     setHtml(app?.html ?? '');
+    setTargets(app?.targets);
     setCollectsResults(app?.collectsResults ?? false);
     setRows(toDrafts(app?.manifest, null));
+    setRowEdits(0);
     setLoadedKey(null);
     setKeyStatus('loading');
     setSavedKeyJson(null);
@@ -136,7 +156,6 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
 
   const appId = app?.id;
   const uid = user?.uid;
-  // The key lives outside the app doc, so it loads after open and fills the answers in.
   useEffect(() => {
     if (!resultsOn || !uid || !appId) return;
     let live = true;
@@ -172,7 +191,16 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
   }, [resultsOn, uid, appId]);
 
   const draft = useMemo(() => fromDrafts(rows), [rows]);
-  const previewDoc = useMemo(() => injectMiniAppHelper(html), [html]);
+  const bigDraft = useMemo(
+    () =>
+      html.length * 3 > MINI_APP_INLINE_MAX_BYTES &&
+      miniAppHtmlBytes(html) > MINI_APP_INLINE_MAX_BYTES,
+    [html]
+  );
+  const previewDoc = useMemo(
+    () => injectMiniAppHelper(injectStorageShim(html)),
+    [html]
+  );
   const originalDraft = useMemo(
     () => fromDrafts(toDrafts(app?.manifest, loadedKey)),
     [app?.manifest, loadedKey]
@@ -189,26 +217,24 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
     [resultsOn, collectsResults, html, draft]
   );
 
-  // --- Dirty check ---
   const isDirty =
-    title !== originalTitle || html !== originalHtml || resultsDirty;
+    title !== originalTitle ||
+    html !== originalHtml ||
+    JSON.stringify(targets ?? null) !== JSON.stringify(app?.targets ?? null) ||
+    resultsDirty;
 
-  // --- Save ---
-  // New identity on every draft edit — the autosave quiet period restarts on it.
   const draftToken = useMemo(
-    () => [title, html, collectsResults, draft],
-    [title, html, collectsResults, draft]
+    () => [title, html, collectsResults, rowEdits, targets],
+    [title, html, collectsResults, rowEdits, targets]
   );
 
   const incompleteNotice = title.trim() ? null : 'App title is required';
 
-  // Persist only — the shell owns closing.
   const persistDraft = async () => {
-    if (!app) return;
+    if (!app || !htmlReady) return;
     setSaving(true);
     try {
       const writesKey = resultsOn && collectsResults;
-      // Never save questions without their key: a failed key read blocks the save so it retries.
       if (writesKey && keyStatus !== 'ready')
         throw new Error('The answer key has not loaded.');
       const keyJson = JSON.stringify(draft.key);
@@ -219,7 +245,7 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
         setSavedKeyJson(keyJson);
         setLoadedKey(draft.key);
       }
-      await onSave({
+      const next: MiniAppItem = {
         ...app,
         title: title.trim(),
         html,
@@ -229,13 +255,19 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
               manifest: collectsResults ? draft.manifest : app.manifest,
             }
           : {}),
-      });
+      };
+      if (targets) next.targets = targets;
+      else delete next.targets;
+      await onSave(
+        appProp?.htmlFile && isDriveHtml(appProp) && html === originalHtml
+          ? { ...next, html: '', htmlFile: appProp.htmlFile }
+          : next
+      );
     } finally {
       setSaving(false);
     }
   };
 
-  // --- AI generator ---
   const handleGenerate = async () => {
     if (!prompt.trim()) return;
     setIsGenerating(true);
@@ -245,12 +277,28 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
         fileContext,
         fileName
       );
+      // Until the saved key loads, AI runs ungraded so it never drops or mixes answers.
+      const graded = aiGraded && keyStatus === 'ready';
+      const current = {
+        collectsResults,
+        manifest: draft.manifest,
+        answerKey: draft.key,
+      };
       const result = editing
-        ? await editMiniAppCode(html, fullPrompt)
-        : await generateMiniAppCode(fullPrompt, 'mini-app');
+        ? await (graded
+            ? editMiniAppCode(html, fullPrompt, current)
+            : editMiniAppCode(html, fullPrompt))
+        : await (graded
+            ? generateMiniAppCode(fullPrompt, true)
+            : generateMiniAppCode(fullPrompt));
       if (!editing || !title.trim()) setTitle(result.title);
-      setBeforeAi(html);
+      setBeforeAi({ html, collectsResults, rows });
       setHtml(result.html);
+      if (result.results) {
+        setCollectsResults(result.results.collectsResults);
+        if (result.results.collectsResults)
+          editRows(toDrafts(result.results.manifest, result.results.answerKey));
+      }
       setView('preview');
       setShowPromptInput(false);
       setPrompt('');
@@ -316,6 +364,7 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
       tourScope="miniApp"
       saveAnchor={tourTypeAttr('mini-app.editor-save', 'miniApp')}
       isOpen={isOpen}
+      asPage={asPage}
       title={title}
       onTitleChange={setTitle}
       titlePlaceholder="App title"
@@ -339,53 +388,64 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
       isDirty={isDirty}
       isSaving={saving}
       onSave={persistDraft}
-      autosave={{ draftToken, resetKey: app?.id }}
+      autosave={{
+        draftToken,
+        resetKey: `${app?.id}:${htmlReady}`,
+        enabled: htmlReady && (html === originalHtml || !bigDraft),
+      }}
       incompleteNotice={incompleteNotice}
       onClose={onClose}
       saveLabel="Save App"
       footerExtras={
         <>
           {beforeAi !== null && (
-            <button
+            <Button
               type="button"
               onClick={() => {
-                setHtml(beforeAi);
+                setHtml(beforeAi.html);
+                if (aiGraded) {
+                  setCollectsResults(beforeAi.collectsResults);
+                  editRows(beforeAi.rows);
+                }
                 setBeforeAi(null);
               }}
-              className="h-[36px] px-3 bg-white border border-slate-200 hover:border-brand-blue-light text-slate-700 rounded-xl font-bold text-xs uppercase tracking-wider shadow-xs transition-colors flex items-center gap-2"
+              variant="outline"
+              size="sm"
+              shape="xl"
+              className="h-[36px]"
               {...tourTypeAttr('mini-app.undo-ai', 'miniApp')}
             >
               <Undo2 className="w-4 h-4" />
               Undo AI change
-            </button>
+            </Button>
           )}
-          {editorOn && (
-            <button
-              type="button"
-              onClick={() => setTrying(true)}
-              {...tourTypeAttr('mini-app.try-as-student', 'miniApp')}
-              disabled={!html.trim()}
-              className="h-[36px] px-3 bg-white border border-slate-200 hover:border-brand-blue-light text-brand-blue-primary rounded-xl font-bold text-xs uppercase tracking-wider shadow-xs transition-colors flex items-center gap-2 disabled:opacity-50"
-            >
-              <Play className="w-4 h-4" />
-              Try as student
-            </button>
-          )}
+          <Button
+            type="button"
+            onClick={() => setTrying(true)}
+            {...tourTypeAttr('mini-app.try-as-student', 'miniApp')}
+            disabled={!html.trim()}
+            variant="outline"
+            size="sm"
+            shape="xl"
+            className="h-[36px]"
+          >
+            <Play className="w-4 h-4" />
+            Try as student
+          </Button>
           {aiOn ? (
-            <button
+            <AiActionButton
+              size="md"
               onClick={() => {
                 setAiMode('edit');
                 setShowPromptInput(true);
               }}
-              className="h-[36px] px-3 bg-white border border-slate-200 hover:border-brand-blue-light text-slate-700 rounded-xl font-bold text-xs uppercase tracking-wider shadow-xs transition-colors flex items-center gap-2"
               title={
                 canEditWithAi ? 'Change this app with AI' : 'Generate with AI'
               }
-              {...tourTypeAttr('mini-app.draft-with-ai', 'miniApp')}
+              anchor={tourTypeAttr('mini-app.draft-with-ai', 'miniApp')}
             >
-              <Wand2 className="w-4 h-4" />
               {canEditWithAi ? 'Edit with AI' : 'Draft with AI'}
-            </button>
+            </AiActionButton>
           ) : null}
         </>
       }
@@ -405,14 +465,14 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
               : 'Describe the mini-app you want to build.'
           }
           headerExtras={
-            <button
+            <TextLinkButton
               onClick={importFromNotes}
-              className={AI_PANEL_LINK_CLASS}
+              icon={FileText}
               title="Import prompt from a Notes widget on your dashboard"
-              {...tourTypeAttr('mini-app.import-from-notes', 'miniApp')}
+              anchor={tourTypeAttr('mini-app.import-from-notes', 'miniApp')}
             >
-              <FileText className="w-3 h-3" /> Import from Notes
-            </button>
+              Import from Notes
+            </TextLinkButton>
           }
           generating={isGenerating}
           canGenerate={!!prompt.trim()}
@@ -476,57 +536,79 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
           />
         )}
 
-        <div
-          className={`flex-1 flex min-h-[250px] ${resultsOn ? 'flex-col lg:flex-row gap-5' : 'flex-col'}`}
-        >
-          {/* HTML Code textarea */}
-          <div className="flex-1 flex flex-col min-h-[250px]">
-            <div className="mb-2">
-              <SegmentedControl
-                value={view}
-                onChange={setView}
-                ariaLabel="Show the app or its code"
-                anchor={tourTypeAttr('mini-app.view-toggle', 'miniApp')}
-                options={[
-                  { value: 'preview', label: 'Preview', icon: Eye },
-                  { value: 'code', label: 'Code', icon: Code2 },
-                ]}
-              />
+        {canAccessFeature('analysis') && (
+          <div className="max-w-sm">
+            <TargetsField
+              targets={targets}
+              onChange={setTargets}
+              labelClassName={labelClass}
+            />
+          </div>
+        )}
+
+        {!htmlReady ? (
+          <div className="flex-1 min-h-[250px] rounded-xl border border-slate-200 bg-white">
+            <MiniAppHtmlGate state={htmlState}>{() => null}</MiniAppHtmlGate>
+          </div>
+        ) : (
+          <div
+            className={`flex-1 flex min-h-[250px] ${resultsOn ? 'flex-col lg:flex-row gap-5' : 'flex-col'}`}
+          >
+            {/* HTML Code textarea */}
+            <div className="flex-1 flex flex-col min-h-[250px]">
+              <div className="mb-2">
+                <SegmentedControl
+                  value={view}
+                  onChange={setView}
+                  ariaLabel="Show the app or its code"
+                  anchor={tourTypeAttr('mini-app.view-toggle', 'miniApp')}
+                  options={[
+                    { value: 'preview', label: 'Preview', icon: Eye },
+                    { value: 'code', label: 'Code', icon: Code2 },
+                  ]}
+                />
+              </div>
+              {view === 'preview' ? (
+                <iframe
+                  srcDoc={previewDoc}
+                  title={`${title || 'Mini app'} preview`}
+                  sandbox="allow-scripts allow-forms allow-modals"
+                  className="flex-1 w-full rounded-xl border border-slate-200 bg-white"
+                />
+              ) : (
+                <TextAreaField
+                  value={html}
+                  onChange={(v) => {
+                    setHtml(v);
+                    setBeforeAi(null);
+                  }}
+                  aria-label="HTML code"
+                  spellCheck={false}
+                  anchor={tourTypeAttr('mini-app.html-code', 'miniApp')}
+                  placeholder="Paste your HTML, CSS, and JS here..."
+                  size="sm"
+                  variant="mono"
+                  resize="none"
+                  className="flex-1 placeholder-slate-400 custom-scrollbar"
+                />
+              )}
             </div>
-            {view === 'preview' ? (
-              <iframe
-                srcDoc={previewDoc}
-                title={`${title || 'Mini app'} preview`}
-                sandbox="allow-scripts allow-forms allow-modals"
-                className="flex-1 w-full rounded-xl border border-slate-200 bg-white"
-              />
-            ) : (
-              <textarea
-                value={html}
-                onChange={(e) => {
-                  setHtml(e.target.value);
-                  setBeforeAi(null);
-                }}
-                aria-label="HTML code"
-                className="flex-1 w-full p-4 bg-white border border-slate-200 text-slate-700 placeholder-slate-400 font-mono text-xs rounded-xl focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 resize-none leading-relaxed custom-scrollbar"
-                spellCheck={false}
-                {...tourTypeAttr('mini-app.html-code', 'miniApp')}
-                placeholder="Paste your HTML, CSS, and JS here..."
-              />
+            {resultsOn && (
+              <div className="lg:w-[380px] shrink-0 flex flex-col min-h-0 lg:border-l lg:border-slate-200 lg:pl-5">
+                <MiniAppKeyPanel
+                  collectsResults={collectsResults}
+                  onCollectsResultsChange={setCollectsResults}
+                  rows={rows}
+                  onRowsChange={(next) => {
+                    editRows(next);
+                    setBeforeAi(null);
+                  }}
+                  problems={problems}
+                />
+              </div>
             )}
           </div>
-          {resultsOn && (
-            <div className="lg:w-[380px] shrink-0 flex flex-col min-h-0 lg:border-l lg:border-slate-200 lg:pl-5">
-              <MiniAppKeyPanel
-                collectsResults={collectsResults}
-                onCollectsResultsChange={setCollectsResults}
-                rows={rows}
-                onRowsChange={setRows}
-                problems={problems}
-              />
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </EditorModalShell>
   );

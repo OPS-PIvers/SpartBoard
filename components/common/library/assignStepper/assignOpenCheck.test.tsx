@@ -29,17 +29,33 @@ const OPEN: OpenAssignmentInput[] = [
 ];
 
 const Harness = ({
-  initial = [] as string[],
-  students = {} as AssignClassesValue['studentsByClass'],
+  initial = [],
+  students = {},
   open = OPEN,
   onAdd = vi.fn<(id: string, ids: string[]) => void>(),
-  onSubmit = vi.fn<() => void>(),
+  onSubmit = vi.fn<(ids: string[]) => void>(),
+  onEdit,
+}: {
+  initial?: string[];
+  students?: AssignClassesValue['studentsByClass'];
+  open?: OpenAssignmentInput[];
+  onAdd?: (id: string, ids: string[]) => void;
+  onSubmit?: (ids: string[]) => void;
+  onEdit?: (id: string) => void;
 }) => {
   const [classes, setClasses] = useState<AssignClassesValue>({
     classIds: initial,
     studentsByClass: students,
   });
-  const check = useAssignOpenCheck(open, ROSTERS, classes);
+  const check = useAssignOpenCheck(
+    open,
+    ROSTERS,
+    classes,
+    undefined,
+    onEdit
+      ? { onEdit, noun: 'quiz', editLabel: 'Edit students and settings' }
+      : undefined
+  );
   return (
     <AssignStepper
       isOpen
@@ -47,11 +63,12 @@ const Harness = ({
       title="Quiz A"
       submitLabel="Assign"
       joining={check.joining}
+      liveAlert={check.liveAlert}
       disabled={check.pickedOpen}
       onSubmit={() =>
         check.joinTarget
           ? onAdd(check.joinTarget.id, check.classIds)
-          : onSubmit()
+          : onSubmit(check.classIds)
       }
       steps={[
         {
@@ -147,5 +164,69 @@ describe('Assign open-class check', () => {
     fireEvent.click(row);
     expect(row).not.toBeChecked();
     expect(row).toBeDisabled();
+  });
+});
+
+const LIVE_TWO: OpenAssignmentInput[] = [
+  ...OPEN,
+  {
+    id: 'a3',
+    live: true,
+    createdAt: 3,
+    rosterIds: ['r3'],
+    canAddClasses: true,
+  },
+];
+
+describe('Already-live alert', () => {
+  it('shows the alert first, with Edit for each live class', () => {
+    const onEdit = vi.fn();
+    render(<Harness open={LIVE_TWO} onEdit={onEdit} />);
+    expect(
+      screen.getByText(
+        'This quiz is already live for these classes. Edit the existing assignment or assign a new copy.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Edit students and settings for Period 3',
+      })
+    );
+    expect(onEdit).toHaveBeenCalledWith('a3');
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Edit students and settings for Period 2',
+      })
+    );
+    expect(onEdit).toHaveBeenLastCalledWith('a1');
+  });
+
+  it('Assign a new copy opens Assign with live classes free to pick', () => {
+    const onSubmit = vi.fn();
+    const onAdd = vi.fn();
+    render(
+      <Harness
+        initial={['r1']}
+        open={LIVE_TWO}
+        onEdit={vi.fn()}
+        onSubmit={onSubmit}
+        onAdd={onAdd}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Assign a new copy' }));
+    const p2 = screen.getByRole('checkbox', { name: /Period 2/ });
+    expect(p2).toBeEnabled();
+    fireEvent.click(p2);
+    expect(screen.queryByRole('radio')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Assign$/ }));
+    expect(onSubmit).toHaveBeenCalledWith(['r1', 'r2']);
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
+  it('an assignment made after Assign opened never raises the alert', () => {
+    const later = [{ ...OPEN[0], createdAt: Date.now() + 60_000 }];
+    render(<Harness open={later} onEdit={vi.fn()} />);
+    expect(screen.queryByText('Already live')).toBeNull();
   });
 });

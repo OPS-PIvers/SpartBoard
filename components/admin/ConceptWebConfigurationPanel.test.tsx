@@ -37,8 +37,6 @@ describe('ConceptWebConfigurationPanel', () => {
       <ConceptWebConfigurationPanel config={config} onChange={mockOnChange} />
     );
 
-    // If the lookup missed (raw-id bug), the width input would fall back to
-    // the default of 15 instead of the saved 30.
     const widthInput = screen.getAllByRole('spinbutton')[0];
     expect(widthInput).toHaveValue(30);
   });

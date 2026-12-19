@@ -39,11 +39,10 @@ interface UseQuizPublishArgs {
   publishingAssignment: QuizAssignment | null;
   setPublishingAssignment: (a: QuizAssignment | null) => void;
   bulkPublishing: QuizAssignment[] | null;
-  setBulkPublishing: (a: QuizAssignment[] | null) => void;
+  settleBulkPublish: (confirmed: boolean) => void;
   publishEndsAssignment: boolean;
 }
 
-// Fresh handlers every render, as the inline JSX props and modal callback they replace were.
 export const useQuizPublish = ({
   user,
   quizzes,
@@ -58,10 +57,9 @@ export const useQuizPublish = ({
   publishingAssignment,
   setPublishingAssignment,
   bulkPublishing,
-  setBulkPublishing,
+  settleBulkPublish,
   publishEndsAssignment,
 }: UseQuizPublishArgs) => {
-  // Publishes one assignment; throws on failure, false when the answer-key loader already said why.
   const publishQuizScoresFor = async (
     target: QuizAssignment,
     visibility: PublishScoresVisibility,
@@ -84,7 +82,6 @@ export const useQuizPublish = ({
       if (!quiet) toast('Scores unpublished.', 'success');
       return true;
     }
-    // Mint the Classroom token now, in the click, so the popup is not blocked; a null token skips the push.
     const classroomFinalAttachments = canAssignToClassroom
       ? getClassroomAttachments(target).filter(
           (a) => a.ownsCourseWork && hasValidMaxPoints(a.maxPoints)
@@ -124,7 +121,6 @@ export const useQuizPublish = ({
           : 'Scores published. Students will see results once they submit.',
         'success'
       );
-    // Paper has no class channel, so pointers put the result in My Assignments.
     if (
       paperSheets.enabled &&
       (target.hasPaperResponses || result.paperResponses > 0)
@@ -136,6 +132,7 @@ export const useQuizPublish = ({
             pointersWritten: number;
             unlinked: number;
             unplaced: number;
+            foreign?: number;
           }
         >(functions, 'publishPaperResultsV1');
         const linked = (await link({ assignmentId: target.id })).data;
@@ -151,6 +148,14 @@ export const useQuizPublish = ({
             'info'
           );
         }
+        if (linked.foreign) {
+          toast(
+            linked.foreign === 1
+              ? "1 paper score was published. It won't show in that student's My Assignments."
+              : `${linked.foreign} paper scores were published. They won't show in those students' My Assignments.`,
+            'info'
+          );
+        }
       } catch (err) {
         logError('QuizWidget.publishPaperResults', err, {
           assignmentId: target.id,
@@ -161,7 +166,6 @@ export const useQuizPublish = ({
         );
       }
     }
-    // Never throws: publish already committed, a push failure gets its own toast.
     await runPublishGradePush({
       functions,
       addToast: toast,
@@ -173,7 +177,6 @@ export const useQuizPublish = ({
     return true;
   };
   const saveLastProtection = async (protection?: ResultsProtection) => {
-    // Best-effort and outside the publish try/catch, so a failed save never reads as a failed publish.
     if (protection) {
       try {
         await updateAppSettings({
@@ -189,7 +192,7 @@ export const useQuizPublish = ({
     : (bulkPublishing ?? []);
   const closePublish = () => {
     setPublishingAssignment(null);
-    setBulkPublishing(null);
+    settleBulkPublish(false);
   };
   const onConfirmPublish = async (
     visibility: PublishScoresVisibility,
@@ -252,11 +255,10 @@ export const useQuizPublish = ({
       addToast,
       logKey: 'QuizWidget.bulkPublishScores',
     });
-    closePublish();
+    settleBulkPublish(true);
     if (ok > 0) await saveLastProtection(protection);
   };
   const onUnpublishScores = async (a: QuizAssignment) => {
-    // One click: a two-write batch, no Drive lookup or grading.
     try {
       await unpublishAssignmentScores(a.id);
       addToast('Scores unpublished.', 'success');

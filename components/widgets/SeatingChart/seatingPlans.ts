@@ -15,11 +15,9 @@ export const cleanPlanName = (raw: string): string =>
 export const getActivePlan = (config: SeatingChartConfig): SeatingPlan | null =>
   config.savedPlans?.find((p) => p.id === config.activePlanId) ?? null;
 
-// Writes the live seats back into the active plan so switching away never loses edits.
 const withActiveSnapshot = (config: SeatingChartConfig): SeatingPlan[] => {
   const plans = config.savedPlans ?? [];
   const active = getActivePlan(config);
-  // Custom-roster seats are keyed by typed names; they never go into a plan.
   if (!active || config.rosterMode === 'custom') return plans;
   return plans.map((p) =>
     p.id === active.id
@@ -78,7 +76,6 @@ export const renamePlan = (
   ),
 });
 
-// Deleting the plan on screen moves to the next saved plan; with none left the seats stay, unsaved.
 export const deletePlan = (
   config: SeatingChartConfig,
   planId: string
@@ -107,7 +104,6 @@ export const deletePlan = (
   };
 };
 
-// Before seats are cleared or the layout rebuilt: save the live seats into their plan, then detach it.
 export const detachPlan = (
   config: SeatingChartConfig
 ): Pick<SeatingChartConfig, 'savedPlans' | 'activePlanId'> => ({

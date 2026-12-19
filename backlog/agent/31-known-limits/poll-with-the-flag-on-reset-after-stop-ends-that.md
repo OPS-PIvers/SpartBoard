@@ -1,0 +1,1 @@
+- Poll (#4637-#4666), with the flag on: Reset after Stop ends that session, so the next Start gets a new join code; typed answers drop off the board after Stop (they stay in Results and the CSV); reordering questions after a session maps old votes by position.

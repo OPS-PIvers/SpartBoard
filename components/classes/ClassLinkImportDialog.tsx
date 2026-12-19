@@ -1,7 +1,8 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { collection, getDocs } from 'firebase/firestore';
-import { Download, Loader2, RefreshCw, AlertCircle } from 'lucide-react';
+import { Download, RefreshCw, AlertCircle } from 'lucide-react';
 import {
   ClassLinkClass,
   ClassRoster,
@@ -22,33 +23,11 @@ import { useTeacherBellPeriodOptions } from '@/hooks/useTeacherBellPeriods';
 import { matchBellPeriod } from '@/utils/bellSchedule';
 import { backfillRosters, readClassPeriods } from './classLinkPeriods';
 import { buildCleanClassNames } from './classLinkClassName';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const TEST_PREFIX = 'test:';
 
-/**
- * Build the provenance metadata to persist on a roster document.
- *
- * For real ClassLink classes: stamps `origin: 'classlink'` and the full set of
- * `classlink*` fields so downstream features (badge, merge dedup, sync) can
- * recognize this as a ClassLink-imported roster.
- *
- * For admin test classes: returns only `testClassId` (the bare slug, with the
- * `test:` prefix stripped). We deliberately do NOT set `origin: 'classlink'`
- * or `classlinkClassId`, because the prefixed `cls.sourcedId` would corrupt
- * real ClassLink session gates and the picker would mislabel test rosters
- * with a "CL" badge. The bare slug routes through
- * `deriveTargetsFromRosterList` into session `classIds[]` so test-bypass SSO
- * students (whose custom token from `studentLoginV1` carries
- * `classIds: [<slug>]`) can find the assignment on `/my-assignments`.
- *
- * NOTE: fields missing from `cls` (e.g., `classCode` cleared upstream) are
- * omitted rather than set to `deleteField()`, so `updateRoster` at merge
- * time additively refreshes metadata without wiping previously-stored
- * values. ClassLink rarely drops these fields in practice; if upstream
- * ever clears a classCode/subject, the badge tooltip shows stale data
- * until the teacher re-imports. Acceptable tradeoff vs. an extra
- * `deleteField()` code path on every merge.
- */
 const buildClassLinkRosterMeta = (
   cls: ClassLinkClass,
   orgId: string | null | undefined,
@@ -71,13 +50,6 @@ const buildClassLinkRosterMeta = (
   return meta;
 };
 
-// Materialize test-class member emails into placeholder students. The email
-// local-part becomes the display name and PINs are sequential zero-padded
-// two-digit strings (01, 02, …) so the teacher has something to hand out
-// before editing. The imported roster is a normal user-owned roster and can
-// be renamed, PIN-edited, or deleted afterwards like any ClassLink import.
-// Email is preserved on the student record so it round-trips through the
-// editor and can be displayed in the optional EMAIL column.
 const materializeTestClassStudents = (emails: string[]): Student[] =>
   emails.map((email, i) => ({
     id: crypto.randomUUID(),
@@ -96,15 +68,6 @@ interface ClassLinkImportDialogProps {
   onClose: () => void;
 }
 
-/**
- * Unified ClassLink dialog.
- *
- * - `new` mode: lists all ClassLink classes with an "Import" action that
- *   creates a fresh local roster (name derived from subject/title/classCode).
- * - `merge` mode: lists all ClassLink classes with a "Merge" action that
- *   pulls missing students into the existing local roster (dedup by
- *   `classLinkSourcedId` → normalized name → append).
- */
 export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
   isOpen,
   mode,
@@ -129,9 +92,6 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
   const [studentsByClass, setStudentsByClass] = useState<
     Record<string, import('@/types').ClassLinkStudent[]>
   >({});
-  // Emails per synthetic test class, keyed by `test:<classId>`. Kept separate
-  // from studentsByClass (which is typed for ClassLink students) so the import
-  // handler can branch cleanly on the id prefix.
   const [testEmailsByClass, setTestEmailsByClass] = useState<
     Record<string, string[]>
   >({});
@@ -147,10 +107,6 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
     setStudentsByClass({});
     setTestEmailsByClass({});
     void (async () => {
-      // ClassLink fetch + test-class fetch run in parallel. Test-class fetch is
-      // only attempted when the actor clears the super/domain admin gate
-      // Firestore rules enforce; otherwise it's skipped entirely to avoid a
-      // guaranteed permission-denied round-trip.
       const testPromise =
         canReadTestClassesForOrg && orgId
           ? getDocs(collection(db, 'organizations', orgId, 'testClasses'))
@@ -204,7 +160,6 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
           testPromise,
         ]);
         if (cancelled) return;
-        // A ClassLink failure must not hide admin test classes that loaded fine.
         if (!rosterResult.ok && testResult.extraClasses.length === 0) {
           throw rosterResult.err;
         }
@@ -214,8 +169,6 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
         const data = rosterResult.ok
           ? rosterResult.d
           : { classes: [], studentsByClass: {} };
-        // Sort the merged list alphabetically so the real ClassLink rosters
-        // and synthetic test classes interleave predictably in the picker.
         const combinedClasses = [
           ...data.classes,
           ...testResult.extraClasses,
@@ -311,14 +264,9 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
         target.students,
         studentsByClass[cls.sourcedId] ?? [],
         {
-          // Only a roster already linked to this class removes; any other merge stays additive.
           removeDeparted: target.classlinkClassId === cls.sourcedId,
         }
       );
-      // Backfill ClassLink provenance on the roster doc itself — rosters
-      // imported before the metadata fields existed (or merged with a new
-      // ClassLink class) still need `classlinkClassId` so the student SSO
-      // gate resolves via session `classIds[]` derivation downstream.
       const rosterMeta = buildClassLinkRosterMeta(
         cls,
         orgId,
@@ -425,12 +373,12 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
 
       {loading && (
         <div className="flex flex-col items-center justify-center gap-3 py-10 text-slate-400">
-          <Loader2 className="w-8 h-8 animate-spin text-brand-blue-primary" />
-          <p className="text-xxs font-bold uppercase tracking-widest">
+          <Spinner size="lg" tone="brand" />
+          <SectionLabel as="p" tone="inherit" space="none">
             {t('sidebar.classes.classLinkConnecting', {
               defaultValue: 'Connecting to ClassLink…',
             })}
-          </p>
+          </SectionLabel>
         </div>
       )}
 
@@ -495,16 +443,22 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
                         {cls.title}
                       </div>
                     )}
-                    <div className="mt-0.5 text-xxs font-semibold text-slate-400 uppercase tracking-widest">
+                    <SectionLabel
+                      as="div"
+                      weight="semibold"
+                      tone="faint"
+                      space="none"
+                      className="mt-0.5"
+                    >
                       {t('sidebar.classes.studentCount', {
                         count,
                         defaultValue: '{{count}} Student',
                         defaultValue_other: '{{count}} Students',
                       })}
                       {cls.classCode ? ` · ${cls.classCode}` : ''}
-                    </div>
+                    </SectionLabel>
                   </div>
-                  <button
+                  <Button
                     onClick={() =>
                       mode.kind === 'new'
                         ? void handleImportNew(cls)
@@ -516,10 +470,13 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
                       'classlink-import',
                       `row-${i + 1}`
                     )}
-                    className="shrink-0 bg-brand-blue-primary text-white px-3 py-2 rounded-xl text-xxs font-bold uppercase tracking-wider hover:bg-brand-blue-dark transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                    type="button"
+                    size="sm"
+                    shape="xl"
+                    className="shrink-0"
                   >
                     {isPending ? (
-                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <Spinner size="xxs" />
                     ) : mode.kind === 'new' ? (
                       <Download className="w-3 h-3" />
                     ) : (
@@ -532,7 +489,7 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
                       : t('sidebar.classes.classLinkMerge', {
                           defaultValue: 'Merge',
                         })}
-                  </button>
+                  </Button>
                 </li>
               );
             })}

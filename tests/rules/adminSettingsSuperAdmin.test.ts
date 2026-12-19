@@ -1,11 +1,3 @@
-// Security-bearing admin_settings docs (user_roles defines super admins; view_as,
-// lti_config and sub_launch_as_teacher gate server powers) are super-admin-only
-// writes (classlink_sync too: it switches on a destructive roster job). An org-scoped building/domain admin mirrored into /admins must not be
-// able to list themselves in superAdmins[] or flip those switches.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

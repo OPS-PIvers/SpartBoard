@@ -118,8 +118,7 @@ describe('Video activity Results: live sessions', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /Question results/ }));
     expect(screen.getAllByText('Not asked')).toHaveLength(1);
-    // q1 all correct, q3 answered by nobody.
-    expect(screen.getByText('100%')).toBeInTheDocument();
+    expect(screen.getByText('100% accuracy')).toBeInTheDocument();
   });
 
   it('marks each question correct, missed or not asked for a student', () => {
@@ -131,7 +130,6 @@ describe('Video activity Results: live sessions', () => {
     expect(within(panel).getByRole('img', { name: 'Correct' })).toBeTruthy();
     expect(within(panel).getByRole('img', { name: 'Not asked' })).toBeTruthy();
     expect(within(panel).getByRole('img', { name: 'Missed' })).toBeTruthy();
-    // Scored over the two asked questions.
     expect(within(panel).getByText('1/2 correct')).toBeInTheDocument();
   });
 

@@ -18,15 +18,21 @@ export const SURFACES: TourSurfaceMap = {
       'library-shell.assigned-status-option': 'library-shell.assigned-status',
       'library-shell.assigned-publish-option': 'library-shell.assigned-publish',
       'library-shell.assigned-move-to-done': 'library-shell.archive-menu',
+      'library-shell.assigned-schedule-later': 'library-shell.archive-menu',
       'library-shell.assigned-reopen': 'library-shell.assigned-status',
       'assigned-reopen.class': 'library-shell.assigned-reopen',
       'assigned-reopen.who': 'library-shell.assigned-reopen',
       'assigned-reopen.cancel': 'library-shell.assigned-reopen',
       'assigned-reopen.confirm': 'library-shell.assigned-reopen',
+      'assigned-merge.pick': 'library-shell.assigned-bulk-action',
+      'assigned-merge.cancel': 'library-shell.assigned-bulk-action',
+      'assigned-merge.confirm': 'library-shell.assigned-bulk-action',
       'library-shell.folder-menu-rename': 'library-shell.folder-menu',
       'library-shell.folder-menu-new-subfolder': 'library-shell.folder-menu',
       'library-shell.folder-menu-move-to-root': 'library-shell.folder-menu',
       'library-shell.folder-menu-delete': 'library-shell.folder-menu',
+      'library-shell.folder-menu-share-plc': 'library-shell.folder-menu',
+      'library-shell.folder-menu-copy-link': 'library-shell.folder-menu',
       'library-shell.folder-rename-input': 'library-shell.folder-menu-rename',
       'library-shell.new-folder-input': 'library-shell.new-folder',
       'library-shell.folder-dialog-close': 'library-shell.folder-menu-delete',
@@ -38,19 +44,16 @@ export const SURFACES: TourSurfaceMap = {
       'library-shell.folder-dialog-confirm': 'library-shell.folder-menu-delete',
     },
   },
-  // Every library's In Progress and Archive tabs render these rows, so each widget's face maps the tab.
   'library.assignments': {
     label: 'Assignment rows on a library In Progress or Archive tab',
     kind: 'shared',
     files: ['components/common/library/AssignmentArchiveCard.tsx'],
   },
-  // Shared by every library's Import wizard, so it has no single opener.
   'library.import-wizard': {
     label: 'Import wizard (file, Google Sheet, JSON, AI draft)',
     kind: 'shared',
     files: ['components/common/library/importer/'],
   },
-  // Import's review step for an AI-made Activity Wall; opened from Import once a target is picked.
   'library.import-wall-review': {
     label: 'Import review for an AI-made Activity Wall',
     kind: 'shared',
@@ -171,6 +174,7 @@ export const SURFACES: TourSurfaceMap = {
       'assign-mods.add-group': 'assign-step.modifications',
       'assign-mods.supports-add': 'assign-step.modifications',
       'assign-mods.modified-questions': 'assign-step.modifications',
+      'assign-mods.modification-level': 'assign-step.modifications',
       'assign-mods.supports-kind': 'assign-mods.supports-add',
       'assign-mods.support-title': 'assign-mods.supports-add',
       'assign-mods.support-body': 'assign-mods.supports-add',
@@ -207,15 +211,10 @@ export const SURFACES: TourSurfaceMap = {
     inner: {
       'library-shell.archive-primary-action':
         'library-shell.tab:video-activity#archive',
-      'video-activity.preview-close':
-        'library-shell.card-open:video-activity#row-1',
       'library-shell.archive-edit-classes':
         'library-shell.archive-menu:video-activity#row-1',
-      'video-activity.preview-open-editor':
-        'library-shell.card-open:video-activity#row-1',
     },
   },
-  // Owns no anchors (the face lists the manager first): the In Progress tab, where a live row's primary action is Monitor.
   'library.video-activity.in-progress': {
     label: 'Video Activity In Progress tab',
     kind: 'panel',
@@ -243,7 +242,6 @@ export const SURFACES: TourSurfaceMap = {
       'components/widgets/VideoActivityWidget/components/Timeline.tsx',
       'components/widgets/VideoActivityWidget/components/VideoActivityQuizLayout.tsx',
       'components/widgets/VideoActivityWidget/components/VideoActivityClipFields.tsx',
-      'components/widgets/VideoActivityWidget/components/VideoActivityNotesEditor.tsx',
     ],
     opensWith: 'library-shell.new:video-activity',
     parent: 'library.video-activity',
@@ -265,11 +263,7 @@ export const SURFACES: TourSurfaceMap = {
   'library.video-activity.results': {
     label: 'Video Activity results',
     kind: 'panel',
-    files: [
-      'components/widgets/VideoActivityWidget/components/Results.tsx',
-      'components/widgets/VideoActivityWidget/components/results/VaResultsParity.tsx',
-      'components/widgets/VideoActivityWidget/components/results/VaShortAnswerMarking.tsx',
-    ],
+    files: ['components/widgets/VideoActivityWidget/components/Results.tsx'],
     opensWith: 'library-shell.archive-primary-action:video-activity#row-1',
     parent: 'library.video-activity',
     needs: ['student-data'],
@@ -414,7 +408,6 @@ export const SURFACES: TourSurfaceMap = {
     files: [
       'components/widgets/Flashcards/FlashcardAssignmentSettingsModal.tsx',
     ],
-    // On a live row the menu reads Results, then Settings.
     opensWith: 'library-shell.archive-menu-item:flashcards#row-1-item-2',
     parent: 'library.flashcards',
     needs: ['library-item'],
@@ -429,6 +422,14 @@ export const SURFACES: TourSurfaceMap = {
       'components/widgets/ActivityWall/',
       'components/activityWall/render/DatedTimelineLayout.tsx',
     ],
+  },
+  'library.activity-wall.assign': {
+    label: 'Activity Wall assign stepper',
+    kind: 'modal',
+    files: ['components/widgets/ActivityWall/ActivityWallAssignStepper.tsx'],
+    opensWith: 'library-shell.card-primary-action:activity-wall#row-1',
+    parent: 'library.activity-wall',
+    needs: ['library-item', 'class'],
   },
   'library.activity-wall.library': {
     label: 'Activity Wall library',
@@ -511,19 +512,21 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['widget-on-stage'],
     files: ['components/widgets/MiniApp/'],
     inner: {
-      'mini-app.preview-close': 'library-shell.card-open:miniApp#row-1',
       'library-shell.archive-edit-classes':
         'library-shell.archive-menu:miniApp#row-1',
       'mini-app.archive-publish-scores':
         'library-shell.assigned-publish:miniApp#row-1',
       'mini-app.archive-results': 'library-shell.archive-menu:miniApp#row-1',
-      'mini-app.preview-open-editor': 'library-shell.card-open:miniApp#row-1',
     },
   },
   'library.mini-app.running': {
     label: 'Running mini app and its toolbar',
     kind: 'panel',
-    files: ['components/widgets/MiniApp/Widget.tsx'],
+    files: [
+      'components/widgets/MiniApp/Widget.tsx',
+      'components/widgets/MiniApp/components/MiniAppAssignModal.tsx',
+      'components/widgets/MiniApp/components/MiniAppRunningBar.tsx',
+    ],
     opensWith: 'mini-app.card-run:miniApp',
     parent: 'library.mini-app',
     needs: ['library-item'],

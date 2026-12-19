@@ -9,9 +9,6 @@ export const FONTS = [
   { id: 'font-handwritten', label: 'School', icon: '✏️' },
 ];
 
-/**
- * Attempts to extract a Google Calendar ID from a pasted URL.
- */
 export const extractCalendarId = (input: string): string => {
   const trimmed = input.trim();
   if (!trimmed) return '';

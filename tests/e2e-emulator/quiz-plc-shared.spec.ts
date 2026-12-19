@@ -17,15 +17,12 @@ import {
 } from './helpers/quiz';
 import { serveCallables } from './helpers/callables';
 
-// Pins the PLC-shared assignment variant (docs/plans/QUIZ_WIDGET_STRUCTURE.md S1, D5) with default teacher flags.
-// A seeded team reaches the PLC picker, the Sharing step and Share results; exporting the team's Google Sheet stays out of reach.
 const QUIZ = 'Team fractions check';
 const PLC = { id: 'plc-e2e', name: 'Grade 5 Math Team' };
 const FIRESTORE =
   'http://127.0.0.1:8080/v1/projects/demo-spartboard-e2e/databases/(default)/documents';
 const OWNER = { Authorization: 'Bearer owner' };
 
-// Gives this spec's one assignment the `plc` link a PLC share writes, through the emulator's admin REST API.
 const linkAssignmentToPlc = async (page: Page): Promise<void> => {
   const found = await page.request.post(`${FIRESTORE}:runQuery`, {
     headers: OWNER,
@@ -92,7 +89,6 @@ const member = (uid: string, email: string, role: 'lead' | 'member') => ({
   },
 });
 
-// Under the emulators the mock teacher is an anonymous Auth user; read its uid from the page's Auth store.
 const signedInUid = (page: Page): Promise<string> =>
   page.evaluate(
     () =>
@@ -115,7 +111,6 @@ const signedInUid = (page: Page): Promise<string> =>
       })
   );
 
-// Seeds a team the teacher leads, shaped like createPlc's write plus one teammate.
 const seedPlc = async (
   page: Page,
   request: APIRequestContext
@@ -162,7 +157,6 @@ const seedPlc = async (
   seededPlcs.push(`${FIRESTORE.slice(ADMIN.length + 1)}/plcs/${id}`);
 };
 
-// Deletes a document and everything under it, so the seeded team never reaches another test.
 const deleteTree = async (
   request: APIRequestContext,
   name: string
@@ -192,7 +186,6 @@ test.afterEach(async ({ request }) => {
   for (const name of seededPlcs.splice(0)) await deleteTree(request, name);
 });
 
-// Closes an open row menu with its own toggle (Escape would leave a board overlay behind).
 const closeRowMenu = async (page: Page, library: Locator): Promise<void> => {
   await library.getByRole('button', { name: 'More actions' }).click();
   await expect(page.getByRole('menuitem')).toHaveCount(0);
@@ -204,7 +197,7 @@ const ROW_MENU = [
   'Share',
   'Assign to Google Classroom',
   'Pause',
-  'End',
+  'Close all',
   'Delete',
 ];
 
@@ -332,7 +325,6 @@ test('a teacher in a PLC shares a quiz with the team', async ({
   request,
 }) => {
   await seedPlc(page, request);
-  // Reload so the team is there from the board's first PLC read.
   await openBoard(page);
   const library = await addQuizWidget(page);
   await expect(
@@ -372,7 +364,6 @@ const assignTo = async (
   await createQuiz(page, title);
   await library.getByRole('button', { name: 'Assign', exact: true }).click();
   const stepper = page.getByRole('dialog', { name: title });
-  // A sole PLC is picked by default; the last step holds it beside raise a hand.
   const sharing = stepper.getByRole('button', {
     name: /^\d+ Additional settings and sharing/,
   });
@@ -403,7 +394,6 @@ const assignTo = async (
   ).toBeVisible();
 };
 
-// Opens the row's Share submenu and checks its items.
 const expectShareItems = async (
   page: Page,
   library: Locator,
@@ -423,7 +413,6 @@ test('the assign flow shares a new assignment with a sole PLC by default', async
   request,
 }) => {
   await seedPlc(page, request);
-  // Reload so the team is there from the board's first PLC read.
   await openBoard(page);
   await createClass(page, 'Period 1');
   const library = await addQuizWidget(page);
@@ -440,19 +429,15 @@ test('a teacher pools an unshared assignment’s results with their PLC', async 
   request,
 }) => {
   await seedPlc(page, request);
-  // Reload so the team is there from the board's first PLC read.
   await openBoard(page);
   await createClass(page, 'Period 1');
   const library = await addQuizWidget(page);
   const title = 'Team volume check';
   await assignTo(page, library, title, false);
-  await expectShareItems(page, library, [
-    'Get link',
-    'Share results with PLC…',
-  ]);
+  await expectShareItems(page, library, ['Get link', 'Share results with PLC']);
   await page
     .getByRole('menu', { name: 'Share' })
-    .getByRole('menuitem', { name: 'Share results with PLC…' })
+    .getByRole('menuitem', { name: 'Share results with PLC' })
     .click();
   const dialog = page.getByRole('dialog', { name: 'Share results with PLC' });
   await expect(dialog.getByText(title, { exact: true })).toBeVisible();

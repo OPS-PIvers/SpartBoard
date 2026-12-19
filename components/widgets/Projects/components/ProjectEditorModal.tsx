@@ -1,12 +1,6 @@
-/**
- * ProjectEditorModal — full-screen editor for a project definition.
- *
- * Two-pane EditorWorkspace matching the Quiz and Video Activity editors: the
- * left context pane carries project details plus the sortable step list, the
- * right detail pane edits whichever step is selected. D16's one-line-per-step
- * paste survives as the list's bulk-add affordance.
- */
-
+import { TextAreaField, TextField } from '@/components/common/TextField';
+import { SettingsRow } from '@/components/common/SettingsRow';
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import {
   GripVertical,
@@ -26,15 +20,19 @@ import type {
 import { EditorWorkspace } from '@/components/common/EditorWorkspace';
 import { FolderSelectField } from '@/components/common/library/FolderSelectField';
 import { SortableList } from '@/components/common/SortableList';
-import { Toggle } from '@/components/common/Toggle';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { RubricBuilderPanel } from '@/components/widgets/QuizWidget/components/RubricBuilderPanel';
 import { MAX_STEPS, parseStepLines } from '../projectSteps';
 import { tourAttr } from '@/config/tourAnchors';
+import { targetsKey } from '../projectTargetsKey';
+import { TargetsField } from '@/components/quiz/targets/TargetsField';
+import { labelClass } from '@/components/widgets/QuizWidget/components/quizEditorFieldStyles';
+import { useAuth } from '@/context/useAuth';
 import { stripRubricExamples } from '@/utils/rubricGuide';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
-/** ms epoch <-> datetime-local input value (local time, no seconds). */
 const msToLocalInputValue = (ms: number | undefined): string => {
   if (!ms) return '';
   const tzOffsetMs = new Date(ms).getTimezoneOffset() * 60_000;
@@ -45,9 +43,6 @@ const localInputValueToMs = (value: string): number | undefined => {
   const parsed = new Date(value).getTime();
   return Number.isFinite(parsed) ? parsed : undefined;
 };
-
-const labelClass =
-  'block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1';
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 
@@ -72,6 +67,7 @@ interface ProjectEditorModalProps {
   teacherUid: string;
   onSave: (next: ProjectDefinition) => Promise<void>;
   onClose: () => void;
+  asPage?: { backLabel: string };
 }
 
 export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
@@ -82,7 +78,9 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
   teacherUid,
   onSave,
   onClose,
+  asPage,
 }) => {
+  const { canAccessFeature } = useAuth();
   const [draft, setDraft] = useState<ProjectDefinition | null>(project);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -90,8 +88,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
   const [saving, setSaving] = useState(false);
   const [rubricBuilderOpen, setRubricBuilderOpen] = useState(false);
 
-  // Re-seed while rendering when a different project opens; an effect would
-  // paint the previous project's fields first.
   const [seededId, setSeededId] = useState(project?.id);
   if (seededId !== project?.id) {
     setSeededId(project?.id);
@@ -108,6 +104,7 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
       draft.title !== project.title ||
       (draft.description ?? '') !== (project.description ?? '') ||
       draft.dueAt !== project.dueAt ||
+      targetsKey(draft.targets) !== targetsKey(project.targets) ||
       (draft.folderId ?? null) !== (project.folderId ?? null) ||
       draft.rubric?.id !== project.rubric?.id ||
       draft.rubric?.updatedAt !== project.rubric?.updatedAt ||
@@ -115,7 +112,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
     );
   }, [draft, project]);
 
-  // New identity on every draft edit — the autosave quiet period restarts on it.
   const draftToken = useMemo(() => [draft], [draft]);
 
   const incompleteNotice = useMemo(() => {
@@ -154,8 +150,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
   };
 
   const applyBulk = (): void => {
-    // Existing steps are passed through so an unchanged line keeps its id —
-    // and with it, every group's progress against that step.
     const parsed = parseStepLines(bulkText, draft.steps);
     if (parsed.length === 0) return;
     patch({ steps: parsed });
@@ -164,8 +158,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
     setBulkText('');
   };
 
-  // A snapshot, not a reference: editing the library rubric later must not
-  // silently rescore work already graded.
   const setRubric = (rubric: Rubric | undefined): void => {
     const next = { ...draft };
     if (rubric) {
@@ -178,7 +170,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
     setDraft(next);
   };
 
-  // The attached snapshot stays pickable even if its library copy is gone.
   const rubricOptions =
     draft.rubric && !rubrics.some((r) => r.id === draft.rubric?.id)
       ? [draft.rubric, ...rubrics]
@@ -189,8 +180,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
 
   const atStepCeiling = draft.steps.length >= MAX_STEPS;
 
-  // Persist only — the shell owns closing. Steps keep their blank titles: an
-  // unnamed step is one the teacher is still writing, not one to throw away.
   const persistDraft = async (): Promise<void> => {
     if (!draft) return;
     setSaving(true);
@@ -212,25 +201,36 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
     <div className="flex h-full flex-col">
       <div className="space-y-3 border-b border-slate-200 bg-white px-4 py-3">
         <div>
-          <label className={labelClass} htmlFor="project-editor-description">
+          <SectionLabel
+            size="xs"
+            tracking="wider"
+            tone="secondary"
+            space="xs"
+            htmlFor="project-editor-description"
+          >
             Description
-          </label>
-          <textarea
+          </SectionLabel>
+          <TextAreaField
             id="project-editor-description"
-            {...tourAttr('projects-editor.description')}
+            anchor={tourAttr('projects-editor.description')}
             rows={2}
             value={draft.description ?? ''}
-            onChange={(e) => patch({ description: e.target.value })}
+            onChange={(v) => patch({ description: v })}
             placeholder="What the groups are building, in a sentence."
-            className={inputClass}
           />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className={labelClass} htmlFor="project-editor-due">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+              htmlFor="project-editor-due"
+            >
               Due
-            </label>
+            </SectionLabel>
             <input
               id="project-editor-due"
               {...tourAttr('projects-editor.due')}
@@ -243,58 +243,81 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
             />
           </div>
           <div>
-            <label className={labelClass} htmlFor="project-editor-rubric">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+              htmlFor="project-editor-rubric"
+            >
               <ScrollText className="mr-1 inline h-3 w-3" aria-hidden />
               Rubric
-            </label>
+            </SectionLabel>
             <div className="flex gap-2">
-              <select
+              <Select
                 id="project-editor-rubric"
-                {...tourAttr('projects-editor.rubric')}
+                anchor={tourAttr('projects-editor.rubric')}
                 value={draft.rubric?.id ?? ''}
-                onChange={(e) =>
-                  setRubric(rubrics.find((r) => r.id === e.target.value))
-                }
-                className={inputClass}
-              >
-                <option value="">No rubric</option>
-                {rubricOptions.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {(r.id === draft.rubric?.id
-                      ? draft.rubric.title
-                      : r.title) || 'Untitled rubric'}
-                  </option>
-                ))}
-              </select>
-              <button
+                onChange={(id) => setRubric(rubrics.find((r) => r.id === id))}
+                options={[
+                  { value: '', label: 'No rubric' },
+                  ...rubricOptions.map((r) => ({
+                    value: r.id,
+                    label:
+                      (r.id === draft.rubric?.id
+                        ? draft.rubric.title
+                        : r.title) || 'Untitled rubric',
+                  })),
+                ]}
+              />
+              <Button
                 type="button"
                 onClick={() => setRubricBuilderOpen(true)}
                 {...tourAttr('projects-editor.rubric-edit')}
-                className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
+                variant="outline"
+                textCase="sentence"
+                size="sm"
+                className="shrink-0"
               >
                 {draft.rubric ? 'Edit' : 'New'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
+
+        {canAccessFeature('analysis') && (
+          <TargetsField
+            targets={draft.targets}
+            onChange={(targets) => patch({ targets })}
+            labelClassName={labelClass}
+          />
+        )}
       </div>
 
       <div className="flex items-center justify-between px-4 py-2.5">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel
+          as="span"
+          size="xs"
+          tracking="wider"
+          block={false}
+          className="inline-flex items-center gap-1.5"
+        >
           <ListChecks className="h-3.5 w-3.5" aria-hidden />
           Steps ({draft.steps.length})
-        </span>
+        </SectionLabel>
         <div className="flex items-center gap-1.5">
-          <button
+          <Button
             type="button"
             onClick={() => setBulkOpen((open) => !open)}
             aria-expanded={bulkOpen}
             {...tourAttr('projects-editor.paste-steps')}
-            className="rounded-lg px-2 py-1 text-xs font-bold text-slate-600 transition hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
+            size="xs"
           >
             Paste steps
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={addStep}
             {...tourAttr('projects-editor.add-step')}
@@ -304,19 +327,26 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
                 ? `A project holds up to ${MAX_STEPS} steps.`
                 : undefined
             }
-            className="inline-flex items-center gap-1 rounded-lg bg-brand-blue-primary px-2.5 py-1 text-xs font-bold text-white transition hover:bg-brand-blue-dark disabled:opacity-40"
+            textCase="sentence"
+            size="xs"
           >
             <Plus className="h-3 w-3" aria-hidden />
             Add step
-          </button>
+          </Button>
         </div>
       </div>
 
       {bulkOpen && (
         <div className="space-y-2 border-y border-slate-200 bg-slate-50 px-4 py-3">
-          <label className={labelClass} htmlFor="project-editor-bulk">
+          <SectionLabel
+            size="xs"
+            tracking="wider"
+            tone="secondary"
+            space="xs"
+            htmlFor="project-editor-bulk"
+          >
             One step per line
-          </label>
+          </SectionLabel>
           <textarea
             id="project-editor-bulk"
             {...tourAttr('projects-editor.bulk-text')}
@@ -333,26 +363,29 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
             keeps that step&apos;s settings and its groups&apos; progress.
           </p>
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={applyBulk}
               {...tourAttr('projects-editor.bulk-apply')}
               disabled={bulkText.trim().length === 0}
-              className="rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40"
+              textCase="sentence"
+              size="sm"
             >
               Use these steps
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => {
                 setBulkOpen(false);
                 setBulkText('');
               }}
               {...tourAttr('projects-editor.bulk-cancel')}
-              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+              variant="quiet"
+              textCase="sentence"
+              size="sm"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -449,43 +482,54 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
   ) : (
     <div className="space-y-4 px-5 py-4">
       <div>
-        <label className={labelClass} htmlFor="project-step-title">
+        <SectionLabel
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          space="xs"
+          htmlFor="project-step-title"
+        >
           Step title
-        </label>
-        <input
+        </SectionLabel>
+        <TextField
           id="project-step-title"
-          {...tourAttr('projects-editor.step-title')}
-          type="text"
+          anchor={tourAttr('projects-editor.step-title')}
           value={selectedStep.title}
-          onChange={(e) =>
-            patchStep(selectedStep.id, { title: e.target.value })
-          }
+          onChange={(v) => patchStep(selectedStep.id, { title: v })}
           placeholder="Research the topic"
-          className={inputClass}
         />
       </div>
 
       <div>
-        <label className={labelClass} htmlFor="project-step-description">
+        <SectionLabel
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          space="xs"
+          htmlFor="project-step-description"
+        >
           What this step means
-        </label>
-        <textarea
+        </SectionLabel>
+        <TextAreaField
           id="project-step-description"
-          {...tourAttr('projects-editor.step-description')}
+          anchor={tourAttr('projects-editor.step-description')}
           rows={4}
           value={selectedStep.description ?? ''}
-          onChange={(e) =>
-            patchStep(selectedStep.id, { description: e.target.value })
-          }
+          onChange={(v) => patchStep(selectedStep.id, { description: v })}
           placeholder="Optional — the groups read this on their project page."
-          className={inputClass}
         />
       </div>
 
       <div>
-        <label className={labelClass} htmlFor="project-step-due">
+        <SectionLabel
+          size="xs"
+          tracking="wider"
+          tone="secondary"
+          space="xs"
+          htmlFor="project-step-due"
+        >
           Step due date
-        </label>
+        </SectionLabel>
         <input
           id="project-step-due"
           {...tourAttr('projects-editor.step-due')}
@@ -503,25 +547,20 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
         </p>
       </div>
 
-      <label className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-        <span className="min-w-0">
-          <span className="block text-sm font-bold text-slate-700">
-            Needs your approval
-          </span>
-          <span className="block text-xs text-slate-500">
-            Groups stop at &ldquo;ready for review&rdquo; and only you can mark
-            this step done.
-          </span>
-        </span>
-        <Toggle
-          checked={Boolean(selectedStep.requiresApproval)}
-          onChange={(next) =>
-            patchStep(selectedStep.id, { requiresApproval: next })
-          }
-          label={`${selectedStep.title || 'This step'} needs approval`}
-          anchor={tourAttr('projects-editor.step-approval')}
-        />
-      </label>
+      <SettingsRow
+        className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5"
+        labelClassName="text-sm font-bold text-slate-700"
+        label="Needs your approval"
+        ariaLabel={`${selectedStep.title || 'This step'} needs approval`}
+        hint="Groups stop at “ready for review” and only you can mark this step done."
+        toggle={{
+          checked: Boolean(selectedStep.requiresApproval),
+          onChange: (next) =>
+            patchStep(selectedStep.id, { requiresApproval: next }),
+          size: 'md',
+          anchor: tourAttr('projects-editor.step-approval'),
+        }}
+      />
     </div>
   );
 
@@ -529,6 +568,7 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
     <EditorWorkspace
       headerAccent={LIBRARY_HEADER_ACCENTS.projects}
       isOpen={isOpen}
+      asPage={asPage}
       title={draft.title}
       onTitleChange={(next) => patch({ title: next })}
       titlePlaceholder="Project title"
@@ -562,7 +602,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
             existingSnapshot={draft.rubric}
             attachLabel="Use for project"
             onAttach={(rubric) => {
-              // Students can open a project's rubric, so example responses stay behind.
               setRubric(rubric);
               setRubricBuilderOpen(false);
             }}

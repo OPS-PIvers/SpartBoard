@@ -88,9 +88,9 @@ describe('drawing clipboard', () => {
 
   it('keeps only known fields', () => {
     const extra = { ...rect, assetId: 'a', authorUid: 'u', onload: 'x' };
-    expect(
-      readClipboardObjects(writeClipboardObjects([extra as never]))
-    ).toEqual([rect]);
+    expect(readClipboardObjects(writeClipboardObjects([extra]))).toEqual([
+      rect,
+    ]);
     const storage = {
       id: 'i',
       kind: 'image',

@@ -1,19 +1,3 @@
-/**
- * useAssignmentRosterStatus — subscribes to the response/submission
- * subcollection for one assignment's session doc and derives a per-student
- * status map for the Assignments hub detail pane (M17 spec §5 D2).
- *
- * Doc-id keying matches the `useAssignmentPseudonyms.ts` contract: quiz,
- * video-activity, and guided-learning responses are keyed by `studentUid`;
- * mini-app submissions are keyed by the per-assignment pseudonym. Callers
- * resolve display names separately via `useAssignmentPseudonymsMulti`.
- *
- * Only the collection for the given `kind` is subscribed, and the listener
- * is torn down on unmount or when `kind`/`sessionId` change — satisfies the
- * "listeners only while the pane is open for the selected assignment"
- * requirement.
- */
-
 import { useEffect, useState } from 'react';
 import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -33,6 +17,7 @@ export const SESSIONS_COLLECTION_BY_KIND: Record<AssignmentKind, string> = {
   'mini-app': 'mini_app_sessions',
   flashcards: 'flashcard_sessions',
   writing: 'writing_assignment_sessions',
+  'activity-wall': 'activity_wall_sessions',
 };
 
 export const SUBCOLLECTION_BY_KIND: Record<AssignmentKind, string> = {
@@ -42,11 +27,11 @@ export const SUBCOLLECTION_BY_KIND: Record<AssignmentKind, string> = {
   'mini-app': 'submissions',
   flashcards: 'progress',
   writing: 'responses',
+  'activity-wall': 'submissions',
 };
 
 export interface AssignmentRosterStatusResult {
   statusByUid: Map<string, AssignmentStudentStatus>;
-  /** Quiz only — total question count, used by the "modified (N of M Qs)" marker. Null for other kinds / not-yet-loaded. */
   totalQuestions: number | null;
   loading: boolean;
 }
@@ -71,9 +56,6 @@ export function useAssignmentRosterStatus(
   const [result, setResult] = useState<AssignmentRosterStatusResult>(() =>
     kind && sessionId ? LOADING_RESULT : EMPTY_RESULT
   );
-  // "Adjusting state while rendering" pattern (CLAUDE.md) — resets `result`
-  // synchronously when the selected assignment changes, instead of an effect
-  // calling `setState` on mount (which would cause a redundant extra render).
   const [prevSelectionKey, setPrevSelectionKey] = useState(selectionKey);
   if (prevSelectionKey !== selectionKey) {
     setPrevSelectionKey(selectionKey);
@@ -113,7 +95,6 @@ export function useAssignmentRosterStatus(
           } else if (kind === 'mini-app') {
             next.set(d.id, deriveSubmissionStudentStatus(true));
           } else if (kind === 'flashcards') {
-            // Study progress stays in progress; a Check submits via submittedAt.
             const submittedAt =
               typeof data.submittedAt === 'number' ? data.submittedAt : null;
             next.set(d.id, deriveCompletedAtStudentStatus(submittedAt, true));
@@ -133,9 +114,6 @@ export function useAssignmentRosterStatus(
       }
     );
 
-    // Quiz only: fetch the session doc's `totalQuestions` for the
-    // "modified (N of M Qs)" marker. Other kinds have no reduced-question-set
-    // override field, so this stays null for them.
     const unsubSession =
       kind === 'quiz'
         ? onSnapshot(

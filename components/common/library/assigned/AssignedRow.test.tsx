@@ -1,6 +1,6 @@
 import type React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PeriodAccess, QuizAssignment } from '@/types';
 import {
@@ -8,6 +8,7 @@ import {
   quizAssignedInput,
 } from '@/utils/assignedStatus';
 import { AssignedRow } from './AssignedRow';
+import { AssignedCountsRequest } from './assignedCounts';
 import { mainActionLabel } from './assignedWording';
 
 const NOW = Date.UTC(2026, 10, 18, 16, 0);
@@ -87,6 +88,54 @@ describe('AssignedRow', () => {
     expect(screen.getAllByRole('button', { name: 'Results' })).toHaveLength(1);
   });
 
+  it('hides unread counts and asks for them when its classes show', async () => {
+    const closed = { ...ready('P1'), closedAt: NOW - 1000 };
+    const status = deriveAssignedStatus(
+      quizAssignedInput(
+        {
+          id: 'a1',
+          quizId: 'q1',
+          quizTitle: 'Cells quiz',
+          quizDriveFileId: 'f1',
+          teacherUid: 't1',
+          code: 'ABC',
+          status: 'inactive',
+          createdAt: 100,
+          updatedAt: 100,
+          sessionMode: 'student',
+          sessionOptions: {},
+          scoreVisibility: 'score-only',
+          periodAccess: { P1: closed, P2: { ...closed, label: 'P2' } },
+        },
+        { responses: [], needsGrading: 0, countsKnown: false }
+      ),
+      NOW
+    );
+    expect(status.countsKnown).toBe(false);
+    const ask = vi.fn();
+    render(
+      <AssignedCountsRequest.Provider value={ask}>
+        <AssignedRow
+          title="Cells quiz"
+          status={status}
+          nowMs={NOW}
+          mainLabel="Results"
+          onMain={vi.fn()}
+          onClassAction={vi.fn()}
+          menuActions={[]}
+          tourIndex={0}
+          tourWidgetType="quiz"
+        />
+      </AssignedCountsRequest.Provider>
+    );
+    expect(ask).not.toHaveBeenCalled();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Details for Cells quiz' })
+    );
+    expect(ask).toHaveBeenCalledWith('a1');
+    expect(screen.queryByText(/submitted/)).toBeNull();
+  });
+
   it('names picked students under their class, then any outside it', async () => {
     const periodAccess = {
       P1: { ...ready('Period 1'), rosterId: 'r1' },
@@ -113,7 +162,12 @@ describe('AssignedRow', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Details for Cells quiz' })
     );
-    expect(screen.getByText('Adams, Ava · Diaz, Ben')).toBeTruthy();
+    const p1 = screen.getByRole('list', { name: 'Period 1' });
+    expect(
+      within(p1)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent)
+    ).toEqual(['Adams, Ava', 'Diaz, Ben']);
     expect(screen.getByText('Period 9')).toBeTruthy();
     expect(screen.getByText('Kim, Ivy')).toBeTruthy();
     expect(screen.getByText('Not in these classes')).toBeTruthy();

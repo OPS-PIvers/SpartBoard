@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import React, { useContext, useMemo, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -9,6 +11,7 @@ import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { extractYouTubeId } from '@/utils/youtube';
 import { PresetCardProps } from './types';
 import { AccessLevel } from '@/types';
+import { IconButton } from '@/components/common/IconButton';
 
 export const GridPresetCard: React.FC<PresetCardProps> = ({
   preset,
@@ -88,18 +91,22 @@ export const GridPresetCard: React.FC<PresetCardProps> = ({
               fill={preset.featured ? 'currentColor' : 'none'}
             />
           </button>
-          <button
+          <Button
             {...tourFieldAttr(
               'admin.backgrounds.delete-preset',
               'admin',
               preset.id
             )}
             onClick={() => void deletePreset(preset)}
-            className="p-1.5 bg-red-600 text-white rounded-lg hover:bg-red-700 shadow-md transition-all scale-90 hover:scale-100"
+            type="button"
+            variant="danger-solid"
+            textCase="sentence"
+            size="sm"
+            className="scale-90"
             title="Delete background"
           >
             <Trash2 className="w-3.5 h-3.5" />
-          </button>
+          </Button>
         </div>
         <div className="absolute bottom-1.5 left-1.5 flex items-center gap-1.5 bg-black/40 backdrop-blur-xs rounded-lg px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity">
           <span className="text-xxs font-black uppercase text-white">
@@ -130,17 +137,17 @@ export const GridPresetCard: React.FC<PresetCardProps> = ({
         <div className="flex items-center justify-between gap-2 shrink-0">
           {editingId === preset.id ? (
             <div className="flex items-center gap-1.5 flex-1">
-              <input
-                type="text"
+              <TextField
                 value={editName}
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'admin.backgrounds.rename-input',
                   'admin',
                   preset.id
                 )}
-                onChange={(e) => setEditName(e.target.value)}
-                className="flex-1 px-2 py-1 text-xs border border-brand-blue-light rounded-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                onChange={setEditName}
                 autoFocus
+                size="xs"
+                className="flex-1"
               />
               <button
                 {...tourFieldAttr(
@@ -178,7 +185,13 @@ export const GridPresetCard: React.FC<PresetCardProps> = ({
               >
                 {preset.label}
               </h4>
-              <button
+              <IconButton
+                icon={<Pencil className="w-3 h-3" />}
+                label="Rename"
+                variant="brand-hover"
+                size="xs"
+                shape="tight"
+                className="shrink-0"
                 {...tourFieldAttr(
                   'admin.backgrounds.rename-edit',
                   'admin',
@@ -188,10 +201,7 @@ export const GridPresetCard: React.FC<PresetCardProps> = ({
                   setEditingId(preset.id);
                   setEditName(preset.label);
                 }}
-                className="p-1 text-slate-400 hover:text-brand-blue-primary rounded-sm transition-colors shrink-0"
-              >
-                <Pencil className="w-3 h-3" />
-              </button>
+              />
             </>
           )}
         </div>
@@ -236,19 +246,19 @@ export const GridPresetCard: React.FC<PresetCardProps> = ({
           <SettingsLabel>Category</SettingsLabel>
           {editingCategoryPresetId === preset.id ? (
             <div className="flex items-center gap-1">
-              <input
-                type="text"
+              <TextField
                 value={editingCategoryValue}
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'admin.backgrounds.category-input',
                   'admin',
                   preset.id
                 )}
-                onChange={(e) => setEditingCategoryValue(e.target.value)}
+                onChange={setEditingCategoryValue}
                 list={`cats-grid-${preset.id}`}
                 placeholder="Category..."
-                className="flex-1 px-2 py-1 text-xs border border-brand-blue-light rounded-sm focus:outline-hidden focus:ring-1 focus:ring-brand-blue-primary min-w-0"
                 autoFocus
+                size="xs"
+                className="flex-1 min-w-0"
               />
               <datalist id={`cats-grid-${preset.id}`}>
                 {allCategories.map((cat) => (

@@ -1,1 +1,0 @@
-claude/backlog-ab-187-20261130 (AB-187, AB-206, AB-208, AB-273, AB-280: tour anchor routes through side menus, board-tab reuse, web tour rules, push pruning, Lock cover translations, VA partial-save toast)

@@ -36,6 +36,8 @@ import type {
   WidgetData,
 } from '@/types';
 import { WidgetLayout } from '../WidgetLayout';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const LEVEL_ICONS: Record<string, LucideIcon> = {
   Ban,
@@ -372,15 +374,20 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                 ) : null}
                 {activeLevel.iCan?.length ? (
                   <div>
-                    <div
-                      className="font-black uppercase tracking-wide"
+                    <SectionLabel
+                      as="div"
+                      size="inherit"
+                      weight="black"
+                      tracking="wide"
+                      tone="inherit"
+                      space="none"
                       style={{
                         fontSize:
                           'calc(min(13px, 3.6cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       What does this look like?
-                    </div>
+                    </SectionLabel>
                     <ul
                       className="list-disc leading-snug"
                       style={{
@@ -405,15 +412,20 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
                 ) : null}
                 {activeLevel.expectation ? (
                   <div>
-                    <div
-                      className="font-black uppercase tracking-wide"
+                    <SectionLabel
+                      as="div"
+                      size="inherit"
+                      weight="black"
+                      tracking="wide"
+                      tone="inherit"
+                      space="none"
                       style={{
                         fontSize:
                           'calc(min(13px, 3.6cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       Expectation
-                    </div>
+                    </SectionLabel>
                     <div className="leading-snug">
                       <Paragraphs
                         text={activeLevel.expectation}
@@ -551,15 +563,21 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
         paddingBottom: 'min(16px, 3.5cqmin)',
       }}
     >
-      <div
-        className="text-center font-black uppercase tracking-wide text-slate-600"
+      <SectionLabel
+        as="div"
+        size="inherit"
+        weight="black"
+        tracking="wide"
+        tone="secondary"
+        space="none"
+        className="text-center"
         style={{
           fontSize: 'calc(min(13px, 3.6cqmin) * var(--widget-text-scale, 1))',
           marginBottom: 'min(10px, 2.2cqmin)',
         }}
       >
         {AI_TERMS_PILLARS.join(' · ')}
-      </div>
+      </SectionLabel>
       <div
         className="grid"
         style={{
@@ -641,27 +659,23 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
             className="flex items-center"
             style={{ gap: 'min(6px, 1.5cqmin)' }}
           >
-            <select
-              {...tourAttr('ai-responsible-use.phase-filter', widget.id)}
+            <Select
+              anchor={tourAttr('ai-responsible-use.phase-filter', widget.id)}
               aria-label="Phase"
+              size="scaled"
+              className="w-auto"
               value={phaseFilter ?? ''}
-              onChange={(e) =>
-                update({ questionPhaseFilter: e.target.value || null })
+              onChange={(value) =>
+                update({ questionPhaseFilter: value || null })
               }
-              className="rounded-lg border border-slate-200 bg-white font-semibold text-slate-900"
-              style={{
-                fontSize:
-                  'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
-              }}
-            >
-              <option value="">All phases</option>
-              {content.questionPhases.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: 'All phases' },
+                ...content.questionPhases.map((p) => ({
+                  value: p.id,
+                  label: p.title,
+                })),
+              ]}
+            />
             <button
               type="button"
               {...tourAttr('ai-responsible-use.random-question', widget.id)}
@@ -701,15 +715,20 @@ export const AiResponsibleUseWidget: React.FC<{ widget: WidgetData }> = ({
               padding: 'min(16px, 3.5cqmin)',
             }}
           >
-            <div
-              className="font-black uppercase tracking-wide"
+            <SectionLabel
+              as="div"
+              size="inherit"
+              weight="black"
+              tracking="wide"
+              tone="inherit"
+              space="none"
               style={{
                 fontSize:
                   'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {featured.phase.title} ({featured.phase.subtitle})
-            </div>
+            </SectionLabel>
             <p
               className="font-bold leading-snug"
               style={{

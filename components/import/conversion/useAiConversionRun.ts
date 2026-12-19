@@ -1,0 +1,34 @@
+import { useEffect, useEffectEvent, useRef } from 'react';
+
+export function useAiConversionRun<T>(
+  run: () => Promise<T>,
+  onResult: (result: T) => void,
+  onError: (message: string) => void
+): void {
+  const started = useRef(false);
+  const alive = useRef(false);
+  const start = useEffectEvent((isCancelled: () => boolean): void => {
+    if (started.current) return;
+    started.current = true;
+    run().then(
+      (result) => {
+        if (!isCancelled()) onResult(result);
+      },
+      (err: unknown) => {
+        if (isCancelled()) return;
+        onError(
+          err instanceof Error && err.message
+            ? err.message
+            : 'The AI could not convert this. Try again.'
+        );
+      }
+    );
+  });
+  useEffect(() => {
+    alive.current = true;
+    start(() => !alive.current);
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+}

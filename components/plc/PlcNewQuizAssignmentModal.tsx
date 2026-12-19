@@ -1,29 +1,3 @@
-/**
- * PlcNewQuizAssignmentModal — in-tab "+ Assign Quiz" wizard for the PLC
- * dashboard's Assignments → Library sub-tab.
- *
- * Two-step flow:
- *
- *   1. Pick a quiz from the teacher's personal library
- *      (reuses `PlcSharePickerModal`).
- *   2. The Quiz assign stepper, prefilled from the teacher's last-used rules.
- *
- * On submit:
- *
- *   a. Build the `PlcLinkage` (`id`, `name`, `memberEmails`). No Google Sheet
- *      step — pooled results come from the server-side PLC pipeline
- *      (docs/plans/shipped/PLC_ASSESSMENT_DATA.md); a sheet can be added from Results.
- *   b. If the source quiz has no `sync.groupId`, mint one with `plcId` set,
- *      attach the sync linkage to the local quiz, and pass the new id through
- *      as `plcTemplateSyncGroupId` so teammates who "Add to my board" land on
- *      the same canonical content.
- *   c. `createAssignment` with `settings.plc` set; the hook stamps the session
- *      with `plcId`/`syncGroupId` and writes the PLC template.
- *
- * If (c) fails after (b) minted a group, the quiz is unlinked and the group
- * left (`rollbackMintedSyncGroup`), so nothing points at a half-made share.
- */
-
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
@@ -73,19 +47,8 @@ import {
 
 interface PlcNewQuizAssignmentModalProps {
   plc: Plc;
-  /**
-   * Org-wide assignment mode frozen onto the new assignment + session.
-   * Defaults to `'submissions'`. The PLC dashboard reads it from the
-   * authenticated teacher's `appSettings` and forwards it here so the
-   * new assignment matches every other assignment created in this org.
-   */
   assignmentMode?: AssignmentMode;
   onClose: () => void;
-  /**
-   * Fired after the assignment write + index write commit. The parent
-   * uses this to surface a follow-up toast and to optionally chain
-   * straight into the post-create "Edit all settings…" hand-off.
-   */
   onCreated?: (info: { assignmentId: string; quizTitle: string }) => void;
 }
 
@@ -94,7 +57,6 @@ export const PlcNewQuizAssignmentModal: React.FC<
 > = ({ plc, assignmentMode = 'submissions', onClose, onCreated }) => {
   const { t } = useTranslation();
   const { user } = useAuth();
-  // D21: the stepper uses the Quiz steps, prefilled from and saving to last-used rules.
   const { lastUsed: lastAssignSettings, save: saveLastAssignSettings } =
     useLastQuizAssignSettings(user?.uid, true);
   const [editedAssignSettings, setEditedAssignSettings] =
@@ -124,18 +86,13 @@ export const PlcNewQuizAssignmentModal: React.FC<
   const { loadBankContentsForQuiz } = useBankSources(user?.uid);
   const { createAssignment, setAssignmentTargetSkippedCount } =
     useQuizAssignments(user?.uid);
-  // PLC library, used to pool this run with an existing group of the same title.
   const { quizzes: plcLibrary } = usePlcQuizzes(plc.id);
 
   const [step, setStep] = useState<'pick' | 'configure'>('pick');
   const [pickedQuiz, setPickedQuiz] = useState<QuizMetadata | null>(null);
-  // Synchronous submit guard. State alone isn't enough — a double-click
-  // can fire two submit handlers before React commits the first
-  // setState. See `PlcSharePickerModal.handlePick` for the same pattern.
   const submittingRef = useRef(false);
   const outward = useViewAsOutward();
 
-  // A linked District library copy can't become a PLC template; the district owns its sync group.
   const templateQuizzes = useMemo(
     () => quizzes.filter((q) => !isDistrictLinkedCopy(q)),
     [quizzes]
@@ -166,8 +123,6 @@ export const PlcNewQuizAssignmentModal: React.FC<
         );
         return Promise.resolve();
       }
-      // A quiz still missing answers can't be scored, so it can't go to a PLC
-      // where a teammate would assign it (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D6).
       const unanswered = meta.needsKeyCount ?? 0;
       if (unanswered > 0) {
         addToast(
@@ -196,7 +151,6 @@ export const PlcNewQuizAssignmentModal: React.FC<
     [addToast, templateQuizzes, t, periodAccess]
   );
 
-  // `confirmed`: the stepper already asked the View as confirm.
   const handleSubmit = useCallback(
     async (confirmed = false) => {
       if (submittingRef.current || outward.locked) return;
@@ -212,11 +166,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
       let createdSyncGroupId: string | null = null;
       let assignmentCreated = false;
       try {
-        // Load Drive content up front so a sync-group mint never lands
-        // without questions, and so any Drive auth issue surfaces a toast
-        // before we touch shared state.
         const data = await loadQuizData(pickedQuiz.driveFileId);
-        // Before any PLC sync writes, so a bank problem can't leave a half-made group.
         const content = await resolveQuizAssignContent(
           data,
           pickedQuiz.driveFileId,
@@ -231,7 +181,6 @@ export const PlcNewQuizAssignmentModal: React.FC<
           bellWindow: periodAccess?.bellWindow,
           questions: content.questions,
         });
-        // PLC link only, no sheet step: results pool server-side.
         const {
           plcLinkage,
           plcPoolSyncGroupId,
@@ -297,7 +246,6 @@ export const PlcNewQuizAssignmentModal: React.FC<
           logScope: 'PlcNewQuizAssignmentModal',
         });
 
-        // A period gate or a later open time creates it active; otherwise it starts paused.
         const gated = fields.options.initialStatus === 'active';
         const createdKey = gated ? 'StepperCreated' : 'Created';
         addToast(
@@ -317,7 +265,6 @@ export const PlcNewQuizAssignmentModal: React.FC<
           err instanceof Error ? err : new Error(String(err)),
           { plcId: plc.id, quizId: pickedQuiz?.id }
         );
-        // The create batch is atomic, so a failed create left nothing pointing at the new group.
         if (createdSyncGroupId && pickedQuiz && !assignmentCreated) {
           await rollbackMintedSyncGroup({
             itemId: pickedQuiz.id,
@@ -369,7 +316,6 @@ export const PlcNewQuizAssignmentModal: React.FC<
     ]
   );
 
-  // ─── Step 1: pick from personal library ──────────────────────────────────
   if (step === 'pick') {
     return (
       <PlcSharePickerModal
@@ -400,7 +346,6 @@ export const PlcNewQuizAssignmentModal: React.FC<
     );
   }
 
-  // Callers set `stepperWhen` and `pickedQuiz` before moving to configure.
   if (!pickedQuiz || !stepperWhen) return null;
 
   return (

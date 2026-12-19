@@ -2,13 +2,13 @@ import { useAppVersion } from '@/hooks/useAppVersion';
 import { RefreshCw, AlertCircle, X } from 'lucide-react';
 import { useState } from 'react';
 import { WhatsNewModal } from './WhatsNewModal';
+import { IconButton } from '@/components/common/IconButton';
 
 declare const __APP_VERSION__: string;
 declare const __APP_BUILD_ID__: string;
 
 const DISMISSED_KEY = 'update-notification-dismissed';
 
-// Dismissal is scoped to the running build: sessionStorage survives a reload, which must not mute the next deploy's prompt.
 const currentBuildId = (): string =>
   typeof __APP_BUILD_ID__ === 'undefined' ? 'dev' : __APP_BUILD_ID__;
 
@@ -37,7 +37,6 @@ export const UpdateNotification = ({
 }: UpdateNotificationProps) => {
   const { updateAvailable, mustReload, reloadApp } =
     useAppVersion(checkInterval);
-  // A must-reload release gets its own key, so muting an ordinary update doesn't mute it.
   const dismissKey = mustReload
     ? `${currentBuildId()}:must-reload`
     : currentBuildId();
@@ -97,13 +96,13 @@ export const UpdateNotification = ({
               <RefreshCw className="w-4 h-4" />
               Refresh
             </button>
-            <button // no-tour-anchor: update toast appears on its own, not on a tour path
+            <IconButton
+              icon={<X className="w-4 h-4" />}
+              label="Dismiss"
+              variant="on-dark"
+              shape="rounded" // no-tour-anchor: update toast appears on its own, not on a tour path
               onClick={dismiss}
-              className="p-2 hover:bg-slate-700 rounded-md transition-colors text-slate-400 hover:text-white"
-              aria-label="Dismiss"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            />
           </div>
         </div>
       </div>

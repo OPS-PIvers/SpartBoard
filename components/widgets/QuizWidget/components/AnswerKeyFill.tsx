@@ -1,11 +1,6 @@
-/**
- * "Add answer key": read a key file on its own and fill the questions that
- * still need an answer (docs/plans/shipped/QUIZ_IMPORT_RELIABILITY.md R17, R26, R31).
- * Nothing is written until the teacher has seen what will and won't go in.
- */
-
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { KeyRound, Loader2, X } from 'lucide-react';
+import { KeyRound, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { TestAndKeyUploader } from '@/components/common/library/importer/TestAndKeyUploader';
 import type { QuizData, QuizQuestion } from '@/types';
@@ -16,8 +11,9 @@ import type { UploadedDocument } from '@/utils/quizDocumentImport/uploadIntake';
 import { keyFillLabel, readKeyFill, type ReadKeyFile } from './keyFillRead';
 import { multiAnswerCorrectOptions } from '@/utils/quizMultiAnswer';
 import { countQuestionsNeedingKey } from '@/utils/quizNeedsKey';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
-/** The answer as the teacher will recognise it: its letter on the paper, then its text. */
 function answerShown(before: QuizQuestion, after: QuizQuestion): string {
   const picked =
     after.type === 'MA'
@@ -25,7 +21,6 @@ function answerShown(before: QuizQuestion, after: QuizQuestion): string {
       : [after.correctAnswer];
   return picked
     .map((text) => {
-      // A stub's choices are the letters themselves, so only imported rows get one added.
       const at = before.needsKey ? before.incorrectAnswers.indexOf(text) : -1;
       const letter = at === -1 ? '' : String.fromCharCode(65 + at);
       return letter && letter !== text ? `${letter} (${text})` : text;
@@ -38,7 +33,6 @@ interface KeyFillReviewProps {
   result: SavedKeyFill;
 }
 
-/** What the key will fill, and every entry that won't go in with its reason. */
 export const KeyFillReview: React.FC<KeyFillReviewProps> = ({
   before,
   result,
@@ -115,12 +109,10 @@ export const KeyFillReview: React.FC<KeyFillReviewProps> = ({
 
 interface AnswerKeyFillModalProps {
   quiz: QuizData;
-  /** Writes the fill; the caller decides whether that is a save or an editor change. */
   onApply: (result: SavedKeyFill) => Promise<void> | void;
   onPickFromDrive?: () => Promise<File | null>;
   onClose: () => void;
   onError: (message: string) => void;
-  /** Test seam. */
   readKey?: ReadKeyFile;
 }
 
@@ -177,49 +169,52 @@ export const AnswerKeyFillModal: React.FC<AnswerKeyFillModalProps> = ({
           </p>
         </div>
       </div>
-      <button
-        type="button"
+      <IconButton
+        icon={<X className="h-5 w-5" />}
+        label="Close"
+        variant="on-dark"
+        size="xs"
+        shape="square"
+        className="shrink-0"
         onClick={onClose}
-        aria-label="Close"
-        className="shrink-0 rounded-lg p-1 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
         {...tourAttr('answer-key-fill.close')}
-      >
-        <X className="h-5 w-5" />
-      </button>
+      />
     </div>
   );
 
   const footer =
     step === 'review' && result ? (
       <div className="flex justify-end gap-2">
-        <button
+        <Button
           type="button"
           onClick={() => setStep('setup')}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+          variant="quiet"
+          textCase="sentence"
           {...tourAttr('answer-key-fill.back')}
         >
           Back
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={() => void apply()}
           disabled={result.filled.length === 0}
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:opacity-50"
+          textCase="sentence"
           {...tourAttr('answer-key-fill.apply')}
         >
           {keyFillLabel(result.filled.length)}
-        </button>
+        </Button>
       </div>
     ) : step === 'setup' ? (
       <div className="flex items-center gap-3">
-        <button
+        <Button
           type="button"
           onClick={onClose}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+          variant="quiet"
+          textCase="sentence"
           {...tourAttr('answer-key-fill.cancel')}
         >
           Cancel
-        </button>
+        </Button>
         <div ref={setSubmitSlot} className="flex-1" />
       </div>
     ) : undefined;
@@ -257,7 +252,7 @@ export const AnswerKeyFillModal: React.FC<AnswerKeyFillModalProps> = ({
       )}
       {(step === 'reading' || step === 'saving') && (
         <div className="flex items-center gap-3 px-5 py-8 text-sm text-slate-600">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Spinner size="md" />
           {step === 'reading' ? 'Importing…' : 'Saving…'}
         </div>
       )}

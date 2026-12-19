@@ -3,7 +3,6 @@ import type {
   GuidedLearningMode,
 } from '@/types';
 
-// Client twin of functions/src/glBuildingIndex.ts buildGlBuildingIndexEntry; both run glBuildingIndex.cases.json.
 export const BUILDING_INDEX_META_ID = '_meta';
 export const BUILDING_INDEX_CONTROL_IDS: ReadonlySet<string> = new Set([
   BUILDING_INDEX_META_ID,
@@ -15,7 +14,6 @@ const MODES = new Set<string>(['structured', 'guided', 'explore', 'tour']);
 const num = (v: unknown, fallback: number): number =>
   typeof v === 'number' && Number.isFinite(v) ? v : fallback;
 
-// The 400px thumbnail written beside a Storage slide, when there is one.
 function storedThumbnail(
   d: Record<string, unknown>,
   url: string
@@ -26,7 +24,6 @@ function storedThumbnail(
   return typeof thumb === 'string' ? thumb : null;
 }
 
-// A tour with no slides uses its first step thumbnail as the cover.
 function firstTourThumbnail(d: Record<string, unknown>): string {
   if (d.mode !== 'tour' || !Array.isArray(d.steps)) return '';
   for (const step of d.steps as unknown[]) {
@@ -73,5 +70,6 @@ export function buildBuildingIndexEntry(
     isHelpCenter: d.helpCenter === true,
     folderId: typeof d.folderId === 'string' ? d.folderId : null,
     order: typeof d.order === 'number' ? d.order : null,
+    ...(typeof d.orgId === 'string' && d.orgId ? { orgId: d.orgId } : {}),
   };
 }

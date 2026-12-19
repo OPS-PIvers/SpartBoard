@@ -1,2 +1,0 @@
-claude/project-thread-vfykd1-fix (release 2026.12.01c fixes)
-claude/project-thread-vfykd1 (release 2026.12.01c pinned branch)

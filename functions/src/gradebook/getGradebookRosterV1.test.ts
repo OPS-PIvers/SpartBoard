@@ -33,6 +33,7 @@ import type * as admin from '../firebaseAdmin';
 import {
   CLASSLINK_FUNCTION_TIMEOUT_SECONDS,
   computeStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
 } from '../classlinkShared';
 import {
   getGradebookRosterV1,
@@ -118,11 +119,19 @@ describe('handleGetGradebookRoster', () => {
       students: [
         {
           refKey: 'classlink:sid-1',
-          studentUid: computeStudentUid('sid-1', HMAC),
+          studentUid: computeStudentUid(
+            'sid-1',
+            HMAC,
+            DEFAULT_CLASSLINK_ORG_ID
+          ),
         },
         {
           refKey: 'classlink:sid-2',
-          studentUid: computeStudentUid('sid-2', HMAC),
+          studentUid: computeStudentUid(
+            'sid-2',
+            HMAC,
+            DEFAULT_CLASSLINK_ORG_ID
+          ),
         },
       ],
     });
@@ -160,7 +169,11 @@ describe('handleGetGradebookRoster', () => {
     expect(result.students).toEqual([
       {
         refKey: 'test:kid@school.edu',
-        studentUid: computeStudentUid('test:kid@school.edu', HMAC),
+        studentUid: computeStudentUid(
+          'test:kid@school.edu',
+          HMAC,
+          DEFAULT_CLASSLINK_ORG_ID
+        ),
       },
     ]);
   });

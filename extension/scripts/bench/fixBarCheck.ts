@@ -1,5 +1,3 @@
-// Runs Fix on site and Record from here through the real extension with no side panel: the Page bar, the clicks, back to the editor tab.
-// Usage: node scripts/build.ts --bench && node scripts/bench/fixBarCheck.ts
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,7 +32,6 @@ const extId = new URL(sw.url()).host;
 const editor = await ctx.newPage();
 await editor.goto(LAUNCHER);
 
-// The page plays the editor: attach, then ask for a fix on the site.
 await editor.evaluate(
   ([id, url]) => {
     const w = window as unknown as { got: unknown[] };
@@ -74,18 +71,15 @@ console.log(
 );
 await site.screenshot({ path: path.join(OUT, 'fixbar-1-ready.png') });
 
-// A click before Pick the control is not taken as the fix.
 const first = site.locator('button, a').first();
 const box = await first.boundingBox();
 console.log('control:', await first.innerText(), box);
 
-// The bar sits in a closed shadow root at the top centre; its buttons are found by position.
 const press = async (label: string, x: number, y: number) => {
   await site.mouse.click(x, y);
   await site.waitForTimeout(700);
   console.log('pressed', label);
 };
-// Pick the control: left of Cancel, at the bar's right end.
 const barShot = await site.screenshot({
   clip: { x: 300, y: 0, width: 766, height: 80 },
 });
@@ -145,7 +139,6 @@ console.log(
 await site.bringToFront();
 await site.screenshot({ path: path.join(OUT, 'fixbar-3-done.png') });
 
-// Record from here: the same tab, Start recording, two clicks, Done.
 await editor.bringToFront();
 await editor.evaluate(
   ([id, url]) => {

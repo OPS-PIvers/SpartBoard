@@ -4,27 +4,19 @@ import {
   AlertTriangle,
   CheckCircle2,
   Info,
-  Loader2,
   X,
 } from 'lucide-react';
 import { useDashboard } from '@/context/useDashboard';
 import { isTourAnchorId, tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 export const ToastContainer: React.FC = () => {
   const { toasts, removeToast } = useDashboard();
-  // The wrapper is a positioning container only — live-region semantics live on
-  // each toast (role="status"/aria-live="polite" for normal updates, role="alert"
-  // for errors). Keeping the live region on the individual toast avoids nesting
-  // an assertive region inside a polite one, which some screen readers announce
-  // unpredictably or drop entirely.
   return (
     <div
-      // Toasts sit outside every widget's DOM subtree, so clicking one (e.g. an
-      // "Undo" action) would otherwise register as a click outside an open
-      // SettingsPanel and close it. Exclude the whole stack from that check.
       data-settings-exclude
       data-toast-stack=""
-      className="fixed z-toast space-y-3 pointer-events-none"
+      className="fixed z-toast flex w-[min(26rem,calc(100vw-3rem))] flex-col items-end gap-3 pointer-events-none"
       style={{
         top: 'calc(1.5rem + env(safe-area-inset-top, 0px))',
         right: 'calc(1.5rem + env(safe-area-inset-right, 0px))',
@@ -56,7 +48,7 @@ export const ToastContainer: React.FC = () => {
             case 'warning':
               return <AlertTriangle className="w-5 h-5 text-yellow-600" />;
             case 'loading':
-              return <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />;
+              return <Spinner size="md" className="text-blue-600" />;
             case 'info':
             default:
               return <Info className="w-5 h-5 text-blue-600" />;
@@ -67,9 +59,6 @@ export const ToastContainer: React.FC = () => {
         return (
           <div
             key={toast.id}
-            // Errors announce assertively via role="alert"; normal updates use
-            // role="status" (implicit aria-live="polite") so they don't
-            // interrupt screen-reader output.
             role={isError ? 'alert' : 'status'}
             aria-live={isError ? undefined : 'polite'}
             onClick={() => removeToast(toast.id)}
@@ -79,7 +68,7 @@ export const ToastContainer: React.FC = () => {
                 : 'pointer-events-auto opacity-100 translate-x-0'
             } ${getStyles()}`}
           >
-            {getIcon()}
+            <span className="shrink-0">{getIcon()}</span>
             <div className="flex flex-col gap-1">
               <span className="font-semibold text-sm">{toast.message}</span>
               {toast.action && (
@@ -122,7 +111,7 @@ export const ToastContainer: React.FC = () => {
                 removeToast(toast.id);
               }}
               aria-label="Dismiss"
-              className="ml-1 p-1 rounded-full hover:bg-black/10 transition-colors"
+              className="ml-1 shrink-0 p-1 rounded-full hover:bg-black/10 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>

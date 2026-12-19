@@ -1,4 +1,3 @@
-// Older Mini App submissions on the Quiz monitor layout: names, Not started / Done counts, class picker.
 import '@testing-library/jest-dom';
 import {
   cleanup,
@@ -259,5 +258,106 @@ describe('MiniAppSubmissionsMonitor', () => {
     });
     expect(screen.queryByRole('button', { name: /Done/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Pause' })).toBeVisible();
+  });
+
+  it('offers Let in now for a not-started student in a paused class, by sign-in uid', () => {
+    const onLetIn = vi.fn();
+    render(
+      <MiniAppSubmissionsMonitor
+        session={session({
+          periodAccess: {
+            'cl-1': {
+              state: 'paused',
+              openAt: null,
+              closeAt: null,
+              bellPeriodId: null,
+              verified: false,
+              label: 'P1',
+            },
+          },
+        })}
+        assignmentName="Fractions pizza"
+        submissions={subs}
+        loading={false}
+        error={null}
+        names={ALL}
+        namesLoading={false}
+        namesError={false}
+        periodActions={{} as never}
+        orgId="org"
+        onClose={vi.fn()}
+        uidOf={(id) => `uid-${id}`}
+        onLetIn={onLetIn}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Not started/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Actions for Ben Okafor' })
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: /Let in now/ }));
+    expect(onLetIn).toHaveBeenCalledWith('uid-p-ben');
+  });
+
+  it('opens Question results with counts from each best attempt', () => {
+    const scored = session({
+      resultsVersion: 2,
+      manifest: {
+        questions: [
+          { id: 'q1', type: 'mc', prompt: 'Half of 8?' },
+          { id: 'q2', type: 'mc', prompt: 'Third of 9?' },
+        ],
+      },
+    });
+    render(
+      <MiniAppSubmissionsMonitor
+        session={scored}
+        assignmentName="Fractions pizza"
+        submissions={[
+          {
+            ...subs[0],
+            best: {
+              score: 1,
+              maxScore: 2,
+              attemptNo: 1,
+              gradedBy: 'server',
+              items: [
+                { id: 'q1', correct: true, by: 'server' },
+                { id: 'q2', correct: false, by: 'server' },
+              ],
+            },
+          },
+          {
+            ...subs[1],
+            best: {
+              score: 1,
+              maxScore: 1,
+              attemptNo: 1,
+              gradedBy: 'server',
+              items: [{ id: 'q1', correct: true, by: 'server' }],
+            },
+          },
+        ]}
+        loading={false}
+        error={null}
+        names={ALL}
+        namesLoading={false}
+        namesError={false}
+        orgId="org"
+        onClose={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Question results/ }));
+    expect(screen.getByText('2 answered')).toBeVisible();
+    expect(screen.getByText('1 answered')).toBeVisible();
+    fireEvent.click(screen.getByText('Third of 9?'));
+    expect(screen.getByText(/Question 2 · 1 answered/)).toBeVisible();
+    expect(screen.getByText('Missed')).toBeVisible();
+  });
+
+  it('hides Question results on older apps', () => {
+    renderMonitor(session());
+    expect(
+      screen.queryByRole('button', { name: /Question results/ })
+    ).toBeNull();
   });
 });

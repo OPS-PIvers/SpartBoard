@@ -45,6 +45,12 @@ describe('isPastEvent', () => {
     expect(isPastEvent(ev({ time: '9:15' }), today, at(9, 16))).toBe(true);
   });
 
+  it('does not end an event that runs past midnight during the day', () => {
+    const dance = ev({ time: '7:00 PM', endTime: '12:00 AM' });
+    expect(isPastEvent(dance, today, at(9))).toBe(false);
+    expect(isPastEvent(dance, today, at(21))).toBe(false);
+  });
+
   it('never ends all-day or other-day events', () => {
     expect(isPastEvent(ev({}), today, at(23))).toBe(false);
     expect(

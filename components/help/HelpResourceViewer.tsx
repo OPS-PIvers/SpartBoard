@@ -1,9 +1,9 @@
+import { Button } from '@/components/common/Button';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   Footprints,
-  Loader2,
   Maximize2,
   Minimize2,
   Pencil,
@@ -24,12 +24,13 @@ import {
 } from '@/components/tours/publishedTours';
 import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour';
 import { tourAttr } from '@/config/tourAnchors';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { liveTourStepsOf, tourStepsOf } from '@/components/tours/tourSession';
 import { LiveTourStepsView } from '@/components/tours/steps/LiveTourStepsView';
 import { TourStepList } from '@/components/tours/TourStepList';
 import { useCanRunLiveTour } from '@/components/tours/useCanRunLiveTour';
+import { Spinner } from '@/components/common/Spinner';
 
-// Lazy so the Help modal never pulls the Guided Learning player until a guide opens.
 const GuidedLearningPlayer = lazy(() =>
   import('@/components/widgets/GuidedLearning/components/GuidedLearningPlayer').then(
     (m) => ({ default: m.GuidedLearningPlayer })
@@ -46,7 +47,6 @@ type GlState =
   | { status: 'ready'; set: GuidedLearningSet }
   | { status: 'missing' };
 
-// Keyed on setId by the caller, so a different set remounts instead of resetting state in an effect.
 const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
   setId,
   fill,
@@ -57,7 +57,6 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
   const [state, setState] = useState<GlState>({ status: 'loading' });
   const canRunLive = useCanRunLiveTour();
   const hasTour = useFirstRunnableTour([setId], !fill && canRunLive) !== null;
-  // Admins can open a tour that was never published in the editor; teachers never see it.
   const draftOnly =
     !hasTour &&
     !!isAdmin &&
@@ -70,7 +69,6 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
     loadBuildingSet(setId)
       .then((set) => {
         if (cancelled) return;
-        // A web tour plays through the extension, never here.
         setState(
           set && !isWebTourSet(set)
             ? { status: 'ready', set }
@@ -86,7 +84,6 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
     };
   }, [setId]);
 
-  // Staff outside the district can't read building sets, so a published tour falls back to its snapshot.
   const snapshot =
     published.tour && !isWebTourSet(published.tour.set)
       ? published.tour.set
@@ -99,7 +96,7 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
   ) {
     return (
       <div className="flex items-center justify-center py-16 text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin" />
+        <Spinner size="md" />
       </div>
     );
   }
@@ -113,8 +110,6 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
   }
 
   const editDraft = draftOnly && tourStepsOf(set).length > 0;
-  // The published snapshot is what Start Live Tour plays, so it is what the steps read from.
-  // Only admins read an unpublished draft's steps; teachers keep the player until a snapshot exists.
   const stepsSet = snapshot ?? (isAdmin ? set : null);
   if (published.loaded && stepsSet && liveTourStepsOf(stepsSet).length > 0) {
     const start = hasTour || editDraft;
@@ -127,14 +122,15 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
         <div className="flex flex-col gap-5">
           {start && (
             <div>
-              <button
+              <Button
                 type="button"
                 onClick={() =>
                   editDraft
                     ? requestEditTour({ setId })
                     : requestStartTour({ setId })
                 }
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-blue-primary px-4 text-sm font-semibold text-white hover:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light"
+                textCase="sentence"
+                className="min-h-11"
                 {...tourAttr('help-center.viewer.start-live-tour')}
               >
                 {editDraft ? (
@@ -143,7 +139,7 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
                   <Footprints className="w-4 h-4" aria-hidden="true" />
                 )}
                 {editDraft ? t('tours.editor.open') : t('tourSteps.startLive')}
-              </button>
+              </Button>
             </div>
           )}
           <LiveTourStepsView set={stepsSet} />
@@ -174,7 +170,7 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
       <Suspense
         fallback={
           <div className="absolute inset-0 flex items-center justify-center text-slate-400">
-            <Loader2 className="w-5 h-5 animate-spin" />
+            <Spinner size="md" />
           </div>
         }
       >
@@ -188,12 +184,13 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
         <p className="text-sm text-slate-600">{t('tours.liveHint')}</p>
-        <button
+        <Button
           type="button"
           onClick={() =>
             editDraft ? requestEditTour({ setId }) : requestStartTour({ setId })
           }
-          className="flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light"
+          textCase="sentence"
+          className="shrink-0"
           {...tourAttr('help-center.viewer.show-live')}
         >
           {editDraft ? (
@@ -202,7 +199,7 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
             <Footprints className="w-4 h-4" aria-hidden="true" />
           )}
           {editDraft ? t('tours.editor.open') : t('tours.showMeLive')}
-        </button>
+        </Button>
       </div>
       {player}
     </div>
@@ -224,7 +221,6 @@ export const HelpResourceViewer: React.FC<HelpResourceViewerProps> = ({
     void incrementHelpOpenCount(item.id);
   }, [item.id]);
 
-  // Esc and browser chrome can exit fullscreen without us, so mirror the DOM state.
   useEffect(() => {
     const sync = () =>
       setIsFullscreen(
@@ -254,28 +250,28 @@ export const HelpResourceViewer: React.FC<HelpResourceViewerProps> = ({
   return (
     <div className="flex flex-col gap-4 min-w-0">
       <div className="flex items-center gap-3">
-        <button
-          type="button"
+        <TextLinkButton
           ref={backRef}
           onClick={onBack}
-          className="flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors"
-          {...tourAttr('help-center.viewer.back')}
+          icon={ArrowLeft}
+          tone="quiet"
+          size="sm"
+          anchor={tourAttr('help-center.viewer.back')}
         >
-          <ArrowLeft className="w-4 h-4" />
           {t('helpCenter.guides.back')}
-        </button>
+        </TextLinkButton>
         <span className="ml-auto" aria-hidden="true" />
         <HelpCopyLinkButton item={item} variant="text" />
         {canFullscreen && (
-          <button
-            type="button"
+          <TextLinkButton
             onClick={toggleFullscreen}
-            className="flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors"
-            {...tourAttr('help-center.viewer.fullscreen')}
+            icon={Maximize2}
+            tone="quiet"
+            size="sm"
+            anchor={tourAttr('help-center.viewer.fullscreen')}
           >
-            <Maximize2 className="w-4 h-4" />
             {t('helpCenter.guides.fullscreen')}
-          </button>
+          </TextLinkButton>
         )}
       </div>
 

@@ -9,20 +9,17 @@ const GROUP_PAGE = [
 ] as const;
 
 export const SURFACES: TourSurfaceMap = {
-  // Import's review step for an AI-made board; opened from Import once a target is picked.
   'board.import-board-review': {
     label: 'Import review for an AI-made board',
     kind: 'shared',
     files: ['components/import/conversion/'],
   },
-  // Whole-course import from a Schoology export; opened from the Add to board window.
   'board.import-course': {
     label: 'Schoology course import checklist',
     kind: 'modal',
     files: ['components/import/course/'],
     opensWith: 'import-screen.course',
   },
-  // Import's Reference material step; the Import screen that opens it lands separately.
   'import.reference': {
     label: 'Import: page refused to show in an Embed',
     kind: 'shared',
@@ -44,6 +41,7 @@ export const SURFACES: TourSurfaceMap = {
       'components/common/DriveDisconnectBanner.tsx',
       'components/layout/useClaudeBoardActivity.ts',
       'components/common/useWidgetRoster.ts',
+      'context/DashboardContext.tsx',
       'components/layout/ImportInboxNotice.tsx',
       'components/connections/ConnectModeBar.tsx',
     ],
@@ -62,7 +60,6 @@ export const SURFACES: TourSurfaceMap = {
       'board-nav.manage-boards': BOARDS_MENU,
       'board-nav.name-input': BOARDS_MENU,
       'dock.live-session': DOCK,
-      // The live popover sits behind dock.live-session too; inner holds one step.
       'dock.live-popover-end': DOCK,
       'dock.live-popover-close': DOCK,
       'dock.restore-custom': DOCK,
@@ -73,7 +70,10 @@ export const SURFACES: TourSurfaceMap = {
       'sidebar.boards': MENU,
       'sidebar.backgrounds': MENU,
       'sidebar.gradebook': MENU,
+      'sidebar.library': MENU,
+      'sidebar.analysis': MENU,
       'sidebar.caseload': MENU,
+      'sidebar.professional-learning': MENU,
       'sidebar.student-supports': MENU,
       'sidebar.assignments': MENU,
       'sidebar.classes': MENU,
@@ -93,6 +93,12 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'page',
     files: ['components/gettingStarted/'],
     opensWith: 'sidebar.getting-started',
+  },
+  'board.link-dialog': {
+    label: 'Add link dialog for To-Dos and Text',
+    kind: 'modal',
+    files: ['components/common/links/'],
+    opensWith: 'text-toolbar.link:text',
   },
   'board.backgrounds': {
     label: 'Backgrounds window',
@@ -183,6 +189,8 @@ export const SURFACES: TourSurfaceMap = {
       'components/common/Modal.tsx',
       'components/common/EditorModalShell.tsx',
       'components/common/PenColorSwatches.tsx',
+      'components/common/PopOutToggleButton.tsx',
+      'components/common/PoppedOutNotice.tsx',
     ],
   },
   'board.shared-image-picker': {
@@ -210,6 +218,36 @@ export const SURFACES: TourSurfaceMap = {
     parent: 'board.assignments-hub',
     needs: ['class'],
   },
+  'board.library-page': {
+    label: 'Library page (sidebar Library; URL /library)',
+    kind: 'page',
+    opensWith: 'sidebar.library',
+    files: ['components/libraryPage/'],
+    inner: {
+      'library-page.folders-close': 'library-page.folders',
+      'library-page.assignment-back':
+        'assignments-hub.row:assignments-hub#row-1',
+    },
+  },
+  'board.analysis': {
+    label: 'Analysis page (sidebar Analysis; URL /analysis)',
+    kind: 'page',
+    opensWith: 'sidebar.analysis',
+    needs: ['class', 'student-data'],
+    files: ['components/analysis/'],
+    inner: {
+      'analysis.filter-assignments-search': 'analysis.filter-assignments',
+      'analysis.filter-assignment': 'analysis.filter-assignments',
+      'analysis.filter-students-search': 'gradebook.analysis.filter-group',
+      'analysis.filter-student': 'gradebook.analysis.filter-group',
+      'gradebook.analysis.filter-category': 'gradebook.analysis.filters',
+      'gradebook.analysis.filter-flag': 'gradebook.analysis.filters',
+      'gradebook.analysis.filter-accommodations': 'gradebook.analysis.filters',
+      'analysis.card-move': 'analysis.customize',
+      'analysis.card-hide': 'analysis.customize',
+      'analysis.level-student': 'analysis.level-segment:analysis',
+    },
+  },
   'board.caseload': {
     label: 'Caseload page for support staff (sidebar Caseload; URL /caseload)',
     kind: 'page',
@@ -229,20 +267,39 @@ export const SURFACES: TourSurfaceMap = {
       'caseload.note-reply-text': 'caseload.tab:caseload#notes',
       'caseload.note-reply-save': 'caseload.tab:caseload#notes',
       'caseload.note-reply-cancel': 'caseload.tab:caseload#notes',
-      'caseload.back': 'caseload.work-row:caseload#row-0',
-      'caseload.status-bucket': 'caseload.work-row:caseload#row-0',
-      'caseload.result-row': 'caseload.work-row:caseload#row-0',
-      'caseload.answers-toggle': 'caseload.work-row:caseload#row-0',
-      'caseload.student-version': 'caseload.work-row:caseload#row-0',
-      'caseload.run-menu': 'caseload.work-row:caseload#row-0',
+      'caseload.note-thread': 'caseload.tab:caseload#notes',
+      'caseload.note-edit': 'caseload.tab:caseload#notes',
+      'caseload.note-delete': 'caseload.tab:caseload#notes',
+      'caseload.note-edit-text': 'caseload.tab:caseload#notes',
+      'caseload.note-edit-save': 'caseload.tab:caseload#notes',
+      'caseload.note-edit-cancel': 'caseload.tab:caseload#notes',
+      'caseload.back': 'caseload.tab:caseload#assignments',
+      'caseload.status-bucket': 'caseload.tab:caseload#assignments',
+      'caseload.result-row': 'caseload.tab:caseload#assignments',
+      'caseload.answers-toggle': 'caseload.tab:caseload#assignments',
+      'caseload.student-version': 'caseload.tab:caseload#assignments',
+      'caseload.run-menu': 'caseload.tab:caseload#assignments',
       'caseload.run-action': 'caseload.run-menu',
       'caseload.run-minutes': 'caseload.run-action:caseload#add-time',
       'caseload.run-add-time': 'caseload.run-action:caseload#add-time',
       'caseload.run-cancel': 'caseload.run-action:caseload#add-time',
-      'caseload.run-start': 'caseload.work-row:caseload#row-0',
+      'caseload.run-start': 'caseload.tab:caseload#assignments',
+      'caseload.tab': 'caseload.student-row:caseload#row-0',
+      'caseload.now-row': 'caseload.overview',
+      'caseload.now-status': 'caseload.overview',
+      'caseload.now-status-item': 'caseload.now-status:caseload#row-1',
+      'caseload.now-class': 'caseload.overview',
+      'caseload.now-class-item': 'caseload.now-class:caseload#row-1',
+      'caseload.now-work': 'caseload.overview',
+      'caseload.now-work-item': 'caseload.now-work:caseload#row-1',
+      'caseload.now-time': 'caseload.overview',
+      'caseload.now-filter': 'caseload.overview',
+      'caseload.now-filter-item': 'caseload.now-filter:caseload#class',
       'caseload.accommodations-start-hold':
         'caseload.tab:caseload#accommodations',
       'caseload.accommodations-scope': 'caseload.tab:caseload#accommodations',
+      'caseload.accommodations-class-settings':
+        'caseload.tab:caseload#accommodations',
       'caseload.accommodations-save': 'caseload.tab:caseload#accommodations',
       'caseload.accommodations-retry': 'caseload.tab:caseload#accommodations',
     },
@@ -256,26 +313,54 @@ export const SURFACES: TourSurfaceMap = {
     files: ['components/supportStaff/studentSupports/'],
     inner: {
       'student-supports.note-connect':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-text':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-readers':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-reader':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-save':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-reply':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-reply-text':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-reply-save':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
       'student-supports.note-reply-cancel':
-        'student-supports.tab:student-supports#notes',
+        'student-supports.notes-cell:student-supports',
+      'student-supports.note-thread':
+        'student-supports.notes-cell:student-supports',
+      'student-supports.note-edit':
+        'student-supports.notes-cell:student-supports',
+      'student-supports.note-delete':
+        'student-supports.notes-cell:student-supports',
+      'student-supports.note-edit-text':
+        'student-supports.notes-cell:student-supports',
+      'student-supports.note-edit-save':
+        'student-supports.notes-cell:student-supports',
+      'student-supports.note-edit-cancel':
+        'student-supports.notes-cell:student-supports',
+      'student-supports.notes-close':
+        'student-supports.notes-cell:student-supports',
+      'student-supports.log-close':
+        'student-supports.log-cell:student-supports',
+      'student-supports.remove-staff':
+        'student-supports.staff-cell:student-supports',
+      'student-supports.edit-staff':
+        'student-supports.staff-cell:student-supports',
+      'student-supports.add-staff-class': 'student-supports.add-staff',
+      'student-supports.accommodations-edit':
+        'student-supports.accommodations-cell:student-supports',
+      'student-supports.accommodations-step':
+        'student-supports.accommodations-edit:student-supports',
+      'student-supports.accommodations-class':
+        'student-supports.accommodations-edit:student-supports',
+      'student-supports.accommodations-continue':
+        'student-supports.accommodations-edit:student-supports',
     },
   },
-  // The substitute portal; subs see its tours from Help, admins record them there.
   'board.subs-portal': {
     label: 'Substitute portal building picker and teacher list (URL /subs)',
     kind: 'page',
@@ -315,39 +400,37 @@ export const SURFACES: TourSurfaceMap = {
       'subs.load-classes-later': 'subs.load-classes',
     },
   },
-  // Rendered inside each kind's sub share widget on the substitute's board.
   'board.sub-launch': {
     label: 'Substitute start-as-teacher panel',
     kind: 'shared',
     files: ['components/subs/SubLaunchPanel.tsx'],
   },
-  // Quiz, Video Activity and Guided Learning widgets open on a colleague's item.
   'board.shared-board-item': {
     label: "Colleague's item on a shared board",
     kind: 'shared',
     files: ['components/sharedBoard/SharedBoardItemGate.tsx'],
   },
-  // Opens after importing a shared quiz assignment, so it has no single opener.
   'board.quiz-import-setup': {
     label: 'Set up imported assignment dialog',
     kind: 'shared',
     files: ['components/quiz/QuizAssignmentImportSetupModal.tsx'],
   },
-  // Mounted by the quiz grader, the student's take review and student results.
   'board.whiteboard-replay': {
     label: 'Whiteboard answer replay',
     kind: 'shared',
     files: ['components/quiz/whiteboard/WhiteboardReplayView.tsx'],
   },
-  // Mounted by the quiz grader for answers scanned from paper.
   'board.paper-scan-panel': {
     label: 'Paper scan panel in the Quiz grader',
     kind: 'modal',
     opensWith: 'quiz-grading.open:quiz',
     needs: ['student-data'],
-    files: ['components/quiz/paper/PaperCropPanel.tsx'],
+    files: [
+      'components/quiz/paper/PaperCropPanel.tsx',
+      'components/quiz/paper/PaperScanPanel.tsx',
+      'components/quiz/paper/PaperBubbleFix.tsx',
+    ],
   },
-  // Image markup on a handwritten answer, inside the paper scan panel behind paper-image-markup.
   'board.paper-markup': {
     label: 'Handwriting markup in the Quiz grader',
     kind: 'modal',
@@ -360,7 +443,6 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'shared',
     files: ['components/tours/'],
   },
-  // The shared tour editor shell; Live opens it docked over the board.
   'board.tour-editor': {
     label:
       'Live tour editor (shared tour editor shell docked over the board: header, outline and step card)',
@@ -370,6 +452,18 @@ export const SURFACES: TourSurfaceMap = {
       'Edit tour in a Help Center item or the Guided Learning studio (requestEditTour)',
     needs: ['admin'],
     inner: { 'tour-editor.menu-item': 'tour-editor.menu' },
+  },
+  'board.professional-learning': {
+    label:
+      'Professional Learning page (sidebar Professional Learning; URL /learning)',
+    kind: 'page',
+    url: '/learning',
+    files: [
+      'components/professionalLearning/ProfessionalLearningPage.tsx',
+      'components/professionalLearning/ProfessionalLearningGate.tsx',
+      'components/professionalLearning/manage/',
+      'components/professionalLearning/learn/',
+    ],
   },
   'board.web-tours-page': {
     label:
@@ -388,6 +482,14 @@ export const SURFACES: TourSurfaceMap = {
       'web-tours.share-html-file': 'web-tours.copy-link:web-tours',
       'web-tours.share-freshservice': 'web-tours.copy-link:web-tours',
     },
+  },
+  'board.playground-page': {
+    label:
+      'Playground sketch page (canvas, frames, layers and inspector; opened from Admin Settings > Playground)',
+    kind: 'page',
+    url: '/playground/',
+    needs: ['admin'],
+    files: ['components/playground/'],
   },
   'board.web-tour-editor': {
     label:
@@ -451,7 +553,6 @@ export const SURFACES: TourSurfaceMap = {
   'board.boards-menu': {
     label: 'Boards menu',
     kind: 'menu',
-    // The boards menu is inline in BoardNavFab; its row parts stand in as its file.
     files: ['components/layout/boardNavMenuParts.tsx'],
     opensWith: 'board-nav.select-board',
   },
@@ -521,7 +622,6 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'dock.item:remote',
     parent: 'board.dock',
   },
-  // Opened by the Learning targets button in the Quiz, Video Activity and Guided Learning editors.
   'board.target-picker': {
     label: 'Learning target picker',
     kind: 'shared',
@@ -632,7 +732,6 @@ export const SURFACES: TourSurfaceMap = {
       'classes.family-link-confirm': 'classes.family-link-toggle',
     },
   },
-  // Course and Agenda (thread B): the Agenda line under each class or Course, and its dialog.
   'board.course-agenda': {
     label: 'Agenda line in My Classes',
     kind: 'sidebar',
@@ -728,6 +827,7 @@ export const SURFACES: TourSurfaceMap = {
       'roster-groups.name': GROUP_PAGE,
       'roster-groups.delete': GROUP_PAGE,
       'roster-groups.search': GROUP_PAGE,
+      'roster-groups.student': GROUP_PAGE,
       'roster-groups.select-all': GROUP_PAGE,
       'roster-groups.clear': GROUP_PAGE,
       'roster-groups.done': GROUP_PAGE,
@@ -976,7 +1076,6 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'shared',
     files: ['components/tours/steps/'],
   },
-  // The public-link switch sits in both tour editors' More actions menu; its confirm opens from it.
   'board.tour-public-link': {
     label: 'Tour public link switch and its confirm',
     kind: 'shared',

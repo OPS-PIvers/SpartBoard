@@ -1,23 +1,24 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+
 import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBoundary';
 import { Modal } from '@/components/common/Modal';
 import { loadAdminSettings } from './adminSettingsLoader';
 import type { AdminSettingsTabRequest } from '@/components/admin/AdminSettings';
+import { Spinner } from '@/components/common/Spinner';
 
-// Lazy: AdminSettings pulls in recharts + the admin surface (~1.2MB) but only admins open it.
 const AdminSettings = React.lazy(() =>
   loadAdminSettings().then((m) => ({ default: m.AdminSettings }))
 );
 
-const Spinner: React.FC<{ label: string }> = ({ label }) => (
+const LoadingOverlay: React.FC<{ label: string }> = ({ label }) => (
   <div
     role="status"
     aria-label={label}
     className="fixed inset-0 z-modal flex items-center justify-center bg-slate-900/40"
   >
-    <Loader2 className="h-8 w-8 animate-spin text-white" aria-hidden />
+    <Spinner size="lg" className="text-white" />
   </div>
 );
 
@@ -31,7 +32,7 @@ export const AdminSettingsSlot: React.FC<{
     <LazyChunkErrorBoundary
       fallback={({ onRetry, updating }) =>
         updating ? (
-          <Spinner label={loadingLabel} />
+          <LoadingOverlay label={loadingLabel} />
         ) : (
           <Modal
             isOpen
@@ -44,27 +45,28 @@ export const AdminSettingsSlot: React.FC<{
                 {t('sidebar.header.adminSettingsLoadFailed')}
               </p>
               <div className="flex justify-center gap-2">
-                <button // no-tour-anchor: error fallback shown only when Admin Settings fails to load
+                <Button // no-tour-anchor: error fallback shown only when Admin Settings fails to load
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100"
+                  variant="quiet"
+                  textCase="sentence"
                 >
                   {t('common.close')}
-                </button>
-                <button // no-tour-anchor: error fallback shown only when Admin Settings fails to load
+                </Button>
+                <Button // no-tour-anchor: error fallback shown only when Admin Settings fails to load
                   type="button"
                   onClick={onRetry}
-                  className="rounded-lg bg-brand-blue-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-blue-dark"
+                  textCase="sentence"
                 >
                   {t('sidebar.header.adminSettingsReload')}
-                </button>
+                </Button>
               </div>
             </div>
           </Modal>
         )
       }
     >
-      <React.Suspense fallback={<Spinner label={loadingLabel} />}>
+      <React.Suspense fallback={<LoadingOverlay label={loadingLabel} />}>
         <AdminSettings onClose={onClose} tabRequest={tabRequest} />
       </React.Suspense>
     </LazyChunkErrorBoundary>

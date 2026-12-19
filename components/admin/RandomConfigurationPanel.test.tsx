@@ -4,10 +4,6 @@ import { RandomConfigurationPanel } from './RandomConfigurationPanel';
 import { RandomGlobalConfig } from '@/types';
 import type { Building } from '@/config/buildings';
 
-// The panel reads its building list from useAdminBuildings(), which for a
-// real org can hand back a legacy long-form building doc id (e.g.
-// `schumann-elementary`) when that org's building record predates the
-// short-id migration — see config/buildings.ts's BUILDING_ID_ALIASES.
 const mockUseAdminBuildings = vi.fn<() => Building[]>();
 vi.mock('@/hooks/useAdminBuildings', () => ({
   useAdminBuildings: () => mockUseAdminBuildings(),
@@ -40,8 +36,6 @@ describe('RandomConfigurationPanel', () => {
       <RandomConfigurationPanel config={config} onChange={mockOnChange} />
     );
 
-    // If the lookup missed (raw-id bug), the toggle would fall back to the
-    // default (sound enabled) instead of the saved disabled state.
     expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
   });
 

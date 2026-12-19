@@ -1,12 +1,11 @@
-import React from 'react';
-import { useGradebook } from './GradebookContext';
+import React, { useContext } from 'react';
+import { GradebookContext } from './GradebookContext';
 
-/** Blurs a name or score while privacy is on (D23). */
 export const Private: React.FC<{
   children: React.ReactNode;
   className?: string;
 }> = ({ children, className = '' }) => {
-  const { privacy } = useGradebook();
+  const privacy = useContext(GradebookContext)?.privacy ?? false;
   return (
     <span
       className={`${privacy ? 'blur-[6px] select-none' : ''} ${className}`}

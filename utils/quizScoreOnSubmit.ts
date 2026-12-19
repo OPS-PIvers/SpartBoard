@@ -2,11 +2,10 @@ import { calcModifiedNeedsAnswer } from '@/utils/quizCalculated';
 import { isFreeResponseType, type CalcSpec, type QuizQuestion } from '@/types';
 import { questionHasRecordingSlot } from '@/utils/mediaGrading';
 import { dedupeQuestionsById } from '@/utils/quizMaxPoints';
+import { modifiedPartsFor } from '@/utils/quizModificationLevels';
 
-/** Doc id of the answer key under `users/{uid}/quiz_assignments/{id}/key/`. */
 export const SCORE_ON_SUBMIT_KEY_DOC = 'answers';
 
-/** One question of the server-only answer key `scoreQuizOnSubmitV1` grades with. */
 export interface ScoreOnSubmitKeyQuestion {
   id: string;
   type: QuizQuestion['type'];
@@ -16,27 +15,22 @@ export interface ScoreOnSubmitKeyQuestion {
   alternateAnswers?: string[];
   blankAlternates?: QuizQuestion['blankAlternates'];
   allowPartialCredit?: boolean;
-  /** A recording slot needs a teacher grade, so the server never scores it. */
   recording?: true;
-  /** Random-number FIB: the formula the server grades each student's numbers with. */
   calc?: QuizQuestion['calc'];
 }
 
-/** True when this question needs a teacher grade; Review skips these (plan D19). */
 export function questionNeedsManualGrading(
   q: Pick<QuizQuestion, 'type' | 'recording'>
 ): boolean {
   return isFreeResponseType(q.type) || questionHasRecordingSlot(q);
 }
 
-/** True when any question needs a teacher grade, so scores can't show on submit. */
 export function quizNeedsManualGrading(
   questions: readonly Pick<QuizQuestion, 'type' | 'recording'>[]
 ): boolean {
   return questions.some(questionNeedsManualGrading);
 }
 
-/** The answer key fields the server grader reads, first-wins on duplicate ids. */
 export function buildScoreOnSubmitKey(
   questions: QuizQuestion[]
 ): ScoreOnSubmitKeyQuestion[] {
@@ -54,13 +48,10 @@ export function buildScoreOnSubmitKey(
       : {}),
     ...(q.allowPartialCredit ? { allowPartialCredit: true } : {}),
     ...(questionHasRecordingSlot(q) ? { recording: true as const } : {}),
-    ...(q.type === 'FIB' && q.calc
-      ? { calc: calcForKey(q.calc, q.modifiedText, q.text) }
-      : {}),
+    ...(q.type === 'FIB' && q.calc ? { calc: calcForKey(q.calc, q) } : {}),
   }));
 }
 
-/** Swaps in the given questions' keys by id; entries for questions not given are kept as they are. */
 export function mergeScoreOnSubmitKey(
   existing: unknown,
   questions: QuizQuestion[]
@@ -75,14 +66,29 @@ export function mergeScoreOnSubmitKey(
   });
 }
 
-/** The key keeps the modified answer only while the modified prompt has typed numbers. */
 function calcForKey(
   calc: CalcSpec,
-  modifiedText: string | undefined,
-  text: string
+  q: Pick<
+    QuizQuestion,
+    | 'text'
+    | 'modifiedText'
+    | 'modifiedStimulusIds'
+    | 'modifiedPromptAudio'
+    | 'modifiedRubricSnapshot'
+    | 'modifiedRubricId'
+    | 'calc'
+    | 'modifiedLevel2'
+  >
 ): CalcSpec {
-  if (!calc.modifiedAnswer || calcModifiedNeedsAnswer(modifiedText, calc, text))
-    return calc;
-  const { modifiedAnswer: _unused, ...rest } = calc;
-  return rest;
+  const { modifiedAnswer, level2Answer: _stale, ...rest } = calc;
+  const level2 = modifiedPartsFor(q, 2);
+  return {
+    ...rest,
+    ...(modifiedAnswer && calcModifiedNeedsAnswer(q.modifiedText, calc, q.text)
+      ? { modifiedAnswer }
+      : {}),
+    ...(level2.answer && calcModifiedNeedsAnswer(level2.text, calc, q.text)
+      ? { level2Answer: level2.answer }
+      : {}),
+  };
 }

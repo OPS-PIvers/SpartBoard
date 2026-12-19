@@ -9,7 +9,6 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['admin'],
   },
 
-  // Access tabs
   'admin.widgets': {
     label: 'Admin Settings > Widgets',
     kind: 'panel',
@@ -48,6 +47,14 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'admin.settings.tab:admin#ai',
     needs: ['admin'],
   },
+  'admin.district.switches': {
+    label: "Another district's own Widgets and Features tabs",
+    kind: 'panel',
+    files: ['components/admin/District/'],
+    opensWith: 'admin.settings.tab:admin#district-widgets',
+    alsoOpensWith: ['admin.settings.tab:admin#district-features'],
+    needs: ['admin'],
+  },
   'admin.shared.access-controls': {
     label: 'Feature switch rows, search, tier and beta tester controls',
     kind: 'shared',
@@ -62,7 +69,6 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['admin'],
   },
 
-  // Widget configuration modals (gear button on a Widgets row)
   'admin.shared.widget-config': {
     label: 'Building selector and dock defaults inside widget config modals',
     kind: 'shared',
@@ -72,7 +78,6 @@ export const SURFACES: TourSurfaceMap = {
     ],
     needs: ['admin'],
   },
-  // Generic modal shell; its own fields (in FeatureConfigurationPanel) are Weather's only.
   'admin.widgets.config.weather': {
     label: 'Weather admin configuration',
     kind: 'modal',
@@ -383,9 +388,14 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['admin'],
   },
   'admin.widgets.config.talking-tool': {
-    label: 'Talking Tool admin configuration',
+    label: 'Student Discourse admin configuration',
     kind: 'modal',
-    files: ['components/admin/TalkingToolConfigurationPanel.tsx'],
+    files: [
+      'components/admin/TalkingToolConfigurationPanel.tsx',
+      'components/admin/TalkingToolDiscourseEditor.tsx',
+      'components/admin/TalkingToolCategoriesEditor.tsx',
+      'components/admin/TalkingToolStemPicture.tsx',
+    ],
     opensWith: 'admin.widgets.configure:admin#talking-tool',
     needs: ['admin'],
   },
@@ -543,7 +553,6 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['admin'],
   },
 
-  // Content tabs
   'admin.backgrounds': {
     label: 'Admin Settings > Background Manager',
     kind: 'panel',
@@ -713,6 +722,13 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'admin.settings.tab:admin#import-block-list',
     needs: ['admin'],
   },
+  'admin.playground': {
+    label: 'Admin Settings > Playground',
+    kind: 'panel',
+    files: ['components/admin/Playground/'],
+    opensWith: 'admin.settings.tab:admin#playground',
+    needs: ['admin'],
+  },
   'admin.subjects': {
     label: 'Admin Settings > Content areas',
     kind: 'panel',
@@ -721,7 +737,6 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['admin'],
   },
 
-  // Organization tab and its sections
   'admin.organization': {
     label: 'Admin Settings > Organization',
     kind: 'panel',
@@ -887,6 +902,15 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'admin.settings.tab:admin#support-staff',
     needs: ['admin'],
   },
+  'admin.professional-learning': {
+    label: 'Admin Settings > Professional Learning',
+    kind: 'panel',
+    files: [
+      'components/admin/ProfessionalLearning/ProfessionalLearningAdminPanel.tsx',
+    ],
+    opensWith: 'admin.settings.tab:admin#professional-learning',
+    needs: ['admin'],
+  },
   'admin.sub-presets': {
     label: 'Admin Settings > Sub Presets',
     kind: 'panel',
@@ -899,7 +923,9 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'panel',
     files: [
       'components/admin/Analytics/AnalyticsManager.tsx',
+      'components/admin/Analytics/AnalyticsCards.tsx',
       'components/admin/Analytics/OverviewCharts.tsx',
+      'components/admin/Analytics/TourPromptsPanel.tsx',
     ],
     opensWith: 'admin.settings.tab:admin#analytics',
     needs: ['admin'],
@@ -909,12 +935,13 @@ export const SURFACES: TourSurfaceMap = {
       'admin.analytics.widget-users-toggle':
         'admin.analytics.tab:admin#widgets',
       'admin.analytics.table-sort': 'admin.analytics.tab:admin#users',
+      'admin.analytics.tour-range': 'admin.analytics.tab:admin#tours',
       'admin.analytics.user-search':
-        'admin.analytics.kpi-card:admin#Users with Dashboards',
+        'admin.analytics.kpi-card:admin#Monthly Active',
       'admin.analytics.user-building-filter':
-        'admin.analytics.kpi-card:admin#Users with Dashboards',
+        'admin.analytics.kpi-card:admin#Monthly Active',
       'admin.analytics.user-sort':
-        'admin.analytics.kpi-card:admin#Users with Dashboards',
+        'admin.analytics.kpi-card:admin#Monthly Active',
     },
   },
   'admin.analytics.widget-users': {
@@ -939,7 +966,6 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['admin'],
   },
 
-  // Tools and PLC tabs
   'admin.links': {
     label: 'Admin Settings > Links',
     kind: 'panel',

@@ -98,7 +98,10 @@
       "backgrounds": "Fondos",
       "assignments": "Tareas",
       "gradebook": "Libro de calificaciones",
+      "library": "Biblioteca",
+      "analysis": "Análisis",
       "caseload": "Estudiantes a cargo",
+      "professionalLearning": "Desarrollo profesional",
       "studentSupports": "Apoyos para estudiantes",
       "classes": "Mis Clases",
       "plcs": "Mis Comunidades",
@@ -156,6 +159,7 @@
       "namesOnePerLine": "Nombres (uno por línea)",
       "firstNames": "Nombres",
       "lastNames": "Apellidos",
+      "photo": "Foto",
       "quizPin": "PIN de Quiz",
       "addLastName": "+ Apellido",
       "hideLastName": "− Apellido",
@@ -1420,7 +1424,8 @@
       "emptyCustomBody": "Añade nombres en la configuración de este widget.",
       "emptyClassTitle": "Esta clase no tiene estudiantes",
       "menuUnavailable": "Menú no disponible",
-      "left": "Faltan {{count}}",
+      "left_one": "Falta {{count}}",
+      "left_other": "Faltan {{count}}",
       "refreshMenu": "Actualizar menú",
       "clearAll": "Borrar todas las asignaciones",
       "assignMoreOutsideGroup": "Asigna {{count}} más, {{hidden}} fuera de este grupo",
@@ -1623,7 +1628,9 @@
       "addPoints_one": "Sumar {{count}} punto",
       "addPoints_other": "Sumar {{count}} puntos",
       "removePoints_one": "Quitar {{count}} punto",
-      "removePoints_other": "Quitar {{count}} puntos"
+      "removePoints_other": "Quitar {{count}} puntos",
+      "teamName": "Nombre del equipo",
+      "renameTeam": "Cambiar el nombre del equipo"
     }
   },
   "boardBreadcrumb": {
@@ -1700,10 +1707,10 @@
       "setDefault": "Establecer como predeterminado en esta carpeta",
       "pin": "Anclar",
       "unpin": "Desanclar",
-      "move": "Mover a…",
+      "move": "Mover a",
       "color": "Establecer color",
-      "share": "Compartir…",
-      "saveAsTemplate": "Guardar como Plantilla…",
+      "share": "Compartir",
+      "saveAsTemplate": "Guardar como Plantilla",
       "delete": "Eliminar"
     }
   },
@@ -1762,7 +1769,7 @@
   },
   "collectionMenu": {
     "share": "Compartir carpeta",
-    "saveAsTemplate": "Guardar como Plantilla…",
+    "saveAsTemplate": "Guardar como Plantilla",
     "stopSharing": "Dejar de compartir",
     "stopSharingConfirm": "¿Dejar de compartir esta carpeta? Los docentes sincronizados conservan su propia copia. Los docentes de solo lectura la pierden.",
     "leaveShared": "Salir de la carpeta compartida",
@@ -1926,7 +1933,7 @@
       "colStudent": "Alumno",
       "colQuestion": "Pregunta",
       "colTeacher": "Profesor",
-      "colTakes": "Tomas",
+      "colCount": "Elementos",
       "colStatus": "Estado",
       "colArchived": "Última actividad",
       "selectAll": "Seleccionar todas las respuestas que se pueden eliminar",
@@ -2126,7 +2133,8 @@
       "guidedLearning": "Aprendizaje Guiado",
       "miniApp": "Mini App",
       "flashcards": "Tarjetas",
-      "writing": "Escritura"
+      "writing": "Escritura",
+      "activityWall": "Muro de actividades"
     },
     "flashcardKind": {
       "check": "Evaluación",
@@ -2171,8 +2179,6 @@
       "manualStatus": "PIN/manual — sin estado SSO",
       "manualCount": "{{count}} manual",
       "unresolvedStudent": "Estudiante",
-      "modified": "modificado",
-      "modifiedWithCount": "modificado ({{selected}} de {{total}} preguntas)",
       "removedStatus": "Eliminado — trabajo conservado",
       "edit": "Editar",
       "closeNow": "Cerrar ahora",
@@ -2276,6 +2282,10 @@
     "submit": "ENTREGAR QUIZ"
   },
   "quizStimulusTabs": {
+    "calculatorGraphing": "Gráfica",
+    "calculatorScientific": "Científica",
+    "calculatorFourFunction": "Básica",
+    "calculatorType": "Tipo de calculadora",
     "sources": "Fuentes",
     "calculator": "Calculadora",
     "numbered": "Pestaña {{n}}"
@@ -2288,6 +2298,15 @@
     "submitted": "Se acabó el tiempo. Tus respuestas se entregaron."
   },
   "quizStudent": {
+    "password": {
+      "title": "Escribe la contraseña",
+      "intro": "Pide la contraseña a tu docente.",
+      "label": "Contraseña",
+      "submit": "Continuar",
+      "wrong": "Contraseña incorrecta. Inténtalo de nuevo, por favor.",
+      "wait": "Demasiadas contraseñas incorrectas. Inténtalo de nuevo en {{count}} minutos.",
+      "failed": "No se pudo comprobar la contraseña. Inténtalo de nuevo."
+    },
     "startHold": {
       "title": "Espera a que tu docente inicie tu cuestionario.",
       "body": "Deja esta pestaña abierta."
@@ -2296,13 +2315,16 @@
       "loading": "Cargando…",
       "loadingQuestions": "Cargando preguntas",
       "lostConnection": "Se perdió la conexión con el quiz. Actualiza la página.",
+      "drawRefused": "Ya no tienes acceso a este quiz. Pide ayuda a tu docente.",
       "loadingQuiz": "Cargando tu quiz…",
       "joinedAs": "Entraste con el PIN",
       "waitingForTeacher": "Esperando a tu maestro…",
       "quizComplete": "¡Quiz completado!",
       "responseSubmitted": "Respuesta entregada. Tu maestro la calificará.",
       "backToAssignments": "Volver a mis tareas",
-      "pin": "PIN"
+      "backToModule": "Volver al módulo",
+      "pin": "PIN",
+      "continueModule": "Continuar"
     },
     "join": {
       "joining": "Entrando al quiz…",
@@ -2355,7 +2377,9 @@
       "next": "SIGUIENTE",
       "nextQuestion": "SIGUIENTE PREGUNTA",
       "submitAnswer": "Entregar respuesta",
-      "submitResponse": "Entregar respuesta"
+      "submitResponse": "Entregar respuesta",
+      "questionOf": "Pregunta {{n}} de {{total}}",
+      "nextQuestionLabel": "Ir a la siguiente pregunta"
     },
     "unlock": {
       "reopenedTitle": "Tu maestro volvió a abrir tu quiz",
@@ -2480,7 +2504,7 @@
     "tryAgain": "Intentar de nuevo",
     "recordingSavingTitle": "Tu grabación todavía se está guardando",
     "recordingSavingBody": "Espera unos segundos. Luego selecciona Entregar otra vez.",
-    "recordingSlowBody": "Si entregas ahora, es posible que tu maestro no reciba tu grabación.",
+    "recordingSlowBody": "Si entregas ahora, deja esta página abierta hasta que se guarde tu grabación.",
     "recordingFailedTitle": "No se guardó una grabación",
     "recordingFailedBody_one": "La pregunta {{numbers}} no tiene una grabación guardada. Vuelve y grábala otra vez.",
     "recordingFailedBody_other": "Las preguntas {{numbers}} no tienen grabaciones guardadas. Vuelve y grábalas otra vez.",
@@ -2513,6 +2537,9 @@
     "stop": "Detener",
     "speed": "Velocidad {{rate}}",
     "autoRead": "Lectura automática",
+    "volume": "Volumen",
+    "mute": "Silenciar",
+    "unmute": "Activar sonido",
     "loadError": "No se pudo cargar el audio. Toca para reintentar.",
     "unavailable": "La lectura en voz alta no está disponible ahora.",
     "preparing": "Preparando la lectura en voz alta…",
@@ -2774,7 +2801,7 @@
       "comments": "Comentarios del maestro"
     },
     "grading": {
-      "title": "Calificar respuestas libres",
+      "title": "Calificar respuestas",
       "close": "Close",
       "student": "Student",
       "questionLabel": "Question",
@@ -2907,10 +2934,6 @@
         "emptyAnnotations": "No se pueden guardar anotaciones: el estudiante no respondió esta pregunta."
       },
       "undoExcuse": "Undo excuse",
-      "autoScore": "Auto score: {{points}} / {{max}}",
-      "resetToAuto": "Reset to auto",
-      "fullCredit": "Full credit",
-      "noCredit": "No credit",
       "attachRubric": "Adjuntar rúbrica",
       "emptyQuestions": {
         "title": "Este cuestionario no tiene preguntas de respuesta libre",
@@ -3077,7 +3100,7 @@
       "dictated": "Dictado"
     },
     "results": {
-      "gradeButton": "Calificar respuestas libres"
+      "gradeButton": "Calificar respuestas"
     },
     "playback": {
       "label": "Your recorded answer",
@@ -3953,8 +3976,7 @@
       "timeUpTitle": "Se acabó el tiempo",
       "tabSubmitTitle": "Saliste de la página demasiadas veces",
       "submittingAnswers": "Entregando tus respuestas…",
-      "forcedTab": "Saliste de la página demasiadas veces. Tu tarea se entregó. Habla con tu maestro si crees que fue un error.",
-      "tryAgainError": "No se pudo empezar un nuevo intento. Inténtalo de nuevo."
+      "forcedTab": "Saliste de la página demasiadas veces. Tu tarea se entregó. Habla con tu maestro si crees que fue un error."
     },
     "speak": {
       "player": {
@@ -4217,7 +4239,14 @@
   },
   "studentAssignment": {
     "excludedTitle": "Esta tarea no es para ti",
-    "excludedBody": "Tu docente no te asignó esta tarea. Consúltale si crees que es un error."
+    "excludedBody": "Tu docente no te asignó esta tarea. Consúltale si crees que es un error.",
+    "attemptsLeft_one": "Te queda {{count}} intento.",
+    "attemptsLeft_other": "Te quedan {{count}} intentos.",
+    "attemptsUnlimited": "Tienes intentos ilimitados.",
+    "newAttempt": "Nuevo intento",
+    "tryAgainFailed": "No se pudo comenzar un nuevo intento. Inténtalo de nuevo.",
+    "absentTitle": "Hoy estás marcado como ausente",
+    "absentBody": "Tu maestro puede dejarte entrar. Esta página se abre sola."
   },
   "widgetSettings": {
     "random": {
@@ -4487,9 +4516,6 @@
     "showMeLive": "Muéstramelo en vivo",
     "openGuides": "Abrir guías",
     "liveHint": "¿Quieres probarlo en tu propio tablero? El recorrido te señala cada botón paso a paso.",
-    "offer": "¿Un recorrido de 1 minuto por {{widget}}?",
-    "offerStart": "Empezar",
-    "offerNoThanks": "No, gracias",
     "showMe": "Muéstramelo",
     "autoPlaying": "Reproduciendo cada paso por usted",
     "yourTurn": "Su turno: haga clic en el punto resaltado",
@@ -4829,6 +4855,7 @@
     },
     "pausedOverlay": {
       "title": "En pausa para tu clase",
+      "aloneTitle": "Parado por ahora",
       "body": "Mantén esta pestaña abierta para conservar tus respuestas."
     }
   },
@@ -4932,9 +4959,6 @@
     "recordFromHere": "Grabar desde aquí"
   },
   "widgetWhatsNew": {
-    "label": "Novedades",
-    "dismiss": "Descartar",
-    "gotIt": "Entendido",
     "listTitle": "Novedades de widgets",
     "more": "{{count}} más",
     "showLess": "Mostrar menos"
@@ -5207,6 +5231,91 @@
       "label": "Hace los exámenes con el personal de apoyo",
       "hint": "Los cuestionarios de este estudiante en esta clase esperan hasta que un adulto los inicie.",
       "title": "El inicio muestra que un adulto estaba presente cuando empezó el cuestionario. No muestra que el adulto se quedó."
+    }
+  },
+  "quizPreviousAnswers": {
+    "label": "Mostrar respuestas de los estudiantes de intentos anteriores",
+    "hint": "Los estudiantes pueden ver lo que respondieron en el último intento de cada pregunta.",
+    "marksLabel": "Incluir marcas de correcto o incorrecto",
+    "marksHint": "Los estudiantes pueden ver si su respuesta a esta pregunta fue correcta o incorrecta al ver intentos anteriores. Las respuestas escritas muestran una puntuación cuando se califican.",
+    "copyLabel": "Permitir que los estudiantes copien sus respuestas anteriores",
+    "copyHint": "Los estudiantes pueden copiar su última respuesta aunque copiar y pegar esté bloqueado.",
+    "show": "Mostrar intentos anteriores",
+    "hide": "Ocultar intentos anteriores",
+    "heading": "Tu última respuesta",
+    "copy": "Copiar a mi respuesta"
+  },
+  "highlightNotes": {
+    "yellow": "Resaltado amarillo",
+    "green": "Resaltado verde",
+    "pink": "Resaltado rosa",
+    "blue": "Resaltado azul",
+    "note": "Nota",
+    "notePlaceholder": "Escribe una nota",
+    "notePlaceholderSearch": "Escribe una nota o busca comentarios",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "deleteHighlight": "Eliminar resaltado",
+    "close": "Cerrar"
+  },
+  "quizHighlights": {
+    "tools": "Herramientas del texto"
+  },
+  "staffCopy": {
+    "quizStudent": {
+      "common": {
+        "responseSubmitted": "Respuesta entregada.",
+        "drawRefused": "Ya no tienes acceso a este cuestionario."
+      },
+      "closed": {
+        "submitFailed": "No se pudo entregar. Revisa tu conexión e inténtalo de nuevo."
+      },
+      "password": {
+        "intro": "Pide la contraseña a quien creó el módulo."
+      },
+      "results": {
+        "submitted": "Tus respuestas se entregaron.",
+        "lockedBody": "Tus resultados están bloqueados. Saliste de la página de resultados demasiadas veces.",
+        "scoreOnly": "Tu puntuación está lista. Las respuestas detalladas no se comparten en esta parte."
+      },
+      "written": {
+        "notGradedByTeacher": "Todavía no calificado.",
+        "teacherComment": "Comentario"
+      }
+    },
+    "flashcards": {
+      "settings": {
+        "lockedNote": "Estas opciones están fijadas para esta parte.",
+        "studyLockedNote": "Estas opciones están fijadas para esta parte."
+      },
+      "speak": {
+        "player": {
+          "lockedSettings": "Estas opciones están fijadas para esta parte."
+        },
+        "unavailable": {
+          "tellTeacher": "Este dispositivo no puede grabar."
+        }
+      },
+      "write": {
+        "flagged": "Marcada para revisión"
+      },
+      "check": {
+        "flagged_one": "{{count}} respuesta marcada para revisión",
+        "flagged_other": "{{count}} respuestas marcadas para revisión",
+        "readyFlashcards": "Todas las tarjetas alcanzaron la meta. Entrega para terminar esta parte."
+      },
+      "assignment": {
+        "unavailableBody": "Revisa el enlace e inténtalo de nuevo.",
+        "closedBanner": "Esta parte se cerró el {{date}}. Puedes seguir estudiando. Tu progreso ya no cuenta.",
+        "endedBanner": "Esta parte terminó. Puedes seguir estudiando. Tu progreso ya no cuenta.",
+        "checkClosedBody": "Ya no se puede entregar.",
+        "resultsHidden": "Los resultados no se muestran en esta parte.",
+        "forcedTab": "Saliste de la página demasiadas veces. Tu trabajo se entregó."
+      }
+    },
+    "studentTab": {
+      "body": "Quien creó el módulo puede ver esto.",
+      "strikes": "Saliste de la página demasiadas veces. Tu trabajo se entregó."
     }
   }
 }

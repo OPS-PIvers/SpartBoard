@@ -6,7 +6,6 @@ export interface BackTranslationResult {
   model: string;
 }
 
-/** One `translateResponseV1` call: the teacher-side back-translation of a student's answer. */
 export async function requestBackTranslation(
   text: string,
   sourceLocale: string

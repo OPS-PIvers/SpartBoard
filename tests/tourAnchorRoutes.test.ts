@@ -22,6 +22,7 @@ import {
   surfaceShowing,
   surfacePath,
   tourAnchorRoutes,
+  tourAnchorHealRoutes,
 } from '@/config/tourAnchorRoutes';
 import {
   anchorKeys,
@@ -32,7 +33,6 @@ import { writeGenerated } from './helpers/writeGenerated';
 
 type Area = keyof typeof TOUR_SURFACE_AREAS;
 
-/** The folders each area file maps; the longest root owns a file. */
 const AREA_ROOTS: Record<Area, readonly string[]> = {
   board: [
     'App.tsx',
@@ -115,10 +115,8 @@ function expectedAnchorSurfaces(): Record<string, string[]> {
   return out;
 }
 
-// Checks read the live map, so an area can be filled in before the generated file is rewritten.
 const LIVE = expectedAnchorSurfaces();
 
-// A surface behind an untagged control waits for the anchor sweep, so it is a known gap, not a broken path.
 const blockedByMissingOpener = (start: string): boolean => {
   const seen = new Set<string>();
   for (let id: string | undefined = start; id && !seen.has(id);) {
@@ -136,7 +134,6 @@ const isRegisteredRef = (ref: string) =>
 
 const KEYS = anchorKeys();
 
-// A path ref may leave out a row key, but not its type when it names a key or every tag uses one type.
 const refShapeProblem = (ref: string): string | undefined => {
   const { id, widgetType, fieldKey } = parseTourAnchorRef(ref);
   if (!isTourAnchorId(id) || widgetType) return undefined;
@@ -259,7 +256,6 @@ describe('tour surfaces', () => {
             fail(def.kind === 'page' ? 'page without url' : 'no opensWith');
           }
           for (const [anchor, openers] of Object.entries(def.inner ?? {})) {
-            // Or it opens a child surface from here, rendered by a shared component.
             const opensChild = Object.values(TOUR_SURFACES).some(
               (child) =>
                 child.opensWith &&
@@ -294,10 +290,9 @@ describe('side-menu rows on assignment rows', () => {
   const share = 'quiz-library.archive-share-menu:quiz';
   const published = 'quiz-library.archive-published-menu:quiz';
   const def = TOUR_SURFACES['quiz.face'];
-  // A group row exists only with two or more items, so the old opener stays first.
   it.each([
     ['quiz-library.import-responses', 'library-shell.tab:quiz#active', paper],
-    ['quiz-library.reprint-sheets', KEBAB, paper],
+    ['quiz-library.reprint-written-sheets', KEBAB, paper],
     ['quiz-library.import-written-answers', KEBAB, paper],
     ['quiz-library.import-paper-copies', KEBAB, paper],
     ['quiz-library.archive-share', KEBAB, share],
@@ -322,8 +317,24 @@ describe('side-menu rows on assignment rows', () => {
     }
   );
 
+  it('lets the player reopen a grouped item through its side menu', () => {
+    expect(
+      tourAnchorHealRoutes('quiz-library.archive-share:quiz').map((r) => r.path)
+    ).toEqual([[KEBAB], [KEBAB, share]]);
+    expect(
+      tourAnchorHealRoutes('quiz-library.card-share-plc:quiz').map(
+        (r) => r.path
+      )
+    ).toEqual([
+      [
+        'library-shell.card-menu:quiz#row-1',
+        'quiz-library.card-share-menu:quiz',
+      ],
+    ]);
+  });
+
   it('offers a second route for a grouped item through its group row', () => {
-    const { also } = innerReveal(def, 'quiz-library.reprint-sheets');
+    const { also } = innerReveal(def, 'quiz-library.reprint-written-sheets');
     const groupId = parseTourAnchorRef(also[0]).id;
     expect([...revealChain(def, groupId), also[0]]).toEqual([KEBAB, paper]);
   });

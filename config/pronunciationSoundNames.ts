@@ -1,7 +1,5 @@
 import type { SpeakLanguage } from '@/types';
 
-// Plain names, example words and hints for every sound Speak can mark (plan §4.5, F10); students never see IPA.
-
 export type SoundNameLocale = 'en' | 'es' | 'de' | 'fr';
 
 type SoundText = readonly [name: string, hint: string];
@@ -14,7 +12,6 @@ export const SOUND_NAME_LOCALES: readonly SoundNameLocale[] = [
   'fr',
 ];
 
-/** Shared across languages; `LANGUAGE_SOUNDS` overrides a token whose name or advice differs. */
 const BASE_SOUNDS: Readonly<Record<string, LocalizedSound>> = {
   a: {
     en: ['Open a', 'Open your mouth wide and drop your jaw.'],
@@ -1187,7 +1184,6 @@ const LANGUAGE_SOUNDS: Readonly<
   },
 };
 
-/** An example word per sound in the language being learned; the keys are every sound its references use. */
 export const SPEAK_SOUND_EXAMPLES: Readonly<
   Record<SpeakLanguage, Readonly<Record<string, string>>>
 > = {
@@ -1376,7 +1372,6 @@ export const SPEAK_SOUND_EXAMPLES: Readonly<
   },
 };
 
-/** Sounds a student may say in place of the right one (group pairs); named but with no example word. */
 export const SPEAK_HEARD_ONLY_SOUNDS: Readonly<
   Record<SpeakLanguage, readonly string[]>
 > = {
@@ -1399,7 +1394,6 @@ export interface SpeakSoundName {
   known: boolean;
 }
 
-/** UI locale from an i18n language tag such as `es-MX`; anything unsupported reads English. */
 export function soundNameLocale(
   uiLanguage: string | null | undefined
 ): SoundNameLocale {
@@ -1417,7 +1411,6 @@ export function isKnownSpeakSound(
   );
 }
 
-/** An unlisted token reads "This sound" with no hint (`known: false`), so a mark never shows a symbol. */
 export function speakSoundName(
   language: SpeakLanguage,
   token: string,

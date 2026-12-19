@@ -1,7 +1,7 @@
-// The notes row under one recording: status, Generate or Retry, Review, and the Transcript (MR-D14, MR-D16, MR-D17, MR-D19).
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+
 import type { PlcMember, PlcRecording } from '@/types';
 import { usePlcMeetingNotes } from '@/hooks/usePlcMeetingNotes';
 import {
@@ -13,26 +13,21 @@ import { logError } from '@/utils/logError';
 import { RecordingTranscript } from './RecordingTranscript';
 import { MeetingNotesReviewModal } from './MeetingNotesReviewModal';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 interface RecordingMeetingNotesProps {
   plcId: string;
   recording: PlcRecording;
-  /** e.g. "Recording 1", shown as the review dialog's title. */
   label: string;
   members: PlcMember[];
   canEdit: boolean;
-  /** `canAccessFeature('plc-meeting-ai-notes')`; the server re-checks. */
   aiEnabled: boolean;
-  /** Writes the draft into the note through its normal save path. */
   onApply: (
     recording: PlcRecording,
     mode: MeetingNotesApplyMode,
     owners: Record<string, string | null>
   ) => Promise<void>;
 }
-
-const outline =
-  'px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xxs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors';
 
 export const RecordingMeetingNotes: React.FC<RecordingMeetingNotesProps> = ({
   plcId,
@@ -53,7 +48,6 @@ export const RecordingMeetingNotes: React.FC<RecordingMeetingNotesProps> = ({
 
   const working =
     recording.status === 'queued' || recording.status === 'transcribing';
-  // Re-evaluate a running job once a minute so a stuck one turns into Retry.
   useEffect(() => {
     if (!working) return;
     const id = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -93,7 +87,6 @@ export const RecordingMeetingNotes: React.FC<RecordingMeetingNotesProps> = ({
     owners: Record<string, string | null>
   ) => {
     if (!draft) return;
-    // Claim the draft first so two editors can't insert it twice; give it back if the write fails.
     await resolveDraft(recording.id, draft.generatedAt, 'inserted');
     try {
       await onApply(recording, mode, owners);
@@ -110,7 +103,7 @@ export const RecordingMeetingNotes: React.FC<RecordingMeetingNotesProps> = ({
   if (state === 'working') {
     status = (
       <span className="inline-flex items-center gap-1.5 text-xxs text-slate-500">
-        <Loader2 className="w-3 h-3 animate-spin" />
+        <Spinner size="xxs" />
         {t('plcDashboard.notes.meetingNotes.working', {
           defaultValue: 'Making notes',
         })}
@@ -125,16 +118,17 @@ export const RecordingMeetingNotes: React.FC<RecordingMeetingNotesProps> = ({
       </span>
     );
     action = (
-      <button
+      <Button
         {...tourAttr('plc-notes.review-open')}
         type="button"
         onClick={() => setReviewing(true)}
-        className="px-2.5 py-1 rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xxs font-bold transition-colors"
+        textCase="sentence"
+        size="xs"
       >
         {t('plcDashboard.notes.meetingNotes.review', {
           defaultValue: 'Review',
         })}
-      </button>
+      </Button>
     );
   } else if (state === 'failed') {
     status = (
@@ -146,32 +140,36 @@ export const RecordingMeetingNotes: React.FC<RecordingMeetingNotesProps> = ({
     );
     if (canRequest) {
       action = (
-        <button
+        <Button
           {...tourAttr('plc-notes.request-notes')}
           type="button"
           disabled={requesting}
           onClick={() => void request()}
-          className={outline}
+          variant="outline"
+          textCase="sentence"
+          size="xs"
         >
           {t('plcDashboard.notes.meetingNotes.retry', {
             defaultValue: 'Retry',
           })}
-        </button>
+        </Button>
       );
     }
   } else if (state === 'generate' && canRequest) {
     action = (
-      <button
+      <Button
         {...tourAttr('plc-notes.request-notes')}
         type="button"
         disabled={requesting}
         onClick={() => void request()}
-        className={outline}
+        variant="outline"
+        textCase="sentence"
+        size="xs"
       >
         {t('plcDashboard.notes.meetingNotes.generate', {
           defaultValue: 'Generate notes',
         })}
-      </button>
+      </Button>
     );
   }
 

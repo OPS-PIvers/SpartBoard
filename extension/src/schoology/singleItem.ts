@@ -1,5 +1,3 @@
-// The one quiz or bank a Schoology page shows, for the universal Send button's Schoology reader (IMPORT D14).
-
 import {
   courseOf,
   isClassicBankPage,
@@ -10,7 +8,6 @@ import {
   type SchoologyItem,
 } from './page';
 
-/** Null on Materials and Resources lists (their own checklist sends those) and on every other page. */
 export function singleItem(
   doc: Document,
   url: string

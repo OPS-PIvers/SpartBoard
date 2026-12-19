@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, Lock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import type { ProjectGroup, ProjectStep, ProjectStepState } from '@/types';
 import {
   STEP_STATE_LABELS,
@@ -10,6 +10,7 @@ import {
 import { STATE_STYLES } from '@/components/widgets/Projects/stepVisuals';
 import { StateMark } from '@/components/widgets/Projects/StateMark';
 import { ProjectStepStatePicker } from './ProjectStepStatePicker';
+import { Spinner } from '@/components/common/Spinner';
 
 const MIN_CELL = 120;
 const GAP = 8;
@@ -23,7 +24,6 @@ interface StripLayout {
   overflow: boolean;
 }
 
-/** Whole cells only: every visible step gets an equal share and none is cut off. */
 const layoutFor = (width: number, count: number): StripLayout => {
   if (count * MIN_CELL + (count - 1) * GAP + LIST_PAD <= width) {
     return {
@@ -41,7 +41,6 @@ const layoutFor = (width: number, count: number): StripLayout => {
   };
 };
 
-/** D41 — the rules lock an approved step, so a student cannot move it out of done. */
 const isApprovedLock = (step: ProjectStep, state: ProjectStepState): boolean =>
   step.requiresApproval === true && state === 'done';
 
@@ -105,7 +104,7 @@ const StepCell: React.FC<StepCellProps> = ({
           className={`flex w-10 shrink-0 items-center justify-center sm:h-10 sm:w-full ${STATE_STYLES[state].tone}`}
         >
           {busy ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Spinner size="sm" />
           ) : (
             <StateMark state={state} size="1.125rem" />
           )}
@@ -145,11 +144,9 @@ interface ProjectOwnGroupStepsProps {
   openStepId: string | null;
   onOpenStep: (stepId: string | null) => void;
   onPick: (step: ProjectStep, state: ProjectStepState) => void;
-  /** The teacher's view of this group: approval steps stay editable. */
   asTeacher?: boolean;
 }
 
-/** D47 — the student's own group as a colored row of step cells in the board's colors. */
 export const ProjectOwnGroupSteps: React.FC<ProjectOwnGroupStepsProps> = ({
   group,
   steps,
@@ -188,7 +185,6 @@ export const ProjectOwnGroupSteps: React.FC<ProjectOwnGroupStepsProps> = ({
     return () => observer.disconnect();
   }, [count]);
 
-  // Placed on the first measure only, so a resize or a live update never moves the strip.
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list || !layout) return;

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -33,7 +34,6 @@ interface StudioCanvasProps {
   tools: CanvasTools;
   setId: string;
   preset: DevicePreset;
-  /** Deletes a step with the Studio's undo toast (callout toolbar). */
   onDeleteStep?: (id: string) => void;
 }
 
@@ -43,7 +43,6 @@ const TOOL_ICONS: Record<DrawShape, typeof Square> = {
   polygon: Hexagon,
 };
 
-/** The Studio canvas: the real stage at the preset's true size, with the edit layer on top. */
 export const StudioCanvas: React.FC<StudioCanvasProps> = ({
   state,
   tools,
@@ -249,7 +248,6 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
       ref={attachRoot}
       data-gl-studio-canvas=""
       data-editing-step={editingStepId ?? undefined}
-      // Focusable so Enter, arrows and Tab can place, nudge and cycle steps.
       tabIndex={0}
       role="application"
       aria-label={t('glStudio.canvasLabel')}
@@ -385,17 +383,18 @@ export const StudioCanvas: React.FC<StudioCanvasProps> = ({
               </button>
             ))}
           </div>
-          <button
+          <Button
             type="button"
             {...tourAttr('studio.blur-apply')}
             onClick={() => void applyBlur()}
             disabled={blurRects.length === 0 || redaction.applying}
-            className="rounded-md bg-brand-blue-primary px-3 py-1.5 font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-1"
+            textCase="sentence"
+            size="sm"
           >
             {redaction.applying
               ? t('glStudio.blurApplying')
               : t('glStudio.blurApply')}
-          </button>
+          </Button>
           <button
             type="button"
             {...tourAttr('studio.blur-cancel')}

@@ -1,16 +1,12 @@
-// Guided Learning student view state: one union in place of the old started/completed/submitting/submitFailed/reachedEnd/endCardOpen booleans.
-
 import type { GuidedLearningResponse } from '@/types';
 
 export type SubmitStatus = 'idle' | 'submitting' | 'failed';
 
-/** In the player: the submit's status and the v2 end card. */
 export interface PlayingFlow {
   kind: 'playing';
   submit: SubmitStatus;
   reachedEnd: boolean;
   endCardOpen: boolean;
-  /** Bumped by Replay so the player remounts fresh. */
   replayKey: number;
 }
 
@@ -42,7 +38,6 @@ const playing = (replayKey: number): PlayingFlow => ({
   replayKey,
 });
 
-/** The next flow, or `state` itself when the event isn't allowed from it. */
 export function glFlowReducer(state: GLFlow, event: GLFlowEvent): GLFlow {
   switch (state.kind) {
     case 'notStarted':
@@ -84,7 +79,6 @@ export function glFlowReducer(state: GLFlow, event: GLFlowEvent): GLFlow {
   }
 }
 
-/** This student's response doc as the listener has reported it; `failed` keeps the last snapshot. */
 export type ResponseLoad =
   | { kind: 'off' }
   | { kind: 'loading'; failed: boolean }
@@ -150,7 +144,6 @@ export interface GLStudentScreenInput {
   response: ResponseLoad;
   isClosed: boolean;
   perPeriod: boolean;
-  /** A period gate or the student's own window holds the player until it opens. */
   gated?: boolean;
   assessmentMode: boolean;
   isStudentRole: boolean;
@@ -158,7 +151,6 @@ export interface GLStudentScreenInput {
   canEnter: boolean;
 }
 
-/** The one screen the student sees, picked in priority order from the session, their response and the local flow. */
 export function deriveGLStudentScreen(
   input: GLStudentScreenInput
 ): GLStudentScreen {
@@ -167,14 +159,11 @@ export function deriveGLStudentScreen(
   if (input.sessionError)
     return { kind: 'loadError', message: input.sessionError };
   if (!input.hasSession) return { kind: 'notFound' };
-  // Teacher skipped this student for this assignment.
   if (input.excluded) return { kind: 'excluded' };
 
   if (flow.kind !== 'completed' && response.kind !== 'off') {
     const saved = loadedResponse(response);
-    // A failed read must not look like "nothing submitted", or a returning student would resubmit.
     if (response.failed && !saved) return { kind: 'statusFailed' };
-    // Until the first snapshot lands, a save could not tell a create from an update.
     if (response.kind === 'loading') return { kind: 'awaitingResponse' };
     if (saved && typeof saved.completedAt === 'number') {
       return { kind: 'returningSubmitted', response: saved };
@@ -183,11 +172,9 @@ export function deriveGLStudentScreen(
 
   if (flow.kind === 'completed') return { kind: 'completed' };
 
-  // A submit already in flight lands inside the rules' grace window.
   const submitting = flow.kind === 'playing' && flow.submit === 'submitting';
   if (input.isClosed && !submitting) return { kind: 'closed' };
 
-  // Assessment mode refuses a join without a school sign-in, whose self-picked period no rule can check.
   if (input.perPeriod && input.assessmentMode && !input.isStudentRole) {
     return { kind: 'needsSignIn' };
   }

@@ -1,21 +1,15 @@
+import { Button } from '@/components/common/Button';
 import React, { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Mic, PenLine, ShieldCheck, X } from 'lucide-react';
 import { RecordingNoticeDrawingContext } from './recordingNoticeDrawing';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
-/**
- * Minn. Stat. § 13.04 subd. 2 Tennessen warning, shown once per assignment
- * before any recording UI mounts and before the mic is ever probed. All four
- * required elements appear: purpose, whether the student may refuse, what
- * happens if they do, and who else receives the recording.
- */
 export const RecordingConsentNotice: React.FC<{
   onAcknowledge: () => void;
   busy?: boolean;
-  /** 'reminder' is the re-read overlay: it closes, it never re-acknowledges. */
   variant?: 'acknowledge' | 'reminder';
-  /** The live (teacher-paced) quiz shell is dark; the self-paced one is light. */
   light?: boolean;
 }> = ({
   onAcknowledge,
@@ -105,13 +99,15 @@ export const RecordingConsentNotice: React.FC<{
         <dl className="mt-5 space-y-4">
           {elements.map((el) => (
             <div key={el.key}>
-              <dt
-                className={`text-xs font-bold uppercase tracking-wider ${
-                  light ? 'text-slate-500' : 'text-slate-300'
-                }`}
+              <SectionLabel
+                as="dt"
+                size="xs"
+                tracking="wider"
+                tone={light ? 'muted' : 'onDarkSlate'}
+                space="none"
               >
                 {el.label}
-              </dt>
+              </SectionLabel>
               <dd
                 className={`mt-1 text-sm leading-relaxed ${
                   light ? 'text-slate-700' : 'text-slate-200'
@@ -124,12 +120,16 @@ export const RecordingConsentNotice: React.FC<{
         </dl>
       )}
 
-      <button
+      <Button
         {...tourAttr('student.quiz.recording-notice-ok')}
         type="button"
         onClick={onAcknowledge}
         disabled={busy}
-        className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-blue-primary px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-blue-dark focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary disabled:cursor-not-allowed disabled:opacity-60"
+        textCase="sentence"
+        size="lg"
+        shape="xl"
+        fullWidth
+        className="mt-6"
       >
         {variant === 'reminder' ? (
           <X aria-hidden className="h-4 w-4" />
@@ -141,12 +141,11 @@ export const RecordingConsentNotice: React.FC<{
         {variant === 'reminder'
           ? t('quizMediaResponse.notice.close')
           : t('quizMediaResponse.notice.acknowledge')}
-      </button>
+      </Button>
     </section>
   );
 };
 
-/** Persistent "why we're asking" link that stays on the recorder itself. */
 export const RecordingNoticeReminder = React.forwardRef<
   HTMLButtonElement,
   { onOpen: () => void; disabled?: boolean; light?: boolean }

@@ -7,10 +7,8 @@ import {
 
 export type SchoolProfileGate = 'off' | 'checking' | SchoolProfileState;
 
-/** Checks the Chrome profile on load and each time the student comes back to the page. */
 export function useSchoolProfileGate(required: boolean): {
   gate: SchoolProfileGate;
-  /** True once the page had passed, so a later failure reads as a return. */
   passedBefore: boolean;
   recheck: () => void;
 } {

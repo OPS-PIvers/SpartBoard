@@ -11,13 +11,14 @@ import {
   ACTION_PANEL_MAX,
   ACTION_PANEL_MIN,
 } from '@/hooks/usePlcActionPanelWidth';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PanelResizerProps {
   width: number;
   onResize: (width: number) => void;
 }
 
-/** Drag handle on the Action items panel's left edge; dragging left widens it. */
 export const PanelResizer: React.FC<PanelResizerProps> = ({
   width,
   onResize,
@@ -79,7 +80,6 @@ interface NotesRailProps {
   onOpen: () => void;
 }
 
-/** The folded notes list: one button per note or doc, under the button that reopens the list. */
 export const NotesRail: React.FC<NotesRailProps> = ({ entries, onOpen }) => {
   const { t } = useTranslation();
   const showList = t('plcDashboard.notes.sidePanels.showNotes', {
@@ -137,7 +137,6 @@ interface ActionItemsRailProps {
   count: number;
 }
 
-/** The folded Action items panel: reopens it and shows how many are open. */
 export const ActionItemsRail: React.FC<ActionItemsRailProps> = ({
   onOpen,
   count,
@@ -184,22 +183,21 @@ export const ActionItemsPanel: React.FC<ActionItemsPanelProps> = ({
     <aside style={{ width }} className="shrink-0 flex flex-col overflow-hidden">
       <div className="shrink-0 h-14 flex items-center justify-between gap-2 px-3 border-b border-slate-200">
         {heading ?? (
-          <h3 className="text-xxs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="h3" space="none">
             {t('plcDashboard.notes.actionItems.title', {
               defaultValue: 'Action items',
             })}
-          </h3>
+          </SectionLabel>
         )}
-        <button
+        <IconButton
+          icon={<PanelRightClose className="w-4 h-4" />}
+          label={showList}
+          variant="brand-hover"
+          size="xs"
+          shape="rounded"
           {...tourAttr('plc-notes.panel-close')}
-          type="button"
           onClick={onClose}
-          aria-label={showList}
-          title={showList}
-          className="p-1 text-slate-400 hover:text-brand-blue-primary hover:bg-slate-100 rounded-md transition-colors"
-        >
-          <PanelRightClose className="w-4 h-4" />
-        </button>
+        />
       </div>
       <div className="flex-1 min-h-0 flex flex-col">{children}</div>
     </aside>

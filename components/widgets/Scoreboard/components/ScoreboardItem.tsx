@@ -4,7 +4,10 @@ import { Plus, Minus, Crown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { LeaderMark } from '../points';
 import { formatScoreDelta } from '../history';
+import { ScoreHoldButton } from './ScoreHoldButton';
+import { ScoreTapTarget } from './ScoreAmountMenu';
 import { useCountUp } from '../useCountUp';
+import { TeamNameFace } from './TeamNameFace';
 
 import {
   SCOREBOARD_COLORS as TEAM_COLORS,
@@ -110,6 +113,10 @@ const COLOR_STYLES: Record<
 };
 
 const DEFAULT_POINTS: readonly number[] = [1];
+const DEFAULT_QUICK: readonly number[] = [5, 10];
+
+// Caps the already window-scaled score (1em) at the cell height so it never overflows.
+const FIT_CELL_HEIGHT = 'min(1em, 100cqh)';
 
 const getStyles = (colorClass: ScoreboardColor) => COLOR_STYLES[colorClass];
 
@@ -120,33 +127,32 @@ export const ScoreboardItem = React.memo(
     widgetId,
     onUpdateScore,
     pointValues = DEFAULT_POINTS,
+    quickAmounts = DEFAULT_QUICK,
     leader = null,
     showLeader = false,
+    onOpenKeypad,
+    onRename,
   }: {
     team: ScoreboardTeam;
     teamPosition?: number;
     widgetId?: string;
     onUpdateScore: (id: string, delta: number) => void;
     pointValues?: readonly number[];
+    quickAmounts?: readonly number[];
     leader?: LeaderMark;
-    /** Reserves the leader line on every card so scores stay level. */
     showLeader?: boolean;
+    onOpenKeypad: (teamId: string, sign: 1 | -1) => void;
+    /** Present when a click on the name renames the team. */
+    onRename?: (teamId: string, name: string) => void;
   }) => {
     const { t } = useTranslation();
+    const holdFor = (sign: 1 | -1) => () => onOpenKeypad(team.id, sign);
     const shownScore = useCountUp(team.score);
-    const nameLength = Math.max(team.name.length, 8);
     const fieldKey = `team-${teamPosition}`;
     const multi = pointValues.length > 1;
-    // Normalize the persisted color through the known-palette set before
-    // it lands in className — an unknown value would interpolate into
-    // `bg-something-500` that Tailwind has no rule for, leaving white
-    // text on no background. The helper also logs once per unknown
-    // value so stale-data regressions surface in dev console.
     const colorClass = normalizeScoreboardColor(team.color);
     const buttonIconColor = getStyles(colorClass).button;
 
-    // Digit-aware sizing, per layout: stacked gets the full card width minus
-    // padding; side-by-side gets whatever the two button chips leave behind.
     const digitCount = Math.max(String(team.score ?? 0).length, 1);
     const stackedFontSize = `clamp(16px, min(${Math.min(
       70,
@@ -163,6 +169,19 @@ export const ScoreboardItem = React.memo(
       padding: 'clamp(3px, 3cqmin, 16px) clamp(3px, 2.5cqw, 22px)',
       minWidth: 'clamp(20px, min(16cqmin, 18cqw), 80px)',
     };
+    const scoreNode = (
+      <ScoreTapTarget
+        amounts={quickAmounts}
+        score={shownScore}
+        teamId={team.id}
+        onUpdateScore={onUpdateScore}
+        onOpenKeypad={onOpenKeypad}
+        fieldKey={fieldKey}
+        widgetId={widgetId}
+        bgClass={colorClass}
+        textClass={buttonIconColor}
+      />
+    );
     const sideFontSize = `clamp(16px, min(calc((100cqw - 72cqh) / ${(
       0.62 * digitCount
     ).toFixed(2)}), 50cqh), 220px)`;
@@ -177,15 +196,19 @@ export const ScoreboardItem = React.memo(
           className="flex flex-col items-center justify-center h-full w-full"
           style={{ padding: 'clamp(4px, 5cqmin, 24px)' }}
         >
-          <div
-            title={team.name}
+          <TeamNameFace
+            name={team.name}
+            onRename={onRename && ((name) => onRename(team.id, name))}
+            fieldKey={fieldKey}
+            widgetId={widgetId}
             className={`font-black uppercase text-white text-center w-full shrink-0 line-clamp-2 wrap-break-word leading-tight ${team.name.length > 12 ? 'tracking-wide' : 'tracking-widest'}`}
-            style={{
-              fontSize: `calc(clamp(9px, min(10cqmin, ${(170 / nameLength).toFixed(1)}cqw), 48px) * var(--widget-text-scale, 1))`,
+            style={(text, editing) => ({
+              // One line while typing, up to two once saved.
+              fontSize: `calc(clamp(9px, min(10cqmin, ${((editing ? 95 : 170) / Math.max(text.length, 8)).toFixed(1)}cqw), 48px) * var(--widget-text-scale, 1))`,
               marginBottom: 'clamp(2px, 2cqmin, 12px)',
               paddingLeft: 'clamp(2px, 2cqmin, 12px)',
               paddingRight: 'clamp(2px, 2cqmin, 12px)',
-            }}
+            })}
           >
             {leader && (
               <Crown
@@ -204,7 +227,7 @@ export const ScoreboardItem = React.memo(
               />
             )}
             {team.name}
-          </div>
+          </TeamNameFace>
           {showLeader && (
             <div
               className={`flex items-center justify-center font-bold text-white shrink-0 leading-none [@container(max-height:139px)]:hidden ${leader ? '' : 'invisible'}`}
@@ -234,14 +257,15 @@ export const ScoreboardItem = React.memo(
                 className="font-black text-white tabular-nums drop-shadow-xs text-center min-w-0 leading-none"
                 style={{ fontSize: multiFontSize }}
               >
-                {shownScore}
+                {scoreNode}
               </div>
               <div
                 className="flex flex-wrap items-center justify-center w-full"
                 style={{ gap: 'clamp(2px, 2cqw, 14px)' }}
               >
-                <button
-                  onClick={() => onUpdateScore(team.id, -pointValues[0])}
+                <ScoreHoldButton
+                  onTap={() => onUpdateScore(team.id, -pointValues[0])}
+                  onHold={holdFor(-1)}
                   aria-label={t('widgets.scoreboard.removePoints', {
                     count: pointValues[0],
                   })}
@@ -255,11 +279,12 @@ export const ScoreboardItem = React.memo(
                   style={amountButtonStyle}
                 >
                   {formatScoreDelta(-pointValues[0])}
-                </button>
+                </ScoreHoldButton>
                 {pointValues.map((value, i) => (
-                  <button
+                  <ScoreHoldButton
                     key={value}
-                    onClick={() => onUpdateScore(team.id, value)}
+                    onTap={() => onUpdateScore(team.id, value)}
+                    onHold={holdFor(1)}
                     aria-label={t('widgets.scoreboard.addPoints', {
                       count: value,
                     })}
@@ -279,18 +304,19 @@ export const ScoreboardItem = React.memo(
                     style={amountButtonStyle}
                   >
                     {formatScoreDelta(value)}
-                  </button>
+                  </ScoreHoldButton>
                 ))}
               </div>
             </div>
           ) : (
-            /* Wraps to score-over-buttons on portrait cards; one row once the card is clearly wider than tall. */
+            /* Score over buttons on portrait cards; one row once the card is clearly wider than tall. The score cell caps the score to the room left, so long names never push the buttons out. */
             <div
-              className="flex flex-wrap content-center items-center justify-center w-full flex-1 min-h-0 [@container(min-aspect-ratio:1.4)]:flex-nowrap"
+              className="grid w-full flex-1 min-h-0 items-center [grid-template:'score_score'_minmax(0,1fr)_'minus_plus'_auto/1fr_1fr] [@container(min-aspect-ratio:1.4)]:[grid-template:'minus_score_plus'_minmax(0,1fr)/auto_minmax(0,1fr)_auto]"
               style={{ gap: 'clamp(4px, 4cqmin, 24px)' }}
             >
-              <button
-                onClick={() => onUpdateScore(team.id, -1)}
+              <ScoreHoldButton
+                onTap={() => onUpdateScore(team.id, -1)}
+                onHold={holdFor(-1)}
                 aria-label="Decrease score"
                 {...tourFieldAttr(
                   'scoreboard.remove-point',
@@ -298,7 +324,7 @@ export const ScoreboardItem = React.memo(
                   fieldKey
                 )}
                 data-tour-widget={widgetId}
-                className={`bg-white ${buttonIconColor} rounded-lg shadow-xs hover:bg-slate-50 active:scale-95 transition shrink-0 flex items-center justify-center`}
+                className={`[grid-area:minus] justify-self-end bg-white ${buttonIconColor} rounded-lg shadow-xs hover:bg-slate-50 active:scale-95 transition shrink-0 flex items-center justify-center`}
                 style={{ padding: 'clamp(4px, 6cqmin, 28px)' }}
               >
                 <Minus
@@ -307,21 +333,23 @@ export const ScoreboardItem = React.memo(
                     height: 'clamp(12px, 14cqmin, 56px)',
                   }}
                 />
-              </button>
+              </ScoreHoldButton>
               {/* --fs-pick is only set inside the container query, so the fallback picks the stacked size. */}
               <div
-                className="order-first basis-full font-black text-white tabular-nums drop-shadow-xs text-center min-w-0 leading-none [@container(min-aspect-ratio:1.4)]:order-0 [@container(min-aspect-ratio:1.4)]:basis-auto [@container(min-aspect-ratio:1.4)]:flex-1 [@container(min-aspect-ratio:1.4)]:[--fs-pick:var(--fs-side)]"
+                className="[grid-area:score] flex items-center justify-center h-full w-full min-w-0 min-h-0 font-black text-white tabular-nums drop-shadow-xs text-center leading-none [@container(min-aspect-ratio:1.4)]:[--fs-pick:var(--fs-side)]"
                 style={
                   {
                     '--fs-side': sideFontSize,
                     fontSize: `var(--fs-pick, ${stackedFontSize})`,
+                    containerType: 'size',
                   } as React.CSSProperties
                 }
               >
-                {shownScore}
+                <div style={{ fontSize: FIT_CELL_HEIGHT }}>{scoreNode}</div>
               </div>
-              <button
-                onClick={() => onUpdateScore(team.id, 1)}
+              <ScoreHoldButton
+                onTap={() => onUpdateScore(team.id, 1)}
+                onHold={holdFor(1)}
                 aria-label="Increase score"
                 {...tourFieldAttr(
                   'scoreboard.add-point',
@@ -329,7 +357,7 @@ export const ScoreboardItem = React.memo(
                   fieldKey
                 )}
                 data-tour-widget={widgetId}
-                className={`bg-white ${buttonIconColor} rounded-lg shadow-xs hover:bg-slate-50 active:scale-95 transition shrink-0 flex items-center justify-center`}
+                className={`[grid-area:plus] justify-self-start [@container(min-aspect-ratio:1.4)]:justify-self-end bg-white ${buttonIconColor} rounded-lg shadow-xs hover:bg-slate-50 active:scale-95 transition shrink-0 flex items-center justify-center`}
                 style={{ padding: 'clamp(4px, 6cqmin, 28px)' }}
               >
                 <Plus
@@ -338,7 +366,7 @@ export const ScoreboardItem = React.memo(
                     height: 'clamp(12px, 14cqmin, 56px)',
                   }}
                 />
-              </button>
+              </ScoreHoldButton>
             </div>
           )}
         </div>
@@ -346,13 +374,10 @@ export const ScoreboardItem = React.memo(
     );
   },
   (prevProps, nextProps) => {
-    // ⚡ BOLT OPTIMIZATION: Custom props equality check to prevent unnecessary re-renders.
-    // The `team` prop is an object that may be recreated by the parent component,
-    // even if its content hasn't changed. By doing a shallow comparison of its
-    // specific primitive properties instead of relying on default object equality,
-    // we prevent all `ScoreboardItem`s from re-rendering when only a single team's score updates.
     return (
       prevProps.onUpdateScore === nextProps.onUpdateScore &&
+      prevProps.onOpenKeypad === nextProps.onOpenKeypad &&
+      prevProps.onRename === nextProps.onRename &&
       prevProps.teamPosition === nextProps.teamPosition &&
       prevProps.widgetId === nextProps.widgetId &&
       prevProps.team.id === nextProps.team.id &&
@@ -363,7 +388,9 @@ export const ScoreboardItem = React.memo(
       prevProps.leader === nextProps.leader &&
       prevProps.showLeader === nextProps.showLeader &&
       (prevProps.pointValues ?? DEFAULT_POINTS).join() ===
-        (nextProps.pointValues ?? DEFAULT_POINTS).join()
+        (nextProps.pointValues ?? DEFAULT_POINTS).join() &&
+      (prevProps.quickAmounts ?? DEFAULT_QUICK).join() ===
+        (nextProps.quickAmounts ?? DEFAULT_QUICK).join()
     );
   }
 );

@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, {
   useCallback,
   useEffect,
@@ -6,10 +8,11 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { EyeOff, Loader2, Plus } from 'lucide-react';
+import { EyeOff, Plus } from 'lucide-react';
 import { useDialog } from '@/context/useDialog';
 import type {
   ActivityWallIdentificationMode,
+  ActivityWallSession,
   ActivityWallSubmission,
 } from '@/types';
 import {
@@ -23,7 +26,11 @@ import {
   getSessionIdFromPath,
   useActivityWallStudentSession,
 } from './useActivityWallStudentSession';
-import { makeEngagementFooter, useWallEngagement } from './engagement';
+import {
+  makeEngagementFooter,
+  useWallEngagement,
+  type RenderEngagementFooter,
+} from './engagement';
 import { labelForWall } from './engagement/participantLabel';
 import { WallCard, WallShell } from './submission/WallShell';
 import { ComposerSheet } from './submission/ComposerSheet';
@@ -37,6 +44,7 @@ import {
   type PostDraft,
 } from './submission/submitPost';
 import { tourAttr } from '@/config/tourAnchors';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const IMAGE_SIZE_STORAGE_KEY = 'activity_wall_student_image_size';
 const identityStorageKey = (sessionId: string) =>
@@ -86,10 +94,6 @@ type SheetState =
   | { kind: 'create'; placement: WallPlacement }
   | { kind: 'edit'; post: ActivityWallSubmission };
 
-const inputClass =
-  'w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
-
-/** Arrival screen for name / PIN walls; remembered per session in localStorage. */
 const IdentityScreen: React.FC<{
   mode: ActivityWallIdentificationMode;
   onDone: (identity: Identity) => void;
@@ -119,14 +123,13 @@ const IdentityScreen: React.FC<{
             >
               Your name
             </label>
-            <input
+            <TextField
               id="aw-identity-name"
-              {...tourAttr('student.activity-wall.identity-name')}
-              className={inputClass}
+              anchor={tourAttr('student.activity-wall.identity-name')}
               value={name}
               maxLength={60}
               autoComplete="off"
-              onChange={(event) => setName(event.target.value)}
+              onChange={setName}
             />
           </div>
         )}
@@ -138,26 +141,28 @@ const IdentityScreen: React.FC<{
             >
               Your PIN
             </label>
-            <input
+            <TextField
               id="aw-identity-pin"
-              {...tourAttr('student.activity-wall.identity-pin')}
-              className={inputClass}
+              anchor={tourAttr('student.activity-wall.identity-pin')}
               value={pin}
               maxLength={20}
               inputMode="numeric"
               autoComplete="off"
-              onChange={(event) => setPin(event.target.value)}
+              onChange={setPin}
             />
           </div>
         )}
-        <button
+        <Button
           type="submit"
           disabled={!valid}
           {...tourAttr('student.activity-wall.identity-continue')}
-          className="w-full rounded-xl bg-brand-blue-primary py-2 font-bold text-white transition hover:bg-brand-blue-light focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2 disabled:opacity-60"
+          textCase="sentence"
+          size="sm"
+          shape="xl"
+          fullWidth
         >
           Continue
-        </button>
+        </Button>
       </form>
     </WallCard>
   );
@@ -166,7 +171,6 @@ const IdentityScreen: React.FC<{
 const CLOSED_WALL_MESSAGE =
   'Your teacher closed this wall. New posts cannot be added.';
 
-// Rules refuse a post once the wall closes mid-draft; only then is it "closed".
 const isPermissionDenied = (error: unknown): boolean =>
   typeof error === 'object' &&
   error !== null &&
@@ -218,7 +222,6 @@ export const ActivityWallStudentApp: React.FC = () => {
     }
   }, []);
 
-  // Notices fade on a timer (external), so the banner never sticks around.
   useEffect(() => {
     if (!notice) return;
     const handle = window.setTimeout(() => setNotice(null), 4000);
@@ -232,12 +235,7 @@ export const ActivityWallStudentApp: React.FC = () => {
   }, [setSheet, setSheetError, setProgress]);
 
   if (state.kind === 'loading' || state.kind === 'redirecting') {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4 text-center text-slate-700">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" />
-        Loading activity…
-      </div>
-    );
+    return <PageLoader label="Loading activity…" className="bg-slate-100" />;
   }
 
   if (state.kind === 'not-found') {
@@ -284,7 +282,6 @@ export const ActivityWallStudentApp: React.FC = () => {
       : state.participantLabel
   );
   const open = wall.acceptingResponses !== false;
-  const isWordCloud = wall.layout === 'wordcloud';
   const canAdd = open && !capExhausted(wall, uid, myPosts);
   const canEdit = open && wall.allowStudentEdit === true;
   const canDelete = open && wall.allowStudentDelete === true;
@@ -390,6 +387,67 @@ export const ActivityWallStudentApp: React.FC = () => {
   };
 
   return (
+    <StudentWallView
+      wall={wall}
+      posts={posts}
+      uid={uid}
+      wallVisible={wallVisible}
+      notice={notice}
+      imageSize={imageSize}
+      onImageSizeChange={setImageSize}
+      onAddAt={canAdd ? openCreate : undefined}
+      onEdit={canEdit ? onEdit : undefined}
+      onDelete={canDelete ? (id) => void onDelete(id) : undefined}
+      renderFooter={renderFooter}
+      composer={
+        sheet && (
+          <ComposerSheet
+            key={sheet.kind === 'edit' ? sheet.post.id : 'create'}
+            session={wall}
+            placement={sheet.kind === 'create' ? sheet.placement : undefined}
+            editing={sheet.kind === 'edit' ? sheet.post : undefined}
+            onSubmit={(draft, placement) => void onSubmit(draft, placement)}
+            onClose={closeSheet}
+            busy={busy}
+            progress={progress}
+            error={sheetError}
+          />
+        )
+      }
+    />
+  );
+};
+
+export const StudentWallView: React.FC<{
+  wall: ActivityWallSession;
+  posts: ActivityWallSubmission[];
+  uid: string;
+  wallVisible: boolean;
+  notice: string | null;
+  imageSize: WallImageSize;
+  onImageSizeChange: (size: WallImageSize) => void;
+  onAddAt?: (placement?: WallPlacement) => void;
+  onEdit?: (id: string) => void;
+  onDelete?: (id: string) => void;
+  renderFooter?: RenderEngagementFooter;
+  composer?: React.ReactNode;
+}> = ({
+  wall,
+  posts,
+  uid,
+  wallVisible,
+  notice,
+  imageSize,
+  onImageSizeChange,
+  onAddAt,
+  onEdit,
+  onDelete,
+  renderFooter,
+  composer,
+}) => {
+  const open = wall.acceptingResponses !== false;
+  const isWordCloud = wall.layout === 'wordcloud';
+  return (
     <StudentWallTourContext.Provider value={true}>
       <WallShell
         appearance={wall.appearance}
@@ -397,7 +455,7 @@ export const ActivityWallStudentApp: React.FC = () => {
         prompt={wall.prompt}
         open={open}
         imageSize={imageSize}
-        onImageSizeChange={setImageSize}
+        onImageSizeChange={onImageSizeChange}
       >
         <div className="flex h-full flex-col">
           {!wallVisible && (
@@ -426,39 +484,31 @@ export const ActivityWallStudentApp: React.FC = () => {
               showNames={wall.showNames ?? false}
               imageSize={imageSize}
               viewerUid={uid}
-              onAddAt={canAdd ? openCreate : undefined}
-              onEdit={canEdit ? onEdit : undefined}
-              onDelete={canDelete ? (id) => void onDelete(id) : undefined}
+              onAddAt={onAddAt}
+              onEdit={onEdit}
+              onDelete={onDelete}
               renderFooter={renderFooter}
             />
           </div>
         </div>
 
-        {canAdd && (
-          <button
+        {onAddAt && (
+          <Button
             type="button"
-            onClick={() => openCreate()}
+            onClick={() => onAddAt()}
             {...tourAttr('student.activity-wall.add-post')}
-            className="absolute bottom-5 right-5 [html[data-student-help]_&]:bottom-20 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-base font-bold text-white shadow-lg transition hover:bg-emerald-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+            variant="success"
+            textCase="sentence"
+            size="lg"
+            shape="pill"
+            className="absolute bottom-5 right-5 [html[data-student-help]_&]:bottom-20"
           >
             <Plus className="h-5 w-5" aria-hidden="true" />
             {isWordCloud ? 'Add word' : 'Add post'}
-          </button>
+          </Button>
         )}
 
-        {sheet && (
-          <ComposerSheet
-            key={sheet.kind === 'edit' ? sheet.post.id : 'create'}
-            session={wall}
-            placement={sheet.kind === 'create' ? sheet.placement : undefined}
-            editing={sheet.kind === 'edit' ? sheet.post : undefined}
-            onSubmit={(draft, placement) => void onSubmit(draft, placement)}
-            onClose={closeSheet}
-            busy={busy}
-            progress={progress}
-            error={sheetError}
-          />
-        )}
+        {composer}
       </WallShell>
     </StudentWallTourContext.Provider>
   );

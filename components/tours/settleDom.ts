@@ -1,21 +1,15 @@
 import type { SettleHost } from './playbackEngine';
 
-/** How far around the target a change still counts as near it. */
 export const SETTLE_MARGIN_PX = 48;
-/** Records checked one by one per batch; a bigger batch counts as a change without being read. */
 export const SETTLE_MAX_RECORDS = 40;
-// Frame sampling where a document has no requestAnimationFrame (a hidden tab or a test).
 const FRAME_FALLBACK_MS = 16;
 
 export interface DomSettleOptions {
-  /** The element whose surroundings must rest; null watches the whole document. */
   near: () => Element | null;
   margin?: number;
-  /** Changes inside these (the tour's own UI) never count. */
   ignore?: (el: Element) => boolean;
 }
 
-// Attributes that can open, close or move something; others (a presence dot's data-on) only repaint.
 const LAYOUT_ATTRS = new Set([
   'class',
   'style',
@@ -26,13 +20,10 @@ const LAYOUT_ATTRS = new Set([
   'data-state',
 ]);
 
-/** Only text changed (a ticking clock), which moves nothing around it. */
 const textOnly = (r: MutationRecord) =>
   r.type === 'characterData' ||
   (r.type === 'childList' &&
-    [...r.addedNodes, ...r.removedNodes].every(
-      (n) => n.nodeType === 3 /* Node.TEXT_NODE */
-    ));
+    [...r.addedNodes, ...r.removedNodes].every((n) => n.nodeType === 3));
 
 const elementOf = (node: Node): Element | null =>
   node instanceof Element ? node : node.parentElement;
@@ -43,7 +34,6 @@ const overlaps = (a: DOMRect, b: DOMRect) =>
 const sameBox = (a: DOMRect, b: DOMRect) =>
   a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
-/** A settle host over a real document: its timers, mutations near `near`, and `near`'s own box moving between frames (CSS transitions, scrolling). */
 export function domSettleHost(
   doc: Document,
   { near, margin = SETTLE_MARGIN_PX, ignore }: DomSettleOptions
@@ -67,7 +57,6 @@ export function domSettleHost(
       return () => clear(id);
     },
     watch(onChange) {
-      // A batch is read against one box, measured once and only when a cheap check can't decide.
       const counts = (records: MutationRecord[]) => {
         if (records.length > SETTLE_MAX_RECORDS) return true;
         const target = near();
@@ -85,16 +74,13 @@ export function domSettleHost(
         for (const r of layout) {
           const el = elementOf(r.target);
           if (!el || ignore?.(el)) continue;
-          // Text inside the target changes it; text elsewhere moves nothing.
           if (textOnly(r)) {
             if (target.contains(el)) return true;
             continue;
           }
           if (seen.has(el)) continue;
           seen.add(el);
-          // Inside the target, or an ancestor whose layout carries it.
           if (target.contains(el) || el.contains(target)) return true;
-          // A removed node's parent stays connected, so its box still says where the change was.
           if (!el.isConnected) return true;
           if (!box) {
             const r0 = target.getBoundingClientRect();
@@ -120,7 +106,6 @@ export function domSettleHost(
         attributes: true,
         characterData: true,
       });
-      // One box read per frame on the target, so movement with no mutation (transitions, scrolling) counts too.
       let last: { el: Element | null; box: DOMRect | null } = {
         el: near(),
         box: null,

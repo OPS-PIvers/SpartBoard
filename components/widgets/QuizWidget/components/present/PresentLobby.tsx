@@ -7,10 +7,6 @@ interface PresentLobbyProps {
   joined: number;
 }
 
-/**
- * Wayfinding owns the lobby: SSO students have no code to type, so the screen
- * names the path to the assignment instead.
- */
 export const PresentLobby: React.FC<PresentLobbyProps> = ({
   session,
   joined,

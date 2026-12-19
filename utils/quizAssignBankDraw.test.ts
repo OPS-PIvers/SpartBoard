@@ -321,6 +321,75 @@ describe('frozen plain-quiz assignments', () => {
     expect(out.questions[0].correctAnswer).toBe('b');
   });
 
+  it('takes a fixed question’s new points along with its partial credit', () => {
+    const blanks = {
+      ...q('q1'),
+      type: 'FIB' as const,
+      correctAnswer: 'a\u001Fb\u001Fc',
+      incorrectAnswers: [],
+      points: 3,
+    };
+    const out = applyCurrentAnswerKeys(
+      baseQuiz({ questions: [blanks] }),
+      library([{ ...blanks, points: 5, allowPartialCredit: true }]),
+      new Map(),
+      { sameTextOnly: true }
+    );
+    expect(out.questions[0].points).toBe(5);
+    expect(out.questions[0].allowPartialCredit).toBe(true);
+  });
+
+  it('takes new points even when the choices changed, but keeps the as-assigned key', () => {
+    const out = applyCurrentAnswerKeys(
+      baseQuiz({ questions: [{ ...q('q1'), points: 3 }] }),
+      library([
+        { ...q('q1'), points: 5, correctAnswer: 'c', incorrectAnswers: ['d'] },
+      ]),
+      new Map(),
+      { sameTextOnly: true }
+    );
+    expect(out.questions[0].points).toBe(5);
+    expect(out.questions[0].correctAnswer).toBe('a');
+  });
+
+  it('takes new points on a free-response question', () => {
+    const fr: QuizQuestion = {
+      ...q('q1'),
+      type: 'free-response',
+      correctAnswer: '',
+      incorrectAnswers: [],
+      points: 3,
+    };
+    const out = applyCurrentAnswerKeys(
+      baseQuiz({ questions: [fr] }),
+      library([{ ...fr, points: 4 }]),
+      new Map(),
+      { sameTextOnly: true }
+    );
+    expect(out.questions[0].points).toBe(4);
+  });
+
+  it('drops frozen points when the question went back to the default', () => {
+    const out = applyCurrentAnswerKeys(
+      baseQuiz({ questions: [{ ...q('q1'), points: 3 }] }),
+      library([q('q1')]),
+      new Map(),
+      { sameTextOnly: true }
+    );
+    expect('points' in out.questions[0]).toBe(false);
+  });
+
+  it('keeps the as-assigned points on a reworded question', () => {
+    const frozen = baseQuiz({ questions: [{ ...q('q1'), points: 3 }] });
+    const out = applyCurrentAnswerKeys(
+      frozen,
+      library([{ ...q('q1'), text: 'New wording', points: 5 }]),
+      new Map(),
+      { sameTextOnly: true }
+    );
+    expect(out).toBe(frozen);
+  });
+
   it('keeps the as-assigned question when the choices changed', () => {
     const frozen = baseQuiz({ questions: [q('q1')] });
     const out = applyCurrentAnswerKeys(

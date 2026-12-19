@@ -1,24 +1,18 @@
-// Notes & Docs page layout: the notes list with earlier meeting records, and the open note (TEAMS_REDESIGN T11, T15).
-
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, FileText, Plus } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { useClickOutside } from '@/hooks/useClickOutside';
-import {
-  EYEBROW,
-  MENU_ITEM,
-  MENU_PANEL,
-} from '@/components/plc/redesignMockup/ui';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface NotesListEntry {
   key: string;
   title: string;
   meta: string;
   active: boolean;
-  /** Docs and old meeting records show a file glyph. */
   icon?: boolean;
   onSelect: () => void;
 }
@@ -115,30 +109,23 @@ export const NotesDocsView: React.FC<NotesDocsViewProps> = ({
                   onClick={() => setMenuOpen((v) => !v)}
                 />
                 {menuOpen && (
-                  <div
-                    role="menu"
-                    className={`absolute right-0 top-full z-20 mt-1 w-56 ${MENU_PANEL}`}
-                  >
+                  <MenuPanel className="absolute right-0 top-full z-20 mt-1 w-56">
                     {newMenu.map((item) => (
-                      <button
+                      <MenuRow
                         key={item.key}
-                        type="button"
-                        role="menuitem"
+                        label={item.label}
                         {...tourFieldAttr(
                           'teams.notes.new-menu-item',
                           'teams-notes',
                           item.key
                         )}
-                        className={MENU_ITEM}
                         onClick={() => {
                           setMenuOpen(false);
                           item.run();
                         }}
-                      >
-                        {item.label}
-                      </button>
+                      />
                     ))}
-                  </div>
+                  </MenuPanel>
                 )}
               </div>
             )}
@@ -156,11 +143,16 @@ export const NotesDocsView: React.FC<NotesDocsViewProps> = ({
           ))}
           {records.length > 0 && (
             <>
-              <h4 className={`${EYEBROW} px-3 pb-1 pt-4`}>
+              <SectionLabel
+                as="h4"
+                size="xs"
+                space="none"
+                className="px-3 pb-1 pt-4"
+              >
                 {t('teams.notes.earlierMeetings', {
                   defaultValue: 'Earlier meetings',
                 })}
-              </h4>
+              </SectionLabel>
               {records.map((entry) => (
                 <NoteListItem key={entry.key} entry={entry} />
               ))}
@@ -193,7 +185,6 @@ export interface MeetingNoteArticleProps {
   footer?: React.ReactNode;
 }
 
-/** The open note: title row, meeting line, then each template section with its blocks. */
 export const MeetingNoteArticle: React.FC<MeetingNoteArticleProps> = ({
   title,
   actions,

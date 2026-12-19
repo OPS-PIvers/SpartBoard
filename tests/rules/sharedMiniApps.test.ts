@@ -1,5 +1,3 @@
-// shared_mini_apps: staff read by id, author-stamped create with a key allowlist, no list.
-// Requires the Firestore emulator: pnpm run test:rules
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';
@@ -43,6 +41,15 @@ beforeAll(async () => {
       originalAuthor: AUTHOR_UID,
       sharedAt: 1,
     });
+    for (const uid of [AUTHOR_UID, COLLEAGUE_UID]) {
+      await setDoc(
+        doc(
+          ctx.firestore(),
+          `organizations/orono/members/${uid}@orono.k12.mn.us`
+        ),
+        { status: 'active', roleId: 'teacher' }
+      );
+    }
   });
 });
 
@@ -88,6 +95,9 @@ describe('shared_mini_apps read', () => {
       getDoc(doc(staff(COLLEAGUE_UID), 'shared_mini_apps/s1'))
     );
   });
+  it('refuses a district account with no staff member doc', async () => {
+    await assertFails(getDoc(doc(staff('nodoc-uid'), 'shared_mini_apps/s1')));
+  });
   it('refuses students and anonymous users, since it carries the key', async () => {
     await assertFails(getDoc(doc(student(), 'shared_mini_apps/s1')));
     await assertFails(getDoc(doc(anon(), 'shared_mini_apps/s1')));
@@ -122,6 +132,18 @@ describe('shared_mini_apps create', () => {
         valid(COLLEAGUE_UID)
       )
     );
+  });
+  it('lets staff share a big app by its Drive file, and a colleague read it', async () => {
+    const ref = await assertSucceeds(
+      addDoc(collection(staff(AUTHOR_UID), 'shared_mini_apps'), {
+        ...valid(AUTHOR_UID),
+        html: '',
+        htmlFile: { driveFileId: 'drive-file-1', bytes: 21_000_000 },
+        submitCheck: { len: 21_000_000, submits: true },
+      })
+    );
+    await assertSucceeds(getDoc(doc(staff(COLLEAGUE_UID), ref.path)));
+    await assertFails(getDoc(doc(student(), ref.path)));
   });
   it('refuses extra fields', async () => {
     await assertFails(

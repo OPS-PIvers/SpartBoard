@@ -137,12 +137,12 @@ describe('TrackedFlashcardAdapter', () => {
 
   it('writes attempt fields at once, with the base fields a new doc needs', async () => {
     const { adapter, writes } = setup();
-    await adapter.writeAttemptFields({ attemptStartedAt: 500 });
+    await adapter.writeAttemptFields({ attemptStartedAt: 'server' });
     expect(writes[0]).toMatchObject({
       classId: 'class-a',
       cards: {},
       round: 1,
-      attemptStartedAt: 500,
+      attemptStartedAt: 'server',
     });
     await adapter.writeAttemptFields({ handRaisedAt: null });
     expect(writes[1]).toMatchObject({ handRaisedAt: null });
@@ -494,5 +494,48 @@ describe('Speak progress (F7, F8)', () => {
     expect(writes[1]?.cards).toHaveProperty('card-a');
     expect(writes[1]).not.toHaveProperty('speak');
     expect(writes[1]).not.toHaveProperty('speakSounds');
+  });
+
+  it('rejects a refused exit log and sends the rest of that write again without it', async () => {
+    const writes: FlashcardProgressWrite[] = [];
+    const adapter = new TrackedFlashcardAdapter({
+      classId: 'class-a',
+      initial: null,
+      write: (payload) => {
+        writes.push(payload);
+        if (payload.tabExits) {
+          return Promise.reject(
+            Object.assign(new Error('denied'), { code: 'permission-denied' })
+          );
+        }
+        return Promise.resolve();
+      },
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    adapter.recordSpeak('card-a', true, 90, 1, tally);
+    const exits = [
+      { leftAt: 1, attempt: 0 },
+      { leftAt: 2, attempt: 0 },
+    ];
+    await expect(adapter.writeTabExits(exits)).rejects.toThrow('denied');
+    await adapter.flush();
+    expect(writes).toHaveLength(2);
+    expect(writes[0]?.speak).toHaveProperty('card-a');
+    expect(writes[1]).not.toHaveProperty('tabExits');
+    expect(writes[1]?.speak).toHaveProperty('card-a');
+  });
+
+  it('resolves an exit log once it is saved', async () => {
+    const writes: FlashcardProgressWrite[] = [];
+    const adapter = new TrackedFlashcardAdapter({
+      classId: 'class-a',
+      initial: null,
+      write: (payload) => {
+        writes.push(payload);
+        return Promise.resolve();
+      },
+    });
+    await adapter.writeTabExits([{ leftAt: 1, attempt: 0 }]);
+    expect(writes[0]?.tabExits).toEqual([{ leftAt: 1, attempt: 0 }]);
   });
 });

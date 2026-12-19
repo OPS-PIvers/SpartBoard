@@ -38,6 +38,9 @@ any on-screen text. This file is only the word list. When Paul picks a new word,
 | the page, your assignment                                                | the check, the try, a feature name used as a place   | student-facing copy                                     |
 | Unscored value                                                           | a sentence explaining what a flag does to a cell     | Gradebook flags                                         |
 | Discussion Notes                                                         | Decisions                                            | meeting notes template                                  |
+| Part ("Part 2 of 5"); lowercase mid-sentence ("this part")               | step, task, lesson, item                             | Professional Learning modules                           |
+| Event (a live Part with check-in and check-out codes)                    | session, workshop, meeting                           | Professional Learning modules                           |
+| Overdue                                                                  | late, missing                                        | staff Required work past its due date                   |
 
 - Menu items and buttons never end in "…" or "...", even when they open a dialog.
 - Never send a user to the school office.

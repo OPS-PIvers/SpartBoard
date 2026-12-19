@@ -1,4 +1,3 @@
-// Rubric tools (plan: "Tools", PR 3). Mirrors useRubrics.saveRubric and RubricBuilderPanel validation.
 import type * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { randomUUID } from 'node:crypto';
@@ -61,7 +60,6 @@ export interface CriterionInput {
 const optionalText = (value: string | undefined): string | undefined =>
   value?.trim() ? value.trim() : undefined;
 
-/** Tool input → stored criteria, reusing ids the teacher's grades point at. */
 export function buildCriteria(
   inputs: CriterionInput[],
   previous: RubricCriterion[],
@@ -177,7 +175,6 @@ async function saveRubricEdit(
   };
 }
 
-/** restore_revision for rubrics; called from tools.ts. */
 export async function restoreRubricRevision(
   ctx: ToolContext,
   rev: admin.firestore.DocumentSnapshot
@@ -210,15 +207,14 @@ const scaleSchema = z
   .min(2)
   .max(61)
   .describe(
-    'Scoring guides only (every criterion has examples). One percent for each possible rubric score, from 0 up to the criteria total, never going down: a 6-point guide takes 7 numbers, such as [60, 75, 80, 85, 90, 95, 100]. The score is that percent of total_points.'
+    'One percent for each possible rubric score, from 0 up to the criteria total, never going down: a 6-point rubric takes 7 numbers, such as [60, 75, 80, 85, 90, 95, 100]. The score is that percent of total_points.'
   );
 
-/** Mirrors withFittedScale in utils/rubricPoints.ts: saved rows kept, new totals at plain percent, none on a levels rubric. */
 export function fitScale(
   scale: number[] | undefined,
   criteria: RubricCriterion[]
 ): number[] | undefined {
-  if (!scale || !criteria.some((c) => c.guide)) return undefined;
+  if (!scale) return undefined;
   const max = rubricMaxPoints(criteria);
   return Array.from({ length: max + 1 }, (_, n) =>
     n < scale.length
@@ -229,16 +225,11 @@ export function fitScale(
   );
 }
 
-/** A Scale must fit the guide: one row per possible Rubric score, never decreasing. */
 function checkScale(scale: number[], criteria: RubricCriterion[]): void {
-  if (!criteria.every((c) => c.guide))
-    throw new ToolError(
-      'A scale needs a scoring guide: give every criterion examples.'
-    );
   const max = rubricMaxPoints(criteria);
   if (scale.length !== max + 1)
     throw new ToolError(
-      `This guide totals ${max} points, so the scale needs ${max + 1} percents, for scores 0 to ${max}.`
+      `This rubric totals ${max} points, so the scale needs ${max + 1} percents, for scores 0 to ${max}.`
     );
   if (scale.some((p, i) => i > 0 && p < scale[i - 1]))
     throw new ToolError(
@@ -246,7 +237,6 @@ function checkScale(scale: number[], criteria: RubricCriterion[]): void {
     );
 }
 
-/** Total points is a preview feature; a teacher without it gets a plain refusal. */
 async function assertTotalPointsAllowed(ctx: ToolContext): Promise<void> {
   if (
     !(await isGlobalFeatureGranted(
@@ -419,7 +409,7 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
           .nullable()
           .optional()
           .describe(
-            'Scoring guides only: one percent per possible rubric score, from 0 up, never going down. Pass null to remove the scale. Send it again whenever the criteria total changes.'
+            'One percent per possible rubric score, from 0 up, never going down. Pass null to remove the scale. Send it again whenever the criteria total changes.'
           ),
       },
       annotations: OVERWRITES,
@@ -453,7 +443,6 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
               : (input.total_points ?? undefined),
           scale: fitScale(scale, criteria),
         };
-        // One timestamp, so the card's updated_at equals the saved updatedAt.
         const now = Date.now();
         return {
           result: await saveRubricEdit(ctx, existing, next, 'update', now),

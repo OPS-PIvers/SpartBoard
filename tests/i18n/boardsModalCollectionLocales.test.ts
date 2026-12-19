@@ -1,58 +1,3 @@
-/**
- * Regression test for EN-placeholder strings in boardsModal, shareCollection,
- * importSharedCollection, quickAccess, collectionMenu, subCollections,
- * templatePicker, and sidebar.boards namespaces.
- *
- * PROBLEM: All of these namespaces were added to de.json, es.json, and fr.json
- * with verbatim English values rather than real translations. Because the keys
- * ARE present in the non-EN locale files, i18next resolves them to the stored
- * English string without ever reaching the defaultValue fallback. DE, ES, and
- * FR teachers see raw English UI text throughout the Boards & Collections modal,
- * the Share Collection panel, the Import shared Collection modal, the Quick
- * Access widget picker, the Collection context menu, the sub-collections
- * listing, and the template picker.
- *
- * AFFECTED CALL SITES (representative sample — all use t() without a
- * defaultValue that would help, or with a defaultValue that is also English):
- *
- *   components/boardsModal/BoardsModal.tsx
- *     t('boardsModal.title')                        — modal heading
- *     t('boardsModal.empty')                        — empty-collection notice
- *     t('boardsModal.bulkDeleteConfirm')            — destructive confirm dialog
- *     t('boardsModal.deleteCollectionConfirm')      — destructive confirm dialog
- *     t('boardsModal.noBoardsInSelection')          — bulk-action guard
- *     t('boardsModal.searchPlaceholder')            — search input
- *     ... (40+ keys total)
- *
- *   components/boardsModal/BoardContextMenu.tsx
- *     t('boardsModal.menu.duplicate')               — context menu item
- *     t('boardsModal.menu.saveAsTemplate')          — context menu item
- *     t('boardsModal.menu.setDefault')              — context menu item
- *
- *   components/share/ShareCollectionLinkCreatorModal.tsx
- *     t('shareCollection.title'), t('shareCollection.subtitle'), etc.
- *
- *   components/share/ImportSharedCollectionModal.tsx
- *     t('importSharedCollection.title'), etc.
- *
- *   components/quickAccessModal/QuickAccessModal.tsx
- *     t('quickAccess.title'), t('quickAccess.emptyResults'), etc.
- *
- *   components/subs/SubDirectoryCard.tsx
- *     t('subCollections.loading'), t('subCollections.openBoard'), etc.
- *
- *   components/boardsModal/CreateFromTemplateModal.tsx
- *     t('templatePicker.title'), t('templatePicker.loading'), etc.
- *
- * This test loads the locale JSON files directly (not through i18next) so the
- * assertions fire regardless of any defaultValue fallbacks in the call sites.
- *
- * The test asserts two things:
- *   1. The keys are present in each non-EN locale.
- *   2. The stored value is NOT equal to the English source string — confirming
- *      it has been genuinely translated rather than left as an EN placeholder.
- */
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
@@ -67,14 +12,6 @@ const NON_EN = [
   { code: 'fr', locale: fr as unknown as LocaleFile },
 ];
 
-// ---------------------------------------------------------------------------
-// Keys to assert are translated (not equal to EN source value).
-// Each entry: [dotted.key.path, EN source value]
-// We focus on the multi-word human-visible strings most likely to confuse
-// teachers if shown in English on a non-EN locale.
-// ---------------------------------------------------------------------------
-
-/** boardsModal keys with multi-word English values that must be translated */
 const BOARDS_MODAL_TRANSLATED_KEYS: [string[], string][] = [
   [['boardsModal', 'title'], en.boardsModal.title],
   [['boardsModal', 'searchPlaceholder'], en.boardsModal.searchPlaceholder],
@@ -100,7 +37,6 @@ const BOARDS_MODAL_TRANSLATED_KEYS: [string[], string][] = [
   [['boardsModal', 'bulkAllFailed'], en.boardsModal.bulkAllFailed],
 ];
 
-/** shareCollection keys */
 const SHARE_COLLECTION_TRANSLATED_KEYS: [string[], string][] = [
   [['shareCollection', 'title'], en.shareCollection.title],
   [['shareCollection', 'subtitle'], en.shareCollection.subtitle],
@@ -125,7 +61,6 @@ const SHARE_COLLECTION_TRANSLATED_KEYS: [string[], string][] = [
   ],
 ];
 
-/** importSharedCollection keys */
 const IMPORT_SHARED_COLLECTION_TRANSLATED_KEYS: [string[], string][] = [
   [['importSharedCollection', 'title'], en.importSharedCollection.title],
   [['importSharedCollection', 'loading'], en.importSharedCollection.loading],
@@ -137,27 +72,23 @@ const IMPORT_SHARED_COLLECTION_TRANSLATED_KEYS: [string[], string][] = [
   ],
 ];
 
-/** quickAccess keys */
 const QUICK_ACCESS_TRANSLATED_KEYS: [string[], string][] = [
   [['quickAccess', 'title'], en.quickAccess.title],
   [['quickAccess', 'searchPlaceholder'], en.quickAccess.searchPlaceholder],
   [['quickAccess', 'emptyResults'], en.quickAccess.emptyResults],
 ];
 
-/** collectionMenu keys */
 const COLLECTION_MENU_TRANSLATED_KEYS: [string[], string][] = [
   [['collectionMenu', 'share'], en.collectionMenu.share],
   [['collectionMenu', 'saveAsTemplate'], en.collectionMenu.saveAsTemplate],
 ];
 
-/** subCollections keys */
 const SUB_COLLECTIONS_TRANSLATED_KEYS: [string[], string][] = [
   [['subCollections', 'loading'], en.subCollections.loading],
   [['subCollections', 'loadError'], en.subCollections.loadError],
   [['subCollections', 'openBoard'], en.subCollections.openBoard],
 ];
 
-/** templatePicker keys */
 const TEMPLATE_PICKER_TRANSLATED_KEYS: [string[], string][] = [
   [['templatePicker', 'title'], en.templatePicker.title],
   [['templatePicker', 'loading'], en.templatePicker.loading],
@@ -166,20 +97,12 @@ const TEMPLATE_PICKER_TRANSLATED_KEYS: [string[], string][] = [
   [['templatePicker', 'kindCollection'], en.templatePicker.kindCollection],
 ];
 
-// ---------------------------------------------------------------------------
-// Helper: walk a dotted path into a nested object
-// ---------------------------------------------------------------------------
-
 function get(obj: Record<string, unknown>, path: string[]): unknown {
   return path.reduce<unknown>(
     (acc, key) => (acc as Record<string, unknown>)?.[key],
     obj
   );
 }
-
-// ---------------------------------------------------------------------------
-// EN baseline — sanity-check a sample of keys exist in EN
-// ---------------------------------------------------------------------------
 
 describe('EN locale — boards/collections i18n baseline', () => {
   it('has boardsModal.title', () => {
@@ -205,10 +128,6 @@ describe('EN locale — boards/collections i18n baseline', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Non-EN locales: boardsModal must NOT carry EN placeholder strings
-// ---------------------------------------------------------------------------
-
 describe.each(NON_EN)(
   '$code locale — boardsModal translated (not EN placeholder)',
   ({ code, locale }) => {
@@ -228,10 +147,6 @@ describe.each(NON_EN)(
     }
   }
 );
-
-// ---------------------------------------------------------------------------
-// Non-EN locales: shareCollection must NOT carry EN placeholder strings
-// ---------------------------------------------------------------------------
 
 describe.each(NON_EN)(
   '$code locale — shareCollection translated (not EN placeholder)',
@@ -253,10 +168,6 @@ describe.each(NON_EN)(
   }
 );
 
-// ---------------------------------------------------------------------------
-// Non-EN locales: importSharedCollection must NOT carry EN placeholder strings
-// ---------------------------------------------------------------------------
-
 describe.each(NON_EN)(
   '$code locale — importSharedCollection translated (not EN placeholder)',
   ({ code, locale }) => {
@@ -276,10 +187,6 @@ describe.each(NON_EN)(
     }
   }
 );
-
-// ---------------------------------------------------------------------------
-// Non-EN locales: quickAccess must NOT carry EN placeholder strings
-// ---------------------------------------------------------------------------
 
 describe.each(NON_EN)(
   '$code locale — quickAccess translated (not EN placeholder)',
@@ -301,10 +208,6 @@ describe.each(NON_EN)(
   }
 );
 
-// ---------------------------------------------------------------------------
-// Non-EN locales: collectionMenu must NOT carry EN placeholder strings
-// ---------------------------------------------------------------------------
-
 describe.each(NON_EN)(
   '$code locale — collectionMenu translated (not EN placeholder)',
   ({ code, locale }) => {
@@ -325,10 +228,6 @@ describe.each(NON_EN)(
   }
 );
 
-// ---------------------------------------------------------------------------
-// Non-EN locales: subCollections must NOT carry EN placeholder strings
-// ---------------------------------------------------------------------------
-
 describe.each(NON_EN)(
   '$code locale — subCollections translated (not EN placeholder)',
   ({ code, locale }) => {
@@ -348,10 +247,6 @@ describe.each(NON_EN)(
     }
   }
 );
-
-// ---------------------------------------------------------------------------
-// Non-EN locales: templatePicker must NOT carry EN placeholder strings
-// ---------------------------------------------------------------------------
 
 describe.each(NON_EN)(
   '$code locale — templatePicker translated (not EN placeholder)',

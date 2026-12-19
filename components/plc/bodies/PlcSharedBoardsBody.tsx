@@ -1,30 +1,3 @@
-/**
- * PlcSharedBoardsBody — Phase 6 body for PLC-scoped shared dashboards.
- *
- * Lists every `/shared_boards/{shareId}` doc whose `plcId` matches the
- * current PLC. Each row surfaces "Open share" (deep-link into the
- * existing `/share/:id` import flow — the recipient lands on the
- * standard share-mode picker the host configured at create time).
- *
- * Out of scope here (deliberate):
- *
- *   - In-place edit. PLC-shared boards are a forwarding surface, not a
- *     library editor. Teammates open the share, pick Synced / View-only
- *     / Copy via the standard flow, and edit through their own dashboard
- *     once imported.
- *   - Unshare from the PLC tab. The roadmap (Phase 6 "Open question"
- *     resolved as read-only/copy for simplicity) treats teammates as
- *     consumers; only the originalAuthor can stop sharing — via the
- *     existing "Stop sharing" affordance in the Sidebar where they
- *     created the share.
- *
- * Read security: the `where plcId == ...` clause IS the permissions boundary —
- * the `/shared_boards` `allow list` rule requires the caller to be in that
- * PLC's `memberUids`, so removing the clause denies the query. Opening a single
- * share by its unguessable id remains available to any authed user (`allow
- * get`), which is the share-URL flow this body links into.
- */
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -33,7 +6,6 @@ import {
   ExternalLink,
   Eye,
   LayoutDashboard,
-  Loader2,
   Users2,
 } from 'lucide-react';
 import type { Plc } from '@/types';
@@ -42,10 +14,12 @@ import {
   usePlcSharedBoards,
 } from '@/hooks/usePlcSharedBoards';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcSharedBoardsBodyProps {
   plc: Plc;
-  /** Inside team Resources: render nothing when there are no boards. */
   hideWhenEmpty?: boolean;
 }
 
@@ -67,28 +41,25 @@ const ModePill: React.FC<{ mode: PlcSharedBoardEntry['intendedMode'] }> = ({
   const { t } = useTranslation();
   if (mode === 'synced') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-        <Cloud className="w-3 h-3" aria-hidden="true" />
+      <StatusBadge tone="success" icon={Cloud}>
         {t('plcDashboard.sharedBoards.modeSynced', { defaultValue: 'Synced' })}
-      </span>
+      </StatusBadge>
     );
   }
   if (mode === 'view-only') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">
-        <Eye className="w-3 h-3" aria-hidden="true" />
+      <StatusBadge tone="neutral" icon={Eye}>
         {t('plcDashboard.sharedBoards.modeViewOnly', {
           defaultValue: 'View only',
         })}
-      </span>
+      </StatusBadge>
     );
   }
   if (mode === 'copy') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue-lighter px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-blue-primary">
-        <Copy className="w-3 h-3" aria-hidden="true" />
+      <StatusBadge tone="info" icon={Copy}>
         {t('plcDashboard.sharedBoards.modeCopy', { defaultValue: 'Copy' })}
-      </span>
+      </StatusBadge>
     );
   }
   return null;
@@ -104,7 +75,7 @@ export const PlcSharedBoardsBody: React.FC<PlcSharedBoardsBodyProps> = ({
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full min-h-[200px] text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
       </div>
     );
   }
@@ -136,11 +107,11 @@ export const PlcSharedBoardsBody: React.FC<PlcSharedBoardsBodyProps> = ({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between mb-1">
-        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="h3" size="xs" tone="faint" space="none">
           {t('plcDashboard.sharedBoards.heading', {
             defaultValue: 'Shared Dashboards',
           })}
-        </h3>
+        </SectionLabel>
         <span className="text-xxs text-slate-400">
           {t('plcDashboard.sharedBoards.count', {
             count: boards.length,

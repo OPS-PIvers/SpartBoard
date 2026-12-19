@@ -1,9 +1,11 @@
+import { Button } from '@/components/common/Button';
 import { copyText } from '@/utils/copyText';
 import React, { useState } from 'react';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { QuizSession } from '@/types';
 import { withPreviewFlag } from '@/utils/urlHelpers';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const JoinCodeScreen: React.FC<{ session: QuizSession }> = ({
   session,
@@ -42,14 +44,20 @@ export const JoinCodeScreen: React.FC<{ session: QuizSession }> = ({
       className="flex flex-col items-center text-center"
       style={{ gap: 'min(12px, 3cqmin)', padding: 'min(12px, 3cqmin) 0' }}
     >
-      <p
-        className="font-sans font-semibold text-brand-gray-primary uppercase tracking-wider"
+      <SectionLabel
+        as="p"
+        size="inherit"
+        weight="semibold"
+        tracking="wider"
+        tone="gray"
+        space="none"
+        className="font-sans"
         style={{
           fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         Join at {window.location.host}/quiz
-      </p>
+      </SectionLabel>
       <p
         className="font-sans font-bold text-brand-blue-dark tracking-[0.15em] tabular-nums"
         style={{
@@ -63,10 +71,12 @@ export const JoinCodeScreen: React.FC<{ session: QuizSession }> = ({
         className="flex flex-wrap justify-center"
         style={{ gap: 'min(8px, 2cqmin)' }}
       >
-        <button
+        <Button
           onClick={handleCopy}
           {...tourTypeAttr('quiz-monitor.copy-join-link', 'quiz')}
-          className="inline-flex items-center bg-brand-blue-primary hover:bg-brand-blue-light text-white font-sans font-semibold rounded-md transition-colors"
+          type="button"
+          textCase="sentence"
+          size="sm"
           style={{
             gap: 'min(6px, 1.5cqmin)',
             padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
@@ -89,7 +99,7 @@ export const JoinCodeScreen: React.FC<{ session: QuizSession }> = ({
             />
           )}
           {copied ? 'Copied' : 'Copy link'}
-        </button>
+        </Button>
         <a
           href={withPreviewFlag(joinUrl)}
           {...tourTypeAttr('quiz-monitor.open-join-link', 'quiz')}

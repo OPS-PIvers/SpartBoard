@@ -1,11 +1,3 @@
-/**
- * useGuidedLearning hook
- *
- * - Personal sets: metadata in Firestore, full data in Google Drive
- * - Admin building sets: full data in Firestore /building_guided_learning;
- *   the library lists the server-written /building_guided_learning_index.
- */
-
 import { useCallback, useEffect, useMemo } from 'react';
 import {
   collection,
@@ -18,6 +10,7 @@ import {
   deleteDoc,
   query,
   orderBy,
+  where,
   runTransaction,
   type DocumentData,
   type DocumentReference,
@@ -68,9 +61,9 @@ import {
 import { noDriveMessage } from '@/utils/viewAsDrive';
 import { useSandboxedGuidedLearning } from './useTourSandboxed';
 import { isTourSandboxActive } from '@/utils/tourSandbox';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 
 const GL_COLLECTION = 'guided_learning';
-// Users whose closed tombstones were already released this page load.
 const releasedTombstoneUsers = new Set<string>();
 const BUILDING_GL_COLLECTION = 'building_guided_learning';
 const BUILDING_GL_INDEX_COLLECTION = 'building_guided_learning_index';
@@ -112,32 +105,40 @@ interface BuildingIndexState {
   loading: boolean;
 }
 
-// Listens to the slim index once its _meta marker exists, else derives entries from the full sets.
+const otherDistrict = (data: DocumentData): boolean => {
+  const orgId: unknown = data.orgId;
+  return typeof orgId === 'string' && orgId !== '' && orgId !== 'orono';
+};
+
 const buildingIndexSource: SharedSource<BuildingIndexState> = {
   id: 'gl-building-index',
   initial: { buildingSets: [], loading: true },
   start: (_param, update) => {
+    let stopped = false;
     let listUnsub: (() => void) | null = null;
+    let metaUnsub: (() => void) | null = null;
     let indexReady: boolean | null = null;
-    const listen = (ready: boolean) => {
+    const listen = (ready: boolean, orgId: string | undefined) => {
       if (ready === indexReady) return;
       indexReady = ready;
       listUnsub?.();
+      const coll = collection(
+        db,
+        ready ? BUILDING_GL_INDEX_COLLECTION : BUILDING_GL_COLLECTION
+      );
       listUnsub = onSnapshot(
-        query(
-          collection(
-            db,
-            ready ? BUILDING_GL_INDEX_COLLECTION : BUILDING_GL_COLLECTION
-          ),
-          orderBy('createdAt', 'desc')
-        ),
+        orgId
+          ? query(coll, where('orgId', '==', orgId))
+          : query(coll, orderBy('createdAt', 'desc')),
         (snap) => {
           const buildingSets = snap.docs.flatMap((d) => {
             if (BUILDING_INDEX_CONTROL_IDS.has(d.id)) return [];
+            if (!orgId && otherDistrict(d.data())) return [];
             if (ready) return [d.data() as GuidedLearningBuildingSetIndex];
             const entry = buildBuildingIndexEntry(d.id, d.data());
             return entry ? [entry] : [];
           });
+          if (orgId) buildingSets.sort((a, b) => b.createdAt - a.createdAt);
           update(() => ({ buildingSets, loading: false }));
         },
         (err) => {
@@ -146,24 +147,35 @@ const buildingIndexSource: SharedSource<BuildingIndexState> = {
         }
       );
     };
-    const metaUnsub = onSnapshot(
-      doc(db, BUILDING_GL_INDEX_COLLECTION, BUILDING_INDEX_META_ID),
-      (snap) => listen(snap.exists()),
-      (err) => {
-        console.error('[useGuidedLearning] Index marker error:', err);
-        listen(false);
-      }
-    );
+    void sessionDistrictStamp().then(({ orgId }) => {
+      if (stopped) return;
+      metaUnsub = onSnapshot(
+        doc(db, BUILDING_GL_INDEX_COLLECTION, BUILDING_INDEX_META_ID),
+        (snap) => listen(snap.exists(), orgId),
+        (err) => {
+          if (!orgId)
+            console.error('[useGuidedLearning] Index marker error:', err);
+          listen(false, orgId);
+        }
+      );
+    });
     return () => {
-      metaUnsub();
+      stopped = true;
+      metaUnsub?.();
       listUnsub?.();
     };
   },
 };
 
-/** Building sets with a live tour, read from the shared library index; empty until loaded. */
+const buildingIndexKey = (uid: string | undefined): string | null =>
+  uid ?? null;
+
 export const useLiveTourSetIds = (): ReadonlySet<string> => {
-  const { buildingSets } = useSharedSubscription(buildingIndexSource, 'all');
+  const { user } = useAuth();
+  const { buildingSets } = useSharedSubscription(
+    buildingIndexSource,
+    buildingIndexKey(user?.uid)
+  );
   return useMemo(
     () => new Set(buildingSets.filter((e) => e.hasLiveTour).map((e) => e.id)),
     [buildingSets]
@@ -172,68 +184,51 @@ export const useLiveTourSetIds = (): ReadonlySet<string> => {
 
 export interface UseGuidedLearningResult {
   sets: GuidedLearningSetMetadata[];
-  /** Library entries only; fetch the full set with `loadBuildingSet` on Play, Edit or preview. */
   buildingSets: GuidedLearningBuildingSetIndex[];
   loading: boolean;
   buildingLoading: boolean;
   error: string | null;
   isDriveConnected: boolean;
-  /** Save or update a personal set (saves to Drive + upserts Firestore metadata) */
   saveSet: (
     set: GuidedLearningSet,
     existingDriveFileId?: string,
     guard?: GuidedLearningSaveGuard
   ) => Promise<GuidedLearningSetMetadata>;
-  /** Load full set data from Drive by driveFileId */
   loadSetData: (driveFileId: string) => Promise<GuidedLearningSet>;
-  /** Delete a personal set; with open assignments its files are held by a tombstone until they close. */
   deleteSet: (
     setId: string,
     driveFileId: string,
     openAssignmentIds?: string[]
   ) => Promise<void>;
-  /**
-   * Duplicate a personal set. Loads the source's JSON from Drive, mints
-   * a new id + Drive file, and writes a fresh metadata doc with a
-   * `(Copy)` title suffix. Firebase Storage image refs are shared with
-   * the source — duplicating doesn't re-upload images, which keeps the
-   * copy cheap and avoids stale image churn. The duplicate is
-   * standalone (no PLC linkage carried over).
-   */
   duplicateSet: (
     source: GuidedLearningSetMetadata
   ) => Promise<GuidedLearningSetMetadata>;
-  /** Save an admin building set to Firestore */
   saveBuildingSet: (
     set: GuidedLearningSet,
     guard?: GuidedLearningSaveGuard
   ) => Promise<void>;
-  /** Delete an admin building set from Firestore */
   deleteBuildingSet: (setId: string) => Promise<void>;
-  /** Watches one set's stored revision while an editor has it open. */
   watchSetRevision: (
     setId: string,
     building: boolean
   ) => GuidedLearningRevisionWatch;
-  /** Duplicate an admin building set by id into a new doc (Storage refs shared). */
   duplicateBuildingSet: (setId: string) => Promise<GuidedLearningSet>;
 }
 
 export const useGuidedLearning = (
   userId: string | undefined
 ): UseGuidedLearningResult => {
-  const { googleAccessToken, refreshGoogleToken, isAdmin } = useAuth();
+  const { googleAccessToken, refreshGoogleToken, isAdmin, user } = useAuth();
   const { isConnected } = useGoogleDrive();
-  // Shared across every GL widget on the board: one listener per collection.
   const personal = useSharedSubscription(personalSetsSource, userId ?? null);
-  const building = useSharedSubscription(buildingIndexSource, 'all');
+  const buildingKey = buildingIndexKey(user?.uid);
+  const building = useSharedSubscription(buildingIndexSource, buildingKey);
   const sets = personal.sets;
   const loading = userId ? personal.loading : false;
   const error = personal.error;
   const buildingSets = building.buildingSets;
-  const buildingLoading = building.loading;
+  const buildingLoading = buildingKey ? building.loading : false;
 
-  // One service per token, so its folder cache survives across saves.
   const driveService = useMemo((): GuidedLearningDriveLike | null => {
     if (isAuthBypass) {
       return userId ? new MockGuidedLearningDriveService(userId) : null;
@@ -262,7 +257,6 @@ export const useGuidedLearning = (
       if (!userId) throw new Error('Not authenticated');
       const drive = getDriveService();
       const metaRef = doc(db, 'users', userId, GL_COLLECTION, set.id);
-      // Drive can't be transacted, so check the metadata revision before touching it.
       const personalConflict = (stored: DocumentData) =>
         new GuidedLearningSaveConflictError(async () => {
           const latest = normalizeGuidedLearningSet(
@@ -280,7 +274,6 @@ export const useGuidedLearning = (
         if (before && isStaleRevision(before, guard))
           throw personalConflict(before);
       }
-      // A guarded save keeps the editor's stamp so the editor knows the new revision.
       const updatedSet: GuidedLearningSet = withSlideFileRefs(
         normalizeGuidedLearningSet({
           ...set,
@@ -301,21 +294,16 @@ export const useGuidedLearning = (
         createdAt: set.createdAt,
         updatedAt: updatedSet.updatedAt,
       };
-      // Mirrored so file cleanup can see which slides a set owns.
       if (updatedSet.imagePaths) metadata.imagePaths = updatedSet.imagePaths;
       if (updatedSet.driveFileIds)
         metadata.driveFileIds = updatedSet.driveFileIds;
 
-      // Merge keeps library-owned fields (folderId, order) the editor never sees.
       const metaWrite = {
         ...metadata,
         description: metadata.description ?? deleteField(),
         imagePaths: metadata.imagePaths ?? deleteField(),
-        // A teacher's own save counts as a review.
         [CLAUDE_REVIEW_FIELD]: deleteField(),
-        // An edit after a Help Center move keeps the set, whatever the device clock says (H5).
         movedToHelpCenterAt: deleteField(),
-        // An empty list marks the set as recorded; absent means saved before ids were kept.
         driveFileIds: metadata.driveFileIds ?? [],
       };
       if (guard) {
@@ -366,7 +354,6 @@ export const useGuidedLearning = (
       const driveFileIds = Array.isArray(meta?.driveFileIds)
         ? meta.driveFileIds
         : [];
-      // Written before the delete so the server's cleanup already sees the hold.
       if (openAssignmentIds.length > 0) {
         await writeTombstone(userId, {
           setId,
@@ -400,7 +387,6 @@ export const useGuidedLearning = (
     [userId, getDriveService, isAdmin]
   );
 
-  // Once per session with a Drive token: free the Drive slides of tombstones whose assignments closed.
   useEffect(() => {
     if (!userId || !driveService || isAdmin === null) return;
     const key = `${userId}:${isAdmin ? 'a' : 't'}`;
@@ -419,13 +405,6 @@ export const useGuidedLearning = (
     });
   }, [userId, driveService, isAdmin]);
 
-  /**
-   * Hand-rolled write (not via `saveSet`) so we can observe the
-   * freshly-created Drive file id and roll it back on Firestore
-   * failure — `saveSet` only surfaces the id on success and would
-   * leak an orphan Drive file otherwise. Mirrors `useQuiz.duplicateQuiz`.
-   * Reviewer flag from PR #1587.
-   */
   const duplicateSet = useCallback(
     async (
       source: GuidedLearningSetMetadata
@@ -459,10 +438,8 @@ export const useGuidedLearning = (
           driveFileId: createdDriveFileId,
           createdAt: fresh.createdAt,
           updatedAt: fresh.updatedAt,
-          // Listed on the copy too, so cleanup keeps files the two share.
           ...(fresh.imagePaths ? { imagePaths: fresh.imagePaths } : {}),
           driveFileIds: fresh.driveFileIds ?? [],
-          // Preserve folder placement on duplicate.
           ...(source.folderId !== undefined
             ? { folderId: source.folderId }
             : {}),
@@ -500,7 +477,6 @@ export const useGuidedLearning = (
     [isAdmin]
   );
 
-  // Re-attributes authorUid to the duplicating admin; Storage refs stay shared.
   const duplicateBuildingSet = useCallback(
     async (setId: string): Promise<GuidedLearningSet> => {
       if (!isAdmin) throw new Error('Admin access required');
@@ -508,8 +484,10 @@ export const useGuidedLearning = (
       const source = await loadBuildingSet(setId);
       if (!source) throw new Error('Set not found');
       const now = Date.now();
+      const { orgId: _sourceOrg, ...rest } = source as DistrictSet;
       const fresh: GuidedLearningSet = normalizeGuidedLearningSet({
-        ...source,
+        ...rest,
+        ...(await sessionDistrictStamp()),
         id: crypto.randomUUID(),
         title: suggestDuplicateTitle(source.title),
         isBuilding: true,
@@ -521,7 +499,6 @@ export const useGuidedLearning = (
         `${BUILDING_GL_COLLECTION}/${fresh.id}`,
         fresh
       );
-      // A tour's sandbox never writes building sets.
       if (!isTourSandboxActive())
         await setDoc(doc(db, BUILDING_GL_COLLECTION, fresh.id), fresh);
       return fresh;
@@ -565,13 +542,12 @@ export const useGuidedLearning = (
   const deleteBuildingSet = useCallback(
     async (setId: string): Promise<void> => {
       if (!isAdmin) throw new Error('Admin access required');
-      await deleteDoc(doc(db, BUILDING_GL_COLLECTION, setId));
-      // A live tour's admin-only notes and playtest go with it.
       await deleteDoc(
         doc(db, BUILDING_GL_COLLECTION, setId, 'review', 'current')
       ).catch((err: unknown) =>
         console.warn('[GuidedLearning] review doc delete failed', err)
       );
+      await deleteDoc(doc(db, BUILDING_GL_COLLECTION, setId));
     },
     [isAdmin]
   );
@@ -594,22 +570,36 @@ export const useGuidedLearning = (
   });
 };
 
-// Transactional revision check for a building set, resolving to the replaced doc.
+type DistrictSet = GuidedLearningSet & { orgId?: unknown };
+
+const withDistrict = (
+  set: GuidedLearningSet,
+  stored: DocumentData | undefined | 'unread',
+  stamp: { orgId?: string }
+): GuidedLearningSet => {
+  if (stored === 'unread') return set;
+  const { orgId: _incoming, ...rest } = set as DistrictSet;
+  if (!stored) return { ...rest, ...stamp };
+  const kept: unknown = stored.orgId;
+  return kept === undefined ? rest : ({ ...rest, orgId: kept } as DistrictSet);
+};
+
 const writeBuildingSet = async (
   ref: DocumentReference,
   set: GuidedLearningSet,
   guard: GuidedLearningSaveGuard | undefined
 ): Promise<GuidedLearningSet | undefined> => {
+  const stamp = await sessionDistrictStamp();
   if (!guard) {
-    // Best-effort read so unguarded saves (Help Center picker) still prune deleted steps from the anchor queue.
-    let stored: GuidedLearningSet | undefined;
+    let stored: GuidedLearningSet | undefined | 'unread';
     try {
-      stored = (await getDoc(ref)).data() as GuidedLearningSet | undefined;
+      const snap = await getDoc(ref);
+      stored = snap.exists() ? (snap.data() as GuidedLearningSet) : undefined;
     } catch {
-      stored = undefined;
+      stored = 'unread';
     }
-    await setDoc(ref, set);
-    return stored;
+    await setDoc(ref, withDistrict(set, stored, stamp));
+    return stored === 'unread' ? undefined : stored;
   }
   let previous: GuidedLearningSet | undefined;
   await runTransaction(db, async (tx) => {
@@ -621,12 +611,11 @@ const writeBuildingSet = async (
         Promise.resolve({ set: latest, updatedAt: latest.updatedAt })
       );
     }
-    tx.set(ref, set);
+    tx.set(ref, withDistrict(set, stored, stamp));
   });
   return previous;
 };
 
-// Writes an admin building set; a guarded save keeps the caller's updatedAt as the new revision.
 export const saveBuildingSetDoc = async (
   set: GuidedLearningSet,
   guard?: GuidedLearningSaveGuard
@@ -649,7 +638,6 @@ export const saveBuildingSetDoc = async (
   if (removed.length > 0) void removeQueueOccurrences(removed);
 };
 
-// Single shared-set read for surfaces that reference one set by id (Help center guides).
 export const loadBuildingSet = async (
   setId: string
 ): Promise<GuidedLearningSet | null> => {
@@ -658,18 +646,15 @@ export const loadBuildingSet = async (
   return normalizeGuidedLearningSet(snap.data() as GuidedLearningSet);
 };
 
-// Moves one building set between the Guided Learning library and the Help Center.
 export const setHelpCenterFlag = (
   setId: string,
   helpCenter: boolean
 ): Promise<void> =>
-  // New revision, so an open editor's autosave conflicts instead of undoing the move.
   updateDoc(doc(db, BUILDING_GL_COLLECTION, setId), {
     helpCenter,
     updatedAt: Date.now(),
   });
 
-// Moves building sets out of the Guided Learning library and into the Help Center only.
 export const markHelpCenterSets = async (
   setIds: readonly string[]
 ): Promise<void> => {

@@ -13,16 +13,15 @@ import type {
   PostCommentInput,
 } from './useWallEngagement';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface EngagementFooterProps {
   submission: ActivityWallSubmission;
   viewerUid: string | null;
-  /** Anonymous viewers see counts and threads but get no like button or composer. */
   canWrite: boolean;
   flags: EngagementFlags;
   identificationMode: ActivityWallIdentificationMode;
   participantLabel?: string;
-  /** When false the wall hides names, so commenter labels are masked too. */
   showNames: boolean;
   likeInfo: LikeInfo;
   comments: ActivityWallComment[];
@@ -57,7 +56,6 @@ export const EngagementFooter: React.FC<EngagementFooterProps> = ({
   }, [comments]);
 
   const [likeBusy, setLikeBusy] = useState(false);
-  // A pending post's engagement writes are rejected server-side (firestore.rules' awEngagementSubmissionOk) — disable rather than show a dead control.
   const writable =
     canWrite &&
     viewerUid !== null &&
@@ -107,12 +105,19 @@ export const EngagementFooter: React.FC<EngagementFooterProps> = ({
 
       {flags.allowComments && (
         <div className="mt-3 space-y-3 border-t border-white/10 pt-3">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-300">
+          <SectionLabel
+            as="div"
+            size="xs"
+            tracking="wider"
+            tone="onDarkSlate"
+            block={false}
+            className="flex items-center gap-2"
+          >
             <MessageSquare aria-hidden="true" className="h-3.5 w-3.5" />
             {topLevel.length === 0
               ? 'No comments yet'
               : `${topLevel.length} comment${topLevel.length === 1 ? '' : 's'}`}
-          </div>
+          </SectionLabel>
           {topLevel.length > 0 && (
             <ul className="space-y-2">
               {topLevel.map((comment) => (

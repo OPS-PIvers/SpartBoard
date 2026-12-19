@@ -28,11 +28,11 @@ import {
   useAiUsageLog,
   type AiIntegrationUsage,
 } from './useAiUsageLog';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const GEMINI_IDS: string[] = KNOWN_GEMINI_MODELS.map((m) => m.value);
-
-const FIELD =
-  'h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30';
 
 const LIMIT_FIELD =
   'h-8 w-36 rounded-lg border border-slate-300 bg-white px-2 text-right text-sm text-slate-800 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30';
@@ -166,12 +166,12 @@ const IntegrationRow: React.FC<{
         </p>
         <UsageCell usage={usage} />
       </div>
-      <select
-        {...tourFieldAttr('admin.gemini.model', 'admin', integration.id)}
+      <Select
+        anchor={tourFieldAttr('admin.gemini.model', 'admin', integration.id)}
         aria-label={`Model for ${integration.label}`}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`${FIELD} ${unreadable ? 'border-brand-red-primary' : ''}`}
+        onChange={(next) => onChange(next)}
+        aria-invalid={unreadable || undefined}
         title={
           unreadable ? 'This model cannot read this input; Gemini runs it.' : ''
         }
@@ -186,7 +186,7 @@ const IntegrationRow: React.FC<{
             {m.label}
           </option>
         ))}
-      </select>
+      </Select>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:col-span-2">
         {PROMPT_LIMITED_INTEGRATIONS.includes(integration.id) && (
           <LimitField
@@ -227,7 +227,6 @@ const IntegrationRow: React.FC<{
   );
 };
 
-/** Admin Settings > Access > AI: allowed models, tier defaults, and a model and limits per AI feature. */
 export const AiModelsPanel: React.FC = () => {
   const editor = useGlobalPermissionsEditor();
   const { usage, claudeConfigured } = useAiUsageLog();
@@ -270,7 +269,6 @@ export const AiModelsPanel: React.FC = () => {
             .map(([id, m]) => [id, currentModelId(m)])
         )
       : {};
-  // Retired picks show as their replacement, and the next save writes that.
   const config: Record<string, unknown> = {
     ...savedConfig,
     ...(typeof savedConfig.advancedModel === 'string' ? { advancedModel } : {}),
@@ -314,7 +312,6 @@ export const AiModelsPanel: React.FC = () => {
     const next = checked
       ? [...new Set([...allowed, id])]
       : allowed.filter((m) => m !== id);
-    // A model taken off the list stops running everywhere it was picked.
     const remaining = Object.fromEntries(
       Object.entries(integrationModels).filter(([, m]) => next.includes(m))
     );
@@ -338,14 +335,13 @@ export const AiModelsPanel: React.FC = () => {
     fallback: string
   ) => (
     <label className="block">
-      <span className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-500">
+      <SectionLabel as="span" size="xs" space="xs">
         {label}
-      </span>
-      <select
+      </SectionLabel>
+      <Select
         value={value}
-        {...tourFieldAttr('admin.gemini.model', 'admin', field)}
-        onChange={(e) => setConfig({ [field]: e.target.value })}
-        className={FIELD}
+        anchor={tourFieldAttr('admin.gemini.model', 'admin', field)}
+        onChange={(next) => setConfig({ [field]: next })}
       >
         <option value="">Default ({aiModelLabel(fallback)})</option>
         {KNOWN_GEMINI_MODELS.map((m) => (
@@ -356,7 +352,7 @@ export const AiModelsPanel: React.FC = () => {
         {value !== '' && !GEMINI_IDS.includes(value) && (
           <option value={value}>{value}</option>
         )}
-      </select>
+      </Select>
     </label>
   );
 
@@ -366,14 +362,14 @@ export const AiModelsPanel: React.FC = () => {
         <Sparkles className="h-4 w-4 text-slate-500" aria-hidden />
         <h3 className="flex-1 text-sm font-bold text-slate-800">AI models</h3>
         {claudeAllowed && claudeConfigured === false && (
-          <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
+          <StatusBadge tone="warn" size="xs" uppercase={false}>
             Claude API key not set, Gemini runs instead
-          </span>
+          </StatusBadge>
         )}
         {claudeConfigured === true && (
-          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+          <StatusBadge tone="success" size="xs" uppercase={false}>
             Claude API key set
-          </span>
+          </StatusBadge>
         )}
         <button
           type="button"
@@ -393,9 +389,9 @@ export const AiModelsPanel: React.FC = () => {
 
       <section className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
         <div>
-          <span className="mb-1 block text-xs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="span" size="xs" space="xs">
             Allowed models
-          </span>
+          </SectionLabel>
           <ChecklistSelect
             label="Allowed models"
             options={AI_MODEL_OPTIONS.map((m) => ({
@@ -427,9 +423,9 @@ export const AiModelsPanel: React.FC = () => {
 
       {groups.map((group) => (
         <section key={group} className="space-y-1">
-          <h4 className="pt-2 text-xs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="h4" size="xs" space="none" className="pt-2">
             {group}
-          </h4>
+          </SectionLabel>
           <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
             {AI_INTEGRATIONS.filter((i) => i.group === group).map((i) => (
               <IntegrationRow

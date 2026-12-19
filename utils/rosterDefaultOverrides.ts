@@ -1,19 +1,7 @@
-/**
- * Helpers for `ClassRoster.defaultOverridesByStudentId` — the standing
- * accommodations a teacher sets once on a roster so every future assignment
- * starts from them (applied by `AssignStudentPicker.applyDefaultOverride`).
- */
-
 import type { StudentOverride } from '@/types';
 
-/** Three-state switches where `false` means "Allow" rather than cleared. */
 const TRI_STATE_KEYS = new Set<string>(['blockCopyPaste']);
 
-/**
- * True when an override carries no active accommodation. The editor patches
- * fields to `undefined` when cleared, so a "cleared" override is an object of
- * empty values rather than an absent one.
- */
 export const isEmptyStudentOverride = (
   override: StudentOverride | undefined
 ): boolean => {
@@ -28,10 +16,8 @@ export const isEmptyStudentOverride = (
   });
 };
 
-/** Standing defaults have no assignment to shift; strip these before storing. */
 const WINDOW_SHIFT_KEYS = new Set(['openAt', 'closeAt']);
 
-/** Drops cleared keys so a stored override never carries `undefined` values. */
 const compactStudentOverride = (override: StudentOverride): StudentOverride => {
   const next: Record<string, unknown> = {};
   const entries: Array<[string, unknown]> = Object.entries(override);
@@ -53,11 +39,6 @@ const compactStudentOverride = (override: StudentOverride): StudentOverride => {
   return next;
 };
 
-/**
- * Returns the map with `studentId`'s standing override replaced. An override
- * with nothing set is removed entirely — `applyDefaultOverride` treats any
- * present entry as an accommodation, so an empty object must never be stored.
- */
 export const setRosterDefaultOverride = (
   overrides: Record<string, StudentOverride>,
   studentId: string,
@@ -69,14 +50,12 @@ export const setRosterDefaultOverride = (
   return result;
 };
 
-/** A list field a group edits item by item. */
 const LIST_KEY = 'supports';
 const MAX_LIST_ITEMS = 5;
 
 const sameValue = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
 
-/** The settings every listed student has in common; what a group's row shows. */
 export const sharedStudentOverride = (
   overrides: Record<string, StudentOverride>,
   studentIds: string[]
@@ -89,7 +68,6 @@ export const sharedStudentOverride = (
   const entries: Array<[string, unknown]> = Object.entries(first);
   for (const [key, value] of entries) {
     if (key === LIST_KEY) {
-      // Supports each member has, so a group edit adds or removes items without replacing anyone's own.
       const common = (value as unknown[]).filter((item) =>
         rest.every((o) =>
           (o.supports ?? []).some((other) => sameValue(other, item))
@@ -106,7 +84,6 @@ export const sharedStudentOverride = (
   return shared;
 };
 
-/** Applies a group-level edit: each setting that changed is set on every listed student, the rest stay theirs. */
 export const applyGroupOverride = (
   overrides: Record<string, StudentOverride>,
   studentIds: string[],
@@ -135,7 +112,6 @@ export const applyGroupOverride = (
       const mine = ((own[key] as unknown[] | undefined) ?? []).filter(
         (x) => !removed.some((y) => sameValue(x, y))
       );
-      // Same cap as the editor and the server, so no one silently loses a group support.
       own[key] = [
         ...mine,
         ...added.filter((x) => !mine.some((y) => sameValue(x, y))),
@@ -146,7 +122,6 @@ export const applyGroupOverride = (
   return result;
 };
 
-/** Applies only the students that differ between `base` and `edited` onto `latest`, so edits made elsewhere meanwhile survive. */
 export const mergeOverrideEdits = (
   latest: Record<string, StudentOverride>,
   base: Record<string, StudentOverride>,
@@ -157,6 +132,30 @@ export const mergeOverrideEdits = (
     if (sameValue(base[id], edited[id])) continue;
     if (edited[id] === undefined) delete result[id];
     else result[id] = edited[id];
+  }
+  return result;
+};
+
+export const rebaseOverrides = (
+  latest: Record<string, StudentOverride>,
+  base: Record<string, StudentOverride>,
+  edited: Record<string, StudentOverride>
+): Record<string, StudentOverride> => {
+  let result = { ...edited };
+  const ids = new Set([...Object.keys(base), ...Object.keys(latest)]);
+  for (const id of ids) {
+    const from = (base[id] ?? {}) as Record<string, unknown>;
+    const to = (latest[id] ?? {}) as Record<string, unknown>;
+    const row = { ...((edited[id] ?? {}) as Record<string, unknown>) };
+    let touched = false;
+    for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
+      if (sameValue(from[key], to[key])) continue;
+      if (!sameValue(row[key], from[key])) continue;
+      if (to[key] === undefined) delete row[key];
+      else row[key] = to[key];
+      touched = true;
+    }
+    if (touched) result = setRosterDefaultOverride(result, id, row);
   }
   return result;
 };

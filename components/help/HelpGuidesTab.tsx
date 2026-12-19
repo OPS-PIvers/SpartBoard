@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Fuse from 'fuse.js';
-import { Footprints, GraduationCap, Loader2, X } from 'lucide-react';
+import { Footprints, GraduationCap, X } from 'lucide-react';
 import { TOOLS } from '@/config/tools';
 import type { WidgetType } from '@/types';
 import type { HelpResourceItem } from '@/types/helpCenter';
@@ -17,6 +17,9 @@ import { isTourRunnable } from '@/components/tours/publishedTours';
 import { useWebTourSites } from '@/components/tours/web/useWebTourSites';
 import { Sparty } from '@/components/sparty/Sparty';
 import { useShowSparty } from '@/components/sparty/useShowSparty';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 interface HelpGuidesTabProps {
   query: string;
@@ -24,7 +27,6 @@ interface HelpGuidesTabProps {
   itemId?: string;
 }
 
-// Embeds are retired (H8), so every guide is an activity; the one filter left is Live tours.
 type HelpChip = 'tours';
 
 const widgetLabel = (type: WidgetType): string =>
@@ -47,7 +49,6 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
   } = useHelpResources({
     includeHidden: false,
   });
-  // Web tours left the Help Center: a guide that still links one is ignored here.
   const webSites = useWebTourSites(
     allItems.flatMap((item) =>
       item.kind === 'guided-learning' &&
@@ -64,7 +65,6 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
   const items = allItems.some((item) => webSiteOf(item) !== undefined)
     ? allItems.filter((item) => webSiteOf(item) === undefined)
     : allItems;
-  // A shared link names one resource; open it once the list has loaded.
   const [pendingItemId, setPendingItemId] = useState(itemId);
   const [trackedItemId, setTrackedItemId] = useState(itemId);
   if (trackedItemId !== itemId) {
@@ -77,7 +77,6 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
       : undefined;
   const linkedSetId =
     linked?.kind === 'guided-learning' ? (linked.setId ?? null) : null;
-  // Badge only tours whose published snapshot runs, so the badge never promises a draft.
   const runnableTourIds = useRunnableTourIds(
     items.flatMap((item) =>
       item.kind === 'guided-learning' &&
@@ -98,14 +97,12 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
   const [widgetFilter, setWidgetFilter] = useState<WidgetType | undefined>(
     widgetType
   );
-  // Adjusting state while rendering: a new deep link must re-apply its widget filter.
   const [trackedWidgetType, setTrackedWidgetType] = useState(widgetType);
   if (trackedWidgetType !== widgetType) {
     setTrackedWidgetType(widgetType);
     setWidgetFilter(widgetType);
     setOpenItem(null);
   }
-  // A linked live tour waits for its published state, then opens its Steps view.
   const linkedWaiting =
     !!linkedSetId && isTourRunnable(linkedSetId, canAccessWidget) === undefined;
   if (pendingItemId && !loading && !linkedWaiting) {
@@ -161,7 +158,6 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
     [fuse, trimmedQuery, scopedItems]
   );
 
-  // A category that loses all its items (snapshot change, tours chip, widget filter) falls back to All.
   const effectiveCategoryId =
     categoryId !== 'all' &&
     !visibleCategories.some((category) => category.id === categoryId)
@@ -185,7 +181,6 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
 
   const closeItem = () => setOpenItem(null);
 
-  // DOM focus restore: return focus to the card that opened the viewer.
   useEffect(() => {
     if (openItem || !returnFocusId.current) return;
     const id = returnFocusId.current;
@@ -206,7 +201,6 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
     return <HelpResourceViewer item={openItem} onBack={closeItem} />;
   }
 
-  // The tours chip shows only while some guide in view is a tour.
   const hasTours = scopedItems.some((item) => isTour(item));
   const chips: { id: HelpChip; icon: typeof Footprints }[] =
     hasTours || kinds.includes('tours')
@@ -250,19 +244,18 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
         <label className="sr-only" htmlFor="help-guides-category">
           {t('helpCenter.guides.categories')}
         </label>
-        <select
+        <Select
           id="help-guides-category"
           value={effectiveCategoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-          className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-800"
-          {...tourAttr('help-center.guides.category-select')}
+          onChange={(value) => setCategoryId(value)}
+          anchor={tourAttr('help-center.guides.category-select')}
         >
           {categoryOptions.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div className="flex-1 min-w-0 flex flex-col gap-4">
@@ -303,7 +296,7 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
             {showSparty ? (
               <Sparty pose="think" size={64} decorative />
             ) : (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Spinner size="md" />
             )}
           </div>
         ) : items.length === 0 ? (
@@ -348,12 +341,14 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
                       {item.widgetTypes.length > 0 && (
                         <span className="mt-1.5 flex flex-wrap gap-1">
                           {item.widgetTypes.map((type) => (
-                            <span
+                            <StatusBadge
                               key={type}
-                              className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px]"
+                              tone="neutral"
+                              size="xs"
+                              uppercase={false}
                             >
                               {widgetLabel(type)}
-                            </span>
+                            </StatusBadge>
                           ))}
                         </span>
                       )}

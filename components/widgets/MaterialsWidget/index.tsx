@@ -1,9 +1,5 @@
 import React from 'react';
-import {
-  MaterialsConfig,
-  WidgetComponentProps,
-  MaterialsGlobalConfig,
-} from '@/types';
+import { MaterialsConfig, WidgetComponentProps } from '@/types';
 import {
   useDashboardActions,
   useGlobalStyle,
@@ -16,6 +12,7 @@ import { useAuth } from '@/context/useAuth';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 import { WidgetLayout } from '../WidgetLayout';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
   const { updateWidget } = useDashboardActions();
@@ -36,11 +33,9 @@ export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     customMaterialSnapshots,
   } = config;
 
-  // Snapshots are a fallback only — a live definition always wins over the copy
-  // stored on the widget, so shared and imported boards still render.
   const materialMap = React.useMemo(
     () =>
-      getMaterialMap(permission?.config as Partial<MaterialsGlobalConfig>, {
+      getMaterialMap(permission?.config, {
         teacherMaterials: customMaterials,
         snapshots: customMaterialSnapshots,
       }),
@@ -64,7 +59,6 @@ export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     });
   };
 
-  // gridItems: Items to display in the main grid (only active items)
   const gridItems = React.useMemo(
     () =>
       activeItems
@@ -73,7 +67,6 @@ export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     [activeItems, materialMap]
   );
 
-  // selectionItems: All available items from settings (shown at bottom when focused)
   const selectionItems = React.useMemo(
     () =>
       selectedItems
@@ -181,15 +174,20 @@ export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                       }}
                       strokeWidth={2.5}
                     />
-                    <span
-                      className="uppercase tracking-wide text-center font-black leading-tight truncate w-full"
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      weight="black"
+                      tracking="wide"
+                      tone="inherit"
+                      block={false}
+                      className="text-center leading-tight truncate w-full"
                       style={{
-                        // Width cap keeps a long label whole at large text sizes.
                         fontSize: `calc(min(18px, 14cqmin, ${(110 / Math.max(item.label.length, 1)).toFixed(2)}cqw) * var(--widget-text-scale, 1))`,
                       }}
                     >
                       {item.label}
-                    </span>
+                    </SectionLabel>
                   </div>
                 ))}
               </div>

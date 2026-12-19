@@ -1,7 +1,7 @@
-// Admin card for quiz languages: read-aloud voices and translation (plan §7, D24).
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { Loader2, Save, Volume2 } from 'lucide-react';
+import { Save, Volume2 } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import type {
@@ -26,6 +26,9 @@ import {
 import { ReadAloudPreviewButton } from '@/components/quiz/readAloud/ReadAloudPreviewButton';
 import { DraftNumberField } from './DraftNumberField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 interface TranslationUsage {
   units: number;
@@ -50,14 +53,12 @@ const normalizeCap = (n: number): number => Math.max(0, Math.trunc(n));
 
 const formatChars = (n: number): string => n.toLocaleString();
 
-/** Read-aloud tags are regional (`es-US`); translation codes are bare (`es`). */
 const readAloudTagForCode = (code: string): string | undefined =>
   QUIZ_READ_ALOUD_LANGUAGES.find(
     ({ tag }) => tag.split('-')[0].toLowerCase() === code.toLowerCase()
   )?.tag;
 
 interface QuizReadAloudConfigurationPanelProps {
-  /** Notifies the host modal when this panel holds an unsaved draft. */
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -140,7 +141,6 @@ export const QuizReadAloudConfigurationPanel: React.FC<
     );
   }, []);
 
-  // Seed the draft from the first snapshot only; later snapshots never clobber edits.
   if (saved && !seeded) {
     setDraft(saved);
     setSeeded(true);
@@ -186,7 +186,6 @@ export const QuizReadAloudConfigurationPanel: React.FC<
     setError(null);
     try {
       const now = Date.now();
-      // Save is enabled by a translation-only edit too; don't rewrite read-aloud then.
       if (readAloudDirty) {
         await setDoc(
           doc(db, 'admin_settings', QUIZ_READ_ALOUD_SETTINGS_DOC),
@@ -227,7 +226,7 @@ export const QuizReadAloudConfigurationPanel: React.FC<
 
       {!seeded ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           Loading…
         </div>
       ) : (
@@ -265,20 +264,19 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                       <td className="px-4 py-2">
                         {translationCode ? (
                           <label className="inline-flex items-center gap-2 text-sm text-slate-700">
-                            <input
-                              {...tourFieldAttr(
+                            <Checkbox
+                              anchor={tourFieldAttr(
                                 'admin.widget-config.field',
                                 'quiz',
                                 `translation-${translationCode}`
                               )}
-                              type="checkbox"
                               checked={translationDraft.enabledLanguages.includes(
                                 translationCode
                               )}
-                              onChange={(e) =>
+                              onChange={(checked) =>
                                 toggleTranslationLanguage(
                                   translationCode,
-                                  e.target.checked
+                                  checked
                                 )
                               }
                             />
@@ -289,17 +287,16 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                         )}
                       </td>
                       <td className="px-4 py-2 space-y-1">
-                        <select
-                          {...tourFieldAttr(
+                        <Select
+                          anchor={tourFieldAttr(
                             'admin.widget-config.field',
                             'quiz',
                             `premiumVoice-${tag}`
                           )}
                           aria-label={`${label} premium voice`}
-                          className={selectClass}
                           value={draft.voicesByLanguage[tag] ?? ''}
-                          onChange={(e) =>
-                            setVoice('voicesByLanguage', tag, e.target.value)
+                          onChange={(next) =>
+                            setVoice('voicesByLanguage', tag, next)
                           }
                         >
                           {voices.neural2.map((v) => (
@@ -307,7 +304,7 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                               {v}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                         <ReadAloudPreviewButton
                           language={tag}
                           voice={draft.voicesByLanguage[tag]}
@@ -315,21 +312,16 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                         />
                       </td>
                       <td className="px-4 py-2 space-y-1">
-                        <select
-                          {...tourFieldAttr(
+                        <Select
+                          anchor={tourFieldAttr(
                             'admin.widget-config.field',
                             'quiz',
                             `standardVoice-${tag}`
                           )}
                           aria-label={`${label} Standard fallback voice`}
-                          className={selectClass}
                           value={draft.standardVoicesByLanguage[tag] ?? ''}
-                          onChange={(e) =>
-                            setVoice(
-                              'standardVoicesByLanguage',
-                              tag,
-                              e.target.value
-                            )
+                          onChange={(next) =>
+                            setVoice('standardVoicesByLanguage', tag, next)
                           }
                         >
                           {voices.standard.map((v) => (
@@ -337,7 +329,7 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                               {v}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                         <ReadAloudPreviewButton
                           language={tag}
                           voice={draft.standardVoicesByLanguage[tag]}
@@ -359,18 +351,17 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                     </td>
                     <td className="px-4 py-2">
                       <label className="inline-flex items-center gap-2 text-sm text-slate-700">
-                        <input
-                          {...tourFieldAttr(
+                        <Checkbox
+                          anchor={tourFieldAttr(
                             'admin.widget-config.field',
                             'quiz',
                             `translation-${code}`
                           )}
-                          type="checkbox"
                           checked={translationDraft.enabledLanguages.includes(
                             code
                           )}
-                          onChange={(e) =>
-                            toggleTranslationLanguage(code, e.target.checked)
+                          onChange={(checked) =>
+                            toggleTranslationLanguage(code, checked)
                           }
                         />
                         Enabled
@@ -522,20 +513,20 @@ export const QuizReadAloudConfigurationPanel: React.FC<
           </div>
 
           <div className="flex items-center gap-3">
-            <button
+            <Button
               type="button"
               {...tourTypeAttr('admin.widget-config.save', 'quiz')}
               onClick={handleSave}
               disabled={!dirty || saving}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:opacity-40"
+              textCase="sentence"
             >
               {saving ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+                <Spinner size="sm" />
               ) : (
                 <Save className="w-4 h-4" aria-hidden />
               )}
               Save
-            </button>
+            </Button>
             {error && (
               <span className="text-xs font-medium text-brand-red-primary">
                 {error}

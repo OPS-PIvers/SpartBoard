@@ -11,7 +11,6 @@ export const isDevProject =
 
 type SyncResult = { copied: Record<string, number> };
 
-// Dev-only: replaces this account's dev materials and the shared admin config with a fresh copy from prod.
 export const DevSyncFromProdButton: React.FC = () => {
   const { t } = useTranslation();
   const { isAdmin } = useAuth();

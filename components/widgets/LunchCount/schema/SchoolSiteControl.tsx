@@ -5,8 +5,8 @@ import { tourAttr } from '@/config/tourAnchors';
 import { toLunchCountSchoolSite } from '@/config/buildings';
 import { GRADE_OPTIONS_BY_SITE, SCHOOL_SITE_OPTIONS } from './gradeOptions';
 import type { LunchCountSchoolSite } from './gradeOptions';
+import { Select } from '@/components/common/Select';
 
-// schema-gap: selectWithDependentReset — a site change also resets an invalid gradeLevel and clears cachedMenu.
 const SchoolSiteControlImpl: React.FC<CustomRenderCtx> = ({
   config,
   widget,
@@ -24,9 +24,10 @@ const SchoolSiteControlImpl: React.FC<CustomRenderCtx> = ({
     typeof config.gradeLevel === 'string' ? config.gradeLevel : '';
 
   return (
-    <select
+    <Select<LunchCountSchoolSite>
       id={id}
-      {...tourAttr(
+      size="sm"
+      anchor={tourAttr(
         'widget-settings.lunch-count.school-site',
         widget.id,
         widget.type
@@ -34,25 +35,20 @@ const SchoolSiteControlImpl: React.FC<CustomRenderCtx> = ({
       value={site}
       aria-labelledby={labelId}
       aria-describedby={describedBy}
-      onChange={(e) => {
-        const newSite = e.target.value as LunchCountSchoolSite;
+      onChange={(newSite) => {
         const validGrades = GRADE_OPTIONS_BY_SITE[newSite].map((g) => g.value);
         updateConfig({
           schoolSite: newSite,
           cachedMenu: null,
-          // Also clear so useNutrislice's staleness check refetches the new site today, not tomorrow.
           lastSyncDate: null,
           gradeLevel: validGrades.includes(gradeLevel) ? gradeLevel : '',
         });
       }}
-      className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 appearance-none cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-    >
-      {SCHOOL_SITE_OPTIONS.map((opt) => (
-        <option key={opt.value} value={opt.value}>
-          {resolveLabel(t, widget.type, opt.label)}
-        </option>
-      ))}
-    </select>
+      options={SCHOOL_SITE_OPTIONS.map((opt) => ({
+        value: opt.value,
+        label: resolveLabel(t, widget.type, opt.label),
+      }))}
+    />
   );
 };
 

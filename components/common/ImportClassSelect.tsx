@@ -1,6 +1,7 @@
 import React from 'react';
 import { useDashboard } from '@/context/useDashboard';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 interface ImportClassSelectProps {
   value: string | null;
@@ -9,7 +10,6 @@ interface ImportClassSelectProps {
   disabled?: boolean;
 }
 
-/** Class dropdown beside an import action in widget settings. */
 export const ImportClassSelect: React.FC<ImportClassSelectProps> = ({
   value,
   onChange,
@@ -18,15 +18,15 @@ export const ImportClassSelect: React.FC<ImportClassSelectProps> = ({
 }) => {
   const { rosters } = useDashboard();
   return (
-    <select
-      {...anchor}
+    <Select
+      anchor={anchor}
       aria-label="Class"
       value={value ?? ''}
       disabled={disabled === true || rosters.length === 0}
-      onChange={(e) => {
-        if (e.target.value) onChange(e.target.value);
+      onChange={(value) => {
+        if (value) onChange(value);
       }}
-      className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-50"
+      size="sm"
     >
       <option value="" disabled>
         {rosters.length === 0 ? 'No classes yet' : 'Select class'}
@@ -36,6 +36,6 @@ export const ImportClassSelect: React.FC<ImportClassSelectProps> = ({
           {`${roster.name} (${roster.studentCount})`}
         </option>
       ))}
-    </select>
+    </Select>
   );
 };

@@ -49,7 +49,6 @@ import {
 } from '@/utils/flashcardSessionContent';
 import { fixedCheckCards } from '@/components/widgets/Flashcards/utils/flashcardCheckSync';
 
-/** Thrown when the set saved but its open Study assignments could not be rewritten. */
 export class FlashcardStudySyncError extends Error {
   constructor() {
     super('Open Study assignments still show the old cards.');
@@ -61,8 +60,6 @@ interface UseFlashcardSetsResult {
   sets: FlashcardSet[];
   loading: boolean;
   error: string | null;
-  /** Resolves with the number of open assignments rewritten with the new cards. */
-  /** `syncStudy: false` skips open Study assignments and the share link; `syncChecks: false` skips open Checks (editor autosave). */
   saveSet: (
     set: FlashcardSet,
     options?: { syncStudy?: boolean; syncChecks?: boolean }
@@ -70,13 +67,11 @@ interface UseFlashcardSetsResult {
   deleteSet: (setId: string) => Promise<void>;
   publishSet: (set: FlashcardSet) => Promise<string>;
   revokeShare: (set: FlashcardSet) => Promise<void>;
-  /** Finishes Speak voice readings a set is still waiting on, in the background. */
   fillSpeakVoices: (set: FlashcardSet) => void;
 }
 
 const SETS_COLLECTION = 'flashcard_sets';
 
-// Writes to one set run in order, so a background voice fill never overwrites a newer save.
 const setWrites = new Map<string, Promise<unknown>>();
 const oneWriteAtATime = <T>(key: string, write: () => Promise<T>) => {
   const next = (setWrites.get(key) ?? Promise.resolve())
@@ -91,7 +86,6 @@ const oneWriteAtATime = <T>(key: string, write: () => Promise<T>) => {
   return next;
 };
 
-/** F22: one read at save time; any failure falls back to the shipped defaults. */
 export const readFlashcardsSpeakAdminConfig =
   async (): Promise<FlashcardsSpeakAdminConfig> => {
     try {
@@ -105,7 +99,6 @@ export const readFlashcardsSpeakAdminConfig =
     }
   };
 
-/** Null when no stamp is possible, so a teacher without the flag never reads admin_settings. */
 export const speakAdminConfigFor = (
   set: Pick<FlashcardSet, 'termLanguage'>,
   canSpeak: boolean
@@ -126,7 +119,6 @@ const stampFor = (
 ): FlashcardSpeakStamp | undefined =>
   adminConfig ? buildSpeakStamp(set, true, adminConfig, lock) : undefined;
 
-// Study assignments stay live (docs/plans/shipped/FLASHCARDS.md Q46); Check stays frozen.
 const rewriteOpenStudySessions = async (
   userId: string,
   set: FlashcardSet,
@@ -143,9 +135,7 @@ const rewriteOpenStudySessions = async (
   if (snapshot.empty) return 0;
   const batch = writeBatch(db);
   snapshot.docs.forEach((sessionDoc) => {
-    // A per-period session's cards live in its content doc, hidden until the period opens.
     const inContent = sessionDoc.get('cardsInContent') === true;
-    // F21: re-stamp on every save, keeping the assignment's lock; a lost flag clears it.
     const previous: unknown = sessionDoc.get('speak');
     const stamp =
       sessionDoc.get('speakOff') === true
@@ -187,7 +177,6 @@ const rewriteOpenStudySessions = async (
   return snapshot.size;
 };
 
-// Submitted Write and Test answers are re-graded on the server, which clears rescorePending once every write lands.
 const rescoreChecks = async (ids: string[]): Promise<void> => {
   const rescoreCheck = httpsCallable(functions, 'rescoreFlashcardCheckV1');
   await Promise.all(
@@ -199,7 +188,6 @@ const rescoreChecks = async (ids: string[]): Promise<void> => {
   );
 };
 
-// Open Checks take fixes to the cards they already have; their card list stays as assigned.
 const rewriteOpenCheckSessions = async (
   userId: string,
   set: FlashcardSet
@@ -251,7 +239,6 @@ const rewriteOpenCheckSessions = async (
     if ((cards && graded) || retry) rescore.push(sessionDoc.id);
   }
   if (updated > 0) await batch.commit();
-  // Re-grades after the save; the server clears rescorePending, so a failure is retried by the next save.
   if (rescore.length > 0) void rescoreChecks(rescore);
   return updated;
 };
@@ -265,7 +252,6 @@ const rewriteOpenSessions = async (
   (await rewriteOpenStudySessions(userId, set, adminConfig)) +
   (syncChecks ? await rewriteOpenCheckSessions(userId, set) : 0);
 
-/** References are per language; a changed term language drops the old ones (they hold another language's dialects). */
 const speakFitsLanguage = (
   speak: NonNullable<FlashcardSet['cards'][number]['speak']>,
   termLanguage: string
@@ -376,7 +362,6 @@ export function useFlashcardSets(
         doc(db, 'users', userId, SETS_COLLECTION, normalized.id),
         normalized
       );
-      // Editor autosave leaves share links and Study assignments for the write on Close.
       if (normalized.publicShareId && syncStudy) {
         batch.set(
           doc(db, 'public_flashcard_sets', normalized.publicShareId),
@@ -406,14 +391,12 @@ export function useFlashcardSets(
     [canSpeak, userId]
   );
 
-  // `checks` is the starting save's own Check sync, so a fill started by a draft never reaches a Check.
   const patchVoices = useCallback(
     (setId: string, checks: boolean): VoiceFillWrite =>
       (merge, final) =>
         oneWriteAtATime(`${userId}/${setId}`, async () => {
           if (!userId) return;
           const setRef = doc(db, 'users', userId, SETS_COLLECTION, setId);
-          // A transaction, so an edit from another tab, a delete or a revoked share always wins.
           const patched = await runTransaction(db, async (tx) => {
             const snap = await tx.get(setRef);
             if (!snap.exists()) return null;
@@ -434,7 +417,6 @@ export function useFlashcardSets(
             }
             return next;
           });
-          // Open Study assignments get the readings once, at the end.
           if (!patched || !final) return;
           try {
             await rewriteOpenSessions(

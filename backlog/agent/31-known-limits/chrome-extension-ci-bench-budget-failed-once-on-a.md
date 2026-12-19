@@ -1,0 +1,1 @@
+- Chrome Extension CI bench budget (frame gap p95 150 ms) failed once on a runner at 183 ms (#4698); fix the bench if it flakes again.

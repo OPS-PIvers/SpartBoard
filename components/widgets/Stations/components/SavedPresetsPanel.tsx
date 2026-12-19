@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Save, Download, Trash2 } from 'lucide-react';
 import { Station, SavedStationsPreset, StationsConfig } from '@/types';
@@ -6,6 +7,8 @@ import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { useStorage } from '@/hooks/useStorage';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface SavedPresetsPanelProps {
   stations: Station[];
@@ -43,7 +46,6 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
     const preset: SavedStationsPreset = {
       id: crypto.randomUUID(),
       name: name.trim(),
-      // Snapshot stations only — assignments belong to the live widget instance.
       stations: stations.map((s) => ({ ...s })),
       createdAt: Date.now(),
     };
@@ -65,8 +67,6 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
       );
       if (!ok) return;
     }
-    // Re-stamp ids so loading the same preset twice doesn't collide with
-    // assignment keys from the previous instance.
     const restamped = preset.stations.map((s) => ({
       ...s,
       id: crypto.randomUUID(),
@@ -85,9 +85,6 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
       }
     );
     if (!ok) return;
-    // Determine which images on this preset are also referenced elsewhere
-    // (other presets) and skip deleting those — only delete URLs uniquely
-    // owned by this preset, so we don't break a sibling preset by mistake.
     const otherPresetUrls = new Set<string>();
     for (const p of savedLibrary) {
       if (p.id === preset.id) continue;
@@ -98,8 +95,6 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
     saveWidgetPreset('stations', {
       savedLibrary: savedLibrary.filter((p) => p.id !== preset.id),
     });
-    // Destructive cleanup — best-effort. Aggregate failures so the teacher
-    // sees a single toast rather than silent dev-only console warnings.
     let failedCount = 0;
     for (const station of preset.stations) {
       if (!station.imageUrl) continue;
@@ -125,14 +120,20 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-black text-slate-700 uppercase tracking-widest">
+          <SectionLabel
+            as="p"
+            size="xs"
+            weight="black"
+            tone="strong"
+            space="none"
+          >
             Saved Presets
-          </p>
+          </SectionLabel>
           <p className="text-xxs text-slate-400">
             Student placements aren&apos;t saved.
           </p>
         </div>
-        <button
+        <Button
           type="button"
           onClick={handleSave}
           {...(widgetType
@@ -142,11 +143,11 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
                 widgetType
               )
             : {})}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-blue-primary text-white text-xxs font-black uppercase tracking-widest hover:bg-brand-blue-dark transition-colors shadow-xs"
+          size="sm"
         >
           <Save size={12} />
           Save Current
-        </button>
+        </Button>
       </div>
 
       {savedLibrary.length === 0 ? (
@@ -189,11 +190,13 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
                 <Download size={11} />
                 Load
               </button>
-              <button
-                type="button"
+              <IconButton
+                icon={<Trash2 size={13} />}
+                label={`Delete preset ${preset.name}`}
+                variant="danger-hover"
+                size="sm"
+                shape="square"
                 onClick={() => void handleDelete(preset)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-brand-red-primary hover:bg-red-50 transition-colors"
-                aria-label={`Delete preset ${preset.name}`}
                 {...(widgetType
                   ? tourFieldAttr(
                       'widget-settings.stations.delete-preset',
@@ -202,9 +205,7 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
                     )
                   : {})}
                 data-tour-widget={widgetId}
-              >
-                <Trash2 size={13} />
-              </button>
+              />
             </div>
           ))}
         </div>

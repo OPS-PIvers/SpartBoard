@@ -50,6 +50,7 @@ import { isLegacyHiddenWordKey } from '@/utils/dashboardPII';
 import { tourAttr } from '@/config/tourAnchors';
 import { ScaleResults } from './components/ScaleResults';
 import { TextResponses } from './components/TextResponses';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const { updateWidget } = useDashboardActions();
@@ -60,10 +61,7 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const isAnnouncement = !!_announcementId;
 
   const { user, canAccessFeature } = useAuth();
-  // A live session belongs to the teacher's account, so a substitute can
-  // neither read its votes nor run it: the widget shows the questions only.
   const inShare = useInSubShare();
-  // On a Synced or View-Only board the live session may be another member's: read its votes, don't steer it.
   const boardShareId = useBoardLinkedShareId();
   const sessionOwnerUid = config.activePollSessionOwnerUid ?? null;
   const foreignSession =
@@ -97,8 +95,6 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     setAnswerShown,
   } = usePollSession({
     config,
-    // Announcement embeds have no teacher session — tallies come from the
-    // announcement subcollection instead.
     teacherUid:
       isAnnouncement || inShare
         ? undefined
@@ -110,11 +106,8 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     endSessionOnReset: !isAnnouncement,
   });
   const isLive = sessionLive && !inShare;
-  // Announcement embeds keep the plain board: no reveal, lock or typed answers.
   const proEnabled = !isAnnouncement;
   const hidden = proEnabled && resultsHidden;
-  // Reveal and lock steer the session, so only its owner sees them.
-  // On a linked board only the stamped session owner steers; an unstamped session's owner is unknown.
   const canSteer =
     proEnabled &&
     !inShare &&
@@ -128,14 +121,10 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const showAnswered = proEnabled && isLive;
   const barColor = proEnabled ? 'bg-brand-blue-primary' : 'bg-indigo-500';
 
-  // Announcements render the first question only — there is no cursor to share.
   const activeQuestion = isAnnouncement ? questions[0] : currentQuestion;
   const activeIndex = isAnnouncement ? 0 : currentQuestionIndex;
   const showNavigation = !isAnnouncement && questions.length > 1;
 
-  // When rendered inside an announcement, votes are stored in Firestore
-  // under /announcements/{id}/pollVotes/{optionIndex} so all users share
-  // the same live tallies and the admin can collect results.
   const [announcementVotes, setAnnouncementVotes] = useState<
     Record<number, number>
   >({});
@@ -159,9 +148,9 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   }, [_announcementId]);
 
   const vote = (index: number) => {
-    if (isLive) return; // Live device-voting: tallies come from participants.
+    if (isLive) return;
     if (_announcementId) {
-      if (userVoted !== null) return; // one vote per session
+      if (userVoted !== null) return;
       setUserVoted(index);
       setDoc(
         doc(db, 'announcements', _announcementId, 'pollVotes', String(index)),
@@ -200,7 +189,6 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     resetVotes();
   };
 
-  // Three tally modes: live public session > announcement > local config.
   const displayOptions = isLive
     ? liveOptions
     : isAnnouncement
@@ -215,7 +203,6 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     ? responses.length
     : displayOptions.reduce((sum, o) => sum + o.votes, 0);
   const isScale = proEnabled && isScaleQuestion(activeQuestion);
-  // Legacy `{questionId}#…` word keys are dropped on load, so the next save clears them.
   const hiddenResponses = (config.hiddenResponses ?? []).filter(
     (k) => !isLegacyHiddenWordKey(k)
   );
@@ -223,7 +210,6 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     if (hiddenResponses.includes(key)) return;
     applyConfig({ ...config, hiddenResponses: [...hiddenResponses, key] });
   };
-  // The viewer reads this session's answers, so it reads its hidden words too.
   const ownSessionId =
     proEnabled && user && !inShare && !foreignSession
       ? (config.activePollSessionId ?? null)
@@ -258,7 +244,6 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       ? scaleAverage(displayOptions.map((o) => o.votes))
       : null;
 
-  // On-board join link/QR/code for the live session (gated by anonymous-join).
   const canOfferAnonymousJoin = canAccessFeature('anonymous-join');
   const joinCode =
     isLive &&
@@ -324,7 +309,6 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             <div
               className={`flex-1 min-w-0 font-black uppercase ${isAnnouncement ? 'text-white' : 'text-slate-800'} tracking-tight wrap-anywhere font-${globalStyle.fontFamily}`}
               style={{
-                // Long questions shrink so the whole question fits in about 40% of the face.
                 fontSize: `calc(min(32px, 10cqmin, ${(64 / Math.sqrt(questionChars)).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                 lineHeight: 1.1,
               }}
@@ -627,15 +611,18 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                     }}
                   />
                   <div className="flex flex-col min-w-0">
-                    <span
-                      className="text-slate-500 uppercase font-bold tracking-wider"
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      tracking="wider"
+                      block={false}
                       style={{
                         fontSize:
                           'calc(min(10px, 3.2cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       Join at {window.location.host}/poll
-                    </span>
+                    </SectionLabel>
                     <code
                       data-testid="poll-join-url"
                       className={`font-black ${proEnabled ? 'text-brand-blue-primary' : 'text-indigo-600'} font-mono tracking-[0.15em]`}

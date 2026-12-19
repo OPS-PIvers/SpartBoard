@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { copyText } from '@/utils/copyText';
 import React, {
   useRef,
@@ -14,7 +15,6 @@ import {
   X,
   Grid,
   FileText,
-  Loader2,
   Copy,
   Check,
   Video,
@@ -35,7 +35,7 @@ import { CapturedItem } from './types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useDocCamView } from './useDocCamView';
 import { DocCamViewControls } from './DocCamViewControls';
-import { DocCamInkLayer, DocCamInkToolbar } from './DocCamInk';
+import { DocCamInkLayer, DocCamInkToolbar } from './DocCamInk.tsx';
 import {
   type CompareSide,
   DocCamCompare,
@@ -61,6 +61,8 @@ import {
   renderView,
   toOcrDataUrl,
 } from './docCamView';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const NO_SIZE: Size = { width: 0, height: 0 };
 const videoSizeOf = (v: HTMLVideoElement): Size => ({
@@ -137,15 +139,12 @@ export const WebcamWidget: React.FC<{
   );
   const isFrozen = docCamPro && !isRemoteShown && frozenUrl !== null;
 
-  // Ink over the feed is view-only: it never goes on the board, only into photos.
   const [inkStrokes, setInkStrokes] = useState<PathObject[]>([]);
-  // Camera frame sizes, so ink is stored against the picture rather than the widget box.
   const [videoSize, setVideoSize] = useState<Size>(NO_SIZE);
   const [remoteSize, setRemoteSize] = useState<Size>(NO_SIZE);
   const [isDrawing, setIsDrawing] = useState(false);
   const [inkTool, setInkTool] = useState<InkTool>('pen');
   const [penColor, setPenColor] = useState<string>(INK_COLORS[0].value);
-  // A new picture (unfreeze, camera switch, another phone photo) starts a fresh drawing and undo history.
   const [inkPage, setInkPage] = useState(0);
   const clearInkPage = useCallback(() => {
     setInkStrokes([]);
@@ -175,7 +174,6 @@ export const WebcamWidget: React.FC<{
       setInkStrokes(next.filter((o): o is PathObject => o.kind === 'path')),
   });
 
-  // Document camera view: the photo matches the turned, zoomed feed.
   const captureDocCamView = useCallback(
     (withInk = false, forOcr = false): string => {
       const encode = (canvas: HTMLCanvasElement | null, type = 'image/png') =>
@@ -196,7 +194,6 @@ export const WebcamWidget: React.FC<{
           : undefined;
       const frozen = frozenImgRef.current;
       if (isFrozen) {
-        // Never fall back to the hidden live video while the frozen frame loads.
         if (!frozen?.naturalWidth) return '';
         const size = {
           width: frozen.naturalWidth,
@@ -230,7 +227,6 @@ export const WebcamWidget: React.FC<{
           feedSize,
           overlay
         );
-        // JPEG keeps a phone photo near the size the phone sent.
         return encode(canvas, 'image/jpeg');
       }
       const video = videoRef.current;
@@ -257,7 +253,6 @@ export const WebcamWidget: React.FC<{
     ]
   );
 
-  // Bumped on every freeze/unfreeze so a slow toBlob from an older freeze is dropped.
   const freezeToken = useRef(0);
   const unfreeze = useCallback(() => {
     freezeToken.current += 1;
@@ -267,7 +262,6 @@ export const WebcamWidget: React.FC<{
     clearInkPage();
   }, [clearInkPage]);
 
-  // Holds the current frame on screen so the paper can move while the class keeps seeing it.
   const freeze = useCallback(() => {
     const video = videoRef.current;
     if (!video?.videoWidth) return;
@@ -294,7 +288,6 @@ export const WebcamWidget: React.FC<{
     },
     []
   );
-  // Remote mode or the flag turning off drops a held frame, so coming back shows live video.
   const freezeAllowed = docCamPro && !isRemoteShown;
   if (!freezeAllowed && frozenUrl !== null) setFrozenUrl(null);
   useEffect(() => {
@@ -304,7 +297,6 @@ export const WebcamWidget: React.FC<{
     frozenUrlRef.current = null;
   }, [freezeAllowed]);
   const liveComparable = docCamPro && !isRemoteShown && !!stream;
-  // Picks and a shown comparison drop the live camera once it is gone.
   const validPick = comparePick?.filter(
     (id) =>
       (id === LIVE_COMPARE_ID && liveComparable) ||
@@ -335,12 +327,10 @@ export const WebcamWidget: React.FC<{
       setError('Camera disconnected');
     });
   });
-  // True when the failure was handled: an unplugged camera waits to come back, a stale remembered one falls back.
   const onCameraFailed = useEffectEvent((err: unknown): boolean => {
     if (!docCamPro) return false;
     const name = err instanceof DOMException ? err.name : '';
     const gone = name === 'NotFoundError' || name === 'OverconstrainedError';
-    // Only a camera that was working before counts as unplugged.
     if (startedStreamRef.current && (gone || name === 'NotReadableError')) {
       setCameraControls(NO_CAMERA_CONTROLS);
       setCameraLost(true);
@@ -366,15 +356,12 @@ export const WebcamWidget: React.FC<{
     [addToast, stream]
   );
 
-  // The doc-cam layout remounts the <video> (flag change, leaving remote mode), so hand it the stream again.
   useEffect(() => {
     const video = videoRef.current;
     if (video && stream && video.srcObject !== stream) video.srcObject = stream;
   }, [stream, docCamPro, isRemoteShown]);
 
   useEffect(() => {
-    // When the host Board becomes inactive, release the camera immediately so
-    // another Board's Webcam widget (or the OS) can acquire it.
     if (!isActive) {
       const existing = videoRef.current?.srcObject;
       if (existing instanceof MediaStream) {
@@ -415,7 +402,6 @@ export const WebcamWidget: React.FC<{
         }
         setError(null);
         onCameraStarted(mediaStream);
-        // Enumerate after the grant so ids are populated without a second getUserMedia.
         const allDevices = await navigator.mediaDevices
           .enumerateDevices()
           .catch(() => []);
@@ -439,7 +425,6 @@ export const WebcamWidget: React.FC<{
     };
   }, [isActive, selectedDeviceId, constraintsKey, retryKey]);
 
-  // A Chromebook doc cam that is unplugged comes back on its own when plugged in again.
   useEffect(() => {
     if (!cameraLost || !isActive) return;
     const media = navigator.mediaDevices;
@@ -454,7 +439,6 @@ export const WebcamWidget: React.FC<{
       stream?.getVideoTracks()[0]?.getSettings().deviceId ?? selectedDeviceId;
     const currentIndex = devices.findIndex((d) => d.deviceId === currentId);
     const nextIndex = (currentIndex + 1) % devices.length;
-    // A different camera that fails to start is busy, not unplugged.
     startedStreamRef.current = null;
     setSelectedDeviceId(devices[nextIndex].deviceId);
     unfreeze();
@@ -522,7 +506,6 @@ export const WebcamWidget: React.FC<{
       if (ocrMode === 'gemini') {
         text = await extractTextWithGemini(dataUrl, 'webcam');
       } else {
-        // Loaded on demand: tesseract.js is multi-megabyte and only the local OCR mode needs it.
         const { default: Tesseract } = await import('tesseract.js');
         const result = await Tesseract.recognize(
           dataUrl,
@@ -606,7 +589,6 @@ export const WebcamWidget: React.FC<{
       };
       setCapturedItems((prev) => [newItem, ...prev]);
 
-      // Visual feedback
       setShowCaptureSuccess(true);
       setTimeout(() => setShowCaptureSuccess(false), 1500);
     }
@@ -692,7 +674,6 @@ export const WebcamWidget: React.FC<{
                       return;
                     }
                     setError(null);
-                    // A camera that never started gets the default camera, as the old reload did.
                     if (!cameraLost) {
                       startedStreamRef.current = null;
                       setSelectedDeviceId('');
@@ -865,7 +846,6 @@ export const WebcamWidget: React.FC<{
                       resolution={resolution}
                       controls={cameraControls}
                       onResolution={(r) => {
-                        // The restart may find the old stream still holding the camera; that isn't an unplug.
                         startedStreamRef.current = null;
                         updateWidget(_widget.id, { config: { resolution: r } });
                       }}
@@ -975,8 +955,8 @@ export const WebcamWidget: React.FC<{
                     title="Extract Text (OCR)"
                   >
                     {isExtracting ? (
-                      <Loader2
-                        className="animate-spin"
+                      <Spinner
+                        size="ml"
                         style={{
                           width: 'min(20px, 5cqmin)',
                           height: 'min(20px, 5cqmin)',
@@ -1110,8 +1090,8 @@ export const WebcamWidget: React.FC<{
                       marginBottom: 'min(16px, 4cqmin)',
                     }}
                   >
-                    <Loader2
-                      className="animate-spin"
+                    <Spinner
+                      size="ml"
                       style={{
                         width: 'min(48px, 12cqmin)',
                         height: 'min(48px, 12cqmin)',
@@ -1154,15 +1134,18 @@ export const WebcamWidget: React.FC<{
                       height: 'min(16px, 4cqmin)',
                     }}
                   />
-                  <h3
-                    className="text-white uppercase tracking-widest font-bold"
+                  <SectionLabel
+                    as="h3"
+                    size="inherit"
+                    tone="white"
+                    space="none"
                     style={{
                       fontSize:
                         'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     Extracted Text
-                  </h3>
+                  </SectionLabel>
                 </div>
                 <button
                   {...tourAttr('webcam.text-close', _widget.id, _widget.type)}
@@ -1203,14 +1186,18 @@ export const WebcamWidget: React.FC<{
                   gap: 'min(12px, 3cqmin)',
                 }}
               >
-                <button
+                <Button
                   {...tourAttr(
                     'webcam.send-to-notes',
                     _widget.id,
                     _widget.type
                   )}
                   onClick={handleSendToNotes}
-                  className="flex items-center bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-all shadow-lg active:scale-95"
+                  type="button"
+                  variant="success"
+                  textCase="sentence"
+                  size="sm"
+                  shape="xl"
                   style={{
                     fontSize:
                       'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
@@ -1220,7 +1207,7 @@ export const WebcamWidget: React.FC<{
                 >
                   <FileText style={{ width: 'min(14px, 3.5cqmin)' }} />
                   Send to Notes
-                </button>
+                </Button>
                 <button
                   {...tourAttr('webcam.copy-text', _widget.id, _widget.type)}
                   onClick={handleCopy}

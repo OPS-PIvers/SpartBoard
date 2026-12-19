@@ -40,9 +40,6 @@ describe('buildQuizContentItem', () => {
   });
 
   it('sets submission.endDateTime (the due date) when dueAtMs is given', () => {
-    // The client sends an absolute instant (local end-of-day). The builder
-    // serializes it verbatim — here, 11:59 PM Central on 2026-06-01 (CDT) is
-    // 04:59:59Z on 2026-06-02.
     const item = buildQuizContentItem({
       launchUrl: 'u',
       title: 't',
@@ -73,13 +70,9 @@ describe('buildQuizContentItem', () => {
 
 describe('dueAtToSubmissionEndDateTime', () => {
   it('serializes the absolute due instant to ISO 8601 (no TZ assumption)', () => {
-    // The client resolves the local-timezone end-of-day to an absolute instant;
-    // the server serializes it verbatim. 11:59 PM Central on 2026-06-01 (CDT) is
-    // 04:59:59Z on 2026-06-02.
     expect(dueAtToSubmissionEndDateTime(Date.UTC(2026, 5, 2, 4, 59, 59))).toBe(
       '2026-06-02T04:59:59.000Z'
     );
-    // 11:59 PM Central on 2026-12-24 (CST, UTC-6) is 05:59:59Z on 2026-12-25.
     expect(
       dueAtToSubmissionEndDateTime(Date.UTC(2026, 11, 25, 5, 59, 59))
     ).toBe('2026-12-25T05:59:59.000Z');

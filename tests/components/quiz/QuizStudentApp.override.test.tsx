@@ -1,11 +1,3 @@
-/**
- * M17 C3 — per-student pointer override materialization in the self-paced
- * quiz flow: question subset serving, hidden MC options, and served-subset
- * denominators (spec §3a-F). Extended-time multiplier and tab-warning
- * threshold precedence are covered by `utils/quizOverrideServing.test.ts`
- * and `utils/tabWarningThreshold.test.ts` respectively; this file pins down
- * the end-to-end wiring inside `QuizStudentApp`.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
@@ -129,8 +121,6 @@ const QUESTIONS: QuizPublicQuestion[] = [
   },
 ];
 
-// The teacher-side quiz body the B2 override editor is built from. Option
-// ids follow `QuizManager.toOverrideEditorQuestions`.
 const QUIZ_BODY: QuizQuestion[] = [
   {
     id: 'q1',
@@ -206,17 +196,13 @@ describe('QuizStudentApp — M17 C3 override materialization', () => {
 
     render(<QuizStudentApp />);
 
-    // q1 is the first served question (subset order follows the session's
-    // original question order, not the override's list order).
     await waitFor(() =>
       expect(screen.getByText('What is 2 + 2?')).toBeInTheDocument()
     );
-    expect(screen.getByText('1 / 2')).toBeInTheDocument();
+    expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
   });
 
   it('hides options authored as B2 editor ids, translated at save time', async () => {
-    // End-to-end: the B2 editor emits structured ids, the save path
-    // translates them to text, and only text lands on the pointer doc.
     const authored: Record<string, StudentOverride> = {
       'classlink:s1': {
         hiddenOptionIdsByQuestion: {
@@ -255,8 +241,6 @@ describe('QuizStudentApp — M17 C3 override materialization', () => {
   });
 
   it('keeps a duplicate-text distractor visible so the key survives', async () => {
-    // 'q2-incorrect-2' duplicates the correct answer's text — hiding by text
-    // would take the key down with it, so translation refuses it.
     const { overridesByKey, warnings } = translateHiddenOptionIdsToText(
       QUIZ_BODY,
       {
@@ -324,7 +308,9 @@ describe('QuizStudentApp — M17 C3 override materialization', () => {
 
     render(<QuizStudentApp />);
 
-    await waitFor(() => expect(screen.getByText('1 / 3')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('Question 1 of 3')).toBeInTheDocument()
+    );
   });
 
   it('does not push a served subset while the pointer is still loading', async () => {
@@ -332,7 +318,9 @@ describe('QuizStudentApp — M17 C3 override materialization', () => {
 
     render(<QuizStudentApp />);
 
-    await waitFor(() => expect(screen.getByText('1 / 3')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('Question 1 of 3')).toBeInTheDocument()
+    );
     expect(mockSetServedQuestionIds).not.toHaveBeenCalled();
   });
 

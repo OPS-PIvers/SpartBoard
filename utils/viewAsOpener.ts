@@ -1,4 +1,3 @@
-// Admin-side half of the View as handoff (docs/plans/shipped/ADMIN_VIEW_AS.md D4): opens the tab, mints, posts the token.
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type {
@@ -60,7 +59,6 @@ function onMessage(event: MessageEvent): void {
   const tab = Array.from(tabs).find((t) => t.win === event.source);
   if (!tab) return;
   if (tab.delivered) {
-    // A second ready means the tab reloaded and lost its in-memory sign-in.
     if (tab.session) endSession(tab.session.sid);
     tab.win.postMessage({ type: VIEW_AS_ENDED }, window.location.origin);
     forget(tab);
@@ -78,9 +76,14 @@ function pollClosed(): void {
   }
 }
 
-/** Opens the tab synchronously (keeps the click's pop-up allowance), then mints the session for it. */
-export async function openViewAsTab(targetEmail: string): Promise<void> {
-  const win = window.open(`/?${VIEW_AS_PARAM}=1`, '_blank');
+export type ViewAsPage = 'teacher' | 'subs';
+
+export async function openViewAsTab(
+  targetEmail: string,
+  page: ViewAsPage = 'teacher'
+): Promise<void> {
+  const path = page === 'subs' ? '/subs' : '/';
+  const win = window.open(`${path}?${VIEW_AS_PARAM}=1`, '_blank');
   if (!win) throw new Error('Allow pop-ups for SpartBoard to use View as.');
   if (!listening) {
     window.addEventListener('message', onMessage);

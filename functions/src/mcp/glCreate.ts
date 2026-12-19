@@ -1,4 +1,3 @@
-// create_guided_learning: new standard personal or building sets (CLAUDE_CONNECTOR.md CC-D18); live tours are create_live_tour.
 import { randomUUID } from 'node:crypto';
 import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -25,6 +24,7 @@ import {
   PERSONAL,
   assertAccess,
   applyStepTargets,
+  buildingDistrict,
   mergeSteps,
   requiredSchemaVersion,
   stepInput,
@@ -50,7 +50,6 @@ const EXTENSIONS: Record<string, string> = {
   'image/webp': 'webp',
 };
 
-/** Slide placement fields; live tour steps never store them. */
 export const SLIDE_STEP_FIELDS = [
   'imageIndex',
   'xPct',
@@ -79,7 +78,6 @@ export interface CreateInput {
   tour_widgets?: string[];
   autopilot?: boolean;
   help_center?: HelpCenterPlacement;
-  /** create_live_tour's full setup; replaces tour_widgets and autopilot. */
   tour_setup?: GlSet['tourSetup'];
   folder_id?: string;
   steps: CreateStepInput[];
@@ -88,15 +86,12 @@ export interface CreateInput {
 export type HelpAudience = 'teachers' | 'subs' | 'students';
 
 export interface HelpCenterPlacement {
-  /** Needed when the tour has no Help Center item yet. */
   category_id?: string;
   widget_types?: string[];
   audience?: HelpAudience;
-  /** "everyone" or an organization id; super admins only. */
   scope?: string;
 }
 
-/** Where the set is saved: live tours run only from building sets. */
 export function createSource(input: CreateInput): 'mine' | 'building' {
   if (input.kind === 'live_tour') {
     if (input.source === 'mine')
@@ -108,7 +103,6 @@ export function createSource(input: CreateInput): 'mine' | 'building' {
   return input.source ?? 'mine';
 }
 
-/** Checks the request against the kind's rules and returns the validated steps. */
 export function validateCreate(input: CreateInput): Step[] {
   const slideCount = input.slide_urls?.length ?? 0;
   if (input.kind === 'standard') {
@@ -154,11 +148,9 @@ export function validateCreate(input: CreateInput): Step[] {
         `steps[${i}].imageIndex ${s.imageIndex} is past the last slide (${slideCount - 1}).`
       );
   });
-  // Tour steps reach mergeSteps without slide fields, which its checks skip.
   return mergeSteps([], input.steps as StepInput[], Math.max(slideCount, 1));
 }
 
-/** The stored set; undefined fields are left out because Firestore refuses them. */
 export function buildNewSet(
   input: CreateInput,
   ids: { id: string; uid: string; now: number },
@@ -196,7 +188,6 @@ export function buildNewSet(
   return set;
 }
 
-/** Copies each slide into the creator's uploads: the teacher's Drive for their own sets, Storage (swept if the save fails) for building sets. */
 export async function uploadSlides(
   ctx: ToolContext,
   urls: readonly string[],
@@ -211,7 +202,6 @@ export async function uploadSlides(
       try {
         if (isPictureRef(url)) {
           const picture = await resolvePicture(ctx, url);
-          // A personal set copies the picture inside Drive, so its bytes are only read for building sets.
           return driveToken
             ? { picture, contentType: picture.mimeType, body: null }
             : { picture, ...(await pictureBytes(ctx, picture)) };
@@ -285,7 +275,6 @@ export interface SavedSet {
   anchorsRequested: number;
 }
 
-/** Validates, uploads and saves a new set; `stage` adds writes to the same batch. */
 export async function saveNewSet(
   ctx: ToolContext,
   input: CreateInput,
@@ -316,6 +305,8 @@ export async function saveNewSet(
     await assertFolder(ctx, 'guided_learning', input.folder_id);
   }
   const token = source === 'mine' ? await driveTokenFor(ctx.uid) : null;
+  const district =
+    source === 'building' ? await buildingDistrict(ctx) : undefined;
   await reserveWrite(ctx);
   const slides = await uploadSlides(ctx, input.slide_urls ?? [], token);
   const setId = randomUUID();
@@ -328,6 +319,7 @@ export async function saveNewSet(
       planned,
       slides
     );
+    if (district) set.orgId = district;
     if (Buffer.byteLength(JSON.stringify(set)) > MAX_DOC_BYTES)
       throw new ToolError('The set is too large to save.');
     const batch = ctx.db.batch();
@@ -369,7 +361,6 @@ export async function saveNewSet(
     await batch.commit();
     return { set, source, anchorsRequested };
   } catch (err) {
-    // A commit can fail after landing, so slides are trashed only when the set really didn't save.
     if (token && slides.driveIds.length > 0) {
       const saved = await ctx.db
         .doc(`users/${ctx.uid}/${PERSONAL}/${setId}`)
@@ -385,7 +376,6 @@ export async function saveNewSet(
   }
 }
 
-/** The result fields both create tools return. */
 export function savedSummary({ set, source, anchorsRequested }: SavedSet) {
   return {
     set_id: set.id,
@@ -403,7 +393,6 @@ export function savedSummary({ set, source, anchorsRequested }: SavedSet) {
   };
 }
 
-/** Standard steps: tour bindings belong to create_live_tour. */
 const standardStep = stepInput.omit({ tour: true, missing_anchor: true });
 
 export function registerCreateGuidedLearning(

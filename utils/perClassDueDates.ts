@@ -1,6 +1,5 @@
 import type { ClassRoster } from '@/types';
 
-/** Per-roster due dates keyed by class id, for the student-readable session doc. */
 export function dueAtByClassIdFromRosters(
   dueAtByRosterId: Record<string, number>,
   rosters: readonly ClassRoster[]
@@ -16,7 +15,6 @@ export function dueAtByClassIdFromRosters(
   return out;
 }
 
-/** Earliest date in the map, or null when it has none. */
 export function earliestDueAt(
   dueAtByRosterId: Record<string, number>
 ): number | null {

@@ -56,20 +56,15 @@ export interface UseQuestionBanksResult {
   banks: QuestionBankMetadata[];
   loading: boolean;
   error: string | null;
-  /** Drive save + metadata upsert; republishes to the synced doc and PLC headers when shared. */
   saveBank: (
     bank: QuestionBankData,
     existingDriveFileId?: string,
-    /** Where a brand-new bank lands; ignored once the bank exists. */
     placement?: { folderId: string }
   ) => Promise<QuestionBankMetadata>;
   loadBankData: (driveFileId: string) => Promise<QuestionBankData>;
-  /** Removes the Drive file, metadata, every PLC header and the synced doc. */
   deleteBank: (meta: QuestionBankMetadata) => Promise<void>;
-  /** Private fork: new id + Drive file, never inherits `sync`. */
   duplicateBank: (meta: QuestionBankMetadata) => Promise<QuestionBankMetadata>;
   reorderBanks: (orderedIds: string[]) => Promise<void>;
-  /** Files a bank in a Quiz library folder (null = the top level). */
   moveBankToLibraryFolder: (
     bankId: string,
     folderId: string | null
@@ -77,12 +72,11 @@ export interface UseQuestionBanksResult {
   shareBankWithPlc: (
     meta: QuestionBankMetadata,
     plcId: string
-  ) => Promise<void>;
+  ) => Promise<QuestionBankMetadata>;
   unshareBankFromPlc: (
     meta: QuestionBankMetadata,
     plcId: string
   ) => Promise<void>;
-  /** Copies `questions` (fresh ids, re-keyed stimuli) into an existing or new bank. */
   appendQuestionsToBank: (
     target: { bankId: string } | { newTitle: string },
     questions: QuizQuestion[],
@@ -99,7 +93,6 @@ function syncedBankRef(groupId: string) {
   return doc(db, SYNCED_BANKS_COLLECTION, groupId);
 }
 
-/** Id reservation the rules require in the same batch as a synced bank's create or delete. */
 export function syncedBankOwnerRef(groupId: string) {
   return doc(db, SYNCED_BANK_OWNERS_COLLECTION, groupId);
 }
@@ -188,7 +181,6 @@ export const useQuestionBanks = (
     []
   );
 
-  /** Owner-only republish: read the current version, write version + 1 (or 1 when missing). */
   const publishSynced = useCallback(
     async (
       uid: string,
@@ -389,7 +381,10 @@ export const useQuestionBanks = (
   );
 
   const shareBankWithPlc = useCallback(
-    async (meta: QuestionBankMetadata, plcId: string): Promise<void> => {
+    async (
+      meta: QuestionBankMetadata,
+      plcId: string
+    ): Promise<QuestionBankMetadata> => {
       if (!userId) throw new Error('Not authenticated');
       const drive = getDriveService();
       const current = (await readMeta(userId, meta.id)) ?? meta;
@@ -408,9 +403,11 @@ export const useQuestionBanks = (
       });
       await setPlcContentDoc(plcId, BANKS_COLLECTION, header.id, header);
       const metaRef = bankMetaRef(userId, meta.id);
+      const next: QuestionBankMetadata = { ...current, sync, updatedAt: now };
       await viewAsDirectSave(metaRef, ['sync', 'updatedAt'], () =>
-        setDoc(metaRef, { ...current, sync, updatedAt: now })
+        setDoc(metaRef, next)
       );
+      return next;
     },
     [userId, user, getDriveService, readMeta, publishSynced]
   );

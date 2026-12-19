@@ -14,17 +14,10 @@ import {
 import { assertShareableOutsideLibrary } from '@/utils/districtLibraryOrigin';
 import { parseRubric } from '@/utils/rubricParse';
 
-/** A bank a shared quiz draws from, inlined so the importer needs no access to it. */
 export interface SharedQuizBank extends BankContent {
-  /** `bankSlotKey` of the slots that draw from it, at share time. */
   key: string;
 }
 
-/**
- * Quiz content a share link carries. Everything the editor needs to rebuild the
- * quiz: a quiz whose questions all come from bank draws has an empty
- * `questions` list, so the slots and their banks must travel too.
- */
 export type SharedQuizContent = Pick<QuizData, 'title' | 'questions'> &
   Partial<
     Pick<
@@ -38,21 +31,15 @@ export type SharedQuizContent = Pick<QuizData, 'title' | 'questions'> &
     >
   > & { banks?: SharedQuizBank[] };
 
-/** Loads the banks behind a quiz's random slots, keyed by `bankSlotKey`. */
 export type LoadBankContentsForQuiz = (
   quiz: Pick<QuizData, 'bankSlots'>
 ) => Promise<ReadonlyMap<string, BankContent>>;
 
-/**
- * Share payload for a quiz. Throws when a random slot's bank can't be loaded,
- * since the recipient would otherwise get slots that draw nothing.
- */
 export async function buildSharedQuizContent(
   quiz: QuizData,
   loadBankContents?: LoadBankContentsForQuiz,
   districtOrigin?: readonly string[]
 ): Promise<SharedQuizContent> {
-  // District library content never goes on a share link (QUIZ_MCA_PRACTICE.md M30).
   assertShareableOutsideLibrary(quiz, [], districtOrigin);
   const slots = randomBankSlots(quiz);
   const banks: SharedQuizBank[] = [];
@@ -97,24 +84,24 @@ export async function buildSharedQuizContent(
 }
 
 export interface RestoredSharedQuiz {
-  /** Quiz fields for the importer's copy; slots point at the importer's new banks. */
   content: Omit<SharedQuizContent, 'banks'>;
-  /** The importer's new banks, keyed by the new bank id (= the slot key now). */
   banks: Map<string, BankContent>;
 }
 
 type RubricFields = {
   rubricSnapshot?: Rubric;
   modifiedRubricSnapshot?: Rubric;
+  modifiedLevel2?: { rubricSnapshot?: Rubric };
 };
 
-// Rebuilds a shared question's rubric snapshots; a malformed one fails the import.
 function withParsedRubrics<Q>(questions: Q[]): Q[] {
   return questions.map((q) => {
     const rec = q as Q & RubricFields;
     if (
       !rec ||
-      (rec.rubricSnapshot == null && rec.modifiedRubricSnapshot == null)
+      (rec.rubricSnapshot == null &&
+        rec.modifiedRubricSnapshot == null &&
+        rec.modifiedLevel2?.rubricSnapshot == null)
     )
       return q;
     const out: Q & RubricFields = { ...rec };
@@ -124,15 +111,15 @@ function withParsedRubrics<Q>(questions: Q[]): Q[] {
       if (!parsed) throw new Error('A rubric in this quiz is incomplete');
       out[key] = parsed;
     }
+    if (out.modifiedLevel2?.rubricSnapshot != null) {
+      const parsed = parseRubric(out.modifiedLevel2.rubricSnapshot);
+      if (!parsed) throw new Error('A rubric in this quiz is incomplete');
+      out.modifiedLevel2 = { ...out.modifiedLevel2, rubricSnapshot: parsed };
+    }
     return out;
   });
 }
 
-/**
- * Rebuild shared content in the importer's library: each inlined bank is saved
- * as a new bank of theirs and the slots are pointed at it. Slots whose bank
- * was never inlined are kept unbound so the editor can flag them.
- */
 export async function restoreSharedQuizContent(
   shared: SharedQuizContent,
   saveBank?: (bank: QuestionBankData) => Promise<unknown>,
@@ -176,7 +163,6 @@ export async function restoreSharedQuizContent(
     bankSlots = slots.map((slot) => {
       const id = newIdByKey.get(bankSlotKey(slot));
       if (!id) {
-        // A bank that was not inlined stays unbound, so it never resolves to someone else's bank.
         const { syncGroupId: _g, syncOwnerUid: _o, ...unbound } = slot;
         return unbound;
       }

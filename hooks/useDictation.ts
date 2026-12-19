@@ -14,7 +14,10 @@ import {
   createBrowserEngine,
   isBrowserEngineSupported,
 } from '@/utils/speechToText/browserEngine';
-import { createHybridEngine } from '@/utils/speechToText/hybridEngine';
+import {
+  createLazyHybridEngine,
+  preloadHybridEngine,
+} from '@/utils/speechToText/lazyHybridEngine';
 import { isPaidTranscribeOff } from '@/utils/speechToText/paidCalls';
 import { dictationLocaleFor } from '@/utils/speechToText/languages';
 import { applyTextRules } from '@/utils/speechToText/textRules';
@@ -31,23 +34,18 @@ import { useSpeechToTextSettings } from './useSpeechToTextSettings';
 const FALLBACK_LANGUAGE = 'en';
 const BROWSER_ENGINE = 'browser';
 
-/** One committed phrase, kept so a paid revision or "undo that" can find it. */
 interface CommittedPhrase {
   text: string;
-  /** What stood before the caret when it was committed. */
   before: string;
   undone: boolean;
 }
 
-// The language a student picked carries to the next text box on the page.
 let preferredLanguage: string | null = null;
 
-/** Test hook: forget the language picked earlier on this page. */
 export function resetDictationPreference(): void {
   preferredLanguage = null;
 }
 
-/** Speech to text for one text box: listens, tidies each phrase and hands it to the caller. Audio is never kept (D11). */
 export function useDictation(
   options: UseDictationOptions
 ): DictationController {
@@ -75,7 +73,6 @@ export function useDictation(
   const language =
     chosen !== null && languages.includes(chosen) ? chosen : languages[0];
 
-  // Signed-in students only (D15): the teacher's flags decide whether the paid engine runs.
   const paidSettings = useSpeechToTextSettings(
     options.enabled ? options.paid?.assignmentId : undefined
   );
@@ -83,6 +80,11 @@ export function useDictation(
     options.paid !== undefined && paidSettings.engine === 'hybrid'
       ? options.paid.assignmentId
       : null;
+
+  useEffect(() => {
+    if (hybridFor !== null && !isPaidTranscribeOff())
+      void preloadHybridEngine();
+  }, [hybridFor]);
 
   const latest = useRef(options);
   const hybridRef = useRef(hybridFor);
@@ -94,9 +96,7 @@ export function useDictation(
   const engineRef = useRef<{ key: string; engine: SpeechEngine } | null>(null);
   const mounted = useRef(true);
   const sessionCounter = useRef(0);
-  /** Id of the listening session in progress; 0 when idle. */
   const activeSession = useRef(0);
-  /** Settles the mic prompt window the student's click opened. */
   const endPrompt = useRef<(() => void) | null>(null);
   const settlePrompt = useCallback(() => {
     endPrompt.current?.();
@@ -122,7 +122,7 @@ export function useDictation(
             engine:
               assignmentId === null
                 ? base
-                : createHybridEngine(base, { assignmentId }),
+                : createLazyHybridEngine(base, { assignmentId }),
           };
         }
         const engine = engineRef.current.engine;
@@ -130,7 +130,6 @@ export function useDictation(
         activeSession.current = id;
         const live = () => activeSession.current === id;
         const committed: CommittedPhrase[] = [];
-        // One slot per phrase the engine finished, in order, so a revision finds its phrase.
         const finals: (CommittedPhrase | null)[] = [];
         let finished = false;
 
@@ -149,7 +148,7 @@ export function useDictation(
             },
             onFinal: (raw) => {
               const slot = finals.push(null) - 1;
-              if (!live() || finished) return;
+              if (!live() || finished) return false;
               const current = latest.current;
               const before = current.textBefore
                 ? current.textBefore()
@@ -162,12 +161,13 @@ export function useDictation(
               setInterim('');
               if (phrase.kind === 'undo') {
                 const last = committed.pop();
-                if (last === undefined) return;
-                last.undone = true;
-                current.onUndo?.(last.text);
-                return;
+                if (last !== undefined) {
+                  last.undone = true;
+                  current.onUndo?.(last.text);
+                }
+                return false;
               }
-              if (phrase.kind !== 'text') return;
+              if (phrase.kind !== 'text') return false;
               const entry = { text: phrase.text, before, undone: false };
               committed.push(entry);
               finals[slot] = entry;
@@ -176,19 +176,17 @@ export function useDictation(
                 finished = true;
                 engine.stop();
               }
+              return true;
             },
-            // May arrive after listening stopped; the phrase is still worth fixing.
             onRevise: (slot, raw) => {
               const entry = finals[slot];
               if (!entry || entry.undone || !mounted.current) return;
-              // The model punctuates, so spoken punctuation rules stay off.
               const phrase = applyTextRules(raw, {
                 textBefore: entry.before,
                 language: lang,
                 punctuates: true,
               });
               if (phrase.kind !== 'text') return;
-              // An exact-words transcript has no punctuation; keep what the free engine placed.
               if (lacksPunctuation(raw))
                 phrase.text = carryPunctuation(entry.text, phrase.text);
               if (phrase.text === entry.text) return;
@@ -202,7 +200,6 @@ export function useDictation(
               setError(code);
               if (code !== 'language-unsupported' || lang === FALLBACK_LANGUAGE)
                 return;
-              // D12: carry on in English and stop offering this language.
               setDropped((list) =>
                 list.includes(lang) ? list : [...list, lang]
               );
@@ -236,7 +233,6 @@ export function useDictation(
   const start = useCallback(() => {
     if (!supported || activeSession.current !== 0) return;
     settlePrompt();
-    // The first listen can show the browser's mic prompt, which must not count as leaving the tab.
     endPrompt.current = beginMicPermissionPrompt();
     begin(language);
   }, [supported, language, begin, settlePrompt]);
@@ -277,6 +273,9 @@ export function useDictation(
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
       halt();
+      const engine = engineRef.current?.engine;
+      if (engine?.dispose) engine.dispose();
+      else engine?.abort();
     };
   }, [supported, halt]);
 

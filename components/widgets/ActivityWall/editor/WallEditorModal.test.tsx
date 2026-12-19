@@ -28,6 +28,7 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     user: { uid: 'teacher-1' },
     featurePermissions: [],
+    canAccessFeature: () => false,
     selectedBuildings: [],
   }),
 }));

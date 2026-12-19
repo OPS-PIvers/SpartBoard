@@ -1,12 +1,13 @@
-// Writing peer review on the student page: reviewing a partner's writing, and the notes partners left on mine.
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
-import { Loader2, MessageSquare, PencilLine } from 'lucide-react';
+import { MessageSquare, PencilLine } from 'lucide-react';
 import type { WritingPeerAccess, WritingPeerMark } from '@/types';
 import type { NewPeerMark, PartnerWriting } from '@/hooks/useWritingPeerReview';
 import { peerPlainText, placeMarks, textOffset } from '@/utils/writingPeerText';
 import { PeerMarkedText } from './PeerMarkedText';
 import { PeerNotes } from './PeerNotes';
 import { PEER_STUDENT_STRINGS as S } from './peerStrings';
+import { Spinner } from '@/components/common/Spinner';
 
 const BOX =
   'relative min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-6 py-5 pb-6';
@@ -23,7 +24,6 @@ type Draft = {
   text: string;
 };
 
-/** The partner's writing, with my comments and suggested edits on it. */
 export const PartnerReviewPanel: React.FC<{
   partner: PartnerWriting | null;
   failed: boolean;
@@ -53,7 +53,6 @@ export const PartnerReviewPanel: React.FC<{
   const canComment = access === 'comment' || access === 'edit';
   const canEdit = access === 'edit';
 
-  // A selection inside the text offers Comment and Suggest edit just above it.
   const onPointerUp = () => {
     if (!canComment || draft) return;
     const sel = document.getSelection();
@@ -132,7 +131,7 @@ export const PartnerReviewPanel: React.FC<{
       <p className="text-sm font-semibold text-rose-700">{S.loadFailed}</p>
     ) : (
       <div className="flex justify-center py-10 text-slate-500">
-        <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
       </div>
     );
 
@@ -215,13 +214,15 @@ export const PartnerReviewPanel: React.FC<{
               )}
               <div className="flex justify-end gap-1">
                 {/* no-tour-anchor: student page; live tours run in the teacher app */}
-                <button
+                <Button
                   type="button"
                   onClick={() => setDraft(null)}
-                  className={`${BTN} text-slate-700 hover:bg-slate-100`}
+                  variant="quiet"
+                  textCase="sentence"
+                  className="min-h-[40px]"
                 >
                   {S.cancel}
-                </button>
+                </Button>
                 {/* no-tour-anchor: student page; live tours run in the teacher app */}
                 <button
                   type="button"
@@ -254,14 +255,11 @@ export const PartnerReviewPanel: React.FC<{
   );
 };
 
-/** My writing with the notes partners left; Accept puts a suggested edit into the piece. */
 export const PartnerFeedbackPanel: React.FC<{
   html: string;
   notes: WritingPeerMark[];
   nameOf: (uid: string) => string;
-  /** Accept needs the piece open for writing. */
   canAccept: boolean;
-  /** With `dryRun`, only checks that the edit still applies. */
   onAccept: (mark: WritingPeerMark, dryRun?: boolean) => boolean;
   onClose: (
     id: string,
@@ -273,7 +271,6 @@ export const PartnerFeedbackPanel: React.FC<{
   const [failed, setFailed] = useState(false);
   const text = useMemo(() => peerPlainText(html), [html]);
   const marks = useMemo(() => placeMarks(text, notes), [text, notes]);
-  // Checks the edit fits, closes the note, then applies it, so a failed save never leaves it open to accept twice.
   const accept = async (id: string) => {
     const m = marks.find((x) => x.id === id);
     if (!m) return;

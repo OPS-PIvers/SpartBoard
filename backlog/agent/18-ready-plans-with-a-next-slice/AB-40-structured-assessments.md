@@ -1,0 +1,1 @@
+- **AB-40 Structured assessments**: `docs/plans/QUIZ_STRUCTURED_ASSESSMENTS.md`. PR1 (score override, D4-D7) shipped 2026-11-28 with AB-39 slice 2. Next: PR3-PR7; PR2 and PR8 build on ExamView's sections core. PR9-PR10 stay parked until the A&L assessments are gathered.

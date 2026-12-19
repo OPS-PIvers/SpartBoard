@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   forwardRef,
   useCallback,
@@ -66,9 +67,9 @@ import {
   getWidgetGradeLevels,
 } from '@/config/widgetGradeLevels';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
-// O(1) Lookup Map for TOOLS optimization.
-// Extracted outside the component to prevent recreating the map on every mount.
 const TOOLS_MAP = new Map<WidgetType | InternalToolType, (typeof TOOLS)[0]>(
   TOOLS.map((t) => [t.type, t])
 );
@@ -106,35 +107,24 @@ interface WidgetLibraryProps {
   onToggle: (type: WidgetType | InternalToolType) => void;
   visibleTools: (WidgetType | InternalToolType)[];
   canAccess: (type: WidgetType | InternalToolType) => boolean;
-  /** In normal (non-edit) mode, only widgets returning true are shown */
   matchesUserBuilding?: (type: WidgetType | InternalToolType) => boolean;
-  /** Permission-aware grade levels per tool, for the grade filter */
   getToolGradeLevels?: (type: WidgetType | InternalToolType) => GradeLevel[];
   onClose: () => void;
   globalStyle: GlobalStyle;
   triggerRef?: React.RefObject<HTMLElement | null>;
-  /** Side the dock sits on, so the library leaves it uncovered. */
   dockPosition?: DockPosition;
   libraryOrder: (WidgetType | InternalToolType)[];
   onReorderLibrary: (tools: (WidgetType | InternalToolType)[]) => void;
   isEditMode?: boolean;
-  /** Enters dock edit mode (Edit button + long-press on library cards) */
   onEnterEditMode?: () => void;
-  /** Leaves dock edit mode without closing the library */
   onExitEditMode?: () => void;
   onAddFolder?: () => void;
   getToolLabel?: (type: WidgetType | InternalToolType) => string;
-  /** Published custom widgets to show as an additional section */
   customWidgets?: CustomWidgetDoc[];
-  /** Called when a custom widget card is clicked */
   onAddCustomWidget?: (customWidgetId: string) => void;
-  /** User's saved-widget shortcuts (e.g. saved Mini Apps) */
   savedWidgets?: SavedWidget[];
-  /** Called when a saved widget card is clicked — adds an instance to the board */
   onAddSavedWidget?: (savedWidgetId: string) => void;
-  /** Called to toggle whether a saved widget is pinned to the dock */
   onToggleSavedWidgetPin?: (savedWidgetId: string, pinned: boolean) => void;
-  /** Called when the trash icon is clicked on a saved widget card */
   onDeleteSavedWidget?: (savedWidgetId: string) => void;
 }
 
@@ -155,7 +145,6 @@ const SortableLibraryTool = React.memo(
     isActive: boolean;
     isEditMode: boolean;
     isHidden?: boolean;
-    /** Disables drag reorder (outside edit mode, while filtering, or in the hidden section) */
     sortDisabled?: boolean;
     onToggle: (type: WidgetType | InternalToolType) => void;
     onToggleHidden?: (type: WidgetType | InternalToolType) => void;
@@ -190,7 +179,6 @@ const SortableLibraryTool = React.memo(
           {...(sortDisabled ? {} : attributes)}
           {...longPressHandlers}
           onClick={(e) => {
-            // Prevent click if dragging happened
             if (e.defaultPrevented) return;
             onToggle(tool.type);
           }}
@@ -329,7 +317,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       triggerRef ? [triggerRef] : []
     );
 
-    // Measured dock footprint, so long side-dock labels never sit under the library.
     const [dockClearancePx, setDockClearancePx] = useState<number | null>(null);
     useEffect(() => {
       const dock = triggerRef?.current;
@@ -344,7 +331,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
               : window.innerHeight - r.top;
         setDockClearancePx(Math.max(0, Math.ceil(edge)) + 16);
       };
-      // The dock collapses and springs back with a transform transition, which ResizeObserver never sees.
       const onTransitionEnd = (e: TransitionEvent) => {
         if (e.target === dock) measure();
       };
@@ -360,7 +346,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       };
     }, [dockPosition, triggerRef]);
 
-    // Portalled outside any `.widget`/Modal ancestor — stop Escape reaching DashboardView's global handler.
     useEffect(() => {
       const handleKeyDown = (event: KeyboardEvent) => {
         if (event.key !== 'Escape') return;
@@ -388,7 +373,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       }
     }, [showConfirm, resetDockToDefaults, onClose]);
 
-    // Merge any new TOOLS not yet tracked in libraryOrder (auto-discovery)
     const customOrder = useMemo(() => {
       const allToolTypes = TOOLS.map((t) => t.type);
       return [
@@ -416,17 +400,12 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
             over.id as WidgetType | InternalToolType
           );
           onReorderLibrary(arrayMove(effectiveOrder, oldIndex, newIndex));
-          // Dragging from A–Z starts a custom order from what the teacher sees.
           if (sortMode !== 'custom') setSortMode('custom');
         }
       },
       [effectiveOrder, onReorderLibrary, sortMode, setSortMode]
     );
 
-    // Tools the user could add given their role + building — NOT accounting
-    // for what's already in the dock. Used to distinguish "your buildings
-    // match nothing" from "everything that matches is already in your dock"
-    // in the empty state, which otherwise always blamed the building filter.
     const buildingAccessibleTools = useMemo(() => {
       return effectiveOrder
         .map((type) => TOOLS_MAP.get(type))
@@ -443,7 +422,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
         });
     }, [effectiveOrder, canAccess, isEditMode, matchesUserBuilding]);
 
-    // Accessible widgets the building filter drops; edit mode already shows everything.
     const otherGradeTools = useMemo(() => {
       if (isEditMode || !matchesUserBuilding) return [];
       const visibleToolsSet = new Set(visibleTools);
@@ -464,8 +442,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       visibleTools,
     ]);
 
-    // Filter tools: must be accessible AND NOT already in the dock,
-    // and in normal mode must match the user's selected buildings
     const availableTools = useMemo(() => {
       const visibleToolsSet = new Set(visibleTools);
       return buildingAccessibleTools.filter(
@@ -473,7 +449,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       );
     }, [buildingAccessibleTools, visibleTools]);
 
-    // Category + grade filters (search is applied separately via Fuse below)
     const matchesFilters = useCallback(
       (tool: (typeof TOOLS)[number]) => {
         if (categoryFilter !== 'all' && tool.category !== categoryFilter)
@@ -487,7 +462,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       [categoryFilter, gradeFilter, getToolGradeLevels]
     );
 
-    // Fuzzy search over admin-aware label + curated keywords
     const searchTools = useCallback(
       (tools: (typeof TOOLS)[number][]) => {
         if (trimmedQuery === '') return tools;
@@ -529,8 +503,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
 
     const hiddenToolsSet = useMemo(() => new Set(hiddenTools), [hiddenTools]);
 
-    // Default view excludes hidden tools; an active search surfaces them
-    // (marked hidden) so search stays the recovery path for hidden widgets.
     const shownTools = useMemo(
       () =>
         trimmedQuery !== ''
@@ -539,16 +511,11 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       [searchedTools, trimmedQuery, hiddenToolsSet]
     );
 
-    // Hidden tools among the user's accessible set, for the "Hidden" section
-    // (only shown when not searching — search already surfaces them inline).
     const hiddenSectionTools = useMemo(
       () => categoryGradeFiltered.filter((t) => hiddenToolsSet.has(t.type)),
       [categoryGradeFiltered, hiddenToolsSet]
     );
 
-    // Reorder is an edit-mode gesture: outside edit mode a touch drag is a
-    // scroll. Filtering also blocks it — reordering a subset would scramble
-    // libraryOrder.
     const sortDisabled = !isEditMode || isFiltering;
 
     const sortedSavedWidgets = useMemo(
@@ -587,11 +554,6 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
       return fuse.search(trimmedQuery).map((r) => r.item);
     }, [customWidgets, sortedCustomWidgets, trimmedQuery, isFiltering]);
 
-    // "Built-in" qualifier matters because custom widgets render in their
-    // own section above and aren't counted here — without it, the message
-    // reads as a lie whenever there are still custom widgets to add.
-    // Edit mode bypasses the building filter entirely, so wording has to
-    // fork on isEditMode as well.
     const emptyStateMessage = isFiltering
       ? 'No widgets match your search'
       : buildingAccessibleTools.length === 0
@@ -635,9 +597,16 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
                 <LayoutGrid className="w-5 h-5 text-brand-blue-primary" />
-                <h3 className="font-black text-sm uppercase tracking-wider text-slate-800">
+                <SectionLabel
+                  as="h3"
+                  size="sm"
+                  weight="black"
+                  tracking="wider"
+                  tone="ink"
+                  space="none"
+                >
                   Widget Library
-                </h3>
+                </SectionLabel>
               </div>
               {!isEditMode && onEnterEditMode && (
                 <button
@@ -660,14 +629,16 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                 </button>
               )}
               {isEditMode && onExitEditMode && (
-                <button
+                <Button
                   onClick={onExitEditMode}
                   {...tourAttr('library.done-editing')}
-                  className="px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-primary/90 text-white text-xxs font-black uppercase tracking-widest rounded-full transition-all flex items-center gap-1.5 shadow-xs"
+                  type="button"
+                  size="sm"
+                  shape="pill"
                 >
                   <Check className="w-3.5 h-3.5" />
                   Done
-                </button>
+                </Button>
               )}
             </div>
             <IconButton
@@ -690,14 +661,14 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
               className="flex-1"
             />
             <div className="flex gap-2">
-              <select
+              <Select
                 value={categoryFilter}
-                onChange={(e) =>
-                  setCategoryFilter(e.target.value as WidgetCategory | 'all')
-                }
+                onChange={(value) => setCategoryFilter(value)}
                 aria-label="Filter by category"
-                {...tourAttr('library.filter-category')}
-                className="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-white/80 border border-white/60 text-xs font-bold text-slate-600 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                anchor={tourAttr('library.filter-category')}
+                size="sm"
+                look="glass"
+                className="flex-1 sm:flex-none"
               >
                 <option value="all">All Categories</option>
                 {WIDGET_CATEGORIES.map((c) => (
@@ -705,32 +676,34 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                     {c.label}
                   </option>
                 ))}
-              </select>
-              <select
+              </Select>
+              <Select
                 value={gradeFilter}
-                onChange={(e) =>
-                  setGradeFilter(e.target.value as GradeLevel | 'all')
-                }
+                onChange={(value) => setGradeFilter(value)}
                 aria-label="Filter by grade level"
-                {...tourAttr('library.filter-grade')}
-                className="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-white/80 border border-white/60 text-xs font-bold text-slate-600 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                anchor={tourAttr('library.filter-grade')}
+                size="sm"
+                look="glass"
+                className="flex-1 sm:flex-none"
               >
                 {GRADE_OPTIONS.map((g) => (
                   <option key={g.value} value={g.value}>
                     {g.label}
                   </option>
                 ))}
-              </select>
-              <select
+              </Select>
+              <Select
                 value={sortMode}
-                onChange={(e) => setSortMode(e.target.value as LibrarySort)}
+                onChange={(value) => setSortMode(value)}
                 aria-label="Sort widgets"
-                {...tourAttr('library.sort')}
-                className="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-white/80 border border-white/60 text-xs font-bold text-slate-600 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                anchor={tourAttr('library.sort')}
+                size="sm"
+                look="glass"
+                className="flex-1 sm:flex-none"
               >
                 <option value="az">A–Z</option>
                 <option value="custom">My order</option>
-              </select>
+              </Select>
             </div>
           </div>
           <div className="flex-1 overflow-y-auto custom-scrollbar px-6 py-4 space-y-5">
@@ -738,9 +711,9 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
               <div>
                 <div className="flex items-center gap-2 mb-3">
                   <Bookmark className="w-3.5 h-3.5 text-slate-400" />
-                  <p className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+                  <SectionLabel as="p" tone="faint" space="none">
                     My Saved Widgets
-                  </p>
+                  </SectionLabel>
                 </div>
                 <div className={toolGrid}>
                   {savedMatches.map((sw) => {
@@ -752,7 +725,13 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                       >
                         {/* Top-left: delete (with confirm) */}
                         {onDeleteSavedWidget && (
-                          <button
+                          <IconButton
+                            icon={<Trash2 className="w-3.5 h-3.5" />}
+                            label="Delete saved widget"
+                            variant="danger-hover"
+                            size="xs"
+                            shape="rounded"
+                            className="absolute top-1 left-1 opacity-0 group-hover:opacity-100"
                             onClick={(e) => {
                               e.stopPropagation();
                               onDeleteSavedWidget(sw.id);
@@ -762,12 +741,7 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                               'saved',
                               sw.id
                             )}
-                            className="absolute top-1 left-1 p-1 rounded-md text-slate-400 hover:text-brand-red-primary hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all"
-                            aria-label="Delete saved widget"
-                            title="Delete saved widget"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          />
                         )}
                         {/* Top-right: pin toggle */}
                         {onToggleSavedWidgetPin && (
@@ -835,9 +809,9 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
               <div>
                 <div className="flex items-center gap-2 mb-3">
                   <Puzzle className="w-3.5 h-3.5 text-slate-400" />
-                  <p className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+                  <SectionLabel as="p" tone="faint" space="none">
                     Custom Widgets
-                  </p>
+                  </SectionLabel>
                 </div>
                 <div className={toolGrid}>
                   {customMatches.map((w) => {
@@ -887,7 +861,7 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                       <SortableLibraryTool
                         key={tool.type}
                         tool={tool}
-                        isActive={false} // They are always inactive now due to filtering
+                        isActive={false}
                         isEditMode={isEditMode}
                         isHidden={hiddenToolsSet.has(tool.type)}
                         sortDisabled={sortDisabled}
@@ -905,9 +879,15 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
             ) : isFiltering && shownOtherGradeTools.length > 0 ? null : (
               <div className="flex flex-col items-center justify-center py-12 text-center opacity-40">
                 <LayoutGrid className="w-12 h-12 mb-4 text-slate-400" />
-                <p className="text-sm font-black uppercase tracking-widest text-slate-600">
+                <SectionLabel
+                  as="p"
+                  size="sm"
+                  weight="black"
+                  tone="secondary"
+                  space="none"
+                >
                   {emptyStateMessage}
-                </p>
+                </SectionLabel>
               </div>
             )}
             {/* Hidden widgets — collapsed by default; search surfaces them inline instead */}
@@ -925,9 +905,9 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                     <ChevronRight className="w-3.5 h-3.5" />
                   )}
                   <EyeOff className="w-3.5 h-3.5" />
-                  <span className="text-xxs font-bold uppercase tracking-widest">
+                  <SectionLabel as="span" tone="inherit" block={false}>
                     Hidden ({hiddenSectionTools.length})
-                  </span>
+                  </SectionLabel>
                 </button>
                 {showHiddenSection && (
                   <div className={toolGrid}>
@@ -956,9 +936,9 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                 {isFiltering ? (
                   <div className="flex items-center gap-2 mb-3 text-slate-400">
                     <School className="w-3.5 h-3.5" />
-                    <span className="text-xxs font-bold uppercase tracking-widest">
+                    <SectionLabel as="span" tone="inherit" block={false}>
                       Other grade levels ({shownOtherGradeTools.length})
-                    </span>
+                    </SectionLabel>
                   </div>
                 ) : (
                   <button
@@ -973,9 +953,9 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                       <ChevronRight className="w-3.5 h-3.5" />
                     )}
                     <School className="w-3.5 h-3.5" />
-                    <span className="text-xxs font-bold uppercase tracking-widest">
+                    <SectionLabel as="span" tone="inherit" block={false}>
                       Other grade levels ({shownOtherGradeTools.length})
-                    </span>
+                    </SectionLabel>
                   </button>
                 )}
                 {otherGradesOpen && (
@@ -1004,7 +984,7 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
             )}
           </div>
           <div className="bg-slate-50/50 px-6 py-3 border-t border-white/30 backdrop-blur-xl flex flex-col sm:flex-row items-center sm:justify-between gap-3 text-center sm:text-left">
-            <p className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+            <SectionLabel as="p" tone="faint" space="none">
               {shownTools.length > 0 || shownOtherGradeTools.length > 0
                 ? isEditMode
                   ? isFiltering
@@ -1014,16 +994,22 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                     ? 'Tap to add to board • Edit to reorder'
                     : 'Tap to add to board'
                 : emptyStateMessage}
-            </p>
+            </SectionLabel>
 
-            <button
+            <Button
               onClick={handleResetDock}
               {...tourAttr('library.reset-dock')}
-              className={`w-full sm:w-auto shrink-0 py-2 px-4 bg-white/50 border border-slate-200 text-slate-500 rounded-xl font-bold text-xs flex items-center justify-center gap-2 hover:bg-white hover:text-brand-red-primary hover:border-brand-red-light transition-all shadow-xs`}
+              type="button"
+              variant="outline"
+              textCase="sentence"
+              size="sm"
+              shape="xl"
+              fullWidth
+              className="sm:w-auto shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Reset Dock to Defaults
-            </button>
+            </Button>
           </div>
         </GlassCard>
       </div>,

@@ -4,6 +4,7 @@ import type { SpeakLanguage } from '@/types';
 import { speakSoundName } from '@/config/pronunciationSoundNames';
 import { cx } from '../playerUtils';
 import type { LetterSegment, SpeakMark } from './speakJudge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SpeakMarksProps {
   segments: LetterSegment[] | null;
@@ -18,7 +19,6 @@ const KIND_KEY: Record<SpeakMark['kind'], string> = {
   extra: 'flashcards.speak.verdict.markExtra',
 };
 
-// Shape carries the meaning (G16): wavy for changed, struck through for missed, a plus for extra.
 const SHAPE: Record<SpeakMark['kind'], string> = {
   changed: 'underline decoration-wavy underline-offset-[0.2em]',
   missed: 'line-through decoration-[0.12em]',
@@ -41,7 +41,6 @@ const tone = (mark: SpeakMark, dark: boolean): string => {
     : 'decoration-rose-700 text-rose-900';
 };
 
-/** §4.5 item 4: the term's letters with each changed, missed or extra sound marked; tap one for a plain hint. */
 export const SpeakMarks: React.FC<SpeakMarksProps> = ({
   segments,
   marks,
@@ -68,7 +67,6 @@ export const SpeakMarks: React.FC<SpeakMarksProps> = ({
       aria-label={label(mark)}
       aria-expanded={openId === mark.id}
       title={t('flashcards.speak.verdict.showHint')}
-      // Inline target (WCAG 2.5.8 exception): touch-target-expand here would cover the neighbouring letters.
       className={cx(
         'mx-[0.05em] inline-flex items-center justify-center rounded-full border align-super font-black leading-none focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-300',
         mark.emphasised
@@ -91,17 +89,18 @@ export const SpeakMarks: React.FC<SpeakMarksProps> = ({
 
   return (
     <div className="w-full">
-      <p
-        className={cx(
-          'font-black uppercase tracking-widest',
-          dark ? 'text-white/70' : 'text-slate-600'
-        )}
+      <SectionLabel
+        as="p"
+        size="inherit"
+        weight="black"
+        tone={dark ? 'onDarkMid' : 'secondary'}
+        space="none"
         style={{
           fontSize: 'calc(min(10px, 2.7cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {t('flashcards.speak.verdict.marksLabel')}
-      </p>
+      </SectionLabel>
       {segments ? (
         <p
           lang={language}

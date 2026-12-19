@@ -1,3 +1,5 @@
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { TextField } from '@/components/common/TextField';
 import React, {
   useCallback,
   useEffect,
@@ -26,11 +28,13 @@ import {
   BarChart2,
   Bot,
   Clock,
+  Footprints,
   Info,
   LayoutGrid,
   Link2,
   School,
   WandSparkles,
+  type LucideIcon,
 } from 'lucide-react';
 import { logError } from '@/utils/logError';
 import { Modal } from '@/components/common/Modal';
@@ -42,6 +46,9 @@ import {
   type Building,
 } from '@/config/buildings';
 import { LinksPanel } from './LinksPanel';
+import { CustomTooltip, KpiCard, PanelCard } from './AnalyticsCards';
+import { chartTheme } from './analyticsTheme';
+import { TourPromptsPanel } from './TourPromptsPanel';
 import { ActiveStudentsModal } from './ActiveStudentsModal';
 import { type StudentKpiCategory } from './activeStudents';
 import { AI_FEATURE_LABELS } from './aiFeatureLabels';
@@ -68,12 +75,19 @@ import {
   NewUsersPanel,
 } from './OverviewCharts';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 interface EngagementCounts {
   total: number;
   monthly: number;
+  weekly: number;
   daily: number;
 }
+
+type RawEngagementCounts = Omit<EngagementCounts, 'weekly'> & {
+  weekly?: number;
+};
 
 interface KpiUser {
   email: string;
@@ -84,18 +98,26 @@ interface KpiUser {
   hasAccount?: boolean;
   hasDashboard: boolean;
   isMonthlyActive: boolean;
+  isWeeklyActive: boolean;
   isDailyActive: boolean;
 }
 
 type KpiCategory =
-  'registered' | 'withDashboards' | 'monthlyActive' | 'dailyActive';
+  'registered' | 'monthlyActive' | 'weeklyActive' | 'dailyActive';
 
 const KPI_TITLES: Record<KpiCategory, string> = {
   registered: 'Registered Users',
-  withDashboards: 'Users with Dashboards',
   monthlyActive: 'Monthly Active Users',
+  weeklyActive: 'Weekly Active Users',
   dailyActive: 'Daily Active Users',
 };
+
+export interface StudentCounts {
+  total?: number;
+  monthly: number;
+  weekly?: number;
+  daily: number;
+}
 
 export interface ClaudeUsage {
   windowDays: 30;
@@ -120,6 +142,7 @@ export interface AnalyticsData {
     registered: number;
     registeredIsFallback?: boolean;
     monthly: number;
+    weekly: number;
     daily: number;
     withDashboards: number;
     domains: Record<string, EngagementCounts>;
@@ -145,18 +168,9 @@ export interface AnalyticsData {
     avgDailyCallsPerUser: number;
     byFeature: Record<string, number>;
   };
-  students?: { monthly: number; daily: number };
+  students?: StudentCounts;
   history?: AnalyticsHistory;
   claude?: ClaudeUsage;
-  // Snapshot freshness metadata returned alongside the payload. The server
-  // computes the analytics once a day; these timestamps drive the
-  // "Last updated · Next update at" badge so the admin understands they're
-  // looking at a cached read rather than a live aggregate.
-  //
-  // `partial` is set when one or more chunks of `auth().getUsers()` failed
-  // during compute; the counts that depend on email/uid resolution will be
-  // lower than reality. Admins need to see this signal before drawing
-  // conclusions from a daily snapshot.
   meta?: {
     computedAt: number;
     nextRecomputeAt: number;
@@ -165,31 +179,12 @@ export interface AnalyticsData {
   };
 }
 
-/**
- * Failure shape returned by the `/api/admin-analytics` endpoint. The
- * `cold-start` kind is a benign state (the daily scheduler hasn't run for
- * this org yet) and renders as a calm informational notice; `fatal` is a
- * real error and renders as a red banner.
- */
 type AnalyticsErrorState =
   { kind: 'cold-start'; message: string } | { kind: 'fatal'; message: string };
 
 type AnalyticsTab =
-  'overview' | 'widgets' | 'ai' | 'claude' | 'users' | 'links';
+  'overview' | 'widgets' | 'ai' | 'claude' | 'users' | 'tours' | 'links';
 
-/**
- * "Updated 4h ago · Next update at 5:00 AM" badge that replaces the previous
- * manual Refresh button. Analytics are now computed once daily by a Cloud
- * Scheduler job; a client-driven recompute would defeat the cache and reopen
- * the unbounded-Firestore-reads cost path. The badge makes the cached nature
- * of the data legible to the admin so they don't wonder why a recent change
- * isn't reflected yet.
- *
- * `meta` is optional because page-load races and the `not-yet-computed` cold
- * start can both arrive at the badge before the server has any snapshot to
- * report on. In those cases the badge stays hidden — the surrounding error
- * banner already carries the "Analytics ready at 5:00 AM Central" copy.
- */
 const SnapshotFreshnessBadge: React.FC<{
   meta?: { computedAt: number; nextRecomputeAt: number };
 }> = ({ meta }) => {
@@ -212,18 +207,6 @@ const SnapshotFreshnessBadge: React.FC<{
   );
 };
 
-/**
- * Returns a short relative-time string ("2h ago", "just now", "3d ago").
- * Uses `Intl.RelativeTimeFormat` so the unit choice is locale-correct.
- *
- * Uses `Math.floor` (not `Math.round`) to truncate to the largest unit the
- * elapsed time has actually crossed. Rounding would promote 59 min to "1
- * hour ago" and 23.5 hours to "1 day ago" — those displays misrepresent the
- * freshness of the snapshot in the direction that's worse for the user
- * (claiming staler data than reality). Truncation always under-states the
- * elapsed time by less than one unit, which is the right error direction
- * for a "this data is up to X old" indicator.
- */
 function formatRelativeTimeAgo(timestampMs: number): string {
   const diffMs = Date.now() - timestampMs;
   const minutes = Math.floor(diffMs / 60_000);
@@ -236,17 +219,6 @@ function formatRelativeTimeAgo(timestampMs: number): string {
   return fmt.format(-days, 'day');
 }
 
-/**
- * Folds a record keyed by raw building IDs into a record keyed by canonical
- * IDs, summing {@link EngagementCounts} when legacy + canonical entries
- * collide (e.g. `orono-high-school` and `high` both pointed at the same
- * building). Preserves the special `none` bucket verbatim.
- *
- * Done once at the analytics load step so every downstream
- * chart/table/dropdown sees a single bucket per building rather than a
- * legacy/canonical pair that would render as two rows or a duplicate
- * dropdown option.
- */
 function foldBuildingsByCanonical(
   buckets: Record<string, EngagementCounts>
 ): Record<string, EngagementCounts> {
@@ -258,6 +230,7 @@ function foldBuildingsByCanonical(
       out[id] = {
         total: existing.total + counts.total,
         monthly: existing.monthly + counts.monthly,
+        weekly: existing.weekly + counts.weekly,
         daily: existing.daily + counts.daily,
       };
     } else {
@@ -267,10 +240,6 @@ function foldBuildingsByCanonical(
   return out;
 }
 
-/**
- * Same fold applied to the `domainBuilding` two-level record so per-domain
- * building breakdowns also collapse legacy + canonical IDs.
- */
 function foldDomainBuildingsByCanonical(
   buckets: Record<string, Record<string, EngagementCounts>>
 ): Record<string, Record<string, EngagementCounts>> {
@@ -281,15 +250,7 @@ function foldDomainBuildingsByCanonical(
   return out;
 }
 
-// `KNOWN_BUILDINGS` is re-derived per component from `useAdminBuildings()`
-// below so analytics labels reflect the org's live building list. The
-// returned map exposes a `lookup` helper that normalizes legacy long-form
-// IDs (e.g. `orono-high-school`) to their canonical short forms (`high`)
-// before lookup, so user data written before the Organization buildings
-// panel shipped still resolves to the correct building name instead of
-// rendering as `Unknown (orono-high-school)`.
 interface KnownBuildingLookup {
-  /** Resolve an ID (legacy or canonical) to its `Building`, or undefined. */
   lookup(id: string): Building | undefined;
 }
 const useKnownBuildings = (): KnownBuildingLookup => {
@@ -321,88 +282,89 @@ const formatNumber = (value: number) => NUMBER_FORMATTER.format(value);
 const formatRate = (value: number) =>
   Number.isFinite(value) ? `${value.toFixed(1)}%` : '0.0%';
 
-const chartTheme = {
-  grid: '#e2e8f0',
-  axisText: '#64748b',
+type RawKpiUser = Omit<KpiUser, 'isWeeklyActive'> & {
+  isWeeklyActive?: boolean;
 };
 
-const CustomTooltip = ({
-  active,
-  label,
-  payload,
-}: {
-  active?: boolean;
-  label?: string | number;
-  payload?: Array<{ name?: string; value?: number | string }>;
-}) => {
-  if (!active || !payload || payload.length === 0) return null;
-
-  return (
-    <div className="rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs text-slate-200 shadow-lg">
-      {label != null && <p className="mb-1 text-slate-400">{label}</p>}
-      <div className="space-y-1">
-        {payload.map((entry, idx) => (
-          <p key={`${entry.name ?? 'item'}-${idx}`} className="font-medium">
-            {entry.name}: {formatNumber(Number(entry.value ?? 0))}
-          </p>
-        ))}
-      </div>
-    </div>
-  );
+export type RawAnalyticsData = Omit<Partial<AnalyticsData>, 'users'> & {
+  users?: Partial<
+    Omit<
+      AnalyticsData['users'],
+      'domains' | 'buildings' | 'domainBuilding' | 'userList'
+    >
+  > & {
+    domains?: Record<string, RawEngagementCounts>;
+    buildings?: Record<string, RawEngagementCounts>;
+    domainBuilding?: Record<string, Record<string, RawEngagementCounts>>;
+    userList?: RawKpiUser[];
+  };
 };
 
-const KpiCard: React.FC<{
-  title: string;
-  value: string | number;
-  subtitle?: string;
-  onClick?: () => void;
-}> = ({ title, value, subtitle, onClick }) => (
-  <div
-    {...tourFieldAttr('admin.analytics.kpi-card', 'admin', title)}
-    className={`bg-white border border-slate-200 rounded-2xl p-5 shadow-sm${onClick ? ' cursor-pointer hover:border-slate-300 hover:shadow-md transition-all' : ''}`}
-    onClick={onClick}
-    onKeyDown={
-      onClick
-        ? (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onClick();
-            }
-          }
-        : undefined
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+function withWeeklyFlag(user: RawKpiUser, asOfMs: number): KpiUser {
+  if (user.isWeeklyActive !== undefined) {
+    return { ...user, isWeeklyActive: user.isWeeklyActive };
+  }
+  const last = lastActiveOf(user);
+  return {
+    ...user,
+    isWeeklyActive: asOfMs > 0 && last > 0 && asOfMs - last <= WEEK_MS,
+  };
+}
+
+interface WeeklyCounts {
+  total: number;
+  domains: Record<string, number>;
+  buildings: Record<string, number>;
+  domainBuilding: Record<string, Record<string, number>>;
+}
+
+function weeklyCountsFrom(users: readonly KpiUser[]): WeeklyCounts {
+  const out: WeeklyCounts = {
+    total: 0,
+    domains: {},
+    buildings: {},
+    domainBuilding: {},
+  };
+  for (const u of users) {
+    if (!u.isWeeklyActive) continue;
+    const domain = u.email.includes('@') ? u.email.split('@')[1] : 'unknown';
+    out.total += 1;
+    out.domains[domain] = (out.domains[domain] ?? 0) + 1;
+    const inner = (out.domainBuilding[domain] ??= {});
+    const ids = u.buildings.length > 0 ? new Set(u.buildings) : ['none'];
+    for (const id of ids) {
+      out.buildings[id] = (out.buildings[id] ?? 0) + 1;
+      inner[id] = (inner[id] ?? 0) + 1;
     }
-    role={onClick ? 'button' : undefined}
-    tabIndex={onClick ? 0 : undefined}
-  >
-    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-      {title}
-    </p>
-    <p className="text-3xl font-black text-slate-900 mt-1">{value}</p>
-    {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
-  </div>
-);
+  }
+  return out;
+}
 
-const PanelCard: React.FC<React.PropsWithChildren<{ title: string }>> = ({
-  title,
-  children,
-}) => (
-  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-    <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">
-      {title}
-    </h3>
-    {children}
-  </div>
-);
+function withWeekly(
+  buckets: Record<string, RawEngagementCounts>,
+  fallback?: Record<string, number>
+): Record<string, EngagementCounts> {
+  return Object.fromEntries(
+    Object.entries(buckets).map(([key, counts]) => [
+      key,
+      {
+        ...counts,
+        weekly: fallback ? (fallback[key] ?? 0) : (counts.weekly ?? 0),
+      },
+    ])
+  );
+}
 
 const OverviewPanel: React.FC<{
   data: AnalyticsData;
   filteredTotalUsers: number;
   filteredMonthly: number;
+  filteredWeekly: number;
   filteredDaily: number;
   registeredUsers: number;
   registeredIsFallback: boolean;
-  usersWithDashboards: number;
-  dashboards: { total: number; avgWidgetsPerDashboard: number };
   users: KpiUser[];
   buildingBuckets: Record<string, EngagementCounts>;
   onKpiClick?: (category: KpiCategory) => void;
@@ -413,17 +375,23 @@ const OverviewPanel: React.FC<{
   buildingBuckets,
   filteredTotalUsers,
   filteredMonthly,
+  filteredWeekly,
   filteredDaily,
   registeredUsers,
   registeredIsFallback,
-  usersWithDashboards,
-  dashboards,
   onKpiClick,
   onStudentKpiClick,
 }) => {
   const KNOWN_BUILDINGS = useKnownBuildings();
   const history = data.history;
   const asOfMs = data.meta?.computedAt ?? 0;
+  const students = data.students;
+  const percentOfVisible = (count: number) =>
+    `${formatRate(filteredTotalUsers > 0 ? (count / filteredTotalUsers) * 100 : 0)} of visible users`;
+  const percentOfStudents = (count: number | undefined) =>
+    count !== undefined && students?.total
+      ? `${formatRate((count / students.total) * 100)} of students`
+      : undefined;
   const buildingRows = useMemo(
     () =>
       Object.entries(buildingBuckets)
@@ -432,6 +400,8 @@ const OverviewPanel: React.FC<{
           name: KNOWN_BUILDINGS.lookup(id)?.name ?? `Unknown (${id})`,
           total: counts.total,
           monthly: counts.monthly,
+          weekly: counts.weekly,
+          daily: counts.daily,
         }))
         .sort((a, b) => b.total - a.total),
     [buildingBuckets, KNOWN_BUILDINGS]
@@ -464,37 +434,37 @@ const OverviewPanel: React.FC<{
           onClick={onKpiClick ? () => onKpiClick('registered') : undefined}
         />
         <KpiCard
-          title="Users with Dashboards"
-          value={formatNumber(usersWithDashboards)}
-          subtitle="Unique dashboard owners"
-          onClick={onKpiClick ? () => onKpiClick('withDashboards') : undefined}
-        />
-        <KpiCard
           title="Monthly Active"
           value={formatNumber(filteredMonthly)}
-          subtitle={`${formatRate(filteredTotalUsers > 0 ? (filteredMonthly / filteredTotalUsers) * 100 : 0)} of visible users`}
+          subtitle={percentOfVisible(filteredMonthly)}
           onClick={onKpiClick ? () => onKpiClick('monthlyActive') : undefined}
+        />
+        <KpiCard
+          title="Weekly Active"
+          value={formatNumber(filteredWeekly)}
+          subtitle={percentOfVisible(filteredWeekly)}
+          onClick={onKpiClick ? () => onKpiClick('weeklyActive') : undefined}
         />
         <KpiCard
           title="Daily Active"
           value={formatNumber(filteredDaily)}
-          subtitle={`${formatRate(filteredTotalUsers > 0 ? (filteredDaily / filteredTotalUsers) * 100 : 0)} of visible users`}
+          subtitle={percentOfVisible(filteredDaily)}
           onClick={onKpiClick ? () => onKpiClick('dailyActive') : undefined}
         />
       </div>
 
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         <KpiCard
-          title="Total Dashboards"
-          value={formatNumber(dashboards.total)}
-        />
-        <KpiCard
-          title="Avg Widgets / Dashboard"
-          value={dashboards.avgWidgetsPerDashboard.toFixed(1)}
+          title="Students"
+          value={
+            students?.total !== undefined ? formatNumber(students.total) : '—'
+          }
+          subtitle="Signed in at least once"
         />
         <KpiCard
           title="Monthly Active Students"
-          value={data.students ? formatNumber(data.students.monthly) : '—'}
+          value={students ? formatNumber(students.monthly) : '—'}
+          subtitle={percentOfStudents(students?.monthly)}
           onClick={
             onStudentKpiClick
               ? () => onStudentKpiClick('monthlyStudents')
@@ -502,8 +472,21 @@ const OverviewPanel: React.FC<{
           }
         />
         <KpiCard
+          title="Weekly Active Students"
+          value={
+            students?.weekly !== undefined ? formatNumber(students.weekly) : '—'
+          }
+          subtitle={percentOfStudents(students?.weekly)}
+          onClick={
+            onStudentKpiClick && students?.weekly !== undefined
+              ? () => onStudentKpiClick('weeklyStudents')
+              : undefined
+          }
+        />
+        <KpiCard
           title="Daily Active Students"
-          value={data.students ? formatNumber(data.students.daily) : '—'}
+          value={students ? formatNumber(students.daily) : '—'}
+          subtitle={percentOfStudents(students?.daily)}
           onClick={
             onStudentKpiClick
               ? () => onStudentKpiClick('dailyStudents')
@@ -806,16 +789,21 @@ export const WidgetsPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
 
       <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
-          <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            tracking="wider"
+            tone="strong"
+            space="none"
+          >
             All Widgets
-          </h3>
-          <input
-            {...tourAttr('admin.analytics.widget-search')}
-            type="text"
+          </SectionLabel>
+          <TextField
+            anchor={tourAttr('admin.analytics.widget-search')}
             placeholder="Search widgets..."
             value={widgetSearch}
-            onChange={(e) => setWidgetSearch(e.target.value)}
-            className="border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-700 bg-white outline-hidden focus:ring-2 focus:ring-blue-500 w-48"
+            onChange={setWidgetSearch}
+            className="w-48"
           />
         </div>
         <div className="overflow-x-auto">
@@ -954,7 +942,6 @@ export const WidgetsPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
 
 const AiPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
   const featureRows = useMemo(() => {
-    // Counters that share a settings row share a label and one line.
     const byLabel = new Map<string, number>();
     for (const [feature, count] of Object.entries(data.api.byFeature ?? {})) {
       const label = AI_FEATURE_LABELS[feature] ?? feature;
@@ -1087,13 +1074,15 @@ const AiPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
   );
 };
 
-type SortKey = 'name' | 'total' | 'monthly' | 'daily' | 'monthlyRate';
+type SortKey =
+  'name' | 'total' | 'monthly' | 'weekly' | 'daily' | 'monthlyRate';
 type SortState = { key: SortKey; dir: 'asc' | 'desc' };
 
 type SortableRow = {
   name: string;
   total: number;
   monthly: number;
+  weekly: number;
   daily: number;
   monthlyRate: number;
 };
@@ -1260,21 +1249,19 @@ const KpiUserModal: React.FC<{
     );
   };
 
-  // Filter by KPI category
   const categoryUsers = useMemo(() => {
     switch (category) {
       case 'registered':
         return users.filter((u) => u.hasAccount ?? true);
-      case 'withDashboards':
-        return users.filter((u) => u.hasDashboard);
       case 'monthlyActive':
         return users.filter((u) => u.isMonthlyActive);
+      case 'weeklyActive':
+        return users.filter((u) => u.isWeeklyActive);
       case 'dailyActive':
         return users.filter((u) => u.isDailyActive);
     }
   }, [users, category]);
 
-  // Collect unique buildings for the dropdown
   const availableBuildings = useMemo(() => {
     const ids = new Set<string>();
     categoryUsers.forEach((u) =>
@@ -1285,7 +1272,6 @@ const KpiUserModal: React.FC<{
     return Array.from(ids).sort();
   }, [categoryUsers]);
 
-  // Apply search + building filter + sort
   const displayUsers = useMemo(() => {
     let list = categoryUsers;
 
@@ -1352,11 +1338,11 @@ const KpiUserModal: React.FC<{
             anchor={tourAttr('admin.analytics.user-search')}
             className="flex-1"
           />
-          <select
-            {...tourAttr('admin.analytics.user-building-filter')}
+          <Select
+            anchor={tourAttr('admin.analytics.user-building-filter')}
             value={buildingFilter}
-            onChange={(e) => setBuildingFilter(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+            onChange={(next) => setBuildingFilter(next)}
+            className="w-auto"
           >
             <option value="all">All Buildings</option>
             {availableBuildings.map((id) => (
@@ -1366,7 +1352,7 @@ const KpiUserModal: React.FC<{
                   : (KNOWN_BUILDINGS.lookup(id)?.name ?? `Unknown (${id})`)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Count */}
@@ -1507,18 +1493,25 @@ const DataTable: React.FC<{
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
       <div className="px-5 py-4 border-b border-slate-200">
-        <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider">
+        <SectionLabel
+          as="h3"
+          size="sm"
+          tracking="wider"
+          tone="strong"
+          space="none"
+        >
           {title}
-        </h3>
+        </SectionLabel>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[680px]">
+        <table className="w-full min-w-[760px]">
           <thead className="border-b border-slate-200 bg-slate-50">
             <tr>
               {header('Name', 'name', 'text-left')}
               {header('Total', 'total')}
               {header('Monthly', 'monthly')}
               {header('MAU %', 'monthlyRate')}
+              {header('Weekly', 'weekly')}
               {header('Daily', 'daily')}
             </tr>
           </thead>
@@ -1551,6 +1544,9 @@ const DataTable: React.FC<{
                   </div>
                 </td>
                 <td className="px-4 py-3 text-sm text-slate-700 text-right">
+                  {formatNumber(row.weekly)}
+                </td>
+                <td className="px-4 py-3 text-sm text-slate-700 text-right">
                   {formatNumber(row.daily)}
                 </td>
               </tr>
@@ -1558,7 +1554,7 @@ const DataTable: React.FC<{
             {rows.length === 0 && (
               <tr>
                 <td
-                  colSpan={5}
+                  colSpan={6}
                   className="px-4 py-8 text-center text-slate-400 text-sm"
                 >
                   No data available.
@@ -1571,6 +1567,84 @@ const DataTable: React.FC<{
     </div>
   );
 };
+
+// eslint-disable-next-line react-refresh/only-export-components -- pure helper exported for its test
+export function normalizeAnalyticsResponse(
+  raw: RawAnalyticsData
+): AnalyticsData {
+  const userList = raw.users?.userList?.map((u) =>
+    withWeeklyFlag(
+      { ...u, buildings: canonicalizeBuildingIds(u.buildings) },
+      raw.meta?.computedAt ?? 0
+    )
+  );
+  const weeklyFallback =
+    raw.users?.weekly === undefined
+      ? weeklyCountsFrom(userList ?? [])
+      : undefined;
+  return {
+    users: {
+      total: raw.users?.total ?? 0,
+      registered: raw.users?.registered ?? raw.users?.total ?? 0,
+      registeredIsFallback:
+        raw.users?.registeredIsFallback ?? raw.users?.registered === undefined,
+      monthly: raw.users?.monthly ?? 0,
+      weekly: raw.users?.weekly ?? weeklyFallback?.total ?? 0,
+      daily: raw.users?.daily ?? 0,
+      withDashboards: raw.users?.withDashboards ?? 0,
+      domains: withWeekly(raw.users?.domains ?? {}, weeklyFallback?.domains),
+      buildings: withWeekly(
+        foldBuildingsByCanonical(withWeekly(raw.users?.buildings ?? {})),
+        weeklyFallback?.buildings
+      ),
+      domainBuilding: Object.fromEntries(
+        Object.entries(
+          foldDomainBuildingsByCanonical(
+            Object.fromEntries(
+              Object.entries(raw.users?.domainBuilding ?? {}).map(
+                ([domain, inner]) => [domain, withWeekly(inner)]
+              )
+            )
+          )
+        ).map(([domain, inner]) => [
+          domain,
+          withWeekly(
+            inner,
+            weeklyFallback?.domainBuilding[domain] ??
+              (weeklyFallback ? {} : undefined)
+          ),
+        ])
+      ),
+      userList,
+    },
+    widgets: {
+      totalInstances: raw.widgets?.totalInstances ?? {},
+      activeInstances: raw.widgets?.activeInstances ?? {},
+      usersByType: raw.widgets?.usersByType,
+      usage: raw.widgets?.usage
+        ? Object.fromEntries(
+            Object.entries(raw.widgets.usage).map(([type, u]) => [
+              type,
+              { ...u, buildings: foldUsageBuildings(u.buildings ?? {}) },
+            ])
+          )
+        : undefined,
+    },
+    dashboards: raw.dashboards ?? { total: 0, avgWidgetsPerDashboard: 0 },
+    api: {
+      totalCalls: raw.api?.totalCalls ?? 0,
+      activeUsers: raw.api?.activeUsers ?? 0,
+      topUsers: raw.api?.topUsers ?? [],
+      avgDailyCalls: raw.api?.avgDailyCalls ?? 0,
+      avgDailyCallsPerUser: raw.api?.avgDailyCallsPerUser ?? 0,
+      byFeature: raw.api?.byFeature ?? {},
+    },
+    students: raw.students,
+    history: raw.history,
+    claude: raw.claude,
+    meta: raw.meta,
+  };
+}
 
 export const AnalyticsManager: React.FC = () => {
   const KNOWN_BUILDINGS = useKnownBuildings();
@@ -1599,14 +1673,6 @@ export const AnalyticsManager: React.FC = () => {
 
   const fetchAnalytics = useCallback(async () => {
     if (!orgId) {
-      // No active org: clear any stale data from a previous org and surface an
-      // explicit message rather than a permanent spinner or a blank page. This
-      // also handles the case where `orgId` flips back to null after a prior
-      // successful load (e.g., the user is removed from the org).
-      //
-      // Bump the request sequence before clearing state so any in-flight
-      // response from a prior org fails its `requestId === requestSequenceRef`
-      // guard and cannot overwrite the cleared state with stale analytics.
       requestSequenceRef.current += 1;
       if (isMountedRef.current) {
         setLoading(false);
@@ -1644,14 +1710,6 @@ export const AnalyticsManager: React.FC = () => {
           message?: string;
           error?: string;
         };
-        // 503 is the server's signal for "this org has no snapshot yet —
-        // wait for the next scheduled refresh." This is a benign state for
-        // a freshly-onboarded org; render a calm "scheduled refresh is on
-        // its way" notice instead of the red error banner. We accept the
-        // status alone because the body parse can fail (intermediary
-        // truncation, gzip error) and we'd rather misclassify a malformed
-        // 503 as cold-start than as a fatal error — the recompute
-        // scheduler will resolve either way and the UI is non-destructive.
         const msg = body.message ?? body.error ?? `HTTP ${response.status}`;
         if (response.status === 503) {
           if (
@@ -1666,53 +1724,8 @@ export const AnalyticsManager: React.FC = () => {
         throw new Error(msg);
       }
 
-      const raw = (await response.json()) as Partial<AnalyticsData>;
-      const normalized: AnalyticsData = {
-        users: {
-          total: raw.users?.total ?? 0,
-          registered: raw.users?.registered ?? raw.users?.total ?? 0,
-          registeredIsFallback:
-            raw.users?.registeredIsFallback ??
-            raw.users?.registered === undefined,
-          monthly: raw.users?.monthly ?? 0,
-          daily: raw.users?.daily ?? 0,
-          withDashboards: raw.users?.withDashboards ?? 0,
-          domains: raw.users?.domains ?? {},
-          buildings: foldBuildingsByCanonical(raw.users?.buildings ?? {}),
-          domainBuilding: foldDomainBuildingsByCanonical(
-            raw.users?.domainBuilding ?? {}
-          ),
-          userList: raw.users?.userList?.map((u) => ({
-            ...u,
-            buildings: canonicalizeBuildingIds(u.buildings),
-          })),
-        },
-        widgets: {
-          totalInstances: raw.widgets?.totalInstances ?? {},
-          activeInstances: raw.widgets?.activeInstances ?? {},
-          usersByType: raw.widgets?.usersByType,
-          usage: raw.widgets?.usage
-            ? Object.fromEntries(
-                Object.entries(raw.widgets.usage).map(([type, u]) => [
-                  type,
-                  { ...u, buildings: foldUsageBuildings(u.buildings ?? {}) },
-                ])
-              )
-            : undefined,
-        },
-        dashboards: raw.dashboards ?? { total: 0, avgWidgetsPerDashboard: 0 },
-        api: {
-          totalCalls: raw.api?.totalCalls ?? 0,
-          activeUsers: raw.api?.activeUsers ?? 0,
-          topUsers: raw.api?.topUsers ?? [],
-          avgDailyCalls: raw.api?.avgDailyCalls ?? 0,
-          avgDailyCallsPerUser: raw.api?.avgDailyCallsPerUser ?? 0,
-          byFeature: raw.api?.byFeature ?? {},
-        },
-        students: raw.students,
-        history: raw.history,
-        meta: raw.meta,
-      };
+      const raw = (await response.json()) as RawAnalyticsData;
+      const normalized = normalizeAnalyticsResponse(raw);
 
       if (!isMountedRef.current || requestId !== requestSequenceRef.current) {
         return;
@@ -1742,46 +1755,55 @@ export const AnalyticsManager: React.FC = () => {
     void fetchAnalytics();
   }, [fetchAnalytics]);
 
-  const { filteredTotalUsers, filteredMonthly, filteredDaily } = useMemo(() => {
-    if (!data)
-      return { filteredTotalUsers: 0, filteredMonthly: 0, filteredDaily: 0 };
+  const { filteredTotalUsers, filteredMonthly, filteredWeekly, filteredDaily } =
+    useMemo(() => {
+      if (!data)
+        return {
+          filteredTotalUsers: 0,
+          filteredMonthly: 0,
+          filteredWeekly: 0,
+          filteredDaily: 0,
+        };
 
-    if (selectedDomain === 'all' && selectedBuilding === 'all') {
-      return {
-        filteredTotalUsers: data.users.total,
-        filteredMonthly: data.users.monthly,
-        filteredDaily: data.users.daily,
-      };
-    }
+      if (selectedDomain === 'all' && selectedBuilding === 'all') {
+        return {
+          filteredTotalUsers: data.users.total,
+          filteredMonthly: data.users.monthly,
+          filteredWeekly: data.users.weekly,
+          filteredDaily: data.users.daily,
+        };
+      }
 
-    if (selectedDomain === 'all') {
-      const bucket = data.users.buildings[selectedBuilding];
+      if (selectedDomain === 'all') {
+        const bucket = data.users.buildings[selectedBuilding];
+        return {
+          filteredTotalUsers: bucket?.total ?? 0,
+          filteredMonthly: bucket?.monthly ?? 0,
+          filteredWeekly: bucket?.weekly ?? 0,
+          filteredDaily: bucket?.daily ?? 0,
+        };
+      }
+
+      if (selectedBuilding === 'all') {
+        const bucket = data.users.domains[selectedDomain];
+        return {
+          filteredTotalUsers: bucket?.total ?? 0,
+          filteredMonthly: bucket?.monthly ?? 0,
+          filteredWeekly: bucket?.weekly ?? 0,
+          filteredDaily: bucket?.daily ?? 0,
+        };
+      }
+
+      const bucket =
+        data.users.domainBuilding[selectedDomain]?.[selectedBuilding];
       return {
         filteredTotalUsers: bucket?.total ?? 0,
         filteredMonthly: bucket?.monthly ?? 0,
+        filteredWeekly: bucket?.weekly ?? 0,
         filteredDaily: bucket?.daily ?? 0,
       };
-    }
+    }, [data, selectedBuilding, selectedDomain]);
 
-    if (selectedBuilding === 'all') {
-      const bucket = data.users.domains[selectedDomain];
-      return {
-        filteredTotalUsers: bucket?.total ?? 0,
-        filteredMonthly: bucket?.monthly ?? 0,
-        filteredDaily: bucket?.daily ?? 0,
-      };
-    }
-
-    const bucket =
-      data.users.domainBuilding[selectedDomain]?.[selectedBuilding];
-    return {
-      filteredTotalUsers: bucket?.total ?? 0,
-      filteredMonthly: bucket?.monthly ?? 0,
-      filteredDaily: bucket?.daily ?? 0,
-    };
-  }, [data, selectedBuilding, selectedDomain]);
-
-  // Domain/building filters must apply to every KPI, not only the active counts.
   const isFiltered =
     (selectedDomain !== 'all' || selectedBuilding !== 'all') &&
     (data?.users.userList?.length ?? 0) > 0;
@@ -1818,11 +1840,6 @@ export const AnalyticsManager: React.FC = () => {
 
   const buildingOptions = useMemo(() => {
     if (!data) return [];
-    // Aggregate raw stored building IDs by their canonical form so legacy
-    // long-form IDs (e.g. `orono-high-school`) collapse onto the same
-    // dropdown entry as their canonical short form (`high`). The dropdown
-    // value is the canonical ID, which is what the filter comparisons above
-    // expect after they normalize each user's `buildings` entry.
     const seen = new Set<string>();
     const options: { id: string; name: string }[] = [];
     for (const rawId of Object.keys(data.users.buildings)) {
@@ -1841,71 +1858,52 @@ export const AnalyticsManager: React.FC = () => {
 
   const hasNoBuildingUsers = Boolean(data?.users.buildings.none);
 
-  const tabs: { id: AnalyticsTab; label: string; icon: React.ReactNode }[] = [
-    {
-      id: 'overview',
-      label: 'Overview',
-      icon: <LayoutGrid className="w-4 h-4" />,
-    },
-    {
-      id: 'widgets',
-      label: 'Widgets',
-      icon: <BarChart2 className="w-4 h-4" />,
-    },
-    { id: 'ai', label: 'AI Usage', icon: <WandSparkles className="w-4 h-4" /> },
-    { id: 'claude', label: 'Claude', icon: <Bot className="w-4 h-4" /> },
-    { id: 'users', label: 'Users', icon: <School className="w-4 h-4" /> },
-    { id: 'links', label: 'Links', icon: <Link2 className="w-4 h-4" /> },
+  const tabs: { id: AnalyticsTab; label: string; icon: LucideIcon }[] = [
+    { id: 'overview', label: 'Overview', icon: LayoutGrid },
+    { id: 'widgets', label: 'Widgets', icon: BarChart2 },
+    { id: 'ai', label: 'AI Usage', icon: WandSparkles },
+    { id: 'claude', label: 'Claude', icon: Bot },
+    { id: 'users', label: 'Users', icon: School },
+    { id: 'tours', label: 'Tours', icon: Footprints },
+    { id: 'links', label: 'Links', icon: Link2 },
   ];
 
-  // The tab bar is rendered both inside the data-backed view and in the
-  // links-only early return below, so it lives here as a single source of
-  // truth. It depends only on `tabs`/`selectedTab`/`setSelectedTab` — never on
-  // the analytics snapshot.
   const tabBar = (
-    <div
-      className="sticky top-0 z-10 bg-slate-100 rounded-xl border border-slate-200 p-1.5"
-      role="tablist"
-    >
-      <div className="flex gap-1">
-        {tabs.map((tab) => (
-          <button
-            {...tourFieldAttr('admin.analytics.tab', 'admin', tab.id)}
-            key={tab.id}
-            role="tab"
-            type="button"
-            aria-label={tab.label}
-            aria-selected={selectedTab === tab.id}
-            id={`tab-${tab.id}`}
-            aria-controls={`panel-${tab.id}`}
-            tabIndex={selectedTab === tab.id ? 0 : -1}
-            onClick={() => setSelectedTab(tab.id)}
-            className={`flex-1 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold border transition-colors ${
-              selectedTab === tab.id
-                ? 'bg-white border-slate-300 text-slate-900 shadow-xs'
-                : 'bg-transparent border-transparent text-slate-500 hover:text-slate-700 hover:bg-white/60'
-            }`}
-          >
-            {tab.icon}
-            <span className="sr-only sm:not-sr-only sm:inline">
-              {tab.label}
-            </span>
-          </button>
-        ))}
-      </div>
+    <div className="sticky top-0 z-10">
+      <SegmentedControl
+        fullWidth
+        ariaLabel="Analytics sections"
+        value={selectedTab}
+        onChange={setSelectedTab}
+        tabId={(id) => `tab-${id}`}
+        panelId={(id) => `panel-${id}`}
+        options={tabs.map((tab) => ({
+          value: tab.id,
+          label: tab.label,
+          icon: tab.icon,
+          anchor: tourFieldAttr('admin.analytics.tab', 'admin', tab.id),
+        }))}
+      />
     </div>
   );
 
-  // The Links tab reads Firestore independently via `useShortLinks` (inside
-  // LinksPanel) and does NOT depend on the analytics HTTP snapshot. Render it
-  // regardless of the analytics loading/error/cold-start state below, so it is
-  // always reachable. All other tabs remain gated on a loaded snapshot.
   if (selectedTab === 'links') {
     return (
       <div className="space-y-5 pb-12">
         {tabBar}
         <div role="tabpanel" id="panel-links" aria-labelledby="tab-links">
           <LinksPanel />
+        </div>
+      </div>
+    );
+  }
+
+  if (selectedTab === 'tours') {
+    return (
+      <div className="space-y-5 pb-12">
+        {tabBar}
+        <div role="tabpanel" id="panel-tours" aria-labelledby="tab-tours">
+          <TourPromptsPanel />
         </div>
       </div>
     );
@@ -1932,10 +1930,6 @@ export const AnalyticsManager: React.FC = () => {
 
   if (error) {
     if (error.kind === 'cold-start') {
-      // Benign state — the daily scheduler hasn't computed a snapshot for
-      // this org yet. The server's message already contains the user-facing
-      // copy ("ready at 5:00 AM Central daily"); render it in a calm slate
-      // surface, not red.
       return (
         <div className="space-y-4">
           {tabBar}
@@ -1970,11 +1964,6 @@ export const AnalyticsManager: React.FC = () => {
   return (
     <div className="space-y-5 pb-12">
       {data.meta?.partial && (
-        // Amber banner — counts are real but the compute hit one or more
-        // chunks where `auth().getUsers()` failed, so engagement totals
-        // are under-counted. Admins need to know this before drawing
-        // conclusions from the snapshot. The next scheduled refresh will
-        // re-run the auth lookups and (hopefully) clear the flag.
         <div
           role="status"
           className="bg-amber-50 border border-amber-200 text-amber-900 p-4 rounded-2xl flex items-start gap-3"
@@ -1990,12 +1979,12 @@ export const AnalyticsManager: React.FC = () => {
       )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
-          <select
-            {...tourAttr('admin.analytics.domain-filter')}
+          <Select
+            anchor={tourAttr('admin.analytics.domain-filter')}
             value={selectedDomain}
-            onChange={(e) => setSelectedDomain(e.target.value)}
+            onChange={(next) => setSelectedDomain(next)}
             aria-label="Filter by domain"
-            className="border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-700 bg-white outline-hidden focus:ring-2 focus:ring-blue-500"
+            className="w-auto"
           >
             <option value="all">All Domains</option>
             {uniqueDomains.map((d) => (
@@ -2003,13 +1992,13 @@ export const AnalyticsManager: React.FC = () => {
                 {d}
               </option>
             ))}
-          </select>
-          <select
-            {...tourAttr('admin.analytics.building-filter')}
+          </Select>
+          <Select
+            anchor={tourAttr('admin.analytics.building-filter')}
             value={selectedBuilding}
-            onChange={(e) => setSelectedBuilding(e.target.value)}
+            onChange={(next) => setSelectedBuilding(next)}
             aria-label="Filter by building"
-            className="border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-700 bg-white outline-hidden focus:ring-2 focus:ring-blue-500"
+            className="w-auto"
           >
             <option value="all">All Buildings</option>
             {hasNoBuildingUsers && (
@@ -2020,7 +2009,7 @@ export const AnalyticsManager: React.FC = () => {
                 {b.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <SnapshotFreshnessBadge meta={data?.meta} />
@@ -2034,6 +2023,7 @@ export const AnalyticsManager: React.FC = () => {
             data={data}
             filteredTotalUsers={filteredTotalUsers}
             filteredMonthly={filteredMonthly}
+            filteredWeekly={filteredWeekly}
             filteredDaily={filteredDaily}
             registeredUsers={
               isFiltered
@@ -2041,14 +2031,6 @@ export const AnalyticsManager: React.FC = () => {
                 : (data.users.registered ?? data.users.total)
             }
             registeredIsFallback={data.users.registeredIsFallback ?? false}
-            usersWithDashboards={
-              isFiltered
-                ? filteredUserList.filter((u) => u.hasDashboard).length
-                : (data.users.withDashboards ?? 0)
-            }
-            dashboards={
-              data.dashboards ?? { total: 0, avgWidgetsPerDashboard: 0 }
-            }
             users={filteredUserList}
             buildingBuckets={
               selectedDomain === 'all'

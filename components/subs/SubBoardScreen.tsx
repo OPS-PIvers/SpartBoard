@@ -1,23 +1,6 @@
-/**
- * SubBoardScreen — frozen, read-only-but-content-interactive view of the
- * teacher's real board for a substitute.
- *
- * The share doc carries the teacher's widget snapshot in
- * `initialState`/`widgets`. SubsDashboardProvider supplies a
- * DashboardContextValue scoped to that snapshot, with
- * `isActiveBoardReadOnly: true` so DraggableWindow auto-locks every
- * widget's drag/resize/close chrome. Widget content interaction (timer
- * Start, lunch +/-, scoreboard, music play/pause) stays local — the
- * provider's updateWidget mutates local React state only and never
- * writes to Firestore.
- *
- * Reset throws away both the local widgets-array changes (via
- * SubsControlContext.resetWidgets) AND component-local state (via a
- * resetKey bump on every widget mount).
- */
-
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { SubProfileToolbar } from './SubProfileToolbar';
 import { teacherCardAccent, teacherInitials } from './subsView';
 import { useSubstituteShare } from '@/hooks/useSubstituteShares';
@@ -31,6 +14,7 @@ import { useAuth } from '@/context/useAuth';
 import { tourAttr } from '@/config/tourAnchors';
 import { SubsHelpButton } from './tours/SubsHelpButton';
 import type { SubstituteShareDoc } from '@/hooks/useSubstituteShares';
+import { PageLoader } from '@/components/common/PageLoader';
 
 interface SubBoardScreenProps {
   shareId: string;
@@ -47,16 +31,10 @@ export const SubBoardScreen: React.FC<SubBoardScreenProps> = ({
 }) => {
   const { share, loading, error, permissionDeniedLikelyExpired } =
     useSubstituteShare(shareId, buildingId);
-  // No names file here: the single-board writer never makes one, and this
-  // path keeps no board id to key one by (plan D12, with /shared_boards).
   const rosterState = useSubstituteRosters(share?.sharedRosters);
   const [expired, setExpired] = useState(false);
-  // permission-denied on a substitute share means expiry — same path as locally-detected expiry.
   const isExpired = expired || permissionDeniedLikelyExpired;
 
-  // Imperatively check expiration on a 60-second tick so an idle sub
-  // still gets bounced back when the share lapses. Same pattern as
-  // before — Date.now() lives inside the effect, not the render path.
   const expiresAt = share?.expiresAt;
   useEffect(() => {
     if (!expiresAt) return;
@@ -75,11 +53,7 @@ export const SubBoardScreen: React.FC<SubBoardScreenProps> = ({
   }, [isExpired, onBackToDirectory]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-slate-400 bg-slate-50">
-        <Loader2 className="w-8 h-8 animate-spin" />
-      </div>
-    );
+    return <PageLoader className="bg-slate-50" />;
   }
 
   if (!!error || !share || isExpired) {
@@ -114,12 +88,6 @@ interface SubBoardScreenContentProps {
   onChangeBuilding: () => void;
 }
 
-/**
- * Shared inner chrome for any substitute board view (single-board shares AND
- * Collection boards). Takes a fully-resolved `SubstituteShareDoc` and mounts
- * the toolbar + scaled canvas. Exported so `SubCollectionBoardScreen` can
- * reuse it without duplicating the toolbar / reset wiring.
- */
 export const SubBoardScreenContent: React.FC<SubBoardScreenContentProps> = ({
   share,
   onBackToDirectory,
@@ -127,9 +95,6 @@ export const SubBoardScreenContent: React.FC<SubBoardScreenContentProps> = ({
 }) => {
   const { resetWidgets, rosterStatus, loadRosters } = useSubsControl();
   const { canAccessFeature } = useAuth();
-  // Mirror the provider's resetKey locally so SubBoardCanvas re-mounts
-  // widgets on reset. The provider calls onResetKeyChange but we drive
-  // it from here so a SubBoardCanvas key bump is guaranteed.
   const [resetKey, setResetKey] = useState(0);
 
   const teacherName = share.originalAuthorName ?? 'Teacher';
@@ -184,7 +149,6 @@ export const SubBoardScreenContent: React.FC<SubBoardScreenContentProps> = ({
 export const ExpiredOrErrorPanel: React.FC<{
   message: string;
   onBack: () => void;
-  /** Defaults to the auto-return line, which only fits a board that lapsed. */
   hint?: string;
   actionLabel?: string;
 }> = ({ message, onBack, hint, actionLabel }) => (
@@ -194,15 +158,18 @@ export const ExpiredOrErrorPanel: React.FC<{
       <p className="mt-2 text-sm text-slate-600">
         {hint ?? 'Returning you to the teacher directory.'}
       </p>
-      <button
+      <Button
         type="button"
         onClick={onBack}
         {...tourAttr('subs.error-back')}
-        className="mt-6 inline-flex items-center gap-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors cursor-pointer"
+        variant="outline"
+        textCase="sentence"
+        size="sm"
+        className="mt-6"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         {actionLabel ?? 'Back to directory'}
-      </button>
+      </Button>
     </div>
   </main>
 );

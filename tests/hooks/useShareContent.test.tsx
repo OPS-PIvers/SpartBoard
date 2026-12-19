@@ -32,8 +32,6 @@ const wrapWith = (
 };
 
 describe('useShareContent', () => {
-  // The teacher's own path must be untouched: every widget calls this hook,
-  // and outside /subs there is no share to read.
   it('is off outside a share', () => {
     const { result } = renderHook(() => useShareContent('drawing', 'w1'));
     expect(result.current).toEqual({ status: 'off', payload: null });
@@ -51,8 +49,6 @@ describe('useShareContent', () => {
     expect(load).toHaveBeenCalledWith('drawing', 'w1');
   });
 
-  // 'missing' has to be distinguishable from 'off', or a widget would fall
-  // back to the viewer's own library and show the sub someone else's work.
   it('reports missing when nothing was bundled for the item', async () => {
     const { result } = renderHook(() => useShareContent('drawing', 'w1'), {
       wrapper: wrapWith(vi.fn().mockResolvedValue(null)),
@@ -80,9 +76,6 @@ describe('useShareContent', () => {
     );
   });
 
-  // A teacher's push bumps the version while the widget stays mounted; the
-  // hook has to go back to loading and re-read, or the sub keeps looking at
-  // the pre-push copy.
   it('re-reads the item when the content version changes', async () => {
     const load = vi
       .fn()
@@ -137,8 +130,6 @@ describe('useInSubShare', () => {
     expect(result.current).toBe(false);
   });
 
-  // A widget pointing at nothing yet reads 'off' from useShareContent inside a
-  // share too, so only this can keep it off the substitute's own library.
   it('is true inside a share even with no item to load', () => {
     const { result } = renderHook(() => useInSubShare(), {
       wrapper: wrapWith(vi.fn()),
@@ -187,8 +178,6 @@ describe('useShareKey', () => {
     expect(loadKey).toHaveBeenCalledWith('quiz', 'q-1');
   });
 
-  // A viewer holding the link who is not a named sub reads content/ but not
-  // keys/, and saying "missing" would blame the teacher for their own rules.
   it('reports denied when the share does not name this reader', async () => {
     const { result } = renderHook(() => useShareKey('quiz', 'q-1'), {
       wrapper: wrapWithKey(

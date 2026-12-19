@@ -1,11 +1,5 @@
-import React, {
-  useContext,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useContext, useId, useMemo, useState } from 'react';
+import { Checkbox } from '@/components/common/Checkbox';
 import { ChevronRight } from 'lucide-react';
 import type { ClassRoster } from '@/types';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -26,23 +20,19 @@ import {
   tourFieldAttr,
   type TourAnchorAttrs,
 } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface ClassChecklistProps {
   rosters: ClassRoster[];
   value: AssignClassesValue;
   onChange: (next: AssignClassesValue) => void;
-  /** One class at most (Video Activity live). */
   singleSelect?: boolean;
   disabled?: boolean;
-  /** Live-tour anchor for the list. */
   anchor?: TourAnchorAttrs;
-  /** Live-tour anchor for one class's checkbox, keyed by class id. */
   rowAnchor?: (classId: string, rowIndex: number) => TourAnchorAttrs;
-  /** Classes this item is already open for: locked, with a notice under the list. */
   open?: AssignOpenElsewhere;
 }
 
-/** The teacher's Courses, or none when the course-agenda flag is off or there's no signed-in teacher. */
 function useChecklistCourses(): readonly Course[] {
   const auth = useContext(AuthContext);
   const given = useContext(ClassChecklistCoursesContext) ?? undefined;
@@ -51,24 +41,6 @@ function useChecklistCourses(): readonly Course[] {
   return given ?? courses;
 }
 
-const Checkbox: React.FC<
-  React.InputHTMLAttributes<HTMLInputElement> & { indeterminate?: boolean }
-> = ({ indeterminate = false, ...rest }) => {
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = indeterminate;
-  }, [indeterminate]);
-  return (
-    <input
-      ref={ref}
-      type="checkbox"
-      {...rest}
-      className="h-4 w-4 shrink-0 rounded-sm accent-brand-blue-primary"
-    />
-  );
-};
-
-/** Classes as an inline checklist that scrolls after about six rows; a Course is one row that opens to its sections. */
 export const ClassChecklist: React.FC<ClassChecklistProps> = ({
   rosters,
   value,
@@ -79,7 +51,6 @@ export const ClassChecklist: React.FC<ClassChecklistProps> = ({
   rowAnchor,
   open,
 }) => {
-  // A pick that is already open stays clickable, so it can be unchecked.
   const isLocked = (id: string) =>
     !!open?.ids.has(id) && !value.classIds.includes(id);
   const isOpen = (id: string) => !!open?.ids.has(id);
@@ -97,10 +68,8 @@ export const ClassChecklist: React.FC<ClassChecklistProps> = ({
     [rosters]
   );
   const [openById, setOpenById] = useState<Record<string, boolean>>({});
-  // Saved tours point at class rows, so every Course stays open during a tour.
   const tourRunning = useTourRunning();
 
-  // Picks outside this list (a class gone from an edited assignment) are kept.
   const setPicked = (ids: Set<string>) =>
     onChange(
       withClassIds(value, [
@@ -204,20 +173,23 @@ export const ClassChecklist: React.FC<ClassChecklistProps> = ({
     const off = disabled || available.length === 0;
     const sectionText = `${members.length} sections`;
     const chevron = (
-      <button
-        type="button"
+      <IconButton
+        icon={
+          <ChevronRight
+            className={`h-4 w-4 transition-transform ${open ? 'rotate-90' : ''}`}
+            aria-hidden="true"
+          />
+        }
+        label={`${open ? 'Hide' : 'Show'} sections in ${course.name}`}
+        variant="brand-hover"
+        size="xs"
+        shape="rounded"
+        className="shrink-0"
         onClick={() => setOpenById((prev) => ({ ...prev, [course.id]: !open }))}
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        aria-label={`${open ? 'Hide' : 'Show'} sections in ${course.name}`}
         {...tourFieldAttr('assign-classes.course-expand', 'assign', rowKey)}
-        className="touch-target-expand shrink-0 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-brand-blue-primary"
-      >
-        <ChevronRight
-          className={`h-4 w-4 transition-transform ${open ? 'rotate-90' : ''}`}
-          aria-hidden="true"
-        />
-      </button>
+      />
     );
     const box = (
       <Checkbox
@@ -228,7 +200,8 @@ export const ClassChecklist: React.FC<ClassChecklistProps> = ({
           setOpenById((prev) => ({ ...prev, [course.id]: open }));
           toggleCourse(members);
         }}
-        {...tourFieldAttr('assign-classes.course', 'assign', rowKey)}
+        anchor={tourFieldAttr('assign-classes.course', 'assign', rowKey)}
+        ariaLabel={course.name}
       />
     );
     return (

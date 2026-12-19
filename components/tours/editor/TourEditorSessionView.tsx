@@ -35,7 +35,6 @@ import { liveCheckNeeded } from './liveCheck';
 import type { TourEditorSession } from './useTourEditorSession';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 
-/** The panel's publishing, once the session exists. */
 const PublishedPanel: React.FC<
   Omit<React.ComponentProps<typeof TourEditorPanel>, 'publish'> & {
     session: TourEditorSession;
@@ -47,7 +46,6 @@ const PublishedPanel: React.FC<
   return <TourEditorPanel {...props} publish={publish} />;
 };
 
-/** The open editor: its session, wired to the docked panel. */
 const TourEditorSessionView: React.FC = () => {
   const session = useTourEditorSession();
   const playback = useTourEditPlayback();
@@ -58,11 +56,9 @@ const TourEditorSessionView: React.FC = () => {
   const { addToast } = useDashboardActions();
   const connector = canAccessFeature('claude-connector');
   useEditorThumbnails(session);
-  // Each step's latest result while the admin plays, saved as the tour's playtest for Claude (C9).
   const playLog = useRef(newPlayLog());
   const atEnd = useRef(false);
   const review = useTourReview(connector ? (target?.set.id ?? '') : '');
-  // What the last save wrote, so closing right after reaching the end doesn't save it again.
   const lastSaved = useRef('');
   const savePlaytest = (set: NonNullable<typeof target>['set']) => {
     const results = resultsFor(playLog.current, set.steps);
@@ -80,7 +76,6 @@ const TourEditorSessionView: React.FC = () => {
     const pb = getTourEditPlayback();
     const key = playLog.current.key;
     const results = resultsFor(playLog.current, cur.set.steps);
-    // An edit to the steps starts the record over.
     if (playLog.current.key !== key) atEnd.current = false;
     notePlayback(results, cur.set.steps, pb);
     const last = cur.set.steps.length - 1;
@@ -95,10 +90,8 @@ const TourEditorSessionView: React.FC = () => {
     }
   });
   useEffect(() => subscribeTourEditPlayback(notePlay), []);
-  // Pick, Add step and Record leave the board's open menu open.
   useEffect(() => shieldTourUi(), []);
   if (!session || !target) return null;
-  // A first failed save keeps the editor open with its alert; Close again while it shows closes anyway.
   const close = async () => {
     const cur = getTourEdit();
     const results = cur ? resultsFor(playLog.current, cur.set.steps) : null;
@@ -115,7 +108,6 @@ const TourEditorSessionView: React.FC = () => {
     const saved = await session.flush();
     if (saved || alerted || session.isConflicted()) clearTourEdit();
   };
-  // Saves first so Claude reads exactly what the admin sees.
   const copyForClaude = async (stepId?: string) => {
     if (!(await session.flush())) {
       addToast(t('glStudio.copyForClaudeFailed'), 'error');

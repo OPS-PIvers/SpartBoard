@@ -1,10 +1,8 @@
-// Lead and co-lead compose box for a new or edited update (mock: BuildingUpdatesMock).
-
 import React, { useRef, useState } from 'react';
 import { Link2, Paperclip, Send, X } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
-import { Toggle } from '@/components/common/Toggle';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { INPUT } from '@/components/plc/redesignMockup/ui';
 import type { PlcUpdate } from '@/types';
 import type { PlcUpdateDraft } from '@/hooks/usePlcUpdates';
@@ -137,28 +135,30 @@ export const UpdateComposer: React.FC<{
           {...tourAttr('teams.update-composer.add-link')}
           onClick={() => setLinkOpen((v) => !v)}
         />
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <Toggle
-            size="sm"
-            showLabels={false}
-            checked={ackRequired}
-            onChange={setAckRequired}
-            anchor={tourAttr('teams.update-composer.require-ack')}
-            label="Require acknowledgement"
-          />
-          Require acknowledgement
-        </label>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <Toggle
-            size="sm"
-            showLabels={false}
-            checked={weekly}
-            onChange={setWeekly}
-            anchor={tourAttr('teams.update-composer.weekly-email')}
-            label="Include in weekly email"
-          />
-          Include in weekly email
-        </label>
+        <ToggleRow
+          layout="inline"
+          flush
+          labelAfter
+          labelClassName="text-sm text-slate-700"
+          label="Require acknowledgement"
+          size="sm"
+          showLabels={false}
+          checked={ackRequired}
+          onChange={setAckRequired}
+          anchor={tourAttr('teams.update-composer.require-ack')}
+        />
+        <ToggleRow
+          layout="inline"
+          flush
+          labelAfter
+          labelClassName="text-sm text-slate-700"
+          label="Include in weekly email"
+          size="sm"
+          showLabels={false}
+          checked={weekly}
+          onChange={setWeekly}
+          anchor={tourAttr('teams.update-composer.weekly-email')}
+        />
         <span className="flex-1" />
         {onCancel && (
           <Button

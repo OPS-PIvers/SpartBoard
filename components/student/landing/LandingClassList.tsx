@@ -15,7 +15,6 @@ interface LandingClassListProps {
   selectedClassId: string | null;
   onSelect: (classId: string | null) => void;
   nowMs: number;
-  /** `dark` on the brand-blue sidebar; `light` in the white class sheet. */
   tone?: 'light' | 'dark';
 }
 
@@ -37,7 +36,6 @@ const rowClass = (active: boolean, dark: boolean): string =>
       : `focus-visible:ring-brand-blue-primary ${active ? 'bg-slate-100' : 'hover:bg-slate-50'}`
   }`;
 
-/** D21: a class-colour square with the period, the name, and one plain line. */
 export const LandingClassList: React.FC<LandingClassListProps> = ({
   classes,
   partition,
@@ -48,7 +46,6 @@ export const LandingClassList: React.FC<LandingClassListProps> = ({
   tone = 'light',
 }) => {
   const dark = tone === 'dark';
-  // An active row on the dark rail is a white pill, so it uses the light text colours.
   const onDark = (active: boolean) => dark && !active;
   const nameClass = (active: boolean) =>
     `block truncate text-sm font-semibold ${

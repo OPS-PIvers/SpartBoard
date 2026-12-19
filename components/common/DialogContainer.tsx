@@ -1,8 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
+import { isElementNode, isEscapeFromWidgetInput } from '@/utils/domHelpers';
 import { popModalLayer, pushModalLayer } from './modalStore';
 import { acquireBodyScrollLock, releaseBodyScrollLock } from './bodyScrollLock';
+import {
+  PortalRootContext,
+  useAllWindows,
+  useFocusedRoot,
+  usePortalRoot,
+  type PortalRoot,
+} from './portalRoot';
 import {
   AlertCircle,
   AlertTriangle,
@@ -15,8 +22,7 @@ import { useDialog } from '@/context/useDialog';
 import { useBackdropDismiss } from '@/hooks/useBackdropDismiss';
 import { DialogVariant } from '@/context/DialogContextValue';
 import { tourAttr } from '@/config/tourAnchors';
-
-// ─── Variant config ───────────────────────────────────────────────────────────
+import { IconButton } from './IconButton';
 
 interface VariantConfig {
   icon: React.ReactNode;
@@ -81,7 +87,6 @@ const getVariantConfig = (variant: DialogVariant = 'info'): VariantConfig => {
 const getConfirmVariantConfig = (
   variant: DialogVariant = 'info'
 ): VariantConfig => {
-  // For confirm dialogs, the default icon is a question mark
   const base = getVariantConfig(variant);
   if (variant === 'info') {
     return {
@@ -92,20 +97,15 @@ const getConfirmVariantConfig = (
   return base;
 };
 
-// Enter on a focused button must activate that button, not the dialog's default action.
 const isEnterOnButton = (e: KeyboardEvent): boolean =>
-  e.key === 'Enter' &&
-  e.target instanceof Element &&
-  !!e.target.closest('button');
-
-// ─── Shared dialog shell ──────────────────────────────────────────────────────
+  e.key === 'Enter' && isElementNode(e.target) && !!e.target.closest('button');
 
 interface DialogShellProps {
   variant: DialogVariant;
   title: string;
   message: string;
   isConfirm?: boolean;
-  children: React.ReactNode; // button row
+  children: React.ReactNode;
 }
 
 const DialogShell: React.FC<DialogShellProps> = ({
@@ -156,14 +156,13 @@ const DialogShell: React.FC<DialogShellProps> = ({
   );
 };
 
-// ─── Alert Dialog ─────────────────────────────────────────────────────────────
-
 const AlertDialog: React.FC<{
   message: string;
   title: string;
   variant: DialogVariant;
   onOk: () => void;
 }> = ({ message, title, variant, onOk }) => {
+  const { win } = usePortalRoot();
   const cfg = getVariantConfig(variant);
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -174,10 +173,9 @@ const AlertDialog: React.FC<{
       e.stopImmediatePropagation();
       onOk();
     };
-    window.addEventListener('keydown', handler, { capture: true });
-    return () =>
-      window.removeEventListener('keydown', handler, { capture: true });
-  }, [onOk]);
+    win.addEventListener('keydown', handler, { capture: true });
+    return () => win.removeEventListener('keydown', handler, { capture: true });
+  }, [onOk, win]);
 
   return (
     <DialogShell variant={variant} title={title} message={message}>
@@ -192,8 +190,6 @@ const AlertDialog: React.FC<{
     </DialogShell>
   );
 };
-
-// ─── Confirm Dialog ───────────────────────────────────────────────────────────
 
 const ConfirmDialog: React.FC<{
   message: string;
@@ -212,6 +208,7 @@ const ConfirmDialog: React.FC<{
   onConfirm,
   onCancel,
 }) => {
+  const { win } = usePortalRoot();
   const cfg = getConfirmVariantConfig(variant);
   const isDestructive =
     variant === 'danger' || variant === 'error' || variant === 'warning';
@@ -231,10 +228,9 @@ const ConfirmDialog: React.FC<{
         onConfirm();
       }
     };
-    window.addEventListener('keydown', handler, { capture: true });
-    return () =>
-      window.removeEventListener('keydown', handler, { capture: true });
-  }, [onConfirm, onCancel, isDestructive]);
+    win.addEventListener('keydown', handler, { capture: true });
+    return () => win.removeEventListener('keydown', handler, { capture: true });
+  }, [onConfirm, onCancel, isDestructive, win]);
 
   return (
     <DialogShell variant={variant} title={title} message={message} isConfirm>
@@ -257,8 +253,6 @@ const ConfirmDialog: React.FC<{
     </DialogShell>
   );
 };
-
-// ─── Prompt Dialog ────────────────────────────────────────────────────────────
 
 const PromptDialog: React.FC<{
   message: string;
@@ -283,6 +277,7 @@ const PromptDialog: React.FC<{
   onConfirm,
   onCancel,
 }) => {
+  const { win } = usePortalRoot();
   const [value, setValue] = useState(defaultValue);
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const cfg = getVariantConfig(variant);
@@ -290,7 +285,6 @@ const PromptDialog: React.FC<{
   const descriptionId = React.useId();
 
   useEffect(() => {
-    // Focus and select all on mount
     const el = inputRef.current;
     if (el) {
       el.focus();
@@ -313,10 +307,9 @@ const PromptDialog: React.FC<{
         onConfirm(value);
       }
     };
-    window.addEventListener('keydown', handler, { capture: true });
-    return () =>
-      window.removeEventListener('keydown', handler, { capture: true });
-  }, [onConfirm, onCancel, value, multiline]);
+    win.addEventListener('keydown', handler, { capture: true });
+    return () => win.removeEventListener('keydown', handler, { capture: true });
+  }, [onConfirm, onCancel, value, multiline, win]);
 
   const handleSubmit = () => {
     onConfirm(value);
@@ -339,14 +332,15 @@ const PromptDialog: React.FC<{
         <h3 id={titleId} className="font-bold text-base text-white">
           {title}
         </h3>
-        <button
+        <IconButton
+          icon={<X size={16} />}
+          label="Cancel"
+          variant="on-dark"
+          size="xs"
+          shape="square"
           onClick={onCancel}
           {...tourAttr('prompt-dialog.cancel')}
-          className="p-1 hover:bg-slate-700 rounded-lg text-slate-400 hover:text-slate-200 transition-colors"
-          aria-label="Cancel"
-        >
-          <X size={16} />
-        </button>
+        />
       </div>
 
       {/* Message + input */}
@@ -403,14 +397,23 @@ const PromptDialog: React.FC<{
   );
 };
 
-// ─── DialogContainer ──────────────────────────────────────────────────────────
-
 export const DialogContainer: React.FC = () => {
   const { currentDialog } = useDialog();
+  const focusedRoot = useFocusedRoot();
+  const [dialogRoot, setDialogRoot] = useState<{
+    id: string | null;
+    root: PortalRoot;
+  }>({ id: null, root: focusedRoot });
+  const dialogId = currentDialog?.id ?? null;
+  if (dialogRoot.id !== dialogId)
+    setDialogRoot({ id: dialogId, root: focusedRoot });
+  const pinnedRoot = dialogRoot.id === dialogId ? dialogRoot.root : focusedRoot;
+  const openWindows = useAllWindows();
+  const root =
+    pinnedRoot.win.closed || !openWindows.includes(pinnedRoot.win)
+      ? focusedRoot
+      : pinnedRoot;
 
-  // Backdrop dismiss that ignores a release which followed a press inside the
-  // dialog — otherwise dragging across a prompt's input and letting go outside
-  // cancels the dialog and throws away what was typed.
   const dismissOnBackdrop = useCallback(() => {
     if (!currentDialog) return;
     if (currentDialog.kind === 'alert') currentDialog.resolve();
@@ -421,8 +424,6 @@ export const DialogContainer: React.FC = () => {
 
   useEffect(() => {
     if (!currentDialog) return;
-    // Shared with Modal via bodyScrollLock so a dialog opened over a modal
-    // doesn't unlock the page behind it when the dialog alone closes.
     acquireBodyScrollLock();
     return () => {
       releaseBodyScrollLock();
@@ -432,7 +433,6 @@ export const DialogContainer: React.FC = () => {
   const hasDialog = currentDialog !== null;
   useEffect(() => {
     if (!hasDialog) return;
-    // Makes an open dialog the top layer so a captureEscape Modal underneath ignores Escape.
     const layer = pushModalLayer();
     return () => popModalLayer(layer);
   }, [hasDialog]);
@@ -506,20 +506,16 @@ export const DialogContainer: React.FC = () => {
   };
 
   return createPortal(
-    <div
-      // Key by dialog id (not kind) so back-to-back same-kind dialogs get a fresh mount, not stale input state.
-      key={currentDialog.id}
-      // Dialogs render in a portal on document.body, so a pointerdown on this
-      // overlay reads as a "click outside" to any open widget SettingsPanel and
-      // would close it out from under the dialog that it opened. Marking the
-      // overlay excludes it from that check, so confirming/cancelling a dialog
-      // leaves the settings panel underneath exactly as it was.
-      data-settings-exclude
-      className="fixed inset-0 z-dialog flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
-      {...backdropProps}
-    >
-      {renderDialog()}
-    </div>,
-    document.body
+    <PortalRootContext.Provider value={root}>
+      <div
+        key={currentDialog.id}
+        data-settings-exclude
+        className="fixed inset-0 z-dialog flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+        {...backdropProps}
+      >
+        {renderDialog()}
+      </div>
+    </PortalRootContext.Provider>,
+    root.doc.body
   );
 };

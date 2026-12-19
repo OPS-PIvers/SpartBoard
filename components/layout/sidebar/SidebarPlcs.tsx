@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -27,10 +28,10 @@ import { PlcEditModal } from './PlcEditModal';
 import { PlcInvitesModal } from './PlcInvitesModal';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { layoutForNewTeam } from '@/components/plc/teams/teamRollout';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SidebarPlcsProps {
   isVisible: boolean;
-  /** PLC list + actions, lifted to `Sidebar` so the listener only mounts once. */
   plcs: Plc[];
   plcsLoading: boolean;
   createPlc: (
@@ -40,16 +41,13 @@ interface SidebarPlcsProps {
   ) => Promise<string>;
   leavePlc: (plcId: string) => Promise<void>;
   deletePlc: (plcId: string) => Promise<void>;
-  /** Pending invites, lifted alongside `plcs` for the same reason. */
   pendingInvites: PlcInvitation[];
-  /** Open the full PLC Dashboard for the selected PLC. */
   onOpenDashboard: (plcId: string) => void;
 }
 
 interface PlcRowProps {
   plc: Plc;
   isLead: boolean;
-  /** Gate the per-row unread listeners to while the sidebar drawer is open. */
   unreadEnabled: boolean;
   rowKey: string;
   onOpen: () => void;
@@ -58,18 +56,6 @@ interface PlcRowProps {
   onLeave: () => void;
 }
 
-/**
- * One PLC card in the sidebar list.
- *
- * Click-affordance design: the entire card is a single click target that
- * opens the PLC Dashboard. Secondary actions (edit/view, delete/leave)
- * collapse into a kebab popover. Implemented as an absolute-positioned
- * backdrop button element (the row click) with the visible content + kebab
- * layered above. `pointer-events-none` on the static visual content lets
- * clicks fall through to the backdrop; `pointer-events-auto` on the kebab
- * captures its own clicks. This avoids the invalid nested-button HTML
- * the previous split-row layout was working around.
- */
 const PlcRow: React.FC<PlcRowProps> = ({
   plc,
   isLead,
@@ -156,7 +142,7 @@ const PlcRow: React.FC<PlcRowProps> = ({
         <div className="text-sm font-bold leading-snug text-slate-800 group-hover:text-brand-blue-primary transition-colors wrap-anywhere">
           {plc.name}
         </div>
-        <div className="text-xxs font-semibold text-slate-400 uppercase tracking-widest">
+        <SectionLabel as="div" weight="semibold" tone="faint" space="none">
           {isLead && (
             <span className="text-brand-blue-primary">
               {`${t('sidebar.plcs.leadBadge', { defaultValue: 'Lead' })} · `}
@@ -168,7 +154,7 @@ const PlcRow: React.FC<PlcRowProps> = ({
             defaultValue: '{{count}} Member',
             defaultValue_other: '{{count}} Members',
           })}
-        </div>
+        </SectionLabel>
       </div>
       <div className="relative flex items-center gap-0.5 shrink-0 pointer-events-auto">
         {unreadBadge}
@@ -178,12 +164,6 @@ const PlcRow: React.FC<PlcRowProps> = ({
   );
 };
 
-/**
- * "My Teams" sidebar page.
- *
- * Mirrors `SidebarClasses` — flat list of the user's PLCs with a kebab
- * action menu and modals for create+edit + pending invites.
- */
 export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
   isVisible,
   plcs,
@@ -199,10 +179,6 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
   const { showConfirm } = useDialog();
   const loading = plcsLoading;
 
-  // `editingPlcId === null` while no modal is open. The modal is open whenever
-  // either `editingPlcId` is a plc id OR `isCreating` is true. Two pieces of
-  // state instead of overloading a `'new'` sentinel — the literal would be
-  // shadowed by the broader `string` type otherwise.
   const [editingPlcId, setEditingPlcId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [showInvites, setShowInvites] = useState(false);
@@ -285,25 +261,39 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
 
             {/* Top CTAs */}
             <div className="grid gap-2 grid-cols-2">
-              <button
+              <Button
                 onClick={() => setIsCreating(true)}
                 {...tourAttr('plcs.new-plc')}
-                className="flex flex-col items-center justify-center gap-1.5 p-3 bg-brand-blue-primary text-white rounded-xl shadow-xs hover:bg-brand-blue-dark transition-all"
+                type="button"
+                textCase="sentence"
+                size="sm"
+                shape="xl"
+                className="flex-col"
               >
                 <Plus className="w-4 h-4" />
-                <span className="text-xxs font-bold uppercase tracking-wider">
+                <SectionLabel
+                  as="span"
+                  tracking="wider"
+                  tone="inherit"
+                  block={false}
+                >
                   {t('sidebar.groups.new', { defaultValue: 'New team' })}
-                </span>
-              </button>
+                </SectionLabel>
+              </Button>
               <button
                 onClick={() => setShowInvites(true)}
                 {...tourAttr('plcs.invites')}
                 className="relative flex flex-col items-center justify-center gap-1.5 p-3 bg-white border border-slate-200 text-slate-600 rounded-xl hover:border-brand-blue-primary hover:text-brand-blue-primary transition-all"
               >
                 <Mail className="w-4 h-4" />
-                <span className="text-xxs font-bold uppercase tracking-wider">
+                <SectionLabel
+                  as="span"
+                  tracking="wider"
+                  tone="inherit"
+                  block={false}
+                >
                   {t('sidebar.plcs.invites', { defaultValue: 'Invites' })}
-                </span>
+                </SectionLabel>
                 {pendingInvites.length > 0 && (
                   <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-red-primary text-white text-xxs font-bold flex items-center justify-center">
                     {pendingInvites.length}
@@ -314,9 +304,6 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
 
             {/* PLC list */}
             {loading ? (
-              // Render an inert placeholder during the initial snapshot so we
-              // don't briefly flash "No PLCs yet" for users who actually have
-              // some.
               <div className="py-12" aria-hidden />
             ) : plcs.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-3 py-12 text-slate-400">
@@ -341,23 +328,31 @@ export const SidebarPlcs: React.FC<SidebarPlcsProps> = ({
                         })}
                   </p>
                 </div>
-                <button
+                <Button
                   {...tourAttr('plcs.empty-create')}
                   onClick={() => setIsCreating(true)}
-                  className="mt-2 px-4 py-2 bg-brand-blue-primary text-white rounded-xl text-xxs font-bold uppercase tracking-wider hover:bg-brand-blue-dark shadow-xs transition-colors"
+                  type="button"
+                  size="sm"
+                  shape="xl"
+                  className="mt-2"
                 >
                   {t('sidebar.groups.createNew', {
                     defaultValue: 'Create a team',
                   })}
-                </button>
+                </Button>
               </div>
             ) : (
               <div className="space-y-3">
-                <h3 className="text-xxs font-bold text-slate-400 uppercase tracking-widest px-1">
+                <SectionLabel
+                  as="h3"
+                  tone="faint"
+                  space="none"
+                  className="px-1"
+                >
                   {t('sidebar.groups.yours', {
                     defaultValue: 'Your teams',
                   })}
-                </h3>
+                </SectionLabel>
                 <ul
                   className="divide-y divide-slate-200 border-y border-slate-200"
                   {...tourAttr('plcs.plc-list')}

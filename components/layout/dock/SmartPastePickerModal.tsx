@@ -3,6 +3,7 @@ import { AlignLeft, CheckSquare } from 'lucide-react';
 import { GlobalStyle } from '@/types';
 import { clipText } from '@/utils/clipText';
 import { PasteChoice, PastePickerModal } from './PastePickerModal';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SmartPastePickerModalProps {
   text: string;
@@ -31,9 +32,9 @@ export const SmartPastePickerModal: React.FC<SmartPastePickerModalProps> = ({
       globalStyle={globalStyle}
       preview={
         <div className="mx-6 mb-5 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl">
-          <p className="text-xs text-slate-500 font-black uppercase tracking-widest mb-1.5">
+          <SectionLabel as="p" size="xs" weight="black">
             Pasted text
-          </p>
+          </SectionLabel>
           <p className="text-sm text-slate-700 font-bold leading-relaxed whitespace-pre-wrap wrap-break-word">
             {preview}
           </p>

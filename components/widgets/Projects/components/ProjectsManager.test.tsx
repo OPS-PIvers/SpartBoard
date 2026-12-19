@@ -33,15 +33,17 @@ vi.mock('./ProjectEditorModal', () => ({
   ProjectEditorModal: ({
     project,
     onSave,
+    asPage,
   }: {
     project: ProjectDefinition;
     onSave: (next: ProjectDefinition) => Promise<void>;
+    asPage?: { backLabel: string };
   }) => (
     <button
       type="button"
       onClick={() => void onSave({ ...project, title: 'Renamed' })}
     >
-      {`Save ${project.id}`}
+      {`Save ${project.id}${asPage ? ` (${asPage.backLabel})` : ''}`}
     </button>
   ),
 }));
@@ -148,7 +150,6 @@ describe('ProjectsManager', () => {
     mockRuns([]);
   });
 
-  // The antipattern being fixed: a fresh widget opened on nothing to act on.
   it('offers a way in when the library is empty', () => {
     mockLibrary([]);
     renderManager();
@@ -172,6 +173,19 @@ describe('ProjectsManager', () => {
     ).toBeDisabled();
   });
 
+  it('on the Library page edits instead of opening a board, as a page', () => {
+    mockRuns([run()]);
+    render(<ProjectsManager libraryPage={{ config: {}, update: vi.fn() }} />);
+    expect(
+      screen.queryByRole('button', { name: 'Open board' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]);
+    expect(
+      screen.getByText('Save project-a (Back to Projects)')
+    ).toBeInTheDocument();
+  });
+
   it('opens the board once the project is running', () => {
     mockRuns([run()]);
     renderManager();
@@ -179,7 +193,6 @@ describe('ProjectsManager', () => {
     expect(onOpenBoard).toHaveBeenCalledWith('project-a');
   });
 
-  // R2 — In Progress and Archive split on the run's acceptingUpdates flag.
   it('files an open run under In Progress and a closed one under Archive', () => {
     mockRuns([run()]);
     const { rerender } = renderManager({ managerTab: 'active' });
@@ -218,7 +231,6 @@ describe('ProjectsManager', () => {
     expect(screen.getAllByText('Ecosystem poster')).toHaveLength(1);
   });
 
-  // D12/D13 — a launched run holds a snapshot, so an edit has to reach it.
   it('pushes an edit onto the run when the project is already launched', async () => {
     mockRuns([run()]);
     renderManager();

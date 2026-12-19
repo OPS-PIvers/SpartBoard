@@ -16,7 +16,6 @@ const globalAppLegacyBuilding: GlobalMiniAppItem = {
   title: 'Legacy High School App',
   html: '<div />',
   createdAt: 1,
-  // Stored with the pre-rename legacy long-form id, as an older/unresaved doc would have.
   buildings: ['orono-high-school'],
 };
 
@@ -58,10 +57,9 @@ function setupMocks(
         })),
       });
     } else {
-      // Personal apps: no docs, so the localStorage migration branch is a no-op.
       cb({ docs: [] });
     }
-    return vi.fn(); // unsubscribe
+    return vi.fn();
   });
 }
 
@@ -75,7 +73,6 @@ describe('useMiniAppSync – global library building filter', () => {
     const addToast = vi.fn();
     const { result } = renderHook(() => useMiniAppSync(addToast));
     const ids = result.current.globalLibrary.map((a) => a.id);
-    // 'orono-high-school' and 'high' are the same building; canonicalizing must match them.
     expect(ids).toContain('app-legacy');
   });
 });

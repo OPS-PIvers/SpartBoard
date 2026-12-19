@@ -1,14 +1,11 @@
-// Groups a teacher's classes by Course; a class in no Course is a Course of one (D1).
 import type { ClassRoster } from '@/types';
 import type { Course } from './contract';
 
 export interface CourseGroup<R extends Pick<ClassRoster, 'id'>> {
-  /** Null for a class in no saved Course yet; saving creates its Course. */
   course: Course | null;
   rosters: R[];
 }
 
-/** The Course holding `rosterId`, or null. */
 export function courseForRoster(
   courses: readonly Course[],
   rosterId: string
@@ -16,7 +13,6 @@ export function courseForRoster(
   return courses.find((c) => c.rosterIds.includes(rosterId)) ?? null;
 }
 
-/** One group per Course in roster order, then one per class with no Course; Course rosters that no longer exist are dropped. */
 export function courseGroups<R extends Pick<ClassRoster, 'id'>>(
   courses: readonly Course[],
   rosters: readonly R[]

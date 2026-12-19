@@ -1,0 +1,1 @@
+- **AB-379 Skip Writing reads when nothing is in use** (M, from #6648 review). The student landing page opens Writing listeners and reads `class_pages` even when no Writing assignment or Agenda is in use. Add a public "in use" marker (design, writes, rules) and skip the reads when it's absent.

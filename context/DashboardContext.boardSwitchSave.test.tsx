@@ -5,13 +5,6 @@ import { DashboardProvider } from './DashboardContext';
 import { useDashboard } from './useDashboard';
 import { Dashboard, WidgetData } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors DashboardContext.bringToFront.test.tsx)
-// ---------------------------------------------------------------------------
-
-// Stable singleton — see firestoreMock note. Returning a fresh object/fns each
-// render churns identity-sensitive deps (driveService memo, load effect) and
-// keeps `loading` pinned true.
 const authMock = {
   user: {
     uid: 'test-user',
@@ -45,16 +38,8 @@ vi.mock('@/hooks/useGoogleDrive', () => ({
 
 type SnapshotCb = (dashboards: Dashboard[], hasPendingWrites: boolean) => void;
 let capturedSnapshotCb: SnapshotCb | null = null;
-// Latest dashboards pushed via the snapshot. Replayed synchronously on every
-// (re)subscribe, mirroring real Firestore — without this the load effect's
-// re-subscriptions leave `loading` stuck true (no snapshot to clear it).
 const saveDashboardMock = vi.fn().mockResolvedValue(Date.now());
 
-// IMPORTANT: the mock returns a STABLE singleton object. The DashboardProvider
-// load effect depends on `subscribeToDashboards`, so returning fresh function
-// identities each render (as a naive `() => ({...})` mock does) would make that
-// effect re-run every render, re-calling `setLoading(true)` forever and
-// trapping the auto-save effect behind its `loading` guard.
 const firestoreMock = {
   saveDashboard: saveDashboardMock,
   saveDashboards: vi.fn().mockResolvedValue(undefined),
@@ -142,10 +127,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
     serverTimestamp: vi.fn(() => ({ __serverTimestamp: true })),
   };
 });
-
-// ---------------------------------------------------------------------------
-// Harness
-// ---------------------------------------------------------------------------
 
 interface ContextSnapshot {
   dashboards: Dashboard[];
@@ -242,7 +223,6 @@ interface Deferred {
   reject: (e: unknown) => void;
 }
 
-/** Makes the next save hang until the test settles it. */
 function holdNextSave(): Deferred {
   const d = {} as Deferred;
   saveDashboardMock.mockImplementationOnce(
@@ -270,10 +250,6 @@ const widgetText = (
       ?.widgets.find((w) => w.id === widgetId)?.config as
       { text?: string } | undefined
   )?.text;
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('DashboardContext board switch save', () => {
   beforeEach(() => {
@@ -332,7 +308,6 @@ describe('DashboardContext board switch save', () => {
     act(() => {
       stateRef.current?.updateWidget('a1', { config: { text: 'edit-2' } });
     });
-    // The second save is queued behind the first on the chain.
     await tick(900);
     expect(saveDashboardMock).toHaveBeenCalledTimes(1);
 
@@ -350,7 +325,6 @@ describe('DashboardContext board switch save', () => {
       (c) => (c[0] as Dashboard).id === 'dash-a'
     );
     expect(aSaves.length).toBeGreaterThanOrEqual(2);
-    // Never a blind whole-board write (no baseline) for the old board.
     for (const call of aSaves) {
       expect(baselineWidgetIds(call)).toEqual(['a1']);
     }
@@ -403,7 +377,6 @@ describe('DashboardContext board switch save', () => {
     await tick(0);
     expect(savedIds()).toEqual(['dash-a']);
 
-    // The server still has the old copy; it must not replace the unsaved edit.
     await pushSnapshot([boardA(), boardB()]);
     await tick(0);
     expect(widgetText(stateRef, 'dash-a', 'a1')).toBe('unsaved-a');
@@ -416,7 +389,6 @@ describe('DashboardContext board switch save', () => {
     ).toBe('unsaved-a');
     expect(baselineWidgetIds(retried)).toEqual(['a1']);
 
-    // Once it lands, the old board follows the server again.
     await pushSnapshot([
       makeDashboard([makeWidget('a1', 'later-remote')], 'dash-a', 3000),
       boardB(),
@@ -524,7 +496,6 @@ describe('DashboardContext board switch save', () => {
     });
     const localA = stateRef.current?.dashboards.find((d) => d.id === 'dash-a');
     const version = localA?.widgets[0].version ?? 0;
-    // Another device edits a1 after the flush landed.
     await pushSnapshot([
       makeDashboard(
         [{ ...makeWidget('a1', 'remote'), version: version + 1 }],
@@ -620,7 +591,6 @@ describe('DashboardContext board switch save', () => {
       stateRef.current?.loadDashboard('dash-b');
     });
     await tick(0);
-    // A snapshot from before the flush committed.
     await pushSnapshot([boardA(), boardB()]);
     await tick(0);
     await act(async () => {
@@ -630,7 +600,6 @@ describe('DashboardContext board switch save', () => {
     await tick(0);
     expect(widgetText(stateRef, 'dash-a', 'a1')).toBe('edit-a');
 
-    // The flush's own echo is adopted normally.
     await pushSnapshot([
       makeDashboard([makeWidget('a1', 'edit-a')], 'dash-a', 7777),
       boardB(),
@@ -642,7 +611,6 @@ describe('DashboardContext board switch save', () => {
   it('switching back to a clean parked board shows the server copy held back meanwhile', async () => {
     const stateRef = setup();
     await settle(stateRef);
-    // B's save hangs, so A's switch flush stays queued behind it.
     const bSave = holdNextSave();
     act(() => {
       stateRef.current?.loadDashboard('dash-b');
@@ -660,7 +628,6 @@ describe('DashboardContext board switch save', () => {
       stateRef.current?.loadDashboard('dash-b');
     });
     await tick(0);
-    // Another device edits A while it is parked.
     await pushSnapshot([
       makeDashboard([makeWidget('a1', 'remote-a')], 'dash-a', 4000),
       makeDashboard([makeWidget('b1', 'edit-b')], 'dash-b', 4000),
@@ -787,10 +754,33 @@ describe('DashboardContext board switch save', () => {
     await tick(65_000);
     expect(savedIds()).toEqual(['dash-a', 'dash-a']);
   });
+  it('a timed-out switch flush is told not to write, and its retry still may', async () => {
+    const stateRef = setup();
+    await settle(stateRef);
+    act(() => {
+      stateRef.current?.updateWidget('a1', { config: { text: 'unsaved-a' } });
+    });
+    await tick(100);
+    saveDashboardMock.mockImplementationOnce(
+      () => new Promise<number>(() => undefined)
+    );
+    act(() => {
+      stateRef.current?.loadDashboard('dash-b');
+    });
+    await tick(0);
+    const optionsOf = (i: number) => ({
+      shouldWrite: saveDashboardMock.mock.calls[i][4] as () => boolean,
+    });
+    expect(optionsOf(0).shouldWrite()).toBe(true);
+    await tick(65_000);
+    expect(savedIds()).toEqual(['dash-a', 'dash-a']);
+    expect(optionsOf(0).shouldWrite()).toBe(false);
+    expect(optionsOf(1).shouldWrite()).toBe(true);
+  });
+
   it("a snapshot right after adopting the held-back copy doesn't undo it or save the stale copy", async () => {
     const boardC = () => makeDashboard([makeWidget('c1')], 'dash-c');
     const fire: { armed: Dashboard[] | null } = { armed: null };
-    // Fires a snapshot from a sibling effect in the same commit, before the adoption renders.
     const Fire: React.FC<{ n: number }> = ({ n }) => {
       useEffect(() => {
         if (!fire.armed || !capturedSnapshotCb) return;

@@ -1,25 +1,11 @@
-/**
- * ImportShareModePicker — modal shown to a teacher who pasted a shared-board
- * URL. Two render modes:
- *
- *  - **Confirmation mode** (host already chose the mode): when the share doc
- *    carries an `intendedMode`, we trust the host's choice and present a
- *    single confirmation card with one primary action button.
- *  - **Legacy picker mode** (no intendedMode on the doc, or Drive-backed
- *    share): three-option picker — Synced / View-Only / Copy.
- *
- * Drive-backed shares (legacy `drive-` prefix) only support "Make a copy"
- * because the underlying transport is a Drive export, not a live Firestore
- * doc. Drive-backed pending imports are forced to `intendedMode: 'copy'` at
- * the context layer, so they always render in confirmation mode here.
- */
-
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Cloud, Copy, Eye, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { useDashboard } from '@/context/useDashboard';
 import { tourAttr, type TourAnchorId } from '@/config/tourAnchors';
 import type { SharedBoardImportMode } from '@/context/DashboardContextValue';
+import { IconButton } from '@/components/common/IconButton';
 
 interface ModeOptionProps {
   mode: SharedBoardImportMode;
@@ -110,7 +96,6 @@ export const ImportShareModePicker: React.FC = () => {
   const { preview, driveBacked, hostStaff, hostName, hostChecking } =
     pendingShareImport;
   const boardName = preview?.name ?? 'Shared board';
-  // A board a non-staff account shares can only be copied; the server checked the host's account.
   const notStaff = !driveBacked && hostStaff === false;
   const intendedMode =
     notStaff && pendingShareImport.intendedMode
@@ -123,7 +108,6 @@ export const ImportShareModePicker: React.FC = () => {
       : hostStaff === undefined && !hostChecking
         ? "We couldn't confirm who shared this board."
         : undefined;
-  // Live modes wait for the host check; Copy never does.
   const liveWaiting = !!hostChecking;
 
   const handlePick = (mode: SharedBoardImportMode) => {
@@ -136,8 +120,6 @@ export const ImportShareModePicker: React.FC = () => {
       ? 'Live sync works only for boards shared by staff.'
       : undefined;
 
-  // Confirmation mode: host already picked the mode; show a single card +
-  // primary action. Drive-backed shares are always forced to 'copy' upstream.
   if (intendedMode) {
     const copy = MODE_COPY[intendedMode];
 
@@ -164,15 +146,16 @@ export const ImportShareModePicker: React.FC = () => {
                 </p>
               </div>
             </div>
-            <button
-              type="button"
+            <IconButton
+              icon={<X className="w-5 h-5" />}
+              label="Close"
+              variant="on-dark"
+              size="xs"
+              shape="square"
+              className="shrink-0 cursor-pointer"
               onClick={cancelPendingShareImport}
-              aria-label="Close"
               {...tourAttr('share-import.close')}
-              className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            />
           </div>
         }
       >
@@ -198,32 +181,30 @@ export const ImportShareModePicker: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center justify-end gap-2 pt-2">
-            <button
+            <Button
               type="button"
               onClick={cancelPendingShareImport}
               {...tourAttr('share-import.cancel')}
-              className="rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm px-4 py-2 transition-colors cursor-pointer"
+              variant="secondary"
+              textCase="sentence"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => handlePick(intendedMode)}
               disabled={liveWaiting && intendedMode !== 'copy'}
               {...tourAttr('share-import.confirm')}
-              className="rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold text-sm px-4 py-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+              textCase="sentence"
             >
               {copy.primary}
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>
     );
   }
 
-  // Legacy picker mode: 3-option chooser. Reached only by share docs that
-  // pre-date the host-picks-mode change, since Drive-backed shares are
-  // forced to 'copy' upstream.
   return (
     <Modal
       isOpen
@@ -247,15 +228,16 @@ export const ImportShareModePicker: React.FC = () => {
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label="Close"
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0 cursor-pointer"
             onClick={cancelPendingShareImport}
-            aria-label="Close"
             {...tourAttr('share-import.close')}
-            className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
       }
     >

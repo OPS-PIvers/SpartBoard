@@ -1,6 +1,5 @@
-// `/claude-pictures#<ticket>`: a teacher drops pictures here so Claude can use them; the ticket is the only credential.
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { AlertCircle, Check, ImagePlus, Loader2 } from 'lucide-react';
+import { AlertCircle, Check, ImagePlus } from 'lucide-react';
 import { APP_NAME } from '@/config/constants';
 import {
   MAX_PICTURE_BYTES,
@@ -8,6 +7,8 @@ import {
   shrinkPicture,
   uploadPicture,
 } from './pictureUploadApi';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 type Row = {
   id: string;
@@ -101,9 +102,15 @@ export const PictureUploadPage: React.FC = () => {
   return (
     <main className="h-screen h-dvh overflow-y-auto bg-slate-100 px-4 py-10 pb-16 sm:py-16">
       <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-6">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          space="none"
+        >
           {APP_NAME}
-        </p>
+        </SectionLabel>
         <h1 className="mt-1 text-2xl font-semibold text-slate-900">
           Add pictures for Claude
         </h1>
@@ -170,9 +177,10 @@ export const PictureUploadPage: React.FC = () => {
                   )}
                 </div>
                 {row.state === 'saving' && (
-                  <Loader2
-                    className="h-5 w-5 shrink-0 animate-spin text-slate-500"
-                    aria-label="Saving"
+                  <Spinner
+                    size="md"
+                    label="Saving"
+                    className="shrink-0 text-slate-500"
                   />
                 )}
                 {row.state === 'added' && (

@@ -6,7 +6,6 @@ import {
   setDriveAuthErrorHandler,
 } from '@/utils/driveAuthErrors';
 
-// Helper to mock fetch responses
 const mockFetch = (
   response: Partial<Response> | Promise<Partial<Response>>
 ) => {
@@ -280,13 +279,11 @@ describe('GoogleDriveService', () => {
 
       const folderId = await service.getOrCreateFolder('TestFolder');
 
-      expect(fetchSpy).toHaveBeenCalledTimes(1); // Only listFiles called
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
       expect(folderId).toBe(mockFolder.id);
     });
 
     it('should create folder if not found', async () => {
-      // First call (listFiles) returns empty
-      // Second call (create) returns new folder
       const fetchSpy = vi
         .spyOn(global, 'fetch')
         .mockResolvedValueOnce({
@@ -302,7 +299,6 @@ describe('GoogleDriveService', () => {
       const folderId = await service.getOrCreateFolder('TestFolder');
 
       expect(fetchSpy).toHaveBeenCalledTimes(2);
-      // Check create call
       expect(fetchSpy).toHaveBeenLastCalledWith(
         'https://www.googleapis.com/drive/v3/files',
         expect.objectContaining({
@@ -319,8 +315,6 @@ describe('GoogleDriveService', () => {
 
   describe('uploadFile', () => {
     it('should upload file correctly', async () => {
-      // Mock getFolderPath calls (2 levels: App -> Misc)
-      // Mock listFiles for getFolderPath (assume exists)
       const mockAppFolder = { id: 'app-folder-id' };
       const mockMiscFolder = { id: 'misc-folder-id' };
       const mockFile = { id: 'file-id', webViewLink: 'link' };
@@ -402,7 +396,6 @@ describe('GoogleDriveService', () => {
     it('should update existing file by ID', async () => {
       const dashboardWithId = { ...mockDashboard, driveFileId: 'existing-id' };
 
-      // Mock getFolderPath (2 calls: App -> Dashboards)
       const fetchSpy = vi
         .spyOn(global, 'fetch')
         // 1. getAppFolder -> listFiles
@@ -500,15 +493,12 @@ describe('GoogleDriveService', () => {
         await expect(service.keepBackupPrivate('stuck-id')).rejects.toThrow(
           'stays unsaved'
         );
-        // Reconnecting can't remove an inherited grant, so no Reconnect prompt.
         expect(reconnectPrompt).not.toHaveBeenCalled();
-        // Later saves skip the file without asking Drive again.
         const calls = vi.mocked(global.fetch).mock.calls.length;
         await expect(service.keepBackupPrivate('stuck-id')).rejects.toThrow(
           'stays unsaved'
         );
         expect(vi.mocked(global.fetch).mock.calls.length).toBe(calls);
-        // The 5 s board export stops there too, rather than searching Drive by name.
         vi.mocked(global.fetch).mockResolvedValue({
           ok: true,
           json: () => Promise.resolve({ files: [{ id: 'folder' }] }),
@@ -601,7 +591,6 @@ describe('GoogleDriveService', () => {
         expect(err).toBeInstanceOf(Error);
         expect((err as Error).message).not.toContain('stays unsaved');
         expect(reconnectPrompt).not.toHaveBeenCalled();
-        // A later save asks Drive again.
         vi.mocked(global.fetch).mockResolvedValueOnce({
           ok: true,
           json: () => Promise.resolve({ permissions: [] }),
@@ -645,7 +634,6 @@ describe('GoogleDriveService', () => {
       const fileId = await service.exportDashboard(mockDashboard);
 
       expect(fileId).toBe('new-file-id');
-      // Verify metadata creation
       expect(fetchSpy).toHaveBeenCalledWith(
         'https://www.googleapis.com/drive/v3/files',
         expect.objectContaining({
@@ -796,7 +784,6 @@ describe('GoogleDriveService', () => {
       const result = await service.downloadFile('file-id');
       expect(fetchSpy).toHaveBeenCalled();
       expect(result).toBeInstanceOf(Blob);
-      // Narrow equality check to verify we return the blob from fetch
       expect(result).toBe(expectedBlob);
     });
   });
@@ -843,7 +830,6 @@ describe('GoogleDriveService', () => {
     });
   });
 
-  // docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D4: one path for all three file types.
   describe('downloadDocumentAsBlob', () => {
     const DOCX =
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -868,13 +854,11 @@ describe('GoogleDriveService', () => {
 
       const result = await service.downloadDocumentAsBlob('doc-1');
 
-      // Plain text would lose the bold the teacher marked the answer with.
       expect(fetchSpy.mock.calls[1][0]).toContain(
         `/files/doc-1/export?mimeType=${encodeURIComponent(DOCX)}`
       );
       expect(result.mimeType).toBe(DOCX);
       expect(result.blob).toBe(blob);
-      // The reader routes on type, but this name becomes the quiz title.
       expect(result.name).toBe('Unit 3 Test.docx');
     });
 

@@ -1,0 +1,732 @@
+export interface PlPart {
+  id: string;
+  kind: string;
+  itemId: string;
+  requirement: {
+    kind: string;
+    minPercent: number;
+    maxAttempts?: number;
+    waitHours?: number;
+  };
+}
+
+export interface PlModule {
+  status: string;
+  catalog: boolean;
+  parts: PlPart[];
+  version: number;
+  staffLink?: boolean;
+}
+
+export type PlRepeat =
+  | { kind: 'yearly'; month: number; day: number }
+  | { kind: 'after'; months: number };
+
+export interface PlAssignment {
+  moduleId: string;
+  positionIds: string[];
+  buildingIds: string[];
+  emails: string[];
+  repeat?: PlRepeat;
+}
+
+export function readRepeat(raw: unknown): PlRepeat | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r: Record<string, unknown> = { ...raw };
+  const whole = (v: unknown, min: number, max: number) =>
+    typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
+      ? v
+      : null;
+  if (r.kind === 'yearly') {
+    const month = whole(r.month, 1, 12);
+    const day = whole(r.day, 1, 31);
+    return month && day ? { kind: 'yearly', month, day } : undefined;
+  }
+  if (r.kind === 'after') {
+    const months = whole(r.months, 1, 120);
+    return months ? { kind: 'after', months } : undefined;
+  }
+  return undefined;
+}
+
+const DAY_START_UTC_HOUR = 6;
+
+export function renewsAt(repeat: PlRepeat, completedAt: number): number {
+  const done = new Date(completedAt);
+  if (repeat.kind === 'after') {
+    const at = new Date(completedAt);
+    at.setUTCMonth(at.getUTCMonth() + repeat.months);
+    return at.getTime();
+  }
+  const on = (year: number) => {
+    const last = new Date(Date.UTC(year, repeat.month, 0)).getUTCDate();
+    return Date.UTC(
+      year,
+      repeat.month - 1,
+      Math.min(repeat.day, last),
+      DAY_START_UTC_HOUR
+    );
+  };
+  const year = done.getUTCFullYear();
+  return on(year) > completedAt ? on(year) : on(year + 1);
+}
+
+export function currentCycle(
+  prior: PlProgress | null,
+  repeats: readonly PlRepeat[],
+  now: number
+): PlProgress | null {
+  if (prior?.state !== 'completed' || !prior.completedAt) return prior;
+  const done = prior.completedAt;
+  return repeats.some((r) => renewsAt(r, done) <= now) ? null : prior;
+}
+
+export interface PlMember {
+  email: string;
+  positionId: string;
+  buildingIds: string[];
+}
+
+export interface PlPartDone {
+  at: number;
+  text?: string;
+  score?: number;
+}
+
+export interface ActivityResult {
+  submitted: boolean;
+  pct: number | null;
+  attempt?: number | null;
+  submittedAt?: number | null;
+}
+
+export interface PlAttempts {
+  used: number;
+  failedAt: number;
+  extra: number;
+}
+
+export interface PlProgress {
+  moduleId: string;
+  moduleVersion: number;
+  assignmentId: string | null;
+  state: 'in-progress' | 'completed';
+  parts: Record<string, PlPartDone>;
+  checkedIn?: Record<string, number>;
+  attempts?: Record<string, PlAttempts>;
+  startedAt: number;
+  updatedAt: number;
+  completedAt: number | null;
+}
+
+export const SELF_SERVE_KINDS: readonly string[] = [
+  'link',
+  'reflection',
+  'event',
+];
+export const SESSION_KINDS: readonly string[] = [
+  'quiz',
+  'video-activity',
+  'guided-learning',
+  'mini-app',
+  'flashcards',
+];
+export const sessionVariant = (part: PlPart): string =>
+  part.kind === 'flashcards'
+    ? part.requirement.kind === 'submit'
+      ? 'check'
+      : 'study'
+    : '';
+export const CHECKED_REQUIREMENTS: readonly string[] = ['submit', 'score'];
+export const MAX_REFLECTION = 5000;
+
+export const MAX_ATTEMPTS = 10;
+export const MAX_WAIT_HOURS = 168;
+const wholeIn = (v: unknown, max: number): number =>
+  typeof v === 'number' && Number.isFinite(v)
+    ? Math.min(max, Math.max(0, Math.round(v)))
+    : 0;
+
+const attemptLimits = (maxAttempts: unknown, waitHours: unknown) => {
+  const a = wholeIn(maxAttempts, MAX_ATTEMPTS);
+  const w = wholeIn(waitHours, MAX_WAIT_HOURS);
+  return { ...(a ? { maxAttempts: a } : {}), ...(w ? { waitHours: w } : {}) };
+};
+
+const strings = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+
+export function readModule(data: unknown): PlModule | null {
+  if (!data || typeof data !== 'object') return null;
+  const d: Record<string, unknown> = { ...data };
+  const parts: PlPart[] = [];
+  if (Array.isArray(d.parts)) {
+    for (const raw of d.parts as unknown[]) {
+      if (!raw || typeof raw !== 'object') continue;
+      const p: Record<string, unknown> = { ...raw };
+      if (typeof p.id !== 'string' || typeof p.kind !== 'string') continue;
+      const req: Record<string, unknown> =
+        p.requirement && typeof p.requirement === 'object'
+          ? { ...p.requirement }
+          : {};
+      parts.push({
+        id: p.id,
+        kind: p.kind,
+        itemId: typeof p.itemId === 'string' ? p.itemId : '',
+        requirement: {
+          kind: typeof req.kind === 'string' ? req.kind : 'none',
+          minPercent: typeof req.minPercent === 'number' ? req.minPercent : 0,
+          ...attemptLimits(req.maxAttempts, req.waitHours),
+        },
+      });
+    }
+  }
+  return {
+    status: d.status === 'published' ? 'published' : 'draft',
+    catalog: d.catalog === true,
+    parts,
+    version: typeof d.version === 'number' ? d.version : 1,
+    ...(d.staffLink === true ? { staffLink: true } : {}),
+  };
+}
+
+export function readAssignment(data: unknown): PlAssignment | null {
+  if (!data || typeof data !== 'object') return null;
+  const d: Record<string, unknown> = { ...data };
+  if (typeof d.moduleId !== 'string') return null;
+  const repeat = readRepeat(d.repeat);
+  return {
+    moduleId: d.moduleId,
+    positionIds: strings(d.positionIds),
+    buildingIds: strings(d.buildingIds),
+    emails: strings(d.emails).map((e) => e.toLowerCase()),
+    ...(repeat ? { repeat } : {}),
+  };
+}
+
+export function assignmentReaches(a: PlAssignment, m: PlMember): boolean {
+  if (a.emails.includes(m.email)) return true;
+  if (a.positionIds.length === 0 && a.buildingIds.length === 0) return false;
+  const positionOk =
+    a.positionIds.length === 0 || a.positionIds.includes(m.positionId);
+  const buildingOk =
+    a.buildingIds.length === 0 ||
+    a.buildingIds.some((b) => m.buildingIds.includes(b));
+  return positionOk && buildingOk;
+}
+
+export type CompleteError =
+  | 'not-found'
+  | 'not-available'
+  | 'not-self-serve'
+  | 'locked'
+  | 'text-required'
+  | 'already-completed'
+  | 'not-submitted'
+  | 'score-pending'
+  | 'score-low'
+  | 'not-checked-in'
+  | 'stuck'
+  | 'too-soon';
+
+export function completePart(
+  module: PlModule,
+  prior: PlProgress | null,
+  input: {
+    moduleId: string;
+    partId: string;
+    text: string;
+    assignmentId: string | null;
+  },
+  now: number,
+  result: ActivityResult | null = null
+): PlProgress | CompleteError {
+  if (module.status !== 'published') return 'not-available';
+  const index = module.parts.findIndex((p) => p.id === input.partId);
+  if (index < 0) return 'not-found';
+  if (prior?.state === 'completed') return 'already-completed';
+  const part = module.parts[index];
+  const checked =
+    SESSION_KINDS.includes(part.kind) &&
+    CHECKED_REQUIREMENTS.includes(part.requirement.kind);
+  if (
+    !SELF_SERVE_KINDS.includes(part.kind) &&
+    !SESSION_KINDS.includes(part.kind)
+  ) {
+    return 'not-self-serve';
+  }
+  const done = prior?.parts ?? {};
+  const gated =
+    part.kind !== 'event' &&
+    module.parts
+      .slice(0, index)
+      .some((p) => p.requirement.kind !== 'none' && !done[p.id]);
+  if (gated) return 'locked';
+  if (part.kind === 'event' && !prior?.checkedIn?.[part.id]) {
+    return 'not-checked-in';
+  }
+  const text = input.text.trim().slice(0, MAX_REFLECTION);
+  if (part.kind === 'reflection' && !text) return 'text-required';
+  if (checked) {
+    if (!result?.submitted) return 'not-submitted';
+    const capped = attemptsCheck(part, prior, result);
+    if (capped) return capped;
+    if (part.requirement.kind === 'score') {
+      if (result.pct === null) return 'score-pending';
+      if (result.pct < part.requirement.minPercent) return 'score-low';
+    }
+  }
+
+  const entry: PlPartDone =
+    part.kind === 'reflection'
+      ? { at: now, text }
+      : result?.pct != null
+        ? { at: now, score: result.pct }
+        : { at: now };
+  const parts: Record<string, PlPartDone> = { ...done, [part.id]: entry };
+  const finished = module.parts.every((p) => parts[p.id]);
+  return {
+    moduleId: input.moduleId,
+    moduleVersion: module.version,
+    assignmentId: prior?.assignmentId ?? input.assignmentId,
+    state: finished ? 'completed' : 'in-progress',
+    parts,
+    ...(prior?.checkedIn ? { checkedIn: prior.checkedIn } : {}),
+    ...(prior?.attempts ? { attempts: prior.attempts } : {}),
+    startedAt: prior?.startedAt ?? now,
+    updatedAt: now,
+    completedAt: finished ? now : null,
+  };
+}
+
+export const attemptsAllowed = (
+  part: PlPart,
+  prior: PlProgress | null
+): number =>
+  (part.requirement.maxAttempts ?? 0) > 0
+    ? (part.requirement.maxAttempts ?? 0) +
+      (prior?.attempts?.[part.id]?.extra ?? 0)
+    : 0;
+
+export function attemptNumber(
+  prior: PlProgress | null,
+  partId: string,
+  result: ActivityResult
+): number {
+  const kept = prior?.attempts?.[partId];
+  const counted = kept?.used ?? 0;
+  if (typeof result.attempt === 'number' && result.attempt > 0) {
+    return Math.max(result.attempt, counted);
+  }
+  const same =
+    !!kept &&
+    typeof result.submittedAt === 'number' &&
+    result.submittedAt === kept.failedAt;
+  return same ? counted : counted + 1;
+}
+
+export function attemptsCheck(
+  part: PlPart,
+  prior: PlProgress | null,
+  result: ActivityResult
+): 'stuck' | 'too-soon' | null {
+  if (part.requirement.kind !== 'score') return null;
+  const allowed = attemptsAllowed(part, prior);
+  if (allowed > 0 && attemptNumber(prior, part.id, result) > allowed) {
+    return 'stuck';
+  }
+  const failedAt = prior?.attempts?.[part.id]?.failedAt ?? 0;
+  const waitMs = (part.requirement.waitHours ?? 0) * 3600_000;
+  if (
+    waitMs > 0 &&
+    failedAt > 0 &&
+    typeof result.submittedAt === 'number' &&
+    result.submittedAt > failedAt &&
+    result.submittedAt < failedAt + waitMs
+  ) {
+    return 'too-soon';
+  }
+  return null;
+}
+
+export function failedAttempt(
+  prior: PlProgress | null,
+  input: { moduleId: string; partId: string; assignmentId: string | null },
+  module: PlModule,
+  result: ActivityResult,
+  now: number
+): PlProgress {
+  const kept = prior?.attempts?.[input.partId];
+  return {
+    moduleId: input.moduleId,
+    moduleVersion: module.version,
+    assignmentId: prior?.assignmentId ?? input.assignmentId,
+    state: 'in-progress',
+    parts: prior?.parts ?? {},
+    ...(prior?.checkedIn ? { checkedIn: prior.checkedIn } : {}),
+    attempts: {
+      ...prior?.attempts,
+      [input.partId]: {
+        used: attemptNumber(prior, input.partId, result),
+        failedAt: result.submittedAt ?? now,
+        extra: kept?.extra ?? 0,
+      },
+    },
+    startedAt: prior?.startedAt ?? now,
+    updatedAt: now,
+    completedAt: null,
+  };
+}
+
+export const isStuck = (part: PlPart, progress: PlProgress | null): boolean => {
+  const allowed = attemptsAllowed(part, progress);
+  return (
+    allowed > 0 &&
+    !progress?.parts[part.id] &&
+    (progress?.attempts?.[part.id]?.used ?? 0) >= allowed
+  );
+};
+
+export function grantAttempt(
+  module: PlModule,
+  partId: string,
+  prior: PlProgress | null,
+  now: number
+): PlProgress | 'not-found' | 'not-stuck' {
+  const part = module.parts.find((p) => p.id === partId);
+  if (!part) return 'not-found';
+  if (!prior || !isStuck(part, prior)) return 'not-stuck';
+  const kept = prior.attempts?.[partId] ?? { used: 0, failedAt: 0, extra: 0 };
+  return {
+    ...prior,
+    attempts: {
+      ...prior.attempts,
+      [partId]: { ...kept, extra: kept.extra + 1 },
+    },
+    updatedAt: now,
+  };
+}
+
+export function checkInEvent(
+  module: PlModule,
+  prior: PlProgress | null,
+  input: { moduleId: string; partId: string; assignmentId: string | null },
+  now: number
+): PlProgress | CompleteError {
+  if (module.status !== 'published') return 'not-available';
+  const part = module.parts.find((p) => p.id === input.partId);
+  if (!part) return 'not-found';
+  if (part.kind !== 'event') return 'not-self-serve';
+  if (prior?.state === 'completed') return 'already-completed';
+  return {
+    moduleId: input.moduleId,
+    moduleVersion: module.version,
+    assignmentId: prior?.assignmentId ?? input.assignmentId,
+    state: 'in-progress',
+    parts: prior?.parts ?? {},
+    ...(prior?.attempts ? { attempts: prior.attempts } : {}),
+    checkedIn: { ...prior?.checkedIn, [part.id]: now },
+    startedAt: prior?.startedAt ?? now,
+    updatedAt: now,
+    completedAt: null,
+  };
+}
+
+export const EVENT_CODE_LENGTH = 6;
+
+export function eventStage(
+  codes: { checkIn: string; checkOut: string } | null,
+  typed: string
+): 'in' | 'out' | null {
+  const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!codes || code.length !== EVENT_CODE_LENGTH) return null;
+  if (code === codes.checkIn) return 'in';
+  if (code === codes.checkOut) return 'out';
+  return null;
+}
+
+export function readEventCodes(
+  data: unknown,
+  partId: string
+): { checkIn: string; checkOut: string } | null {
+  if (!data || typeof data !== 'object') return null;
+  const raw: unknown = (data as Record<string, unknown>)[partId];
+  if (!raw || typeof raw !== 'object') return null;
+  const e: Record<string, unknown> = { ...raw };
+  return typeof e.checkIn === 'string' && typeof e.checkOut === 'string'
+    ? { checkIn: e.checkIn, checkOut: e.checkOut }
+    : null;
+}
+
+export function readProgress(data: unknown): PlProgress | null {
+  if (!data || typeof data !== 'object') return null;
+  const d: Record<string, unknown> = { ...data };
+  if (typeof d.moduleId !== 'string') return null;
+  const parts: Record<string, PlPartDone> = {};
+  if (d.parts && typeof d.parts === 'object') {
+    const entries: [string, unknown][] = Object.entries(d.parts);
+    for (const [id, raw] of entries) {
+      if (!raw || typeof raw !== 'object') continue;
+      const p: Record<string, unknown> = { ...raw };
+      if (typeof p.at !== 'number') continue;
+      parts[id] = {
+        at: p.at,
+        ...(typeof p.text === 'string' ? { text: p.text } : {}),
+        ...(typeof p.score === 'number' ? { score: p.score } : {}),
+      };
+    }
+  }
+  const num = (v: unknown, fallback: number) =>
+    typeof v === 'number' ? v : fallback;
+  const checkedIn: Record<string, number> = {};
+  if (d.checkedIn && typeof d.checkedIn === 'object') {
+    const entries: [string, unknown][] = Object.entries(d.checkedIn);
+    for (const [id, at] of entries) {
+      if (typeof at === 'number') checkedIn[id] = at;
+    }
+  }
+  const attempts: Record<string, PlAttempts> = {};
+  if (d.attempts && typeof d.attempts === 'object') {
+    const entries: [string, unknown][] = Object.entries(d.attempts);
+    for (const [id, raw] of entries) {
+      if (!raw || typeof raw !== 'object') continue;
+      const t: Record<string, unknown> = { ...raw };
+      attempts[id] = {
+        used: num(t.used, 0),
+        failedAt: num(t.failedAt, 0),
+        extra: num(t.extra, 0),
+      };
+    }
+  }
+  return {
+    moduleId: d.moduleId,
+    moduleVersion: num(d.moduleVersion, 1),
+    assignmentId: typeof d.assignmentId === 'string' ? d.assignmentId : null,
+    state: d.state === 'completed' ? 'completed' : 'in-progress',
+    parts,
+    ...(Object.keys(checkedIn).length ? { checkedIn } : {}),
+    ...(Object.keys(attempts).length ? { attempts } : {}),
+    startedAt: num(d.startedAt, 0),
+    updatedAt: num(d.updatedAt, 0),
+    completedAt: typeof d.completedAt === 'number' ? d.completedAt : null,
+  };
+}
+
+export const RESPONSE_PATHS: Record<string, [string, string]> = {
+  quiz: ['quiz_sessions', 'responses'],
+  'video-activity': ['video_activity_sessions', 'responses'],
+  'guided-learning': ['guided_learning_sessions', 'responses'],
+  'mini-app': ['mini_app_sessions', 'submissions'],
+  flashcards: ['flashcard_sessions', 'progress'],
+};
+
+export const SCORED_KINDS: readonly string[] = ['quiz', 'video-activity'];
+
+export function responseSubmitted(kind: string, response: unknown): boolean {
+  if (!response || typeof response !== 'object') return false;
+  const r: Record<string, unknown> = { ...response };
+  const at = kind === 'guided-learning' ? r.completedAt : r.submittedAt;
+  return typeof at === 'number' && at > 0;
+}
+
+export interface PlModuleInfo {
+  title: string;
+  hours: number;
+  category: string;
+  topics: string[];
+  objective: string;
+  sponsor: string;
+}
+
+export function readModuleInfo(data: unknown): PlModuleInfo {
+  const d: Record<string, unknown> =
+    data && typeof data === 'object' ? { ...data } : {};
+  const text = (v: unknown) => (typeof v === 'string' ? v : '');
+  return {
+    title: text(d.title),
+    hours: typeof d.hours === 'number' && d.hours > 0 ? d.hours : 0,
+    category: text(d.category),
+    topics: strings(d.topics),
+    objective: text(d.objective),
+    sponsor: text(d.ownerName),
+  };
+}
+
+export const PL_PROVIDER = 'Orono Public Schools';
+const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
+export const CODE_LENGTH = 12;
+export const CODE_ALPHABET_SIZE = CODE_ALPHABET.length;
+
+export function certificateCode(bytes: Uint8Array): string {
+  if (bytes.length < CODE_LENGTH) throw new Error('Not enough random bytes.');
+  let out = '';
+  for (let i = 0; i < CODE_LENGTH; i++) {
+    out += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
+  }
+  return out;
+}
+
+export function eventCode(bytes: Uint8Array): string {
+  if (bytes.length < EVENT_CODE_LENGTH)
+    throw new Error('Not enough random bytes.');
+  let out = '';
+  for (let i = 0; i < EVENT_CODE_LENGTH; i++) {
+    out += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
+  }
+  return out;
+}
+
+export function moduleScore(progress: PlProgress): number | null {
+  const scores = Object.values(progress.parts)
+    .map((p) => p.score)
+    .filter((s): s is number => typeof s === 'number');
+  if (scores.length === 0) return null;
+  return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+}
+
+export function completionDocs(
+  info: PlModuleInfo,
+  progress: PlProgress,
+  person: { email: string; uid: string; name: string },
+  code: string
+): {
+  record: Record<string, unknown>;
+  certificate: Record<string, unknown>;
+} | null {
+  if (progress.state !== 'completed' || progress.completedAt === null) {
+    return null;
+  }
+  const shared = {
+    participant: person.name || person.email,
+    title: info.title,
+    provider: PL_PROVIDER,
+    hours: info.hours,
+    category: info.category,
+    topics: info.topics,
+    objective: info.objective,
+    sponsor: info.sponsor,
+    completedAt: progress.completedAt,
+  };
+  return {
+    record: {
+      ...shared,
+      email: person.email,
+      uid: person.uid,
+      moduleId: progress.moduleId,
+      moduleVersion: progress.moduleVersion,
+      assignmentId: progress.assignmentId,
+      startedAt: progress.startedAt,
+      score: moduleScore(progress),
+      certificateCode: code,
+    },
+    certificate: { ...shared, code },
+  };
+}
+
+export const SOURCE_ID_FIELDS: Record<string, string> = {
+  quiz: 'quizId',
+  'video-activity': 'activityId',
+  'guided-learning': 'setId',
+  'mini-app': 'appId',
+  flashcards: 'setId',
+};
+
+export const FOLD_PART_ID = 'activity';
+export const foldModuleId = (kind: string, sessionId: string): string =>
+  `staff-${kind}-${sessionId}`;
+
+export function isFoldedModule(moduleId: string, sessions: unknown): boolean {
+  const rec = (v: unknown): Record<string, unknown> =>
+    v && typeof v === 'object' ? { ...v } : {};
+  const e = rec(rec(rec(sessions).parts)[FOLD_PART_ID]);
+  return (
+    typeof e.kind === 'string' &&
+    typeof e.sessionId === 'string' &&
+    foldModuleId(e.kind, e.sessionId) === moduleId
+  );
+}
+
+function foldRequirement(kind: string, s: Record<string, unknown>): string {
+  if (kind === 'guided-learning') {
+    return s.assignmentMode === 'submissions' ? 'submit' : 'view';
+  }
+  if (kind === 'mini-app')
+    return s.submissionsEnabled === true ? 'submit' : 'view';
+  if (kind === 'flashcards') return s.kind === 'check' ? 'submit' : 'view';
+  return 'submit';
+}
+
+export function foldSession(
+  kind: string,
+  sessionId: string,
+  session: unknown,
+  owner: { email: string; name: string },
+  now: number
+): {
+  moduleId: string;
+  module: Record<string, unknown>;
+  entry: Record<string, unknown>;
+} | null {
+  if (!session || typeof session !== 'object') return null;
+  const s: Record<string, unknown> = { ...session };
+  const field = SOURCE_ID_FIELDS[kind];
+  const itemId = field && typeof s[field] === 'string' ? s[field] : '';
+  if (
+    s.audience !== 'staff' ||
+    !itemId ||
+    !owner.email ||
+    (typeof s.teacherUid === 'string' && s.teacherUid.startsWith('pl:'))
+  ) {
+    return null;
+  }
+  const title =
+    [s.title, s.quizTitle, s.activityTitle, s.appTitle, s.assignmentName]
+      .find((t): t is string => typeof t === 'string' && t.trim() !== '')
+      ?.trim()
+      .slice(0, 200) ?? 'Untitled activity';
+  const part: PlPart = {
+    id: FOLD_PART_ID,
+    kind,
+    itemId,
+    requirement: { kind: foldRequirement(kind, s), minPercent: 0 },
+  };
+  return {
+    moduleId: foldModuleId(kind, sessionId),
+    module: {
+      ownerEmail: owner.email.toLowerCase(),
+      ownerName: owner.name,
+      title,
+      objective: '',
+      hours: 0,
+      category: '',
+      topics: [],
+      format: 'online',
+      parts: [
+        {
+          id: part.id,
+          kind,
+          itemId,
+          title,
+          requirement:
+            part.requirement.kind === 'submit'
+              ? { kind: 'submit' }
+              : { kind: 'view' },
+        },
+      ],
+      status: 'published',
+      catalog: false,
+      staffLink: true,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+    },
+    entry: {
+      kind,
+      itemId,
+      sessionId,
+      variant: sessionVariant(part),
+      ...(typeof s.code === 'string' ? { code: s.code } : {}),
+      at: now,
+    },
+  };
+}

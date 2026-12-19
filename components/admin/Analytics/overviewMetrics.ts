@@ -1,6 +1,7 @@
 export interface ActivityPoint {
   date: string;
   dau: number;
+  wau?: number;
   mau: number;
   estimated: boolean;
 }
@@ -63,13 +64,13 @@ export type ActivityRange = '90d' | '1y' | 'all';
 export interface WeekPoint {
   week: string;
   dau: number;
+  wau?: number;
   mau: number;
   estimated: boolean;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// Snapshots written before lastActiveMs existed fall back to edit and sign-in times.
 export const lastActiveOf = (u: ActivityUser): number =>
   u.lastActiveMs ?? Math.max(u.lastEditMs ?? 0, u.lastSignInMs ?? 0);
 
@@ -96,7 +97,6 @@ export function filterRange(
   return days.filter((d) => d.date > cutoff);
 }
 
-/** Weekly points: average school-day DAU and the week's closing MAU. */
 export function toWeekly(days: ActivityPoint[]): WeekPoint[] {
   const weeks = new Map<string, ActivityPoint[]>();
   for (const day of days) {
@@ -108,10 +108,12 @@ export function toWeekly(days: ActivityPoint[]): WeekPoint[] {
   return [...weeks.entries()].map(([week, list]) => {
     const school = list.filter((d) => isWeekday(d.date));
     const pool = school.length > 0 ? school : list;
+    const closing = list[list.length - 1];
     return {
       week,
       dau: Math.round(pool.reduce((sum, d) => sum + d.dau, 0) / pool.length),
-      mau: list[list.length - 1].mau,
+      ...(closing.wau !== undefined ? { wau: closing.wau } : {}),
+      mau: closing.mau,
       estimated: list.some((d) => d.estimated),
     };
   });
@@ -120,13 +122,14 @@ export function toWeekly(days: ActivityPoint[]): WeekPoint[] {
 export interface ChartWeek {
   week: string;
   dau?: number;
+  wau?: number;
   mau?: number;
   studentDau?: number;
+  studentWau?: number;
   studentMau?: number;
   estimated: boolean;
 }
 
-/** Joins staff and student weeks; a week missing from one series leaves a gap in its lines. */
 export function joinWeeks(
   staff: WeekPoint[],
   students: WeekPoint[]
@@ -136,6 +139,7 @@ export function joinWeeks(
   for (const w of students) {
     const row = out.get(w.week) ?? { week: w.week, estimated: false };
     row.studentDau = w.dau;
+    if (w.wau !== undefined) row.studentWau = w.wau;
     row.studentMau = w.mau;
     row.estimated = row.estimated || w.estimated;
     out.set(w.week, row);
@@ -143,7 +147,6 @@ export function joinWeeks(
   return [...out.values()].sort((a, b) => a.week.localeCompare(b.week));
 }
 
-/** Per-day sum of two series; a day is estimated when either side is. */
 export function combineDays(
   a: ActivityPoint[],
   b: ActivityPoint[]
@@ -157,6 +160,9 @@ export function combineDays(
         ? {
             date: d.date,
             dau: prev.dau + d.dau,
+            ...(prev.wau !== undefined && d.wau !== undefined
+              ? { wau: prev.wau + d.wau }
+              : {}),
             mau: prev.mau + d.mau,
             estimated: prev.estimated || d.estimated,
           }
@@ -200,7 +206,6 @@ export const RECENCY_BUCKETS = [
   'Never signed in',
 ] as const;
 
-/** Counts users by how long before `asOfMs` they were last active. */
 export function recencyBuckets(
   users: ActivityUser[],
   asOfMs: number
@@ -256,7 +261,6 @@ export const formatRelativeTime = (ms: number): string => {
   return new Date(ms).toLocaleDateString();
 };
 
-// `YYYY-spring` / `YYYY-fall` season keys, else a `YYYY-MM` sign-up month.
 export const formatCohortKey = (key: string): string => {
   const [year, part] = key.split('-');
   if (part === 'spring') return `Spring ${year}`;
@@ -264,7 +268,6 @@ export const formatCohortKey = (key: string): string => {
   return formatMonth(key);
 };
 
-// Snapshots written before `retention` existed only carry calendar-month cohorts.
 export const legacyRetentionRows = (cohorts: CohortRow[]): RetentionRow[] =>
   cohorts.map((c) => ({
     key: c.month,
@@ -284,7 +287,6 @@ export const legacyRetentionRows = (cohorts: CohortRow[]): RetentionRow[] =>
 
 const FULL_WEIGHT_TEACHERS = 30;
 
-// 0-1 strength of a cell: about 0.4 for one teacher, full from 30.
 export const cohortWeight = (n: number): number =>
   0.25 +
   0.75 *

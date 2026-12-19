@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import {
+  StudentAbsentScreen,
   StudentPeriodLockedScreen,
   StudentPeriodPicker,
 } from '@/components/student/StudentPeriodScreens';
 import { StudentPeriodPausedOverlay } from '@/components/student/StudentPeriodPausedOverlay';
 import { StudentPinJoinCard } from '@/components/student/StudentPinJoinCard';
 import { StudentLobby } from '@/components/student/StudentLobby';
-
-// DEV-ONLY: the shared student join, class and locked screens on fixtures (?screen=…&worst=1).
 
 const OPENS = new Date('2026-11-25T10:40:00').getTime();
 const PERIODS = ['Period 1', 'Period 2', 'Period 4', 'Period 6'];
@@ -47,10 +46,18 @@ export const StudentScreensDevHarness: React.FC = () => {
           pin={worst ? '0123456789' : '12'}
         />
       );
+    case 'absent':
+      return <StudentAbsentScreen title={title} />;
     case 'overlay':
       return (
         <div className="relative h-screen bg-slate-200">
           <StudentPeriodPausedOverlay />
+        </div>
+      );
+    case 'overlay-alone':
+      return (
+        <div className="relative h-screen bg-slate-200">
+          <StudentPeriodPausedOverlay alone />
         </div>
       );
     case 'quiz-join':

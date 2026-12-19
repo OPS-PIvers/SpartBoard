@@ -12,7 +12,6 @@ export default defineSettings<GuidedLearningConfig>({
     {
       id: 'behavior',
       fields: [
-        // schema-gap: opens-the-widget-library-view
         {
           key: 'view',
           type: 'custom',

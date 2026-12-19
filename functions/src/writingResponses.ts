@@ -1,4 +1,3 @@
-// Writing assignment status changes (docs/plans/WRITING_ASSIGNMENT.md §4.2): every one runs here, never in a client write.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import type { CallableRequest } from 'firebase-functions/v2/https';
 import type {
@@ -11,7 +10,7 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { isPeriodFrozen } from './quizSessionContent';
+import { isPeriodFrozen, isStudentPaused } from './quizSessionContent';
 import {
   WRITING_CLOSE_GRACE_MS,
   WRITING_HTML_MAX_BYTES,
@@ -39,10 +38,8 @@ export const WRITING_RESPONSES = 'responses';
 export const WRITING_DRAFTS = 'drafts';
 export const WRITING_LOG = 'log';
 
-/** Who is calling: a ClassLink student (or test class) or a teacher. */
 export interface WritingCaller {
   uid: string;
-  /** studentLoginV1 token; PIN sign-ins are left out (D20). */
   student: boolean;
   classIds: string[];
 }
@@ -53,7 +50,6 @@ const TAB_ID_MAX = 100;
 const COMMENT_MAX = 10_000;
 const ANNOTATIONS_MAX = 300;
 const RUBRIC_SCORES_MAX = 50;
-/** Feedback JSON in bytes; with the text cap a frozen copy stays under 1 MiB. */
 const FEEDBACK_MAX_BYTES = 300_000;
 const SUMMARY_KEYS = [
   'wordCount',
@@ -153,7 +149,6 @@ const emptySummary = (now: number) => ({
   awayCount: 0,
 });
 
-/** Only the known summary numbers, so a client can't grow a frozen copy through it. */
 function cleanSummary(raw: unknown): Data {
   const src = typeof raw === 'object' && raw !== null ? (raw as Data) : {};
   const out: Data = {};
@@ -161,7 +156,6 @@ function cleanSummary(raw: unknown): Data {
   return out;
 }
 
-/** The student's own flush: final text and summary from the holding tab (D24). */
 interface Flush {
   html: string;
   summary: Data;
@@ -182,7 +176,6 @@ function flushOf(data: unknown): Flush | null {
   };
 }
 
-/** D23/D24 for a student's own turn in: the holding tab only; a resent current counter carries no new text. */
 function freshFlush(
   response: Data,
   tabId: string,
@@ -204,7 +197,6 @@ function freshFlush(
   return flush;
 }
 
-/** The timed turn in takes a flush only from the holding tab, newer than the save and inside the grace; else it is ignored. */
 function timedFlush(
   response: Data,
   tabId: string | null,
@@ -230,7 +222,6 @@ export async function loadStudentAccess(
   if (!sessionSnap.exists)
     throw new HttpsError('not-found', 'Assignment not found.');
   const session: Data = sessionSnap.data() ?? {};
-  // A pointer stamped for another session or teacher is treated as absent.
   const ownPointer =
     pointerSnap.exists &&
     !isForeignPointer(pointerSnap.data(), {
@@ -252,14 +243,16 @@ export async function loadStudentAccess(
   return { session, pointer, classId };
 }
 
-/** Manual (per-period) sessions: the student's class must be started, or the student let in. */
 function assertPeriodOpen(
   session: Data,
   uid: string,
   classId: unknown,
   now: number
 ): void {
-  if (isPeriodFrozen(session, { studentUid: uid, classId }, now))
+  if (
+    isStudentPaused(session, uid, now) ||
+    isPeriodFrozen(session, { studentUid: uid, classId }, now)
+  )
     throw new HttpsError(
       'failed-precondition',
       "Your class period isn't open right now.",
@@ -274,7 +267,6 @@ const draftSeqOf = (response: Data): number =>
       ? response.draftCount
       : 0;
 
-/** Writes a frozen copy under a never-reused id (D12: a taken-back id is never handed out again). */
 function freezeDraft(
   tx: Transaction,
   ref: DocumentReference,
@@ -332,7 +324,6 @@ async function openLogLength(
   return typeof log === 'string' ? log.length : 0;
 }
 
-/** Freezes the piece with an optional flush already judged fresh; reads come first, as transactions need. */
 async function freezeWith(
   tx: Transaction,
   ref: DocumentReference,
@@ -362,19 +353,15 @@ async function freezeWith(
   return { status: 'turned-in', draftCount, latestDraftId: draftId };
 }
 
-// ── openWritingV1 ────────────────────────────────────────────────────────────
-
 export interface OpenWritingResult {
   created: boolean;
   status: WritingResponseStatus;
   saveCount: number;
   deadlineAt: number | null;
-  /** The open log chunk's index and every chunk up to it, so the holding tab appends instead of replacing (B2). */
   logChunk: number;
   logs: string[];
 }
 
-/** Creates the student's response on first open (the clock starts here, D7) or returns the existing one. */
 export async function handleOpenWriting(
   db: Firestore,
   rawCaller: WritingCaller | null,
@@ -421,7 +408,6 @@ export async function handleOpenWriting(
       throw new HttpsError('failed-precondition', 'Not open yet.');
     if (closeAt !== null && now > closeAt + WRITING_CLOSE_GRACE_MS)
       throw new HttpsError('failed-precondition', 'This assignment is closed.');
-    // The clock must not start while the class is paused.
     assertPeriodOpen(session, caller.uid, classId, now);
     const override = (pointer.override ?? {}) as Data;
     const deadlineAt = writingDeadline(
@@ -459,16 +445,12 @@ export async function handleOpenWriting(
   });
 }
 
-// ── turnInWritingV1 ──────────────────────────────────────────────────────────
-
 export interface WritingStatusResult {
   status: WritingResponseStatus;
   draftCount: number;
-  /** The newest frozen copy's id, absent when none is left. */
   latestDraftId?: string;
 }
 
-/** The student turns the piece in from the holding tab; past a timed deadline it goes through the timed path. */
 export async function handleTurnInWriting(
   db: Firestore,
   rawCaller: WritingCaller | null,
@@ -492,7 +474,6 @@ export async function handleTurnInWriting(
       throw new HttpsError('failed-precondition', 'Cannot turn this in.', {
         reason: 'closed',
       });
-    // Past the clock the timer's rules apply: no word limits, a stale flush is dropped.
     if (
       isNum(r.deadlineAt) &&
       timedTurnInDue(now, r.deadlineAt) &&
@@ -525,9 +506,6 @@ export async function handleTurnInWriting(
   });
 }
 
-// ── takeBackWritingV1 ────────────────────────────────────────────────────────
-
-/** D12: discards the latest frozen copy if no feedback is on it, in one transaction with the check. */
 export async function handleTakeBackWriting(
   db: Firestore,
   rawCaller: WritingCaller | null,
@@ -580,7 +558,6 @@ export async function handleTakeBackWriting(
     tx.update(ref, {
       status: writingTransition(status, event),
       draftCount: left,
-      // draftSeq stays where it is, so the next turn in gets a new id.
       draftSeq: draftSeqOf(r),
       latestDraftId: prev ?? FieldValue.delete(),
       turnedInAt: FieldValue.delete(),
@@ -594,8 +571,6 @@ export async function handleTakeBackWriting(
     };
   });
 }
-
-// ── turnInTimedWritingV1 ─────────────────────────────────────────────────────
 
 async function sessionForTeacher(
   db: Firestore,
@@ -611,7 +586,6 @@ async function sessionForTeacher(
   return session;
 }
 
-/** D7: once the clock runs out, the holding tab or the teacher turns the piece in; the server checks the clock. */
 export async function handleTimedTurnIn(
   db: Firestore,
   rawCaller: WritingCaller | null,
@@ -667,9 +641,6 @@ export async function handleTimedTurnIn(
   });
 }
 
-// ── Support staff run actions (CASELOAD_REDESIGN.md C7) ─────────────────────
-
-/** The caller is supportStaff/run.ts, which has already checked the grant; `mark` is the C10 marker. */
 export async function staffRunWriting(
   db: Firestore,
   sid: string,
@@ -711,16 +682,12 @@ export async function staffRunWriting(
     }
     if (status !== 'turned-in' && status !== 'returned')
       throw refuse('not-submitted');
-    // Saves stop at the clock, so a timed piece needs time added before it reopens.
     if (isNum(r.deadlineAt) && r.deadlineAt <= now) throw refuse('time-up');
     tx.update(ref, { status: 'revising', supportAction: mark, updatedAt: now });
     return { ...same, status: 'revising' };
   });
 }
 
-// ── returnWritingV1 / returnWritingForRevisionV1 ────────────────────────────
-
-/** Newest first, following each copy's link to the one before it. */
 async function draftChain(
   tx: Transaction,
   ref: DocumentReference,
@@ -738,7 +705,6 @@ async function draftChain(
   return out;
 }
 
-/** D14 for the student's view: the newest returned copy with a score; the teacher's draft scores stay on the copies. */
 function returnedGrade(
   chain: Array<{ id: string; data: Data }>,
   returningId: string | null
@@ -752,7 +718,17 @@ function returnedGrade(
   return null;
 }
 
-/** Return (keeps it locked) or Return for revision (unlocks it); either repeats, and D11 can change with it. */
+function newestGrade(chain: Array<{ id: string; data: Data }>): Data | null {
+  for (const d of chain) if (d.data.grade != null) return d.data.grade as Data;
+  return null;
+}
+
+const shownActive = (o: unknown, now: number): o is Data =>
+  typeof o === 'object' &&
+  o !== null &&
+  (o as Data).mode === 'shown' &&
+  !(isNum((o as Data).expiresAt) && ((o as Data).expiresAt as number) <= now);
+
 export async function handleReturnWriting(
   db: Firestore,
   rawCaller: WritingCaller | null,
@@ -794,9 +770,7 @@ export async function handleReturnWriting(
     tx.update(ref, {
       status: next,
       returnedAt: now,
-      // Only what the student may now see: the returned score that counts.
       grade: grade ?? FieldValue.delete(),
-      // A revision is untimed (D7): the clock ends with the first sitting.
       ...(revise
         ? {
             deadlineAt: FieldValue.delete(),
@@ -813,8 +787,6 @@ export async function handleReturnWriting(
     return { status: next, draftCount: count, latestDraftId: latest.id };
   });
 }
-
-// ── saveWritingFeedbackV1 ────────────────────────────────────────────────────
 
 function sanitizeFeedback(raw: unknown, caller: WritingCaller, now: number) {
   if (typeof raw !== 'object' || raw === null)
@@ -860,7 +832,6 @@ function sanitizeFeedback(raw: unknown, caller: WritingCaller, now: number) {
 const maxPointsOf = (session: Data): number | undefined =>
   writingGradingMax(session.grading) ?? undefined;
 
-/** D12/D13: feedback lands only on the frozen copy the teacher saw; a taken-back copy is never recreated. */
 export async function handleSaveWritingFeedback(
   db: Firestore,
   rawCaller: WritingCaller | null,
@@ -905,7 +876,6 @@ export async function handleSaveWritingFeedback(
       const chain = await draftChain(tx, ref, r.latestDraftId);
       const at = chain.findIndex((c) => c.id === draftId);
       const draft = at >= 0 ? chain[at].data : null;
-      // The copy must be the one the teacher graded: same id and same turn in.
       if (
         !draft ||
         draft.turnedInAt !== d.turnedInAt ||
@@ -941,26 +911,104 @@ export async function handleSaveWritingFeedback(
         feedbackAt: now,
         grade: grade ?? FieldValue.delete(),
       });
-      // D14: the latest graded copy's score counts; an earlier copy's regrade keeps its own.
       const counts =
         scored && chain.slice(0, at).every((c) => c.data.grade == null);
-      // A copy the student already sees updates the score they see; otherwise it waits for Return.
-      if (isNum(draft.returnedAt)) {
-        const after = chain.map((c, i) =>
-          i === at ? { id: c.id, data: { ...c.data, grade } } : c
-        );
-        const visible = returnedGrade(after, null);
-        tx.update(ref, {
-          grade: visible ?? FieldValue.delete(),
-          updatedAt: now,
-        });
+      const after = chain.map((c, i) =>
+        i === at ? { id: c.id, data: { ...c.data, grade } } : c
+      );
+      const patch: Data = {};
+      if (isNum(draft.returnedAt))
+        patch.grade = returnedGrade(after, null) ?? FieldValue.delete();
+      if (shownActive(r.resultsOverride, now)) {
+        const { grade: _old, ...shown } = r.resultsOverride;
+        void _old;
+        const latest = newestGrade(after);
+        patch.resultsOverride = latest ? { ...shown, grade: latest } : shown;
       }
+      if (Object.keys(patch).length > 0)
+        tx.update(ref, { ...patch, updatedAt: now });
       return { draftId, counts };
     }
   );
 }
 
-// ── callables ────────────────────────────────────────────────────────────────
+const RESULTS_LEVELS = ['score-only', 'score-and-responses'];
+const RESULTS_STUDENTS_MAX = 200;
+
+export async function handleSetWritingResults(
+  db: Firestore,
+  rawCaller: WritingCaller | null,
+  data: unknown,
+  now: number
+): Promise<{ responsesUpdated: number; skipped: number }> {
+  const caller = requireCaller(rawCaller);
+  const sid = sessionIdOf(data);
+  const d = (data ?? {}) as Data;
+  const uids = Array.isArray(d.studentUids)
+    ? Array.from(new Set(d.studentUids))
+    : [];
+  if (
+    uids.length === 0 ||
+    uids.length > RESULTS_STUDENTS_MAX ||
+    !uids.every(isDocumentId)
+  )
+    throw new HttpsError('invalid-argument', 'studentUids are invalid.');
+  const action = d.action;
+  if (action !== 'show' && action !== 'hide' && action !== 'clear')
+    throw new HttpsError('invalid-argument', 'action is invalid.');
+  if (
+    action === 'show' &&
+    (typeof d.visibility !== 'string' ||
+      !RESULTS_LEVELS.includes(d.visibility) ||
+      (d.expiresAt !== null &&
+        (!Number.isInteger(d.expiresAt) || (d.expiresAt as number) <= now)))
+  )
+    throw new HttpsError('invalid-argument', 'visibility is invalid.');
+  await sessionForTeacher(db, caller, sid);
+  const one = async (uid: string): Promise<boolean> => {
+    const ref = responseRef(db, sid, uid);
+    return db.runTransaction(async (tx): Promise<boolean> => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return false;
+      const r: Data = snap.data() ?? {};
+      if (action === 'clear') {
+        tx.update(ref, {
+          resultsOverride: FieldValue.delete(),
+          updatedAt: now,
+        });
+        return true;
+      }
+      if (action === 'hide') {
+        tx.update(ref, {
+          resultsOverride: { mode: 'hidden', publishedAt: now },
+          updatedAt: now,
+        });
+        return true;
+      }
+      const chain = await draftChain(tx, ref, r.latestDraftId);
+      if (chain.length === 0) return false;
+      const grade = newestGrade(chain);
+      tx.update(ref, {
+        resultsOverride: {
+          mode: 'shown',
+          visibility: d.visibility,
+          publishedAt: now,
+          expiresAt: isNum(d.expiresAt) ? d.expiresAt : null,
+          ...(grade ? { grade } : {}),
+        },
+        updatedAt: now,
+      });
+      return true;
+    });
+  };
+  let responsesUpdated = 0;
+  for (let i = 0; i < uids.length; i += 20) {
+    const done = await Promise.all(uids.slice(i, i + 20).map(one));
+    responsesUpdated += done.filter(Boolean).length;
+  }
+  const skipped = uids.length - responsesUpdated;
+  return { responsesUpdated, skipped };
+}
 
 function claimClassIds(raw: unknown): string[] {
   return Array.isArray(raw)
@@ -1041,4 +1089,9 @@ export const returnWritingForRevisionV1 = onCall(OPTIONS, async (request) => {
 export const saveWritingFeedbackV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { outward: true });
   return run(request, handleSaveWritingFeedback);
+});
+
+export const setWritingResultsV1 = onCall(OPTIONS, async (request) => {
+  await assertViewAsAllowed(request, { outward: true });
+  return run(request, handleSetWritingResults);
 });

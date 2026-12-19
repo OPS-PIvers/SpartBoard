@@ -1,8 +1,6 @@
-// Min/Max word-limit row plus the "Enforce limit" switch for a Free Response question.
-
 import React, { useState } from 'react';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { Toggle } from '@/components/common/Toggle';
 import {
   isInvalidWordRange,
   wordLimitBounds,
@@ -10,6 +8,7 @@ import {
 } from '@/utils/wordLimit';
 import { labelClass, inputClass } from './quizEditorFieldStyles';
 import type { SharedEditorTourType } from './stimulusTourType';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const ANCHORS = {
   quiz: {
@@ -25,21 +24,16 @@ const ANCHORS = {
 } as const;
 
 const MAX_WORD_BOUND = 5000;
-const suffixClass =
-  'absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-xxs uppercase tracking-wider pointer-events-none';
 
 interface Props {
-  /** A quiz question or a Writing assignment: anything with an id and word limits. */
   question: WordLimitConfig & { id: string };
   onChange: (updates: WordLimitConfig) => void;
-  /** Widget type the fields' tour anchors are scoped to. */
   tourWidgetType?: SharedEditorTourType;
 }
 
 const toField = (n: number | undefined): string =>
   n && n > 0 ? String(n) : '';
 
-/** Blank, non-numeric and sub-1 input all mean "no bound on this side". */
 const parseBound = (raw: string): number | undefined => {
   const n = parseInt(raw, 10);
   if (!Number.isFinite(n) || n < 1) return undefined;
@@ -56,7 +50,6 @@ export const WordLimitFields: React.FC<Props> = ({
   const [maxRaw, setMaxRaw] = useState(() => toField(committed.max));
   const [seed, setSeed] = useState({ id: question.id, ...committed });
 
-  // Adjusting state while rendering: reseed on selection change or an external edit.
   if (
     seed.id !== question.id ||
     seed.min !== committed.min ||
@@ -103,7 +96,14 @@ export const WordLimitFields: React.FC<Props> = ({
             }}
             className={`${inputClass} pr-12`}
           />
-          <span className={suffixClass}>Min</span>
+          <SectionLabel
+            as="span"
+            tracking="wider"
+            block={false}
+            className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          >
+            Min
+          </SectionLabel>
         </div>
         <div className="relative flex-1">
           <input
@@ -120,7 +120,14 @@ export const WordLimitFields: React.FC<Props> = ({
             }}
             className={`${inputClass} pr-12`}
           />
-          <span className={suffixClass}>Max</span>
+          <SectionLabel
+            as="span"
+            tracking="wider"
+            block={false}
+            className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          >
+            Max
+          </SectionLabel>
         </div>
       </div>
       {backwards && (
@@ -132,23 +139,20 @@ export const WordLimitFields: React.FC<Props> = ({
         </p>
       )}
       {hasBound && (
-        <div
-          className="mt-3 flex items-center gap-3"
-          title="Students can't submit outside this range."
-        >
-          <Toggle
+        <div className="mt-3" title="Students can't submit outside this range.">
+          <ToggleRow
+            layout="inline"
+            flush
+            labelAfter
+            labelClassName="text-sm font-bold text-slate-700"
+            label="Enforce limit"
             checked={question.enforceWordLimit === true}
             onChange={(checked) =>
               onChange({ enforceWordLimit: checked ? true : undefined })
             }
-            size="sm"
             showLabels={false}
-            label="Enforce limit"
             anchor={ANCHORS[tourWidgetType].enforce}
           />
-          <p className="text-sm font-bold text-slate-700" aria-hidden>
-            Enforce limit
-          </p>
         </div>
       )}
     </div>

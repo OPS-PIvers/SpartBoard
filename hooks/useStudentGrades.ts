@@ -10,7 +10,6 @@ import {
 import type { StudentGradesData } from '@/utils/gradebook/studentGrades';
 import type { GlobalFeaturePermission } from '@/types';
 
-/** Students pass a student-page gate only once it is Public with no buildings (D38); a missing doc is off. */
 export function isStudentFeatureOpen(
   permission: Partial<GlobalFeaturePermission> | undefined
 ): boolean {
@@ -22,21 +21,21 @@ export function isStudentFeatureOpen(
 }
 
 export function useStudentFeatureOpen(
-  featureId: 'student-gradebook' | 'student-live-tours'
+  featureId:
+    'student-gradebook' | 'student-live-tours' | 'student-results-overview'
 ): boolean {
   const [enabled, setEnabled] = useState(false);
   useEffect(() => {
-    if (isAuthBypass) return;
-    return onSnapshot(
-      doc(db, 'global_permissions_public', featureId),
-      (snap) =>
-        setEnabled(
-          isStudentFeatureOpen(
-            snap.data() as Partial<GlobalFeaturePermission> | undefined
-          )
-        ),
-      () => setEnabled(false)
-    );
+    try {
+      if (isAuthBypass) return undefined;
+      return onSnapshot(
+        doc(db, 'global_permissions_public', featureId),
+        (snap) => setEnabled(isStudentFeatureOpen(snap.data())),
+        () => setEnabled(false)
+      );
+    } catch {
+      return undefined;
+    }
   }, [featureId]);
   return enabled;
 }
@@ -60,7 +59,6 @@ interface Snapshot {
   state: StudentGradesState;
 }
 
-/** D37: the student's own server-written projection for one class. */
 export function useStudentGrades(
   studentUid: string | null,
   classId: string | null,

@@ -1,5 +1,3 @@
-// Sync-or-copy picker for adding a PLC item to your own library.
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cloud, X } from 'lucide-react';
@@ -7,15 +5,13 @@ import { Modal } from '@/components/common/Modal';
 import { PlcImportModeOptions } from './PlcImportModeOptions';
 import type { SharedAssignmentImportMode } from '@/hooks/useQuizAssignments';
 import { tourAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PlcQuizImportModalProps {
-  /** Title of the PLC quiz being imported, displayed under the modal header. */
   quizTitle: string;
-  /** Optional originator name (the teacher who first shared the quiz). */
   sharedByName?: string;
   onPick: (mode: SharedAssignmentImportMode) => void;
   onClose: () => void;
-  /** False for a team viewer: only the copy option is offered. */
   canSync?: boolean;
 }
 
@@ -59,17 +55,18 @@ export const PlcQuizImportModal: React.FC<PlcQuizImportModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            {...tourAttr('plc-import.close')}
-            type="button"
-            onClick={onClose}
-            aria-label={t('plcDashboard.quizImportModal.close', {
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label={t('plcDashboard.quizImportModal.close', {
               defaultValue: 'Close',
             })}
-            className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0"
+            {...tourAttr('plc-import.close')}
+            onClick={onClose}
+          />
         </div>
       }
     >

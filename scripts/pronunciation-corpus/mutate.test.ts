@@ -28,12 +28,10 @@ describe('generateMutations', () => {
   });
 
   it('never calls a tolerated or grouped pair high-load', () => {
-    // ɾ heard for an expected r is tolerated in Spanish, so r/ɾ is not a high-load swap.
     for (const m of generateMutations(['p', 'e', 'r', 'o', 'l', 's'], 'es')) {
       if (m.kind === 'high-load')
         expect(`${m.target}→${m.spoken}`).not.toBe('ɾ→r');
     }
-    // de-final makes t→d at the end a group pair, not high-load; k↔t still is.
     const de = generateMutations(['b', 'a', 'k'], 'de');
     expect(de).toContainEqual({
       position: 2,

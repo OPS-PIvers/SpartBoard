@@ -1,6 +1,8 @@
-// Random-number questions: safe formula parsing, per-student number draws and tolerance grading. Mirrored in functions/src/quizCalculated.ts.
-
 import type { CalcSpec, CalcTolerance, CalcVariable } from '@/types';
+import {
+  calcForLevel,
+  type ServedModificationLevel,
+} from './quizModificationLevels';
 
 export type { CalcSpec, CalcTolerance, CalcVariable } from '@/types';
 
@@ -53,7 +55,6 @@ function tokenize(src: string): Token[] {
       const m = /^(π|[a-zA-Z]+[0-9]*)/.exec(s.slice(i));
       if (!m) throw new Error('bad name');
       const word = m[0];
-      // Functions and pi stay whole; other letters are one-letter names multiplied (mv = m v).
       if (
         word === 'π' ||
         Object.hasOwn(FUNCTIONS, word.toLowerCase()) ||
@@ -75,7 +76,6 @@ function tokenize(src: string): Token[] {
   return out;
 }
 
-/** Parses a teacher formula; throws on anything but numbers, names, + - * / ^, brackets and the listed functions. */
 export function parseFormula(src: string): Node {
   if (src.length > MAX_FORMULA_LENGTH) throw new Error('too long');
   const toks = tokenize(src);
@@ -104,7 +104,6 @@ export function parseFormula(src: string): Node {
         const op = (toks[p++] as { v: '*' | '/' }).v;
         a = { t: 'bin', op, a, b: unary() };
       } else if (startsFactor()) {
-        // Implied multiplication: 2d, 3(a+b), (a)(b).
         a = { t: 'bin', op: '*', a, b: power() };
       } else return a;
     }
@@ -155,7 +154,6 @@ export function parseFormula(src: string): Node {
   return tree;
 }
 
-/** Variable names a formula uses, in first-seen order. */
 export function formulaVariables(src: string): string[] {
   const seen: string[] = [];
   const walk = (n: Node) => {
@@ -195,7 +193,6 @@ function evalNode(n: Node, values: Record<string, number>): number {
   }
 }
 
-/** The formula's value for these numbers, or null when it can't be computed (bad formula, divide by zero). */
 export function evaluateFormula(
   src: string,
   values: Record<string, number>
@@ -208,7 +205,6 @@ export function evaluateFormula(
   }
 }
 
-// FNV-1a then mulberry32: the same seed always gives the same numbers, on any device.
 function hash32(s: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
@@ -240,7 +236,6 @@ export function isValidVariable(v: CalcVariable): boolean {
   );
 }
 
-/** One variable's value: uniform over the range's steps at its decimals, both ends included. */
 function drawOne(v: CalcVariable, rand: () => number): number {
   const scale = 10 ** v.decimals;
   const lo = Math.ceil(v.min * scale - 1e-9);
@@ -250,10 +245,6 @@ function drawOne(v: CalcVariable, rand: () => number): number {
   return Number((step / scale).toFixed(v.decimals));
 }
 
-/**
- * A student's numbers for one question, from the session id, the student's key and the question id.
- * Uses only the ranges, so students and the server get the same numbers. Never draws 0 unless the range is only 0.
- */
 export function drawCalcValues(
   spec: Pick<CalcSpec, 'variables'>,
   seed: string
@@ -274,7 +265,6 @@ export const calcSeed = (
   questionId: string
 ): string => `${questionSeed}|${responseKey}|${questionId}`;
 
-/** Reads a typed number: commas as thousands, a leading +, scientific notation, simple fractions, and the unit if typed. */
 export function parseStudentNumber(raw: string, unit?: string): number | null {
   let s = raw.trim().replace(/[−–]/g, '-');
   if (unit) {
@@ -293,7 +283,6 @@ export function parseStudentNumber(raw: string, unit?: string): number | null {
   return null;
 }
 
-/** True when the typed answer is within the question's tolerance of the exact answer. */
 export function calcAnswerAccepted(
   spec: CalcSpec,
   values: Record<string, number>,
@@ -303,7 +292,6 @@ export function calcAnswerAccepted(
   const given = parseStudentNumber(studentAnswer, spec.unit);
   if (expected === null || given === null) return false;
   const diff = Math.abs(given - expected);
-  // A hair of slack so an answer typed at the shown rounding is never refused by float noise.
   const eps = 1e-9 * Math.max(1, Math.abs(expected));
   const shownSlack = 0.5 * 10 ** -calcRoundTo(spec) + eps;
   const allowed =
@@ -313,11 +301,9 @@ export function calcAnswerAccepted(
   return diff <= Math.max(allowed, shownSlack) + eps;
 }
 
-/** Decimals the answer is rounded to; 2 when the teacher never set it, as the editor shows. */
 export const calcRoundTo = (spec: Pick<CalcSpec, 'roundTo'>): number =>
   spec.roundTo ?? 2;
 
-/** The answer as shown to teachers and in reveals, rounded to the question's decimals. */
 export function formatCalcAnswer(
   spec: CalcSpec,
   values: Record<string, number>
@@ -328,7 +314,6 @@ export function formatCalcAnswer(
   return spec.unit ? `${text} ${spec.unit}` : text;
 }
 
-/** Puts a student's numbers into the prompt's {name} slots. */
 export function fillCalcPrompt(
   text: string,
   spec: Pick<CalcSpec, 'variables'>,
@@ -342,12 +327,10 @@ export function fillCalcPrompt(
   });
 }
 
-/** True when a question is a random-number question with a usable formula. */
 export function isCalcQuestion(q: { type: string; calc?: CalcSpec }): boolean {
   return q.type === 'FIB' && !!q.calc && q.calc.variables.length > 0;
 }
 
-/** The key one attempt's numbers come from: the response key, when it joined, and the attempt number after the first. */
 export function calcAttemptKey(
   responseKey: string,
   response?: {
@@ -362,7 +345,6 @@ export function calcAttemptKey(
       : 0;
   const attempt =
     response?.status === 'completed' ? Math.max(1, done) : done + 1;
-  // A new assignment is a new join, so the same student gets new numbers.
   const joined =
     typeof response?.joinedAt === 'number' && Number.isFinite(response.joinedAt)
       ? `@${response.joinedAt}`
@@ -372,7 +354,6 @@ export function calcAttemptKey(
     : `${responseKey}${joined}`;
 }
 
-/** One student's numbers for a question, from the question's seed and their response key. */
 export function calcValuesFor(
   q: { id: string; calc?: Pick<CalcSpec, 'variables' | 'seed'> },
   responseKey: string
@@ -381,13 +362,11 @@ export function calcValuesFor(
   return drawCalcValues(q.calc, calcSeed(q.calc.seed, responseKey, q.id));
 }
 
-/** The question as graded for one student: their numbers attached. Other questions come back unchanged. */
 export function withCalcValues<
   Q extends { id: string; type: string; calc?: CalcSpec },
 >(
   q: Q,
   responseKey: string | undefined,
-  /** The student gets the modified version; its typed-number answer grades them when set. */
   modified = false
 ): Q & { calcValues?: Record<string, number> } {
   if (!isCalcQuestion(q) || !responseKey || !q.calc) return q;
@@ -401,11 +380,9 @@ export function withCalcValues<
   return { ...q, calcValues: calcValuesFor(q, responseKey) };
 }
 
-/** True when a modified prompt uses none of the question's numbers, so it needs its own answer. */
 export function calcModifiedNeedsAnswer(
   modifiedText: string | undefined,
   spec: Pick<CalcSpec, 'variables'>,
-  /** The original prompt; students only see a modified prompt with the same blanks. */
   text?: string
 ): boolean {
   if (!modifiedText?.trim()) return false;
@@ -417,7 +394,6 @@ export function calcModifiedNeedsAnswer(
   return true;
 }
 
-/** The modified version's typed answer as a number, or null when it has none. */
 export function calcModifiedValue(
   spec: Pick<CalcSpec, 'modifiedAnswer' | 'unit'>
 ): number | null {
@@ -429,7 +405,6 @@ export function calcModifiedValue(
 const asObj = (v: unknown): Record<string, unknown> | null =>
   typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : null;
 
-/** Reads a stored random-number spec; undefined unless it has a seed, a formula and valid numbers. */
 export function parseCalcSpec(raw: unknown): CalcSpec | undefined {
   const r = asObj(raw);
   if (!r || typeof r.seed !== 'string' || typeof r.formula !== 'string')
@@ -477,5 +452,19 @@ export function parseCalcSpec(raw: unknown): CalcSpec | undefined {
     ...(typeof r.modifiedAnswer === 'string' && r.modifiedAnswer.trim()
       ? { modifiedAnswer: r.modifiedAnswer.trim().slice(0, 40) }
       : {}),
+    ...(typeof r.level2Answer === 'string' && r.level2Answer.trim()
+      ? { level2Answer: r.level2Answer.trim().slice(0, 40) }
+      : {}),
   };
+}
+
+export function withLevelCalcValues<
+  Q extends { id: string; type: string; calc?: CalcSpec },
+>(
+  q: Q,
+  responseKey: string | undefined,
+  level: ServedModificationLevel
+): Q & { calcValues?: Record<string, number> } {
+  const levelled = q.calc ? { ...q, calc: calcForLevel(q.calc, level) } : q;
+  return withCalcValues(levelled, responseKey, level > 0);
 }

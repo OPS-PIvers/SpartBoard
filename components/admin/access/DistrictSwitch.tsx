@@ -1,10 +1,10 @@
+import { Button } from '@/components/common/Button';
 import React, { useRef, useState } from 'react';
 import {
   Archive,
   ChevronDown,
   FlaskConical,
   GraduationCap,
-  Loader2,
 } from 'lucide-react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -15,8 +15,9 @@ import { useAuth } from '@/context/useAuth';
 import { isSuperAdminActor } from '@/utils/superAdmin';
 import { switchForFeature } from './accessSearch';
 import { useRolloutSwitch } from './useRolloutSwitch';
+import { AdminSwitchRow } from './AdminSwitchRow';
+import { Spinner } from '@/components/common/Spinner';
 
-// True when the rules refuse this switch's write for the signed-in admin.
 const useSuperAdminLock = (sw: RolloutSwitch): boolean => {
   const { user, roleId, orgId } = useAuth();
   return !!sw.superAdminOnly && !isSuperAdminActor(user?.email, roleId, orgId);
@@ -33,7 +34,7 @@ export const DistrictSwitch: React.FC<{
         District
       </span>
       {state.enabled === null ? (
-        <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+        <Spinner size="sm" tone="muted" />
       ) : (
         <Toggle
           checked={state.enabled}
@@ -52,7 +53,6 @@ export const DistrictSwitch: React.FC<{
   );
 };
 
-/** A graduated flag's district switch, so it keeps its switch off the Previews tab. */
 export const PairedDistrictSwitch: React.FC<{ featureId: GlobalFeature }> = ({
   featureId,
 }) => {
@@ -61,7 +61,6 @@ export const PairedDistrictSwitch: React.FC<{ featureId: GlobalFeature }> = ({
   return sw ? <DistrictSwitch sw={sw} state={state} /> : null;
 };
 
-/** Menu wording Paul approved. */
 const WRAP_UP_LABELS = {
   menu: 'Finish',
   graduate: 'Graduate',
@@ -83,7 +82,6 @@ const ItemText: React.FC<{ label: string; hint: string }> = ({
   </span>
 );
 
-/** One button that opens Graduate and Retire for a preview row. */
 export const WrapUpMenu: React.FC<{
   anchorKey: string;
   graduate?: { busy: boolean; disabled?: boolean; onClick: () => void };
@@ -95,7 +93,7 @@ export const WrapUpMenu: React.FC<{
   const busy = graduate?.busy ?? false;
   return (
     <span ref={ref} className="relative">
-      <button
+      <Button
         type="button"
         onClick={() => setOpen((v) => !v)}
         onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
@@ -103,10 +101,12 @@ export const WrapUpMenu: React.FC<{
         aria-haspopup="menu"
         data-testid={`wrap-up-${anchorKey}`}
         {...tourFieldAttr('admin.previews.wrap-up', 'admin', anchorKey)}
-        className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50"
+        variant="outline"
+        textCase="sentence"
+        size="xs"
       >
         {busy ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
+          <Spinner size="xs" />
         ) : (
           <Archive className="w-3.5 h-3.5" aria-hidden />
         )}
@@ -115,7 +115,7 @@ export const WrapUpMenu: React.FC<{
           className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden
         />
-      </button>
+      </Button>
       {open && (
         <span
           role="menu"
@@ -191,7 +191,6 @@ export const WrapUpMenu: React.FC<{
   );
 };
 
-/** A district switch with no access flag of its own. */
 export const RolloutOnlyRow: React.FC<{
   sw: RolloutSwitch;
   actions?: (enabled: boolean) => React.ReactNode;
@@ -199,36 +198,30 @@ export const RolloutOnlyRow: React.FC<{
   const state = useRolloutSwitch(sw);
   const locked = useSuperAdminLock(sw);
   return (
-    <div
-      data-testid={`rollout-row-${rolloutSwitchKey(sw)}`}
-      className="bg-white flex flex-wrap items-center gap-3 p-3"
-    >
-      <span className="flex min-w-[12rem] flex-1 items-center gap-3">
-        <span className="bg-brand-blue-lighter p-2 rounded-lg text-brand-blue-primary shrink-0">
-          <FlaskConical className="w-4 h-4" aria-hidden />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-bold text-slate-800 text-sm">
-            {sw.title}
-          </span>
-          <span className="block text-xs sm:text-xxs text-slate-500 sm:truncate">
-            {state.enabled === null
-              ? sw.description
-              : state.enabled
-                ? 'Live for: everyone'
-                : 'Off everywhere'}
-            {state.error ? ` · ${state.error}` : ''}
-            {locked ? ' · Super admins only' : ''}
-          </span>
-        </span>
-      </span>
-      <span className="ml-auto flex shrink-0 items-center gap-2">
-        {actions &&
-          state.enabled !== null &&
-          !state.failed &&
-          actions(state.enabled)}
-        <DistrictSwitch sw={sw} state={state} />
-      </span>
-    </div>
+    <AdminSwitchRow
+      testId={`rollout-row-${rolloutSwitchKey(sw)}`}
+      icon={<FlaskConical className="w-4 h-4" aria-hidden />}
+      title={sw.title}
+      detail={
+        <>
+          {state.enabled === null
+            ? sw.description
+            : state.enabled
+              ? 'Live for: everyone'
+              : 'Off everywhere'}
+          {state.error ? ` · ${state.error}` : ''}
+          {locked ? ' · Super admins only' : ''}
+        </>
+      }
+      controls={
+        <>
+          {actions &&
+            state.enabled !== null &&
+            !state.failed &&
+            actions(state.enabled)}
+          <DistrictSwitch sw={sw} state={state} />
+        </>
+      }
+    />
   );
 };

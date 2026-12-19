@@ -1,13 +1,4 @@
 import { plainMathText, plainPromptText } from './promptMath';
-/**
- * Renders paper answer sheets as a print document and hands it to the browser.
- *
- * Follows `components/widgets/DrawingWidget/exportCanvas.ts` deliberately: HTML
- * in a new window plus `window.print()`, so teachers get real printing and the
- * OS "Save as PDF" for free, with no PDF dependency. Everything is positioned
- * in millimetres from `paperSheetLayout.ts` so the scan reader can recompute
- * the same geometry. See docs/plans/shipped/QUIZ_PAPER_ANSWER_SHEETS.md §5.
- */
 
 import type { ChoicePicture } from './quizAnswerImages';
 import {
@@ -56,6 +47,7 @@ import {
   GROUP_INSTRUCTION_MM,
   GROUP_LEGEND_MM,
   GROUP_LIST_LINE_MM,
+  BLANK_LABEL_MM,
   WRITTEN_OUTLINE_MM,
   WRITTEN_RULE_LINE_MM,
   isStimulusFreePage,
@@ -64,7 +56,10 @@ import {
   writtenItemsOf,
   writtenRuleYsMm,
 } from './paperPageMap';
-import { isPlaceholderLetterChoices } from './paperSheetPlan';
+import {
+  isPlaceholderLetterChoices,
+  paperGroupRowOptions,
+} from './paperSheetPlan';
 import {
   encodePaperMarker,
   paperBatchTag,
@@ -122,93 +117,52 @@ export interface PaperPrintJob {
   questionCount: number;
   choiceCount: number;
   sheets: readonly PaperSheetPlan[];
-  /**
-   * Answer columns per page; absent = 2, the layout every batch printed before
-   * sheet stimuli existed used (docs/plans/shipped/QUIZ_PAPER_SHEET_STIMULI.md D1).
-   * `'questions'` prints each row's question text beside its bubbles.
-   */
   columnsPerPage?: PaperGrid;
-  /** Question text per sheet row, for the `'questions'` grid. */
   questionTexts?: readonly PaperSheetQuestionText[];
-  /** Imported test's own number per row index, printed small inside the number cell. */
   rowLabels?: readonly (string | undefined)[];
-  /** Items printed in the sheet's right-hand band; every sheet gets them (D15). */
   sheetStimuli?: readonly PaperSheetStimulus[];
-  /**
-   * Image data for each stimulus by id, already fetched to an object URL by
-   * the caller (D16). A stimulus with no entry is not drawn.
-   */
   stimulusImageSrc?: Readonly<Record<string, string>>;
-  /**
-   * Whose classes this stack is for, when a PLC teammate printed it
-   * (docs/plans/shipped/PLC_DELEGATED_PAPER_PRINTING.md D17). Absent on the self-print
-   * path, which renders exactly as it did before delegation existed.
-   */
   printedForTeacherName?: string;
-  /**
-   * Called once the print document has decoded the stimulus images, so a
-   * caller that owns their object URLs knows when it may free them.
-   */
   onImagesReady?: () => void;
-  /** Page layout of a batch with written boxes (layoutVersion 2); every page then prints and reads by map. */
   pageMaps?: readonly PaperPageMap[];
-  /** Stem per written question id, printed in its header when the header has room. */
   writtenTexts?: Readonly<Record<string, string>>;
-  /** Matching, ordering and choose all text by page map id. */
   groupTexts?: Readonly<Record<string, PaperGroupText>>;
-  /** The copy's language, for the fixed words around grouped questions; absent = English. */
   language?: string;
-  /** Image `src` per written question id, printed lightly inside a custom image box. */
   writtenImages?: Readonly<Record<string, string>>;
-  /** Fill in the blank: each blank's answer by question id, printed on the answer key's lines. */
   blankAnswers?: Readonly<Record<string, readonly string[]>>;
-  /** What each prompt page prints, by its page map's `prompt` id (QUIZ_IMPORT_VERSIONS.md V25). */
   prompts?: Readonly<Record<string, PaperPromptPage>>;
-  /** Per-version text, chosen by each sheet's `versionIndex`; keys stay the page maps' ids (V24). */
   versions?: readonly PaperPrintVersion[];
-  /** A written question's own stimuli, above its box, by page map id. */
   stimulusBlocks?: Readonly<Record<string, SheetStimulusBlock>>;
-  /** Pages after each student's sheet with the stimuli several questions share. */
   resourcePages?: readonly SheetResourcePage[];
-  /** Question-text sheets: each section's heading, by the page map id of its first question. */
   sectionHeadings?: Readonly<Record<string, SheetStimulusBlock>>;
-  /** By page map id: stimulus pages printed just before that question's page. */
   pagesBefore?: Readonly<Record<string, readonly SheetResourcePage[]>>;
-  /** A test paper copy printed at the front of each student's packet. */
   testPaper?: string;
-  /** Styles the test paper copies need. */
   testPaperStyles?: string;
-  /** Rubric per page map question id, for the words on rubric pages (QUIZ_PAPER_RUBRIC_PAGES.md). */
   rubrics?: Readonly<Record<string, RubricWords>>;
 }
 
-/** What a matching, ordering or choose all question prints around its rows. */
 export interface PaperGroupText {
   text: string;
-  /** Lettered options for choose all and matching, or ordering's items, in printed order. */
   options: readonly string[];
-  /** Matching: each term, in row order. */
   terms?: readonly string[];
-  /** Question-text sheets: the question's own stimuli, under its instruction. */
+  partChoices?: readonly number[];
+  pictures?: readonly (ChoicePicture | null)[];
+  termPictures?: readonly (ChoicePicture | null)[];
   stimulus?: SheetStimulusBlock;
 }
 
-/** A written question's full prompt and its figures, printed on the page before its box. */
 export interface PaperPromptPage {
   text: string;
   stimuli: readonly PaperSheetStimulus[];
-  /** The question's own stimuli, printed under the text in the header. */
   block?: SheetStimulusBlock;
 }
 
-/** What one version prints in place of the job's own text. */
 export interface PaperPrintVersion {
   label: string;
   questionTexts?: readonly PaperSheetQuestionText[];
   rowLabels?: readonly (string | undefined)[];
   writtenTexts?: Readonly<Record<string, string>>;
   groupTexts?: Readonly<Record<string, PaperGroupText>>;
-  /** This version's fill in the blank answers, printed on its answer key. */
   blankAnswers?: Readonly<Record<string, readonly string[]>>;
   prompts?: Readonly<Record<string, PaperPromptPage>>;
   stimulusBlocks?: Readonly<Record<string, SheetStimulusBlock>>;
@@ -218,58 +172,37 @@ export interface PaperPrintVersion {
   rubrics?: Readonly<Record<string, RubricWords>>;
 }
 
-/** What a question-text row prints beside its bubbles. */
 export interface PaperSheetQuestionText {
   text: string;
-  /** Option text in bubble-letter order. */
   choices: readonly string[];
-  /** A picture per choice, null where none; only a picture-only choice prints its picture here. */
   choicePictures?: readonly (ChoicePicture | null)[];
-  /** The question's own stimuli, between its stem and its choices. */
   stimulus?: SheetStimulusBlock;
 }
 
-/** A graded paper response redrawn onto its sheet (docs/plans/shipped/QUIZ_RESULTS_PRINT.md D22-D23). */
 export interface SheetFill {
-  /** Bubble the student filled, per sheet row; null where the row is empty. */
   filled: readonly (number | null)[];
-  /** Bubble to ring as the key, per sheet row; null where no ring prints. */
   key: readonly (number | null)[];
-  /** Margin mark per sheet row. */
   marks: readonly ('correct' | 'incorrect' | 'unclear' | null)[];
-  /** Choose all rows: every bubble filled, and every key bubble ringed, by sheet row. */
   filledSets?: Readonly<Record<number, readonly number[]>>;
   keySets?: Readonly<Record<number, readonly number[]>>;
-  /** Printed in the header box when set. */
   score?: string;
-  /** Written boxes by question id; a box without an entry prints its rule lines (D42). */
   written?: Readonly<Record<string, SheetWrittenFill>>;
-  /** Graded rubric levels by question id, then category id, filled on rubric pages. */
   rubricLevels?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
-/** What a reprint draws in one written box. */
 export interface SheetWrittenFill {
-  /** Image URL of the handwriting; null when it failed to load, absent while loading. */
   crop?: string | null;
-  /** Printed at the right of the box's header, e.g. "3/4". */
   points?: string;
-  /** The graded score, filled into the box's score bubbles. */
   score?: number;
-  /** The teacher's comment, in a strip along the bottom of the box. */
   comment?: string;
-  /** Image markup drawn on the crop; its numbered comments join the strip. */
   markup?: readonly PaperMarkupItem[];
-  /** The report prints the full comments too, so a cut-off strip says "see the report". */
   markupInReport?: boolean;
 }
 
 const mm = (n: number): string => `${n.toFixed(3)}mm`;
 
-/** Gap between a custom image and its box outline. */
 const WRITTEN_IMAGE_INSET_MM = 2;
 
-/** `BUBBLE_LETTER_GREY` as a CSS colour, so the print and the reader's floor share one number. */
 const letterGrey = (): string =>
   `#${BUBBLE_LETTER_GREY.toString(16).padStart(2, '0').repeat(3)}`;
 
@@ -315,19 +248,9 @@ function footerHtml(rect: RectMm = FOOTER_RECT_MM): string {
   )}">${spartronLogoSvg(4.2)}<span class="foot-tag">${escapeHtml(SPARTRON_TAGLINE)}</span></div>`;
 }
 
-/**
- * The stimulus stack for one page (D12).
- *
- * An image is an `<img>`; a template is drawn inline as SVG (D9).
- * `object-fit: contain` is the belt to the fit function's braces — a stored
- * pixel size that turns out to be wrong letterboxes rather than stretching
- * the teacher's diagram.
- */
 function stimuliHtml(job: PaperPrintJob, page: number): string {
-  // Two columns of answers leave no band to print into, whatever the job says.
   if (!job.sheetStimuli?.length || job.columnsPerPage !== 1) return '';
   const map = job.pageMaps?.[page - 1];
-  // A box wider than the left column takes the band, so the stimulus waits for the next page (D10).
   if (map && (isStimulusFreePage(map) || map.prompt)) return '';
   const parts: string[] = [];
   for (const item of layoutSheetStimuli(job.sheetStimuli, page).items) {
@@ -339,7 +262,6 @@ function stimuliHtml(job: PaperPrintJob, page: number): string {
         `<img class="stim" alt="" src="${escapeHtml(src)}" style="${box}" />`
       );
     }
-    // A template is drawn, not fetched, so it never waits on anything (D9).
     if (item.stimulus.source === 'template' && item.stimulus.template) {
       parts.push(
         `<div class="stim" style="${box}">${renderTemplateSvg(
@@ -390,31 +312,26 @@ function headerHtml(
     </div>`;
 }
 
-/** A section heading above its first question; its height already counts the gap below it. */
 function sectionHeadingHtml(block: SheetStimulusBlock, y: number): string {
   return `<div class="sb" style="left:${mm(QUESTION_STEM_X_MM)};top:${mm(y)};width:${mm(
     QUESTION_STEM_W_MM
   )};height:${mm(block.heightMm)}">${block.html}</div>`;
 }
 
-/** A stimulus block at its place on the sheet. */
 function blockHtml(block: SheetStimulusBlock, x: number, y: number): string {
   return `<div class="sb" style="left:${mm(x)};top:${mm(y)};width:${mm(
     QUESTION_STEM_W_MM
   )};height:${mm(block.heightMm)}">${block.html}</div>`;
 }
 
-/** The stem above a question's bubbles, and each choice's text beside its own bubble. */
 function questionTextHtml(
   origin: PointMm,
   q: PaperSheetQuestionText,
   numberDiv: (style: string) => string
 ): string {
-  // The number rides on the stem's first line, however many lines the stem takes.
   const number = numberDiv(
     `left:${mm(origin.x - QUESTION_STEM_X_MM)};top:0;width:${mm(NUMBER_WIDTH_MM - 2)}`
   );
-  // A stimulus sits on the choices, and the stem moves up above it by the room the plan reserved.
   const s = q.stimulus;
   const stimTop = s
     ? origin.y + QUESTION_CHOICE_TOP_MM - BLOCK_GAP_MM - s.heightMm
@@ -428,7 +345,6 @@ function questionTextHtml(
     )}</div></div></div>`,
   ];
   if (s) parts.push(blockHtml(s, QUESTION_STEM_X_MM, stimTop));
-  // A stub's options are just the bubble letters, which say nothing to a student.
   if (!isPlaceholderLetterChoices(q.choices)) {
     q.choices.slice(0, MAX_CHOICE_COUNT).forEach((choice, i) => {
       const b = bubbleRectAtOriginMm(origin, i, 'questions');
@@ -449,7 +365,6 @@ function questionTextHtml(
   return parts.join('');
 }
 
-// A bubble row is one line tall, so only a picture-only choice prints its picture, at that height.
 function sheetChoiceHtml(
   text: string,
   picture: ChoicePicture | null | undefined
@@ -460,12 +375,10 @@ function sheetChoiceHtml(
 }
 
 const MARK_GLYPH = { correct: '✓', incorrect: '✗', unclear: '?' } as const;
-/** Rough width of a 10 pt margin mark. */
 const MARK_W_MM = 4;
 
 type McPageItem = Extract<PaperPageItem, { kind: 'mc' }>;
 
-/** One answer row of a matching, ordering or choose all question, with its title or text when it is the first. */
 function groupRowHtml(
   item: McPageItem,
   grid: PaperGrid,
@@ -486,7 +399,6 @@ function groupRowHtml(
     const cls = `bub${filled ? ' filled' : ''}${key ? ' key' : ''}`;
     return `<div class="${cls}" style="left:${mm(r.x)};top:${mm(r.y)};width:${mm(r.w)};height:${mm(r.h)}">${escapeHtml(label)}</div>`;
   };
-  // Reprints mark each row right of its first line, or beside the number on a question-text sheet.
   const mark = fill?.marks[item.sheetRow];
   if (mark) {
     const r = itemBubbleRectMm(
@@ -495,7 +407,6 @@ function groupRowHtml(
       grid
     );
     const after = r.x + BUBBLE_PITCH_MM;
-    // A wide row in the left column would put the mark on the next column or the stimulus, so it moves left of the number.
     const limit = grid === 1 ? STIMULUS_RECT_MM.x : COLUMN_X_MM[1];
     const left =
       grid === 'questions' && !item.across
@@ -505,12 +416,16 @@ function groupRowHtml(
             after + MARK_W_MM > limit
           ? item.originMm.x - MARK_W_MM - 1
           : after;
-    const top = grid === 'questions' && !item.across ? item.originMm.y : r.y;
+    const top =
+      grid === 'questions' && !item.across
+        ? group === 'blank'
+          ? itemBubbleRectMm(item, 0, grid).y
+          : item.originMm.y
+        : r.y;
     parts.push(
       `<div class="rowmark" style="left:${mm(left)};top:${mm(top)}">${MARK_GLYPH[mark]}</div>`
     );
   }
-  // Ordering across a question-text sheet bubbles each item's place, so its bubbles are numbered.
   const labelOf = (c: number): string =>
     item.across && group === 'order' ? String(c + 1) : CHOICE_LETTERS[c];
 
@@ -540,7 +455,9 @@ function groupRowHtml(
       `<div class="grp-inst" style="left:${mm(QUESTION_STEM_X_MM)};top:${mm(top + stemMm)};width:${mm(QUESTION_STEM_W_MM)}">${escapeHtml(
         words.groupInstruction(group, {
           across: !!item.across,
-          unusedLetters: (text?.terms?.length ?? choices) < choices,
+          unusedLetters:
+            !text?.partChoices && (text?.terms?.length ?? choices) < choices,
+          ...(group === 'blank' ? { parts: text?.terms?.length ?? 1 } : {}),
         })
       )}</div>`
     );
@@ -555,12 +472,12 @@ function groupRowHtml(
     }
     if (item.across) {
       const rowsTop = item.originMm.y;
-      if (group === 'match') {
+      if (group === 'match' || (group === 'blank' && !text?.partChoices)) {
         const listTop =
           rowsTop - GROUP_LEGEND_MM - choices * GROUP_LIST_LINE_MM;
         (text?.options ?? []).slice(0, choices).forEach((o, c) => {
           parts.push(
-            `<div class="qt-choice" style="left:${mm(QUESTION_STEM_X_MM)};top:${mm(listTop + c * GROUP_LIST_LINE_MM)};width:${mm(QUESTION_STEM_W_MM)};height:${mm(GROUP_LIST_LINE_MM)}">${escapeHtml(`${CHOICE_LETTERS[c]}.  ${plainMathText(o)}`)}</div>`
+            `<div class="qt-choice" style="left:${mm(QUESTION_STEM_X_MM)};top:${mm(listTop + c * GROUP_LIST_LINE_MM)};width:${mm(QUESTION_STEM_W_MM)};height:${mm(GROUP_LIST_LINE_MM)}">${escapeHtml(`${CHOICE_LETTERS[c]}.  `)}${sheetChoiceHtml(o, text?.pictures?.[c])}</div>`
           );
         });
       }
@@ -569,27 +486,46 @@ function groupRowHtml(
 
   if (item.across) {
     const o = item.originMm;
-    const term = group === 'match' ? text?.terms?.[part] : text?.options[part];
+    const termed = group === 'match' || group === 'blank';
+    const raw = termed ? text?.terms?.[part] : text?.options[part];
+    const term =
+      group === 'blank' ? words.blankTerm(raw === '' ? undefined : raw) : raw;
+    const picture = termed
+      ? text?.termPictures?.[part]
+      : text?.pictures?.[part];
+    const bubblesX = o.x + ACROSS_TERM_W_MM;
     parts.push(
-      `<div class="qt-choice" style="left:${mm(o.x)};top:${mm(o.y)};width:${mm(ACROSS_TERM_W_MM - 2)};height:${mm(BUBBLE_DIAMETER_MM)}">${escapeHtml(plainMathText(term ?? ''))}</div>`
+      group === 'blank'
+        ? `<div class="qt-choice" style="left:${mm(QUESTION_STEM_X_MM)};top:${mm(o.y)};width:${mm(bubblesX - QUESTION_STEM_X_MM - 2)};height:${mm(BUBBLE_DIAMETER_MM)}">${escapeHtml(term ?? '')}</div>`
+        : `<div class="qt-choice" style="left:${mm(o.x)};top:${mm(o.y)};width:${mm(ACROSS_TERM_W_MM - 2)};height:${mm(BUBBLE_DIAMETER_MM)}">${sheetChoiceHtml(term ?? '', picture)}</div>`
     );
     for (let c = 0; c < choices; c += 1) parts.push(bubble(c, labelOf(c)));
     return parts.join('');
   }
 
-  // Choose all on a question-text sheet: one bubble per option, down the page.
+  const blankRow = group === 'blank' && !!text?.partChoices;
+  const rowOptions =
+    blankRow && text?.partChoices
+      ? paperGroupRowOptions(text.options, part, text.partChoices)
+      : (text?.options ?? []);
+  const blankLetter = text?.terms?.[part];
+  if (blankRow && (text?.terms?.length ?? 1) > 1) {
+    const first = itemBubbleRectMm(item, 0, grid);
+    parts.push(
+      `<div class="qt-choice blank-label" style="left:${mm(QUESTION_STEM_X_MM)};top:${mm(first.y - BLANK_LABEL_MM)};width:${mm(QUESTION_STEM_W_MM)};height:${mm(BLANK_LABEL_MM)}">${escapeHtml(words.blankTerm(blankLetter === '' ? undefined : blankLetter))}</div>`
+    );
+  }
   for (let c = 0; c < choices; c += 1) {
     const b = itemBubbleRectMm(item, c, grid);
     parts.push(bubble(c, CHOICE_LETTERS[c]));
     const x = b.x + b.w + QUESTION_CHOICE_TEXT_GAP_MM;
     parts.push(
-      `<div class="qt-choice" style="left:${mm(x)};top:${mm(b.y)};width:${mm(QUESTION_STEM_X_MM + QUESTION_STEM_W_MM - x)};height:${mm(b.h)}">${escapeHtml(plainMathText(text?.options[c] ?? ''))}</div>`
+      `<div class="qt-choice" style="left:${mm(x)};top:${mm(b.y)};width:${mm(QUESTION_STEM_X_MM + QUESTION_STEM_W_MM - x)};height:${mm(b.h)}">${sheetChoiceHtml(rowOptions[c] ?? '', blankRow ? null : text?.pictures?.[c])}</div>`
     );
   }
   return parts.join('');
 }
 
-/** One MC row: number, optional question text, bubbles and its reprint mark. */
 function mcRowHtml(
   origin: PointMm,
   index: number,
@@ -602,7 +538,6 @@ function mcRowHtml(
 ): string {
   const parts: string[] = [];
   const label = rowLabels?.[index];
-  // The label shrinks and clips inside the fixed number cell so bubbles never move.
   const numberHtml = label
     ? `<span>${escapeHtml(printedNumber)}</span><span class="num-src">(${escapeHtml(label)})</span>`
     : escapeHtml(printedNumber);
@@ -611,7 +546,6 @@ function mcRowHtml(
       label ? ' labelled' : ''
     }" style="${style}">${numberHtml}</div>`;
   const text = questionTexts?.[index];
-  // A question-text row prints one bubble per printed choice, plus any bubble an older sheet's student filled.
   const bubbles =
     columnsPerPage === 'questions' &&
     text &&
@@ -651,7 +585,6 @@ function mcRowHtml(
   const mark = fill?.marks[index];
   if (mark) {
     const r = bubbleRectAtOriginMm(origin, bubbles - 1, columnsPerPage);
-    // Beside the number on the question-text grid, where choice text fills the row.
     const left =
       columnsPerPage === 'questions'
         ? COLUMN_X_MM[0] - BUBBLE_PITCH_MM
@@ -703,23 +636,18 @@ function answerRowsHtml(
 
 type WrittenPageItem = Extract<PaperPageItem, { kind: 'written' }>;
 
-/** Header width a reprint keeps for a written question's points. */
 const WRITTEN_POINTS_MM = 14;
 
-/** Line height of a written header's stem, as `.qt-stem` sets it. */
 const STEM_LINE_MM = 3.6;
 
-/** Header lines a written header can hold at the stem's line height. */
 const headerStemLines = (h: number): number => Math.floor(h / STEM_LINE_MM);
 
-/** A whole prompt printed in its box's header, with the sheet's version label and figure sources. */
 interface WrittenPrompt {
   page: PaperPromptPage;
   label?: string;
   imageSrc?: Readonly<Record<string, string>>;
 }
 
-/** Version label, prompt text and figures inside a written header, so the prompt shares its box's page. */
 function promptHeaderHtml(
   prompt: WrittenPrompt,
   h: RectMm,
@@ -745,7 +673,6 @@ function promptHeaderHtml(
     );
     top += PROMPT_LABEL_MM;
   }
-  // The question's own stimuli sit at the foot of the header, just above the box.
   const block = prompt.page.block;
   const bottom = block ? h.y + h.h - block.heightMm - BLOCK_GAP_MM : h.y + h.h;
   const textH = bottom - top;
@@ -763,15 +690,11 @@ function promptHeaderHtml(
   return parts.join('');
 }
 
-/** Strip text size and line height, as `.wr-comment` sets them. */
 const STRIP_PT = 9.5;
 const STRIP_LINE_MM = 3.6;
-/** The strip's top border and padding, as `.wr-comment` sets them. */
 const STRIP_EDGE_MM = 0.8;
-/** Width a number chip takes in the strip, with its gap. */
 const STRIP_CHIP_MM = 7.4;
 
-/** Most strip lines a box gives up to comments; the crop shrinks to fit the rest. */
 const stripMaxLines = (boxH: number): number =>
   Math.max(
     2,
@@ -780,7 +703,6 @@ const stripMaxLines = (boxH: number): number =>
 
 const words = (text: string): string[] => text.split(/\s+/).filter(Boolean);
 
-/** Greedy line count at Arial's rough width, deliberately a little wide; chips count as `STRIP_CHIP_MM` of width. */
 function stripLines(
   parts: readonly { chip?: boolean; text: string }[],
   widthMm: number
@@ -803,7 +725,6 @@ function stripLines(
   return lines;
 }
 
-/** `text` cut at a word, with an ellipsis, until `fits` says it does. */
 function cutToFit(text: string, fits: (t: string) => boolean): string {
   const w = words(text);
   let t = text;
@@ -814,10 +735,6 @@ function cutToFit(text: string, fits: (t: string) => boolean): string {
   return t;
 }
 
-/**
- * The strip under a marked crop: the overall comment, then each numbered comment.
- * It grows to fit up to `stripMaxLines`; past that the last comments are cut at a word and the rest counted.
- */
 function markupStrip(
   b: RectMm,
   comment: string | undefined,
@@ -826,7 +743,6 @@ function markupStrip(
 ): { html: string; heightMm: number; lines: number } | null {
   if (rows.length === 0) return null;
   const maxLines = stripMaxLines(b.h);
-  // The overall comment keeps at most half the lines, so the numbered ones always show.
   const lead = comment
     ? cutToFit(
         comment,
@@ -868,7 +784,6 @@ function markupStrip(
   };
 }
 
-/** The crop at its contain-fit size inside the box, with the markup over it in the crop's own millimetres. */
 function markedCropHtml(
   src: string,
   alt: string,
@@ -884,14 +799,12 @@ function markedCropHtml(
   return `<div class="wr-mk" style="position:absolute;left:${mm(b.x)};top:${mm(b.y)};width:${mm(w)};height:${mm(h)}"><img class="wr-crop" style="left:0;top:0;width:100%;height:100%" src="${escapeHtml(src)}" alt="${alt}">${svg}</div>`;
 }
 
-/** Where one page's box sits inside a multi-page answer's joined crop, in crop millimetres. */
 interface CropSlice {
   topMm: number;
   ownMm: number;
   totalMm: number;
 }
 
-/** Each page's share of every multi-page answer's crop, by `page:questionId`; pieces carry the crop margin. */
 function cropSlices(
   maps: readonly PaperPageMap[] | undefined
 ): Map<string, CropSlice> {
@@ -919,7 +832,6 @@ function cropSlices(
   return out;
 }
 
-/** Score bubbles a reprint fills for `score`; empty when the row cannot show it. */
 export function filledScoreBubbles(
   row: PaperScoreRow,
   score: number | undefined
@@ -941,13 +853,11 @@ export function filledScoreBubbles(
   return out;
 }
 
-/** Room a one-line "Total (N possible):" label may take left of the bubbles. */
 const SCORE_LABEL_MAX_W_MM = 40;
 
 const formatPoints = (n: number): string =>
   Number.isInteger(n) ? String(n) : n.toFixed(1);
 
-/** The score row under a written box (QUIZ_PAPER_SCORE_BUBBLES.md D2): label, tens, ones and ".5", with dividers. */
 function scoreRowHtml(row: PaperScoreRow, score?: number): string {
   const bubbles = scoreBubbles(row);
   const filled = filledScoreBubbles(row, score);
@@ -956,7 +866,6 @@ function scoreRowHtml(row: PaperScoreRow, score?: number): string {
     row.points !== undefined
       ? `Total (${formatPoints(row.points)} possible):`
       : 'Total:';
-  // One line: the label runs left from the first bubble. Wrapped rows have the height for two lines in the label column.
   const labelW = row.wrap ? SCORE_LABEL_W_MM - 1 : SCORE_LABEL_MAX_W_MM;
   const labelRight = row.originMm.x + SCORE_LABEL_W_MM - 2;
   const parts = [
@@ -983,7 +892,6 @@ function scoreRowHtml(row: PaperScoreRow, score?: number): string {
   return parts.join('');
 }
 
-/** A written question's box, then its score row when the plan printed one. */
 function writtenItemHtml(
   item: WrittenPageItem,
   grid: PaperGrid,
@@ -1013,7 +921,6 @@ function writtenItemHtml(
     : box;
 }
 
-/** A written question: number and stem in its header, then ruled lines to write on (D9, D12). */
 function writtenBoxHtml(
   item: WrittenPageItem,
   grid: PaperGrid,
@@ -1045,7 +952,6 @@ function writtenBoxHtml(
   } else if (prompt) {
     parts.push(promptHeaderHtml(prompt, h, pointsW));
   } else if (stem?.trim() && lines >= 2) {
-    // A reprint of a prompt-above-box page fills its taller header with the whole stem.
     const shown = lines;
     const x = grid === 'questions' ? QUESTION_STEM_X_MM : h.x + NUMBER_WIDTH_MM;
     parts.push(
@@ -1057,16 +963,13 @@ function writtenBoxHtml(
     );
   }
   const b = item.boxMm;
-  // The plan left room above the box for the question's own stimuli.
   if (block && !prompt && !item.continued)
     parts.push(
       blockHtml(block, QUESTION_STEM_X_MM, b.y - BLOCK_GAP_MM - block.heightMm)
     );
   const box = `left:${mm(b.x)};top:${mm(b.y)};width:${mm(b.w)};height:${mm(b.h)}`;
-  // A box rounded up to whole slots has spare lines; only the first `blanks` are blanks.
   const ruleYs = item.blanks ? writtenRuleYsMm(item) : [];
   const blankYs = item.blanks ? ruleYs.slice(0, item.blanks) : [];
-  // Several blanks: each line gets its letter just left of the box, outside the ink check.
   if (blankYs.length > 1) {
     blankYs.forEach((y, i) =>
       parts.push(
@@ -1093,13 +996,11 @@ function writtenBoxHtml(
     );
     return parts.join('');
   }
-  // The key never carries handwriting, so its boxes print as a band nobody writes in (D16).
   if (isKeySheet) {
     parts.push(`<div class="wr-key" style="${box}">Graded by teacher</div>`);
     return parts.join('');
   }
   if (fill && slice) {
-    // One page of a multi-page answer: its share of the joined crop, with points on the first page only.
     if (fill.points && !item.continued) {
       parts.push(
         `<div class="wr-pts" style="left:${mm(h.x + h.w - pointsW)};top:${mm(h.y)};width:${mm(
@@ -1178,7 +1079,6 @@ function writtenBoxHtml(
     }
     return parts.join('');
   }
-  // The outline shows students where to stay; the reader's inset keeps it out of the ink check.
   parts.push(`<div class="wr-outline" style="${box}"></div>`);
   if (item.style === 'image' && imageSrc) {
     const pad = WRITTEN_IMAGE_INSET_MM;
@@ -1206,10 +1106,8 @@ function writtenBoxHtml(
   return parts.join('');
 }
 
-/** Point sizes a prompt tries, largest first, until its text fits the column. */
 const PROMPT_SIZES_PT = [11, 10, 9, 8, 7] as const;
 
-/** Rough Arial line count, enough to pick a size that keeps a prompt on its page. */
 function promptFontPt(text: string, widthMm: number, heightMm: number): number {
   for (const pt of PROMPT_SIZES_PT) {
     const charsPerLine = Math.max(1, Math.floor(widthMm / (pt * PT_CHAR_MM)));
@@ -1221,7 +1119,6 @@ function promptFontPt(text: string, widthMm: number, heightMm: number): number {
   return PROMPT_SIZES_PT[PROMPT_SIZES_PT.length - 1];
 }
 
-/** A written question's version, prompt and figures, on the page before its box (V25). */
 function promptPageHtml(
   prompt: PaperPromptPage | undefined,
   label: string | undefined,
@@ -1257,7 +1154,6 @@ function promptPageHtml(
   return parts.join('');
 }
 
-/** Everything a map page prints between its header and footer. */
 function mapPageBodyHtml(
   map: PaperPageMap,
   job: PaperPrintJob,
@@ -1276,7 +1172,6 @@ function mapPageBodyHtml(
   const parts: string[] = [];
   const slices = fill ? cropSlices(job.pageMaps) : undefined;
   for (const item of map.items) {
-    // Rubric pages draw elsewhere (QUIZ_PAPER_RUBRIC_PAGES.md S1).
     if (item.kind === 'rubric') continue;
     const heading =
       item.sectionTopMm !== undefined
@@ -1309,7 +1204,6 @@ function mapPageBodyHtml(
       );
     } else {
       const page = job.prompts?.[item.questionId];
-      // Older batches printed the prompt on an item-free page before the box.
       const ownPromptPage = job.pageMaps?.some(
         (m) => m.prompt === item.questionId
       );
@@ -1334,11 +1228,6 @@ function mapPageBodyHtml(
   return parts.join('');
 }
 
-/**
- * Every page of one student's sheet, each self-identifying (plan Q12). A
- * `fill` redraws a graded response and leaves off the marker grid and
- * registration squares, so a reprint can never be scanned back in (D23).
- */
 function sheetPagesHtml(
   sheet: PaperSheetPlan,
   printJob: PaperPrintJob,
@@ -1348,7 +1237,6 @@ function sheetPagesHtml(
   return sheetPageList(sheet, printJob, pageCount, fill).join('');
 }
 
-/** Each printed page of one sheet, in order. */
 function sheetPageList(
   sheet: PaperSheetPlan,
   printJob: PaperPrintJob,
@@ -1388,7 +1276,6 @@ function sheetPageList(
   );
   const columnsPerPage = job.columnsPerPage ?? DEFAULT_COLUMNS_PER_PAGE;
   const pages: string[] = [];
-  // Stimulus pages only go out with a student's own unmarked sheet.
   const packet = !fill && !sheet.isKeySheet;
   if (packet && job.testPaper) pages.push(job.testPaper);
   for (let page = 1; page <= pageCount; page += 1) {
@@ -1464,7 +1351,6 @@ function sheetPageList(
       )}${body}${stimuliHtml(job, page)}${footerHtml()}</div>`
     );
   }
-  // Each student's packet carries the shared stimuli; a reprint or the key does not.
   if (packet) {
     for (const r of job.resourcePages ?? [])
       pages.push(stimulusPageHtml(job, sheet, r));
@@ -1472,7 +1358,6 @@ function sheetPageList(
   return pages;
 }
 
-/** A stimulus page in a student's packet; its marker tells an import to skip it. */
 function stimulusPageHtml(
   job: PaperPrintJob,
   sheet: PaperSheetPlan,
@@ -1491,7 +1376,6 @@ function stimulusPageHtml(
   )}">${r.html}</div>${footerHtml()}</div>`;
 }
 
-/** A resource page's header: whose packet it is, and which resource. */
 function resourceHeaderHtml(
   sheet: PaperSheetPlan,
   quizTitle: string,
@@ -1549,6 +1433,7 @@ const SHEET_STYLES = `
   .qt-stem-box { display: flex; flex-direction: column; justify-content: flex-end; }
   .qt-stem-line { position: relative; }
   .qt-stem-line > .qt-stem { position: static; }
+  .blank-label { font-weight: 600; }
   .qt-choice {
     font-size: 9pt;
     line-height: ${BUBBLE_DIAMETER_MM}mm;
@@ -1637,10 +1522,6 @@ const STYLES = `
   html, body { margin: 0; padding: 0; background: #fff; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }${SHEET_STYLES}${RUBRIC_PAGE_STYLES}`;
 
-/**
- * Sheet styles for a reprint inside another document: a named page keeps the
- * sheet margin-free beside a report that has its own margins.
- */
 export const SHEET_REPRINT_STYLES = `
   @page reprint { size: ${PAGE_WIDTH_MM}mm ${PAGE_HEIGHT_MM}mm; margin: 0; }
   .sheet-set .sheet { page: reprint; }
@@ -1658,7 +1539,6 @@ export const SHEET_REPRINT_STYLES = `
   .wr-comment { border-top: 0.3mm solid #000; font-size: 9.5pt; line-height: 3.6mm; padding-top: 0.4mm; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 `;
 
-/** One graded sheet's pages, for a reprint. */
 export function buildFilledSheetHtml(
   sheet: PaperSheetPlan,
   job: Pick<
@@ -1681,13 +1561,6 @@ export function buildFilledSheetHtml(
   return sheetPagesHtml(sheet, { ...job, sheets: [sheet] }, pageCount, fill);
 }
 
-/**
- * Open the print dialog on a batch of answer sheets.
- *
- * `openWindow` is a test seam, matching `exportPdf`. Throws the same
- * distinguishable error when a pop-up blocker refuses the window, so the UI can
- * tell "blocked" from "render failed".
- */
 export function printPaperSheets(
   job: PaperPrintJob,
   openWindow?: OpenWindow
@@ -1698,7 +1571,6 @@ export function printPaperSheets(
       title: `${job.quizTitle} — response sheets`,
       styles: STYLES + (job.testPaperStyles ?? ''),
       body: buildPaperSheetsHtml(job),
-      // A remote image that has not decoded yet prints as an empty box.
       awaitImages:
         !!job.sheetStimuli?.length ||
         hasPromptImages(job) ||
@@ -1713,7 +1585,6 @@ export function printPaperSheets(
   );
 }
 
-/** Stimulus blocks and resource pages print pictures the window has to decode first. */
 function hasBlockImages(job: PaperPrintJob): boolean {
   const sets = [job, ...(job.versions ?? [])];
   return sets.some(
@@ -1738,7 +1609,6 @@ function hasPromptImages(job: PaperPrintJob): boolean {
   return all.some((p) => p && Object.values(p).some((x) => x.stimuli.length));
 }
 
-/** The document `printPaperSheets` would write. Exported for tests and preview. */
 export function buildPaperSheetsHtml(job: PaperPrintJob): string {
   const pageCount = job.pageMaps
     ? job.pageMaps.length
@@ -1746,16 +1616,12 @@ export function buildPaperSheetsHtml(job: PaperPrintJob): string {
   return job.sheets.map((s) => sheetPagesHtml(s, job, pageCount)).join('');
 }
 
-/** A preview page's kind: a fixed-size sheet, or a test paper copy that runs as long as it needs. */
 export interface PaperPreviewPage {
   kind: 'sheet' | 'test';
-  /** A whole document for one sandboxed frame. */
   doc: string;
-  /** A landscape rubric page. */
   landscape?: true;
 }
 
-/** Each page of the job's first sheet, for the print dialog's preview. */
 export function buildPaperSheetsPreviewPages(
   job: PaperPrintJob
 ): PaperPreviewPage[] {

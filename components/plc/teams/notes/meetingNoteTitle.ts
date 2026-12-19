@@ -1,5 +1,3 @@
-// Default title for a new meeting note, by team type.
-
 import type { TFunction } from 'i18next';
 import type { PlcGroupType } from '@/types';
 import { formatShortDate } from './noteFormat';

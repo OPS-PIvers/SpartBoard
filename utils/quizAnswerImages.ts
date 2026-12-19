@@ -7,7 +7,6 @@ import type {
 
 const normalize = (text: string) => text.trim();
 
-/** The https picture saved for an answer's text, or '' when it has none. */
 export function imageForLabel(
   images: readonly QuizAnswerImage[] | undefined,
   label: string
@@ -17,7 +16,6 @@ export function imageForLabel(
   return typeof url === 'string' && url.startsWith('https://') ? url : '';
 }
 
-/** Pictures index-aligned with `labels` for a student payload; undefined when none has one. */
 export function imagesForLabels(
   labels: readonly string[],
   images: readonly QuizAnswerImage[] | undefined
@@ -27,7 +25,6 @@ export function imagesForLabels(
   return out.some(Boolean) ? out : undefined;
 }
 
-/** Saved form of editor rows: one entry per labeled row with a picture, first row wins a repeat. */
 export function answerImagesFromRows(
   rows: readonly { text: string; image?: string }[]
 ): QuizAnswerImage[] | undefined {
@@ -42,7 +39,6 @@ export function answerImagesFromRows(
   return out.length > 0 ? out : undefined;
 }
 
-/** The image in a paste, or null when it holds text the field should receive instead. */
 export function pastedImage(
   data: Pick<DataTransfer, 'files' | 'types'>
 ): File | null {
@@ -52,10 +48,8 @@ export function pastedImage(
   );
 }
 
-// No 0/O, 1/I/L, 5/S or 8/B, so a label read off a printout can't be misread.
 const LABEL_CHARS = 'ACDEFGHJKMNPQRTUVWXY34679';
 
-/** A fresh "Picture 7KQ" label no other answer in the question already uses. */
 export function newImageOnlyLabel(
   taken: Iterable<string>,
   random: () => number = Math.random
@@ -70,7 +64,6 @@ export function newImageOnlyLabel(
   }
 }
 
-/** The image-only entry for an answer's text, or undefined when the answer has typed text. */
 export function imageOnlyFor(
   list: readonly QuizImageOnlyAnswer[] | undefined,
   text: string
@@ -80,7 +73,6 @@ export function imageOnlyFor(
   return key ? list.find((a) => normalize(a.text) === key) : undefined;
 }
 
-/** Saved form of editor rows that are only a picture; undefined when none is. */
 export function imageOnlyAnswersFromRows(
   rows: readonly { text: string; imageOnly: boolean; alt?: string }[]
 ): QuizImageOnlyAnswer[] | undefined {
@@ -96,7 +88,6 @@ export function imageOnlyAnswersFromRows(
   return out.length > 0 ? out : undefined;
 }
 
-/** The image-only entries a student payload needs: only labels it shows with a picture. */
 export function publicImageOnlyAnswers(
   list: readonly QuizImageOnlyAnswer[] | undefined,
   shown: readonly { labels: readonly string[]; images?: readonly string[] }[]
@@ -110,7 +101,6 @@ export function publicImageOnlyAnswers(
       )
     )
   );
-  // Sorted by label so the list never gives away the key order.
   return out.length > 0
     ? [...out]
         .sort((a, b) => (a.text < b.text ? -1 : a.text > b.text ? 1 : 0))
@@ -135,7 +125,6 @@ type PictureFields = Pick<
   | 'orderingImages'
 >;
 
-/** Label to picture for a question's image-only answers, for teacher views; empty when it has none. */
 export function imageOnlyPictures(
   q: PictureFields
 ): Map<string, AnswerPicture> {
@@ -168,7 +157,6 @@ export type PictureTextPart =
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Splits teacher-facing answer text around image-only labels so each can show its picture. */
 export function splitPictureLabels(
   text: string,
   pictures: ReadonlyMap<string, AnswerPicture>
@@ -189,7 +177,6 @@ export function splitPictureLabels(
   return parts;
 }
 
-/** Plain teacher text for exports: each image-only label followed by its description. */
 export function describePictureLabels(
   text: string,
   pictures: ReadonlyMap<string, AnswerPicture>
@@ -205,7 +192,6 @@ export function describePictureLabels(
     .join('');
 }
 
-/** What a student sees for an answer: its picture alone when it is image-only and has one. */
 export function studentImageOnly(
   q: Pick<QuizPublicQuestion, 'imageOnlyAnswers'>,
   text: string,
@@ -214,7 +200,6 @@ export function studentImageOnly(
   return image ? imageOnlyFor(q.imageOnlyAnswers, text) : undefined;
 }
 
-/** Label to picture for a student payload's image-only answers, for showing a revealed answer. */
 export function publicImageOnlyPictures(
   q: Pick<
     QuizPublicQuestion,
@@ -251,14 +236,12 @@ export function publicImageOnlyPictures(
   return map;
 }
 
-/** A picture printed beside a choice; `only` drops the choice's label. */
 export interface ChoicePicture {
   url: string;
   alt?: string;
   only?: true;
 }
 
-/** A picture per printed choice, null where a choice has none; undefined when none has one. */
 export function choicePicturesFor(
   q: Pick<QuizQuestion, 'answerImages' | 'imageOnlyAnswers'>,
   choices: readonly string[]
@@ -273,7 +256,6 @@ export function choicePicturesFor(
   return out.some(Boolean) ? out : undefined;
 }
 
-/** `{ choicePictures }` for a printed question, or `{}` when none of its choices has a picture. */
 export function choicePictureFields(
   q: Pick<QuizQuestion, 'answerImages' | 'imageOnlyAnswers'> | undefined,
   choices: readonly string[]
@@ -282,5 +264,59 @@ export function choicePictureFields(
   return pictures ? { choicePictures: pictures } : {};
 }
 
-/** Every answer picture's Drive created and modified time, so neither reveals the order they were added in. */
+const httpsOnly = (url: string | undefined): string =>
+  typeof url === 'string' && url.startsWith('https://') ? url : '';
+
+function picturesFor(
+  imageOnly: readonly QuizImageOnlyAnswer[] | undefined,
+  labels: readonly string[],
+  urlOf: (label: string) => string
+): (ChoicePicture | null)[] | undefined {
+  const out = labels.map((label): ChoicePicture | null => {
+    const url = urlOf(label);
+    if (!url) return null;
+    const only = imageOnlyFor(imageOnly, label);
+    if (!only) return { url };
+    return only.alt ? { url, alt: only.alt, only: true } : { url, only: true };
+  });
+  return out.some(Boolean) ? out : undefined;
+}
+
+export function groupPictureFields(
+  q: Pick<
+    QuizQuestion,
+    | 'type'
+    | 'correctAnswer'
+    | 'answerImages'
+    | 'matchingTermImages'
+    | 'orderingImages'
+    | 'imageOnlyAnswers'
+  >,
+  options: readonly string[],
+  terms?: readonly string[]
+): {
+  choicePictures?: (ChoicePicture | null)[];
+  termPictures?: (ChoicePicture | null)[];
+} {
+  const items = (q.correctAnswer ?? '').split('|').map((t) => t.trim());
+  const choicePictures =
+    q.type === 'Ordering'
+      ? picturesFor(q.imageOnlyAnswers, options, (label) =>
+          httpsOnly(q.orderingImages?.[items.indexOf(label.trim())])
+        )
+      : picturesFor(q.imageOnlyAnswers, options, (label) =>
+          imageForLabel(q.answerImages, label)
+        );
+  const termPictures =
+    q.type === 'Matching' && terms
+      ? picturesFor(q.imageOnlyAnswers, terms, (label) =>
+          imageForLabel(q.matchingTermImages, label)
+        )
+      : undefined;
+  return {
+    ...(choicePictures ? { choicePictures } : {}),
+    ...(termPictures ? { termPictures } : {}),
+  };
+}
+
 export const ANSWER_IMAGE_DRIVE_TIME = '2020-01-01T00:00:00.000Z';

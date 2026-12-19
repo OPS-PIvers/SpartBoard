@@ -5,12 +5,12 @@ import type {
   PrintTreeNode,
   PrintTreeSection,
 } from '@/utils/quizResultsPrintTree';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface PrintTreeStudent {
   key: string;
-  /** "Last, First", or the on-screen label while names are hidden. */
   name: string;
-  /** "Not started" / "In progress", absent once submitted. */
   detail?: string;
 }
 
@@ -19,7 +19,6 @@ export interface PrintStudentTreeProps {
   students: ReadonlyMap<string, PrintTreeStudent>;
   selected: ReadonlySet<string>;
   onChange: (next: Set<string>) => void;
-  /** Fills its column instead of scrolling after about eight rows. */
   fill?: boolean;
 }
 
@@ -39,7 +38,6 @@ const Box: React.FC<{ checked: boolean }> = ({ checked }) => (
 const countText = (picked: number, total: number) =>
   picked === 0 || picked === total ? String(total) : `${picked} of ${total}`;
 
-/** Course > section > student checklist; a Course or section row picks all its students. */
 export const PrintStudentTree: React.FC<PrintStudentTreeProps> = ({
   nodes,
   students,
@@ -56,7 +54,6 @@ export const PrintStudentTree: React.FC<PrintStudentTreeProps> = ({
     [nodes]
   );
   const picked = allKeys.filter((k) => selected.has(k)).length;
-  // One section opens on its own so a single class is one click from its students.
   const onlyOne = nodes.length === 1 && nodes[0].kind === 'section';
 
   const setKeys = (keys: readonly string[], on: boolean) => {
@@ -70,7 +67,6 @@ export const PrintStudentTree: React.FC<PrintStudentTreeProps> = ({
   const toggleOpen = (id: string, isOpen: boolean) =>
     setOpen((prev) => ({ ...prev, [id]: !isOpen }));
 
-  // Row numbers for tour anchors, counted over the whole tree so they don't shift as rows open.
   const { groupRowOf, studentRowOf } = useMemo(() => {
     const groups = new Map<string, number>();
     const rows = new Map<string, number>();
@@ -94,19 +90,22 @@ export const PrintStudentTree: React.FC<PrintStudentTreeProps> = ({
     isOpen: boolean,
     anchor: ReturnType<typeof tourFieldAttr>
   ) => (
-    <button
-      type="button"
+    <IconButton
+      icon={
+        <ChevronRight
+          className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-90' : ''}`}
+          aria-hidden
+        />
+      }
+      label={`${isOpen ? 'Hide' : 'Show'} ${name}`}
+      variant="brand-hover"
+      size="xs"
+      shape="rounded"
+      className="shrink-0"
       onClick={() => toggleOpen(id, isOpen)}
       aria-expanded={isOpen}
-      aria-label={`${isOpen ? 'Hide' : 'Show'} ${name}`}
       {...anchor}
-      className="touch-target-expand shrink-0 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-brand-blue-primary"
-    >
-      <ChevronRight
-        className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-90' : ''}`}
-        aria-hidden
-      />
-    </button>
+    />
   );
 
   const groupRow = (
@@ -201,9 +200,9 @@ export const PrintStudentTree: React.FC<PrintStudentTreeProps> = ({
   return (
     <div className={fill ? 'flex min-h-0 flex-1 flex-col' : ''}>
       <div className="flex items-center gap-3">
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="span" size="xs" tracking="wider" block={false}>
           Students
-        </span>
+        </SectionLabel>
         <span className="text-xs text-slate-500">
           {picked} of {allKeys.length}
         </span>

@@ -1,4 +1,0 @@
-claude/project-thread-d0h0c0 (release 2026.11.29 pin, #6900)
-claude/release-fix-save-restore (release fix #6901)
-claude/release-fix-small (release fix #6903)
-claude/release-fix-flagged (release fix #6902)

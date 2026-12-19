@@ -1,4 +1,3 @@
-// Unit tests for server-graded Flashcards Check submissions (docs/plans/shipped/FLASHCARDS.md §7).
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -987,7 +986,6 @@ describe('handleSubmitFlashcardCheck speak mode', () => {
       refs: [{ dialect: 'es-419', tokens: ['a'], stress: [] }],
     },
   });
-  // c4 has no usable reading, so it is never asked or graded.
   const SPEAK_CARDS = [...CARDS.slice(0, 3).map(spoken), CARDS[3]];
   const speakSession = () =>
     session({ checkMode: 'speak', cards: SPEAK_CARDS });
@@ -1112,8 +1110,16 @@ describe('forced submissions', () => {
       ...over,
     });
 
+  const started = (startedAt = NOW - 10 * 60_000): Doc => ({
+    classId: 'class-1',
+    attemptStartedAt: { toMillis: () => startedAt },
+  });
+
   it('counts unanswered cards as wrong when time runs out', async () => {
-    const docs: Record<string, Doc> = { [SESSION_PATH]: timed() };
+    const docs: Record<string, Doc> = {
+      [SESSION_PATH]: timed(),
+      [PROGRESS_PATH]: started(),
+    };
     const result = await handleSubmitFlashcardCheck(
       makeDb(docs),
       student,
@@ -1164,6 +1170,7 @@ describe('forced submissions', () => {
 
   it('pads a timed-out Test with the remaining questions, graded as typed', async () => {
     const docs: Record<string, Doc> = {
+      [PROGRESS_PATH]: started(),
       [SESSION_PATH]: timed({
         checkMode: 'test',
         lockedSettings: {
@@ -1185,6 +1192,99 @@ describe('forced submissions', () => {
       NOW
     );
     expect(result).toEqual({ score: 1, total: 3, submittedAt: NOW });
+  });
+
+  const submitWrite = (docs: Record<string, Doc>, at: number) =>
+    handleSubmitFlashcardCheck(
+      makeDb(docs),
+      student,
+      { assignmentId: 'a1', answerLog: writeLog({}) },
+      at
+    );
+
+  it('grades an on-time complete submission as ordinary', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION_PATH]: timed(),
+      [PROGRESS_PATH]: started(NOW - 10 * 60_000),
+    };
+    await expect(submitWrite(docs, NOW + 60_000)).resolves.toMatchObject({
+      score: 4,
+    });
+    expect(docs[PROGRESS_PATH].forcedSubmit).toBeUndefined();
+  });
+
+  it('marks a complete submission sent past the limit and grace as timed out', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION_PATH]: timed(),
+      [PROGRESS_PATH]: started(NOW - 60 * 60_000),
+    };
+    await submitWrite(docs, NOW);
+    expect(docs[PROGRESS_PATH]).toMatchObject({ forcedSubmit: 'time' });
+  });
+
+  it("gives the student's extra time before marking it timed out", async () => {
+    const docs = (override: Doc): Record<string, Doc> => ({
+      [SESSION_PATH]: timed(),
+      [PROGRESS_PATH]: started(NOW - 18 * 60_000),
+      [POINTER_PATH]: { kind: 'flashcards', classId: 'class-1', override },
+    });
+    const onTime = docs({ timeMultiplier: 2 });
+    await submitWrite(onTime, NOW);
+    expect(onTime[PROGRESS_PATH].forcedSubmit).toBeUndefined();
+    const unlimited = docs({ timeMultiplier: 'unlimited' });
+    await submitWrite(unlimited, NOW + 600 * 60_000);
+    expect(unlimited[PROGRESS_PATH].forcedSubmit).toBeUndefined();
+    const late = docs({ timeMultiplier: 1.5 });
+    await submitWrite(late, NOW);
+    expect(late[PROGRESS_PATH].forcedSubmit).toBe('time');
+  });
+
+  it("reads a previous client's ms start", async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION_PATH]: timed(),
+      [PROGRESS_PATH]: {
+        classId: 'class-1',
+        attemptStartedAt: NOW - 60 * 60_000,
+      },
+    };
+    await submitWrite(docs, NOW);
+    expect(docs[PROGRESS_PATH]).toMatchObject({ forcedSubmit: 'time' });
+    const onTime: Record<string, Doc> = {
+      [SESSION_PATH]: timed(),
+      [PROGRESS_PATH]: { classId: 'class-1', attemptStartedAt: NOW - 60_000 },
+    };
+    await submitWrite(onTime, NOW);
+    expect(onTime[PROGRESS_PATH].forcedSubmit).toBeUndefined();
+  });
+
+  it('submits a timed Check with no start stamp as timed out', async () => {
+    for (const progress of [undefined, { classId: 'class-1' }]) {
+      const docs: Record<string, Doc> = {
+        [SESSION_PATH]: timed(),
+        ...(progress ? { [PROGRESS_PATH]: progress } : {}),
+      };
+      await submitWrite(docs, NOW);
+      expect(docs[PROGRESS_PATH].forcedSubmit).toBe('time');
+    }
+  });
+
+  it('scores mastered cards only on a flashcards-mode Check sent late', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION_PATH]: timed({ checkMode: 'flashcards' }),
+      [PROGRESS_PATH]: {
+        ...started(NOW - 60 * 60_000),
+        cards: { c1: { s: 3, due: 9, c: 3, w: 0 } },
+      },
+    };
+    await expect(
+      handleSubmitFlashcardCheck(
+        makeDb(docs),
+        student,
+        { assignmentId: 'a1', answerLog: [] },
+        NOW
+      )
+    ).resolves.toMatchObject({ score: 1, total: 4 });
+    expect(docs[PROGRESS_PATH].forcedSubmit).toBe('time');
   });
 
   it('refuses a forced submission without the rule that forces it', async () => {

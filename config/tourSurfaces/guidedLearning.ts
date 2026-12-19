@@ -23,22 +23,7 @@ export const SURFACES: TourSurfaceMap = {
       'library-shell.archive-edit-classes':
         'library-shell.card-menu:guided-learning#row-1',
       'gl-manager.folder-name': 'gl-manager.folder-new',
-      'gl-manager.preview-close':
-        'library-shell.card-open:guided-learning#row-1',
-      'gl-manager.preview-open-editor':
-        'library-shell.card-open:guided-learning#row-1',
-      'gl-manager.preview-play':
-        'library-shell.card-open:guided-learning#row-1',
     },
-  },
-  // Hop surfaces own no anchors (the face lists the manager first): openers revealed inside the library view.
-  'guidedLearning.face.preview': {
-    label: 'Guided Learning set preview pane (click a set card)',
-    kind: 'panel',
-    widgetType: 'guided-learning',
-    opensWith: 'library-shell.card-open:guided-learning#row-1',
-    needs: ['widget-on-stage', 'library-item'],
-    files: [`${GLC}GuidedLearningManager.tsx`],
   },
   'guidedLearning.face.in-progress': {
     label: 'Guided Learning In Progress tab (assignment cards)',
@@ -80,12 +65,14 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'library-shell.card-primary-action:guided-learning#row-1',
     parent: 'guidedLearning.face.in-progress',
     needs: ['widget-on-stage', 'library-item', 'student-data'],
-    // Widget.tsx's only anchor is the results error/view-only Back button.
     files: [
       `${GL}Widget.tsx`,
       `${GLC}GuidedLearningResults.tsx`,
       `${GLC}results/`,
     ],
+    inner: {
+      'gl-results.question-result': 'gl-results.question-results',
+    },
   },
   'guidedLearning.assign': {
     label: 'Guided Learning assign stepper (Assign on a set card)',
@@ -117,9 +104,9 @@ export const SURFACES: TourSurfaceMap = {
     label: 'Guided Learning Studio editor',
     kind: 'editor',
     widgetType: 'guided-learning',
-    opensWith: 'gl-manager.preview-open-editor',
+    opensWith: 'library-shell.card-open:guided-learning#row-1',
     alsoOpensWith: ['library-shell.new:guided-learning'],
-    parent: 'guidedLearning.face.preview',
+    parent: 'guidedLearning.face',
     needs: ['widget-on-stage', 'library-item'],
     files: [`${GLC}studio/`, `${GLC}EditorHeader.tsx`],
     inner: {
@@ -331,20 +318,12 @@ export const SURFACES: TourSurfaceMap = {
     ],
   },
   'guidedLearning.gradebook.analysis': {
-    label: 'Gradebook Data analysis tab (URL /gradebook/{classId}/analysis)',
+    label: 'Gradebook Analysis tab (URL /gradebook/{classId}/analysis)',
     kind: 'panel',
     opensWith: 'gradebook.tab:gradebook#analysis',
     parent: 'guidedLearning.gradebook',
     needs: ['class', 'student-data'],
-    files: [`${GB}analysis/`, `${GB}charts/`],
-    inner: {
-      'gradebook.analysis.filter-category': 'gradebook.analysis.filters',
-      'gradebook.analysis.filter-activity-type': 'gradebook.analysis.filters',
-      'gradebook.analysis.filter-target': 'gradebook.analysis.filters',
-      'gradebook.analysis.filter-group': 'gradebook.analysis.filters',
-      'gradebook.analysis.filter-flag': 'gradebook.analysis.filters',
-      'gradebook.analysis.filter-accommodations': 'gradebook.analysis.filters',
-    },
+    files: [`${GB}analysis/GradebookAnalysis.tsx`],
   },
   'guidedLearning.gradebook.student': {
     label: 'Gradebook student view (click a student name)',

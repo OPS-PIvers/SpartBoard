@@ -1,7 +1,7 @@
-// Support staff grant checks (docs/plans/SUPPORT_STAFF.md, ADR 0015); every staff callable gates through these.
 import { HttpsError } from 'firebase-functions/v2/https';
 import type { Firestore, WriteBatch } from 'firebase-admin/firestore';
 import {
+  SUPPORT_STAFF_CASELOAD_COLLECTION,
   SUPPORT_STAFF_FEATURE_ID,
   SUPPORT_STAFF_GRANTS_COLLECTION,
   SUPPORT_STAFF_LOG_COLLECTION,
@@ -12,7 +12,6 @@ import {
 
 const str = (v: unknown): v is string => typeof v === 'string' && v !== '';
 
-/** A stored grant that gives access now: approved and from this school year (S10, S12). */
 export function liveGrant(
   data: unknown,
   now: number
@@ -33,7 +32,6 @@ export function liveGrant(
   return g as SupportStaffGrant;
 }
 
-/** Every live grant a staff member holds, across all teachers. */
 export async function loadStaffGrants(
   db: Firestore,
   staffEmail: string,
@@ -48,7 +46,23 @@ export async function loadStaffGrants(
     .filter((g): g is SupportStaffGrant => g !== null);
 }
 
-/** The ClassLink student ids a staff member may see in one teacher's Class (S3). Empty means none. */
+export async function hasSupportStaffCaseload(
+  db: Firestore,
+  staffEmail: string,
+  now: number
+): Promise<boolean> {
+  const [grants, snap] = await Promise.all([
+    loadStaffGrants(db, staffEmail, now),
+    db
+      .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
+      .where('staffEmail', '==', staffEmail.trim().toLowerCase())
+      .get(),
+  ]);
+  if (grants.length > 0) return true;
+  const year = schoolYearOf(now);
+  return snap.docs.some((d) => d.get('schoolYear') === year);
+}
+
 export async function attachedStudentIds(
   db: Firestore,
   staffEmail: string,
@@ -70,7 +84,6 @@ export async function attachedStudentIds(
   return ids;
 }
 
-/** Throws permission-denied unless the staff member holds a live grant for this student in this Class. */
 export async function assertAttached(
   db: Firestore,
   staffEmail: string,
@@ -91,13 +104,11 @@ export async function assertAttached(
   }
 }
 
-/** S24 gate: the caller passes the `support-staff` preview flag. */
 export async function assertSupportStaffFeature(
   db: Firestore,
   email: string | null,
   uid: string
 ): Promise<void> {
-  // Lazy: featureGrant pulls heavy deps a staff callable otherwise doesn't need.
   const { isGlobalFeatureGranted } = await import('../featureGrant');
   if (
     !(await isGlobalFeatureGranted(db, SUPPORT_STAFF_FEATURE_ID, email, uid))
@@ -106,7 +117,6 @@ export async function assertSupportStaffFeature(
   }
 }
 
-/** S22: queue one record entry on a batch; `schoolYear` is stamped here. */
 export function addLogEntry(
   db: Firestore,
   batch: WriteBatch,

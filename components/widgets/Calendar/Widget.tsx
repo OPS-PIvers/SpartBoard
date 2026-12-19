@@ -25,6 +25,7 @@ import { useSubShareCalendar } from './useSubShareCalendar';
 import { CalendarAgenda } from './CalendarAgenda';
 import { dedupeEvents, toSeconds } from './agendaUtils';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
@@ -32,13 +33,6 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
   const { addWidget } = useDashboardActions();
   const buildingId = useWidgetBuildingId(widget);
   const { subscribeToPermission } = useFeaturePermissions();
-  // Path B: the personal-calendar fetch needs the `calendar.readonly` scope,
-  // which is NOT requested at login. We acquire it ON DEMAND here — SILENTLY
-  // in the effect (never a popup from a non-gesture context). For users who
-  // already granted it (all current Orono users) the silent acquisition returns
-  // a token and the fetch proceeds exactly as before; for never-granted users
-  // it returns null and we render a "Connect Google Calendar" CTA whose click
-  // (a user gesture) re-requests the scope interactively.
   const { ensureGoogleScope } = useAuth();
   const globalStyle = useGlobalStyle();
   const config = widget.config as CalendarConfig;
@@ -61,17 +55,9 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     null
   );
   const [personalEvents, setPersonalEvents] = useState<CalendarEvent[]>([]);
-  // The on-demand `calendar.readonly` access token, or null until/unless one is
-  // available. Drives whether the personal section is "connected".
   const [calendarToken, setCalendarToken] = useState<string | null>(null);
-  // True once the SILENT acquisition has resolved to "no token" — i.e. the user
-  // hasn't granted Calendar. Gates the connect CTA so it only shows after we've
-  // confirmed silent acquisition failed (not during the in-flight window).
   const [calendarNeedsConnect, setCalendarNeedsConnect] = useState(false);
 
-  // In a share the teacher's events come from the bundle: a substitute holds
-  // no token for someone else's Google account, so nothing here is acquired
-  // or fetched.
   const shared = useSubShareCalendar(widget.id);
   const inShare = shared.active;
 
@@ -82,15 +68,11 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     [calendarToken]
   );
 
-  // Midnight refresh: update every 60 s so the event filter and blocked-date
-  // check re-evaluate when the calendar day rolls over without any other dep
-  // changing (same pattern as CountdownWidget).
   const [todayMidnightMs, setTodayMidnightMs] = useState(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     return d.getTime();
   });
-  // Minute tick so finished events drop off the day view.
   const [, setMinuteTick] = useState(0);
   useEffect(() => {
     const id = setInterval(() => {
@@ -102,7 +84,6 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     return () => clearInterval(id);
   }, []);
 
-  // 1. Subscribe to Global Admin Config (Proxy Source)
   useEffect(() => {
     return subscribeToPermission('calendar', (perm) => {
       if (perm?.config) {
@@ -112,11 +93,6 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     });
   }, [subscribeToPermission]);
 
-  // 2a. Silently acquire the calendar.readonly token (Path B). Runs only when
-  // there are personal calendars to fetch and no token yet. NON-interactive —
-  // an effect has no user gesture, so we must never open a popup here. Already-
-  // granted users get a token silently; never-granted users resolve to null and
-  // we flip `calendarNeedsConnect` to surface the connect CTA.
   useEffect(() => {
     if (inShare || personalIds.length === 0 || calendarToken !== null) return;
     let cancelled = false;
@@ -135,7 +111,6 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     };
   }, [inShare, personalIds.length, calendarToken, ensureGoogleScope]);
 
-  // 2b. Fetch Personal Events once we have a calendar service + IDs.
   useEffect(() => {
     if (!calendarService || personalIds.length === 0) {
       return;
@@ -162,12 +137,6 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
         const results = await Promise.all(allPromises);
         if (!cancelled) setPersonalEvents(results.flat());
       } catch (err) {
-        // A 401/403 means the on-demand calendar token expired (GIS tokens
-        // have a ~1h TTL and this snapshot isn't on AuthContext's refresh
-        // loop). Clear it so the silent probe (effect 2a) re-mints a fresh
-        // token and auto-recovers without a reload — mirrors
-        // AdminCalendarFetcher's per-cycle re-acquire. A genuinely revoked
-        // scope makes the re-probe resolve to null (connect CTA), not a loop.
         const status = (err as { status?: number } | null)?.status;
         if ((status === 401 || status === 403) && !cancelled) {
           setCalendarToken(null);
@@ -183,8 +152,6 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     };
   }, [calendarService, personalIds, todayMidnightMs]);
 
-  // Connect CTA handler — INTERACTIVE (driven by a user click), so a popup is
-  // allowed. On success we store the token, which triggers the fetch effect.
   const handleConnectCalendar = useCallback(async () => {
     const token = await ensureGoogleScope('calendar.readonly', {
       interactive: true,
@@ -195,7 +162,6 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     }
   }, [ensureGoogleScope]);
 
-  // Combined events for display (Local + Building Synced + Personal)
   const displayEvents = useMemo(() => {
     const buildingDefaults = buildingId
       ? globalConfig?.buildingDefaults?.[buildingId]
@@ -215,7 +181,6 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
         ? personalEvents
         : [];
 
-    // Merge local, building static, building proxied, and personal events
     const combined = [
       ...localEvents,
       ...staticEvents,
@@ -223,7 +188,6 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
       ...validatedPersonalEvents,
     ];
 
-    // Deduplicate by date + title + start time
     const unique = dedupeEvents(combined);
 
     const sorted = unique.sort(
@@ -231,7 +195,6 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
         a.date.localeCompare(b.date) || toSeconds(a.time) - toSeconds(b.time)
     );
 
-    // Filter by daysVisible if set
     const daysVisible = config.daysVisible ?? 5;
     const today = new Date(todayMidnightMs);
     const futureLimit = new Date(today);
@@ -261,10 +224,8 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     shared.events,
   ]);
 
-  // Blocked Date logic
   const isBlocked = useMemo(() => {
     if (!isBuildingSyncEnabled) return false;
-    // Same helper CalendarConfigurationModal writes with, so producer and consumer can't drift back to UTC.
     const today = getLocalIsoDate(new Date(todayMidnightMs));
     return globalConfig?.blockedDates?.includes(today);
   }, [isBuildingSyncEnabled, globalConfig, todayMidnightMs]);
@@ -326,26 +287,14 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     );
   }
 
-  // Use local-time methods — toISOString() converts to UTC first, which shifts
-  // the date backward for UTC+ users (e.g. a user at UTC+12 at local midnight
-  // sees the *previous* date in UTC, so "Today" never highlights correctly).
   const todayD = new Date(todayMidnightMs);
   const today = `${todayD.getFullYear()}-${String(todayD.getMonth() + 1).padStart(2, '0')}-${String(todayD.getDate()).padStart(2, '0')}`;
   const now = new Date();
   const nowSeconds =
     now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
 
-  // Card height: small enough that 4 always fit without clipping (short widgets),
-  // but capped so taller widgets naturally show more than 4 events.
   const rowHeight = `min(calc((100% - min(30px, 6cqmin)) / 4), min(120px, 22cqmin))`;
 
-  // Show the connect affordance only when the teacher has configured personal
-  // calendars, we've confirmed the silent calendar.readonly acquisition failed
-  // (`calendarNeedsConnect`), and we don't have a token yet. Never shows for
-  // already-granted users (the silent path returns a token) or when no personal
-  // calendars are configured.
-  // In a share this stays false because the acquisition above never runs, so
-  // a substitute is never asked to connect their own Google account.
   const showConnectCalendar =
     personalIds.length > 0 && calendarNeedsConnect && !isCalendarConnected;
 
@@ -435,15 +384,20 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
                       className="flex items-center min-w-0 overflow-hidden"
                       style={{ gap: 'min(6px, 1.5cqmin)' }}
                     >
-                      <span
-                        className="font-black uppercase tracking-widest shrink-0"
+                      <SectionLabel
+                        as="span"
+                        size="inherit"
+                        weight="black"
+                        tone="inherit"
+                        block={false}
+                        className="shrink-0"
                         style={{
                           fontSize: `calc(min(${Math.round(20 * textScale)}px, ${(4.5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                           color: isToday ? 'rgb(99, 102, 241)' : fontColor,
                         }}
                       >
                         {isToday ? 'Today' : event.date}
-                      </span>
+                      </SectionLabel>
                       {event.time && (
                         <span
                           className="font-medium text-slate-400 min-w-0 truncate"

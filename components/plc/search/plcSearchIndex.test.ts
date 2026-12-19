@@ -9,7 +9,6 @@ import {
   type PlcSearchRecord,
 } from './plcSearchIndex';
 
-/** Tiny record builder so the cases stay readable. */
 function rec(
   partial: Partial<PlcSearchRecord> & Pick<PlcSearchRecord, 'id' | 'title'>
 ): PlcSearchRecord {
@@ -92,7 +91,6 @@ describe('searchPlcRecords — snippet matching', () => {
     const flat = flattenSearchGroups(
       searchPlcRecords(records, 'photosynthesis')
     );
-    // 'b' matches in the title (tier 0/1), 'a' only in the snippet (tier 2).
     expect(flat.map((r) => r.id)).toEqual(['b', 'a']);
     expect(flat[0].matchedField).toBe('title');
     expect(flat[1].matchedField).toBe('snippet');
@@ -121,16 +119,12 @@ describe('searchPlcRecords — ranking', () => {
   });
 
   it('breaks ties by title then id for a stable, deterministic order', () => {
-    // Same query offset (all titles are "<word> quiz" with 'quiz' at offset 5),
-    // so ordering falls through to title localeCompare, then id.
     const records = [
       rec({ id: 'z', title: 'Alpha quiz' }),
       rec({ id: 'a', title: 'Alpha quiz' }),
       rec({ id: 'm', title: 'Beta. quiz' }),
     ];
     const flat = flattenSearchGroups(searchPlcRecords(records, 'quiz'));
-    // 'Alpha quiz' < 'Beta. quiz' by title; the two 'Alpha quiz' rows tie on
-    // title and are broken by id ('a' < 'z').
     expect(flat.map((r) => r.id)).toEqual(['a', 'z', 'm']);
   });
 
@@ -212,8 +206,6 @@ describe('searchPlcRecords — grouping', () => {
   });
 
   it('caps the total number of results across all groups', () => {
-    // Spread well beyond the total cap across all four sections, each filled
-    // past its per-section limit, so the global cap is what bites.
     const sections = ['assessments', 'docs', 'sharedBoards'] as const;
     const records: PlcSearchRecord[] = [];
     for (const section of sections) {

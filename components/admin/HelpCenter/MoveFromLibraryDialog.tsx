@@ -1,12 +1,9 @@
 import React, { useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { Loader2 } from 'lucide-react';
+
 import { Modal } from '@/components/common/Modal';
-import {
-  Btn,
-  Checkbox,
-  Select,
-} from '@/components/admin/Organization/components/primitives';
+import { Btn } from '@/components/admin/Organization/components/primitives';
+import { Checkbox } from '@/components/common/Checkbox';
 import { useDialog } from '@/context/useDialog';
 import type { UseGuidedLearningResult } from '@/hooks/useGuidedLearning';
 import type { HelpItemKind, HelpResourceItem } from '@/types/helpCenter';
@@ -20,6 +17,8 @@ import {
 } from '@/utils/helpCenterItems';
 import { helpCenterSetIdsOf } from '@/components/widgets/GuidedLearning/utils/helpCenterSets';
 import { SearchField } from '@/components/common/SearchField';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 type Owner = 'mine' | 'building';
 type TypeFilter = 'all' | HelpItemKind;
@@ -48,7 +47,6 @@ interface MoveFromLibraryDialogProps {
   onClose: () => void;
 }
 
-/** Picks library guides and moves each into the Help Center, Hidden and Unfiled (H14). */
 export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
   library,
   items,
@@ -78,7 +76,6 @@ export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
         owner: 'mine',
         source: { kind: 'personal', set },
       })),
-    // Index entries never include Web tours; a flagged set with no item stays here so it can be filed.
     ...library.buildingSets
       .filter((set) => !filed.has(set.id))
       .map((set): Row => ({
@@ -171,11 +168,7 @@ export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
             onClick={() => void handleMove()}
             disabled={pickedRows.length === 0 || moving}
             {...tourAttr('admin.help-center.move-confirm')}
-            icon={
-              moving ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : undefined
-            }
+            icon={moving ? <Spinner size="sm" /> : undefined}
           >
             {pickedRows.length > 0 ? `Move ${pickedRows.length}` : 'Move'}
           </Btn>
@@ -194,9 +187,8 @@ export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
             Type
             <Select
               value={type}
-              onChange={(e) => setType(e.target.value as TypeFilter)}
-              {...tourAttr('admin.help-center.move-type')}
-              className="h-11!"
+              onChange={(next) => setType(next)}
+              anchor={tourAttr('admin.help-center.move-type')}
             >
               <option value="all">All</option>
               <option value="live-tour">Live tour</option>
@@ -207,9 +199,8 @@ export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
             Owner
             <Select
               value={owner}
-              onChange={(e) => setOwner(e.target.value as Owner)}
-              {...tourAttr('admin.help-center.move-owner')}
-              className="h-11!"
+              onChange={(next) => setOwner(next)}
+              anchor={tourAttr('admin.help-center.move-owner')}
             >
               <option value="mine">Mine</option>
               <option value="building">Building</option>
@@ -222,7 +213,7 @@ export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
         >
           {loading && shown.length === 0 ? (
             <li className="flex items-center gap-2 py-3 text-sm text-slate-500">
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              <Spinner size="sm" />
               Loading guides...
             </li>
           ) : shown.length === 0 ? (
@@ -233,9 +224,9 @@ export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
                   <Checkbox
                     checked={picked.has(row.key)}
-                    onChange={(e) => toggle(row.key, e.target.checked)}
+                    onChange={(checked) => toggle(row.key, checked)}
                     disabled={moving}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.help-center.move-pick',
                       'help',
                       row.key

@@ -1,5 +1,6 @@
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React from 'react';
-import { ArrowLeft, ClipboardList, Loader2 } from 'lucide-react';
+import { ArrowLeft, ClipboardList } from 'lucide-react';
 import { spaNavigate } from '@/utils/plcPath';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -14,6 +15,7 @@ import { GradebookGrid } from './GradebookGrid';
 import { GradebookAnalysis } from './analysis/GradebookAnalysis';
 import { GradebookAnalyzeModal } from './analysis/GradebookAnalyzeModal';
 import { GradebookStudentView } from './student/GradebookStudentView';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const isTyping = (el: EventTarget | null): boolean =>
   el instanceof HTMLElement &&
@@ -57,34 +59,23 @@ export const GradebookShell: React.FC<{
           Gradebook
         </h1>
         {rosterId && (
-          <div
-            role="tablist"
-            {...tourAttr('gradebook.tabs')}
-            className="flex gap-0.5 rounded-lg bg-white/15 p-1"
-          >
-            {(
+          <SegmentedControl
+            tone="onDark"
+            ariaLabel="Gradebook views"
+            anchor={tourAttr('gradebook.tabs')}
+            value={tab}
+            onChange={(id) => spaNavigate(buildGradebookPath(rosterId, id))}
+            options={(
               [
                 ['grid', 'Grades'],
-                ['analysis', 'Data analysis'],
+                ['analysis', 'Analysis'],
               ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                onClick={() => spaNavigate(buildGradebookPath(rosterId, id))}
-                {...tourFieldAttr('gradebook.tab', 'gradebook', id)}
-                className={`h-7 rounded-md px-3 text-[13px] font-semibold ${
-                  tab === id
-                    ? 'bg-white text-brand-blue-dark shadow-xs'
-                    : 'text-white/85 hover:bg-white/15'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+            ).map(([id, label]) => ({
+              value: id,
+              label,
+              anchor: tourFieldAttr('gradebook.tab', 'gradebook', id),
+            }))}
+          />
         )}
         <span className="flex-1" />
       </header>
@@ -103,7 +94,6 @@ export const GradebookEmpty: React.FC<{ title: string; body?: string }> = ({
   </div>
 );
 
-/** The gradebook page for one class: header, sub-bar and the routed body (D4, D19). */
 export const GradebookPage: React.FC<{
   parsed: ParsedGradebookPath;
   onClose: () => void;
@@ -142,14 +132,7 @@ export const GradebookPage: React.FC<{
 
   let body: React.ReactNode;
   if (gb.status === 'loading') {
-    body = (
-      <div className="grid flex-1 place-items-center">
-        <Loader2
-          className="h-10 w-10 animate-spin text-brand-blue-primary"
-          aria-label="Loading"
-        />
-      </div>
-    );
+    body = <PageSkeleton />;
   } else if (gb.status === 'error') {
     body = (
       <GradebookEmpty

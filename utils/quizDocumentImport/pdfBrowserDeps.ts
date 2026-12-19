@@ -1,10 +1,3 @@
-/**
- * Browser wiring for the PDF reader: pdf.js for the text layer, and tesseract
- * for a page that was scanned rather than typed. Kept apart from
- * `pdfReader.ts` so the line grouping and the text-layer-vs-OCR decision stay
- * testable without a real PDF, the same split `utils/paperScanRaster.ts` uses.
- */
-
 import type { OcrLine, OcrPage } from './pdfLayout';
 import {
   readPageText,
@@ -14,7 +7,6 @@ import {
 import { inlineImagesOnPage, picturesOnPage } from './pdfPictures';
 import { TESSERACT_PATHS } from '@/utils/selfHostedAssets';
 
-/** pdf.js viewport scale is relative to 72 dpi; 200 dpi is what OCR wants. */
 const OCR_SCALE = 200 / 72;
 
 type LoadedPdf = Awaited<ReturnType<typeof loadPdfDocument>>;
@@ -26,7 +18,6 @@ async function loadPdfDocument(file: Blob) {
     'pdfjs-dist/build/pdf.worker.min.mjs',
     import.meta.url
   ).toString();
-  // Font names are how a bold answer is told from the rest.
   const task = pdfjs.getDocument({
     data: bytes,
     wasmUrl: '/pdfjs-wasm/',
@@ -36,7 +27,6 @@ async function loadPdfDocument(file: Blob) {
   return { doc, task, ops: pdfjs.OPS };
 }
 
-/** How many pages a PDF has, without reading any of them. */
 export async function pdfPageCount(file: Blob): Promise<number> {
   const { doc, task } = await loadPdfDocument(file);
   const count = doc.numPages;
@@ -44,7 +34,6 @@ export async function pdfPageCount(file: Blob): Promise<number> {
   return count;
 }
 
-/** Paint one page and hand tesseract a PNG; both are loaded on demand. */
 async function ocrPage(
   doc: LoadedPdf['doc'],
   pageNumber: number
@@ -65,7 +54,6 @@ async function ocrPage(
     const { default: Tesseract } = await import('tesseract.js');
     const worker = await Tesseract.createWorker('eng', 1, TESSERACT_PATHS);
     try {
-      // `blocks` is off by default; it carries the word boxes the layout needs (R3).
       const result = await worker.recognize(
         canvas.toDataURL('image/png'),
         {},
@@ -92,10 +80,6 @@ async function ocrPage(
   }
 }
 
-/**
- * Deps for `readQuizDocument`. The document is opened once and shared between
- * the text pass and any OCR pass, so a scanned page isn't parsed twice.
- */
 export async function browserPdfDeps(file: Blob): Promise<PdfReaderDeps> {
   const { doc, task, ops } = await loadPdfDocument(file);
   return {
@@ -108,8 +92,6 @@ export async function browserPdfDeps(file: Blob): Promise<PdfReaderDeps> {
             height: page.getViewport({ scale: 1 }).height,
             getTextContent: async () => {
               const content = await page.getTextContent();
-              // pdf.js interleaves marked-content markers with the real
-              // fragments; only the latter carry a position.
               const items: PdfTextItem[] = [];
               for (const entry of content.items) {
                 const candidate = entry as Partial<PdfTextItem>;

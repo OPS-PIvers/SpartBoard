@@ -1,4 +1,3 @@
-// DEV-only: the PLC quiz assign on the stepper (D21), as PlcNewQuizAssignmentModal renders it, for /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import { QuizAssignStepper } from '@/components/widgets/QuizWidget/components/QuizAssignStepper';

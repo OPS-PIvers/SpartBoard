@@ -12,21 +12,10 @@ vi.mock('@/components/common/library/assignStepper/SupportsEditor', () => ({
   SupportsEditor: () => null,
 }));
 
-// An existing class saves on its own; closing flushes it. New Class still has Save.
 const saveClassButton = () =>
   screen.queryByRole('button', { name: /^save$/i }) ??
-  screen.getByRole('button', { name: /^close$/i });
+  screen.getByRole('button', { name: /^back to my classes$/i });
 
-/**
- * Tests for the row-based roster editor. Each student is a directly
- * editable row (not a textarea slice). Tests add rows via "Add Student"
- * and type into per-row inputs to simulate the real UX.
- *
- * Default state (Slice 4): showLastNames=true, showPins=true,
- * showRestrictions=true, showEmails=false.
- * Tests that rely on the old single-name ("Full name") placeholder must
- * explicitly toggle last-names OFF first.
- */
 async function toggleColumn(
   user: ReturnType<typeof userEvent.setup>,
   name: RegExp
@@ -50,11 +39,9 @@ describe('RosterEditorModal', () => {
 
     expect(screen.getByPlaceholderText(/class name/i)).toBeInTheDocument();
     expect(screen.getByText(/no students yet/i)).toBeInTheDocument();
-    // No rows yet, so no name inputs
     expect(
       screen.queryByPlaceholderText(/^first name$/i)
     ).not.toBeInTheDocument();
-    // Columns menu: First, Last and Group Restrictions show; PIN and Email start hidden.
     await user.click(screen.getByRole('button', { name: /^columns$/i }));
     expect(
       screen.getByRole('menuitemcheckbox', { name: /last name/i })
@@ -80,8 +67,6 @@ describe('RosterEditorModal', () => {
       />
     );
 
-    // No roster yet — the whole tab strip (Students/Groups/Accommodations)
-    // is gated on `roster`, so activeTab can never resolve to 'accommodations'.
     expect(
       screen.queryByRole('tab', { name: /accommodations/i })
     ).not.toBeInTheDocument();
@@ -98,11 +83,9 @@ describe('RosterEditorModal', () => {
       />
     );
 
-    // Last names are ON by default — adding a row yields "First name"/"Last name"
     await user.click(screen.getByRole('button', { name: /add student/i }));
     expect(screen.getByPlaceholderText(/^first name$/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/^last name$/i)).toBeInTheDocument();
-    // Unticking Last Name collapses to single-name mode
     await toggleColumn(user, /last name/i);
     expect(screen.getByPlaceholderText(/^full name$/i)).toBeInTheDocument();
   });
@@ -123,7 +106,6 @@ describe('RosterEditorModal', () => {
 
     await user.type(screen.getByPlaceholderText(/class name/i), 'New Class');
 
-    // Collapse last-name column so inputs show "Full name" placeholder
     await toggleColumn(user, /last name/i);
 
     await user.click(screen.getByRole('button', { name: /add student/i }));
@@ -191,7 +173,6 @@ describe('RosterEditorModal', () => {
       />
     );
 
-    // Last names are already visible by default — no toggle needed
     await user.click(screen.getByRole('button', { name: /add student/i }));
 
     const firstInputs = screen.getAllByPlaceholderText(/^first name$/i);
@@ -285,7 +266,6 @@ describe('RosterEditorModal', () => {
     const { rerender } = render(
       <RosterEditorModal roster={existing} {...props} />
     );
-    // Changed elsewhere while this modal is open.
     rerender(
       <RosterEditorModal
         roster={{
@@ -340,7 +320,6 @@ describe('RosterEditorModal', () => {
     const { rerender } = render(
       <RosterEditorModal roster={existing} {...props} />
     );
-    // Changed elsewhere while this modal is open.
     rerender(
       <RosterEditorModal
         roster={{
@@ -412,7 +391,6 @@ describe('RosterEditorModal', () => {
     );
     await user.click(saveClassButton());
     await waitFor(() => expect(onSave).toHaveBeenCalled());
-    // Alice's setting is cleared, so the one left is Bo's, saved elsewhere.
     expect(
       await screen.findByRole('tab', { name: /accommodations \(1\)/i })
     ).toBeInTheDocument();
@@ -449,7 +427,6 @@ describe('RosterEditorModal', () => {
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledTimes(1);
     });
-    // No groups arg — legacy path must not touch the groups field.
     expect(onSave.mock.calls[0]).toHaveLength(2);
   });
 
@@ -477,13 +454,11 @@ describe('RosterEditorModal', () => {
       />
     );
 
-    // Remove Alice from the Students tab...
     const removeButtons = screen.getAllByRole('button', {
       name: /remove student/i,
     });
     await user.click(removeButtons[0]);
 
-    // ...then the Groups tab badge should already read 1, not the stale 2.
     await user.click(screen.getByRole('tab', { name: /groups/i }));
     expect(screen.getByText('1 student')).toBeInTheDocument();
   });
@@ -519,7 +494,6 @@ describe('RosterEditorModal', () => {
     await user.click(screen.getByRole('button', { name: /split class/i }));
 
     const nameField = screen.getByLabelText(/group name/i);
-    // Prefilled and dated so repeat splits stay tellable apart (plan D18).
     expect((nameField as HTMLInputElement).value).toMatch(/^Teams – /);
     await user.clear(nameField);
     await user.type(nameField, 'Teams');
@@ -539,7 +513,6 @@ describe('RosterEditorModal', () => {
       'Teams (2)',
       'Teams (3)',
     ]);
-    // Every student lands in exactly one group, keyed by id not display name.
     const assigned = groups?.flatMap((g) => g.studentIds) ?? [];
     expect(assigned.slice().sort()).toEqual([
       's0',
@@ -576,7 +549,6 @@ describe('RosterEditorModal', () => {
     );
 
     await user.click(screen.getByRole('tab', { name: /groups/i }));
-    // RosterEmptyState carries the only add CTA; the footer keeps just Split.
     expect(screen.getAllByRole('button', { name: /new group/i })).toHaveLength(
       1
     );
@@ -636,7 +608,6 @@ describe('RosterEditorModal', () => {
       />
     );
 
-    // Start in single-name mode by collapsing the last-name column first
     await toggleColumn(user, /last name/i);
 
     await user.click(screen.getByRole('button', { name: /add student/i }));
@@ -648,7 +619,6 @@ describe('RosterEditorModal', () => {
     names = screen.getAllByPlaceholderText(/^full name$/i);
     await user.type(names[2], 'Charlie');
 
-    // Now expand last-name column — names should be split
     await toggleColumn(user, /last name/i);
 
     const firsts = screen.getAllByPlaceholderText(/^first name$/i);
@@ -672,7 +642,6 @@ describe('RosterEditorModal', () => {
       />
     );
 
-    // Last names are already visible by default — add students directly
     await user.click(screen.getByRole('button', { name: /add student/i }));
     await user.type(screen.getByPlaceholderText(/^first name$/i), 'Alice');
     await user.type(screen.getByPlaceholderText(/^last name$/i), 'Smith');
@@ -683,7 +652,6 @@ describe('RosterEditorModal', () => {
     await user.type(firsts[1], 'Bob');
     await user.type(lasts[1], 'Jones');
 
-    // Untick Last Name in the Columns menu
     await toggleColumn(user, /last name/i);
 
     const fullNames = screen.getAllByPlaceholderText(/^full name$/i);
@@ -833,14 +801,12 @@ describe('RosterEditorModal', () => {
 
     await user.type(screen.getByPlaceholderText(/class name/i), 'Delete Test');
 
-    // Add students using "First name" placeholder (last names visible by default)
     await user.click(screen.getByRole('button', { name: /add student/i }));
     await user.type(screen.getByPlaceholderText(/^first name$/i), 'Alice');
     await user.click(screen.getByRole('button', { name: /add student/i }));
     const names = screen.getAllByPlaceholderText(/^first name$/i);
     await user.type(names[1], 'Bob');
 
-    // Delete the first row
     const removeButtons = screen.getAllByRole('button', {
       name: /remove student/i,
     });
@@ -884,6 +850,171 @@ describe('RosterEditorModal', () => {
     consoleError.mockRestore();
   });
 
+  describe('Accommodations set elsewhere', () => {
+    const base: ClassRoster = {
+      id: 'r1',
+      name: 'Existing Class',
+      students: [
+        { id: 's1', firstName: 'Alice', lastName: 'Smith', pin: '01' },
+        { id: 's2', firstName: 'Bo', lastName: 'Diddley', pin: '02' },
+      ],
+      driveFileId: null,
+      studentCount: 2,
+      createdAt: Date.now(),
+    };
+    it('shows a support staff change that arrives while Edit Class is open', async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const { rerender } = render(
+        <RosterEditorModal
+          isOpen
+          roster={base}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await user.click(screen.getByRole('tab', { name: /accommodations/i }));
+      expect(screen.queryByText(/2x time/)).toBeNull();
+      rerender(
+        <RosterEditorModal
+          isOpen
+          roster={{
+            ...base,
+            defaultOverridesByStudentId: { s1: { timeMultiplier: 2 } },
+          }}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      expect(screen.getByText(/2x time/)).toBeInTheDocument();
+      expect(
+        screen.getByRole('tab', { name: /accommodations \(1\)/i })
+      ).toBeInTheDocument();
+    });
+
+    it("keeps the teacher's unsaved edit for one student and takes the arrival for another", async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const roster: ClassRoster = {
+        ...base,
+        defaultOverridesByStudentId: { s1: { timeMultiplier: 2 } },
+      };
+      const { rerender } = render(
+        <RosterEditorModal
+          isOpen
+          roster={roster}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await user.click(screen.getByRole('tab', { name: /accommodations/i }));
+      await user.click(
+        screen.getByRole('button', {
+          name: 'Edit accommodations for Smith, Alice',
+        })
+      );
+      await user.click(
+        within(
+          screen.getByRole('radiogroup', { name: 'Time limit' })
+        ).getByRole('radio', { name: 'Same as class' })
+      );
+      rerender(
+        <RosterEditorModal
+          isOpen
+          roster={{
+            ...roster,
+            defaultOverridesByStudentId: {
+              s1: { timeMultiplier: 2 },
+              s2: { timeMultiplier: 'unlimited' },
+            },
+          }}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await user.click(saveClassButton());
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
+      const overrides = onSave.mock.calls.at(-1)?.[3] as Record<
+        string,
+        unknown
+      >;
+      expect(overrides).toEqual({ s2: { timeMultiplier: 'unlimited' } });
+    });
+
+    it("takes an arriving setting while keeping the teacher's edit to another", async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const roster: ClassRoster = {
+        ...base,
+        defaultOverridesByStudentId: {
+          s1: { timeMultiplier: 2, language: 'es' },
+        },
+      };
+      const { rerender } = render(
+        <RosterEditorModal
+          isOpen
+          roster={roster}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await user.click(screen.getByRole('tab', { name: /accommodations/i }));
+      await user.click(
+        screen.getByRole('button', {
+          name: 'Edit accommodations for Smith, Alice',
+        })
+      );
+      await user.click(
+        within(
+          screen.getByRole('radiogroup', { name: 'Time limit' })
+        ).getByRole('radio', { name: 'Same as class' })
+      );
+      rerender(
+        <RosterEditorModal
+          isOpen
+          roster={{
+            ...roster,
+            defaultOverridesByStudentId: {
+              s1: { timeMultiplier: 2, language: 'fr' },
+            },
+          }}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await user.click(saveClassButton());
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
+      expect(onSave.mock.calls.at(-1)?.[3]).toEqual({ s1: { language: 'fr' } });
+    });
+
+    it("does not save an arrival back as the teacher's own change", async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const { rerender } = render(
+        <RosterEditorModal
+          isOpen
+          roster={base}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      rerender(
+        <RosterEditorModal
+          isOpen
+          roster={{
+            ...base,
+            defaultOverridesByStudentId: { s1: { timeMultiplier: 2 } },
+          }}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await user.type(screen.getByDisplayValue('Existing Class'), 'x');
+      await waitFor(() => expect(onSave).toHaveBeenCalled(), { timeout: 4000 });
+      expect(onSave.mock.calls.at(-1)).toHaveLength(2);
+    });
+  });
+
   describe('Bell period', () => {
     const existing: ClassRoster = {
       id: 'r1',
@@ -922,7 +1053,6 @@ describe('RosterEditorModal', () => {
           bellPeriodOptions={options}
         />
       );
-      // Closing an untouched class writes nothing.
       await user.click(saveClassButton());
       expect(onSave).not.toHaveBeenCalled();
       unmount();
@@ -1013,7 +1143,6 @@ describe('RosterEditorModal', () => {
         () => expect(screen.getByRole('status')).toHaveTextContent('Saved'),
         { timeout: 4000 }
       );
-      // The PIN filled in on save shows on the row without another edit.
       await toggleColumn(user, /quiz pin/i);
       expect(screen.getByDisplayValue('01')).toBeInTheDocument();
       expect(onClose).not.toHaveBeenCalled();
@@ -1034,7 +1163,9 @@ describe('RosterEditorModal', () => {
       const nameInput = screen.getByDisplayValue('Period 2');
       await user.clear(nameInput);
       await user.type(nameInput, 'Period 4');
-      await user.click(screen.getByRole('button', { name: /^close$/i }));
+      await user.click(
+        screen.getByRole('button', { name: /^back to my classes$/i })
+      );
       await waitFor(() => expect(onClose).toHaveBeenCalled());
       expect(onSave).toHaveBeenCalledTimes(1);
       expect(onSave.mock.calls[0][0]).toBe('Period 4');
@@ -1079,7 +1210,9 @@ describe('RosterEditorModal', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('Failed to load');
       const nameInput = screen.getByDisplayValue('Period 2');
       await user.type(nameInput, 'x');
-      await user.click(screen.getByRole('button', { name: /^close$/i }));
+      await user.click(
+        screen.getByRole('button', { name: /^back to my classes$/i })
+      );
       expect(onClose).toHaveBeenCalled();
       expect(onSave).not.toHaveBeenCalled();
     });
@@ -1111,7 +1244,9 @@ describe('RosterEditorModal', () => {
       );
       expect(screen.getByRole('alert')).toHaveTextContent('Failed to load');
       await user.type(screen.getByDisplayValue('Period 2'), 'x');
-      await user.click(screen.getByRole('button', { name: /^close$/i }));
+      await user.click(
+        screen.getByRole('button', { name: /^back to my classes$/i })
+      );
       expect(onClose).toHaveBeenCalled();
       expect(onSave).not.toHaveBeenCalled();
     });
@@ -1216,7 +1351,9 @@ describe('RosterEditorModal', () => {
         /class changed while it was open/i
       );
       await user.type(screen.getByDisplayValue('Period 2'), 'x');
-      await user.click(screen.getByRole('button', { name: /^close$/i }));
+      await user.click(
+        screen.getByRole('button', { name: /^back to my classes$/i })
+      );
       expect(onClose).toHaveBeenCalled();
       expect(onSave).not.toHaveBeenCalled();
     });
@@ -1280,7 +1417,6 @@ describe('RosterEditorModal', () => {
       expect(onSave.mock.calls[0][2]).toEqual([
         { id: 'g', name: 'G', studentIds: [] },
       ]);
-      // The host hands back the pruned roster after the save.
       rerender(
         <RosterEditorModal
           isOpen

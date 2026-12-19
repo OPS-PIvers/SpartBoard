@@ -1,9 +1,6 @@
 import React, { useId, useState } from 'react';
 import { ArrowUpDown, EyeOff, Pencil, Trash2 } from 'lucide-react';
-import {
-  isCompletionOnly,
-  type AttemptPolicy,
-} from '@/utils/gradebook/gradebookCore';
+import { isCompletionOnly } from '@/utils/gradebook/gradebookCore';
 import {
   isFillable,
   useGradebookMarkWrites,
@@ -12,7 +9,7 @@ import { useGradebookColumnWrites } from '@/hooks/gradebook/useGradebookColumnWr
 import { logError } from '@/utils/logError';
 import { tourAttr } from '@/config/tourAnchors';
 import { GradebookPopoverShell } from './GradebookPopoverShell';
-import { Btn, IconBtn, INPUT_CLASS, Select, Toggle } from './popoverParts';
+import { Btn, IconBtn, INPUT_CLASS, Toggle } from './popoverParts';
 import { KIND_LABELS, fmtDate, fmtPct, fmtPoints } from './popoverFormat';
 import type {
   GradebookCellData,
@@ -20,6 +17,8 @@ import type {
   GradebookNotify,
   GradebookPopoverContext,
 } from './types';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 export interface GradebookHeaderPopoverProps {
   anchor: HTMLElement;
@@ -30,25 +29,20 @@ export interface GradebookHeaderPopoverProps {
   onNotify?: GradebookNotify;
   onOpenResults?: (column: GradebookColumnRef) => void;
   onAnalyze?: (column: GradebookColumnRef) => void;
-  /** Whole-class publish through the kind's own publish flow (D22). */
   onPublishColumn?: (
     column: GradebookColumnRef,
     action: 'publish' | 'unpublish'
   ) => void;
   onSortByColumn?: (column: GradebookColumnRef) => void;
-  /** True while the grid is sorted by this column. */
   sortedByColumn?: boolean;
   onEditAssignment?: (column: GradebookColumnRef) => void;
   onDeleteAssignment?: (column: GradebookColumnRef) => void;
-  /** The Standards picker (D29), mounted by the tagging slice. */
   standardsControl?: React.ReactNode;
-  /** The LMS Push button, mounted by the LMS push slice as the row's last action. */
   pushControl?: React.ReactNode;
 }
 
 const LABEL = 'text-[13px] font-medium text-slate-600';
 
-/** D22 column header popover: tools, open/analyze/publish, grading setup and Mark all. */
 export const GradebookHeaderPopover: React.FC<GradebookHeaderPopoverProps> = ({
   anchor,
   ctx,
@@ -295,10 +289,10 @@ export const GradebookHeaderPopover: React.FC<GradebookHeaderPopoverProps> = ({
                 </label>
                 <Select
                   id={`${ids}-cat`}
-                  {...tourAttr('gradebook.column.category')}
+                  anchor={tourAttr('gradebook.column.category')}
                   value={config?.category ?? ctx.settings.categories[0].id}
-                  onChange={(e) =>
-                    saveColumn(column, { category: e.target.value }).catch(fail)
+                  onChange={(value) =>
+                    saveColumn(column, { category: value }).catch(fail)
                   }
                 >
                   {ctx.settings.categories.map((c) => (
@@ -334,11 +328,11 @@ export const GradebookHeaderPopover: React.FC<GradebookHeaderPopoverProps> = ({
               </label>
               <Select
                 id={`${ids}-policy`}
-                {...tourAttr('gradebook.column.retakes')}
+                anchor={tourAttr('gradebook.column.retakes')}
                 value={config?.attemptPolicy ?? 'latest'}
-                onChange={(e) =>
+                onChange={(value) =>
                   saveColumn(column, {
-                    attemptPolicy: e.target.value as AttemptPolicy,
+                    attemptPolicy: value,
                   }).catch(fail)
                 }
               >
@@ -369,9 +363,16 @@ export const GradebookHeaderPopover: React.FC<GradebookHeaderPopoverProps> = ({
 
       {markOptions.length > 0 && (
         <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-3.5">
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+          <SectionLabel
+            as="span"
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            tone="strong"
+            block={false}
+          >
             Mark all
-          </span>
+          </SectionLabel>
           <div className="flex items-center gap-2">
             <label
               htmlFor={`${ids}-mark`}
@@ -381,10 +382,10 @@ export const GradebookHeaderPopover: React.FC<GradebookHeaderPopoverProps> = ({
             </label>
             <Select
               id={`${ids}-mark`}
-              {...tourAttr('gradebook.column.mark-all')}
-              className="flex-1"
+              anchor={tourAttr('gradebook.column.mark-all')}
               value={markValue}
-              onChange={(e) => setMarkValue(e.target.value)}
+              onChange={(value) => setMarkValue(value)}
+              className="flex-1"
             >
               {markOptions.map((o) => (
                 <option key={o.value} value={o.value}>

@@ -12,6 +12,7 @@ import { FONTS } from '@/config/fonts';
 import { Card } from '@/components/common/Card';
 import { HexColorField } from './HexColorField';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 interface NoteConfigurationPanelProps {
   config: NoteGlobalConfig;
@@ -42,7 +43,6 @@ export const NoteConfigurationPanel: React.FC<NoteConfigurationPanelProps> = ({
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
@@ -149,23 +149,20 @@ export const NoteConfigurationPanel: React.FC<NoteConfigurationPanelProps> = ({
           <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
             Default Font Family
           </label>
-          <select
-            {...tourFieldAttr(
+          <Select
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'text',
               'fontFamily'
             )}
             value={currentBuildingConfig.fontFamily ?? 'global'}
-            onChange={(e) => {
-              const selected = e.target.value;
+            onChange={(next) => {
+              const selected = next;
               handleUpdateBuilding({
-                // 'global' is the "inherit the dashboard font" sentinel —
-                // persist it as undefined so saved configs only ever hold a
-                // concrete FONTS id (mirrors TypographySettings behaviour).
                 fontFamily: selected === 'global' ? undefined : selected,
               });
             }}
-            className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+            size="sm"
           >
             {FONTS.map((f) => (
               <option key={f.id} value={f.id}>
@@ -174,7 +171,7 @@ export const NoteConfigurationPanel: React.FC<NoteConfigurationPanelProps> = ({
                   : `${f.label} (${f.icon})`}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Default Text Color */}

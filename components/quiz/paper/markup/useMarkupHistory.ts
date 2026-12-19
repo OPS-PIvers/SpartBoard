@@ -3,7 +3,6 @@ import type { PaperMarkupItem } from '@/types';
 
 type Items = readonly PaperMarkupItem[];
 
-/** Snapshots before each change; 40 small items per answer make whole-list snapshots cheap. */
 export interface MarkupHistoryState {
   past: Items[];
   future: Items[];
@@ -50,7 +49,6 @@ export interface MarkupHistory {
   canRedo: boolean;
 }
 
-/** Undo and redo over the answer's item list; lives as long as the editor (one answer). */
 export function useMarkupHistory(
   items: Items,
   onChange: (next: PaperMarkupItem[]) => void
@@ -65,7 +63,6 @@ export function useMarkupHistory(
     onChangeRef.current = onChange;
   });
 
-  // Refs advance synchronously so key auto-repeat never applies one step twice.
   const apply = useCallback((h: MarkupHistoryState, next: Items) => {
     historyRef.current = h;
     itemsRef.current = next;

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useCallback } from 'react';
 import { tourTypeAttr } from '@/config/tourAnchors';
 
@@ -61,9 +62,7 @@ export const GeoboardTool: React.FC = () => {
   const handlePegClick = useCallback(
     (row: number, col: number) => {
       const peg = { row, col };
-      // Check if closing the polygon (clicked first peg again)
       if (activePegs.length >= 2 && pegsEqual(peg, activePegs[0])) {
-        // Close polygon
         const newBand: Band = {
           id: crypto.randomUUID(),
           pegs: activePegs,
@@ -74,7 +73,6 @@ export const GeoboardTool: React.FC = () => {
         setColorIdx((c) => c + 1);
         return;
       }
-      // Check if peg already in active selection
       if (activePegs.some((p) => pegsEqual(p, peg))) return;
       setActivePegs((prev) => [...prev, peg]);
     },
@@ -93,13 +91,15 @@ export const GeoboardTool: React.FC = () => {
           {bands.length === 0 &&
             'Click pegs to stretch a band. Click the first peg again to close.'}
         </p>
-        <button
+        <Button
           {...tourTypeAttr('math-tool.clear', 'mathTool')}
           onClick={clearAll}
-          className="text-xxs bg-slate-100 hover:bg-slate-200 text-slate-600 px-2 py-1 rounded-lg font-black uppercase tracking-wider transition-colors"
+          type="button"
+          variant="secondary"
+          size="xs"
         >
           Clear
-        </button>
+        </Button>
       </div>
 
       <div className="flex justify-center">

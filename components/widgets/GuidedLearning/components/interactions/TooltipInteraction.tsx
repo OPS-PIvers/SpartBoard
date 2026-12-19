@@ -30,17 +30,11 @@ interface Props {
   step: GuidedLearningPublicStep;
   containerWidth: number;
   containerHeight: number;
-  /** Keep-out rect in container px (region, spotlight or pin); defaults to the pin footprint. */
   target?: PxRect;
-  /** Pinned callout centre in container px; absent = auto placement. */
   pinned?: Point;
-  /** Draw the anchor dot on the pin (steps without a drawn region). */
   showAnchor?: boolean;
-  /** Studio inline editor shown in place of the label and text. */
   editor?: React.ReactNode;
-  /** Explicit box in container px; overrides pin, width, scale and position, and fits the text. */
   box?: PxRect;
-  /** Studio only: outline the box when its text overflows at the floor size. */
   showFit?: boolean;
 }
 
@@ -51,7 +45,6 @@ const PREFER: Record<string, Side | undefined> = {
   right: 'right',
 };
 
-/** Glass tooltip card placed off its target, with an arrow to it */
 export const TooltipInteraction: React.FC<Props> = ({
   step,
   containerWidth,
@@ -71,17 +64,13 @@ export const TooltipInteraction: React.FC<Props> = ({
     editor !== undefined
   );
   const [measured, setMeasured] = useState({ w: 0, h: 0 });
-  // Width the card is squeezed to; natural size is only measured while unsqueezed.
   const squeezedRef = useRef(false);
-  // Always-current rendered size, read even while squeezed, so the connector routes from the real rect.
   const [rendered, setRendered] = useState({ w: 0, h: 0 });
 
-  // Card size drives placement; ResizeObserver keeps it current as text wraps.
   useLayoutEffect(() => {
     const el = cardRef.current;
     if (!el) return;
     const read = () => {
-      // A Studio resize preview sizes the card itself; placement waits for the release.
       if (el.hasAttribute('data-gl-previewing')) return;
       const size = { w: el.offsetWidth, h: el.offsetHeight };
       setRendered((prev) =>
@@ -126,7 +115,6 @@ export const TooltipInteraction: React.FC<Props> = ({
     pinned,
     offset: Math.max(0, step.tooltipOffset ?? 16),
   });
-  // An explicit box keeps its stored size and position; only a text overflow grows it downward.
   const boxHeight = box ? Math.max(box.h, fit?.heightPx ?? 0) : 0;
   const boxRect: PxRect | null = box
     ? {
@@ -160,7 +148,6 @@ export const TooltipInteraction: React.FC<Props> = ({
   };
 
   const tone = CALLOUT_TONE_STYLES[calloutToneOf(step)];
-  // Unset keeps the original side-based alignment so existing sets look the same.
   const align =
     step.calloutAlign === undefined
       ? placement.side === 'left'

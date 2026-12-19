@@ -1,8 +1,8 @@
-export type StudentKpiCategory = 'monthlyStudents' | 'dailyStudents';
+export type StudentKpiCategory =
+  'monthlyStudents' | 'weeklyStudents' | 'dailyStudents';
 
 export interface ActiveStudentRow {
   name: string;
-  // Teachers whose assignments the student opened (latest open) or who imported their class.
   teachers: { name: string; lastOpenedMs: number }[];
   lastSignInMs: number;
 }
@@ -21,20 +21,26 @@ export interface StudentListRow {
   lastSignInMs: number;
 }
 
-/** Rows for one KPI: the daily list keeps sign-ins and assignment opens from the last 24 hours. */
+const WINDOW_MS: Partial<Record<StudentKpiCategory, number>> = {
+  weeklyStudents: 7 * DAY_MS,
+  dailyStudents: DAY_MS,
+};
+
 export function studentsForCategory(
   rows: readonly ActiveStudentRow[],
   category: StudentKpiCategory,
   asOf: number
 ): StudentListRow[] {
-  const daily = category === 'dailyStudents';
+  const windowMs = WINDOW_MS[category];
+  const inWindow = (ms: number) =>
+    windowMs === undefined || asOf - ms <= windowMs;
   return rows
-    .filter((r) => !daily || asOf - r.lastSignInMs <= DAY_MS)
+    .filter((r) => inWindow(r.lastSignInMs))
     .map((r) => ({
       name: r.name,
       lastSignInMs: r.lastSignInMs,
       teachers: r.teachers
-        .filter((t) => !daily || asOf - t.lastOpenedMs <= DAY_MS)
+        .filter((t) => inWindow(t.lastOpenedMs))
         .map((t) => t.name),
     }));
 }

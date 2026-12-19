@@ -15,26 +15,39 @@ import {
 } from '@/components/common/TabExitsPopover';
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { studentCanEnter } from '@/utils/periodAccess';
+import { needsLetInToResume } from '@/utils/perClassConversion';
+import {
+  STUDENT_ROW_ACTION_LABEL,
+  doorClosedFor,
+  doorNote,
+  studentRowAction,
+  type StudentRowAction,
+} from '@/utils/studentRowAction';
 import {
   getEffectiveTabWarningThreshold,
   hasReachedTabWarningThreshold,
 } from '@/utils/tabWarningThreshold';
 import type { BucketKey } from '@/components/widgets/QuizWidget/components/monitor/StatusBuckets';
-import type {
-  MonitorFilterBy,
-  MonitorSortBy,
-} from '@/components/widgets/QuizWidget/components/monitor/monitorUtils';
+import type { MonitorRosterPrefs } from '@/components/widgets/QuizWidget/components/monitor/rosterStyles';
 import {
+  RosterDoorNote,
+  RosterPauseButton,
+  RosterRow,
   RosterRowMenu,
+  RosterScorePill,
+  RosterToolbar,
   type RosterMenuItem,
+  type RosterToolbarAnchors,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import { isPausedAlone } from '@/hooks/useStudentPause';
 import { VaMonitorStudent, vaRosterRows } from './vaMonitorData';
 
 const TYPE = 'video-activity';
 
-const fieldStyle = {
-  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-  padding: 'min(4px, 1cqmin) min(6px, 1.5cqmin)',
+const TOOLBAR_ANCHORS: RosterToolbarAnchors = {
+  tabWarnings: tourAttr('video-activity.monitor-tab-warnings'),
+  sort: tourTypeAttr('video-activity.monitor-roster-sort', TYPE),
+  filter: tourTypeAttr('video-activity.monitor-roster-filter', TYPE),
 };
 const iconSize = {
   width: 'min(12px, 4cqmin)',
@@ -49,16 +62,49 @@ interface VaRosterListProps {
   bucket: BucketKey;
   students: VaMonitorStudent[];
   session: VideoActivitySession;
-  showTabs: boolean;
-  onToggleTabs: () => void;
-  sortBy: MonitorSortBy;
-  onSortBy: (v: MonitorSortBy) => void;
-  filterBy: MonitorFilterBy;
-  onFilterBy: (v: MonitorFilterBy) => void;
+  prefs: MonitorRosterPrefs;
+  onUpdatePrefs: (updates: Partial<MonitorRosterPrefs>) => void;
   onUnlock?: (key: string, name: string) => void;
-  /** Per-period sessions: let one student in past their class's state. */
   onLetIn?: (studentUid: string) => void;
+  onRowAction?: (student: VaMonitorStudent, action: StudentRowAction) => void;
+  onPause?: (
+    studentUid: string,
+    paused: boolean,
+    classId: string | null
+  ) => void;
 }
+
+const focusLocked = (s: VaMonitorStudent, session: VideoActivitySession) =>
+  !s.response.unlocked &&
+  s.bucket === 'done' &&
+  hasReachedTabWarningThreshold(
+    s.tabWarnings,
+    getEffectiveTabWarningThreshold(session.sessionOptions?.tabWarningThreshold)
+  );
+
+const rowAction = (
+  s: VaMonitorStudent,
+  session: VideoActivitySession,
+  now: number,
+  canLetIn: boolean,
+  canUnlock: boolean
+): StudentRowAction | null => {
+  const r = s.response;
+  const doorShut =
+    s.bucket !== 'done' &&
+    !!r.studentUid &&
+    needsLetInToResume(session, r.classId, r.studentUid, now);
+  return studentRowAction({
+    submitted: s.bucket === 'done',
+    focusLocked: focusLocked(s, session),
+    doorShut,
+    doorClosed:
+      doorShut && doorClosedFor({ ...session }, r.studentUid, r.classId, now),
+    canUnlock,
+    canUnsubmit: canUnlock,
+    canLetIn,
+  });
+};
 
 const isLocked = (s: VaMonitorStudent, session: VideoActivitySession) => {
   const r = s.response;
@@ -78,13 +124,13 @@ const isLocked = (s: VaMonitorStudent, session: VideoActivitySession) => {
   );
 };
 
-const RowMenu: React.FC<{
-  student: VaMonitorStudent;
-  locked: boolean;
-  canLetIn: boolean;
-  onUnlock?: (key: string, name: string) => void;
-  onLetIn?: (studentUid: string) => void;
-}> = ({ student, locked, canLetIn, onUnlock, onLetIn }) => {
+const rowMenuItems = (
+  student: VaMonitorStudent,
+  locked: boolean,
+  canLetIn: boolean,
+  onUnlock?: (key: string, name: string) => void,
+  onLetIn?: (studentUid: string) => void
+): RosterMenuItem[] => {
   const uid = student.response.studentUid;
   const items: RosterMenuItem[] = [];
   if (canLetIn && onLetIn)
@@ -101,37 +147,48 @@ const RowMenu: React.FC<{
       closes: true,
       onClick: () => onUnlock(student.key, student.name),
     });
-  return (
-    <RosterRowMenu
-      ariaLabel={`Actions for ${student.name}`}
-      triggerAnchor={tourFieldAttr(
-        'video-activity.monitor-row-actions',
-        TYPE,
-        uid
-      )}
-      items={items}
-    />
-  );
+  return items;
 };
 
-/** One status group's students, in the Quiz monitor's row style with each question's mark. */
+const oneActionItems = (
+  student: VaMonitorStudent,
+  action: StudentRowAction | null,
+  onRowAction: (student: VaMonitorStudent, action: StudentRowAction) => void
+): RosterMenuItem[] =>
+  action
+    ? [
+        {
+          label: STUDENT_ROW_ACTION_LABEL[action],
+          tour: tourFieldAttr(
+            action === 'let-in' || action === 'reopen'
+              ? 'video-activity.monitor-let-in'
+              : 'video-activity.monitor-unlock',
+            TYPE,
+            student.response.studentUid
+          ),
+          closes: true,
+          onClick: () => onRowAction(student, action),
+        },
+      ]
+    : [];
+
 export const VaRosterList: React.FC<VaRosterListProps> = ({
   bucket,
   students,
   session,
-  showTabs,
-  onToggleTabs,
-  sortBy,
-  onSortBy,
-  filterBy,
-  onFilterBy,
+  prefs,
+  onUpdatePrefs,
   onUnlock,
   onLetIn,
+  onRowAction,
+  onPause,
 }) => {
-  const now = useServerNow(onLetIn ? 30_000 : null);
+  const now = useServerNow(onLetIn || onRowAction ? 30_000 : null);
   const showToolbar = bucket !== 'notStarted';
   const tabsAllowed = session.sessionOptions?.tabWarningsEnabled !== false;
-  const tabsOn = showTabs && tabsAllowed;
+  const tabsOn = (prefs.monitorShowTabWarnings ?? false) && tabsAllowed;
+  const sortBy = prefs.monitorSortBy ?? 'first';
+  const filterBy = prefs.monitorFilterBy ?? 'all';
   const rows = showToolbar
     ? vaRosterRows(students, sortBy, filterBy)
     : vaRosterRows(students, 'first', 'all');
@@ -143,53 +200,16 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
       style={{ gap: 'min(8px, 2cqmin)' }}
     >
       {showToolbar && (
-        <div
-          className="flex flex-wrap items-center"
-          style={{ gap: 'min(6px, 1.5cqmin)' }}
-        >
-          {tabsAllowed && (
-            <button
-              type="button"
-              {...tourAttr('video-activity.monitor-tab-warnings')}
-              onClick={onToggleTabs}
-              aria-pressed={showTabs}
-              className={`rounded-md border font-sans font-medium transition-colors ${
-                showTabs
-                  ? 'bg-brand-blue-primary border-brand-blue-primary text-white'
-                  : 'bg-white border-brand-gray-lighter text-brand-gray-dark hover:border-brand-blue-light'
-              }`}
-              style={fieldStyle}
-            >
-              Tab warnings
-            </button>
-          )}
-          <select
-            value={sortBy}
-            onChange={(e) => onSortBy(e.target.value as MonitorSortBy)}
-            aria-label="Sort students"
-            {...tourTypeAttr('video-activity.monitor-roster-sort', TYPE)}
-            className="rounded-md border border-brand-gray-lighter bg-white text-brand-gray-dark font-sans"
-            style={fieldStyle}
-          >
-            <option value="first">First name</option>
-            <option value="last">Last name</option>
-            <option value="score">Score</option>
-          </select>
-          <select
-            value={filterBy}
-            onChange={(e) => onFilterBy(e.target.value as MonitorFilterBy)}
-            aria-label="Filter students"
-            {...tourTypeAttr('video-activity.monitor-roster-filter', TYPE)}
-            className="rounded-md border border-brand-gray-lighter bg-white text-brand-gray-dark font-sans"
-            style={fieldStyle}
-          >
-            <option value="all">Everyone</option>
-            <option value="hi">Score 80%+</option>
-            <option value="mid">Score 60–79%</option>
-            <option value="low">Below 60%</option>
-            {tabsAllowed && <option value="tabs">Left activity tab</option>}
-          </select>
-        </div>
+        <RosterToolbar
+          bucket={bucket}
+          prefs={prefs}
+          onUpdate={onUpdatePrefs}
+          tabWarningsAllowed={tabsAllowed}
+          scoreSwitches={false}
+          tabsFilter={tabsAllowed}
+          tabsFilterLabel="Left activity tab"
+          anchors={TOOLBAR_ANCHORS}
+        />
       )}
 
       {rows.length === 0 && (
@@ -218,141 +238,150 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
             r.studentUid,
             now
           );
+        const act = onRowAction
+          ? rowAction(s, session, now, !!onLetIn, !!onUnlock)
+          : null;
+        const doorResume = !!onPause && s.bucket !== 'done' && act === 'let-in';
+        const pausedNow = isPausedAlone(session, r.studentUid) || doorResume;
+        const doorNoteText =
+          act === 'let-in' || act === 'reopen'
+            ? doorNote({ ...session }, r.studentUid, r.classId, now)
+            : null;
         return (
-          <div
+          <RosterRow
             key={s.key}
-            {...tourFieldAttr('video-activity.monitor-row', TYPE, r.studentUid)}
-            className="flex items-center justify-between rounded-lg border border-brand-gray-lightest bg-white"
-            style={{
-              padding: 'min(7px, 1.8cqmin) min(10px, 2.5cqmin)',
-              gap: 'min(8px, 2cqmin)',
-            }}
+            name={s.name}
+            rowAttrs={tourFieldAttr(
+              'video-activity.monitor-row',
+              TYPE,
+              r.studentUid
+            )}
           >
-            <p
-              className="font-sans font-medium text-brand-gray-dark truncate min-w-0"
-              style={{
-                fontSize:
-                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-              }}
-            >
-              {s.name}
-            </p>
-            <div
-              className="flex items-center shrink-0"
-              style={{ gap: 'min(6px, 1.5cqmin)' }}
-            >
-              {tabsOn && (
-                <AwayNowChip
-                  exits={r.tabExits}
-                  completed={s.bucket === 'done'}
-                  sessionActive={sessionActive}
+            {tabsOn && (
+              <AwayNowChip
+                exits={r.tabExits}
+                completed={s.bucket === 'done'}
+                sessionActive={sessionActive}
+                style={{
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                }}
+              />
+            )}
+            {tabsOn && s.tabWarnings > 0 && (
+              <TabExitsPopover
+                exits={r.tabExits}
+                warnings={s.tabWarnings}
+                studentName={s.name}
+                completed={s.bucket === 'done'}
+                sessionEnded={!sessionActive}
+              >
+                <span
+                  className="inline-flex items-center text-brand-red-primary font-sans font-semibold tabular-nums"
+                  title={`${s.tabWarnings} tab-switch warning${s.tabWarnings === 1 ? '' : 's'}`}
                   style={{
+                    gap: 'min(2px, 0.5cqmin)',
                     fontSize:
                       'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                   }}
-                />
-              )}
-              {tabsOn && s.tabWarnings > 0 && (
-                <TabExitsPopover
-                  exits={r.tabExits}
-                  warnings={s.tabWarnings}
-                  studentName={s.name}
-                  completed={s.bucket === 'done'}
-                  sessionEnded={!sessionActive}
                 >
-                  <span
-                    className="inline-flex items-center text-brand-red-primary font-sans font-semibold tabular-nums"
-                    title={`${s.tabWarnings} tab-switch warning${s.tabWarnings === 1 ? '' : 's'}`}
-                    style={{
-                      gap: 'min(2px, 0.5cqmin)',
-                      fontSize:
-                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                    }}
-                  >
-                    <AlertTriangle aria-hidden style={iconSize} />
-                    {s.tabWarnings}
-                  </span>
-                </TabExitsPopover>
-              )}
-              {locked && (
-                <Lock
-                  className="text-brand-gray-primary"
-                  aria-label="Locked"
-                  style={iconSize}
-                />
-              )}
-              {r.unlocked && s.bucket !== 'done' && (
-                <Unlock
-                  className="text-emerald-600"
-                  aria-label="Resumed after unlock"
-                  style={iconSize}
-                />
-              )}
-              {s.bucket !== 'notStarted' && s.marks.length > 0 && (
-                <span
-                  className="flex items-center"
-                  role="img"
-                  aria-label={`${s.marks.filter((m) => m === 'correct').length} of ${s.marks.length} correct`}
-                  style={{ gap: 'min(3px, 0.8cqmin)' }}
-                >
-                  {s.marks.map((m, i) =>
-                    m === 'correct' ? (
-                      <CheckCircle2
-                        key={i}
-                        aria-hidden
-                        className="text-emerald-600"
-                        style={markSize}
-                      />
-                    ) : m === 'wrong' ? (
-                      <XCircle
-                        key={i}
-                        aria-hidden
-                        className="text-brand-red-primary"
-                        style={markSize}
-                      />
-                    ) : (
-                      <Circle
-                        key={i}
-                        aria-hidden
-                        className="text-brand-gray-lighter"
-                        style={markSize}
-                      />
-                    )
-                  )}
+                  <AlertTriangle aria-hidden style={iconSize} />
+                  {s.tabWarnings}
                 </span>
-              )}
-              {s.bucket === 'done' &&
-                (s.score != null ? (
-                  <span
-                    className="rounded-full font-sans font-semibold tabular-nums bg-brand-blue-lighter text-brand-blue-dark"
-                    style={{
-                      fontSize:
-                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                      padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-                    }}
-                  >
-                    {s.score}%
-                  </span>
-                ) : (
-                  <span
-                    className="text-brand-gray-light"
-                    style={{
-                      fontSize:
-                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                    }}
-                  >
-                    —
-                  </span>
-                ))}
-              <RowMenu
-                student={s}
-                locked={locked}
-                canLetIn={canLetIn}
-                onUnlock={onUnlock}
-                onLetIn={onLetIn}
+              </TabExitsPopover>
+            )}
+            {locked && (
+              <Lock
+                className="text-brand-gray-primary"
+                aria-label="Locked"
+                style={iconSize}
               />
-            </div>
-          </div>
+            )}
+            {r.unlocked && s.bucket !== 'done' && (
+              <Unlock
+                className="text-emerald-600"
+                aria-label="Resumed after unlock"
+                style={iconSize}
+              />
+            )}
+            {s.bucket !== 'notStarted' && s.marks.length > 0 && (
+              <span
+                className="flex items-center"
+                role="img"
+                aria-label={`${s.marks.filter((m) => m === 'correct').length} of ${s.marks.length} correct`}
+                style={{ gap: 'min(3px, 0.8cqmin)' }}
+              >
+                {s.marks.map((m, i) =>
+                  m === 'correct' ? (
+                    <CheckCircle2
+                      key={i}
+                      aria-hidden
+                      className="text-emerald-600"
+                      style={markSize}
+                    />
+                  ) : m === 'wrong' ? (
+                    <XCircle
+                      key={i}
+                      aria-hidden
+                      className="text-brand-red-primary"
+                      style={markSize}
+                    />
+                  ) : (
+                    <Circle
+                      key={i}
+                      aria-hidden
+                      className="text-brand-gray-lighter"
+                      style={markSize}
+                    />
+                  )
+                )}
+              </span>
+            )}
+            {s.bucket === 'done' && (
+              <RosterScorePill
+                score={s.score}
+                suffix="%"
+                points={s.points}
+                awaitingGrade={s.awaitingGrade}
+              />
+            )}
+            {doorNoteText && <RosterDoorNote text={doorNoteText} />}
+            {onPause && s.bucket !== 'done' && (
+              <RosterPauseButton
+                name={s.name}
+                paused={pausedNow}
+                onToggle={() =>
+                  onPause(r.studentUid, !pausedNow, r.classId ?? null)
+                }
+                anchor={
+                  pausedNow
+                    ? tourFieldAttr(
+                        'assignment-monitor.student-resume',
+                        TYPE,
+                        r.studentUid
+                      )
+                    : tourFieldAttr(
+                        'assignment-monitor.student-pause',
+                        TYPE,
+                        r.studentUid
+                      )
+                }
+              />
+            )}
+            <RosterRowMenu
+              ariaLabel={`Actions for ${s.name}`}
+              triggerAnchor={tourFieldAttr(
+                'video-activity.monitor-row-actions',
+                TYPE,
+                r.studentUid
+              )}
+              items={
+                onRowAction
+                  ? oneActionItems(s, doorResume ? null : act, onRowAction)
+                  : rowMenuItems(s, locked, canLetIn, onUnlock, onLetIn)
+              }
+            />
+          </RosterRow>
         );
       })}
     </div>

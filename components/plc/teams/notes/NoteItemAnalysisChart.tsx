@@ -1,5 +1,3 @@
-// Compact item analysis for a note Data block; wraps long question and answer text instead of cutting it.
-
 import { plainPromptText } from '@/utils/promptMath';
 import React from 'react';
 import { useTranslation } from 'react-i18next';

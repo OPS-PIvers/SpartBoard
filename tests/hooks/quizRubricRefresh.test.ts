@@ -13,7 +13,6 @@ import { keyQuestions } from '@/functions/src/gradebook/gradeRowMath';
 
 const { store, failRefreshFor, FakeFieldPath, applyUpdate } = vi.hoisted(() => {
   const store = new Map<string, Record<string, unknown>>();
-  // A session id here makes its first transaction (the served-question refresh) fail.
   const failRefreshFor = new Set<string>();
 
   class FakeFieldPath {
@@ -51,7 +50,15 @@ const { store, failRefreshFor, FakeFieldPath, applyUpdate } = vi.hoisted(() => {
         ]);
       }
     }
-    for (const [segments, value] of pairs) setPath(next, segments, value);
+    if (!store.has(path)) throw new Error(`NOT_FOUND: ${path}`);
+    for (const [segments, value] of pairs) {
+      if ((value as { _methodName?: string })?._methodName === 'deleteField') {
+        let at = next as Record<string, unknown>;
+        for (const k of segments.slice(0, -1))
+          at = at[k] = { ...(at[k] as object) };
+        delete at[segments[segments.length - 1]];
+      } else setPath(next, segments, value);
+    }
     store.set(path, next);
   };
 
@@ -96,6 +103,7 @@ vi.mock('firebase/firestore', async (importOriginal) => {
       fn: (tx: unknown) => Promise<void>
     ) => {
       const pending: Array<[string, unknown[]]> = [];
+      const sets: Array<[string, Record<string, unknown>]> = [];
       const reads: string[] = [];
       await fn({
         get: (r: { path: string }) => {
@@ -104,11 +112,14 @@ vi.mock('firebase/firestore', async (importOriginal) => {
         },
         update: (r: { path: string }, ...args: unknown[]) =>
           pending.push([r.path, args]),
+        set: (r: { path: string }, data: Record<string, unknown>) =>
+          sets.push([r.path, data]),
       });
       const session = reads[0]?.match(/^quiz_sessions\/([^/]+)$/)?.[1];
       if (session && failRefreshFor.has(session)) throw new Error('offline');
       if (reads[0] && failRefreshFor.has(reads[0])) throw new Error('offline');
       for (const [path, args] of pending) applyUpdate(path, args);
+      for (const [path, data] of sets) store.set(path, data);
     },
   };
 });
@@ -213,7 +224,6 @@ const edited = (top: number): QuizData => {
 
 const KEY = (a: string) => `users/t1/quiz_assignments/${a}/key/answers`;
 
-// Both top levels picked on the old 4-point rubric; with the MC point the score is 5/5.
 const seedSession = (id: string, extra: Record<string, unknown> = {}) => {
   store.set(`quiz_sessions/${id}`, {
     teacherUid: 't1',
@@ -364,6 +374,43 @@ describe('refreshRubricForSession', () => {
     expect(response('a1').score).toBe(100);
   });
 
+  it('writes the rescored grade to the grade doc beside the response', async () => {
+    seedSession('a1', { scoreVisibility: 'score-and-responses' });
+    await refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: rubric(5),
+      before: rubric(2),
+      quiz: edited(5),
+    });
+    const r = store.get('quiz_sessions/a1/responses/s1') as Record<
+      string,
+      unknown
+    >;
+    expect(store.get('quiz_sessions/a1/grades/s1')).toEqual({
+      score: r.score,
+      scorePoints: r.scorePoints,
+      grading: r.grading,
+      attempt: 0,
+      updatedAt: expect.any(Number),
+    });
+  });
+
+  it('keeps grading off the grade doc while the class sees only scores', async () => {
+    seedSession('a1', { scoreVisibility: 'score-only' });
+    await refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: rubric(5),
+      before: rubric(2),
+      quiz: edited(5),
+    });
+    expect(store.get('quiz_sessions/a1/grades/s1')).toEqual({
+      score: 100,
+      scorePoints: response('a1').scorePoints,
+      attempt: 0,
+      updatedAt: expect.any(Number),
+    });
+  });
+
   it('still rescores when the served-question refresh fails, then reports it', async () => {
     seedSession('a1');
     failRefreshFor.add('a1');
@@ -401,7 +448,6 @@ describe('refreshRubricForSession', () => {
     failRefreshFor.clear();
     await run();
     expect(response('a1').grading.w1.pointsAwarded).toBe(7);
-    // Already rescored on the first pass, so the retry leaves it alone.
     expect(
       (
         store.get('quiz_sessions/a1/responses/s2') as ReturnType<
@@ -428,7 +474,6 @@ describe('refreshRubricForSession', () => {
       })
     ).rejects.toThrow('offline');
     failRefreshFor.clear();
-    // The library already holds the first edit, so the second edit's before is it.
     await refreshRubricForSession({
       sessionId: 'a1',
       rubric: rubric(3),
@@ -443,6 +488,187 @@ describe('refreshRubricForSession', () => {
       expect(r.scorePoints).toMatchObject({ earned: 6, possible: 6 });
     }
     expect(points('a1')).toBe(5);
+  });
+
+  it('rescores every response after three partly failed edits in a row', async () => {
+    seedSession('a1');
+    for (const id of ['s2', 's3', 's4'])
+      store.set(`quiz_sessions/a1/responses/${id}`, {
+        ...store.get('quiz_sessions/a1/responses/s1'),
+        studentUid: id,
+      });
+    const edit = (top: number, prev: number, failing: string[]) => {
+      failRefreshFor.clear();
+      for (const id of failing)
+        failRefreshFor.add(`quiz_sessions/a1/responses/${id}`);
+      return refreshRubricForSession({
+        sessionId: 'a1',
+        rubric: rubric(top),
+        before: rubric(prev),
+        quiz: edited(top),
+      });
+    };
+    await expect(edit(5, 2, ['s1'])).rejects.toThrow('offline');
+    await expect(edit(3, 5, ['s1', 's2'])).rejects.toThrow('offline');
+    await expect(edit(6, 3, ['s1', 's3'])).rejects.toThrow('offline');
+    await edit(4, 6, []);
+    for (const id of ['s1', 's2', 's3', 's4']) {
+      const r = store.get(`quiz_sessions/a1/responses/${id}`) as ReturnType<
+        typeof response
+      >;
+      expect(r.grading.w1.pointsAwarded).toBe(6);
+      expect(r.scorePoints).toMatchObject({ earned: 7, possible: 7 });
+    }
+    expect(points('a1')).toBe(6);
+    expect(
+      (
+        store.get('users/t1/quiz_assignments/a1')?.rubricRefreshAttempts as
+          Record<string, unknown> | undefined
+      )?.r1
+    ).toBeUndefined();
+  });
+
+  describe('scoring-guide Scale attempts', () => {
+    const guided = (scale: number[]): Rubric => ({
+      id: 'r1',
+      title: 'Guide',
+      createdAt: 0,
+      updatedAt: 0,
+      totalPoints: 10,
+      scale,
+      criteria: [
+        {
+          id: 'c1',
+          name: 'Claim',
+          guide: { examples: ['secret'] },
+          levels: [0, 1, 2, 3, 4].map((n) => ({
+            id: `l${n}`,
+            label: `L${n}`,
+            points: n,
+          })),
+        },
+      ],
+    });
+    const A = [0, 25, 50, 75, 100];
+    const B = [0, 40, 60, 80, 100];
+    const C = [0, 50, 60, 70, 100];
+    const D = [0, 10, 20, 30, 100];
+    const grade = (id: string) =>
+      (
+        store.get(`quiz_sessions/a1/responses/${id}`) as {
+          grading: { w1: { pointsAwarded: number } };
+        }
+      ).grading.w1.pointsAwarded;
+    const setup = () => {
+      seedSession('a1');
+      store.set('quiz_sessions/a1', {
+        ...store.get('quiz_sessions/a1'),
+        publicQuestions: [
+          { ...served()[0], points: 10, rubricSnapshot: guided(A) },
+        ],
+      });
+      for (const id of ['s1', 's2', 's3'])
+        store.set(`quiz_sessions/a1/responses/${id}`, {
+          studentUid: id,
+          status: 'in-progress',
+          answers: [],
+          grading: {
+            w1: {
+              pointsAwarded: 7.5,
+              rubricScores: [{ criterionId: 'c1', levelId: 'l3', points: 3 }],
+            },
+          },
+        });
+    };
+    const edit = (to: number[], from: number[], failing: string[]) => {
+      failRefreshFor.clear();
+      for (const id of failing)
+        failRefreshFor.add(`quiz_sessions/a1/responses/${id}`);
+      const q = quizWith();
+      q.questions[0] = {
+        ...q.questions[0],
+        rubricSnapshot: guided(from),
+      };
+      return refreshRubricForSession({
+        sessionId: 'a1',
+        rubric: guided(to),
+        before: guided(from),
+        quiz: {
+          ...q,
+          questions: applyRubricEdit(q.questions, guided(to)).questions,
+        },
+      });
+    };
+
+    it('rescores a response left on an attempted Scale', async () => {
+      setup();
+      await expect(edit(B, A, ['s1'])).rejects.toThrow('offline');
+      await expect(edit(C, B, ['s1', 's2'])).rejects.toThrow('offline');
+      expect([grade('s1'), grade('s2'), grade('s3')]).toEqual([7.5, 8, 7]);
+      await edit(D, C, []);
+      expect([grade('s1'), grade('s2'), grade('s3')]).toEqual([3, 3, 3]);
+    });
+
+    it('does not record the same scoring guide twice', async () => {
+      setup();
+      await expect(edit(B, A, ['s1'])).rejects.toThrow('offline');
+      await expect(edit(B, A, ['s1'])).rejects.toThrow('offline');
+      const kept = (
+        store.get('users/t1/quiz_assignments/a1') as {
+          rubricRefreshAttempts: { r1: Rubric[] };
+        }
+      ).rubricRefreshAttempts.r1;
+      expect(kept).toHaveLength(1);
+    });
+  });
+
+  it("keeps one rubric's unfinished attempts when another rubric refreshes cleanly", async () => {
+    seedSession('a1');
+    for (const id of ['s2', 's3'])
+      store.set(`quiz_sessions/a1/responses/${id}`, {
+        ...store.get('quiz_sessions/a1/responses/s1'),
+        studentUid: id,
+      });
+    const edit = (top: number, prev: number, failing: string[]) => {
+      failRefreshFor.clear();
+      for (const id of failing)
+        failRefreshFor.add(`quiz_sessions/a1/responses/${id}`);
+      return refreshRubricForSession({
+        sessionId: 'a1',
+        rubric: rubric(top),
+        before: rubric(prev),
+        quiz: edited(top),
+      });
+    };
+    await expect(edit(5, 2, ['s1'])).rejects.toThrow('offline');
+    await expect(edit(3, 5, ['s1', 's2'])).rejects.toThrow('offline');
+    const other = (top: number): Rubric => ({
+      id: 'r2',
+      title: 'Other',
+      createdAt: 0,
+      updatedAt: 0,
+      criteria: [
+        {
+          id: 'c9',
+          name: 'Other',
+          levels: [{ id: 'l9', label: 'Full', points: top }],
+        },
+      ],
+    });
+    failRefreshFor.clear();
+    await refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: other(3),
+      before: other(2),
+      quiz: edited(3),
+    });
+    await edit(4, 3, []);
+    for (const id of ['s1', 's2', 's3']) {
+      const r = store.get(`quiz_sessions/a1/responses/${id}`) as ReturnType<
+        typeof response
+      >;
+      expect(r.grading.w1.pointsAwarded).toBe(6);
+    }
   });
 
   it('puts a rescored response back when a partly failed edit is reverted', async () => {
@@ -462,7 +688,6 @@ describe('refreshRubricForSession', () => {
     ).rejects.toThrow('offline');
     failRefreshFor.clear();
     const servedBefore = JSON.stringify(store.get('quiz_sessions/a1'));
-    // The library holds the failed edit, so reverting to the served points has it as before.
     await refreshRubricForSession({
       sessionId: 'a1',
       rubric: rubric(2),
@@ -555,7 +780,6 @@ describe('refreshRubricForSession', () => {
 
   it('refreshes from what the session serves when the loaded quiz already holds the edit', async () => {
     seedSession('a1');
-    // A reload after the frozen copy saved but the rest did not: the loaded quiz is already at 7.
     await refreshRubricForSession({
       sessionId: 'a1',
       rubric: rubric(5),
@@ -619,7 +843,6 @@ describe('refreshRubricForSession', () => {
         },
       ],
     });
-    // 5 of 8 after the edit, not the 100 saved before it.
     expect(response('a1').score).toBe(63);
     expect(agg.teamAveragePercent).toBe(63);
   });
@@ -699,7 +922,6 @@ describe('writeRubricToFrozenCopy', () => {
   it('keeps the new total on reload and the next publish, and no other library edit', async () => {
     const frozen = quizWith();
     drive.set('frozen', frozen);
-    // The library also rewords the MC question; the frozen copy must not pick that up.
     const library = edited(5);
     library.questions[1] = { ...library.questions[1], text: 'Reworded' };
     drive.set('library', library);
@@ -787,7 +1009,6 @@ describe('refreshRubricPeers', () => {
       rubric: rubric(5),
       before: rubric(2),
       frozenCopies,
-      // Mirrors loadAnswerKeyQuiz: a frozen assignment grades against its copy.
       loadGradingQuiz: (a) =>
         Promise.resolve(
           a.resolvedDriveFileId || a.frozenDriveFileId
@@ -934,7 +1155,6 @@ describe('refreshRubricPeers', () => {
     expect(await run([assignment('p2')])).toBe(false);
     expect(points('p2')).toBe(4);
     failRefreshFor.clear();
-    // The library already holds the edit, so the second save's before is the new rubric.
     expect(
       await refreshRubricPeers([assignment('p2')], {
         quizId: 'quiz1',
@@ -974,7 +1194,6 @@ describe('saveRubricThenRescore', () => {
   });
 });
 
-// A written question assigned without a rubric, worth 4 points.
 const unrubricked = (): QuizPublicQuestion[] =>
   [
     {
@@ -989,7 +1208,6 @@ const unrubricked = (): QuizPublicQuestion[] =>
 
 describe('fitRubricToPoints', () => {
   it('scores a rubric out of the question points', () => {
-    // Criteria total 7; the question is worth 4.
     expect(fitRubricToPoints(rubric(5), 4)?.totalPoints).toBe(4);
   });
 

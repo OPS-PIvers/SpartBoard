@@ -255,7 +255,6 @@ describe('shareout loop', () => {
     let widgets = [shuffle(['Ana', 'Ben']), timer('t1', 120), timer('t2', 30)];
     let now = 1_000_000;
 
-    // Teacher presses play on Shareout: the Run joins at step 2.
     const startT1 = { isRunning: true, startTime: now, elapsedTime: 120 };
     widgets = apply(widgets, { t1: startT1 });
     const joined = joinRunByHand(seq, widgets, 't1', 'start', now, 'dev-a');
@@ -266,14 +265,12 @@ describe('shareout loop', () => {
     const step = (s: SequenceConnection) => s.steps[s.run?.stepIndex ?? 0];
     expect(isStepFinished(step(seq), widgets, now, now + 60_000)).toBe(false);
 
-    // Shareout ends: Transition starts.
     now += 120_000;
     let r = advanceRun(seq, widgets, now, 'dev-a');
     expect(r.patches.t2).toMatchObject({ isRunning: true, startTime: now });
     seq = r.sequence;
     widgets = apply(widgets, r.patches);
 
-    // Transition ends: next name crosses Ana off, then Shareout restarts.
     now += 30_000;
     expect(isStepFinished(step(seq), widgets, now, now)).toBe(true);
     r = advanceRun(seq, widgets, now, 'dev-a');
@@ -286,7 +283,6 @@ describe('shareout loop', () => {
     seq = r.sequence;
     widgets = apply(widgets, r.patches);
 
-    // Ben's turn and transition, then the last cross-off ends the Run.
     now += 120_000;
     r = advanceRun(seq, widgets, now, 'dev-a');
     seq = r.sequence;

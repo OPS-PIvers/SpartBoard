@@ -1,9 +1,7 @@
-// Under the Assign dialog's class list: this item is already open for some of the teacher's classes.
 import React, { useId } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { listNames, type AssignOpenElsewhere } from './assignOpenCheck';
 
-/** The add-to label names the open assignment's classes when there are one or two. */
 const joinLabel = (names: readonly string[]): string =>
   names.length >= 1 && names.length <= 2
     ? `Add to the ${listNames(names)} assignment`
@@ -11,7 +9,6 @@ const joinLabel = (names: readonly string[]): string =>
 
 export const AssignOpenNotice: React.FC<{
   open: AssignOpenElsewhere;
-  /** Any class picked that isn't open yet. */
   pickedNew: boolean;
 }> = ({ open, pickedNew }) => {
   const group = useId();

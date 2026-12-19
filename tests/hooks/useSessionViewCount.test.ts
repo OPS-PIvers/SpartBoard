@@ -1,26 +1,8 @@
-/**
- * Unit tests for `useSessionViewCount`. Mocks Firestore's
- * `getCountFromServer` so the hook is exercised without hitting the
- * emulator. Verifies:
- *   - `enabled === false` short-circuits and does not query.
- *   - Successful counts surface via `count`.
- *   - Concurrent mounts of the same sessionId coalesce onto a single query.
- *   - Subsequent mounts of the same sessionId reuse the cached count.
- *   - `invalidateSessionViewCount` busts the cache and forces a refetch.
- *   - Visibility-driven refresh flushes the cache and re-queries mounted
- *     hooks; the throttle prevents rapid-fire refreshes.
- *   - Changing sessionId mid-lifecycle issues a fresh query for the new key.
- *   - Flipping `enabled` false → true mid-lifecycle issues a query.
- *   - Failed queries soft-fail to `count: 0` rather than rejecting.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 const getCountFromServerMock = vi.fn();
 
-// Mock the firestore module before importing the hook so the module-level
-// `cache` Map is fresh for every test file run, but shared across tests in
-// this file (the cache is intentional production behavior — see hook docs).
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(() => ({})),
   getCountFromServer: (...args: unknown[]): unknown =>
@@ -93,7 +75,6 @@ describe('useSessionViewCount', () => {
       data: () => ({ count: 11 }),
     });
     const sessionId = 'session-cache-survival';
-    // First mount fetches.
     const first = renderHook(() =>
       useSessionViewCount('quiz_sessions', sessionId, true)
     );
@@ -101,8 +82,6 @@ describe('useSessionViewCount', () => {
     expect(first.result.current.count).toBe(11);
     first.unmount();
 
-    // Second mount of the same key should NOT trigger a second query —
-    // the module-level cache survives unmount.
     const second = renderHook(() =>
       useSessionViewCount('quiz_sessions', sessionId, true)
     );
@@ -124,7 +103,6 @@ describe('useSessionViewCount', () => {
 
     invalidateSessionViewCount('mini_app_sessions', sessionId);
 
-    // Next mount should re-fetch and surface the new count.
     const second = renderHook(() =>
       useSessionViewCount('mini_app_sessions', sessionId, true)
     );
@@ -143,10 +121,6 @@ describe('useSessionViewCount', () => {
     );
     await waitFor(() => expect(result.current.count).toBe(1));
 
-    // Simulate "teacher returns to the SpartBoard tab" — fire a visibility
-    // refresh well past the throttle window. The mounted hook should
-    // observe the new count without remount. `act` wraps the synchronous
-    // setRevision bumps the refresh triggers across subscribed hooks.
     let fired = false;
     act(() => {
       fired = _testVisibilityRefresh(Date.now() + 10_000);
@@ -158,9 +132,6 @@ describe('useSessionViewCount', () => {
   });
 
   it('throttles back-to-back visibility refreshes', async () => {
-    // The first fired refresh clears the cache and forces a refetch — so
-    // we mock two responses (initial mount + first refresh's refetch).
-    // The second refresh's no-op behaviour is what we're asserting.
     getCountFromServerMock
       .mockResolvedValueOnce({ data: () => ({ count: 9 }) })
       .mockResolvedValueOnce({ data: () => ({ count: 9 }) });
@@ -170,8 +141,6 @@ describe('useSessionViewCount', () => {
     );
     await waitFor(() => expect(result.current.count).toBe(9));
 
-    // Two rapid refreshes inside the 5s throttle window: first wins,
-    // second is a no-op.
     const t0 = Date.now() + 20_000;
     let firstFired = false;
     let secondFired = false;
@@ -182,8 +151,6 @@ describe('useSessionViewCount', () => {
 
     expect(firstFired).toBe(true);
     expect(secondFired).toBe(false);
-    // Total Firestore reads: initial mount + the first (un-throttled)
-    // visibility refresh. The throttled second refresh adds nothing.
     await waitFor(() =>
       expect(getCountFromServerMock).toHaveBeenCalledTimes(2)
     );

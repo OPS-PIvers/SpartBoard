@@ -1,5 +1,3 @@
-// Unit tests for the PLC activity digest helpers (T8): splitSinceYouWereHere and describeActivityEvent.
-
 import { describe, it, expect } from 'vitest';
 import type { TFunction } from 'i18next';
 
@@ -11,7 +9,6 @@ import {
   splitSinceYouWereHere,
 } from '@/components/plc/activity/activityDescriptions';
 
-/** Minimal {{var}} interpolation so descriptions read like the real UI. */
 function interpolate(template: string, opts?: Record<string, unknown>): string {
   if (!opts) return template;
   return template.replace(/{{\s*(\w+)\s*}}/g, (_m, name: string) => {
@@ -24,8 +21,6 @@ function interpolate(template: string, opts?: Record<string, unknown>): string {
   });
 }
 
-// A passthrough `t` that mirrors react-i18next:
-// returns the (plural-aware) defaultValue with {{vars}} interpolated.
 function fakeT(key: string, opts?: Record<string, unknown>): string {
   const count = opts?.count;
   const plural = opts?.defaultValue_plural;
@@ -70,12 +65,7 @@ const ALL_TYPES: PlcActivityType[] = [
   'item_restored',
 ];
 
-// ---------------------------------------------------------------------------
-// splitSinceYouWereHere
-// ---------------------------------------------------------------------------
-
 describe('splitSinceYouWereHere', () => {
-  // newest-first, like the provider feed
   const activity = [
     ev('e3', 'note_created', 3000),
     ev('e2', 'meeting_held', 2000),
@@ -107,10 +97,6 @@ describe('splitSinceYouWereHere', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// describeActivityEvent
-// ---------------------------------------------------------------------------
-
 describe('describeActivityEvent', () => {
   it('produces a non-empty, interpolated description for EVERY type', () => {
     for (const type of ALL_TYPES) {
@@ -120,10 +106,8 @@ describe('describeActivityEvent', () => {
         'uid-self'
       );
       expect(desc.length).toBeGreaterThan(0);
-      // No un-interpolated placeholders leaked through.
       expect(desc).not.toContain('{{actor}}');
       expect(desc).not.toContain('{{target}}');
-      // The actor name is woven into the actor-bearing descriptions.
       if (type !== 'assessment_results_ready') {
         expect(desc).toContain('Alice');
       }

@@ -1,13 +1,10 @@
 import { wrapOptions } from '@/components/widgets/UrlWidget/labelFit';
 
-// Average advance of a bold glyph and the label line height, in em; err wide so names never overflow.
 const SEAT_CHAR_EM = 0.62;
 const SEAT_LINE_EM = 1.2;
 
-/** Smallest px a seat name may shrink to; a name that still doesn't fit is truncated. */
 export const SEAT_LABEL_MIN_PX = 10;
 
-/** Largest px font, from the readable minimum up to `maxPx`, that wraps the name inside a box of this size. */
 export function seatLabelFontPx(
   label: string,
   boxW: number,
@@ -17,7 +14,6 @@ export function seatLabelFontPx(
   return seatLabelFit(label, boxW, boxH, maxPx).px;
 }
 
-/** Font size plus whether the whole name fits at that size. */
 export function seatLabelFit(
   label: string,
   boxW: number,

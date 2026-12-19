@@ -1,31 +1,5 @@
-/**
- * MiniAppManager — Wave 2-MA library surface for the MiniApp widget.
- *
- * Composes the shared library primitives (`LibraryShell`, `LibraryToolbar`,
- * `LibraryGrid`, `LibraryItemCard`, `AssignmentArchiveCard`, `useLibraryView`,
- * `useSortableReorder`) into a 3-tab surface: Library / In Progress / Archive.
- *
- * MiniApp-specific wrinkles (vs the Quiz reference):
- *
- *   1. "My Apps" vs "Global Apps" is a toolbar filter (`source`), NOT a tab.
- *      Switching to `source === 'global'` enables read-only mode:
- *        - `LibraryGrid.dragDisabled = true` (no reorder on global).
- *        - Only Run / Save-to-Library / Assign / Assignments actions.
- *        - Destructive actions (Delete/Edit) are hidden.
- *
- *   2. Library persistence is owned by the parent widget. Reorder, delete,
- *      save-global-to-personal, etc. are surfaced via callbacks.
- *
- *   3. JSON Import / Export are secondary shell actions (not a toolbar
- *      button). They invoke callbacks provided by the parent.
- *
- *   4. Magic Generator (Gemini) stays inside the editor body; it is NOT
- *      surfaced in the import wizard — by design.
- *
- * This component is presentational + toolbar state only. All Firestore /
- * session lifecycle lives in the parent Widget.tsx.
- */
-
+import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   Plus,
@@ -50,6 +24,7 @@ import {
   Users,
   Monitor,
   Calendar,
+  Ban,
 } from 'lucide-react';
 import { EDIT_CLASSES_LABEL } from '@/components/common/library/AssignmentClassesModal';
 import { canEditAssignmentClasses } from '@/utils/assignmentClassEdit';
@@ -77,6 +52,12 @@ import { MINI_APP_CLASS_COLLECTIONS } from '../utils/miniAppClassLifecycle';
 import { miniAppRowResponses } from '../utils/miniAppAssignedResponses';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
 import { FolderSidebar } from '@/components/common/library/FolderSidebar';
+import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
+import {
+  shareIdFromUrl,
+  type FolderLinkAdapter,
+} from '@/components/common/library/folderLink';
+import { shareMiniApp } from '@/utils/miniAppShare';
 import { FolderPickerPopover } from '@/components/common/library/FolderPickerPopover';
 import { buildMoveToFolderAction } from '@/components/common/library/folderMenuAction';
 import { LibraryDndContext } from '@/components/common/library/LibraryDndContext';
@@ -87,7 +68,6 @@ import { latestAssignedAt } from '@/components/common/library/folderView';
 import { useLibrarySelection } from '@/components/common/library/useLibrarySelection';
 import { useSortableReorder } from '@/components/common/library/useSortableReorder';
 import { BulkActionBar } from '@/components/common/library/BulkActionBar';
-import { LibraryPreviewPane } from '@/components/common/library/LibraryPreviewPane';
 import { countItemsByFolder } from '@/components/common/library/folderFilters';
 import { useFolders } from '@/hooks/useFolders';
 import type {
@@ -105,112 +85,83 @@ import { useFolderViewSidebar } from '@/components/common/library/useFolderViewS
 import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pickedStudents } from '@/utils/assignedStudents';
+import { miniAppCanSubmit } from '@/utils/miniAppSubmitCheck';
+import { miniAppSize } from '@/utils/miniAppHtmlFile';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
-/* ─── Types ───────────────────────────────────────────────────────────────── */
+const MiniAppRowMeta: React.FC<{ app: MiniAppItem }> = ({ app }) => {
+  return (
+    <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2">
+      <span className="font-mono">
+        {(miniAppSize(app) / 1024).toFixed(1)} KB
+      </span>
+      {!miniAppCanSubmit(app) && (
+        <span className="inline-flex items-center gap-1 text-slate-500">
+          <Ban className="h-3 w-3 shrink-0" aria-hidden="true" />
+          Can&apos;t collect results
+        </span>
+      )}
+    </span>
+  );
+};
 
 export type MiniAppSource = 'personal' | 'global';
 
 export interface MiniAppManagerProps {
-  /** Teacher's Firebase UID — scopes the folders subcollection. */
   userId?: string;
-  /** The widget shows a connection corner tab over the header's right end. */
   clearsConnectionTab?: boolean;
-  /** Which tab is active. Parent owns this so it can persist across flips. */
   tab: LibraryTab;
   onTabChange: (tab: LibraryTab) => void;
 
-  /** Personal ("My Apps") library. Already ordered by Firestore `order`. */
   personalLibrary: MiniAppItem[];
-  /** Admin-published Global library. Filtered by building upstream. */
   globalLibrary: GlobalMiniAppItem[];
 
-  /** All MiniApp assignments for this teacher (active + archive). */
   assignments: MiniAppAssignment[];
   assignmentsLoading?: boolean;
 
-  /* ── Library-tab callbacks (personal) ─────────────────────────────────── */
   onCreate: () => void;
   onEdit: (app: MiniAppItem) => void;
-  /** Status chips for a personal app's card, e.g. the Claude review mark. */
   badgesFor?: (app: MiniAppItem) => LibraryBadge[];
-  /** Confirms and deletes one app (the widget's library delete policy). */
   onDelete: (app: MiniAppItem) => unknown;
-  /** Confirms and deletes the selection; resolves true when a delete was attempted. */
   onBulkDelete?: (apps: MiniAppItem[]) => Promise<boolean>;
-  /** The widget's delete path for the folder delete dialog's "delete everything" choice. */
   folderDeleteActions?: FolderDeleteActions;
-  /**
-   * Phase 5 — duplicate kebab item. Owns the actual write (the widget
-   * already has Firestore access). Optional so test harnesses can omit.
-   */
   onDuplicate?: (app: MiniAppItem) => void | Promise<void>;
-  /**
-   * Optional busy-state probe. When provided, the Duplicate kebab item
-   * disables itself for any app id whose duplicate is currently
-   * in-flight. Prevents rapid double-click → two identical copies.
-   */
   isDuplicating?: (appId: string) => boolean;
-  /** Copies a share link a colleague opens to import the app. Omitted when the flag is off. */
   onShare?: (app: MiniAppItem) => void;
   onRun: (app: MiniAppItem) => void;
   onAssign: (app: MiniAppItem) => void;
   onShowAssignments: (app: MiniAppItem) => void;
-  /** Persist a new ordering. Invoked by `useSortableReorder`. */
   onReorder: (nextOrderedIds: string[]) => Promise<void> | void;
 
-  /* ── Library-tab callbacks (global — read-only) ───────────────────────── */
   onSaveGlobalToLibrary: (app: GlobalMiniAppItem) => void;
   savingGlobalId: string | null;
 
-  /* ── Secondary shell actions ──────────────────────────────────────────── */
   onImport: () => void;
   onExport: () => void;
 
-  /* ── Archive / In Progress callbacks ──────────────────────────────────── */
   onArchiveCopyUrl: (assignment: MiniAppAssignment) => void;
   onArchiveEnd: (assignment: MiniAppAssignment) => void;
-  /**
-   * Re-open a previously ended share (view-only mode only). Flips the
-   * assignment + session status back to active so the URL works again.
-   * Optional so consumers that don't support reactivate can omit it.
-   */
   onArchiveReactivate?: (assignment: MiniAppAssignment) => void;
-  /** Opens the Edit classes dialog for an in-progress assignment. */
   onArchiveEditClasses?: (assignment: MiniAppAssignment) => void;
-  /** Opens Publish scores for an ended submissions assignment; unset hides the item. */
   onArchivePublishScores?: (assignment: MiniAppAssignment) => void;
   onArchiveDelete: (assignment: MiniAppAssignment) => void;
-  /** Assigned tab bulk delete, already confirmed; resolves to how many failed. */
   onArchiveDeleteMany?: (assignments: MiniAppAssignment[]) => Promise<number>;
-  /** Opens the publish dialog once for several closed assignments. */
-  onArchivePublishMany?: (assignments: MiniAppAssignment[]) => void;
-  /** Optional — open the underlying app in the widget. */
+  onArchivePublishMany?: (
+    assignments: MiniAppAssignment[]
+  ) => void | Promise<boolean>;
   onArchiveOpenApp?: (assignment: MiniAppAssignment) => void;
-  /** Opens the live monitor (Start, Pause, who has submitted); unset keeps Copy link as the row button. */
   onArchiveMonitor?: (assignment: MiniAppAssignment) => void;
-  /** Opens an assignment's results; unset keeps Copy link as the Completed row button. */
   onArchiveResults?: (assignment: MiniAppAssignment) => void;
-  /** Names of the classes an assignment went to, for the row's class list. */
   assignmentClassNames?: (assignment: MiniAppAssignment) => string[];
-  /** Whole-run writes the Assigned tab drives (ASSIGNED_TAB.md D21); unset keeps the old tabs. */
   classLifecycle?: AssignmentLifecycle | null;
   rosters?: readonly ClassRoster[];
 
-  /** Org-wide assignment mode. Drives Assign-vs-Share button labels and the
-   *  In-Progress-vs-Shared tab label. Defaults to `'submissions'`. */
   assignmentMode?: AssignmentMode;
 
-  /**
-   * When true, every authoring affordance is hidden (Create / Edit /
-   * Delete / Duplicate / Assign / Import / Export / reorder). Subs can
-   * still Run apps. Distinct from `source === 'global'` which is a
-   * personal/global filter — `readOnly` is a permission state that
-   * overrides regardless of the source filter.
-   */
   readOnly?: boolean;
+  visibleTabs?: LibraryTab[];
 }
-
-/* ─── Constants ───────────────────────────────────────────────────────────── */
 
 const SORT_OPTIONS: LibrarySortOption[] = [
   { key: 'manual', label: 'Manual order', defaultDir: 'asc' },
@@ -228,15 +179,11 @@ const SOURCE_FILTER: LibraryFilter = {
   ],
 };
 
-/* ─── Unified row type (so toolbar filter/sort can drive one list) ────────── */
-
 type UnifiedRow =
   | { kind: 'personal'; item: MiniAppItem }
   | { kind: 'global'; item: GlobalMiniAppItem };
 
 function getRowId(row: UnifiedRow): string {
-  // Namespace so a personal + global row with identical ids never collide in
-  // dnd-kit's SortableContext (ids must be unique across the context).
   return `${row.kind}:${row.item.id}`;
 }
 
@@ -244,7 +191,6 @@ const APP_NOUN = ['Mini app', 'Mini apps'] as const;
 
 const NO_ROSTERS: readonly ClassRoster[] = [];
 
-// District apps can't be filed yet, so they sit at the top level.
 function rowFolderId(row: UnifiedRow): string | null {
   return row.kind === 'personal' ? (row.item.folderId ?? null) : null;
 }
@@ -258,7 +204,7 @@ function getRowCreatedAt(row: UnifiedRow): number {
 }
 
 function getRowSize(row: UnifiedRow): number {
-  return row.item.html.length;
+  return miniAppSize(row.item);
 }
 
 function compareStrings(a: string, b: string, dir: LibrarySortDir): number {
@@ -270,12 +216,6 @@ function compareNumbers(a: number, b: number, dir: LibrarySortDir): number {
   return dir === 'asc' ? a - b : b - a;
 }
 
-/* ─── Library hook option constants (module-level for referential stability) ─
-
- * Inline literals passed to `useLibraryView` would re-derive `visibleItems` on
- * every render, which in turn triggers a re-render loop through
- * `useSortableReorder`. Module-scoped constants keep the references stable. */
-
 const LIBRARY_SEARCH_FIELDS = (row: UnifiedRow): string => row.item.title;
 
 const LIBRARY_INITIAL_SORT = { key: 'manual', dir: 'asc' as const };
@@ -283,9 +223,6 @@ const LIBRARY_INITIAL_SORT = { key: 'manual', dir: 'asc' as const };
 const LIBRARY_INITIAL_FILTER_VALUES = { source: 'personal' };
 
 const LIBRARY_SORT_COMPARATORS = {
-  // Manual = keep input order (personal first in its stored order, then
-  // global). useLibraryView preserves the input order when the comparator
-  // returns 0.
   manual: () => 0,
   title: (a: UnifiedRow, b: UnifiedRow, dir: LibrarySortDir) =>
     compareStrings(getRowTitle(a), getRowTitle(b), dir),
@@ -295,13 +232,10 @@ const LIBRARY_SORT_COMPARATORS = {
     compareNumbers(getRowSize(a), getRowSize(b), dir),
 };
 
-// District apps sit in "My apps" under their source folder (D21).
 const FOLDER_VIEW_FILTER_PREDICATES = {
   source: (row: UnifiedRow, value: string): boolean =>
     value === 'personal' || row.kind === value,
 };
-
-/* ─── View-only row wrapper (per-row hook host for view-count fetch) ──────── */
 
 const MiniAppArchiveRow: React.FC<{
   assignment: MiniAppAssignment;
@@ -310,7 +244,6 @@ const MiniAppArchiveRow: React.FC<{
   primaryAction?: LibraryPrimaryAction;
   secondaryActions: LibraryMenuAction[];
   tourIndex?: number;
-  /** The Quiz-style row: date and class list in the meta line. */
   aligned: boolean;
   classNamesFor?: (assignment: MiniAppAssignment) => string[];
   rosters: readonly ClassRoster[];
@@ -326,10 +259,6 @@ const MiniAppArchiveRow: React.FC<{
   rosters,
 }) => {
   const isViewOnly = assignment.mode === 'view-only';
-  // Admin-only by default — view-count display fires one Firestore
-  // aggregation per visible card on every dashboard tab-focus, so we gate
-  // it behind the `share-link-tracking` global permission. Users without it
-  // pass `enabled: false` to the hook → no Firestore read at all.
   const { canAccessFeature } = useAuth();
   const trackingEnabled = canAccessFeature('share-link-tracking');
   const { count } = useSessionViewCount(
@@ -396,8 +325,6 @@ const MiniAppArchiveRow: React.FC<{
   );
 };
 
-/* ─── Component ───────────────────────────────────────────────────────────── */
-
 export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   userId,
   clearsConnectionTab = false,
@@ -440,18 +367,18 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   rosters = NO_ROSTERS,
   assignmentMode = 'submissions',
   readOnly = false,
+  visibleTabs,
 }) => {
   const isViewOnly = assignmentMode === 'view-only';
-  // Some hosts mount the manager outside AuthProvider, so read the context softly.
   const auth = React.useContext(AuthContext);
-  // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
+  const pageOn =
+    classLifecycle !== undefined && !!auth?.canAccessFeature('assignment-page');
   const assignedOn =
-    classLifecycle !== undefined && !!auth?.canAccessFeature('assigned-tab');
+    pageOn ||
+    (classLifecycle !== undefined && !!auth?.canAccessFeature('assigned-tab'));
   const tab: LibraryTab =
     assignedOn && tabProp === 'archive' ? 'active' : tabProp;
-  // The host wires the monitor only behind the Mini App submissions flag.
   const aligned = !!onArchiveMonitor;
-  // Apps with older submissions assignments keep View assignments in view-only mode.
   const appsWithSubmissions = useMemo(
     () =>
       new Set(
@@ -460,7 +387,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     [assignments]
   );
   const primaryActionLabel = isViewOnly ? 'Share' : 'Assign';
-  /* ── Assignment buckets ─────────────────────────────────────────────── */
   const activeAssignments = useMemo(
     () => assignments.filter((a) => a.status === 'active'),
     [assignments]
@@ -470,19 +396,9 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     [assignments]
   );
 
-  /* ── Bulk selection (Step 8) ───────────────────────────────────────── */
   const selection = useLibrarySelection();
   const [selectionMode, setSelectionMode] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
-  // Phase 5 follow-up — preview pane state. Stores the row's composite
-  // id (e.g. `personal:abc`/`global:xyz`); deriving the live row from
-  // the current `view.visibleItems` on every render means the pane
-  // always shows the latest Firestore snapshot and auto-closes when an
-  // admin republishes a global app or a teacher's library shifts the
-  // row away (subagent review flag on PR #1588: the previous
-  // object-pinned state could have routed "Save to my library" against
-  // the stale HTML of a republished global app).
-  const [previewRowId, setPreviewRowId] = useState<string | null>(null);
   const [prevTab, setPrevTab] = useState(tab);
   if (prevTab !== tab) {
     setPrevTab(tab);
@@ -492,20 +408,17 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     }
   }
 
-  /* ── Folder navigation (Wave 3-B-3) ────────────────────────────────── */
   const folderState = useFolders(userId, 'miniapp');
   const [folderPickerTarget, setFolderPickerTarget] = useState<{
     id: string;
     title: string;
     folderId: string | null;
-    /** Set for a district app, which is filed by placement instead of moved. */
     sourceKey?: string;
   } | null>(null);
   const globalSourceKeys = useMemo(
     () => globalLibrary.map((app) => `global:${app.id}`),
     [globalLibrary]
   );
-  // Global row ids double as their placement source keys.
   const sourceFolders = useSourceFolders({
     userId,
     widget: 'miniapp',
@@ -514,6 +427,28 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     ownFolders: folderState.folders,
   });
   const { folderIdOf, move: moveSource } = sourceFolders;
+  const folderLink = useMemo<FolderLinkAdapter | undefined>(() => {
+    if (!userId) return undefined;
+    const byId = new Map(personalLibrary.map((app) => [app.id, app]));
+    return {
+      library: 'miniApp',
+      items: personalLibrary.map((app) => ({
+        id: app.id,
+        title: app.title,
+        folderId: app.folderId ?? null,
+      })),
+      shareOne: async (id) => {
+        const app = byId.get(id);
+        if (!app) throw new Error('Mini app not found.');
+        return shareIdFromUrl(await shareMiniApp(userId, app));
+      },
+    };
+  }, [userId, personalLibrary]);
+  const folderShare = useLibraryFolderShare({
+    folders: folderState.folders,
+    setFolderPlcSync: folderState.setFolderPlcSync,
+    link: folderLink,
+  });
   const getFolderIdOfRow = useCallback(
     (row: UnifiedRow) =>
       row.kind === 'global' ? folderIdOf(getRowId(row)) : rowFolderId(row),
@@ -530,8 +465,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     [moveSource]
   );
 
-  // Count personal apps per folder id (+ `root` for unfoldered items) for the
-  // sidebar badges. Global apps never live in a teacher's folder.
   const folderItemCounts = useMemo(
     () => countItemsByFolder(personalLibrary),
     [personalLibrary]
@@ -545,7 +478,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     ...folderDeleteActions,
   });
 
-  /* ── Unified rows (sorted by source + ordering) ─────────────────────── */
   const personalRows = useMemo<UnifiedRow[]>(
     () => personalLibrary.map((item) => ({ kind: 'personal', item })),
     [personalLibrary]
@@ -555,10 +487,8 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     [globalLibrary]
   );
 
-  /* ── Reorder is only meaningful for personal rows ───────────────────── */
   const onReorderCommit = useCallback(
     async (nextOrderedIds: string[]) => {
-      // Strip the "personal:" prefix before handing to the parent.
       const ids = nextOrderedIds
         .filter((id) => id.startsWith('personal:'))
         .map((id) => id.slice('personal:'.length));
@@ -573,7 +503,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     onCommit: onReorderCommit,
   });
 
-  /* ── useLibraryView manages toolbar state + filtered list ────────────── */
   const allRows = useMemo<UnifiedRow[]>(
     () => [...reorderHook.orderedItems, ...globalRows],
     [reorderHook.orderedItems, globalRows]
@@ -607,7 +536,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     searchFields: LIBRARY_SEARCH_FIELDS,
     sortComparators: LIBRARY_SORT_COMPARATORS,
     filterPredicates: FOLDER_VIEW_FILTER_PREDICATES,
-    // Phase 2 redesign: the library is list-only (monitor row idiom).
     initialViewMode: 'list',
   });
 
@@ -615,9 +543,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     (view.state.filterValues.source as MiniAppSource | undefined) ?? 'personal';
   const isGlobalView = source === 'global';
 
-  // Folder navigation is personal-only; switching to the global source clears
-  // any stale personal-folder selection so the library isn't hidden behind a
-  // filter that no longer applies.
   if (
     isGlobalView &&
     (view.selectedFolderId !== null ||
@@ -626,14 +551,10 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     view.resetToTopLevel();
   }
 
-  /* ── Shell actions ────────────────────────────────────────────────────── */
-  // Top-of-manager affordances. All three are authoring actions and hide
-  // entirely when `readOnly` is true (substitute / view-only board). Subs
-  // can still Run apps via the per-card icon actions.
   const primaryAction = readOnly
     ? undefined
     : {
-        label: 'New App',
+        label: 'New app',
         icon: Plus,
         onClick: onCreate,
       };
@@ -655,9 +576,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         },
       ];
 
-  /* ── Drop-to-folder handler (Wave 3-B-3) ─────────────────────────────── */
   const { moveItem } = folderState;
-  // Takes an unprefixed app id — the folder picker already has one.
   const moveAppToFolder = useCallback(
     async (rawId: string, folderId: string | null): Promise<void> => {
       if (!userId) return;
@@ -671,7 +590,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   );
   const handleDropOnFolder = useCallback(
     async (itemId: string, folderId: string | null): Promise<void> => {
-      // District apps are filed privately (D22); own apps never go into a source folder.
       if (itemId.startsWith('global:')) {
         await fileGlobalApp(itemId, folderId);
         return;
@@ -682,7 +600,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     [moveAppToFolder, fileGlobalApp]
   );
 
-  /* ── Bulk handlers (Step 8) ──────────────────────────────────────────── */
   const handleBulkDelete = useCallback(async (): Promise<void> => {
     if (selection.count === 0) return;
     const personalIds = Array.from(selection.selectedIds).filter((id) =>
@@ -735,7 +652,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     [userId, selection, moveItem]
   );
 
-  /* ── Folder sidebar (Library tab + personal source only) ─────────────── */
   const folderSidebarSlot =
     tab === 'library' && userId && !isGlobalView ? (
       <FolderSidebar
@@ -752,6 +668,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         onMoveFolder={folderState.moveFolder}
         onDeleteFolder={folderState.deleteFolder}
         {...folderView}
+        {...folderShare.sidebarProps}
         enableDrop
         anchors={{
           newFolder: tourTypeAttr('mini-app.folder-new', 'miniApp'),
@@ -761,19 +678,11 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       />
     ) : undefined;
 
-  /* ── Card builders ────────────────────────────────────────────────────── */
-
   function renderPersonalCard(
     row: UnifiedRow & { kind: 'personal' },
     index?: number
   ) {
     const app = row.item;
-    // View-only mode: Run is the dominant action — teachers nearly always
-    // want to *run* a mini-app on the dashboard before they share it. Pair
-    // Run with a compact Share/Link icon and drop "View assignments" from
-    // the overflow menu (the Shared tab is the surface for that).
-    // Submissions mode keeps the existing prominent "Assign" button and the
-    // full kebab so teachers can still jump to the assignments archive.
     const viewAssignments: LibraryMenuAction = {
       id: 'assignments',
       label: 'View assignments',
@@ -800,9 +709,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
             icon: Pencil,
             onClick: () => onEdit(app),
           },
-          // Phase 5 — Duplicate is offered in both view-only and
-          // submissions modes; mini-apps are personal HTML blobs and the
-          // duplicate semantics don't depend on assignment shape.
           ...(onDuplicate
             ? [
                 buildDuplicateAction(app, () => void onDuplicate(app), {
@@ -876,11 +782,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
           },
         ];
 
-    // In read-only mode, strip every authoring affordance from the per-
-    // card menu. Subs keep Run (and "View assignments" — that surface is
-    // itself read-only data). Edit / Delete / Duplicate / Move-to-folder
-    // disappear, the primary Assign/Share button hides, and double-click-
-    // to-edit becomes a no-op (still opens the preview pane).
     const READ_ONLY_SAFE_ACTION_IDS = new Set(['run', 'assignments']);
     const visibleSecondary = readOnly
       ? secondary.filter((a) => READ_ONLY_SAFE_ACTION_IDS.has(a.id))
@@ -892,11 +793,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         id={getRowId(row)}
         title={app.title}
         badges={badgesFor?.(app)}
-        subtitle={
-          <span className="font-mono">
-            {(app.html.length / 1024).toFixed(1)} KB
-          </span>
-        }
+        subtitle={<MiniAppRowMeta app={app} />}
         thumbnail={
           <div
             className="flex h-full w-full items-center justify-center bg-indigo-50 font-black uppercase tracking-widest text-indigo-600"
@@ -941,10 +838,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
             : undefined
         }
         secondaryActions={visibleSecondary}
-        // Phase 5 follow-up — single-click opens preview pane,
-        // double-click opens editor. Suppress the edit shortcut for subs.
-        onClick={() => setPreviewRowId(getRowId(row))}
-        onDoubleClick={readOnly ? undefined : () => onEdit(app)}
+        onClick={readOnly ? () => onRun(app) : () => onEdit(app)}
         sortable={!selectionMode && !readOnly}
         viewMode={view.state.viewMode}
         selectionMode={selectionMode}
@@ -1031,9 +925,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         });
       }
     }
-    // Same READ_ONLY allowlist as personal cards. Global apps' "Save to
-    // my library" is authoring (it writes a copy into the teacher's
-    // personal library), so it disappears in read-only mode too.
     const READ_ONLY_SAFE_ACTION_IDS = new Set(['run', 'assignments']);
     const visibleSecondary = readOnly
       ? secondary.filter((a) => READ_ONLY_SAFE_ACTION_IDS.has(a.id))
@@ -1044,11 +935,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         key={getRowId(row)}
         id={getRowId(row)}
         title={app.title}
-        subtitle={
-          <span className="font-mono">
-            {(app.html.length / 1024).toFixed(1)} KB
-          </span>
-        }
+        subtitle={<MiniAppRowMeta app={app} />}
         thumbnail={
           <div
             className="flex h-full w-full items-center justify-center bg-violet-50 font-black uppercase tracking-widest text-violet-600"
@@ -1093,12 +980,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
             : undefined
         }
         secondaryActions={visibleSecondary}
-        // Global apps are read-only here. Single-click still opens the
-        // preview pane (so teachers can inspect what they'd be saving
-        // before clicking "Save to my library"); no double-click for
-        // editor because there is no editor for global apps from this
-        // surface.
-        onClick={() => setPreviewRowId(getRowId(row))}
+        onClick={() => onRun(app)}
         badges={
           placedChip ? [{ label: placedChip, tone: 'neutral' }] : undefined
         }
@@ -1114,8 +996,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     if (row.kind === 'personal') return renderPersonalCard(row, index);
     return renderGlobalCard(row, index);
   }
-
-  /* ── Empty states ─────────────────────────────────────────────────────── */
 
   const personalEmpty = (
     <ScaledEmptyState
@@ -1146,14 +1026,17 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         paddingBottom: 'min(40px, 10cqmin)',
       }}
     >
-      <p
-        className="font-black uppercase tracking-widest text-slate-500"
+      <SectionLabel
+        as="p"
+        size="inherit"
+        weight="black"
+        space="none"
         style={{
           fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {isViewOnly ? 'No active shares' : 'No active assignments'}
-      </p>
+      </SectionLabel>
       <p
         className="font-medium text-slate-400"
         style={{
@@ -1176,14 +1059,17 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         paddingBottom: 'min(40px, 10cqmin)',
       }}
     >
-      <p
-        className="font-black uppercase tracking-widest text-slate-500"
+      <SectionLabel
+        as="p"
+        size="inherit"
+        weight="black"
+        space="none"
         style={{
           fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {isViewOnly ? 'No ended shares' : 'No completed assignments'}
-      </p>
+      </SectionLabel>
       <p
         className="font-medium text-slate-400"
         style={{
@@ -1197,20 +1083,13 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     </div>
   );
 
-  /* ── Render helpers for Active / Archive tabs ─────────────────────────── */
-
   function statusBadge(
     assignment: MiniAppAssignment,
     mode: 'active' | 'archive'
   ): AssignmentStatusBadge {
-    // Per-assignment mode is frozen at creation. View-only entries get
-    // share-flavored labels so teachers can distinguish them at a glance
-    // even when the org-wide admin toggle is later flipped back.
     const isViewOnly = assignment.mode === 'view-only';
     if (mode === 'archive') {
       return {
-        // "Closed" reads cleaner than "Ended share" and matches the
-        // single-word convention used elsewhere for terminal states.
         label: isViewOnly ? 'Closed' : 'Ended',
         tone: 'neutral',
       };
@@ -1229,11 +1108,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     const isViewOnly = assignment.mode === 'view-only';
     const actions: LibraryMenuAction[] = [];
 
-    // For view-only assignments the Shared-tab card already has a primary
-    // "Copy link" button, and archive view-only cards show "Reactivate" in
-    // place of a primary action — so the kebab Copy entry is redundant
-    // there. Submissions-mode cards keep the kebab entry as a stable
-    // secondary surface.
     if (!isViewOnly) {
       actions.push({
         id: 'copy-url',
@@ -1268,7 +1142,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     if (mode === 'active') {
       actions.push({
         id: 'end',
-        label: isViewOnly ? 'End share' : 'End assignment',
+        label: isViewOnly ? 'End share' : CLOSE_ALL_LABEL,
         icon: Box,
         onClick: () => onArchiveEnd(assignment),
       });
@@ -1301,10 +1175,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       });
     }
 
-    // Reactivate is view-only-only, archive-only — flips status back to
-    // active so the URL works again. Submissions-mode assignments don't get
-    // this affordance: re-collecting submissions on a stale roster is a
-    // bigger UX call than this PR is scoped to make.
     if (mode === 'archive' && isViewOnly && onArchiveReactivate !== undefined) {
       actions.push({
         id: 'reactivate',
@@ -1324,18 +1194,25 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     return actions;
   }
 
-  // A card-to-card drop switches the view to Manual; a drop during search is a no-op.
   const handleLibraryReorderDrop = (ids: string[]): void => {
     if (!view.prepareReorder()) return;
     void reorderHook.handleReorder(ids);
   };
 
-  /* ── Tab content ──────────────────────────────────────────────────────── */
-
   let tabContent: React.ReactElement;
   if (tab === 'active' && assignedOn) {
     tabContent = (
       <RunAssignedTab<MiniAppAssignment>
+        split={
+          pageOn
+            ? { kindLabel: 'App', searchPlaceholder: 'Search mini-apps' }
+            : undefined
+        }
+        makeUp={
+          pageOn
+            ? { kind: 'mini-app', accent: LIBRARY_HEADER_ACCENTS.miniApp }
+            : undefined
+        }
         assignments={assignments}
         loading={assignmentsLoading}
         rosters={rosters}
@@ -1389,8 +1266,8 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
             paddingBottom: 'min(48px, 12cqmin)',
           }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
           />
         </div>
@@ -1439,8 +1316,8 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
             paddingBottom: 'min(48px, 12cqmin)',
           }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
           />
         </div>
@@ -1451,11 +1328,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       tabContent = (
         <div className="flex flex-col">
           {archivedAssignments.map((a, index) => {
-            // Archived view-only shares have a dead URL — Firestore rules
-            // (and the student app guard) reject access once `status ==
-            // 'ended'`. Surfacing a Copy-link button there would mislead
-            // teachers; the kebab's "Reactivate" is the way to bring the
-            // link back if needed.
             const archiveIsViewOnly = a.mode === 'view-only';
             return (
               <MiniAppArchiveRow
@@ -1490,17 +1362,8 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       );
     }
   } else {
-    /* Library tab */
     const empty = isGlobalView ? globalEmpty : personalEmpty;
-    // Enable card drag when a teacher is signed in so drag-to-folder works.
-    // In the Global view we keep drag disabled — global items are read-only
-    // and never move between folders.
     const enableCardDrag = Boolean(userId) && !isGlobalView;
-    // When folder drag is enabled we keep the drag handle active so cards can
-    // be dropped on folder tiles — even in filtered/sorted views. The card-to-
-    // card reorder commit is gated separately (see the onReorder wiring on
-    // the shared `LibraryDndContext` below), so a non-manual sort won't persist
-    // a new order.
     tabContent = (
       <div className="flex" style={{ gap: 'min(12px, 3cqmin)' }}>
         <div className="flex-1 min-w-0 flex flex-col">
@@ -1541,29 +1404,10 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
             emptyState={empty}
           />
         </div>
-        {(() => {
-          const livePreviewRow = previewRowId
-            ? (view.visibleItems.find((r) => getRowId(r) === previewRowId) ??
-              null)
-            : null;
-          if (!livePreviewRow) return null;
-          return (
-            <MiniAppPreviewPane
-              row={livePreviewRow}
-              onClose={() => setPreviewRowId(null)}
-              onEdit={onEdit}
-              onSaveGlobalToLibrary={onSaveGlobalToLibrary}
-              savingGlobalId={savingGlobalId}
-              isViewOnly={isViewOnly}
-            />
-          );
-        })()}
       </div>
     );
   }
 
-  /* ── Shared DndContext wiring (must wrap full shell so FolderSidebar
-   *    droppables live in the same context as sortable cards) ───────────── */
   const libraryDndEnabled =
     tab === 'library' && Boolean(userId) && !isGlobalView;
   const orderedRowIds = libraryDndEnabled
@@ -1577,11 +1421,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       <LibraryItemCard<MiniAppItem>
         id={getRowId(row)}
         title={app.title}
-        subtitle={
-          <span className="font-mono">
-            {(app.html.length / 1024).toFixed(1)} KB
-          </span>
-        }
+        subtitle={<MiniAppRowMeta app={app} />}
         thumbnail={
           <div
             className="flex h-full w-full items-center justify-center bg-indigo-50 font-black uppercase tracking-widest text-indigo-600"
@@ -1604,7 +1444,6 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     );
   };
 
-  /* ── Toolbar is only meaningful on the Library tab ────────────────────── */
   const toolbarSlot =
     tab === 'library' ? (
       <LibraryToolbar
@@ -1672,9 +1511,9 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       folderViewMode={view.state.viewMode}
       tab={tab}
       onTabChange={onTabChange}
+      visibleTabs={visibleTabs}
       counts={{
         library: personalLibrary.length + globalLibrary.length,
-        // The Assigned tab's Active section depends on grading, so it shows no count.
         active: assignedOn ? undefined : activeAssignments.length,
         archive: assignedOn ? undefined : archivedAssignments.length,
       }}
@@ -1713,120 +1552,29 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     />
   ) : null;
 
-  return libraryDndEnabled ? (
-    <>
-      <LibraryDndContext
-        folderView={isGlobalView ? null : view.folderView}
-        selectedIds={selection.selectedIds}
-        folderActions={folderState}
-        itemIds={orderedRowIds}
-        onDropOnFolder={handleDropOnFolder}
-        onReorder={handleLibraryReorderDrop}
-        renderOverlay={renderLibraryDragOverlay}
-      >
-        {shell}
-      </LibraryDndContext>
-      {folderPickerDialog}
-    </>
-  ) : (
-    <>
-      {shell}
-      {folderPickerDialog}
-    </>
-  );
-};
-
-/**
- * Preview pane content for the MiniAppManager. Renders the app's HTML
- * inside a sandboxed iframe so the teacher can see what the app looks
- * like before opening the editor.
- *
- * Security note — the preview sandbox is DELIBERATELY tighter than the
- * runtime player's:
- *
- *   preview:  sandbox="allow-scripts"
- *   runtime:  sandbox="allow-scripts allow-forms allow-popups allow-modals"
- *
- * Neither grants `allow-same-origin` — app html is untrusted (AI-generated
- * or imported), and on a `srcDoc` iframe that flag hands the app's JS the
- * PARENT document's own origin (DOM/localStorage access to the teacher's
- * live session), not some isolated app-local storage. Apps talk to the host
- * purely over the SPART_MINIAPP_INIT/RESULT postMessage protocol (see
- * aiGeneration.ts), which needs no same-origin grant. Preview additionally
- * withholds `allow-forms`/`allow-popups`/`allow-modals` so a teacher
- * inspecting a malicious global app (review path) sees a strictly quieter
- * surface than runtime: forms POST, `window.open`, and `alert/confirm/
- * prompt` will look inert in preview yet work at runtime.
- */
-const MiniAppPreviewPane: React.FC<{
-  row: UnifiedRow;
-  onClose: () => void;
-  onEdit: (app: MiniAppItem) => void;
-  onSaveGlobalToLibrary: (app: GlobalMiniAppItem) => void;
-  savingGlobalId: string | null;
-  isViewOnly: boolean;
-}> = ({
-  row,
-  onClose,
-  onEdit,
-  onSaveGlobalToLibrary,
-  savingGlobalId,
-  isViewOnly,
-}) => {
-  const app = row.item;
-  const isPersonal = row.kind === 'personal';
-  const saving = !isPersonal && savingGlobalId === app.id;
   return (
-    <LibraryPreviewPane
-      isOpen={true}
-      onClose={onClose}
-      closeAnchor={tourTypeAttr('mini-app.preview-close', 'miniApp')}
-      title={app.title}
-      subtitle={
-        <span className="font-mono">
-          {(app.html.length / 1024).toFixed(1)} KB
-        </span>
-      }
-      primaryAction={
-        isPersonal && !isViewOnly
-          ? {
-              label: 'Open editor',
-              icon: Pencil,
-              anchor: tourTypeAttr('mini-app.preview-open-editor', 'miniApp'),
-              onClick: () => {
-                const a = app;
-                onClose();
-                onEdit(a);
-              },
-            }
-          : !isPersonal
-            ? {
-                label: saving ? 'Saving…' : 'Save to my library',
-                icon: Pencil,
-                anchor: tourTypeAttr(
-                  'mini-app.preview-save-library',
-                  'miniApp'
-                ),
-                disabled: saving,
-                onClick: () => {
-                  const a = app as GlobalMiniAppItem;
-                  onSaveGlobalToLibrary(a);
-                },
-              }
-            : undefined
-      }
-    >
-      {/*
-        See the component header for the sandbox security trade-off.
-        `srcDoc` inlines the HTML directly so no real URL is needed.
-      */}
-      <iframe
-        title={`Preview of ${app.title}`}
-        srcDoc={app.html}
-        sandbox="allow-scripts"
-        className="w-full aspect-4/3 rounded-lg border border-slate-200 bg-white"
-        loading="lazy"
-      />
-    </LibraryPreviewPane>
+    <>
+      {libraryDndEnabled ? (
+        <>
+          <LibraryDndContext
+            folderView={isGlobalView ? null : view.folderView}
+            selectedIds={selection.selectedIds}
+            folderActions={folderState}
+            itemIds={orderedRowIds}
+            onDropOnFolder={handleDropOnFolder}
+            onReorder={handleLibraryReorderDrop}
+            renderOverlay={renderLibraryDragOverlay}
+          >
+            {shell}
+          </LibraryDndContext>
+          {folderPickerDialog}
+        </>
+      ) : (
+        <>
+          {shell}
+          {folderPickerDialog}
+        </>
+      )}
+    </>
   );
 };

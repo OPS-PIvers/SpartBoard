@@ -43,7 +43,6 @@ const drafted = (): GuidedLearningSet => ({
   title: 'AI title',
   imageUrls: ['X', 'Y'],
   slideThumbnails: { X: 'X-thumb' },
-  // AI ids collide with the open set's on purpose.
   steps: [step('b1', 0), step('d2', 1), step('d3', 5)],
   mode: 'structured',
   createdAt: 2,
@@ -74,7 +73,6 @@ describe('appendDraftedSet', () => {
     expect(ctl.imageKinds).toHaveLength(5);
     expect(ctl.videoTrims).toHaveLength(5);
     const ids = ctl.steps.map((s) => s.id);
-    // After slide B's last step in play order, before the later slides' steps.
     expect(ids.slice(0, 2)).toEqual(['a1', 'b1']);
     expect(ids.slice(5)).toEqual(['c1', 'a2']);
     const draftedSteps = ctl.steps.slice(2, 5);
@@ -86,7 +84,6 @@ describe('appendDraftedSet', () => {
     expect(ctl.currentImageIndex).toBe(2);
     expect(ctl.selectedStepId).toBe(draftedSteps[0].id);
     expect(ctl.slideThumbnails).toEqual({ X: 'X-thumb' });
-    // The open set's own title and mode stay.
     expect(ctl.title).toBe('My set');
     expect(ctl.mode).toBe('guided');
   });

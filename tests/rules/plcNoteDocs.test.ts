@@ -1,6 +1,3 @@
-// Rules coverage for `plcs/{plcId}/noteDocs`: the Google Doc made from a note.
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

@@ -1,5 +1,5 @@
-// Shared state for the Assign dialog's check for classes that already have the item open.
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { LibraryPageChromeContext } from '@/components/common/library/LibraryPageChromeContext';
 import type { ClassRoster } from '@/types';
 import {
   findOpenAssignmentClasses,
@@ -10,16 +10,19 @@ import {
 export type AssignOpenChoice = 'join' | 'new';
 
 export interface AssignOpenElsewhere {
-  /** Class ids this item is already open for; they can't be picked again. */
   ids: ReadonlySet<string>;
-  /** Names of those classes, in list order. */
   names: readonly string[];
-  /** Offered once a new class is picked: add it to the open assignment instead. */
   join?: {
     targetNames: readonly string[];
     value: AssignOpenChoice;
     onChange: (next: AssignOpenChoice) => void;
   };
+}
+
+export interface AssignLiveEdit {
+  onEdit?: (assignmentId: string) => void;
+  editLabel?: string;
+  noun: string;
 }
 
 export const listNames = (names: readonly string[]): string =>
@@ -29,30 +32,31 @@ export const listNames = (names: readonly string[]): string =>
       ? `${names[0]} and ${names[1]}`
       : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
+export interface AssignLiveAlertValue {
+  noun: string;
+  editLabel?: string;
+  classes: readonly { id: string; name: string; assignmentId: string }[];
+  onEdit: (assignmentId: string) => void;
+  onNewCopy: () => void;
+}
+
 export interface AssignOpenCheck {
-  /** For the class list: locks open classes and shows the notice. */
+  liveAlert?: AssignLiveAlertValue;
   checklist: AssignOpenElsewhere | undefined;
-  /** The picks go to the open assignment instead of a new one. */
   joining: boolean;
-  /** The assignment they join, while `joining`. */
   joinTarget: OpenAssignmentClasses['joinTarget'];
-  /** Picked classes, without any that are already open. */
   classIds: string[];
-  /** A picked class is already open, so Assign waits. */
   pickedOpen: boolean;
 }
 
 export const ALREADY_ASSIGNED_REASON = 'Already assigned to a picked class.';
 
-/** Assign's two props in the open-check props shape: the extra props for a kind's stepper. */
 export interface AssignOpenProps {
-  /** This item's assignments, to lock classes it is open for; omit to skip the check. */
   openAssignments?: readonly OpenAssignmentInput[] | null;
-  /** Adds the picked classes to an open assignment instead of making a new one. */
   onAddToOpen?: (assignmentId: string, rosterIds: string[]) => Promise<void>;
+  onEditOpen?: (assignmentId: string) => void;
 }
 
-/** Shared state for the Assign dialog's open-class check; null `assignments` turns it off. */
 export function useAssignOpenCheck(
   assignments: readonly OpenAssignmentInput[] | null | undefined,
   rosters: readonly ClassRoster[],
@@ -60,20 +64,26 @@ export function useAssignOpenCheck(
     classIds: readonly string[];
     studentsByClass?: Record<string, readonly unknown[] | undefined>;
   },
-  /** The work kind or pacing being assigned; copies of another kind don't count. */
-  kind?: string
+  kind?: string,
+  edit?: AssignLiveEdit
 ): AssignOpenCheck {
+  const libraryPage = useContext(LibraryPageChromeContext);
+  const onEdit = edit?.onEdit ?? libraryPage?.openAssignment;
+  const live =
+    edit && onEdit
+      ? { ...edit, onEdit, ...(edit.onEdit ? {} : { editLabel: 'Open' }) }
+      : undefined;
   const pickedClassIds = picked.classIds;
-  // Picked students go to a new assignment; joining adds whole classes only.
   const wholeClasses = !Object.values(picked.studentsByClass ?? {}).some(
     (list) => (list?.length ?? 0) > 0
   );
   const [choice, setChoice] = useState<AssignOpenChoice>('join');
-  // The dialog mounts per Assign, so the time it opened is the check's time.
+  const [newCopy, setNewCopy] = useState(false);
   const [openedAt] = useState(() => Date.now());
-  const open = assignments
+  const found = assignments
     ? findOpenAssignmentClasses(assignments, rosters, openedAt, kind)
     : null;
+  const open = live && newCopy ? null : found;
   const classIds = open
     ? pickedClassIds.filter((id) => !open.ids.has(id))
     : [...pickedClassIds];
@@ -86,7 +96,6 @@ export function useAssignOpenCheck(
       classIds,
       pickedOpen,
     };
-  // A pick the open copy already targets (closed there) would change nothing by joining.
   const target =
     wholeClasses &&
     open.joinTarget &&
@@ -94,7 +103,29 @@ export function useAssignOpenCheck(
       ? open.joinTarget
       : null;
   const joining = !!target && classIds.length > 0 && choice === 'join';
+  const liveClasses = live
+    ? rosters.flatMap((r) => {
+        const assignmentId = open.assignmentByClass.get(r.id);
+        const before = assignments?.some(
+          (a) => a.id === assignmentId && a.createdAt <= openedAt
+        );
+        return assignmentId && before
+          ? [{ id: r.id, name: r.name, assignmentId }]
+          : [];
+      })
+    : [];
+  const liveAlert: AssignLiveAlertValue | undefined =
+    live && liveClasses.length > 0
+      ? {
+          noun: live.noun,
+          ...(live.editLabel ? { editLabel: live.editLabel } : {}),
+          classes: liveClasses,
+          onEdit: live.onEdit,
+          onNewCopy: () => setNewCopy(true),
+        }
+      : undefined;
   return {
+    ...(liveAlert ? { liveAlert } : {}),
     checklist: {
       ids: open.ids,
       names: open.names,

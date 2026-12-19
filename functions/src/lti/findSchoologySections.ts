@@ -1,13 +1,3 @@
-// Schoology auto-link: pair each of the caller's ClassLink classes with the
-// Schoology section whose SIS id is that class (docs/plans/shipped/SCHOOLOGY_AUTO_LINK.md).
-//
-//   ltiFindSchoologySectionsV1 — {} lists one row per class; { rosterIds } links
-//                                those classes after checking each one again.
-//
-// The SIS match (`section_school_code === classlinkClassId`) stands in for the
-// student-overlap check. The caller must still be an active NRPS Instructor of
-// the section. A co-teacher gets their own link; nobody else's link changes.
-
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as admin from '../firebaseAdmin';
@@ -21,8 +11,8 @@ import { LTI_COURSE_LINKS_COLLECTION } from './courseLinkEndpoints';
 import { linkContextId } from './courseLinkStore';
 import {
   isActiveInstructor,
-  ownedLinkableRosters,
   saveSectionLink,
+  taughtLinkableRosters,
   type OwnedRoster,
 } from './linkSectionByUrl';
 import { assertViewAsAllowed } from '../viewAsGuard';
@@ -40,12 +30,13 @@ const SCHOOLOGY_API_CONSUMER_KEY = defineSecret('SCHOOLOGY_API_CONSUMER_KEY');
 const SCHOOLOGY_API_CONSUMER_SECRET = defineSecret(
   'SCHOOLOGY_API_CONSUMER_SECRET'
 );
+const CLASSLINK_CLIENT_ID = defineSecret('CLASSLINK_CLIENT_ID');
+const CLASSLINK_CLIENT_SECRET = defineSecret('CLASSLINK_CLIENT_SECRET');
+const CLASSLINK_TENANT_URL = defineSecret('CLASSLINK_TENANT_URL');
 
 const MAX_CLASSES = 60;
 const CONCURRENCY = 5;
-/** Find returns the rows finished by then; the callable's own timeout is 120 s. */
 export const FIND_BUDGET_MS = 90_000;
-// Link mode stops starting writes here so the 120 s callable returns what it linked.
 export const LINK_FIND_BUDGET_MS = 75_000;
 export const LINK_DEADLINE_MS = 105_000;
 const ROSTER_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
@@ -58,9 +49,7 @@ export interface FoundRow {
   contextId?: string;
   contextTitle?: string | null;
   periodTitle?: string | null;
-  /** The section this class is linked to now, when linking would replace it. */
   replacesTitle?: string | null;
-  /** The caller's other roster this section is linked to now; linking moves it here. */
   movesFromRosterId?: string | null;
   replaced?: string[];
   replacedIds?: string[];
@@ -74,7 +63,6 @@ interface CallerLink {
   contextTitle: string | null;
 }
 
-/** Run `fn` a few at a time; an item not finished by `until` (epoch ms) gets `late(item)`. */
 export async function inBatches<T, R>(
   items: T[],
   fn: (item: T) => Promise<R>,
@@ -120,7 +108,6 @@ function restCreds(): SchoologyApiCredentials | null {
   return creds;
 }
 
-/** One roster per ClassLink class (the most recently synced), at most MAX_CLASSES. */
 export function onePerClass(rosters: OwnedRoster[]): OwnedRoster[] {
   const byClass = new Map<string, OwnedRoster>();
   for (const r of rosters) {
@@ -154,7 +141,6 @@ async function callerLinks(
   });
 }
 
-/** Rows for `rosters`: each class's section and whether the caller may link it. */
 async function findRows(
   db: admin.firestore.Firestore,
   callerUid: string,
@@ -191,7 +177,6 @@ async function findRows(
     ),
   ];
 
-  // Shared across rows; a failed request is retried by the next row instead of failing them all.
   let tokenRequest: Promise<string> | null = null;
   const nrpsToken = (): Promise<string> =>
     (tokenRequest ??= getLtiPlatformConfig(db)
@@ -211,7 +196,6 @@ async function findRows(
     string,
     { ok: boolean; title: string | null } | null
   >();
-  // Co-teachers each link their own class, so every section is checked against NRPS.
   await inBatches(
     sectionIds,
     async (id) => {
@@ -264,7 +248,6 @@ async function findRows(
         (!!r.classlinkClassId && l.classlinkClassId === r.classlinkClassId)
     );
 
-  // An older link may lack its rosterId; it still flags the move, by class or as unknown.
   const movesFrom = (sectionId: string, r: OwnedRoster): string | null => {
     const l = links.find(
       (x) =>
@@ -301,7 +284,7 @@ async function findRows(
     if (current?.contextId === s.id) return { ...base, status: 'linked' };
     if (nrps === undefined || nrps === null)
       return { ...base, status: 'error' };
-    if (!nrps.ok) return { ...base, status: 'not-teacher' };
+    if (!nrps.ok) return { rosterId: r.rosterId, status: 'not-teacher' };
     return {
       ...base,
       status: 'ready',
@@ -323,6 +306,9 @@ export const ltiFindSchoologySectionsV1 = onCall(
       LTI_TOOL_PRIVATE_KEY,
       SCHOOLOGY_API_CONSUMER_KEY,
       SCHOOLOGY_API_CONSUMER_SECRET,
+      CLASSLINK_CLIENT_ID,
+      CLASSLINK_CLIENT_SECRET,
+      CLASSLINK_TENANT_URL,
     ],
   },
   async (request) => {
@@ -360,7 +346,15 @@ export const ltiFindSchoologySectionsV1 = onCall(
       );
     }
 
-    const owned = await ownedLinkableRosters(db, callerUid);
+    const {
+      rosters: owned,
+      uncertain,
+      dropped,
+    } = await taughtLinkableRosters(db, callerUid, email, {
+      tenantUrl: CLASSLINK_TENANT_URL.value(),
+      clientId: CLASSLINK_CLIENT_ID.value(),
+      clientSecret: CLASSLINK_CLIENT_SECRET.value(),
+    });
     if (rosterIds === null) {
       const rows = await findRows(
         db,
@@ -370,9 +364,21 @@ export const ltiFindSchoologySectionsV1 = onCall(
         onePerClass(owned),
         Date.now() + FIND_BUDGET_MS
       );
-      return { rows };
+      const unchecked: FoundRow[] = uncertain
+        ? onePerClass(dropped).map((r) => ({
+            rosterId: r.rosterId,
+            status: 'error',
+          }))
+        : [];
+      return { rows: [...rows, ...unchecked] };
     }
 
+    if (uncertain && dropped.some((r) => rosterIds.includes(r.rosterId))) {
+      throw new HttpsError(
+        'unavailable',
+        'Couldn’t check your ClassLink classes. Try again.'
+      );
+    }
     const wanted = onePerClass(
       owned.filter((r) => rosterIds.includes(r.rosterId))
     );

@@ -1,11 +1,3 @@
-/**
- * The AI reader's client half (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D1, D3).
- *
- * The Cloud Function does the reading; this maps what comes back onto the
- * same `ExtractedQuiz` the browser reader produces, so the review table and
- * the create step never learn which reader ran.
- */
-
 import { readDocx } from './docxReader';
 import { parseQuestionLines } from './parseQuestions';
 import { findAnswerKey } from './answerKey';
@@ -38,14 +30,11 @@ import { isTestSet, type ExtractedTestSet } from './types';
 import type { Pixels } from './figureMatch';
 import { readTestSet } from './testSetReader';
 
-/** What the callable answers with; mirrors `AiExtractedQuiz` on the server. */
 export interface AiExtractedQuiz {
   title: string;
   questions: {
     number: number;
-    /** The section heading as printed (R29); absent from an older function. */
     section?: string;
-    /** The number as printed, e.g. "3" or "5A" (R29). */
     label?: string;
     text: string;
     type: QuizQuestionType;
@@ -57,17 +46,13 @@ export interface AiExtractedQuiz {
   warnings: string[];
 }
 
-/** The one call this reader makes; the browser wiring lives in `aiReaderApi`. */
 export type AiExtractFn = (input: {
   fileName: string;
   mimeType: string;
-  /** The document, base64, no data-URL prefix. */
   data: string;
-  /** Ask for choose-all-that-apply questions; omitted keeps the old types. */
   multiAnswer?: boolean;
 }) => Promise<AiExtractedQuiz>;
 
-/** The versioned call: a plain quiz when the file has no versions. */
 export type AiExtractVersionsFn = (
   input: Parameters<AiExtractFn>[0]
 ) => Promise<AiExtractedQuiz | ExtractedTestSet>;
@@ -83,15 +68,12 @@ const QUESTION_TYPES = new Set<string>([
   'free-response',
 ]);
 
-/** Base64 for the wire; `FileReader` is the one encoder every browser has. */
 export function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('That file could not be read.'));
     reader.onload = () => {
       const result = typeof reader.result === 'string' ? reader.result : '';
-      // readAsDataURL prefixes `data:<type>;base64,`, which the function's
-      // decoder would take as part of the document.
       resolve(result.slice(result.indexOf(',') + 1));
     };
     reader.readAsDataURL(blob);
@@ -105,7 +87,6 @@ function toOption(raw: { letter?: unknown; text?: unknown }): ExtractedOption {
   };
 }
 
-/** Maps one AI question onto the shared shape; pictures are grafted separately. */
 function toExtractedQuestion(
   raw: AiExtractedQuiz['questions'][number],
   index: number,
@@ -128,11 +109,9 @@ function toExtractedQuestion(
   };
 }
 
-/** "3", "5A", "21.", "Q5", "Question 5)" */
 const PRINTED_LABEL =
   /^(?:q(?:uestion)?\.?\s*)?(\d{1,3})\s*([A-Da-d])?\s*[.):]?$/i;
 
-/** Printed numbers from each question's AI `label` (R29), else its `number`. */
 export function withPrintedRefs(
   questions: readonly ExtractedQuestion[],
   raws: readonly AiExtractedQuiz['questions'][number][]
@@ -197,24 +176,16 @@ export function aiQuizToExtracted(
   };
 }
 
-/**
- * Puts a Word file's pictures back on the AI's questions. The model reads the
- * document as text and never sees the picture ids, so the browser reader
- * supplies the anchoring and the two are matched by question number — without
- * this, turning AI access on would lose the pictures that import today.
- */
 export function graftDocxImages(
   quiz: ExtractedQuiz,
   anchored: readonly ExtractedQuestion[],
   images: readonly ExtractedImage[]
 ): ExtractedQuiz {
-  // When one reader skipped a question, printed refs line the two up instead.
   const refKey = (q: ExtractedQuestion): string | number =>
     q.ref ? `${q.ref.section}:${q.ref.item}${q.ref.part ?? ''}` : q.number;
   const countsDiffer = quiz.questions.length !== anchored.length;
   const allRefs =
     quiz.questions.every((q) => q.ref) && anchored.every((q) => q.ref);
-  // Without every ref, a printed number still beats position.
   const printedKey = (q: ExtractedQuestion): string | number =>
     q.ref ? `${q.ref.item}${q.ref.part ?? ''}` : q.number;
   const keyOf = (q: ExtractedQuestion) =>
@@ -234,12 +205,6 @@ export function graftDocxImages(
   };
 }
 
-/**
- * Crops the figures the reader pointed at and links them to their questions
- * (D13). A question whose picture could not be cropped keeps its text; the
- * teacher is told which, because a diagram question without its diagram is
- * unanswerable and they need to know to add it.
- */
 async function attachPdfFigures(
   quiz: ExtractedQuiz,
   ai: AiExtractedQuiz,
@@ -273,8 +238,6 @@ async function attachPdfFigures(
     };
   }
 
-  // aiQuizToExtracted maps one to one with no filtering, so the two lists
-  // stay index-aligned.
   const questions = quiz.questions.map((question, index) => {
     const figures = ai.questions?.[index]?.figures ?? [];
     const imageIds = figures
@@ -294,24 +257,13 @@ async function attachPdfFigures(
 export interface AiReadOptions {
   fileName?: string;
   extract: AiExtractFn;
-  /** Crops a PDF's figures out of the page (D13); omitted skips them. */
   cropper?: (file: Blob) => Promise<PdfCropperDeps>;
-  /** A PDF's text layer, read to check the model against the key at the back. */
   readPdfLines?: (file: Blob) => Promise<DocLine[]>;
-  /** Lets the read produce choose-all-that-apply questions. */
   multiAnswer?: boolean;
-  /** Asks for versions first (QUIZ_IMPORT_VERSIONS V7); replaces `extract` when given. */
   extractVersions?: AiExtractVersionsFn;
-  /** Decodes a cropped figure so versions can share identical pictures (V4). */
   decodePixels?: (blob: Blob) => Promise<Pixels | null>;
 }
 
-/**
- * The key printed at the back of the document, read the plain way. The model
- * often leaves a test-bank answer section unmatched, and a letter-to-choice
- * lookup is exactly what code does better, so the key found here wins. An
- * ExamView document gets the plain reader's type, matching and points steps (E17).
- */
 function withDocumentKey(
   quiz: ExtractedQuiz,
   lines: readonly DocLine[],
@@ -342,16 +294,11 @@ async function withPdfKey(
   try {
     return withDocumentKey(quiz, await readLines(file), reader);
   } catch (err) {
-    // The model's answers stand; a text layer that won't open costs nothing more.
     console.warn('[quizDocumentImport] could not read the answer key', err);
     return quiz;
   }
 }
 
-/**
- * Read one document through the Cloud Function. A Word file is also opened
- * locally, for its pictures alone.
- */
 export async function readQuizDocumentWithAi(
   file: Blob,
   options: AiReadOptions
@@ -359,7 +306,6 @@ export async function readQuizDocumentWithAi(
   const fileName = options.fileName ?? (file as File).name ?? '';
   const kind = documentKind(file, fileName);
   if (!kind) throw new Error(UNREADABLE_FILE);
-  // Rich text never reaches the callable, which takes a PDF or a Word file.
   if (kind !== 'pdf' && kind !== 'docx') {
     throw new Error('The smarter reader only takes a PDF or a Word file.');
   }
@@ -399,7 +345,6 @@ export async function readQuizDocumentWithAi(
     ...extracted,
     questions: groupMatchingSets(extracted.questions),
   };
-  // A keyed matching set combines into one question even when no printed key was found.
   const combined = (q: ExtractedQuiz): ExtractedQuiz => ({
     ...q,
     questions: applyExamViewAfterKey(q.questions),
@@ -422,8 +367,6 @@ export async function readQuizDocumentWithAi(
       )
     );
   } catch (err) {
-    // The questions are already read; losing the pictures is worth a note,
-    // not an error that throws the import away.
     console.warn('[quizDocumentImport] could not read pictures', err);
     return combined({
       ...quiz,

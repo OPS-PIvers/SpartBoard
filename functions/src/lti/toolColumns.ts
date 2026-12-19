@@ -1,8 +1,3 @@
-// Schoology LTI 1.3 — push scores into gradebook columns SpartBoard creates
-// (docs/plans/shipped/SCHOOLOGY_TOOL_COLUMNS.md D4–D7, D12–D13). Network, Firestore and
-// secrets come in through `ToolColumnDeps`, so the callables in
-// toolColumnEndpoints.ts stay thin and this logic is testable on its own.
-
 import type { NrpsMember } from './nrps';
 import { deriveRole } from './jwt';
 import {
@@ -20,16 +15,15 @@ import {
   type ColumnGrade,
   type Enrollment,
   type ExceptionWrite,
+  type GradeWrite,
   type GradingCategory,
 } from '../schoology/restClient';
 import { safeErr } from '../safeLog';
 
-/** How long a create claim blocks a second create; covers four 15 s calls plus redirects. */
 export const CREATE_LEASE_MS = 180_000;
 const SCORE_CONCURRENCY = 8;
 export const MISSING_COMMENT = 'Missing';
 
-/** Benign skip reasons; the client counts these apart from failures. */
 export const SKIP = {
   NOT_IN_SECTION: 'not in Schoology section',
   PIN: 'pin student',
@@ -43,19 +37,15 @@ export const SKIP = {
 
 export interface ToolColumnRecord {
   lineitemUrl: string;
-  /** Schoology's REST id for the column (the line item URL's last segment). */
   columnId: string | null;
   scoreMaximum: number;
   categoryId: string | null;
-  /** `ltiStudentUid(sub)` → fingerprint of the last value written. */
   lastPushed: Record<string, string>;
-  /** Set once a linked section's shared column has been published there. */
   published?: boolean;
 }
 
 export interface ColumnStore {
   get(contextId: string): Promise<ToolColumnRecord | null>;
-  /** Claim the right to create; 'exists' returns the record a parallel call finished. */
   claimCreate(
     contextId: string,
     now: number
@@ -78,7 +68,6 @@ export interface ColumnStore {
   setPref(contextId: string, categoryId: string): Promise<void>;
 }
 
-/** REST calls, already bound to the API credentials. Null when REST isn't configured. */
 export interface RestOps {
   listGradingCategories(sectionId: string): Promise<GradingCategory[]>;
   createGradingCategories(
@@ -88,20 +77,33 @@ export interface RestOps {
   setColumnCategory(
     sectionId: string,
     columnId: string,
-    categoryId: string
+    categoryId: string,
+    maxPoints?: number
   ): Promise<void>;
   getColumnCategory(
     sectionId: string,
     columnId: string
   ): Promise<string | null>;
   publishColumn(sectionId: string, columnId: string): Promise<void>;
+  getColumnTotal(
+    sectionId: string,
+    columnId: string
+  ): Promise<{ maxPoints: number | null; categoryId: string } | null>;
+  setColumnMaxPoints(
+    sectionId: string,
+    columnId: string,
+    maxPoints: number,
+    categoryId?: string
+  ): Promise<void>;
   setColumnDue(
     sectionId: string,
     columnId: string,
-    dueDate: string
+    dueDate: string,
+    maxPoints?: number
   ): Promise<void>;
   listColumnGrades(sectionId: string, columnId: string): Promise<ColumnGrade[]>;
   setExceptions(sectionId: string, rows: ExceptionWrite[]): Promise<boolean[]>;
+  setGrades(sectionId: string, rows: GradeWrite[]): Promise<boolean[]>;
   listEnrollments(sectionId: string): Promise<Enrollment[]>;
 }
 
@@ -131,11 +133,8 @@ export interface ToolColumnDeps {
   }): Promise<{ ok: boolean; status: number; isRedirect: boolean }>;
   nrpsMembers(membershipUrl: string, token: string): Promise<NrpsMember[]>;
   subUid(sub: string): string;
-  /** `ltiStudentUid(sub)` → the ClassLink uid a student was bridged to. */
   bridgeUids(subUids: string[]): Promise<Map<string, string>>;
-  /** Lowercased email → SpartBoard uid for a ClassLink class. */
   oneRosterUids(classlinkClassId: string): Promise<Map<string, string>>;
-  /** Lowercased email → SpartBoard uid for an admin test class (mock ClassLink). */
   testClassUids(testClassId: string): Promise<Map<string, string>>;
   rest: RestOps | null;
   store: ColumnStore;
@@ -153,7 +152,6 @@ export interface PushResult {
   status?: number;
   reason?: string;
   missing?: boolean;
-  /** Set when Missing fell back to a text comment because the flag couldn't be written. */
   missingComment?: boolean;
   isRedirect?: boolean;
 }
@@ -173,7 +171,6 @@ export interface SectionOutcome {
   title: string | null;
   status: SectionStatus;
   columnCreated: boolean;
-  /** The column exists but sits in no category, so Schoology hides it. */
   needsCategory: boolean;
   results: PushResult[];
 }
@@ -184,15 +181,12 @@ export interface PushSectionInput {
   label: string;
   maxPoints: number;
   grades: GradeEntry[];
-  /** An explicit "Push to Schoology" may create the column; Publish = Push may not. */
   create: boolean;
-  /** The category the teacher picked for a new column, or to repair one in no category. */
   categoryId: string | null;
-  /** Due date (YYYY-MM-DD) for a new column; null leaves Schoology's default. */
   dueDate?: string | null;
+  fixedColumnIds?: Set<string>;
 }
 
-/** `spartboard:{kind}:{sessionId}`, the line item's resource id. */
 export const toolColumnResourceId = (kind: string, sessionId: string): string =>
   `spartboard:${kind}:${sessionId}`;
 
@@ -235,7 +229,6 @@ type ColumnResult =
     }
   | { kind: 'skip'; status: SectionStatus; reason: string };
 
-/** Publishes a linked section's shared column there (it starts hidden); true once done. */
 async function publishLinkedColumn(
   deps: ToolColumnDeps,
   contextId: string,
@@ -257,7 +250,6 @@ async function publishLinkedColumn(
   }
 }
 
-/** Find or create the section's column, keeping its total equal to `maxPoints`. */
 async function ensureColumn(
   deps: ToolColumnDeps,
   input: PushSectionInput,
@@ -272,7 +264,6 @@ async function ensureColumn(
       input.maxPoints
     );
     if (r !== 'not-found') {
-      // Records saved before linked columns were published get it on their next push.
       if (
         !existing.published &&
         (await publishLinkedColumn(deps, contextId, existing.lineitemUrl))
@@ -286,14 +277,12 @@ async function ensureColumn(
       }
       return { kind: 'ready', record: existing, created: false };
     }
-    // The teacher deleted the column in Schoology; an explicit push recreates it once.
     await deps.store.clear(contextId);
   }
   if (!input.create) {
     return { kind: 'skip', status: 'no-column', reason: SKIP.NO_COLUMN };
   }
 
-  // With REST configured a new column needs a real category, or Schoology hides it; a REST failure throws.
   let categoryId: string | null = null;
   if (deps.rest) {
     const categories = await deps.rest.listGradingCategories(contextId);
@@ -319,7 +308,6 @@ async function ensureColumn(
   }
   try {
     const { lineitemsUrl } = schoologySectionUrls(contextId);
-    // A crash after POST leaves an orphan column; find it by resource id first.
     const [found] = await deps.listLineItems(lineitemsUrl, token, {
       resourceId: input.resourceId,
     });
@@ -337,7 +325,12 @@ async function ensureColumn(
     let savedCategory: string | null = null;
     if (deps.rest && categoryId && columnId) {
       try {
-        await deps.rest.setColumnCategory(contextId, columnId, categoryId);
+        await deps.rest.setColumnCategory(
+          contextId,
+          columnId,
+          categoryId,
+          input.maxPoints
+        );
         savedCategory = categoryId;
       } catch (err) {
         console.warn(
@@ -348,7 +341,12 @@ async function ensureColumn(
     }
     if (deps.rest && input.dueDate && columnId) {
       try {
-        await deps.rest.setColumnDue(contextId, columnId, input.dueDate);
+        await deps.rest.setColumnDue(
+          contextId,
+          columnId,
+          input.dueDate,
+          input.maxPoints
+        );
       } catch (err) {
         console.warn(
           '[toolColumns] setting the due date failed:',
@@ -379,12 +377,12 @@ async function ensureColumn(
   }
 }
 
-/** Repair a column left in category 0 (its categories were deleted later). */
 async function checkCategory(
   deps: ToolColumnDeps,
   contextId: string,
   record: ToolColumnRecord,
-  pickedCategoryId: string | null
+  pickedCategoryId: string | null,
+  maxPoints: number
 ): Promise<boolean> {
   if (!deps.rest || !record.columnId) return false;
   let current: string | null;
@@ -392,7 +390,6 @@ async function checkCategory(
     current = await deps.rest.getColumnCategory(contextId, record.columnId);
   } catch (err) {
     console.warn('[toolColumns] column category read failed:', safeErr(err));
-    // A column never given a category stays flagged until a read proves otherwise.
     return record.categoryId === null;
   }
   if (current !== '0') return false;
@@ -403,7 +400,8 @@ async function checkCategory(
     await deps.rest.setColumnCategory(
       contextId,
       record.columnId,
-      pickedCategoryId
+      pickedCategoryId,
+      maxPoints
     );
     await deps.store.setCategoryId(contextId, pickedCategoryId);
     await deps.store.setPref(contextId, pickedCategoryId);
@@ -411,6 +409,45 @@ async function checkCategory(
   } catch (err) {
     console.warn('[toolColumns] category repair failed:', safeErr(err));
     return true;
+  }
+}
+
+const sameTotal = (a: number, b: number): boolean => Math.abs(a - b) < 0.005;
+
+async function fixGradebookTotal(
+  deps: ToolColumnDeps,
+  contextId: string,
+  record: ToolColumnRecord,
+  input: PushSectionInput
+): Promise<boolean> {
+  const columnId = record.columnId;
+  if (!deps.rest || !columnId) return false;
+  if (input.fixedColumnIds?.has(columnId)) return true;
+  try {
+    const shown = await deps.rest.getColumnTotal(contextId, columnId);
+    if (!shown || shown.maxPoints === null) return false;
+    if (sameTotal(shown.maxPoints, input.maxPoints)) return false;
+    await deps.rest.setColumnMaxPoints(
+      contextId,
+      columnId,
+      input.maxPoints,
+      shown.categoryId
+    );
+    const after = await deps.rest.getColumnTotal(contextId, columnId);
+    if (
+      after?.maxPoints == null ||
+      !sameTotal(after.maxPoints, input.maxPoints)
+    ) {
+      console.warn(
+        `[toolColumns] gradebook total did not stick section=${contextId} shown=${after?.maxPoints ?? null}`
+      );
+      return false;
+    }
+    input.fixedColumnIds?.add(columnId);
+    return true;
+  } catch (err) {
+    console.warn('[toolColumns] gradebook total check failed:', safeErr(err));
+    return false;
   }
 }
 
@@ -422,7 +459,6 @@ interface MatchedEntry {
   fingerprint: string;
 }
 
-/** Map the section's learners onto SpartBoard response uids (D7). */
 async function matchMembers(
   deps: ToolColumnDeps,
   section: TargetSection,
@@ -470,7 +506,10 @@ const fingerprintOf = (entry: GradeEntry, maxPoints: number): string | null => {
   return `s:${Math.max(0, Math.min(maxPoints, entry.pointsEarned))}`;
 };
 
-/** Push one section: ensure its column, then write only the cells that changed (D12). */
+const GRADEBOOK_MARK = '|g';
+const gradebookMark = (entry: GradeEntry, fingerprint: string): string =>
+  entry.missing === true ? fingerprint : fingerprint + GRADEBOOK_MARK;
+
 export async function pushSection(
   deps: ToolColumnDeps,
   input: PushSectionInput
@@ -495,7 +534,28 @@ export async function pushSection(
   const { record } = column;
   const needsCategory =
     column.uncategorized === true ||
-    (await checkCategory(deps, section.contextId, record, input.categoryId));
+    (await checkCategory(
+      deps,
+      section.contextId,
+      record,
+      input.categoryId,
+      input.maxPoints
+    ));
+  try {
+    await deps.updateLineItemMaximum(
+      record.lineitemUrl,
+      token,
+      input.maxPoints
+    );
+  } catch (err) {
+    console.warn('[toolColumns] column total check failed:', safeErr(err));
+  }
+  const totalFixed = await fixGradebookTotal(
+    deps,
+    section.contextId,
+    record,
+    input
+  );
   const members = await matchMembers(deps, section, token);
 
   const results: PushResult[] = input.grades.map((g) => ({
@@ -506,6 +566,7 @@ export async function pushSection(
   const toScore: MatchedEntry[] = [];
   const toMiss: MatchedEntry[] = [];
   const claimedSubs = new Set<string>();
+  const unchanged: MatchedEntry[] = [];
   input.grades.forEach((entry, index) => {
     const uid = entry.pseudonymUid;
     const skip = (reason: string) => {
@@ -518,10 +579,15 @@ export async function pushSection(
     if (!member) return skip(SKIP.NOT_IN_SECTION);
     if (claimedSubs.has(member.subUid)) return skip(SKIP.DUPLICATE);
     claimedSubs.add(member.subUid);
-    if (record.lastPushed[member.subUid] === fingerprint) {
+    const matched = { index, entry, ...member, fingerprint };
+    const last = record.lastPushed[member.subUid];
+    if (!totalFixed && last === gradebookMark(entry, fingerprint)) {
       return skip(SKIP.UNCHANGED);
     }
-    const matched = { index, entry, ...member, fingerprint };
+    if (!totalFixed && last === fingerprint) {
+      unchanged.push(matched);
+      return skip(SKIP.UNCHANGED);
+    }
     (entry.missing === true ? toMiss : toScore).push(matched);
   });
 
@@ -546,11 +612,24 @@ export async function pushSection(
       missing: true,
       missingComment: true,
     };
-    // 'mc' differs from 'm', so a later push retries the real flag.
     if (r.ok) pushed[m.subUid] = 'mc';
   };
 
-  await mapLimit(toScore, SCORE_CONCURRENCY, async (m) => {
+  const view =
+    toScore.length + toMiss.length + unchanged.length > 0
+      ? await readSection(deps, section.contextId, record)
+      : null;
+  const agsScores = await restScores(
+    deps,
+    section.contextId,
+    record,
+    view,
+    { toScore, unchanged, maxPoints: input.maxPoints },
+    results,
+    pushed
+  );
+
+  await mapLimit(agsScores, SCORE_CONCURRENCY, async (m) => {
     const r = await deps.postScore({
       lineitemUrl: record.lineitemUrl,
       accessToken: token,
@@ -575,6 +654,7 @@ export async function pushSection(
       deps,
       section.contextId,
       record,
+      view,
       toMiss,
       results,
       pushed
@@ -584,7 +664,8 @@ export async function pushSection(
 
   if (
     Object.keys(pushed).length > 0 ||
-    record.scoreMaximum !== input.maxPoints
+    record.scoreMaximum !== input.maxPoints ||
+    totalFixed
   ) {
     await deps.store.recordPush(section.contextId, pushed, input.maxPoints);
   }
@@ -597,47 +678,186 @@ export async function pushSection(
   };
 }
 
-/** Set Schoology's Missing flag through REST; returns the entries that need the comment fallback. */
+interface SectionView {
+  columnId: string;
+  enrollmentByUid: Map<string, string>;
+  cells: Map<string, ColumnGrade>;
+}
+
+async function readSection(
+  deps: ToolColumnDeps,
+  contextId: string,
+  record: ToolColumnRecord
+): Promise<SectionView | null> {
+  if (!deps.rest || !record.columnId) return null;
+  try {
+    const [enrollments, grades] = await Promise.all([
+      deps.rest.listEnrollments(contextId),
+      deps.rest.listColumnGrades(contextId, record.columnId),
+    ]);
+    return {
+      columnId: record.columnId,
+      enrollmentByUid: new Map(
+        enrollments
+          .filter((e) => !e.isAdmin)
+          .map((e) => [e.uid, e.enrollmentId])
+      ),
+      cells: new Map(grades.map((g) => [g.enrollmentId, g])),
+    };
+  } catch (err) {
+    console.warn('[toolColumns] REST gradebook read failed:', safeErr(err));
+    return null;
+  }
+}
+
+const enrollmentFor = (
+  view: SectionView,
+  m: MatchedEntry
+): string | undefined => {
+  const uid = schoologyUidFromSub(m.sub);
+  return uid ? view.enrollmentByUid.get(uid) : undefined;
+};
+
+const fromLtiScore = (
+  grade: number,
+  exact: number,
+  maxPoints: number
+): boolean => {
+  const percent = (exact / maxPoints) * 100;
+  return (
+    Math.abs(grade - exact) <= maxPoints * 0.005 + 0.01 ||
+    Math.abs(grade - Math.round(percent)) < 0.005 ||
+    Math.abs(grade - percent) < 0.005
+  );
+};
+
+const GRADE_BATCH = 50;
+
+async function restScores(
+  deps: ToolColumnDeps,
+  contextId: string,
+  record: ToolColumnRecord,
+  view: SectionView | null,
+  work: {
+    toScore: MatchedEntry[];
+    unchanged: MatchedEntry[];
+    maxPoints: number;
+  },
+  results: PushResult[],
+  pushed: Record<string, string>
+): Promise<MatchedEntry[]> {
+  if (!deps.rest || !view) return work.toScore;
+  const fallback: MatchedEntry[] = [];
+  const rows: { write: GradeWrite; entry: MatchedEntry; legacy: boolean }[] =
+    [];
+  for (const m of work.toScore) {
+    const enrollmentId = enrollmentFor(view, m);
+    if (!enrollmentId) {
+      fallback.push(m);
+      continue;
+    }
+    const cell = view.cells.get(enrollmentId);
+    const ourFlag =
+      record.lastPushed[m.subUid] === 'm' &&
+      cell?.exception === SCHOOLOGY_EXCEPTION.MISSING;
+    const write: GradeWrite = {
+      columnId: view.columnId,
+      enrollmentId,
+      grade: Number(m.fingerprint.slice(2)),
+    };
+    if (ourFlag) write.exception = SCHOOLOGY_EXCEPTION.NONE;
+    rows.push({ write, entry: m, legacy: false });
+  }
+  let kept = 0;
+  const samples: string[] = [];
+  for (const m of work.unchanged) {
+    const enrollmentId = enrollmentFor(view, m);
+    if (!enrollmentId) continue;
+    const cell = view.cells.get(enrollmentId);
+    const exact = Number(m.fingerprint.slice(2));
+    if (samples.length < 5) {
+      samples.push(
+        `${cell?.grade ?? 'none'}/${cell?.exception ?? '-'}>${exact}`
+      );
+    }
+    if (cell && cell.exception !== SCHOOLOGY_EXCEPTION.NONE) continue;
+    if (
+      cell &&
+      cell.grade !== null &&
+      !fromLtiScore(cell.grade, exact, work.maxPoints)
+    ) {
+      kept++;
+      continue;
+    }
+    rows.push({
+      write: { columnId: view.columnId, enrollmentId, grade: exact },
+      entry: m,
+      legacy: true,
+    });
+  }
+
+  let written = 0;
+  let corrected = 0;
+  for (let i = 0; i < rows.length; i += GRADE_BATCH) {
+    const batch = rows.slice(i, i + GRADE_BATCH);
+    let oks: boolean[];
+    try {
+      oks = await deps.rest.setGrades(
+        contextId,
+        batch.map((r) => r.write)
+      );
+    } catch (err) {
+      console.warn('[toolColumns] REST grade write failed:', safeErr(err));
+      oks = batch.map(() => false);
+    }
+    batch.forEach((r, j) => {
+      const m = r.entry;
+      if (!oks[j]) {
+        if (!r.legacy) fallback.push(m);
+        return;
+      }
+      pushed[m.subUid] = m.fingerprint + GRADEBOOK_MARK;
+      if (r.legacy) {
+        corrected++;
+        return;
+      }
+      written++;
+      results[m.index] = { pseudonymUid: m.entry.pseudonymUid, ok: true };
+    });
+  }
+  if (rows.length > 0 || work.unchanged.length > 0) {
+    console.log(
+      `[toolColumns] gradebook scores section=${contextId} written=${written} corrected=${corrected} kept=${kept} ltiFallback=${fallback.length} max=${work.maxPoints} cells=${samples.join(',')}`
+    );
+  }
+  return fallback;
+}
+
 async function markMissing(
   deps: ToolColumnDeps,
   contextId: string,
   record: ToolColumnRecord,
+  view: SectionView | null,
   entries: MatchedEntry[],
   results: PushResult[],
   pushed: Record<string, string>
 ): Promise<MatchedEntry[]> {
-  if (!deps.rest || !record.columnId) return entries;
-  const columnId = record.columnId;
-  let enrollmentByUid: Map<string, string>;
-  let cells: Map<string, ColumnGrade>;
-  try {
-    const [enrollments, grades] = await Promise.all([
-      deps.rest.listEnrollments(contextId),
-      deps.rest.listColumnGrades(contextId, columnId),
-    ]);
-    enrollmentByUid = new Map(
-      enrollments.filter((e) => !e.isAdmin).map((e) => [e.uid, e.enrollmentId])
-    );
-    cells = new Map(grades.map((g) => [g.enrollmentId, g]));
-  } catch (err) {
-    console.warn('[toolColumns] REST read for Missing failed:', safeErr(err));
-    return entries;
-  }
+  if (!deps.rest || !view) return entries;
+  const { columnId, cells } = view;
 
   const fallback: MatchedEntry[] = [];
   const rows: { entry: MatchedEntry; enrollmentId: string }[] = [];
   for (const m of entries) {
-    const uid = schoologyUidFromSub(m.sub);
-    const enrollmentId = uid ? enrollmentByUid.get(uid) : undefined;
+    const enrollmentId = enrollmentFor(view, m);
     if (!enrollmentId) {
       fallback.push(m);
       continue;
     }
     const cell = cells.get(enrollmentId);
-    // The teacher's own flag or hand-entered grade wins over Missing; a score SpartBoard wrote doesn't.
     const ours =
       cell?.grade !== null &&
-      record.lastPushed[m.subUid] === `s:${cell?.grade}`;
+      (record.lastPushed[m.subUid] ?? '').replace(GRADEBOOK_MARK, '') ===
+        `s:${cell?.grade}`;
     const reason =
       cell && cell.exception !== SCHOOLOGY_EXCEPTION.NONE
         ? SKIP.FLAGGED
@@ -699,11 +919,9 @@ const REASON_RANK: Record<string, number> = {
 const rank = (r: PushResult): number => {
   if (r.ok) return 100;
   if (r.reason && r.reason in REASON_RANK) return REASON_RANK[r.reason];
-  // A real failure outranks every benign skip so it's reported for retry.
   return 50;
 };
 
-/** One result per entry across every section; each student belongs to one section. */
 export function mergeSectionResults(
   grades: GradeEntry[],
   outcomes: SectionOutcome[]
@@ -729,7 +947,6 @@ export interface CategoryProposal {
   weight: number;
 }
 
-/** Validate a teacher's categories: 1–10 named rows, whole weights, totalling 100. */
 export function validateCategoryProposal(
   raw: unknown
 ): CategoryProposal[] | null {

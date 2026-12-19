@@ -1,0 +1,1 @@
+- [ ] **PT-391 You: set the student audience before force-installing the extension for students** (#7230). Once extension 0.1.74 is live from the Web Store, open the student OU in the Google Admin console. Paste `{ "audience": { "Value": "students" } }` into the SpartBoard extension's "Policy for extensions" box, then force-install. Without it, students see the Tours side panel.

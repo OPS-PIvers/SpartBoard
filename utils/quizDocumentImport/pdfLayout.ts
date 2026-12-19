@@ -1,35 +1,21 @@
-/**
- * Page layout for the PDF reader (docs/plans/shipped/QUIZ_IMPORT_RELIABILITY.md R2–R4):
- * fragments into lines with column-gap segments, two-column pages read left
- * then right, and running headers and footers dropped. OCR words come through
- * the same code as positioned fragments, so a scanned page reads the same way.
- */
-
 import { matchQuestionOpening } from '@/utils/questionNumbering';
 import { fraction, isScriptRun, symbolFontText, toScript } from './mathText';
 import type { DocSegment } from './types';
 
-/** Fragments within this many points of each other sit on the same line. */
 export const LINE_TOLERANCE_PT = 3;
-/** A gap wider than this many median glyph widths is a column gap. */
 const GAP_GLYPHS = 1.5;
-/** Header and footer zones, as a share of the page height. */
 const EDGE_ZONE = 0.1;
-/** Each column of a two-column page covers at least this share of its text height. */
 const COLUMN_SPAN = 0.6;
 
 export interface LayoutItem {
   str: string;
   x: number;
   y: number;
-  /** Advance width in points; estimated from the font size when missing. */
   width?: number;
   fontSize?: number;
-  /** Set in a bold font. */
   bold?: boolean;
 }
 
-/** A thin horizontal rule drawn on the page, in points; it may be a fraction's bar. */
 export interface FractionBar {
   x0: number;
   x1: number;
@@ -40,7 +26,6 @@ export interface LayoutLine {
   text: string;
   segments: DocSegment[];
   y: number;
-  /** The line's font size in points. */
   size?: number;
 }
 
@@ -51,7 +36,6 @@ interface Part {
   glyph: number;
   y: number;
   size: number;
-  /** Taken in from a baseline just above or below the line's own. */
   raised?: boolean;
   bold?: boolean;
 }
@@ -61,13 +45,10 @@ interface Row {
   parts: Part[];
 }
 
-/** A raised or lowered fragment joins the line within this share of its font size. */
 const RAISED_REACH = 0.5;
-/** Digits this much smaller than the line, off its baseline, are a subscript or superscript. */
 const SCRIPT_SIZE = 0.8;
 const SCRIPT_DIGITS = /^(?=.*\d)[\d+\-−]+$/;
 
-/** Equation-editor letters (𝑝𝑒𝑟…) as the plain letters they stand for. */
 const plainLetters = (s: string): string =>
   s.replace(/[\u{1D400}-\u{1D7FF}]/gu, (c) => c.normalize('NFKC'));
 
@@ -97,10 +78,8 @@ function toPart(item: LayoutItem): Part {
   };
 }
 
-/** A choice's own letter, like `b.` or `(B)`, when it is a fragment by itself. */
 const CHOICE_MARKER = /^\(?[A-Ha-h][.)]$/;
 
-/** Bold the way a teacher marks an answer: its letter, or most of its words. */
 function isMarkedBold(parts: readonly Part[]): boolean {
   const shown = parts.filter((p) => p.str.trim());
   if (shown.length === 0) return false;
@@ -121,7 +100,6 @@ const median = (values: number[]): number => {
 };
 
 const printing = (row: Row): Part[] => row.parts.filter((p) => p.str.trim());
-/** The line's own font size; a fragment taken in from another baseline doesn't set it. */
 const rowSize = (row: Row): number =>
   Math.max(
     0,
@@ -132,10 +110,8 @@ const rowSize = (row: Row): number =>
 const rowWidth = (row: Row): number =>
   printing(row).reduce((sum, p) => sum + (p.xEnd - p.x), 0);
 
-/** Can `raised` sit in `base`'s line: close above or below it, inside its span, over none of its text? */
 function sitsIn(raised: Row, base: Row): boolean {
   const size = rowSize(base);
-  // An arrowhead is often set a size up from its line.
   if (size <= 0 || rowSize(raised) > 1.5 * size) return false;
   if (Math.abs(raised.y - base.y) > RAISED_REACH * size) return false;
   if (rowWidth(raised) >= rowWidth(base)) return false;
@@ -153,9 +129,7 @@ function sitsIn(raised: Row, base: Row): boolean {
   );
 }
 
-/** A numerator sits at least this share of the font size above its line; an exponent sits lower. */
 const NUMERATOR_RISE = 0.4;
-/** A denominator sits at least this far below its line; a subscript sits higher. */
 const DENOMINATOR_DROP = 0.35;
 const FRACTION_REACH = 0.9;
 const MAX_FRACTION_CHARS = 24;
@@ -169,7 +143,6 @@ interface Cluster {
   used?: boolean;
 }
 
-/** A row's fragments grouped at its column gaps. */
 function clustersOf(row: Row): Cluster[] {
   const shown = printing(row).sort((a, b) => a.x - b.x);
   const glyph = median(shown.map((p) => p.glyph));
@@ -193,7 +166,6 @@ function clustersOf(row: Row): Cluster[] {
   return out;
 }
 
-/** A stacked fraction, set on baselines above and below its line, is written into the line as `2/3`. */
 function absorbFractions(rows: Row[]): Row[] {
   for (const base of rows) {
     const size = rowSize(base);
@@ -251,7 +223,6 @@ function absorbFractions(rows: Row[]): Row[] {
   return rows.filter((row) => printing(row).length > 0);
 }
 
-/** A label over an arrow, an exponent or a subscript set on its own baseline joins the line it belongs to. */
 function absorbRaised(rows: Row[]): Row[] {
   const baseOf = new Map<Row, Row>();
   for (const row of rows) {
@@ -262,12 +233,10 @@ function absorbRaised(rows: Row[]): Row[] {
   }
   const taken = new Map<Row, Part[]>();
   for (const [row, base] of baseOf) {
-    // A line that itself joins another can't take one in.
     if (baseOf.has(base)) continue;
     const size = rowSize(base);
     for (const part of row.parts) {
       const text = part.str.trim();
-      // A raised letter is an exponent only when it is small and touches the text before it.
       const script =
         SCRIPT_DIGITS.test(text) ||
         (part.size <= SCRIPT_SIZE * size &&
@@ -289,7 +258,6 @@ function absorbRaised(rows: Row[]): Row[] {
   return rows.filter((row) => row.parts.length > 0);
 }
 
-/** A word set over a line ending in `>` is a labelled arrow: `—enzyme→`. */
 function labelArrow(raised: Part[]): void {
   const head = raised.find((p) => /^(?:>|→)$/.test(p.str.trim()));
   if (!head) return;
@@ -307,16 +275,12 @@ function labelArrow(raised: Part[]): void {
   head.str = '';
 }
 
-/** Fragments this far apart, as a share of the font size, are separate terms. */
 const WORD_GAP = 0.2;
-/** A space is never meant between a term and its exponent or subscript. */
 const SPACE_BEFORE_SCRIPT =
   /(?<=[\p{L}\p{N})\]])\s+(?=[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿˣʸ₀₁₂₃₄₅₆₇₈₉])/gu;
 
-/** How close a raised letter must sit to the text it is an exponent of, as a share of the font size. */
 const SCRIPT_ABUTS = 0.25;
 
-/** A part's text, with small digits (or a short term touching the text before it) off the baseline written as ₂ or ². */
 function scripted(
   part: Part,
   baseline: number,
@@ -333,12 +297,9 @@ function scripted(
   return kind ? part.str.replace(text, toScript(text, kind)) : part.str;
 }
 
-/** A fraction's bar is no longer than this, in points. */
 const MAX_BAR = 300;
-/** Text within this many points of a bar is looked at as its fraction. */
 const BAR_REACH = 24;
 
-/** A cluster of fragments as one line of text, its exponents and subscripts written as such. */
 function clusterText(parts: readonly Part[]): string {
   const sorted = [...parts].sort((a, b) => a.x - b.x);
   const size = Math.max(...sorted.map((p) => p.size));
@@ -353,11 +314,19 @@ function clusterText(parts: readonly Part[]): string {
   return tidy(out).replace(SPACE_BEFORE_SCRIPT, '');
 }
 
-/** Text set over and under a drawn bar is a fraction, written into the line beside it as `(x + 1)/2`. */
+const isTableRule = (bar: FractionBar, bars: readonly FractionBar[]): boolean =>
+  bars.some(
+    (other) =>
+      other !== bar &&
+      Math.abs(other.y - bar.y) <= 1 &&
+      (Math.abs(other.x0 - bar.x1) <= 2 || Math.abs(other.x1 - bar.x0) <= 2)
+  );
+
 function stackFractions(parts: Part[], bars: readonly FractionBar[]): Part[] {
   let left = parts;
   const ordered = bars
     .filter((b) => b.x1 - b.x0 >= 3 && b.x1 - b.x0 <= MAX_BAR)
+    .filter((b) => !isTableRule(b, bars))
     .sort((a, b) => a.x1 - a.x0 - (b.x1 - b.x0));
   for (const bar of ordered) {
     const near = left.filter((p) => {
@@ -372,7 +341,6 @@ function stackFractions(parts: Part[], bars: readonly FractionBar[]): Part[] {
     const size = Math.max(0, ...near.map((p) => p.size));
     if (size <= 0) continue;
     const rise = (p: Part) => (p.y - bar.y) / size;
-    // Full-size text sitting right on the rule is underlined, not a numerator.
     if (
       near.some(
         (p) => p.size >= SCRIPT_SIZE * size && rise(p) >= -0.1 && rise(p) < 0.2
@@ -388,7 +356,6 @@ function stackFractions(parts: Part[], bars: readonly FractionBar[]): Part[] {
     const text = ` ${fraction(clusterText(top), clusterText(under))} `;
     const used = new Set([...top, ...under]);
     left = left.filter((p) => !used.has(p));
-    // The fraction joins the line whose baseline sits just under its bar.
     const beside = left
       .filter(
         (p) => p.str.trim() && bar.y - p.y >= 0 && bar.y - p.y <= 0.6 * size
@@ -410,13 +377,53 @@ function stackFractions(parts: Part[], bars: readonly FractionBar[]): Part[] {
   return left;
 }
 
+const BLANK_REACH = 2;
+
+function drawnBlanks(parts: Part[], bars: readonly FractionBar[]): Part[] {
+  const added: Part[] = [];
+  for (const bar of bars) {
+    if (bar.x1 - bar.x0 < 10 || bar.x1 - bar.x0 > MAX_BAR) continue;
+    if (isTableRule(bar, bars)) continue;
+    const onBaseline = parts.filter(
+      (p) =>
+        p.str.trim() &&
+        p.y - bar.y >= -0.15 * p.size &&
+        p.y - bar.y <= 0.5 * p.size
+    );
+    const covered = parts.some(
+      (p) =>
+        p.str.trim() &&
+        p.xEnd > bar.x0 + 1 &&
+        p.x < bar.x1 - 1 &&
+        p.y - bar.y >= -0.5 * p.size &&
+        p.y - bar.y <= 1.2 * p.size
+    );
+    if (covered) continue;
+    const beside = onBaseline.find(
+      (p) =>
+        (p.xEnd <= bar.x0 + 1 && bar.x0 - p.xEnd <= BLANK_REACH * p.size) ||
+        (p.x >= bar.x1 - 1 && p.x - bar.x1 <= BLANK_REACH * p.size)
+    );
+    if (!beside) continue;
+    added.push({
+      str: '____',
+      x: bar.x0,
+      xEnd: bar.x1,
+      glyph: beside.glyph,
+      y: beside.y,
+      size: beside.size,
+    });
+  }
+  return added.length > 0 ? [...parts, ...added] : parts;
+}
+
 function groupRows(
   items: readonly LayoutItem[],
   bars: readonly FractionBar[]
 ): Row[] {
   const rows: Row[] = [];
-  const parts = stackFractions(
-    items.filter((item) => item.str).map(toPart),
+  const parts = drawnBlanks(
+    stackFractions(items.filter((item) => item.str).map(toPart), bars),
     bars
   );
   for (const part of parts) {
@@ -424,14 +431,12 @@ function groupRows(
     if (row) row.parts.push(part);
     else rows.push({ y: part.y, parts: [part] });
   }
-  // A PDF's y axis runs up the page, so descending y is reading order.
   rows.sort((a, b) => b.y - a.y);
   const joined = absorbRaised(absorbFractions(rows));
   for (const row of joined) row.parts.sort((a, b) => a.x - b.x);
   return joined;
 }
 
-/** Split one row at every gap wider than 1.5× its median glyph width (R2). */
 function segmentRow(row: Row): SegmentedRow {
   const shown = printing(row);
   const glyph = median(shown.map((p) => p.glyph));
@@ -447,7 +452,6 @@ function segmentRow(row: Row): SegmentedRow {
       open.parts
         .map((p) => {
           const abuts = end !== null && p.x - end <= SCRIPT_ABUTS * size;
-          // An equation's terms are set apart by position, with no space between them.
           const apart = end !== null && p.x - end >= WORD_GAP * size;
           const piece = scripted(p, baseline, size, abuts);
           const lead = apart && !spaced && /^\S/.test(piece) ? ' ' : '';
@@ -481,10 +485,8 @@ function segmentRow(row: Row): SegmentedRow {
   return { y: baseline, size, segments };
 }
 
-/** A root over more than one term, or a sum or integral with limits: plain text can't say what is under or over it. */
 const UNREADABLE_MATH = /[√∛∜]\s*[^\s,.;:?!)]+\s*[+\-−–·*/^(]|[∑∫∏∬∮]/u;
 
-/** Does this line hold math that reads wrongly as plain text? */
 export const hasUnreadableMath = (text: string): boolean =>
   UNREADABLE_MATH.test(text);
 
@@ -500,12 +502,6 @@ const toLine = (row: SegmentedRow): LayoutLine => ({
   y: row.y,
 });
 
-/**
- * A two-column page (R4): a vertical gutter no line crosses, with text bands
- * on both sides each spanning most of the page and the right one opening
- * questions. Short option grids never pass, because their right band holds
- * no question openers.
- */
 function splitColumns(rows: SegmentedRow[]): SegmentedRow[] | null {
   const segments = rows.flatMap((r) => r.segments);
   if (segments.length < 4) return null;
@@ -557,7 +553,6 @@ function splitColumns(rows: SegmentedRow[]): SegmentedRow[] | null {
     return null;
   }
 
-  // Full-width lines (a title, a footer) must sit above or below both columns.
   const bandTop = Math.min(
     Math.max(...leftRows.map((r) => r.y)),
     Math.max(...rightRows.map((r) => r.y))
@@ -577,7 +572,6 @@ function splitColumns(rows: SegmentedRow[]): SegmentedRow[] | null {
   ];
 }
 
-/** Lines of one page in reading order, with segments. */
 export function layoutPage(
   items: readonly LayoutItem[],
   bars: readonly FractionBar[] = []
@@ -591,17 +585,14 @@ export function layoutPage(
 export interface PageLines {
   page: number;
   lines: LayoutLine[];
-  /** Page height in points, when the reader knows it. */
   height?: number;
 }
 
-/** Digits vary between pages ("Page 2 of 5"), so they are folded before comparing. */
 const normalize = (text: string): string =>
   text.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
 
 const OPTION_LIKE = /^\s*\(?[a-f][.)]\s/i;
 
-/** Lines in the top or bottom tenth of the page, as normalized text. */
 function edgeTexts(page: PageLines): Set<string> {
   const ys = page.lines.map((l) => l.y);
   if (ys.length === 0) return new Set();
@@ -619,13 +610,9 @@ function edgeTexts(page: PageLines): Set<string> {
   return texts;
 }
 
-/**
- * Running headers and footers (R4): a line recurring at the top or bottom of
- * at least half the pages, three at minimum. A two-page document needs it on
- * both pages and a page number or copyright sign to be sure.
- */
+const COPYRIGHT = /©|(?:\(c\)|\bcopyright)\s*\d{4}/i;
+
 export function stripRunningLines(pages: PageLines[]): PageLines[] {
-  if (pages.length < 2) return pages;
   const edges = pages.map(edgeTexts);
   const counts = new Map<string, number>();
   for (const set of edges) {
@@ -633,7 +620,9 @@ export function stripRunningLines(pages: PageLines[]): PageLines[] {
   }
   const running = new Set<string>();
   for (const [text, count] of counts) {
-    if (pages.length === 2) {
+    if (COPYRIGHT.test(text)) running.add(text);
+    else if (pages.length === 1) continue;
+    else if (pages.length === 2) {
       if (count === 2 && /#|©|\(c\)/.test(text)) running.add(text);
     } else if (count >= Math.max(3, Math.ceil(pages.length / 2))) {
       running.add(text);
@@ -649,10 +638,6 @@ export function stripRunningLines(pages: PageLines[]): PageLines[] {
   }));
 }
 
-/**
- * Left edges clustered into column bands (R4), so a key reader can keep one
- * table column from bleeding into the next. Returns each band's leftmost x.
- */
 export function columnBands(xs: readonly number[], tolerance = 12): number[] {
   const sorted = [...xs].sort((a, b) => a - b);
   const bands: number[] = [];
@@ -664,7 +649,6 @@ export function columnBands(xs: readonly number[], tolerance = 12): number[] {
   return bands;
 }
 
-/** The band a left edge falls in, by index into `columnBands`' result. */
 export function bandOf(bands: readonly number[], x: number): number {
   let index = 0;
   for (let i = 0; i < bands.length; i += 1) {
@@ -673,7 +657,6 @@ export function bandOf(bands: readonly number[], x: number): number {
   return index;
 }
 
-/** A Tesseract word box, in image pixels with y running down. */
 export interface OcrWord {
   text: string;
   bbox: { x0: number; y0: number; x1: number; y1: number };
@@ -684,14 +667,12 @@ export interface OcrLine {
   bbox: { x0: number; y0: number; x1: number; y1: number };
 }
 
-/** One recognized page: Tesseract's lines, the image height, and pixels per point. */
 export interface OcrPage {
   lines: OcrLine[];
   height: number;
   scale: number;
 }
 
-/** OCR words as positioned fragments in points, one baseline per recognized line (R3). */
 export function ocrItems(page: OcrPage): LayoutItem[] {
   const items: LayoutItem[] = [];
   for (const line of page.lines) {

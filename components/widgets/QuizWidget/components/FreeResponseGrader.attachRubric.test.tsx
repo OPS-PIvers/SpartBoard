@@ -8,7 +8,6 @@ vi.mock('@/context/useDashboard', () => ({
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm: () => Promise.resolve(true) }),
 }));
-// The rubric modal itself is covered elsewhere; this suite checks what the grader hands it.
 vi.mock('./RubricBuilderPanel', () => ({
   RubricBuilderPanel: (props: {
     fitTotal?: number;

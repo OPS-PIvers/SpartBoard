@@ -1,10 +1,13 @@
 import React from 'react';
-import { Plus, X } from 'lucide-react';
+import { TextField } from '@/components/common/TextField';
+import { AddLink } from '@/components/common/AddLink';
+import { X } from 'lucide-react';
 import type { QuizQuestion } from '@/types';
 import { joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
 import { tourFieldAttr } from '@/config/tourAnchors';
-import { inputClass } from './quizEditorFieldStyles';
 import type { RenderAnswerInput } from './answerInput';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 type BlankFields = Pick<QuizQuestion, 'correctAnswer' | 'blankAlternates'>;
 
@@ -13,14 +16,11 @@ const answerInputClass =
 
 const MAX_ALTERNATES = 6;
 
-// FIB_BLANK_SEP separates stored blanks, so it can never appear inside one.
 const clean = (value: string) => joinBlanks([value]);
 
-/** Multi-blank FIB key: one answer per blank, each with its own also-accept list. */
 export const FibBlanksEditor: React.FC<{
   question: BlankFields;
   onChange: (updates: Partial<BlankFields>) => void;
-  /** Sits right of the Correct Answers label, e.g. the Math and Accents links. */
   headerExtra?: React.ReactNode;
   renderInput?: RenderAnswerInput;
 }> = ({ question, onChange, headerExtra, renderInput }) => {
@@ -48,9 +48,9 @@ export const FibBlanksEditor: React.FC<{
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <label className="block font-bold text-emerald-700 text-xs uppercase tracking-wider">
+        <SectionLabel size="xs" tracking="wider" tone="success" space="none">
           Correct Answers
-        </label>
+        </SectionLabel>
         {headerExtra}
       </div>
       {answers.map((answer, i) => (
@@ -110,61 +110,55 @@ export const FibBlanksEditor: React.FC<{
                     ),
                 })
               ) : (
-                <input
-                  type="text"
+                <TextField
                   value={alt}
                   aria-label={`Blank ${i + 1} also accept ${j + 1}`}
                   placeholder="Also accept"
-                  {...tourFieldAttr(
+                  anchor={tourFieldAttr(
                     'quiz-editor.fib-alternate',
                     'quiz',
                     `${i + 1}.${j + 1}`
                   )}
-                  onChange={(e) =>
+                  onChange={(next) =>
                     setAlternates(
                       i,
-                      alternates[i].map((v, k) =>
-                        k === j ? clean(e.target.value) : v
-                      )
+                      alternates[i].map((v, k) => (k === j ? clean(next) : v))
                     )
                   }
-                  className={inputClass}
                 />
               )}
-              <button
-                type="button"
+              <IconButton
+                icon={<X className="w-4 h-4" />}
+                label={`Remove blank ${i + 1} also accept ${j + 1}`}
+                variant="danger-hover"
+                size="sm"
+                shape="square"
                 onClick={() =>
                   setAlternates(
                     i,
                     alternates[i].filter((_, k) => k !== j)
                   )
                 }
-                className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                aria-label={`Remove blank ${i + 1} also accept ${j + 1}`}
                 {...tourFieldAttr(
                   'quiz-editor.fib-alternate-remove',
                   'quiz',
                   `${i + 1}.${j + 1}`
                 )}
-              >
-                <X className="w-4 h-4" />
-              </button>
+              />
             </div>
           ))}
           {alternates[i].length < MAX_ALTERNATES && (
-            <button
-              type="button"
+            <AddLink
               onClick={() => setAlternates(i, [...alternates[i], ''])}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'quiz-editor.fib-alternate-add',
                 'quiz',
                 String(i + 1)
               )}
-              className="ml-8 inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-brand-blue-primary"
+              className="ml-8"
             >
-              <Plus className="w-3.5 h-3.5" />
               Also accept
-            </button>
+            </AddLink>
           )}
         </div>
       ))}

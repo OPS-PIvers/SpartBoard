@@ -1,1 +1,0 @@
-claude/release-fix-c25-hold (release 2026.12.02c fixes, #7172)

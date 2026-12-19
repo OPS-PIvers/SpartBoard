@@ -1,0 +1,46 @@
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '@/config/firebase';
+import type { PeriodAccessSessionFields } from '@/types';
+import { isMarkedAbsent } from '@/utils/periodAccess';
+import { getServerNow } from '@/utils/serverTime';
+
+export function untilNotAbsent(
+  collection: string,
+  sessionId: string,
+  uid: string
+): { done: Promise<void>; stop: () => void } {
+  let unsubscribe: (() => void) | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const stop = () => {
+    unsubscribe?.();
+    if (timer) clearTimeout(timer);
+    timer = null;
+  };
+  const done = new Promise<void>((resolve, reject) => {
+    const check = (data: PeriodAccessSessionFields) => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      const now = getServerNow();
+      if (!isMarkedAbsent(data, uid, now)) {
+        stop();
+        resolve();
+        return;
+      }
+      const edges = [
+        data.absentUntil?.[uid],
+        data.studentAccessFrom?.[uid],
+      ].filter((t): t is number => typeof t === 'number' && t > now);
+      if (edges.length > 0)
+        timer = setTimeout(() => check(data), Math.min(...edges) - now + 500);
+    };
+    unsubscribe = onSnapshot(
+      doc(db, collection, sessionId),
+      (snap) => check(snap.data() ?? {}),
+      (err) => {
+        stop();
+        reject(err);
+      }
+    );
+  });
+  return { done, stop };
+}

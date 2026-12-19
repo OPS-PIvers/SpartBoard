@@ -1,7 +1,3 @@
-/**
- * Pictures found from pdf.js's operator list (QUIZ_IMPORT_RELIABILITY.md PR 4).
- * The fixture is a real two-page PDF recorded with pdfjs-dist.
- */
 import { describe, it, expect, vi } from 'vitest';
 import {
   dropRepeatedEdgePictures,
@@ -13,7 +9,6 @@ import {
   sharePicturesAcrossRanges,
   usedPictureBoxes,
   type PageBox,
-  type PdfOperatorListLike,
   type PositionedLine,
 } from '@/utils/quizDocumentImport/pdfPictures';
 import {
@@ -33,7 +28,6 @@ const W = 612;
 const H = 792;
 const viewport = { width: W, height: H, transform: [1, 0, 0, -1, 0, H] };
 
-/** A picture drawn at (x, y) in PDF points, w × h, as a page fraction box. */
 const pdfBox = (x: number, y: number, w: number, h: number): PageBox => ({
   x: x / W,
   y: (H - y - h) / H,
@@ -130,7 +124,6 @@ describe('imageBoxesFromOperatorList', () => {
   });
 
   it('follows a rotated page through the viewport transform', () => {
-    // A page turned 90°: PDF x runs down the viewport, PDF y runs across.
     const rotated = { width: H, height: W, transform: [0, 1, 1, 0, 0, 0] };
     const [box] = imageBoxesFromOperatorList(
       list(
@@ -187,14 +180,12 @@ describe('picturesOnPage', () => {
       ops,
       viewport,
       [
-        // Centred inside the picture but running past its right edge.
         {
           str: 'Mitochondrion',
           transform: [12, 0, 0, 12, 250, 450],
           width: 90,
           height: 12,
         },
-        // Outside the picture: an answer choice under it stays out.
         {
           str: 'a. nucleus',
           transform: [12, 0, 0, 12, 100, 380],
@@ -212,12 +203,7 @@ describe('picturesOnPage', () => {
 describe('dropRepeatedEdgePictures', () => {
   it('drops the logo repeated in the header of both recorded pages', () => {
     const byPage = recorded.pages.map((page) =>
-      picturesOnPage(
-        page.operatorList as PdfOperatorListLike,
-        ops,
-        page.viewport,
-        page.textItems
-      )
+      picturesOnPage(page.operatorList, ops, page.viewport, page.textItems)
     );
     expect(byPage[0]).toHaveLength(3);
     const kept = dropRepeatedEdgePictures(byPage);
@@ -239,7 +225,6 @@ describe('mergeBoxes', () => {
   });
 });
 
-/** The recorded pages as reading-order lines with their tops, like the PDF reader groups them. */
 function positionedLines(pageIndex: number): PositionedLine[] {
   const page = recorded.pages[pageIndex];
   const rows = new Map<number, { x: number; str: string }[]>();
@@ -268,12 +253,7 @@ function positionedLines(pageIndex: number): PositionedLine[] {
 function readRecorded(): { lines: DocLine[]; boxes: FigureBox[] } {
   const byPage = dropRepeatedEdgePictures(
     recorded.pages.map((page) =>
-      picturesOnPage(
-        page.operatorList as PdfOperatorListLike,
-        ops,
-        page.viewport,
-        page.textItems
-      )
+      picturesOnPage(page.operatorList, ops, page.viewport, page.textItems)
     )
   );
   const lines = byPage.flatMap((pictures, index) =>

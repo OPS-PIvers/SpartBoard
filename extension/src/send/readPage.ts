@@ -1,5 +1,3 @@
-// The generic read behind Send to SpartBoard (IMPORT D14): the main content, or only the selection, and never a form value.
-
 import {
   GENERIC_PLATFORM,
   IMPORT_MAX_BLOCK_CHARS,
@@ -19,7 +17,6 @@ export const MAX_IMAGES = 50;
 const MIN_IMAGE_PX = 48;
 const MIN_MAIN_CHARS = 250;
 
-// Never read: code, media, and every form control, so a typed value can't leave the page.
 const SKIP_TAGS = new Set([
   'SCRIPT',
   'STYLE',
@@ -105,12 +102,10 @@ const BLOCK_TAGS = new Set([
 
 const tagOf = (el: Element) => el.tagName.toUpperCase();
 
-/** Hidden, a control, editable or page chrome: nothing inside it is read. */
 function skipped(el: Element): boolean {
   if (SKIP_TAGS.has(tagOf(el))) return true;
   const role = el.getAttribute('role');
   if (role && SKIP_ROLES.has(role)) return true;
-  // Modal libraries hide the whole app this way while a dialog is open; that isn't hidden content.
   if (
     el.getAttribute('aria-hidden') === 'true' &&
     el !== el.ownerDocument.body &&
@@ -119,10 +114,8 @@ function skipped(el: Element): boolean {
   )
     return true;
   if ((el as HTMLElement).hidden) return true;
-  // Editable text is something the teacher typed, as good as a form value.
   const editable = el.getAttribute('contenteditable');
   if (editable !== null && editable !== 'false') return true;
-  // Our own Send button, and anything another extension injected the same way.
   if (el.id === 'spartboard-send' || el.id === 'spartboard-schoology-import')
     return true;
   const view = el.ownerDocument.defaultView;
@@ -132,7 +125,6 @@ function skipped(el: Element): boolean {
   return style.display === 'none' || style.visibility === 'hidden';
 }
 
-/** `el` or anything between it and the page root is skipped; answers are kept per read. */
 function skippedWithin(el: Element, memo: Map<Element, boolean>): boolean {
   const seen: Element[] = [];
   let found = false;
@@ -159,7 +151,6 @@ const clean = (text: string) =>
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 
-/** The visible inline text of a node, with line breaks kept. */
 function inlineText(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
   if (node.nodeType !== Node.ELEMENT_NODE) return '';
@@ -179,7 +170,6 @@ class Collector {
   chars = 0;
   full = false;
 
-  /** Room for `text` under the caps; false once the read is full. */
   private fits(length: number): boolean {
     if (
       this.blocks.length >= IMPORT_MAX_BLOCKS ||
@@ -218,7 +208,6 @@ class Collector {
     if (tag === 'BLOCKQUOTE' && !hasBlockChild(el))
       return this.push('quote', inlineText(el));
     if (!hasBlockChild(el)) return this.push('paragraph', inlineText(el));
-    // Mixed content: runs of inline nodes between blocks become paragraphs.
     let run = '';
     for (const child of Array.from(el.childNodes)) {
       if (
@@ -241,7 +230,6 @@ class Collector {
     let chars = 0;
     for (const tr of Array.from(table.querySelectorAll('tr'))) {
       if (rows.length >= IMPORT_MAX_TABLE_ROWS) break;
-      // Rows of a table nested inside this one are read with it, not twice.
       if (tr.closest('table') !== table || skipped(tr)) continue;
       const cells = Array.from(tr.children)
         .filter((c) => !skipped(c))
@@ -252,7 +240,6 @@ class Collector {
             .slice(0, IMPORT_MAX_BLOCK_CHARS)
         );
       if (!cells.some(Boolean)) continue;
-      // Counted as the server counts it: one per row and per cell, plus the text.
       chars += 1 + cells.reduce((n, c) => n + 1 + c.length, 0);
       rows.push({ cells });
     }
@@ -281,14 +268,12 @@ class Collector {
   }
 }
 
-/** The blocks the generic read takes from one element, for a Platform reader that already found its content. */
 export function readBlocks(root: Element): ImportBlock[] {
   const read = new Collector();
   read.walk(root);
   return read.blocks;
 }
 
-/** Readability-style pick: the element whose paragraphs hold the most text, with links counting against it. */
 export function mainContent(doc: Document): Element {
   const body = doc.body ?? doc.documentElement;
   const memo = new Map<Element, boolean>();
@@ -310,7 +295,6 @@ export function mainContent(doc: Document): Element {
     .sort((a, b) => b.len - a.len)[0];
   if (markedBest && markedBest.len >= MIN_MAIN_CHARS) return markedBest.el;
 
-  // Only text the read would keep counts, so a hidden or editable region never wins.
   const scores = new Map<Element, number>();
   const linked = new Map<Element, number>();
   for (const p of Array.from(
@@ -348,11 +332,9 @@ function images(root: Element, baseUrl: string): ImportImage[] {
   const memo = new Map<Element, boolean>();
   for (const img of Array.from(root.querySelectorAll('img'))) {
     if (found.size >= MAX_IMAGES) break;
-    // Pictures in a hidden, editable or chrome region stay with it.
     if (img.closest('nav, footer, aside') || skippedWithin(img, memo)) continue;
     const width = Number(img.getAttribute('width') ?? img.naturalWidth ?? 0);
     const height = Number(img.getAttribute('height') ?? img.naturalHeight ?? 0);
-    // Icons and tracking pixels; an image with no size known yet is kept.
     if ((width && width < MIN_IMAGE_PX) || (height && height < MIN_IMAGE_PX))
       continue;
     const src = img.currentSrc || img.getAttribute('src') || '';
@@ -376,7 +358,6 @@ function images(root: Element, baseUrl: string): ImportImage[] {
   return [...found.values()];
 }
 
-/** A copy of the selected part of `node`, checked against the live page so CSS-hidden text stays out. */
 function selectedCopy(node: Node, range: Range, doc: Document): Node | null {
   if (!range.intersectsNode(node)) return null;
   if (node.nodeType === Node.TEXT_NODE) {
@@ -395,7 +376,6 @@ function selectedCopy(node: Node, range: Range, doc: Document): Node | null {
   return copy;
 }
 
-/** The selection's readable contents as a detached tree; null when the teacher selected nothing. */
 function selectionRoot(win: Window): Element | null {
   const selection = win.getSelection();
   if (
@@ -415,7 +395,6 @@ function selectionRoot(win: Window): Element | null {
       common.nodeType === Node.ELEMENT_NODE
         ? (common as Element)
         : common.parentElement;
-    // A selection inside a control, an editable or a hidden region reads nothing.
     if (!host || skippedWithin(host, memo)) continue;
     const part = selectedCopy(common, range, doc);
     if (!part) continue;
@@ -426,7 +405,6 @@ function selectionRoot(win: Window): Element | null {
   return holder;
 }
 
-/** The address the server accepts: no sign-in part or fragment, and the query dropped when it would run past the cap. */
 export function pageUrl(href: string): string {
   try {
     const u = new URL(href);
@@ -448,13 +426,11 @@ const titleOf = (doc: Document) =>
     'Page'
   ).slice(0, IMPORT_MAX_TITLE_CHARS);
 
-/** Reads the page the teacher is on, as the inbox request; only a click calls this. */
 export function readPage(win: Window): ImportSendRequest {
   const doc = win.document;
   const url = pageUrl(doc.location?.href ?? '');
   const base = { url, title: titleOf(doc), platform: GENERIC_PLATFORM };
   const selected = selectionRoot(win);
-  // A selection that holds nothing readable sends nothing, rather than the whole page.
   if (selected) {
     const read = new Collector();
     read.walk(selected);
@@ -476,7 +452,6 @@ export function readPage(win: Window): ImportSendRequest {
   };
 }
 
-/** A selection Chrome copied from an embedded frame, as paragraphs under the top page's address. */
 export function readSelectionText(
   win: Window,
   text: string

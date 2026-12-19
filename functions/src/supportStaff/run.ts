@@ -1,4 +1,3 @@
-// Run actions for one student (CASELOAD_REDESIGN.md C7 to C11): every write is gated on both flags and a live grant for that student.
 import { HttpsError } from 'firebase-functions/v2/https';
 import {
   FieldValue,
@@ -30,17 +29,23 @@ import {
   pick,
   plain,
   pointerKey,
+  questionOrderOf,
   schoolYearStart,
   studentDoc,
   titleOf,
   toMillis,
   workRow,
+  type CaseloadQuestionOrder,
   type CaseloadWorkRow,
   type ClassLive,
   type WorkDeps,
 } from './caseload';
 import { liveVersion, servedFor } from './studentVersions';
 import { isPeriodFrozen } from '../quizSessionContent';
+import {
+  PAPER_SETTINGS_PATH,
+  isPaperSheetsEnabled,
+} from '../paperAnswerSheetsSettings';
 import { quizAttemptDeadline } from '../quizTurnIn';
 import { buildQuizFinalizeUpdate, sessionQuestionIds } from '../quizFinalize';
 import { isForeignPointer } from '../pointerOwnership';
@@ -55,16 +60,15 @@ import {
   recordStart,
   startHoldRef,
 } from './startHold';
+import { checkStaffBatch, isDoc } from './paperCopyBatch';
 
 type Doc = Record<string, unknown>;
 
-/** How long a Let in pass written with a Reopen lasts. */
 export const RUN_PASS_MS = 30 * 60_000;
 
 export interface RunCaller {
   uid: string;
   email: string;
-  /** Display name for the C10 marker; falls back to the email's local part. */
   name: string;
 }
 
@@ -72,9 +76,7 @@ export interface RunDeps {
   now: number;
   classLive: ClassLive;
   studentUid: (sourcedId: string) => string;
-  /** A `global_permissions` gate for this caller, re-read on every call (C24). */
   featureOn: (featureId: string) => Promise<boolean>;
-  /** The student's extended-time multiplier from their pointer. */
   timeMultiplier: (session: Doc, studentUid: string) => Promise<unknown>;
 }
 
@@ -121,13 +123,11 @@ export interface RunTarget {
   input: RunInput;
   sessionRef: DocumentReference;
   session: Doc;
-  /** The student's pseudonymous uid. */
   uid: string;
   classlinkClassId: string;
   pointer: Doc | undefined;
 }
 
-/** Both flags, then a live grant for exactly this student in this teacher's Class, then that the work was given to them. */
 export async function resolveRunTarget(
   db: Firestore,
   caller: RunCaller,
@@ -192,7 +192,6 @@ const markOf = (
   now: number
 ): SupportRunMark => ({ action, at: now, byName: caller.name });
 
-/** C21: one record entry per run action; ids and numbers only. */
 async function writeLog(
   db: Firestore,
   caller: RunCaller,
@@ -221,7 +220,6 @@ async function writeLog(
     });
 }
 
-/** A Let in pass for this one student when their Class is not open; the Class's own state is never changed (C8). */
 async function letInIfHeld(
   target: RunTarget,
   classId: unknown,
@@ -234,7 +232,6 @@ async function letInIfHeld(
     {
       studentAccess: { [target.uid]: until },
       studentAccessFrom: { [target.uid]: FieldValue.delete() },
-      // When the pass began, so a quiz's time limit runs through it (utils/quizTimeLimit.ts studentPassWindow).
       ...(target.input.kind === 'quiz'
         ? { studentLetIn: { [target.uid]: { at: now, until } } }
         : {}),
@@ -259,7 +256,6 @@ const isLocked = (session: Doc, r: Doc): boolean => {
   );
 };
 
-/** What the owner's Reopen and Unlock attempt write (hooks/useQuizSession.ts unlockOrReopen), for one student. */
 async function reopenQuiz(
   db: Firestore,
   target: RunTarget,
@@ -301,11 +297,13 @@ async function reopenQuiz(
         ? (counted.revived as unknown[])
         : []
     );
-    // A reopened attempt never carries the published verdicts, and revived picks go back to passed.
     const answers = (Array.isArray(r.answers) ? (r.answers as Doc[]) : []).map(
       (a) => {
         const rest = { ...a };
         delete rest.isCorrect;
+        delete rest.earnedPoints;
+        delete rest.possiblePoints;
+        delete rest.rightPicks;
         return revived.has(a.questionId)
           ? { ...rest, unresponded: 'passed' }
           : rest;
@@ -380,7 +378,6 @@ async function runQuiz(
   if (action === 'reopen' || action === 'unlock')
     return reopenQuiz(db, target, mark, deps, action === 'reopen');
   if (action === 'start') {
-    // C25: the student has no response yet, so there is no row to stamp.
     await recordStart(
       db,
       target.uid,
@@ -409,7 +406,6 @@ async function runQuiz(
     if (action === 'resume') {
       if (heldAt === null) throw refuse('no-change');
       tx.update(ref, {
-        // The held time goes back on the clock.
         supportRun: { extraMs: extraMs + Math.max(0, now - heldAt) },
         supportAction: mark,
         lastWriteAt: FieldValue.serverTimestamp(),
@@ -431,7 +427,6 @@ async function runQuiz(
       });
       return;
     }
-    // End: what the owner's Submit for student writes (functions/src/quizFinalize.ts).
     const update = buildQuizFinalizeUpdate(
       r,
       {
@@ -495,7 +490,6 @@ async function runWriting(
   }
 }
 
-/** One run action for one student, then its record entry. */
 export async function handleRunAction(
   db: Firestore,
   caller: RunCaller,
@@ -523,7 +517,6 @@ export async function handleRunAction(
   return { ok: true };
 }
 
-/** What the live view shows for one student; device signals and the join PIN stay on the server. */
 const LIVE_FIELDS = [
   ...RESPONSE_FIELDS,
   'tabSwitchWarnings',
@@ -551,29 +544,22 @@ export interface RunLiveResult {
   kind: SupportRunKind;
   title: string;
   row: CaseloadWorkRow;
-  /** The teacher ended the assignment; Reopen is theirs. */
   ended: boolean;
-  /** Quiz: the attempt is locked by its attempt limit. */
   locked: boolean;
-  /** Quiz: Support staff are holding this attempt. */
   paused: boolean;
-  /** Quiz (C25): the student can't begin until an adult presses Start. */
   waitingForStart: boolean;
-  /** The work has a time limit, so Add time applies. */
   timed: boolean;
-  /** Epoch ms the clock runs out; null with no limit or while held. */
   deadline: number | null;
   handRaised: boolean;
   tabWarnings: number;
-  /** Quiz: the response for the shared answer view. Writing: the piece as saved. */
   response: Doc | null;
-  /** Quiz: the questions frozen at assign time, sent once when asked for. */
   questions: unknown[] | null;
+  questionOrder?: CaseloadQuestionOrder | null;
 }
 
-export type RunLiveDeps = RunDeps & Pick<WorkDeps, 'quizQuestions' | 'scorer'>;
+export type RunLiveDeps = RunDeps &
+  Pick<WorkDeps, 'quizQuestions' | 'scorer' | 'sessionContent'>;
 
-/** C11: one student's row, polled while the work is open (the fallback in "Live view"). */
 export async function handleRunLive(
   db: Firestore,
   caller: RunCaller,
@@ -591,41 +577,92 @@ export async function handleRunLive(
     found ? await deps.scorer(input.kind, input.sessionId) : null
   );
   const r = found?.data ?? {};
+  const state = await runLiveState(
+    db,
+    input.kind,
+    input.sessionId,
+    session,
+    uid,
+    found,
+    deps
+  );
   const base = {
     kind: input.kind,
     title: titleOf(input.kind, session),
     row,
     ended: session.status === 'ended',
+    ...state,
   };
   if (input.kind === 'writing')
     return {
       ...base,
+      tabWarnings: 0,
+      response: found ? (plain(pick(r, WRITING_LIVE_FIELDS)) as Doc) : null,
+      questions: null,
+    };
+  const wantsQuestions = (raw as Doc | null)?.withQuestions === true;
+  const questions = wantsQuestions
+    ? keyFor(
+        await deps.quizQuestions(input.teacherUid, input.sessionId, session),
+        row.status === 'done',
+        r
+      )
+    : null;
+  return {
+    ...base,
+    tabWarnings:
+      typeof r.tabSwitchWarnings === 'number' ? r.tabSwitchWarnings : 0,
+    response: found ? (plain(pick(r, LIVE_FIELDS)) as Doc) : null,
+    questions,
+    questionOrder:
+      questions && deps.sessionContent
+        ? questionOrderOf(await deps.sessionContent(target.sessionRef, session))
+        : null,
+  };
+}
+
+export type RunLiveState = Pick<
+  RunLiveResult,
+  'locked' | 'paused' | 'waitingForStart' | 'timed' | 'deadline' | 'handRaised'
+>;
+
+export async function runLiveState(
+  db: Firestore,
+  kind: SupportRunKind,
+  sessionId: string,
+  session: Doc,
+  uid: string,
+  found: { data: Doc } | null,
+  deps: Pick<RunDeps, 'now' | 'timeMultiplier'>,
+  holdData?: unknown
+): Promise<RunLiveState> {
+  const r = found?.data ?? {};
+  if (kind === 'writing')
+    return {
       locked: false,
       paused: false,
       waitingForStart: false,
       timed: typeof r.deadlineAt === 'number',
       deadline: typeof r.deadlineAt === 'number' ? r.deadlineAt : null,
       handRaised: false,
-      tabWarnings: 0,
-      response: found ? (plain(pick(r, WRITING_LIVE_FIELDS)) as Doc) : null,
-      questions: null,
     };
-  const paused =
-    typeof (r.supportRun as Doc | undefined)?.pausedAt === 'number';
   const timed =
     typeof session.timeLimitMinutes === 'number' &&
     session.timeLimitMinutes > 0;
-  const wantsQuestions = (raw as Doc | null)?.withQuestions === true;
   return {
-    ...base,
     locked: isLocked(session, r),
-    paused,
+    paused: typeof (r.supportRun as Doc | undefined)?.pausedAt === 'number',
     waitingForStart:
       !found &&
       isWaitingForStart(
-        readStartHold((await startHoldRef(db, uid).get()).data(), deps.now),
+        readStartHold(
+          holdData !== undefined
+            ? holdData
+            : (await startHoldRef(db, uid).get()).data(),
+          deps.now
+        ),
         session,
-        input.sessionId
+        sessionId
       ),
     timed,
     deadline:
@@ -637,20 +674,9 @@ export async function handleRunLive(
           )
         : null,
     handRaised: r.handRaisedAt != null,
-    tabWarnings:
-      typeof r.tabSwitchWarnings === 'number' ? r.tabSwitchWarnings : 0,
-    response: found ? (plain(pick(r, LIVE_FIELDS)) as Doc) : null,
-    questions: wantsQuestions
-      ? keyFor(
-          await deps.quizQuestions(input.teacherUid, input.sessionId, session),
-          row.status === 'done',
-          r
-        )
-      : null,
   };
 }
 
-/** Before Submit, the key covers only the questions this student has answered. */
 function keyFor(
   questions: unknown[] | null,
   done: boolean,
@@ -665,31 +691,52 @@ function keyFor(
   return questions.filter((q) => answered.has((q as Doc | null)?.id));
 }
 
-export interface PaperCopyResult {
-  title: string;
-  /** The student-safe questions (no key), cut to this student's subset. */
-  questions: unknown[];
-  stimuli: unknown[];
-  /** The student's own settings: hidden choices and modified wording. */
-  override: Doc;
-  /** S16: this student's Student versions, with no author. */
-  studentVersions: Doc;
+export interface PaperCopySeat {
+  rosterId: string;
+  studentId: string;
+  firstName: string;
+  lastName: string;
 }
 
-/** C7: the print context for one student's paper copy, from the copy students are served (never the key). */
-export async function handlePaperCopy(
+export type RosterRowLookup = (
+  teacherUid: string,
+  rosterId: string,
+  studentSourcedId: string
+) => Promise<PaperCopySeat | null>;
+
+export interface PaperCopyResult {
+  title: string;
+  quizId: string;
+  className: string;
+  questions: unknown[];
+  stimuli: unknown[];
+  override: Doc;
+  studentVersions: Doc;
+  seat: PaperCopySeat;
+}
+
+type PaperCopyDeps = RunDeps & {
+  sessionContent: (ref: DocumentReference, session: Doc) => Promise<Doc>;
+  rosterRow: RosterRowLookup;
+};
+
+async function seatFor(
   db: Firestore,
-  caller: RunCaller,
-  raw: unknown,
-  deps: RunDeps & {
-    /** The session with its student-facing questions loaded. */
-    sessionContent: (ref: DocumentReference, session: Doc) => Promise<Doc>;
-  }
-): Promise<PaperCopyResult> {
-  const input = parseRunInput(raw);
-  if (input.kind !== 'quiz')
-    throw new HttpsError('invalid-argument', 'Paper copies are for quizzes.');
-  const target = await resolveRunTarget(db, caller, input, deps);
+  target: RunTarget,
+  deps: Pick<PaperCopyDeps, 'rosterRow'>
+): Promise<PaperCopySeat> {
+  if (!isPaperSheetsEnabled(await db.doc(PAPER_SETTINGS_PATH).get()))
+    throw refuse('paper-off');
+  const { teacherUid, rosterId, studentSourcedId } = target.input;
+  const seat = await deps.rosterRow(teacherUid, rosterId, studentSourcedId);
+  if (!seat || seat.rosterId !== rosterId) throw refuse('no-roster-row');
+  return seat;
+}
+
+async function servedPaperQuestions(
+  target: RunTarget,
+  deps: Pick<PaperCopyDeps, 'sessionContent'>
+): Promise<{ full: Doc; questions: Doc[] }> {
   const full = await deps.sessionContent(target.sessionRef, target.session);
   const all = Array.isArray(full.publicQuestions)
     ? (full.publicQuestions as Doc[])
@@ -698,6 +745,25 @@ export async function handlePaperCopy(
   const subset = Array.isArray(override.questionIds)
     ? new Set(override.questionIds as unknown[])
     : null;
+  return {
+    full,
+    questions: subset ? all.filter((q) => subset.has(q.id)) : all,
+  };
+}
+
+export async function handlePaperCopy(
+  db: Firestore,
+  caller: RunCaller,
+  raw: unknown,
+  deps: PaperCopyDeps
+): Promise<PaperCopyResult> {
+  const input = parseRunInput(raw);
+  if (input.kind !== 'quiz')
+    throw new HttpsError('invalid-argument', 'Paper copies are for quizzes.');
+  const target = await resolveRunTarget(db, caller, input, deps);
+  const seat = await seatFor(db, target, deps);
+  const { full, questions } = await servedPaperQuestions(target, deps);
+  const override = (target.pointer?.override ?? {}) as Doc;
   const quizId =
     typeof target.session.quizId === 'string' ? target.session.quizId : '';
   const versions = quizId
@@ -711,15 +777,72 @@ export async function handlePaperCopy(
         .map((d) => liveVersion(d.data(), deps.now))
         .filter((v): v is StudentVersionDoc => v !== null)
     : [];
-  await writeLog(db, caller, target, 'run-paper-copy', deps.now);
+  const roster = (
+    await db.doc(`users/${input.teacherUid}/rosters/${input.rosterId}`).get()
+  ).data();
   return {
     title: titleOf('quiz', target.session),
-    questions: subset ? all.filter((q) => subset.has(q.id)) : all,
+    quizId,
+    className: typeof roster?.name === 'string' ? roster.name : '',
+    questions,
     stimuli: Array.isArray(full.stimuli) ? (full.stimuli as unknown[]) : [],
     override: pick(override, [
       'hiddenOptionIdsByQuestion',
       'modifiedQuestions',
+      'modificationLevel',
+      'supports',
+      'questionIds',
     ]),
     studentVersions: servedFor(versions, input.studentSourcedId),
+    seat,
   };
+}
+
+export async function handleSavePaperCopyBatch(
+  db: Firestore,
+  caller: RunCaller,
+  raw: unknown,
+  deps: PaperCopyDeps
+): Promise<{ ok: true }> {
+  const input = parseRunInput(raw);
+  if (input.kind !== 'quiz')
+    throw new HttpsError('invalid-argument', 'Paper copies are for quizzes.');
+  const batch = (raw as Doc | null)?.batch;
+  if (!isDoc(batch))
+    throw new HttpsError('invalid-argument', 'Invalid request.');
+  const target = await resolveRunTarget(db, caller, input, deps);
+  const seat = await seatFor(db, target, deps);
+  const quizId =
+    typeof target.session.quizId === 'string' ? target.session.quizId : '';
+  const { questions } = await servedPaperQuestions(target, deps);
+  const batchId = checkStaffBatch(batch, {
+    quizId,
+    seat,
+    questions,
+    override: (target.pointer?.override ?? {}) as Doc,
+  });
+  const assignmentId =
+    typeof target.session.assignmentId === 'string' &&
+    target.session.assignmentId
+      ? target.session.assignmentId
+      : input.sessionId;
+  const assignmentRef = db.doc(
+    `users/${input.teacherUid}/quiz_assignments/${assignmentId}`
+  );
+  const batchRef = db.doc(`users/${input.teacherUid}/paper_batches/${batchId}`);
+  await db.runTransaction(async (tx) => {
+    const assignment = await tx.get(assignmentRef);
+    if (!assignment.exists) throw refuse('no-assignment');
+    const linked: unknown = assignment.get('paperCopyBatchIds');
+    const ids = Array.isArray(linked)
+      ? linked.filter((x): x is string => typeof x === 'string')
+      : [];
+    tx.create(batchRef, { ...batch, createdAt: deps.now });
+    tx.update(assignmentRef, {
+      paperCopyBatchIds: [...ids.filter((x) => x !== batchId), batchId],
+      updatedAt: deps.now,
+    });
+  });
+  await writeLog(db, caller, target, 'run-paper-copy', deps.now);
+  return { ok: true };
 }

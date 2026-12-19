@@ -162,7 +162,6 @@ describe('PreviewsPanel', () => {
       within(group).getByTestId('access-row-import-flashcards')
     ).toBeInTheDocument();
     expect(within(group).queryByTestId('access-row-import-link')).toBeNull();
-    // Turning it back on keeps the row until the change is saved.
     fireEvent.click(
       within(
         within(group).getByTestId('access-row-import-flashcards')
@@ -409,8 +408,6 @@ describe('PreviewsPanel', () => {
     expect(setDocMock.mock.calls[0][1]).toEqual({ enabled: true });
   });
 
-  // Launch-as-teacher is the one switch behind a Cloud Function that writes on
-  // another user's behalf, so it has to read as off until an admin turns it on.
   it('offers substitute launching, off, and writes to its own doc', async () => {
     await renderPanel();
     const toggle = district('Substitutes can start an activity');
@@ -514,7 +511,7 @@ describe('PreviewsPanel', () => {
   it('lets teachers opt in at the Beta level and keeps teachers who joined meanwhile', async () => {
     savedPermissions = [
       {
-        featureId: 'group-maker-looks',
+        featureId: 'support-staff',
         accessLevel: 'beta',
         enabled: true,
         betaUsers: ['a@x.org'],
@@ -522,16 +519,16 @@ describe('PreviewsPanel', () => {
     ];
     liveDoc = { betaUsers: ['a@x.org', 'joined@x.org'] };
     await renderPanel();
-    expandRow('group-maker-looks', 'Group Maker');
-    const row = screen.getByTestId('access-row-group-maker-looks');
+    expandRow('support-staff', 'Support staff');
+    const row = screen.getByTestId('access-row-support-staff');
     fireEvent.click(
       within(row).getByRole('switch', {
-        name: 'Let teachers opt in to Group Maker: group colors and names',
+        name: 'Let teachers opt in to Support staff',
       })
     );
     fireEvent.click(
       within(row).getByRole('button', {
-        name: 'Save Group Maker: group colors and names',
+        name: 'Save Support staff',
       })
     );
     await waitFor(() => expect(setDocMock).toHaveBeenCalled());
@@ -545,14 +542,14 @@ describe('PreviewsPanel', () => {
   it('hides the opt-in switch below the Beta level', async () => {
     savedPermissions = [
       {
-        featureId: 'group-maker-looks',
+        featureId: 'support-staff',
         accessLevel: 'admin',
         enabled: true,
         betaUsers: [],
       },
     ];
     await renderPanel();
-    expandRow('group-maker-looks', 'Group Maker');
+    expandRow('support-staff', 'Support staff');
     expect(
       screen.queryByRole('switch', { name: /Let teachers opt in/ })
     ).toBeNull();

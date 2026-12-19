@@ -5,21 +5,11 @@ import { useAuth } from '@/context/useAuth';
 import { useOrgSubscriptionReset } from '@/hooks/useOrgSubscriptionReset';
 import type { OrgRecord } from '@/types/organization';
 import { callOrgAdmin } from '@/utils/orgAdminClient';
+import { devOrgFixture } from '@/utils/devOrgFixture';
 
-/**
- * Subscribes to a single `/organizations/{orgId}` doc. Reads are gated at the
- * rules layer to org members + super admins; non-members will see an error.
- *
- * Writes: `updateOrg` patches the org doc; `archiveOrg` soft-archives by
- * setting `status: 'archived'` (the rules don't allow client delete at the
- * domain-admin tier, and hard-delete cascades across sub-collections). Both
- * mutations require the `org-admin-writes` feature flag to be enabled in the
- * client gate — the rules still enforce role scoping regardless.
- */
 const same = (a: unknown, b: unknown): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 
-// Keys the snapshot now carries with the pending value are no longer pending.
 const dropLanded = (
   pending: Partial<OrgRecord>,
   org: OrgRecord | null
@@ -33,7 +23,6 @@ const dropLanded = (
     : Object.fromEntries(entries);
 };
 
-// A refused edit stops showing, unless a later keystroke already replaced it.
 const dropFailed = (
   pending: Partial<OrgRecord>,
   failed: Partial<OrgRecord>
@@ -48,7 +37,6 @@ export const useOrganization = (orgId: string | null) => {
   const { user } = useAuth();
   const [organization, setOrganization] = useState<OrgRecord | null>(null);
   const [error, setError] = useState<Error | null>(null);
-  // Edits sent to the server but not yet seen in a snapshot, shown at once so typed fields don't snap back.
   const [pending, setPending] = useState<Partial<OrgRecord>>({});
 
   const shouldSubscribe = !isAuthBypass && Boolean(user) && Boolean(orgId);
@@ -90,7 +78,6 @@ export const useOrganization = (orgId: string | null) => {
     if (!orgId) {
       throw new Error('No organization selected.');
     }
-    // Never let a client clobber the doc id field.
     const { id: _omit, ...rest } = patch;
     if (Object.keys(rest).length === 0) return;
     setPending((p) => ({ ...p, ...rest }));
@@ -121,9 +108,10 @@ export const useOrganization = (orgId: string | null) => {
     });
   };
 
+  const fixture = devOrgFixture(orgId);
   return {
-    organization: shown,
-    loading,
+    organization: fixture?.organization ?? shown,
+    loading: fixture ? false : loading,
     error,
     updateOrg,
     archiveOrg,

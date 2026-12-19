@@ -1,4 +1,3 @@
-// Client calls for the support staff admin route (functions/src/supportStaff/adminRouteCallables.ts).
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type {
@@ -27,15 +26,44 @@ export const suggestCaseload = (staffEmail: string) =>
     { students: CaseloadStudentHit[]; classLink: boolean }
   >('suggestSupportStaffCaseloadV1')({ staffEmail }).then((r) => r.data);
 
-export const listCaseload = () =>
-  call<
-    Record<string, never>,
-    {
-      entries: SupportStaffCaseloadRow[];
-      notice: SupportStaffTeacherNotice;
-      district: boolean;
+interface CaseloadPage {
+  entries: SupportStaffCaseloadRow[];
+  notice: SupportStaffTeacherNotice;
+  district: boolean;
+  nextCursor?: string | null;
+}
+
+const MAX_CASELOAD_PAGES = 40;
+
+export const listCaseload = async () => {
+  const page = call<{ after?: string }, CaseloadPage>(
+    'listSupportStaffCaseloadV1'
+  );
+  const first = (await page({})).data;
+  const entries = [...first.entries];
+  let after = first.nextCursor ?? null;
+  let truncated = false;
+  for (let i = 1; after; i += 1) {
+    if (i >= MAX_CASELOAD_PAGES) {
+      truncated = true;
+      break;
     }
-  >('listSupportStaffCaseloadV1')({}).then((r) => r.data);
+    try {
+      const next = (await page({ after })).data;
+      entries.push(...next.entries);
+      after = next.nextCursor ?? null;
+    } catch {
+      truncated = true;
+      break;
+    }
+  }
+  return {
+    entries,
+    notice: first.notice,
+    district: first.district,
+    truncated,
+  };
+};
 
 export const addCaseload = (input: {
   staffEmail: string;

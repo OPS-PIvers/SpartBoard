@@ -1,4 +1,16 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import { writingSettings } from '@/components/common/library/assigned/assignmentSettings';
+import { heldOf } from '@/utils/assignedStatus';
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { AssignmentMakeUp } from '@/components/common/library/assigned/AssignmentMakeUp';
+import { AssignedHeldStudents } from '@/components/common/library/assigned/HeldStudents';
+import { runPassDocs } from '@/utils/heldStudentTime';
 import {
   pickedClassSizes,
   pickedStudents,
@@ -16,17 +28,25 @@ import { Trash2 } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
-import type { ClassRoster, WritingAssignmentRecord } from '@/types';
+import type {
+  ClassRoster,
+  WritingAssignmentRecord,
+  WritingAssignmentSession,
+} from '@/types';
 import {
   AssignedLeftOpenFlag,
   AssignedList,
   AssignedReopenDialog,
   AssignedRow,
   assignedMenu,
+  classBellText,
+  closeText,
   useAssignedBulkOps,
   type ClassActionKind,
   mainActionLabel,
 } from '@/components/common/library/assigned';
+import { AssignedSplitTab } from '@/components/common/library/assigned/AssignedSplitTab';
+import { AssignedSplitRows } from '@/components/common/library/assigned/AssignedSplitRows';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import {
@@ -46,17 +66,20 @@ import {
   type AssignedResponse,
   type AssignedStatus,
 } from '@/utils/assignedStatus';
-import { BELL_CLOSE_CUSHION_MS, type EpochWindow } from '@/utils/periodPlan';
+import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
 import {
   WritingAssignedFixture,
   type WritingClassCounts,
   type WritingGradingField,
 } from './writingAssignedFixture';
+import {
+  AssignedCountsRequest,
+  useAskedCounts,
+} from '@/components/common/library/assigned/assignedCounts';
 
 type Grading = WritingGradingField;
 
-/** Writing's whole-run writes for the shared class actions, for the signed-in teacher. */
 function useWritingLifecycle(): {
   uid: string;
   lifecycle: AssignmentLifecycle;
@@ -73,7 +96,6 @@ function useWritingLifecycle(): {
 
 export interface WritingAssignedHandlers {
   onMonitor: (r: WritingAssignmentRecord) => void;
-  /** Results is also where pieces are graded and returned. */
   onResults: (r: WritingAssignmentRecord) => void;
   onDelete: (r: WritingAssignmentRecord) => void;
 }
@@ -83,24 +105,56 @@ interface WritingAssignedTabProps extends WritingAssignedHandlers {
   loading: boolean;
   rosters: ClassRoster[];
   pinnedId?: string | null;
-  /** Deletes without asking; resolves to how many failed. Turns on bulk select. */
   onBulkDelete?: (records: WritingAssignmentRecord[]) => Promise<number>;
+  split?: boolean;
 }
 
 const TICK_MS = 30_000;
 const COUNT_MS = 60_000;
 const PIN_MS = 15 * 60_000;
 
-/** A row still being worked: anything not ended before the Assigned tab handled it (D20). */
 const wantsLiveData = (r: WritingAssignmentRecord) =>
   !(r.status === 'ended' && r.doneAt != null) &&
   (r.status !== 'ended' ||
     r.closedAt != null ||
     Object.values(r.periodAccess ?? {}).some((p) => p.closedAt != null));
 
-const gradingCache = new Map<string, Promise<Grading | null>>();
+type SessionRules = Pick<
+  WritingAssignmentSession,
+  | 'grading'
+  | 'allowPaste'
+  | 'spellCheck'
+  | 'recordingNotice'
+  | 'studentCanViewRecord'
+  | 'timeLimitMinutes'
+  | 'tabWarningsEnabled'
+  | 'focusLevel'
+  | 'blockPrint'
+>;
 
-/** Each session's grading, read once; it is fixed at assign time. */
+const sessionCache = new Map<string, Promise<SessionRules | null>>();
+
+function readSession(id: string): Promise<SessionRules | null> {
+  let pending = sessionCache.get(id);
+  if (!pending) {
+    pending = getDoc(doc(db, 'writing_assignment_sessions', id))
+      .then((snap) => {
+        const data = snap.data() as SessionRules | undefined;
+        return data?.grading ? data : null;
+      })
+      .catch((err: unknown) => {
+        logError('WritingAssignedTab.grading', err, { sessionId: id });
+        return null;
+      })
+      .then((g) => {
+        if (!g) sessionCache.delete(id);
+        return g;
+      });
+    sessionCache.set(id, pending);
+  }
+  return pending;
+}
+
 function useGrading(ids: readonly string[]) {
   const fixture = useContext(WritingAssignedFixture);
   const key = fixture ? '' : ids.join('|');
@@ -108,30 +162,14 @@ function useGrading(ids: readonly string[]) {
   useEffect(() => {
     if (!key) return undefined;
     let cancelled = false;
-    for (const id of key.split('|')) {
-      let pending = gradingCache.get(id);
-      if (!pending) {
-        pending = getDoc(doc(db, 'writing_assignment_sessions', id))
-          .then((snap) => {
-            const grading = snap.get('grading') as
-              Grading['grading'] | undefined;
-            return grading ? { grading } : null;
-          })
-          .catch((err: unknown) => {
-            logError('WritingAssignedTab.grading', err, { sessionId: id });
-            return null;
-          })
-          .then((g) => {
-            // A failed read is retried next time, never read as ungraded.
-            if (!g) gradingCache.delete(id);
-            return g;
-          });
-        gradingCache.set(id, pending);
-      }
-      void pending.then((g) => {
-        if (!cancelled) setById((prev) => ({ ...prev, [id]: g }));
+    for (const id of key.split('|'))
+      void readSession(id).then((g) => {
+        if (!cancelled)
+          setById((prev) => ({
+            ...prev,
+            [id]: g ? { grading: g.grading } : null,
+          }));
       });
-    }
     return () => {
       cancelled = true;
     };
@@ -139,13 +177,30 @@ function useGrading(ids: readonly string[]) {
   return fixture?.grading ?? byId;
 }
 
-/** Turned-in and returned counts per class, from count queries so no piece's text is downloaded. */
+function useSessionRules(id: string | null): SessionRules | null {
+  const fixture = useContext(WritingAssignedFixture);
+  const key = fixture ? null : id;
+  const [got, setGot] = useState<{ id: string; rules: SessionRules } | null>(
+    null
+  );
+  useEffect(() => {
+    if (!key) return undefined;
+    let cancelled = false;
+    void readSession(key).then((rules) => {
+      if (!cancelled && rules) setGot({ id: key, rules });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
+  return got && got.id === key ? got.rules : null;
+}
+
 function useCounts(records: readonly WritingAssignmentRecord[]) {
   const fixture = useContext(WritingAssignedFixture);
   const [byId, setById] = useState<
     Record<string, Record<string, WritingClassCounts>>
   >({});
-  // When each record was last counted and on which version, so one row's change recounts only that row.
   const [fetched] = useState(
     () => new Map<string, { sig: string; at: number }>()
   );
@@ -160,7 +215,6 @@ function useCounts(records: readonly WritingAssignmentRecord[]) {
     if (fixture) return;
     const now = Date.now();
     for (const r of records) {
-      // Class keys can hold a colon (classlink:...), so the signature is JSON.
       const sig = JSON.stringify([
         r.updatedAt,
         Object.keys(r.periodAccess ?? {}),
@@ -169,7 +223,6 @@ function useCounts(records: readonly WritingAssignmentRecord[]) {
       const waiting = Object.values(byId[r.id] ?? {}).some(
         (c) => c.turnedIn > 0
       );
-      // An ended run takes no new pieces, so it is recounted only while some wait to be returned.
       const due =
         !last ||
         last.sig !== sig ||
@@ -223,28 +276,24 @@ function useNow(): number {
   return now;
 }
 
-const fmtTime = (ms: number) =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
 interface RowModel {
   id: string;
   status: AssignedStatus;
   record: WritingAssignmentRecord;
+  assignment: WritingAssignmentRecord;
   needsGrading: number | null;
   bells: Record<string, EpochWindow | null>;
   picked: PickedStudents | null;
+  closes: string | null;
 }
 
-/** The Writing Assigned tab on the shared row and list (ASSIGNED_TAB.md slice 5). */
 export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
   records,
   loading,
   rosters,
   pinnedId,
   onBulkDelete,
+  split,
   ...handlers
 }) => {
   const { featurePermissions } = useAuth();
@@ -252,13 +301,18 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
   const live = useMemo(() => records.filter(wantsLiveData), [records]);
   const liveIds = useMemo(() => live.map((r) => r.id), [live]);
   const gradingById = useGrading(liveIds);
-  const countsById = useCounts(live);
+  const [asked, askCounts] = useAskedCounts();
+  const counted = useMemo(
+    () => records.filter((r) => wantsLiveData(r) || asked.has(r.id)),
+    [records, asked]
+  );
+  const countsById = useCounts(counted);
 
   const rows: RowModel[] = useMemo(
     () =>
       records.map((r) => {
         const isLive = wantsLiveData(r);
-        const counts = isLive ? countsById[r.id] : {};
+        const counts = isLive || asked.has(r.id) ? countsById[r.id] : undefined;
         const grading = isLive ? (gradingById[r.id] ?? null) : null;
         let responses: AssignedResponse[] | null = null;
         let waiting = 0;
@@ -266,17 +320,20 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
           responses = [];
           for (const [k, c] of Object.entries(counts)) {
             waiting += c.turnedIn;
-            const piece = {
+            const piece = (needsGrade?: boolean) => ({
               ...(k ? { classId: k } : {}),
               started: true,
               submitted: true,
-            };
-            for (let i = 0; i < c.turnedIn + c.returned; i++)
-              responses.push(piece);
+              ...(needsGrade == null ? {} : { needsGrade }),
+            });
+            const graded = grading ? grading.grading.mode !== 'ungraded' : null;
+            for (let i = 0; i < c.turnedIn; i++)
+              responses.push(piece(graded ?? undefined));
+            for (let i = 0; i < c.returned; i++)
+              responses.push(piece(graded == null ? undefined : false));
           }
         }
         const ungraded = grading?.grading.mode === 'ungraded';
-        // Writing has no publish step: a grade reaches the student when the piece is returned.
         const needsGrading =
           responses == null || (isLive && !grading)
             ? null
@@ -305,8 +362,9 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
           r,
           isLive ? grading : { grading: { mode: 'ungraded' } },
           {
-            responses: isLive ? responses : [],
+            responses: isLive ? responses : (responses ?? []),
             needsGrading: isLive ? needsGrading : 0,
+            countsKnown: responses != null,
             classSizes: picked
               ? pickedClassSizes(picked, r.periodAccess, classSizes)
               : classSizes,
@@ -317,12 +375,30 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
           { ...input, publishesScores: false },
           now
         );
-        return { id: r.id, status, record: r, needsGrading, bells, picked };
+        return {
+          id: r.id,
+          status,
+          record: r,
+          assignment: r,
+          needsGrading,
+          bells,
+          picked,
+          closes: closeText(
+            r,
+            now,
+            (row, at) =>
+              todaysBell(
+                { rosterId: row.rosterId },
+                rosters,
+                featurePermissions,
+                at
+              )?.closeAt ?? null
+          ),
+        };
       }),
-    [records, countsById, gradingById, rosters, featurePermissions, now]
+    [records, countsById, gradingById, rosters, featurePermissions, now, asked]
   );
 
-  // D17: only a just-assigned row that nothing has opened yet sits on top.
   const pinned = rows.find((r) => r.id === pinnedId);
   const freshPin =
     pinned &&
@@ -333,43 +409,75 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
       ? pinned.id
       : null;
 
-  return (
-    <AssignedList<RowModel>
-      items={rows}
-      titleOf={(r) => r.record.title || 'Untitled writing assignment'}
-      loading={loading}
-      pinnedId={freshPin}
-      emptyTitle="Nothing assigned yet"
-      emptySub="Assign one from the Library."
-      tourWidgetType="writing"
-      bulk={
-        onBulkDelete
-          ? { remove: (rs) => onBulkDelete(rs.map((x) => x.record)) }
-          : undefined
-      }
-      renderLeftOpen={(row, cls, index, leaveOpen) => (
-        <WritingLeftOpenHost
-          row={row}
-          cls={cls}
-          index={index}
+  if (split)
+    return (
+      <AssignedCountsRequest.Provider value={askCounts}>
+        <AssignedSplitTab<RowModel>
+          rows={rows}
+          titleOf={writingTitleOf}
           rosters={rosters}
-          onLeaveOpen={leaveOpen}
-        />
-      )}
-      renderRow={(row, index) => (
-        <WritingAssignedRowHost
-          row={row}
-          index={index}
           now={now}
-          rosters={rosters}
-          {...handlers}
+          loading={loading}
+          kindLabel="Assignment"
+          searchPlaceholder="Search assignments"
+          emptyTitle="Nothing assigned yet"
+          emptySub="Assign one from the Library."
+          tourWidgetType="writing"
+          host={(row, index, classKey) => (
+            <WritingAssignedRowHost
+              key={`${row.id}:${classKey ?? ''}`}
+              row={row}
+              index={index}
+              now={now}
+              rosters={rosters}
+              classKey={classKey}
+              {...handlers}
+            />
+          )}
         />
-      )}
-    />
+      </AssignedCountsRequest.Provider>
+    );
+
+  return (
+    <AssignedCountsRequest.Provider value={askCounts}>
+      <AssignedList<RowModel>
+        items={rows}
+        titleOf={(r) => r.record.title || 'Untitled writing assignment'}
+        targetsOf={(r) => r.record}
+        rosters={rosters}
+        loading={loading}
+        pinnedId={freshPin}
+        emptyTitle="Nothing assigned yet"
+        emptySub="Assign one from the Library."
+        tourWidgetType="writing"
+        bulk={
+          onBulkDelete
+            ? { remove: (rs) => onBulkDelete(rs.map((x) => x.record)) }
+            : undefined
+        }
+        renderLeftOpen={(row, cls, index, leaveOpen) => (
+          <WritingLeftOpenHost
+            row={row}
+            cls={cls}
+            index={index}
+            rosters={rosters}
+            onLeaveOpen={leaveOpen}
+          />
+        )}
+        renderRow={(row, index) => (
+          <WritingAssignedRowHost
+            row={row}
+            index={index}
+            now={now}
+            rosters={rosters}
+            {...handlers}
+          />
+        )}
+      />
+    </AssignedCountsRequest.Provider>
   );
 };
 
-/** D11: Close or Leave open for one class left open, with the row's own class actions. */
 const WritingLeftOpenHost: React.FC<{
   row: RowModel;
   cls: AssignedClass;
@@ -411,7 +519,11 @@ interface RowHostProps extends WritingAssignedHandlers {
   index: number;
   now: number;
   rosters: ClassRoster[];
+  classKey?: string | null;
 }
+
+const writingTitleOf = (r: RowModel) =>
+  r.record.title || 'Untitled writing assignment';
 
 const WritingAssignedRowHost: React.FC<RowHostProps> = ({
   row,
@@ -421,8 +533,11 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
   onMonitor,
   onResults,
   onDelete,
+  classKey,
 }) => {
   const { record: r, status, needsGrading, bells, picked } = row;
+  const split = classKey !== undefined;
+  const rules = useSessionRules(split && classKey == null ? r.id : null);
   const { addToast } = useDashboard();
   const { uid, lifecycle } = useWritingLifecycle();
   const actions = useAssignmentClassActions(
@@ -453,7 +568,7 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
-        // A single-line Close is the whole assignment, so it offers Undo.
+        if (split && r.periodAccess) return setMakeUp({ key });
         if (key == null)
           return withUndo(() => actions.closeAll(), `${title} is closed.`);
         return void exec(() => actions.closeClass(key));
@@ -463,6 +578,56 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
         return onMonitor(r);
     }
   };
+
+  const passDocs = useMemo(
+    () =>
+      runPassDocs(WRITING_CLASS_COLLECTIONS, {
+        id: r.id,
+        teacherUid: r.teacherUid,
+      }),
+    [r.id, r.teacherUid]
+  );
+  const [makeUp, setMakeUp] = useState<{ key: string | null } | null>(null);
+  const makeUpKey = makeUp?.key;
+  const closeForMakeUp = useCallback(async () => {
+    try {
+      await (makeUpKey == null
+        ? actions.closeAll()
+        : actions.closeClass(makeUpKey));
+    } catch (err) {
+      logError('WritingAssignedTab.makeUpClose', err);
+      addToast('Could not close the class. Try again.', 'error');
+      throw err;
+    }
+  }, [makeUpKey, actions, addToast]);
+  const endMakeUp = useCallback(() => setMakeUp(null), []);
+  const makeUpClass =
+    makeUp && (makeUp.key ?? Object.keys(r.periodAccess ?? {})[0] ?? '');
+  const makeUpDialog = makeUp && (
+    <AssignmentMakeUp
+      title={title}
+      classLabel={
+        (makeUp.key != null
+          ? status.classes.find((c) => c.key === makeUp.key)?.label
+          : status.classes[0]?.label) ?? title
+      }
+      accent={LIBRARY_HEADER_ACCENTS.writing}
+      target={{
+        kind: 'writing',
+        sessionId: r.id,
+        classIds: r.classIds,
+        rosterId:
+          r.periodAccess?.[makeUpClass ?? '']?.rosterId ?? makeUpClass ?? '',
+        targetMode: r.targetMode,
+        targetStudents: r.targetStudents,
+        excludedTargets: r.excludedTargets,
+      }}
+      docs={passDocs}
+      rosters={rosters}
+      close={closeForMakeUp}
+      onDone={endMakeUp}
+    />
+  );
 
   const withUndo = (act: () => Promise<void>, message: string) => {
     const prev = r;
@@ -509,8 +674,11 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
     published: false,
     onCloseAll: () =>
       withUndo(() => actions.closeAll(), `${title} is closed for all classes.`),
-    onMoveToDone: () =>
-      withUndo(() => actions.moveToDone(), `${title} moved to Finished.`),
+    onMoveToDone: split
+      ? undefined
+      : () =>
+          withUndo(() => actions.moveToDone(), `${title} moved to Finished.`),
+    page: split,
     onReopen: () => setReopening(true),
     tourWidgetType: 'writing',
     busy,
@@ -529,24 +697,79 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
     }
   };
 
-  const endsAtBell = Object.values(r.periodAccess ?? {}).some(
-    (p) => p.bellPeriodId != null
-  );
   const footer = [
-    endsAtBell ? 'Closes at the end of each class' : 'Closes manually',
+    ...(row.closes ? [row.closes] : []),
     `Assigned ${new Date(r.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
   ];
 
-  return (
-    <>
-      {reopening && (
-        <AssignedReopenDialog
+  const reopenDialog = reopening && (
+    <AssignedReopenDialog
+      title={title}
+      status={status}
+      onReopen={(key) => exec(() => actions.reopenClass(key))}
+      onClose={() => setReopening(false)}
+    />
+  );
+
+  if (split)
+    return (
+      <>
+        {reopenDialog}
+        {makeUpDialog}
+        <AssignedSplitRows
           title={title}
           status={status}
-          onReopen={(key) => exec(() => actions.reopenClass(key))}
-          onClose={() => setReopening(false)}
+          now={now}
+          classKey={classKey}
+          index={index}
+          tourWidgetType="writing"
+          viewOnly={false}
+          busy={busy}
+          canPause
+          onMonitor={() => onMonitor(r)}
+          onResults={() => onResults(r)}
+          gradeCount={needsGrading}
+          onClassAction={onClassAction}
+          settings={classKey == null ? writingSettings(r, rules) : undefined}
+          menuActions={menuActions}
+          held={
+            status.line.kind === 'students-scheduled'
+              ? {
+                  count: status.line.students.length,
+                  list: (anchor) => (
+                    <AssignedHeldStudents
+                      run={{
+                        id: r.id,
+                        classIds: r.classIds,
+                        targetMode: r.targetMode,
+                        targetStudents: r.targetStudents,
+                      }}
+                      anchor={anchor}
+                      students={heldOf(status)}
+                      edit={
+                        uid === r.teacherUid
+                          ? {
+                              teacherUid: r.teacherUid,
+                              assignmentId: r.id,
+                              hold: r.passHold,
+                              docs: passDocs,
+                              noun: 'assignment',
+                            }
+                          : null
+                      }
+                      onError={(m) => addToast(m, 'error')}
+                    />
+                  ),
+                }
+              : null
+          }
         />
-      )}
+      </>
+    );
+
+  return (
+    <>
+      {reopenDialog}
       <AssignedRow
         title={title}
         status={status}
@@ -555,12 +778,7 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
         onMain={onMain}
         onClassAction={onClassAction}
         onResults={() => onResults(r)}
-        bellLabel={(c) => {
-          const w = bells[c.key];
-          return w
-            ? `${fmtTime(w.openAt)} to ${fmtTime(w.closeAt - BELL_CLOSE_CUSHION_MS)}`
-            : null;
-        }}
+        bellLabel={(c) => classBellText(r, bells[c.key])}
         footer={footer}
         menuActions={menuActions}
         busy={busy}

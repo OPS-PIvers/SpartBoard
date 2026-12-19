@@ -3,20 +3,15 @@ import { ArrowRight, Link2, Unlink2, X } from 'lucide-react';
 import { NotebookSection } from '@/types';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface LinkTargetPickerProps {
-  /** Pages available as link targets, in order. */
   pageUrls: string[];
   sections?: NotebookSection[];
-  /** Source page (highlighted as "this page" so teachers don't link to it). */
   sourcePage: number;
-  /** Existing target page if updating an existing link, otherwise null. */
   currentTarget: number | null;
   onSelect: (page: number) => void;
-  /** Optional — only shown when currentTarget is non-null. */
   onRemove?: () => void;
-  /** Optional — only shown when currentTarget is non-null. Closes the picker
-   *  and navigates the editor to the target page. */
   onJumpToTarget?: () => void;
   onClose: () => void;
 }
@@ -26,12 +21,6 @@ interface PageGroup {
   pages: number[];
 }
 
-/**
- * Centered modal that lets a teacher pick a destination page for the object
- * link they're authoring. Reuses the PageJumpMenu thumbnail aesthetic but
- * renders as a focused overlay (backdrop + ESC dismiss) so it feels like a
- * deliberate action rather than a navigation popover.
- */
 export const LinkTargetPicker: React.FC<LinkTargetPickerProps> = ({
   pageUrls,
   sections,
@@ -53,8 +42,6 @@ export const LinkTargetPicker: React.FC<LinkTargetPickerProps> = ({
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // Auto-scroll to the existing target (or source, as a fallback anchor) so
-  // teachers can update an existing link without hunting through 76 thumbs.
   useEffect(() => {
     const anchorPage = currentTarget ?? sourcePage;
     panelRef.current
@@ -102,15 +89,19 @@ export const LinkTargetPicker: React.FC<LinkTargetPickerProps> = ({
                 height: 'min(16px, 4cqmin)',
               }}
             />
-            <span
-              className="font-black text-slate-700 uppercase tracking-widest"
+            <SectionLabel
+              as="span"
+              size="inherit"
+              weight="black"
+              tone="strong"
+              block={false}
               style={{
                 fontSize:
                   'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               Link to page
-            </span>
+            </SectionLabel>
           </div>
           <div
             className="flex items-center"
@@ -227,7 +218,7 @@ export const LinkTargetPicker: React.FC<LinkTargetPickerProps> = ({
                         String(page + 1)
                       )}
                       onClick={() => {
-                        if (isSource) return; // can't link a page to itself
+                        if (isSource) return;
                         onSelect(page);
                       }}
                       disabled={isSource}

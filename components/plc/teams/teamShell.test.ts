@@ -137,7 +137,6 @@ describe('resolveTeamRoute', () => {
       route: { kind: 'page', page: 'docs' },
       canonical: 'home',
     });
-    // Kept so /docs/<docId> deep links reach the doc.
     expect(resolveTeamRoute('docs', docsLanding)).toEqual({
       route: { kind: 'page', page: 'docs' },
       canonical: 'docs',

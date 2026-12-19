@@ -16,7 +16,6 @@ interface BellClass {
   bellPeriod?: RosterBellPeriod;
 }
 
-/** A class counts as in session this long before its bell. */
 export const IN_SESSION_LEAD_MS = 5 * 60 * 1000;
 
 const collator = new Intl.Collator(undefined, {
@@ -24,7 +23,6 @@ const collator = new Intl.Collator(undefined, {
   sensitivity: 'base',
 });
 
-/** Position of the class's period in its building's schedule; a bare "5" lands on 5A. */
 function periodRank(
   bell: RosterBellPeriod,
   scheduleFor: ScheduleLookup
@@ -43,7 +41,6 @@ function periodRank(
   return index === -1 ? null : index;
 }
 
-/** Bell period first, then name; classes with no bell period go last. Ignores the clock, so the order holds all day. */
 export function sortClassesByBell<T extends BellClass>(
   classes: readonly T[],
   scheduleFor: ScheduleLookup
@@ -70,7 +67,6 @@ export function sortClassesByBell<T extends BellClass>(
     .map((k) => k.c);
 }
 
-/** Ids of the classes whose bell window is open now, from 5 minutes before the start until the end. */
 export function classIdsInSession(
   classes: readonly BellClass[],
   scheduleFor: ScheduleLookup,
@@ -94,7 +90,6 @@ export function classIdsInSession(
     .map((c) => c.classId);
 }
 
-/** The one class in session, or null when none or several are (the page then opens the Overview). */
 export function pickClassInSession(
   classes: readonly BellClass[],
   scheduleFor: ScheduleLookup,

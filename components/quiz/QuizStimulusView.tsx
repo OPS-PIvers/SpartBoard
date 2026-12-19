@@ -1,21 +1,3 @@
-/**
- * Stimulus renderers for the quiz student app, teacher monitor, preview,
- * and post-submit review.
- *
- * House idiom: media elements are keyed by STIMULUS id, never by question
- * id, so a stimulus shared across consecutive questions does not remount
- * (and audio/video does not restart) as the student advances within its
- * question set (see GuidedLearningPlayer's unkeyed-media precedent).
- *
- * `cqScaled`: set only by callers mounted inside a widget's own container-
- * query scope (the `quiz` monitor and preview views). Left unset (default
- * false) by every other consumer — the full-page `/quiz` student route
- * (`QuizStudentApp.tsx`), the teacher grading UI (`FreeResponseGrader.tsx`),
- * and the Present paced-answering view (`PresentPacedAnswering.tsx`, which
- * mounts into a `window.open()` popup document via `components/common/PresentWindow.tsx`) —
- * none of which sits inside a `container-type: size` ancestor. `cqmin`
- * would compute to zero there, so those three keep the fixed Tailwind sizing.
- */
 import React, {
   useCallback,
   useContext,
@@ -40,11 +22,15 @@ import type {
   PDFPageProxy,
   RenderTask,
 } from 'pdfjs-dist';
-import type { QuizStimulus } from '@/types';
+import type { QuizCalculatorKind, QuizStimulus } from '@/types';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import {
+  CALCULATOR_KINDS,
   desmosCalculatorUrl,
   drivePreviewUrl,
   driveMediaUrl,
+  drivePdfExportUrl,
+  stimulusDocFileId,
   stimulusMediaUrl,
 } from '@/utils/quizStimuli';
 import { convertToEmbedUrl } from '@/utils/urlHelpers';
@@ -55,6 +41,15 @@ import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import type { ReadAloudStatus } from './readAloud/useQuizReadAloud';
 import { READ_ALOUD_HIGHLIGHT_CLASS } from './readAloud/readAloudHighlight';
 import { StimulusZoomBar } from './StimulusZoomBar';
+import {
+  LINE_READER_TARGET_ATTR,
+  LineReader,
+  LineReaderToggle,
+} from './LineReader';
+import {
+  ANNOTATE_ROOT_ATTR,
+  ANNOTATE_ROOT_READY_EVENT,
+} from '@/utils/stimulusAnnotations';
 import { useStimulusZoom } from './useStimulusZoom';
 import { panelImageFit } from '@/utils/quizStimulusPanel';
 import {
@@ -65,7 +60,6 @@ import {
 } from '@/utils/youtube';
 import { tourAttr } from '@/config/tourAnchors';
 
-/** Read-aloud controls for an image/pdf stimulus with reviewed text (plan §6.2). */
 export interface StimulusReadAloud {
   text: string;
   status: ReadAloudStatus;
@@ -77,27 +71,28 @@ export interface StimulusReadAloud {
 
 export interface StimulusRendererProps {
   stimulus: QuizStimulus;
-  /** Present only when the student is flagged and the stimulus has reviewed text. */
   readAloud?: StimulusReadAloud;
-  /** Completed plays already recorded for this stimulus this attempt. */
   playsUsed?: number;
-  /** Called once each time a play-limited stimulus finishes a complete play. */
   onPlayCompleted?: (stimulusId: string) => void;
-  /** Called when the stimulus fails to load (once per failed load). */
   onLoadError?: (stimulusId: string) => void;
-  /** False in teacher/review contexts — renders without play limits. */
   enforcePlayLimit?: boolean;
-  /** Light (self-paced student / preview) vs dark (live student) surfaces. */
   light?: boolean;
-  /** Set only inside a widget's own CSS container-query scope — see file header. */
   cqScaled?: boolean;
-  /** Builds a selectable text layer on PDF pages, for passage quotes. */
   selectableText?: boolean;
-  /** In the side panel: an image fits the panel's width and scrolls inside its height. */
+  docAsPdf?: boolean;
   fill?: boolean;
+  lineReader?: boolean;
+  calculatorSwitch?: boolean;
 }
 
-/** `min(Xpx, Ycqmin)`, only meaningful when the caller passes `cqScaled`. */
+type InnerProps = StimulusRendererProps & {
+  retryNonce: number;
+  barTools?: React.ReactNode;
+  pdfSrc?: string;
+  pdfName?: string;
+  onPdfFallback?: () => void;
+};
+
 const mm = (px: number, cqmin: number) => `min(${px}px, ${cqmin}cqmin)`;
 
 const surfaceCls = (light: boolean) =>
@@ -107,12 +102,19 @@ const surfaceCls = (light: boolean) =>
 const mutedTextCls = (light: boolean) =>
   light ? 'text-slate-500' : 'text-slate-300';
 
-/** Inline warning card with a reload scoped to this stimulus only. */
-const StimulusErrorCard: React.FC<{
+export const StimulusErrorCard: React.FC<{
   light: boolean;
   onRetry: () => void;
   cqScaled?: boolean;
-}> = ({ light, onRetry, cqScaled }) => (
+  message?: string;
+  anchor?: ReturnType<typeof tourAttr>;
+}> = ({
+  light,
+  onRetry,
+  cqScaled,
+  message = "This attachment didn't load. You can keep answering.",
+  anchor = tourAttr('student.quiz.source-retry'),
+}) => (
   <div
     className={`flex items-center rounded-xl ${cqScaled ? '' : 'gap-3 px-4 py-3 text-sm'} ${
       light
@@ -135,11 +137,9 @@ const StimulusErrorCard: React.FC<{
       style={cqScaled ? { width: mm(16, 4), height: mm(16, 4) } : undefined}
       aria-hidden
     />
-    <span className="flex-1">
-      This attachment didn&apos;t load. You can keep answering.
-    </span>
+    <span className="flex-1">{message}</span>
     <button
-      {...tourAttr('student.quiz.source-retry')}
+      {...anchor}
       type="button"
       onClick={onRetry}
       className={`inline-flex items-center rounded-lg font-bold transition-colors ${
@@ -201,11 +201,18 @@ const PlaysRemainingNote: React.FC<{
   </p>
 );
 
-// ─── Image ───────────────────────────────────────────────────────────────────
+export const IMAGE_AUTO_RETRIES = 2;
+export const IMAGE_RETRY_DELAY_MS = 1500;
 
-const ImageStimulus: React.FC<
-  StimulusRendererProps & { retryNonce: number }
-> = ({ stimulus, onLoadError, retryNonce, cqScaled, light = false, fill }) => {
+const ImageStimulus: React.FC<InnerProps> = ({
+  stimulus,
+  onLoadError,
+  retryNonce,
+  cqScaled,
+  light = false,
+  fill,
+  barTools,
+}) => {
   const [failed, setFailed] = useState(false);
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
   const [box, setBox] = useState<{
@@ -215,16 +222,27 @@ const ImageStimulus: React.FC<
   } | null>(null);
   const { zoom, scrollerRef, scroller, zoomIn, zoomOut, resetZoom } =
     useStimulusZoom({ dragPan: true });
-  // Reset failure state when a retry remounts the element.
+  const [errors, setErrors] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   const [prevNonce, setPrevNonce] = useState(retryNonce);
   if (prevNonce !== retryNonce) {
     setPrevNonce(retryNonce);
     setFailed(false);
+    setErrors(0);
+    setAttempt(0);
   }
+  const waiting = errors > attempt && !failed;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setTimeout(
+      () => setAttempt(errors),
+      IMAGE_RETRY_DELAY_MS * errors
+    );
+    return () => window.clearTimeout(timer);
+  }, [waiting, errors]);
 
   useEffect(() => {
     if (!scroller) return;
-    // clientWidth rounds up on fractional layouts and overflows by a sliver; the observer's width is exact and unscaled.
     const measure = (exactW?: number, exactH?: number) => {
       const maxH = parseFloat(getComputedStyle(scroller).maxHeight);
       const h = exactH && exactH > 0 ? exactH : scroller.clientHeight;
@@ -235,7 +253,6 @@ const ImageStimulus: React.FC<
           : fill && h > 0
             ? Math.floor(h)
             : window.innerHeight / 2,
-        // Stacked above the question (phones) the panel caps its height, so the whole picture always fits.
         beside: !Number.isFinite(maxH),
       });
     };
@@ -252,7 +269,6 @@ const ImageStimulus: React.FC<
 
   if (failed) return null;
 
-  // The fitted size at 100%, scaled by zoom; inline it never upscales, in the panel it fits whole unless that leaves it too narrow to read.
   const fit =
     natural && natural.w > 0 && natural.h > 0 && box && box.w > 0
       ? fill
@@ -283,9 +299,11 @@ const ImageStimulus: React.FC<
         onReset={resetZoom}
         light={light}
         cqScaled={cqScaled}
+        tools={barTools}
       />
       <div
         ref={scrollerRef}
+        {...{ [LINE_READER_TARGET_ATTR]: '' }}
         data-testid="image-stimulus-viewport"
         className={`overflow-auto ${fill ? 'flex flex-1 min-h-0 [scrollbar-gutter:stable]' : ''} ${capCls}`}
         style={{
@@ -293,34 +311,37 @@ const ImageStimulus: React.FC<
           ...(cqScaled ? { maxHeight: 'min(50vh, 60cqh)' } : undefined),
         }}
       >
-        <img
-          key={retryNonce}
-          src={stimulusMediaUrl(stimulus)}
-          alt="Question stimulus"
-          draggable={false}
-          className={`block object-contain ${fill ? 'm-auto shrink-0' : 'mx-auto'} ${
-            size ? 'max-w-none' : `max-w-full ${capCls}`
-          }`}
-          style={
-            size ?? (cqScaled ? { maxHeight: 'min(50vh, 60cqh)' } : undefined)
-          }
-          onLoad={(e) =>
-            setNatural({
-              w: e.currentTarget.naturalWidth,
-              h: e.currentTarget.naturalHeight,
-            })
-          }
-          onError={() => {
-            setFailed(true);
-            onLoadError?.(stimulus.id);
-          }}
-        />
+        {!waiting && (
+          <img
+            key={`${retryNonce}-${attempt}`}
+            src={stimulusMediaUrl(stimulus)}
+            alt="Question stimulus"
+            draggable={false}
+            className={`block object-contain ${fill ? 'm-auto shrink-0' : 'mx-auto'} ${
+              size ? 'max-w-none' : `max-w-full ${capCls}`
+            }`}
+            style={
+              size ?? (cqScaled ? { maxHeight: 'min(50vh, 60cqh)' } : undefined)
+            }
+            onLoad={(e) =>
+              setNatural({
+                w: e.currentTarget.naturalWidth,
+                h: e.currentTarget.naturalHeight,
+              })
+            }
+            onError={() => {
+              const next = errors + 1;
+              setErrors(next);
+              if (next <= IMAGE_AUTO_RETRIES) return;
+              setFailed(true);
+              onLoadError?.(stimulus.id);
+            }}
+          />
+        )}
       </div>
     </div>
   );
 };
-
-// ─── Audio / Video (file URL or Drive-hosted bytes) ─────────────────────────
 
 const AvStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
   stimulus,
@@ -350,18 +371,14 @@ const AvStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
   if (failed) return null;
 
   const src = stimulusMediaUrl(stimulus);
-  // `key` stays OUTSIDE this object — spreading a key into JSX is a React 19
-  // warning; it's passed explicitly on each element below.
   const shared = {
     src,
     controls: true,
-    // Completed plays only — pausing/scrubbing never burns a play.
     onEnded: () => onPlayCompleted?.(stimulus.id),
     onError: () => {
       setFailed(true);
       onLoadError?.(stimulus.id);
     },
-    // Keep the file un-savable in the obvious ways when plays are limited.
     controlsList: remaining !== null ? 'nodownload' : undefined,
   } as const;
 
@@ -395,8 +412,6 @@ const AvStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
   );
 };
 
-// ─── YouTube ─────────────────────────────────────────────────────────────────
-
 const YouTubeStimulus: React.FC<
   StimulusRendererProps & { retryNonce: number }
 > = ({
@@ -428,7 +443,6 @@ const YouTubeStimulus: React.FC<
     if (!videoId || exhausted || failed) return;
     const host = containerRef.current;
     if (!host) return;
-    // The YT API replaces the target node, so give it a child to consume.
     const target = document.createElement('div');
     const targetId = `yt-stimulus-${stimulus.id}-${retryNonce}`;
     target.id = targetId;
@@ -499,8 +513,6 @@ const YouTubeStimulus: React.FC<
   );
 };
 
-// ─── Google Doc / Slides embed ───────────────────────────────────────────────
-
 const GdocStimulus: React.FC<
   StimulusRendererProps & { retryNonce: number }
 > = ({ stimulus, retryNonce, cqScaled }) => (
@@ -508,57 +520,98 @@ const GdocStimulus: React.FC<
     key={retryNonce}
     src={convertToEmbedUrl(stimulus.url)}
     title="Question stimulus document"
+    {...{ [LINE_READER_TARGET_ATTR]: '' }}
     className={`w-full h-full rounded-xl bg-white ${cqScaled ? '' : 'min-h-[320px]'}`}
     style={cqScaled ? { minHeight: mm(320, 60) } : undefined}
     sandbox="allow-scripts allow-same-origin allow-popups"
   />
 );
 
-// ─── Desmos calculator ───────────────────────────────────────────────────────
+const CALCULATOR_KIND_KEYS: Record<QuizCalculatorKind, string> = {
+  graphing: 'quizStimulusTabs.calculatorGraphing',
+  scientific: 'quizStimulusTabs.calculatorScientific',
+  'four-function': 'quizStimulusTabs.calculatorFourFunction',
+};
 
 /** No allow-popups: links out of Desmos would leave the quiz. */
 const CalculatorStimulus: React.FC<
   StimulusRendererProps & { retryNonce: number }
-> = ({ stimulus, retryNonce, cqScaled }) => (
-  <iframe
-    key={retryNonce}
-    src={desmosCalculatorUrl(stimulus.calculator)}
-    title="Desmos calculator"
-    className={`w-full h-full rounded-xl bg-white ${cqScaled ? '' : 'min-h-[360px]'}`}
-    style={cqScaled ? { minHeight: mm(360, 70) } : undefined}
-    sandbox="allow-scripts allow-same-origin"
-  />
-);
+> = ({
+  stimulus,
+  retryNonce,
+  cqScaled,
+  light = false,
+  calculatorSwitch = true,
+}) => {
+  const { t } = useTranslation();
+  const teacherKind = stimulus.calculator ?? 'graphing';
+  const [picked, setPicked] = useState({
+    from: teacherKind,
+    kind: teacherKind,
+  });
+  if (picked.from !== teacherKind) {
+    setPicked({ from: teacherKind, kind: teacherKind });
+  }
+  const canSwitch = calculatorSwitch && stimulus.calculatorSwitch === true;
+  const kind = canSwitch ? picked.kind : teacherKind;
+  return (
+    <div className="flex h-full flex-col gap-2">
+      {canSwitch && (
+        <SegmentedControl
+          role="radiogroup"
+          ariaLabel={t('quizStimulusTabs.calculatorType', 'Calculator type')}
+          value={kind}
+          onChange={(k) => setPicked({ from: teacherKind, kind: k })}
+          tone={light ? 'light' : 'dark'}
+          size="sm"
+          className="self-start"
+          options={CALCULATOR_KINDS.map((k) => ({
+            value: k.value,
+            label: t(CALCULATOR_KIND_KEYS[k.value], k.label),
+          }))}
+        />
+      )}
+      <iframe
+        key={`${retryNonce}-${kind}`}
+        src={desmosCalculatorUrl(kind)}
+        title="Desmos calculator"
+        className={`w-full flex-1 rounded-xl bg-white ${cqScaled ? '' : 'min-h-[360px]'}`}
+        style={cqScaled ? { minHeight: mm(360, 70) } : undefined}
+        sandbox="allow-scripts allow-same-origin"
+      />
+    </div>
+  );
+};
 
-// ─── Text passage ────────────────────────────────────────────────────────────
-
-/**
- * A passage the student reads (D16). No file, no network: the text travels
- * on the stimulus itself, so there is nothing here that can fail to load.
- * Whitespace is preserved because a passage's line breaks are the author's.
- */
 const TextStimulus: React.FC<StimulusRendererProps> = ({
   stimulus,
   light = false,
   cqScaled,
-}) => (
-  <div
-    className={`w-full h-full overflow-auto rounded-xl leading-relaxed whitespace-pre-wrap ${
-      cqScaled ? '' : 'min-h-[120px] p-4 text-base'
-    } ${light ? 'bg-white text-slate-800' : 'bg-slate-800/60 text-slate-100'}`}
-    style={
-      cqScaled
-        ? { minHeight: mm(120, 30), padding: mm(16, 4), fontSize: mm(16, 6) }
-        : undefined
-    }
-  >
-    {stimulus.text ?? ''}
-  </div>
-);
+}) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    ref.current?.dispatchEvent(
+      new Event(ANNOTATE_ROOT_READY_EVENT, { bubbles: true })
+    );
+  }, [stimulus.text]);
+  return (
+    <div
+      ref={ref}
+      {...{ [ANNOTATE_ROOT_ATTR]: 'text', [LINE_READER_TARGET_ATTR]: '' }}
+      className={`w-full h-full overflow-auto rounded-xl leading-relaxed whitespace-pre-wrap ${
+        cqScaled ? '' : 'min-h-[120px] p-4 text-base'
+      } ${light ? 'bg-white text-slate-800' : 'bg-slate-800/60 text-slate-100'}`}
+      style={
+        cqScaled
+          ? { minHeight: mm(120, 30), padding: mm(16, 4), fontSize: mm(16, 6) }
+          : undefined
+      }
+    >
+      {stimulus.text ?? ''}
+    </div>
+  );
+};
 
-// ─── Word bank ───────────────────────────────────────────────────────────────
-
-/** One tile per line; a tap fills the current blank when the question takes typed answers. */
 const WordBankStimulus: React.FC<StimulusRendererProps> = ({
   stimulus,
   light = false,
@@ -607,7 +660,6 @@ const WordBankStimulus: React.FC<StimulusRendererProps> = ({
             key={gi}
             className={`grid ${cqScaled ? '' : 'gap-2'}`}
             style={{
-              // The teacher's column count, dropping a column when one would get too narrow.
               gridTemplateColumns: `repeat(auto-fill, minmax(max(${minCol}, calc((100% - ${cols - 1} * 0.5rem) / ${cols})), 1fr))`,
               ...(cqScaled ? { gap: mm(8, 2) } : {}),
             }}
@@ -647,16 +699,11 @@ const WordBankStimulus: React.FC<StimulusRendererProps> = ({
   );
 };
 
-// ─── PDF (pdf.js with Drive-preview fallback) ────────────────────────────────
-
-/** One page: a stable wrapper sized by CSS, holding the latest canvas render. */
 type PdfPageSlot = {
   page: PDFPageProxy;
   wrapper: HTMLDivElement;
-  /** Page size in CSS px at scale 1. */
   width: number;
   height: number;
-  /** Scale of the canvas currently shown; 0 before the first render. */
   scale: number;
   canvas: HTMLCanvasElement | null;
   task: RenderTask | null;
@@ -664,9 +711,7 @@ type PdfPageSlot = {
   visible: boolean;
 };
 
-// About 32 MB of pixels per page; keeps a 400% zoom inside Chromebook memory.
 const PDF_MAX_CANVAS_PIXELS = 8_000_000;
-// Pages scrolled out of view drop back to this scale to free memory.
 const PDF_OFFSCREEN_SCALE = 1.5;
 
 const pdfTargetScale = (slot: PdfPageSlot, cssWidth: number) => {
@@ -689,19 +734,16 @@ async function renderPdfSlot(slot: PdfPageSlot, scale: number) {
   try {
     await task.promise;
   } catch {
-    // Cancelled by a newer render of the same page.
     return;
   }
   if (slot.task !== task) return;
   slot.task = null;
   slot.scale = scale;
-  // Swap only once drawn, so a zoom never flashes a blank page.
   if (slot.canvas) slot.wrapper.replaceChild(canvas, slot.canvas);
   else slot.wrapper.prepend(canvas);
   slot.canvas = canvas;
 }
 
-/** Sizes each page's selectable text layer to the page's on-screen width. */
 const applyPdfTextScale = (slots: PdfPageSlot[], cssWidth: number) => {
   for (const slot of slots) {
     slot.wrapper.style.setProperty(
@@ -711,13 +753,17 @@ const applyPdfTextScale = (slots: PdfPageSlot[], cssWidth: number) => {
   }
 };
 
-const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
+const PdfStimulus: React.FC<InnerProps> = ({
   stimulus,
   light = false,
   onLoadError,
   cqScaled,
   retryNonce,
   selectableText = false,
+  barTools,
+  pdfSrc,
+  pdfName = 'PDF',
+  onPdfFallback,
 }) => {
   const [state, setState] = useState<
     'loading' | 'ready' | 'fallback' | 'error'
@@ -763,9 +809,11 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
     let cancelled = false;
     const run = async () => {
       try {
-        const src = stimulus.driveFileId
-          ? driveMediaUrl(stimulus.driveFileId)
-          : stimulus.url;
+        const src =
+          pdfSrc ??
+          (stimulus.driveFileId
+            ? driveMediaUrl(stimulus.driveFileId)
+            : stimulus.url);
         if (!src) throw new Error('No PDF source available');
         const res = await fetch(src);
         if (!res.ok) throw new Error(`PDF fetch failed (${res.status})`);
@@ -800,13 +848,21 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
           if (selectableText) {
             const textLayer = document.createElement('div');
             textLayer.className = 'textLayer';
+            textLayer.setAttribute(ANNOTATE_ROOT_ATTR, `p${n}`);
             wrapper.append(textLayer);
             const layer = new pdfjs.TextLayer({
               textContentSource: page.streamTextContent(),
               container: textLayer,
               viewport: page.getViewport({ scale: 1 }),
             });
-            void layer.render().catch(() => undefined);
+            void layer
+              .render()
+              .then(() =>
+                wrapper.dispatchEvent(
+                  new Event(ANNOTATE_ROOT_READY_EVENT, { bubbles: true })
+                )
+              )
+              .catch(() => undefined);
             text = layer;
           }
           slots.push({
@@ -825,6 +881,9 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
         if (!host) return;
         host.replaceChildren(...slots.map((s) => s.wrapper));
         slotsRef.current = slots;
+        host.dispatchEvent(
+          new Event(ANNOTATE_ROOT_READY_EVENT, { bubbles: true })
+        );
         const cssWidth = (host.clientWidth || 600) * zoomRef.current;
         applyPdfTextScale(slots, cssWidth);
         for (const slot of slots) {
@@ -839,8 +898,10 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
       } catch (err) {
         if (cancelled) return;
         console.warn('[PdfStimulus] pdf.js render failed:', err);
-        // Drive-hosted PDFs degrade to the preview iframe so students are
-        // never stranded; pasted non-Drive URLs show the error card.
+        if (onPdfFallback) {
+          onPdfFallback();
+          return;
+        }
         if (stimulus.driveFileId) {
           setState('fallback');
         } else {
@@ -853,9 +914,16 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
     return () => {
       cancelled = true;
     };
-  }, [state, stimulus.id, stimulus.driveFileId, stimulus.url, selectableText]);
+  }, [
+    state,
+    stimulus.id,
+    stimulus.driveFileId,
+    stimulus.url,
+    selectableText,
+    pdfSrc,
+    onPdfFallback,
+  ]);
 
-  // Re-render pages near the viewport at the zoomed size once zooming settles.
   useEffect(() => {
     const host = pagesHostRef.current;
     if (state !== 'ready' || !host || !scroller) return;
@@ -912,6 +980,7 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
       <iframe
         src={drivePreviewUrl(stimulus.driveFileId)}
         title="Question stimulus PDF"
+        {...{ [LINE_READER_TARGET_ATTR]: '' }}
         className={`w-full h-full rounded-xl bg-white ${cqScaled ? '' : 'min-h-[320px]'}`}
         style={cqScaled ? { minHeight: mm(320, 60) } : undefined}
         sandbox="allow-scripts allow-same-origin allow-popups"
@@ -932,6 +1001,7 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
         onReset={resetZoom}
         light={light}
         cqScaled={cqScaled}
+        tools={barTools}
       >
         <FileText
           className={cqScaled ? 'shrink-0' : 'w-3.5 h-3.5 shrink-0'}
@@ -941,11 +1011,13 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
           aria-hidden
         />
         <span className="truncate">
-          PDF{pageCount > 0 ? ` · ${pageCount} pages` : ''}
+          {pdfName}
+          {pageCount > 0 ? ` · ${pageCount} pages` : ''}
         </span>
       </StimulusZoomBar>
       <div
         ref={scrollerRef}
+        {...{ [LINE_READER_TARGET_ATTR]: '' }}
         className={`relative flex-1 overflow-auto bg-slate-500/10 ${cqScaled ? '' : 'p-2'}`}
         style={{
           touchAction: 'pan-x pan-y',
@@ -977,8 +1049,6 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
     </div>
   );
 };
-
-// ─── Per-type dispatcher with the scoped retry wrapper ──────────────────────
 
 const StimulusReadAloudHeader: React.FC<{
   readAloud: StimulusReadAloud;
@@ -1046,28 +1116,64 @@ const StimulusReadAloudPane: React.FC<{
   );
 };
 
+const docPdfName = (url: string) =>
+  /presentation/i.test(url)
+    ? 'Slides'
+    : /spreadsheets/i.test(url)
+      ? 'Sheet'
+      : 'Document';
+
+const READER_TYPES = new Set<QuizStimulus['type']>([
+  'text',
+  'pdf',
+  'gdoc-embed',
+  'image',
+]);
+
 export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
   const { stimulus, light = false, readAloud, cqScaled, fill } = props;
   const [retryNonce, setRetryNonce] = useState(0);
   const [failed, setFailed] = useState(false);
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const readerAvailable =
+    props.lineReader === true && READER_TYPES.has(stimulus.type);
+  const [readerOn, setReaderOn] = useState(false);
+  const [docEmbedOnly, setDocEmbedOnly] = useState(false);
+  const docId =
+    props.selectableText && props.docAsPdf && !docEmbedOnly
+      ? stimulusDocFileId(stimulus)
+      : null;
+  const docPdfSrc = docId ? drivePdfExportUrl(docId) : null;
+  const handleDocFallback = useCallback(() => setDocEmbedOnly(true), []);
+  const selectable =
+    stimulus.type === 'text' || stimulus.type === 'pdf' || !!docPdfSrc;
+  const ownBar =
+    readerAvailable &&
+    (stimulus.type === 'text' ||
+      (stimulus.type === 'gdoc-embed' && !docPdfSrc));
+  const readerToggle = readerAvailable ? (
+    <LineReaderToggle on={readerOn} onChange={setReaderOn} light={light} />
+  ) : undefined;
 
   const parentOnLoadError = props.onLoadError;
   const handleLoadError = useCallback(
     (id: string) => {
-      // Show the retry card; log upstream.
       setFailed(true);
       parentOnLoadError?.(id);
     },
     [parentOnLoadError]
   );
   const handleRetry = useCallback(() => {
-    // Clearing `failed` and bumping the nonce remounts/refetches ONLY this
-    // stimulus; a renewed failure sets `failed` again via handleLoadError.
     setFailed(false);
     setRetryNonce((n) => n + 1);
   }, []);
 
-  const inner = { ...props, onLoadError: handleLoadError, retryNonce };
+  const inner: InnerProps = {
+    ...props,
+    onLoadError: handleLoadError,
+    retryNonce,
+    barTools: readerToggle,
+  };
 
   let body: React.ReactNode = null;
   switch (stimulus.type) {
@@ -1082,7 +1188,16 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
       body = <YouTubeStimulus {...inner} />;
       break;
     case 'gdoc-embed':
-      body = <GdocStimulus {...inner} />;
+      body = docPdfSrc ? (
+        <PdfStimulus
+          {...inner}
+          pdfSrc={docPdfSrc}
+          pdfName={docPdfName(stimulus.url)}
+          onPdfFallback={handleDocFallback}
+        />
+      ) : (
+        <GdocStimulus {...inner} />
+      );
       break;
     case 'pdf':
       body = <PdfStimulus {...inner} />;
@@ -1100,12 +1215,12 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
 
   return (
     <div
-      className={`flex flex-col h-full ${fill ? 'min-h-0' : ''} ${cqScaled ? '' : 'gap-2'}`}
+      ref={hostRef}
+      className={`flex flex-col h-full ${fill ? 'min-h-0' : ''} ${cqScaled ? '' : 'gap-2'} ${selectable ? 'select-text' : ''}`}
       style={cqScaled ? { gap: mm(8, 2) } : undefined}
       data-stimulus-id={stimulus.id}
-      data-stimulus-quotable={
-        stimulus.type === 'text' || stimulus.type === 'pdf' ? 'true' : undefined
-      }
+      data-stimulus-quotable={selectable ? 'true' : undefined}
+      data-no-drag={selectable ? 'true' : undefined}
     >
       {readAloud && (
         <StimulusReadAloudHeader
@@ -1121,7 +1236,35 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
           cqScaled={cqScaled}
         />
       )}
-      {body}
+      {ownBar ? (
+        <div
+          className={`flex flex-col h-full min-h-0 rounded-xl overflow-hidden ${surfaceCls(light)}`}
+        >
+          <StimulusZoomBar
+            light={light}
+            cqScaled={cqScaled}
+            tools={readerToggle}
+          >
+            <FileText
+              className={cqScaled ? 'shrink-0' : 'w-3.5 h-3.5 shrink-0'}
+              style={
+                cqScaled
+                  ? { width: mm(14, 3.5), height: mm(14, 3.5) }
+                  : undefined
+              }
+              aria-hidden
+            />
+            <span className="truncate">
+              {stimulus.label ||
+                (stimulus.type === 'text' ? 'Text' : 'Document')}
+            </span>
+          </StimulusZoomBar>
+          <div className="flex-1 min-h-0">{body}</div>
+        </div>
+      ) : (
+        body
+      )}
+      {readerAvailable && readerOn && <LineReader hostRef={hostRef} />}
       {readAloud && readAloud.status !== 'idle' && (
         <StimulusReadAloudPane
           readAloud={readAloud}
@@ -1133,14 +1276,10 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
   );
 };
 
-// ─── Collapsible wrapper (monitor + review contexts) ─────────────────────────
-
 export const CollapsibleStimuli: React.FC<{
   stimuli: QuizStimulus[];
   light?: boolean;
-  /** Optional label override, e.g. "Stimuli". */
   label?: string;
-  /** Set only inside a widget's own CSS container-query scope — see file header. */
   cqScaled?: boolean;
 }> = ({ stimuli, light = true, label, cqScaled }) => {
   const [open, setOpen] = useState(false);

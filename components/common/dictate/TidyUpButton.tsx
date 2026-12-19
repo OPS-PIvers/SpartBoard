@@ -1,16 +1,15 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface TidyUpButtonProps {
   onClick: () => void;
   busy?: boolean;
-  /** Light surface, as in self-paced quizzes and Writing. */
   light?: boolean;
   disabled?: boolean;
 }
 
-/** "Tidy up": asks for punctuation and capitals on what the student just dictated (D9). */
 export const TidyUpButton: React.FC<TidyUpButtonProps> = ({
   onClick,
   busy = false,
@@ -35,10 +34,7 @@ export const TidyUpButton: React.FC<TidyUpButtonProps> = ({
       className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-2xl border-2 px-4 text-sm font-bold transition-colors [-webkit-tap-highlight-color:transparent] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/60 disabled:cursor-not-allowed disabled:opacity-50 ${tone}`}
     >
       {busy ? (
-        <Loader2
-          aria-hidden
-          className="h-5 w-5 animate-spin motion-reduce:animate-none"
-        />
+        <Spinner size="md" className="motion-reduce:animate-none" />
       ) : (
         <Sparkles aria-hidden className="h-5 w-5" />
       )}

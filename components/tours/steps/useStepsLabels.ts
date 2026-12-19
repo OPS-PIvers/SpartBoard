@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StepsLabels } from './stepsModel';
 
-/** The Steps view's words in the app's language. */
 export function useStepsLabels(): StepsLabels {
   const { t } = useTranslation();
   return useMemo<StepsLabels>(

@@ -1,4 +1,3 @@
-// Mini-app tools (plan: "Tools", PR 3). Mirrors saveMiniApp / handleCreate in components/widgets/MiniApp/Widget.tsx.
 import type * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { randomUUID } from 'node:crypto';
@@ -21,7 +20,7 @@ import {
   run,
   titleAndFolderFilter,
 } from './toolKit';
-import { checkMiniAppSource } from '../miniAppGrading';
+import { checkMiniAppSource, miniAppSubmitCheck } from '../miniAppGrading';
 import { MINI_APP_BASIC_SPEC, MINI_APP_RESULTS_SPEC } from '../miniAppSpec';
 import {
   MINI_APP_PREVIEW_SCRIPT,
@@ -29,10 +28,14 @@ import {
 } from '../miniAppPreview';
 
 const COLLECTION = 'miniapps';
-/** Mirrors MAX_TITLE_LENGTH in the mini-app import adapter. */
 const MAX_TITLE = 100;
-/** Keeps get_mini_app under the connector's per-result size. */
-export const MAX_HTML = 120_000;
+export const MAX_HTML = 300_000;
+const MAX_HTML_BYTES = 700_000;
+const MAX_DOC_HTML_BYTES = 900_000;
+export const READ_PART = 100_000;
+const MAX_EDITS = 50;
+const SHRINK_TIP =
+  'Make it smaller: drop base64 images and embedded fonts, build repeated parts with JS loops over a data list, and trim comments and unused CSS. Then send it again.';
 const MAX_SCAN = 500;
 
 type MiniApp = Record<string, unknown> & {
@@ -45,9 +48,13 @@ type MiniApp = Record<string, unknown> & {
   manifest?: MiniAppManifest;
 };
 
+const inDrive = (app: Record<string, unknown>): boolean =>
+  !app.html && typeof app.htmlFile === 'object' && app.htmlFile !== null;
+const IN_DRIVE_ERROR =
+  'This app is over 1 MB, so its HTML is saved in Google Drive. Edit its HTML in SpartBoard. Nothing was saved.';
+
 const appPath = (uid: string, id: string) => `users/${uid}/${COLLECTION}/${id}`;
 const keyPath = (uid: string, id: string) => `users/${uid}/mini_app_keys/${id}`;
-const RESULTS_FEATURE_ID = 'mini-app-results';
 
 const manifestSchema = z
   .object({
@@ -106,19 +113,14 @@ const resultsFields = {
 type MiniAppManifest = z.infer<typeof manifestSchema>;
 type MiniAppAnswerKey = z.infer<typeof answerKeySchema>;
 
-/** Server twin of miniAppResultsOn: the preview flag AND Mini App submissions in Organization settings. */
 export async function miniAppResultsOn(ctx: ToolContext): Promise<boolean> {
-  const { isGlobalFeatureGranted } = await import('../featureGrant');
-  const [granted, modes] = await Promise.all([
-    isGlobalFeatureGranted(ctx.db, RESULTS_FEATURE_ID, ctx.email, ctx.uid),
-    ctx.db.doc('global_permissions/assignment-modes').get(),
-  ]);
+  const modes = await ctx.db.doc('global_permissions/assignment-modes').get();
   const config: unknown = modes.get('config');
   const mode =
     config && typeof config === 'object'
       ? (config as Record<string, unknown>).miniApp
       : undefined;
-  return granted && mode !== 'view-only';
+  return mode !== 'view-only';
 }
 
 async function readKey(
@@ -138,7 +140,6 @@ interface ResultsInput {
 const RESULTS_OFF_NOTE =
   "Results scoring isn't on for this teacher, so collects_results, manifest and answer_key were not saved.";
 
-/** Results fields only count for teachers with results on; for everyone else they are dropped. */
 async function resultsInput(
   ctx: ToolContext,
   input: ResultsInput
@@ -159,7 +160,6 @@ async function resultsInput(
   return { ignored: true };
 }
 
-/** D12: refuses a results app that would not work. */
 function assertResultsApp(html: string, manifest: unknown, key: unknown): void {
   const problems = checkMiniAppSource(html, manifest, key);
   if (problems.length > 0) {
@@ -173,24 +173,70 @@ function summarize(id: string, data: Record<string, unknown>) {
   return {
     app_id: id,
     title: data.title,
-    ...(typeof data.html === 'string'
-      ? { size_kb: Math.round(data.html.length / 102.4) / 10 }
-      : {}),
+    ...(inDrive(data)
+      ? {
+          size_kb:
+            Math.round(
+              Number((data.htmlFile as { bytes?: unknown }).bytes ?? 0) / 102.4
+            ) / 10,
+        }
+      : typeof data.html === 'string'
+        ? { size_kb: Math.round(data.html.length / 102.4) / 10 }
+        : {}),
     folder_id: data.folderId ?? null,
     ...(data.collectsResults === true ? { collects_results: true } : {}),
     created_at: iso(data.createdAt),
   };
 }
 
-export function assertHtml(html: string): string {
+const utf8 = (text: string) => Buffer.byteLength(text, 'utf8');
+
+export function assertHtml(html: string, previous = ''): string {
   const trimmed = stripMiniAppPreview(html).trim();
   if (!trimmed) throw new ToolError('html is empty.');
-  if (trimmed.length > MAX_HTML) {
+  const maxChars = Math.max(MAX_HTML, previous.length);
+  const maxBytes = Math.min(
+    MAX_DOC_HTML_BYTES,
+    Math.max(MAX_HTML_BYTES, utf8(previous))
+  );
+  if (trimmed.length > maxChars || utf8(trimmed) > maxBytes) {
     throw new ToolError(
-      `The app is ${Math.round(trimmed.length / 1000)}k characters; the limit through Claude is ${MAX_HTML / 1000}k.`
+      `Not saved. The app is ${Math.round(trimmed.length / 1000)}k characters; the limit through Claude is ${MAX_HTML / 1000}k.${previous.length > MAX_HTML ? " This app was already over the limit, so an edit can't make it bigger." : ''} ${SHRINK_TIP}`
     );
   }
   return trimmed;
+}
+
+export function htmlParts(html: string, size = READ_PART): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  while (start < html.length) {
+    let end = Math.min(start + size, html.length);
+    const code = html.charCodeAt(end - 1);
+    if (end < html.length && code >= 0xd800 && code <= 0xdbff) end -= 1;
+    parts.push(html.slice(start, end));
+    start = end;
+  }
+  return parts.length > 0 ? parts : [''];
+}
+
+export function applyHtmlEdits(
+  html: string,
+  edits: { find: string; replace: string }[]
+): string {
+  let out = html;
+  edits.forEach(({ find, replace }, i) => {
+    const first = out.indexOf(find);
+    const count =
+      first === -1 ? 0 : out.indexOf(find, first + find.length) === -1 ? 1 : 2;
+    if (count !== 1) {
+      throw new ToolError(
+        `Not saved. Edit ${i + 1}: the text to find ${count === 0 ? 'is not in the app' : 'appears more than once'}. ${count === 0 ? 'Copy it exactly from get_mini_app.' : 'Include more of the text around it so it matches once.'} No edits were applied.`
+      );
+    }
+    out = out.slice(0, first) + replace + out.slice(first + find.length);
+  });
+  return out;
 }
 
 async function readApp(ctx: ToolContext, id: string): Promise<MiniApp> {
@@ -213,7 +259,6 @@ async function saveEdit(
   const batch = ctx.db.batch();
   const data: Record<string, unknown> = { ...previous };
   delete data.id;
-  // The key rides in the revision so an undo restores questions and answers together.
   data.answerKey = keys.previous;
   const revisionId = snapshotRevision(ctx, batch, {
     itemType: 'mini_app',
@@ -222,9 +267,13 @@ async function saveEdit(
     data,
   });
   const now = Date.now();
-  // Order and createdAt stay put, as saveMiniApp keeps them.
+  const withoutFile: MiniApp = { ...next };
+  delete withoutFile.htmlFile;
   const doc: MiniApp = {
-    ...next,
+    ...(inDrive(next) ? next : withoutFile),
+    submitCheck: inDrive(next)
+      ? next.submitCheck
+      : miniAppSubmitCheck(next.html),
     createdAt: previous.createdAt,
     order: previous.order ?? 0,
     updatedAt: now,
@@ -252,7 +301,6 @@ async function saveEdit(
   };
 }
 
-/** restore_revision for mini-apps; called from tools.ts. */
 export async function restoreMiniAppRevision(
   ctx: ToolContext,
   rev: admin.firestore.DocumentSnapshot
@@ -269,7 +317,6 @@ export async function restoreMiniAppRevision(
     current,
     { ...data, id, folderId: current.folderId ?? null },
     'restore',
-    // Revisions saved before keys rode along leave the key as it is.
     { previous: currentKey, next: answerKey }
   );
 }
@@ -292,7 +339,6 @@ export function registerMiniAppTools(
     },
     ({ search, folder_id, cursor }) =>
       run('list_mini_apps', ctx, async () => {
-        // Same order the library uses; docs without `order` never show there either.
         const snap = await ctx.db
           .collection(`users/${ctx.uid}/${COLLECTION}`)
           .orderBy('order', 'asc')
@@ -316,25 +362,50 @@ export function registerMiniAppTools(
     'get_mini_app',
     {
       title: 'Get a mini-app',
-      description: 'Returns a mini-app with its full HTML.',
-      inputSchema: { app_id: z.string().min(1) },
+      description: `Returns a mini-app with its HTML. Apps over ${READ_PART / 1000}k characters come in parts: call again with \`part\` 2, 3 and so on, and join them in order.`,
+      inputSchema: {
+        app_id: z.string().min(1),
+        part: z
+          .number()
+          .int()
+          .min(1)
+          .optional()
+          .describe('Which part of a long app to return; default 1.'),
+      },
       annotations: READ_ONLY,
     },
-    ({ app_id }) =>
+    ({ app_id, part }) =>
       run('get_mini_app', ctx, async () => {
         const app = await readApp(ctx, app_id);
-        if (app.html.length > MAX_HTML) {
+        if (inDrive(app)) {
           return {
             ...summarize(app_id, app),
-            html: null,
-            note: 'This app is too large to read or edit through Claude. The teacher can edit it in SpartBoard.',
+            html: '',
+            note: 'This app is over 1 MB, so its HTML is saved in Google Drive and is not available here. You can still change its title or folder.',
           };
+        }
+        const parts = htmlParts(app.html);
+        const n = part ?? 1;
+        if (n > parts.length) {
+          throw new ToolError(
+            `This app has ${parts.length} part${parts.length === 1 ? '' : 's'}.`
+          );
         }
         const key =
           app.collectsResults === true ? await readKey(ctx, app_id) : null;
         return {
           ...summarize(app_id, app),
-          html: app.html,
+          html: parts[n - 1],
+          ...(parts.length > 1
+            ? {
+                html_part: n,
+                html_parts: parts.length,
+                note:
+                  n < parts.length
+                    ? `This is part ${n} of ${parts.length}. Call get_mini_app with part ${n + 1} for the rest. To change a long app, prefer html_edits in update_mini_app.`
+                    : `This is the last part. Join all ${parts.length} parts in order for the full HTML.`,
+              }
+            : {}),
           ...(app.collectsResults === true
             ? {
                 manifest: app.manifest ?? { questions: [] },
@@ -369,7 +440,7 @@ export function registerMiniAppTools(
     'create_mini_app',
     {
       title: 'Create a mini-app',
-      description: `Saves a single-file HTML app (inline CSS and JS, no server) to the Mini App library. Runs sandboxed on the classroom board. Up to ${MAX_HTML / 1000}k characters. Build it as an artifact in the chat first and send the exact HTML the teacher tried.`,
+      description: `Saves a single-file HTML app (inline CSS and JS, no server) to the Mini App library. Runs sandboxed on the classroom board. Limit ${MAX_HTML / 1000}k characters; keep it lean (no base64 images or embedded fonts, build repeated parts from a data list in JS). Build it as an artifact in the chat first and send the exact HTML the teacher tried.`,
       inputSchema: {
         title: z.string().trim().min(1).max(MAX_TITLE),
         html: z.string().min(1),
@@ -391,7 +462,6 @@ export function registerMiniAppTools(
           assertResultsApp(html, results.manifest, results.answer_key);
         await reserveWrite(ctx);
         const col = ctx.db.collection(`users/${ctx.uid}/${COLLECTION}`);
-        // New apps land first: order = min(existing) - 1, as handleCreate does.
         const first = await col.orderBy('order', 'asc').limit(1).get();
         const minOrder = first.empty
           ? null
@@ -401,6 +471,7 @@ export function registerMiniAppTools(
           id: randomUUID(),
           title: input.title.trim(),
           html,
+          submitCheck: miniAppSubmitCheck(html),
           createdAt: now,
           order:
             minOrder === null || !Number.isFinite(minOrder) ? 0 : minOrder - 1,
@@ -437,12 +508,19 @@ export function registerMiniAppTools(
     'update_mini_app',
     {
       title: 'Edit a mini-app',
-      description:
-        'Edits a mini-app; only passed fields change. `html`, `manifest` and `answer_key` each replace the whole value.',
+      description: `Edits a mini-app; only passed fields change. \`html\`, \`manifest\` and \`answer_key\` each replace the whole value. For small changes, send \`html_edits\` instead of the whole html. Limit ${MAX_HTML / 1000}k characters.`,
       inputSchema: {
         app_id: z.string().min(1),
         title: z.string().trim().min(1).max(MAX_TITLE).optional(),
         html: z.string().min(1).optional(),
+        html_edits: z
+          .array(z.object({ find: z.string().min(1), replace: z.string() }))
+          .min(1)
+          .max(MAX_EDITS)
+          .optional()
+          .describe(
+            'Find-and-replace changes to the saved html, applied in order. Each find must match the saved html exactly once.'
+          ),
         folder_id: z
           .string()
           .nullable()
@@ -454,16 +532,28 @@ export function registerMiniAppTools(
     },
     (input) =>
       run('update_mini_app', ctx, async () => {
-        const html =
-          input.html === undefined ? undefined : assertHtml(input.html);
+        if (input.html !== undefined && input.html_edits !== undefined) {
+          throw new ToolError(
+            'Send html or html_edits, not both. Nothing was saved.'
+          );
+        }
         if (input.folder_id)
           await assertFolder(ctx, 'mini_apps', input.folder_id);
         const existing = await readApp(ctx, input.app_id);
-        if (existing.html.length > MAX_HTML) {
-          throw new ToolError(
-            'This app is too large to edit through Claude. The teacher can edit it in SpartBoard.'
-          );
-        }
+        if (
+          inDrive(existing) &&
+          (input.html !== undefined || input.html_edits !== undefined)
+        )
+          throw new ToolError(IN_DRIVE_ERROR);
+        const html =
+          input.html_edits !== undefined
+            ? assertHtml(
+                applyHtmlEdits(existing.html, input.html_edits),
+                existing.html
+              )
+            : input.html === undefined
+              ? undefined
+              : assertHtml(input.html, existing.html);
         const existingKey = await readKey(ctx, input.app_id);
         const results = await resultsInput(ctx, input);
         const collects =
@@ -473,7 +563,12 @@ export function registerMiniAppTools(
           results.collects_results !== undefined ||
           results.manifest !== undefined ||
           results.answer_key !== undefined;
-        if (collects && touchesResults && (await miniAppResultsOn(ctx)))
+        if (
+          collects &&
+          touchesResults &&
+          !inDrive(existing) &&
+          (await miniAppResultsOn(ctx))
+        )
           assertResultsApp(
             html ?? existing.html,
             results.manifest ?? existing.manifest,

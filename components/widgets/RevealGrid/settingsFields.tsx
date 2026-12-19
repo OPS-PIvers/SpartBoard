@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
@@ -10,7 +11,6 @@ import {
   ChevronUp,
   ClipboardType,
   FolderOpen,
-  Loader2,
   Plus,
   Save,
   Share2,
@@ -20,9 +20,9 @@ import {
 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { parseCsvRecords } from '@/utils/csv';
-
-const inputClass =
-  'w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:outline-hidden focus:ring-2 focus:ring-blue-500';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const SET_FOLDERS = ['RevealGridSets'];
 
@@ -105,7 +105,6 @@ export const RevealGridCardsField: React.FC<{
         setName: fileName,
       });
       let fileId = config.activeDriveFileId;
-      // A file id that came with an imported widget is never overwritten; save a new set instead.
       if (fileId && !(await driveService.isInAppFolder(fileId, SET_FOLDERS)))
         fileId = undefined;
       if (fileId) {
@@ -300,7 +299,7 @@ export const RevealGridCardsField: React.FC<{
             )}
           >
             {isLoadingDrive ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Spinner size="sm" />
             ) : (
               <Save className="h-4 w-4" />
             )}
@@ -323,32 +322,30 @@ export const RevealGridCardsField: React.FC<{
         </div>
         {existingFiles.length > 0 && (
           <div className="border-t border-slate-200 pt-3">
-            <label
+            <SectionLabel
+              tone="faint"
+              block={false}
+              className="flex items-center gap-1 mb-1"
               htmlFor={`${ctx.id}-load-set`}
-              className="mb-1 flex items-center gap-1 text-xxs font-bold uppercase tracking-widest text-slate-400"
             >
               <FolderOpen className="h-3 w-3" /> {t('loadExistingSet')}
-            </label>
-            <select
+            </SectionLabel>
+            <Select
               id={`${ctx.id}-load-set`}
+              size="sm"
               value=""
-              onChange={(event) => void handleLoadFromDrive(event.target.value)}
-              className={inputClass}
-              {...tourAttr(
+              onChange={(id) => void handleLoadFromDrive(id)}
+              anchor={tourAttr(
                 'widget-settings.reveal-grid.load-set',
                 ctx.widget.id,
                 ctx.widget.type
               )}
-            >
-              <option value="" disabled>
-                {t('selectSavedSet')}
-              </option>
-              {existingFiles.map((file) => (
-                <option key={file.id} value={file.id}>
-                  {file.name}
-                </option>
-              ))}
-            </select>
+              placeholder={t('selectSavedSet')}
+              options={existingFiles.map((file) => ({
+                value: file.id,
+                label: file.name,
+              }))}
+            />
           </div>
         )}
       </div>
@@ -488,59 +485,49 @@ export const RevealGridCardsField: React.FC<{
             {expandedId === card.id && (
               <div className="space-y-2 border-t border-slate-100 px-3 pb-3 pt-2">
                 <div>
-                  <label
+                  <SectionLabel
+                    tone="faint"
+                    space="xs"
                     htmlFor={`${ctx.id}-front-${card.id}`}
-                    className="mb-1 block text-xxs font-bold uppercase tracking-widest text-slate-400"
                   >
                     {t('frontContent')}
-                  </label>
-                  <input
+                  </SectionLabel>
+                  <TextField
                     id={`${ctx.id}-front-${card.id}`}
-                    type="text"
                     value={card.frontContent}
-                    onChange={(event) =>
-                      updateCardField(
-                        card.id,
-                        'frontContent',
-                        event.target.value
-                      )
+                    onChange={(v) =>
+                      updateCardField(card.id, 'frontContent', v)
                     }
                     placeholder={t('frontPlaceholder')}
-                    className={inputClass}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'widget-settings.reveal-grid.front',
                       ctx.widget.type,
                       `card-${index + 1}`
                     )}
                     data-tour-widget={ctx.widget.id}
+                    size="sm"
                   />
                 </div>
                 <div>
-                  <label
+                  <SectionLabel
+                    tone="faint"
+                    space="xs"
                     htmlFor={`${ctx.id}-back-${card.id}`}
-                    className="mb-1 block text-xxs font-bold uppercase tracking-widest text-slate-400"
                   >
                     {t('backContent')}
-                  </label>
-                  <input
+                  </SectionLabel>
+                  <TextField
                     id={`${ctx.id}-back-${card.id}`}
-                    type="text"
                     value={card.backContent}
-                    onChange={(event) =>
-                      updateCardField(
-                        card.id,
-                        'backContent',
-                        event.target.value
-                      )
-                    }
+                    onChange={(v) => updateCardField(card.id, 'backContent', v)}
                     placeholder={t('backPlaceholder')}
-                    className={inputClass}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'widget-settings.reveal-grid.back',
                       ctx.widget.type,
                       `card-${index + 1}`
                     )}
                     data-tour-widget={ctx.widget.id}
+                    size="sm"
                   />
                 </div>
               </div>

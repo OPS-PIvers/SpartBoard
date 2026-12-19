@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   lazy,
   Suspense,
@@ -10,10 +11,10 @@ import React, {
 } from 'react';
 import {
   BarChart3,
+  PenLine,
   Eye,
   EyeOff,
   Hash,
-  Loader2,
   MonitorPlay,
   MoreHorizontal,
   Pause,
@@ -26,7 +27,9 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { doc, updateDoc } from 'firebase/firestore';
+import { deleteField, doc, FieldPath, updateDoc } from 'firebase/firestore';
+import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
+import { liftExpiredQuizClose } from '@/hooks/quizAssignments/liftExpiredClose';
 import {
   clearLiveLeaderboard,
   publishLiveLeaderboard,
@@ -52,6 +55,10 @@ import { useDashboard } from '@/context/useDashboard';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { logError } from '@/utils/logError';
+import { attemptLabel } from './deleteAttemptMenu';
+import { deleteQuizAttempt } from '@/utils/deleteQuizAttempt';
+import { setQuizStudentPaused } from '@/utils/quizStudentPause';
+import { getServerNow } from '@/utils/serverTime';
 import { ReopenStudentsDialog } from '../ReopenStudentsDialog';
 import { buildReopenOptions } from './reopenOptions';
 import {
@@ -79,6 +86,7 @@ import { resolveStimuli } from '@/utils/quizStimuli';
 import { PresentSession } from '@/components/widgets/QuizWidget/components/present/PresentSession';
 import { boardRankRows, rankOrdinal } from '@/utils/reviewLaunch';
 import { useMonitorData } from './useMonitorData';
+import { absentUntilChanges, endOfLocalDay } from './absentBlock';
 import type { MonitorRosterTargets, NotJoinedStudent } from './rosterNotJoined';
 import {
   usePaperCopySeats,
@@ -91,9 +99,10 @@ import { GameBoard } from '@/components/widgets/QuizWidget/components/game/GameB
 import { useServerNow } from '@/hooks/useServerNow';
 import { readGameClock, summarizeGameBoard } from '@/utils/quizGame';
 import { StatusBuckets, BucketKey } from './StatusBuckets';
+import { StudentNamesList } from './StudentNamesList';
 import { OpenPartControl } from './OpenPartControl';
 import { openQuizPart } from './openPart';
-import { RosterList } from './RosterList';
+import { RosterList, type LetInNowMode } from './RosterList';
 import { buildPrintSeats, type PrintSeat } from './printSeats';
 import { MonitorHeader } from './MonitorHeader';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
@@ -117,7 +126,11 @@ import {
   type ClassStatus,
 } from '@/utils/assignedStatus';
 import { HeldStudentsDialog } from '@/components/common/library/assigned/HeldStudents';
-import { canShowJoinCode } from '@/utils/anonymousJoin';
+import {
+  CLOSE_ALL_LABEL,
+  confirmCloseAll,
+} from '@/components/common/library/assigned/closeAll';
+import { canShowJoinCode, classBuildingIds } from '@/utils/anonymousJoin';
 import {
   EXTEND_MS,
   todaysBell,
@@ -130,6 +143,7 @@ import {
 } from '@/utils/periodAccess';
 import { SetStudentTimeDialog } from './SetStudentTimeDialog';
 import { QuestionResults, QuestionDetail } from './QuestionResults';
+import { MonitorFooterButton } from './MonitorFooterButton';
 import { JoinCodeScreen } from './JoinCodeScreen';
 import {
   QuizSettingsScreen,
@@ -139,82 +153,70 @@ import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { isReviewGame } from '@/utils/quizWidgetKind';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { convertQuizToPerClass } from '@/hooks/quizAssignments/perClassConversion';
-import { canConvertToPerClass } from '@/utils/perClassConversion';
+import {
+  canConvertToPerClass,
+  studentCanEnterAnyGate,
+  needsLetInToResume,
+  resumePassUntil,
+} from '@/utils/perClassConversion';
 import { markPreviewUsed } from '@/utils/previewUsage';
+import { Spinner } from '@/components/common/Spinner';
+
+const isMissingAttempt = (err: unknown): boolean => {
+  const code = (err as { code?: unknown } | null)?.code;
+  return (
+    code === 'functions/not-found' || code === 'functions/failed-precondition'
+  );
+};
 
 export interface QuizLiveMonitorProps {
-  /** This widget instance's id, for live-tour anchor scoping. */
   widgetId?: string;
   session: QuizSession;
   responses: QuizResponse[];
   quizData: QuizData;
   onAdvance: () => Promise<void>;
-  /** Make the assignment inactive (kills the student URL, keeps responses). */
   onEnd: () => Promise<void>;
   onPause?: () => Promise<void>;
   onResume?: () => Promise<void>;
   config: QuizConfig;
   rosters: ClassRoster[];
   onUpdateConfig: (updates: Partial<QuizConfig>) => void;
-  /** Remove a student by response-doc key (`response._responseKey`). */
   onRemoveStudent?: (responseKey: string) => Promise<void>;
-  /** Unlock a locked/auto-submitted attempt by response-doc key. */
-  onUnlockStudent?: (responseKey: string) => Promise<void>;
-  /** Reopen a turned-in attempt, answers kept, by response-doc key. */
+  onUnlockStudent?: (
+    responseKey: string,
+    opts?: { takeBackWarning?: boolean }
+  ) => Promise<void>;
   onReopenStudent?: (responseKey: string) => Promise<void>;
-  /** Turn in a student's saved answers by response-doc key. */
+  onDeleteAttempt?: (responseKey: string, attempt: number) => Promise<void>;
+  onPauseStudent?: (responseKey: string, paused: boolean) => Promise<void>;
   onSubmitForStudent?: (responseKey: string) => Promise<void>;
-  /** Hands a claimed scanned row back to its PIN so another device can join. */
   onReleasePaperRow?: (responseKey: string) => Promise<void>;
-  /** Unlock a results-view lockout by response-doc key. */
   onUnlockResultsForStudent?: (responseKey: string) => Promise<void>;
-  /** Clear a student's raised hand by response-doc key. */
   onClearHand?: (responseKey: string) => Promise<void>;
-  /** Lets one student work outside a school Chrome profile, by response-doc key. */
   onAllowAnyBrowser?: (responseKey: string) => Promise<void>;
-  /** Prints one student's paper copy; offered on rows that match a roster student. */
   onPrintPaperCopy?: (seat: PrintSeat) => void;
   onRevealAnswer?: (questionId: string, correctAnswer: string) => Promise<void>;
   onHideAnswer?: (questionId: string) => Promise<void>;
-  /** Navigate back to the manager view without ending the quiz. */
+  onGrade?: () => void;
   onBack?: () => void;
-  /** Hide the scoreboard-sync setting (contexts with no board behind). */
   hideLiveScoreboard?: boolean;
-  /** The Scoreboard connected to this Review, which gets the live scores. */
   liveScoreboardLink?: LiveScoreboardLink;
-  /** Quiz-kind session: no reveal, podium, sounds or scoreboard sync (D9). */
   assessmentOnly?: boolean;
-  /** M17 E2 F2: the active assignment's per-student accommodation overrides
-   *  (teacher's own assignment doc), keyed by `StudentTargetRef` key — used
-   *  by `RosterList` to resolve each row's effective tab-warning threshold. */
   overridesBySourcedId?: Record<string, StudentOverride> | null;
-  /** Translated FIB answer keys snapshotted on the assignment doc (PR4). */
   localizedFibAnswers?: LocalizedFibAnswers | null;
-  /** Served locales graded with typo leniency. */
   lenientFibLocales?: readonly string[] | null;
-  /** Per-student overrides keyed by pseudonym uid; names each student's served locale. */
   overridesByStudentUid?: Record<string, StudentOverride> | null;
-  /** Write-once served language per uid; grades a de-targeted student's old work. */
   servedLanguageByStudentUid?: Record<string, string> | null;
-  /** The assignment's assign-stepper steps, shown in place on the settings screen. */
   assignmentSettings?: React.ReactNode;
-  /** The assignment's targeting, so Not started lists only the students it went to. */
   rosterTargets?: MonitorRosterTargets | null;
-  /** False until the responses listener first delivers; roster rows wait for it. */
   responsesLoaded?: boolean;
-  /** Reads a printed group stack; the dev harness passes a fixture. */
   loadPaperBatch?: LoadPaperBatch;
-  /** Assigned tab (flag `assigned-tab`): the header acts on the picked class and Close all leaves the footer. */
   assignedTab?: { assignment: QuizAssignment; lifecycle: QuizLifecycle } | null;
-  /** Opens the picker that reopens this ended quiz for chosen students. */
+  pageViews?: React.ReactNode;
   reopenPicker?: {
-    /** Cancel: leave without reopening. */
     onClose: () => void;
-    /** Reopened; the monitor stays on the now live quiz. */
     onDone: () => void;
-    /** Takes the quiz out of Ended, paused, before any attempt reopens. */
     onStart: () => Promise<void>;
-    /** Ends it again when the reopen fails partway. */
     onAbort: () => Promise<void>;
     onConfirm: (uids: string[]) => Promise<void>;
   } | null;
@@ -277,6 +279,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     onRemoveStudent,
     onUnlockStudent,
     onReopenStudent,
+    onDeleteAttempt,
+    onPauseStudent,
     onSubmitForStudent,
     onReleasePaperRow,
     onUnlockResultsForStudent,
@@ -285,6 +289,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     onPrintPaperCopy,
     onRevealAnswer,
     onHideAnswer,
+    onGrade,
     onBack,
     hideLiveScoreboard = false,
     liveScoreboardLink,
@@ -300,8 +305,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     reopenPicker = null,
     loadPaperBatch,
     assignedTab = null,
+    pageViews,
   } = props;
-  // Any Quiz-kind session is an assessment, including PLC mounts that omit the prop.
   const assessmentOnly = assessmentOnlyProp || !isReviewGame(session);
   const fibGrading = useMemo<FibGradingContext>(
     () => ({
@@ -311,6 +316,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       overridesBySourcedId,
       servedLanguageByStudentUid,
       sessionMode: session?.sessionMode,
+      extraPickScoring: session?.extraPickScoring === true,
     }),
     [
       localizedFibAnswers,
@@ -319,15 +325,18 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       overridesBySourcedId,
       servedLanguageByStudentUid,
       session?.sessionMode,
+      session?.extraPickScoring,
     ]
   );
 
   const { showConfirm, showAlert } = useDialog();
   const outward = useViewAsOutward();
   const { addToast, setAbsentStudents } = useDashboard();
-  // Read via context so a provider-less (sub portal) mount keeps today's behavior.
   const authContext = useContext(AuthContext);
-  const joinCodeAllowed = canShowJoinCode(authContext);
+  const joinCodeAllowed = canShowJoinCode(
+    authContext,
+    classBuildingIds(session, rosters)
+  );
   const showJoinCode = !!session.code && joinCodeAllowed;
   const paperCopiesOn = authContext?.user?.uid === session.teacherUid;
   const paperSeats = usePaperCopySeats(
@@ -347,7 +356,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     config,
     rosters,
     fibGrading,
-    // Shared-Pause sessions open on All classes so Pause is in reach; per-period ones on the first class.
     !hasPeriodAccess(session) && session.sessionMode !== 'game',
     rosterTargets,
     responsesLoaded,
@@ -384,7 +392,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
   );
 
   const absentCount = data.notJoined.filter((s) => s.absent).length;
-  // Writes the roster's absent list for today, the same list Group Maker uses.
   const markAbsent = (student: NotJoinedStudent, absent: boolean) => {
     const roster = rosters.find((r) => r.id === student.rosterId);
     if (!roster || !student.studentId) return;
@@ -399,8 +406,42 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     );
   };
 
-  // C25: students of this teacher's who wait for an adult's Start; null sets (flag off, sub portal) hold nobody.
   const isOwner = authContext?.user?.uid === session.teacherUid;
+  const deleteAttempt = useMemo(
+    () =>
+      onDeleteAttempt ??
+      (isOwner
+        ? (key: string, attempt: number) =>
+            deleteQuizAttempt(session.id, key, attempt)
+        : undefined),
+    [onDeleteAttempt, isOwner, session.id]
+  );
+  const absentBlockOn = isOwner && session.status !== 'ended';
+  const absentRows = data.allNotJoined;
+  const sessionAbsentUntil = session.absentUntil;
+  useEffect(() => {
+    if (!absentBlockOn) return;
+    const now = Date.now();
+    const changes = absentUntilChanges(
+      sessionAbsentUntil,
+      absentRows,
+      endOfLocalDay(now),
+      now
+    );
+    if (!changes) return;
+    const fields: unknown[] = [];
+    for (const [uid, until] of Object.entries(changes.set))
+      fields.push(new FieldPath('absentUntil', uid), until);
+    for (const uid of changes.clear)
+      fields.push(new FieldPath('absentUntil', uid), deleteField());
+    const [first, firstValue, ...rest] = fields;
+    updateDoc(
+      doc(db, 'quiz_sessions', session.id),
+      first as FieldPath,
+      firstValue,
+      ...rest
+    ).catch((err: unknown) => logError('QuizLiveMonitor.absentUntil', err));
+  }, [absentBlockOn, absentRows, sessionAbsentUntil, session.id]);
   const sharedSets = useTeacherSharedAccommodations(
     isOwner ? session.teacherUid : null
   );
@@ -417,7 +458,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       (err: unknown) => {
         const reason = (err as { details?: { reason?: unknown } } | null)
           ?.details?.reason;
-        // Someone already pressed Start, or the hold is gone: the student can begin.
         if (reason === 'no-change' || reason === 'not-held')
           setStartedUids((prev) => new Set(prev).add(studentUid));
         else addToast('Could not start this student. Try again.', 'error');
@@ -425,7 +465,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     );
   };
 
-  // Live view (QUIZ_LIVE_VIEW.md D3): only the assigning teacher, on a running self-paced quiz.
   const canLiveView =
     authContext?.canAccessFeature?.(QUIZ_LIVE_VIEW_FEATURE) === true &&
     !!session.teacherUid &&
@@ -438,10 +477,13 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     classLabel: string | null;
     hold: PassHold;
   } | null>(null);
+  const passwordsOn =
+    authContext?.canAccessFeature?.('assignment-passwords') === true &&
+    session.questionsInContent === true &&
+    authContext.user?.uid === session.teacherUid;
   const [timeFor, setTimeFor] = useState<{ uid: string; name: string } | null>(
     null
   );
-  // Pause or a lost gate closes the panel so it can't re-open and re-stamp on resume.
   if (!canLiveView && liveViewKey !== null) setLiveViewKey(null);
 
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
@@ -455,14 +497,12 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
   const menuRef = useRef<HTMLDivElement | null>(null);
   useClickOutside(menuRef, () => setMenuOpen(false));
 
-  // Per-period sessions swap the single Pause button for one chip per period.
   const perPeriod = hasPeriodAccess(session);
   const periodNameFor = (key: string): string =>
     session.classPeriodByClassId?.[key] ??
     session.periodAccess?.[key]?.label ??
     key;
   const showStrip = perPeriod && session.status !== 'ended';
-  // Chips double as the class filter only when every filter name has a chip.
   const chipNames = new Set(
     Object.keys(session.periodAccess ?? {}).map(periodNameFor)
   );
@@ -470,6 +510,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     showStrip && data.periodNames.every((p) => chipNames.has(p));
   const ownsSession =
     !!session.teacherUid && authContext?.user?.uid === session.teacherUid;
+  const { setAssignmentTargets } = useSetAssignmentTargets();
   const periodActions = usePeriodAccess(
     session,
     {
@@ -477,6 +518,14 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       assignmentCollection: 'quiz_assignments',
       toPerClass: ownsSession
         ? () => convertQuizToPerClass(session.teacherUid, session.id, rosters)
+        : undefined,
+      beforePass: ownsSession
+        ? () =>
+            liftExpiredQuizClose(
+              session.teacherUid,
+              session.id,
+              setAssignmentTargets
+            )
         : undefined,
     },
     rosters
@@ -496,7 +545,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     logError('QuizLiveMonitor.openPart', err);
     addToast('Could not open the part. Try again.', 'error');
   };
-  // "Schedule": one student's own window on any quiz; a whole-quiz gate moves to per-class rows on first use.
   const canSetTime =
     session.sessionMode === 'student' &&
     session.status !== 'ended' &&
@@ -508,7 +556,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       periodFailed(err);
     }
   };
-  // Assigned tab (ASSIGNED_TAB.md slice 3): Quiz only, never a Review game.
   const assignedAssignment =
     assignedTab && !isReviewGame(session) && session.sessionMode !== 'game'
       ? assignedTab.assignment
@@ -553,10 +600,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     [assignedAssignment, responses, rosters, featurePermissions, assignedNow]
   );
   const perClassBar = !!assigned && !assigned.singleLine;
-  // The bar's class picker also filters the lists when every filter name is a class.
   const barFilters =
     perClassBar && data.periodNames.every((p) => chipNames.has(p));
-  // A shared-gate quiz in several classes keeps its name filter; the actions show beside All classes.
   const namesPicker =
     !!assigned && assigned.singleLine && data.periodNames.length > 1;
   const keyForName = (name: string | undefined): string =>
@@ -577,7 +622,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     if (barFilters) data.setSelectedPeriods(key ? [periodNameFor(key)] : []);
     else setLocalClassKey(key);
   };
-  // Opens on the class in session, or the one open, once the assignment arrives (D8).
   const [defaultedFor, setDefaultedFor] = useState<string | null>(null);
   if (assigned && defaultedFor !== session.id) {
     setDefaultedFor(session.id);
@@ -596,7 +640,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     !perPeriod &&
     session.sessionMode !== 'game' &&
     !assignedOn;
-  // The class picker shows one class or all, so drop a multi-class filter or a class no longer listed.
   if (
     ((chipsFilter || classPicker || barFilters || namesPicker) &&
       data.selectedPeriods.length > 1) ||
@@ -709,7 +752,13 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       return 'Late';
     if (c.status === 'open' && c.closesAt != null)
       return `Open until ${formatClock(c.closesAt)}`;
+    if (pageViews && c.status === 'ready')
+      return c.inSession ? 'In class now' : '';
     return CLASS_STATUS_WORD[c.status];
+  };
+  const classOption = (label: string, c: AssignedClass) => {
+    const text = classOptionText(c);
+    return text ? `${label} · ${text}` : label;
   };
   const pickedClass = assigned?.classes.find((c) => c.key === pickedKey);
   const topClass = assigned?.classes.reduce<AssignedClass | undefined>(
@@ -718,7 +767,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     undefined
   );
   const headerClassStatus = (pickedClass ?? topClass)?.status;
-  // A one-class quiz with its own gate keeps More time on that class.
   const soleKey =
     assigned?.singleLine && Object.keys(session.periodAccess ?? {}).length === 1
       ? Object.keys(session.periodAccess ?? {})[0]
@@ -742,7 +790,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   )
                   .map((c) => ({
                     value: c.key,
-                    label: `${c.label} · ${classOptionText(c)}`,
+                    label: classOption(c.label, c),
                   })),
               ],
               onChange: pickClass,
@@ -757,7 +805,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   { value: '', label: 'All classes' },
                   ...data.periodNames.map((p) => ({
                     value: p,
-                    label: `${p} · ${classOptionText(assigned.classes[0])}`,
+                    label: classOption(p, assigned.classes[0]),
                   })),
                 ],
                 onChange: (name: string) =>
@@ -793,7 +841,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     />
   ) : null;
 
-  // Reset local navigation when the monitored session changes.
   const [prevSessionId, setPrevSessionId] = useState(session.id);
   if (session.id !== prevSessionId) {
     setPrevSessionId(session.id);
@@ -834,7 +881,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     streakBonusEnabled: session.streakBonusEnabled,
   };
 
-  // Review ranks everyone so each device finds its own row by studentUid.
   const liveEntries = () =>
     toBroadcastLeaderboard(
       isGame
@@ -850,7 +896,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
           )
     );
 
-  // Broadcast the live leaderboard to the session doc (unchanged plumbing).
   const fingerprintRef = useRef<string | null>(null);
   const clearedRef = useRef(false);
   useEffect(() => {
@@ -901,7 +946,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     session.boardRankLimit,
   ]);
 
-  // Sound cues on review phase and session end.
   const soundsOn = (session.soundEffectsEnabled ?? false) && !assessmentOnly;
   const isReviewing = session.questionPhase === 'reviewing';
   const prevReviewingRef = useRef(isReviewing);
@@ -921,21 +965,16 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
 
   const handleEnd = async () => {
     if (outward.locked) return;
-    const ok = await showConfirm(
-      isGame
-        ? 'End this game? The student link stops working, but all responses are preserved in the archive.'
-        : 'Close this assignment for every class? Students lose access, and all responses are kept in the archive.',
-      {
-        title: isGame ? 'End game' : 'Close for all classes',
-        variant: 'warning',
-        confirmLabel: isGame ? 'End' : 'Close all',
-      }
-    );
+    const ok = isGame
+      ? await showConfirm(
+          'End this game? The student link stops working, but all responses are preserved in the archive.',
+          { title: 'End game', variant: 'warning', confirmLabel: 'End' }
+        )
+      : await confirmCloseAll(showConfirm, session.quizTitle || quizData.title);
     if (!ok) return;
     outward.audit('End assignment', VIEW_AS_WRITES.end);
     setEnding(true);
     try {
-      // The game's final ranks land before devices switch to their end screen.
       if (isGame) await publishLiveLeaderboard(session.id, liveEntries());
       await onEnd();
     } catch (err) {
@@ -981,6 +1020,28 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     [onRemoveStudent, addToast]
   );
 
+  const letBackIn = useCallback(
+    async (key: string): Promise<boolean> => {
+      const r = responses.find((x) => (x._responseKey ?? x.studentUid) === key);
+      const now = getServerNow();
+      if (
+        !perPeriod ||
+        !r?.studentUid ||
+        !needsLetInToResume(session, r.classId, r.studentUid, now)
+      )
+        return true;
+      try {
+        await periodActions.letIn(r.studentUid, resumePassUntil(now));
+        return true;
+      } catch (err) {
+        logError('QuizLiveMonitor.letIn', err);
+        addToast('Could not update the period. Try again.', 'error');
+        return false;
+      }
+    },
+    [responses, perPeriod, session, periodActions, addToast]
+  );
+
   const handleUnlockAttempt = useCallback(
     async (key: string) => {
       const ok = await showConfirm(
@@ -990,13 +1051,44 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       if (!ok) return;
       try {
         await onUnlockStudent?.(key);
-        addToast('Attempt unlocked.', 'success');
+        if (await letBackIn(key)) addToast('Attempt unlocked.', 'success');
       } catch (err) {
         logError('QuizLiveMonitor.unlock', err);
         addToast('Could not unlock the attempt. Try again.', 'error');
       }
     },
-    [onUnlockStudent, showConfirm, addToast]
+    [onUnlockStudent, letBackIn, showConfirm, addToast]
+  );
+
+  const handleDeleteAttempt = useCallback(
+    async (key: string, attempt: number, attempts: number) => {
+      const name = attemptLabel(attempt).toLowerCase();
+      const latest = attempt === attempts;
+      const message = latest
+        ? `This will delete the student's ${name}. Their ${attemptLabel(attempt - 1).toLowerCase()} will come back as submitted. Select Reopen to let them keep working on their ${attemptLabel(attempt - 1).toLowerCase()}.`
+        : typeof session.attemptLimit === 'number' && session.attemptLimit > 0
+          ? `This will delete the student's ${name}. The deleted attempt still counts toward the attempt limit.`
+          : `This will delete the student's ${name}.`;
+      const ok = await showConfirm(message, {
+        title: `Delete ${name}?`,
+        variant: 'danger',
+        confirmLabel: 'Delete attempt',
+      });
+      if (!ok) return;
+      try {
+        await deleteAttempt?.(key, attempt);
+        addToast(`${attemptLabel(attempt)} deleted.`, 'success');
+      } catch (err) {
+        logError('QuizLiveMonitor.deleteAttempt', err);
+        addToast(
+          isMissingAttempt(err)
+            ? 'This attempt is no longer saved.'
+            : 'Could not delete the attempt. Try again.',
+          'error'
+        );
+      }
+    },
+    [deleteAttempt, showConfirm, addToast, session.attemptLimit]
   );
 
   const sessionEnded = session.status === 'ended';
@@ -1007,7 +1099,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       const picks = reopenOptions.filter((o) => wanted.has(o.key));
       let started = false;
       try {
-        // The quiz leaves Ended first, so End's delayed turn-in can't undo the reopens.
         await reopenPicker.onStart();
         started = true;
         const outcomes = await Promise.allSettled(
@@ -1020,7 +1111,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         const failed = outcomes.filter((o) => o.status === 'rejected');
         if (failed.length > 0)
           logError('QuizLiveMonitor.reopenPicked', failed[0]);
-        // A student whose attempt didn't reopen stays submitted, so the quiz can still end on its own.
         const reopened = picks.filter(
           (_, i) => outcomes[i].status === 'fulfilled'
         );
@@ -1038,7 +1128,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         reopenPicker.onDone();
       } catch (err) {
         logError('QuizLiveMonitor.reopenPicked', err);
-        // Put the quiz back to Ended rather than leave it paused for everyone.
         if (started)
           await reopenPicker
             .onAbort()
@@ -1062,33 +1151,55 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       if (!ok) return;
       try {
         await onReopenStudent?.(key);
-        // Past a Manual due every class is locked, so a reopened student also gets a Let in pass.
-        const due = dueLockAt(session);
-        const uid = responses.find(
-          (r) => (r._responseKey ?? r.studentUid) === key
-        )?.studentUid;
-        if (perPeriod && due != null && due <= Date.now() && uid)
-          await periodActions
-            .letIn(uid)
-            .catch((err: unknown) => logError('QuizLiveMonitor.letIn', err));
-        addToast('Quiz reopened.', 'success');
+        if (await letBackIn(key)) addToast('Quiz reopened.', 'success');
       } catch (err) {
         logError('QuizLiveMonitor.reopen', err);
         addToast('Could not reopen the quiz. Try again.', 'error');
       }
     },
-    [
-      sessionEnded,
-      onReopenStudent,
-      showAlert,
-      showConfirm,
-      addToast,
-      session,
-      responses,
-      perPeriod,
-      periodActions,
-    ]
+    [sessionEnded, onReopenStudent, showAlert, showConfirm, addToast, letBackIn]
   );
+
+  const letInNowOn =
+    authContext?.canAccessFeature?.('student-let-in') === true &&
+    session.status !== 'ended';
+  const handleLetInNow = async (
+    key: string,
+    mode: LetInNowMode,
+    name: string
+  ) => {
+    const r = responses.find((x) => (x._responseKey ?? x.studentUid) === key);
+    if (mode === 'door') {
+      if (r?.studentUid)
+        await runPeriod(() =>
+          periodActions.letIn(r.studentUid, resumePassUntil(getServerNow()))
+        );
+      return;
+    }
+    const unlock = mode === 'unlock';
+    const ok = await showConfirm(
+      unlock
+        ? 'This student will be able to continue their attempt. Their answers are saved. One tab warning is removed.'
+        : 'This student will be able to change their answers and submit again. Their score is cleared until they submit.',
+      unlock
+        ? { title: 'Unlock quiz?', confirmLabel: 'Unlock' }
+        : { title: 'Unsubmit quiz?', confirmLabel: 'Unsubmit' }
+    );
+    if (!ok) return;
+    try {
+      await (mode === 'reopen'
+        ? onReopenStudent?.(key)
+        : onUnlockStudent?.(key, { takeBackWarning: true }));
+      if (await letBackIn(key))
+        addToast(
+          unlock ? `Unlocked ${name}.` : `Unsubmitted ${name}.`,
+          'success'
+        );
+    } catch (err) {
+      logError('QuizLiveMonitor.letInNow', err);
+      addToast('Could not let the student in. Try again.', 'error');
+    }
+  };
 
   const handleSubmitForStudent = useCallback(
     async (key: string) => {
@@ -1107,6 +1218,44 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     },
     [onSubmitForStudent, showConfirm, addToast]
   );
+
+  const studentPauseOn =
+    session.status !== 'ended' &&
+    !outward.locked &&
+    (!!onPauseStudent || isOwner);
+  const canLetInOnResume = perPeriod || canSetTime;
+  const handlePauseStudent = async (key: string, paused: boolean) => {
+    try {
+      await (onPauseStudent
+        ? onPauseStudent(key, paused)
+        : setQuizStudentPaused(session.id, key, paused));
+    } catch (err) {
+      logError('QuizLiveMonitor.pauseStudent', err);
+      addToast(
+        paused
+          ? 'Could not pause the student. Try again.'
+          : 'Could not resume the student. Try again.',
+        'error'
+      );
+      return;
+    }
+    if (paused || !canLetInOnResume) return;
+    const r = data.allNames.find((n) => n.key === key)?.response;
+    if (
+      r?.studentUid &&
+      !studentCanEnterAnyGate(
+        session,
+        r.classId ? [r.classId] : [],
+        r.studentUid,
+        getServerNow()
+      )
+    )
+      await runPeriod(() =>
+        authContext?.canAccessFeature?.('student-let-in') === true
+          ? periodActions.letIn(r.studentUid, resumePassUntil(getServerNow()))
+          : periodActions.letIn(r.studentUid)
+      );
+  };
 
   const handleReleasePaperRow = useCallback(
     async (key: string) => {
@@ -1178,8 +1327,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     ? session.revealedAnswers?.[currentQ.id]
     : undefined;
 
-  // Presentation inputs. Standings reuse the broadcast leaderboard builder so
-  // there is only ever one ranking path.
   const standings = useMemo(
     () =>
       presenting && isGame
@@ -1229,10 +1376,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     session.sessionMode !== 'student' &&
     !sessionEnded &&
     !!currentQ &&
-    // A random-number answer differs per student, so it has no class reveal.
     !currentQ.calc;
 
-  // Live-game extras only; Quiz assessments have none, so their footer has no menu.
   const menuItems: {
     label: string;
     icon: React.ElementType;
@@ -1282,7 +1427,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
           : []),
       ];
 
-  // Board view hides WHO raised a hand / is idle; on by default since the widget is usually projected.
   const boardView = config.monitorBoardView ?? true;
 
   const onHome = screen.name === 'home';
@@ -1328,6 +1472,16 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
           studentName={timeFor.name}
           current={studentSetTime(session, timeFor.uid)}
           dueAt={session.dueAt}
+          password={
+            passwordsOn && session.teacherUid
+              ? {
+                  sessionId: session.id,
+                  teacherUid: session.teacherUid,
+                  uid: timeFor.uid,
+                  onError: (m) => addToast(m, 'error'),
+                }
+              : undefined
+          }
           onClose={() => setTimeFor(null)}
           onSave={async (time) => {
             try {
@@ -1362,6 +1516,10 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
               : 'live'
         }
         classStatus={assignedOn ? headerClassStatus : undefined}
+        hidePill={
+          !!pageViews &&
+          (headerClassStatus === 'ready' || headerClassStatus === 'scheduled')
+        }
         onBack={
           onBack != null || !onHome
             ? () =>
@@ -1376,9 +1534,9 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         }
         backAnchor={tourAttr('quiz-monitor.back', widgetId, tourType)}
         accent={LIBRARY_HEADER_ACCENTS[tourType]}
-        // A connected Review carries the corner tab; keep the status pill clear of it.
         paddingRight={liveScoreboardLink ? 40 : undefined}
       />
+      {screen.name === 'home' && pageViews}
 
       <div
         className="flex-1 overflow-y-auto"
@@ -1485,7 +1643,6 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                       }
                       status={session.status}
                       onToggle={
-                        // One Pause stops every class, so it shows only beside All classes.
                         (onPause ?? onResume) &&
                         session.status !== 'ended' &&
                         data.selectedPeriods.length !== 1
@@ -1591,6 +1748,9 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   onUnlockStudent ? handleUnlockAttempt : undefined
                 }
                 onReopen={onReopenStudent ? handleReopen : undefined}
+                onDeleteAttempt={
+                  deleteAttempt ? handleDeleteAttempt : undefined
+                }
                 onSubmitForStudent={
                   onSubmitForStudent ? handleSubmitForStudent : undefined
                 }
@@ -1614,6 +1774,16 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 onSetTime={
                   canSetTime
                     ? (uid, name) => setTimeFor({ uid, name })
+                    : undefined
+                }
+                onLetInNow={
+                  letInNowOn
+                    ? (key, mode, name) => void handleLetInNow(key, mode, name)
+                    : undefined
+                }
+                onPauseStudent={
+                  studentPauseOn
+                    ? (key, paused) => void handlePauseStudent(key, paused)
                     : undefined
                 }
                 heldForStart={heldForStart}
@@ -1654,6 +1824,27 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                     : undefined
                 }
                 printCopyKeys={printCopyKeys}
+              />
+            )}
+            {!openBucket && !(isGame && boardView) && (
+              <StudentNamesList
+                rows={[
+                  ...(['notStarted', 'inProgress', 'done'] as const).flatMap(
+                    (bucket) =>
+                      data.byBucket[bucket].map((s) => ({
+                        key: s.key,
+                        name: s.name,
+                        sortName: s.sortName,
+                        bucket,
+                      }))
+                  ),
+                  ...data.notJoined.map((s) => ({
+                    key: s.key,
+                    name: s.name,
+                    bucket: 'notStarted' as const,
+                    absent: s.absent,
+                  })),
+                ]}
               />
             )}
           </div>
@@ -1739,11 +1930,13 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
             !classPicker &&
             !assignedOn &&
             session.status !== 'ended' && (
-              <button
+              <Button
                 onClick={handleTogglePause}
                 disabled={toggling}
                 {...tourAttr('quiz.pause-resume', widgetId, tourType)}
-                className="inline-flex items-center bg-brand-blue-primary hover:bg-brand-blue-light text-white font-sans font-semibold rounded-md transition-colors disabled:opacity-60"
+                type="button"
+                textCase="sentence"
+                size="sm"
                 style={{
                   gap: 'min(6px, 1.5cqmin)',
                   padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
@@ -1752,8 +1945,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 }}
               >
                 {toggling ? (
-                  <Loader2
-                    className="animate-spin"
+                  <Spinner
+                    size="ml"
                     style={{
                       width: 'min(14px, 4.5cqmin)',
                       height: 'min(14px, 4.5cqmin)',
@@ -1775,7 +1968,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   />
                 )}
                 {session.status === 'paused' ? 'Resume' : 'Pause'}
-              </button>
+              </Button>
             )}
           {isGame && session.status !== 'ended' && (
             <GameControls
@@ -1813,8 +2006,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
               }}
             >
               {ending ? (
-                <Loader2
-                  className="animate-spin"
+                <Spinner
+                  size="ml"
                   style={{
                     width: 'min(14px, 4.5cqmin)',
                     height: 'min(14px, 4.5cqmin)',
@@ -1828,7 +2021,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   }}
                 />
               )}
-              {isGame ? 'End game' : 'Close all'}
+              {isGame ? 'End game' : CLOSE_ALL_LABEL}
             </button>
           )}
           <div
@@ -1845,6 +2038,14 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   tourType
                 )}
                 onClick={() => setScreen({ name: 'code' })}
+              />
+            )}
+            {onGrade && (
+              <FooterNavButton
+                icon={PenLine}
+                label="Grade"
+                tour={tourAttr('quiz-monitor.grade', widgetId, tourType)}
+                onClick={onGrade}
               />
             )}
             <FooterNavButton
@@ -2004,20 +2205,15 @@ const FooterNavButton: React.FC<{
   label: string;
   tour: ReturnType<typeof tourAttr>;
   onClick: () => void;
-}> = ({ icon: Icon, label, tour, onClick }) => (
-  <button
-    type="button"
+}> = ({ icon, label, tour, onClick }) => (
+  <MonitorFooterButton
+    icon={icon}
+    label={label}
+    anchor={tour}
     onClick={onClick}
-    {...tour}
-    className={`${footerButton} bg-white border border-brand-gray-lighter text-brand-gray-dark hover:border-brand-blue-light`}
-    style={footerButtonStyle}
-  >
-    <Icon className="text-brand-blue-primary" style={footerIcon} aria-hidden />
-    {label}
-  </button>
+  />
 );
 
-/** Review game footer (plan D26): Start or Pause, +1 min and the names toggle. */
 const GameControls: React.FC<{
   phase: 'waiting' | 'running' | 'paused' | 'over';
   busy: boolean;
@@ -2042,30 +2238,34 @@ const GameControls: React.FC<{
 }) => (
   <>
     {phase === 'waiting' ? (
-      <button
+      <Button
         type="button"
         onClick={onStart}
         disabled={busy}
         {...tour.start}
-        className={`${footerButton} bg-brand-blue-primary hover:bg-brand-blue-light text-white`}
+        textCase="sentence"
+        size="sm"
+        className="whitespace-nowrap"
         style={footerButtonStyle}
       >
         {busy ? (
-          <Loader2 className="animate-spin" style={footerIcon} />
+          <Spinner size="ml" style={footerIcon} />
         ) : (
           <Play style={footerIcon} aria-hidden />
         )}
         Start game
-      </button>
+      </Button>
     ) : (
       <>
         {phase !== 'over' && (
-          <button
+          <Button
             type="button"
             onClick={onTogglePause}
             disabled={busy}
             {...tour.pause}
-            className={`${footerButton} bg-brand-blue-primary hover:bg-brand-blue-light text-white`}
+            textCase="sentence"
+            size="sm"
+            className="whitespace-nowrap"
             style={footerButtonStyle}
           >
             {phase === 'paused' ? (
@@ -2074,7 +2274,7 @@ const GameControls: React.FC<{
               <Pause style={footerIcon} aria-hidden />
             )}
             {phase === 'paused' ? 'Resume' : 'Pause'}
-          </button>
+          </Button>
         )}
         <button
           type="button"

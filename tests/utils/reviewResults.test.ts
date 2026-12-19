@@ -125,9 +125,9 @@ describe('classAverage', () => {
   };
   const onlyWritten = [qs[1]];
 
-  it('leaves an ungraded answer out of the score instead of counting it as 0', () => {
+  it('counts an ungraded answer as 0 of the full total and marks the average provisional', () => {
     expect(classAverage([graded, ungraded], qs, paced, null)).toEqual({
-      average: 100,
+      average: 75,
       provisional: true,
       skipped: 0,
     });

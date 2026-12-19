@@ -7,6 +7,7 @@ import {
   type Rubric,
   type WrittenAnswerGrade,
 } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import { normalizeAnswer } from '@/hooks/useQuizSession';
 import { explanationsForQuestion } from '@/utils/quizExplanations';
 import type { RevealedExplanations } from '@/types';
@@ -28,54 +29,42 @@ import {
   type QuestionGradeFn,
 } from '@/utils/quizQuestionStats';
 import type { StudentOutcome } from '@/utils/quizQuestionDrilldown';
-import { htmlToPlainText } from '@/utils/writtenAnnotations';
 import {
   formatRevealedAnswer,
   revealValueFor,
 } from '@/utils/quizFibAlternates';
 import {
-  isModifiedStudent,
+  modificationLevelForResponse,
   questionForResponse,
   type ModifiedSource,
 } from '@/utils/quizCalcResponse';
+import {
+  modifiedPartsFor,
+  modifiedTextFor,
+} from '@/utils/quizModificationLevels';
 import { fillCalcPrompt, formatCalcAnswer } from '@/utils/quizCalculated';
 
-/** One question as one student saw it, graded live. */
 export interface StudentQuestionLine {
   questionId: string;
-  /** 1-based position in the quiz, matching the Questions screen. */
   number: number;
   text: string;
   type: QuizQuestion['type'];
   mark: StudentOutcome;
   pointsEarned: number;
-  /** 0 when excused: the question leaves this student's denominator. */
   pointsMax: number;
-  /** Set when a teacher override replaced the computed score (D6). */
   autoPointsEarned?: number;
   answerText: string;
-  /** Answer key text on every auto-graded line with a key; null for written ones. */
   correctAnswerText: string | null;
-  /** Written or recorded: graded by the teacher in the grader. */
   manual: boolean;
-  /** The question's explanations, set only when the drilldown is built with them. */
   explanation?: RevealedExplanations[string];
-  /** MC/MA: every option in the order it prints, with the student's picks and the key. */
   options?: StudentOptionLine[];
-  /** Matching: one row per prompt the key lists. */
   pairs?: StudentMatchPair[];
-  /** Ordering: the student's order and the key's order. */
   order?: { given: string[]; expected: string[] };
-  /** Written: the formatted answer, sanitized; the grade snapshot when there is one. */
   answerHtml?: string;
-  /** Written: the teacher's grade for the primary slot. */
   writtenGrade?: WrittenAnswerGrade;
-  /** Written: the rubric this student was graded on. */
   rubric?: Rubric;
-  /** The answer is a recording rather than text. */
   recorded?: 'audio' | 'video';
   stimulusIds?: string[];
-  /** Picture-only answers by label, so a view can draw each one; absent when the question has none. */
   pictures?: ReadonlyMap<string, AnswerPicture>;
 }
 
@@ -92,7 +81,6 @@ export interface StudentMatchPair {
   correct: boolean;
 }
 
-/** The key under a line only when the student missed it: the screen's rule. */
 export function showsMissedKey(line: StudentQuestionLine): boolean {
   return (
     line.correctAnswerText !== null &&
@@ -101,19 +89,12 @@ export function showsMissedKey(line: StudentQuestionLine): boolean {
 }
 
 export interface StudentDrilldownOptions {
-  /** A paper batch's lettered option order per question; absent for online work. */
   choiceOrder?: Record<string, string[]>;
-  /** The batch's wording when printed, which answers scanned before a reword still hold. */
   recordedChoices?: Record<string, string[]>;
-  /** Carry each question's explanations on its line (teacher print). */
   includeExplanations?: boolean;
-  /** The rubric after per-student overrides; defaults to the question's snapshot. */
   rubricFor?: (question: QuizQuestion) => Rubric | undefined;
-  /** Keep the text of an extra answer that doesn't count. */
   showExtraAnswers?: boolean;
-  /** Bank session: list served questions in the order they were drawn, as the student saw them. */
   drawOrder?: boolean;
-  /** Assignment overrides, so a modified student's random-number answer is their typed-number one. */
   modified?: ModifiedSource | null;
 }
 
@@ -121,9 +102,7 @@ export interface StudentDrilldown {
   lines: StudentQuestionLine[];
   pointsEarned: number;
   pointsMax: number;
-  /** Rounded percent over the questions that count; null when none do. */
   percent: number | null;
-  /** At least one answer still needs a teacher grade. */
   provisional: boolean;
   submittedAt: number | null;
 }
@@ -133,20 +112,9 @@ function isServed(response: QuizResponse, questionId: string): boolean {
   return !served || served.length === 0 || served.includes(questionId);
 }
 
-function readableAnswer(
-  question: QuizQuestion,
-  entry: Parameters<typeof formatQuizAnswerText>[1]
-): string {
-  const text = formatQuizAnswerText(question, entry);
-  return isFreeResponseType(question.type) && /<[a-z][\s\S]*>/i.test(text)
-    ? htmlToPlainText(text).trim()
-    : text;
-}
-
 const same = (a: string, b: string) =>
   normalizeAnswer(a) === normalizeAnswer(b);
 
-/** Online options print in one fixed shuffle: authoring order would always put the key first. */
 function mcOptions(
   q: QuizQuestion,
   answer: string,
@@ -170,7 +138,6 @@ function mcOptions(
   }));
 }
 
-/** MA options in one fixed shuffle, each marked picked and/or in the key. */
 function multiAnswerOptionLines(
   q: QuizQuestion,
   answer: string
@@ -232,7 +199,6 @@ function recordedKind(
   return art ? (art.kind as 'audio' | 'video') : undefined;
 }
 
-/** Question-by-question results for one student; bank quizzes list only the questions served. */
 export function computeStudentDrilldown(
   questions: QuizQuestion[],
   response: QuizResponse,
@@ -244,7 +210,6 @@ export function computeStudentDrilldown(
   const lines: StudentQuestionLine[] = [];
 
   const drawn = response.servedQuestionIds;
-  // Numbered 1..n like the student's own results: draw order for bank sessions, quiz order otherwise.
   const ordered =
     options.drawOrder && drawn?.length
       ? orderServedQuestions(questions, drawn)
@@ -260,12 +225,14 @@ export function computeStudentDrilldown(
     const manual = isFreeResponseType(q.type);
     const hasKey = !manual && q.correctAnswer.trim() !== '';
     const answer = entry && !entry.unresponded ? (entry.answer ?? '') : '';
-    // Random-number questions show this student's own numbers and answer.
     const personal = q.calc
       ? questionForResponse(q, response, options.modified)
       : undefined;
     const own = personal?.calcValues;
     const typedNumbers = !!own && Object.keys(own).length === 0;
+    const level = modificationLevelForResponse(response, options.modified);
+    const seenText = modifiedTextFor(q, level);
+    const prompt = promptLabel(seenText ? { ...q, text: seenText } : q);
     const base: Pick<
       StudentQuestionLine,
       | 'questionId'
@@ -288,11 +255,11 @@ export function computeStudentDrilldown(
       questionId: q.id,
       number,
       text:
-        typedNumbers && q.modifiedText
-          ? q.modifiedText
+        typedNumbers && personal?.modifiedText
+          ? personal.modifiedText
           : q.calc && own
-            ? fillCalcPrompt(promptLabel(q), q.calc, own)
-            : promptLabel(q),
+            ? fillCalcPrompt(prompt, q.calc, own)
+            : prompt,
       type: q.type,
       manual,
       correctAnswerText: hasKey
@@ -305,12 +272,13 @@ export function computeStudentDrilldown(
             : formatQuizAnswerText(q, { answer: q.correctAnswer })
         : null,
     };
-    // A modified student saw the modified version's stimuli.
-    const shownStimulusIds =
-      q.modifiedStimulusIds?.length &&
-      isModifiedStudent(response, options.modified)
-        ? q.modifiedStimulusIds
-        : q.stimulusIds;
+    const levelStimuli =
+      level > 0
+        ? modifiedPartsFor(q, level === 2 ? 2 : 1).stimulusIds
+        : undefined;
+    const shownStimulusIds = levelStimuli?.length
+      ? levelStimuli
+      : q.stimulusIds;
     if (shownStimulusIds?.length) base.stimulusIds = [...shownStimulusIds];
     if (options.includeExplanations) {
       const explained = explanationsForQuestion(q);
@@ -350,13 +318,12 @@ export function computeStudentDrilldown(
       if (html) base.answerHtml = html;
     }
 
-    if (response._notChosen?.includes(q.id)) {
-      // An answer that doesn't count stays readable; it shows as "Extra, not scored".
+    if (response[NOT_CHOSEN]?.includes(q.id)) {
       const written =
         options.showExtraAnswers &&
         entry &&
         (!entry.unresponded || entry.unresponded === 'passed')
-          ? readableAnswer(q, { ...entry, unresponded: undefined })
+          ? formatQuizAnswerText(q, { ...entry, unresponded: undefined })
           : '';
       lines.push({
         ...base,
@@ -373,7 +340,7 @@ export function computeStudentDrilldown(
         mark: 'excused',
         pointsEarned: 0,
         pointsMax: 0,
-        answerText: entry ? readableAnswer(q, entry) : '',
+        answerText: entry ? formatQuizAnswerText(q, entry) : '',
       });
       return;
     }
@@ -405,7 +372,7 @@ export function computeStudentDrilldown(
       ...(grade.autoPointsEarned !== undefined
         ? { autoPointsEarned: grade.autoPointsEarned }
         : {}),
-      answerText: readableAnswer(q, entry),
+      answerText: formatQuizAnswerText(q, entry),
     });
   });
 

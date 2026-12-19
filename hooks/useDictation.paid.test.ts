@@ -8,6 +8,7 @@ import {
   FakeRecognition,
   installFakeRecognition,
 } from '@/utils/speechToText/fakeRecognition';
+import { preloadHybridEngine } from '@/utils/speechToText/lazyHybridEngine';
 import { resetPaidDictationState } from '@/utils/speechToText/paidCalls';
 import type { UseDictationOptions } from '@/utils/speechToText/types';
 import { DEFAULT_SPEECH_TO_TEXT_SETTINGS } from '@/config/speechToText';
@@ -77,7 +78,8 @@ describe('useDictation with the paid engine', () => {
   let uninstallRecognition: () => void;
   let uninstallRecorder: () => void;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await preloadHybridEngine();
     vi.useFakeTimers();
     mocks.engine = 'hybrid';
     mocks.settingsEnabled = [];
@@ -175,6 +177,54 @@ describe('useDictation with the paid engine', () => {
     expect(onCommit).toHaveBeenCalledWith('Blue wail');
     await flush();
     expect(onRevise).toHaveBeenCalledWith('Blue wail', 'Blue whale.');
+  });
+
+  it('never sends the clip for a spoken command', async () => {
+    mocks.callable.mockResolvedValue({ data: { text: 'The cat sat.' } });
+    const { result } = setup();
+    act(() => result.current.start());
+    await flush();
+    await say('the cat sat');
+    await say('undo that');
+    expect(mocks.callable).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing more once the box unmounts after the student stopped', async () => {
+    mocks.callable.mockResolvedValue({ data: { text: 'The cat sat.' } });
+    const { result, unmount } = setup();
+    act(() => result.current.start());
+    await flush();
+    act(() => {
+      rec().emit([['the cat sat', false]]);
+      result.current.stop();
+    });
+    expect(result.current.status).toBe('idle');
+    unmount();
+    await flush();
+    expect(mocks.callable).not.toHaveBeenCalled();
+  });
+
+  it('still revises a stopped phrase when the tab is hidden', async () => {
+    mocks.callable.mockResolvedValue({ data: { text: 'The cat sat.' } });
+    const { result, onRevise } = setup();
+    act(() => result.current.start());
+    await flush();
+    act(() => {
+      rec().emit([['the cat sat', false]]);
+      result.current.stop();
+    });
+    act(() => result.current.start());
+    expect(result.current.status).not.toBe('idle');
+    const hidden = vi
+      .spyOn(document, 'visibilityState', 'get')
+      .mockReturnValue('hidden');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    hidden.mockRestore();
+    await flush();
+    expect(mocks.callable).toHaveBeenCalledTimes(1);
+    expect(onRevise).toHaveBeenCalledWith('The cat sat', 'The cat sat.');
   });
 
   it('stays on the free engine after a fallback, with no error shown', async () => {

@@ -1,10 +1,3 @@
-/**
- * Annotation stroke redraw benchmark: a 500-point pen stroke on a 2x-viewport
- * canvas (the annotation world rect at ZOOM_MIN) must append segments without
- * clearing the bitmap, even when the parent re-renders on every move.
- *
- * Run: pnpm run test:perf
- */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import type React from 'react';
@@ -88,7 +81,6 @@ const runStroke = (tool: 'pen' | 'eraser') => {
   act(() => result.current.handleStart(pointer(10, 10)));
   for (let i = 1; i < POINTS; i++) {
     act(() => result.current.handleMove(pointer(10 + i * 4, 10 + i * 2)));
-    // A provider commit elsewhere hands the hook an equal, new objects array.
     rerender({ objects: [...scene] });
   }
   return { calls, afterFirstFrame };

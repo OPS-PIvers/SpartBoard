@@ -2,14 +2,15 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { FieldShell } from '@/components/common/FieldShell';
+import { fieldClass } from '@/components/common/fieldStyles';
+import { Button, type ButtonVariant } from '@/components/common/Button';
 import {
   tourAttr,
   tourFieldAttr,
   type TourAnchorAttrs,
 } from '@/config/tourAnchors';
 
-// Capture-phase + stopImmediatePropagation to pre-empt AdminSettings' bubble-phase document listener; mirrors captureEscape in components/common/Modal.tsx.
-// Constraint: first-mounted wins, so nesting two of these would dismiss the outer one — no call site does today.
 function useCaptureEscape(active: boolean, onEscape: () => void): void {
   const onEscapeRef = useRef(onEscape);
   // eslint-disable-next-line react-hooks/refs -- intentional render-body ref sync to avoid stale-closure without re-subscribing the effect (CLAUDE.md pattern)
@@ -28,7 +29,6 @@ function useCaptureEscape(active: boolean, onEscape: () => void): void {
   }, [active]);
 }
 
-// Color palette for badges and role accents.
 export type AccentColor =
   | 'emerald'
   | 'amber'
@@ -70,8 +70,6 @@ const ACCENT_DOT: Record<AccentColor, string> = {
   slate: 'bg-slate-400',
 };
 
-// Badge -------------------------------------------------------------
-
 interface BadgeProps {
   color?: AccentColor;
   dot?: boolean;
@@ -98,8 +96,6 @@ export const Badge: React.FC<BadgeProps> = ({
   </span>
 );
 
-// StatusPill --------------------------------------------------------
-
 export const StatusPill: React.FC<{
   status: 'active' | 'invited' | 'inactive' | 'verified' | 'pending' | 'trial';
 }> = ({ status }) => {
@@ -118,8 +114,6 @@ export const StatusPill: React.FC<{
     </Badge>
   );
 };
-
-// ViewHeader --------------------------------------------------------
 
 export const ViewHeader: React.FC<{
   title: string;
@@ -143,29 +137,20 @@ export const ViewHeader: React.FC<{
   </div>
 );
 
-// Button ------------------------------------------------------------
+type BtnVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerGhost';
 
-type BtnVariant =
-  'primary' | 'secondary' | 'tertiary' | 'ghost' | 'danger' | 'dangerGhost';
-
-const BTN_VARIANT: Record<BtnVariant, string> = {
-  primary:
-    'bg-brand-blue-primary hover:bg-brand-blue-dark active:translate-y-px text-white shadow-xs',
-  secondary:
-    'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 active:translate-y-px shadow-xs',
-  tertiary:
-    'bg-brand-blue-lighter text-brand-blue-dark hover:bg-indigo-100 active:translate-y-px',
-  ghost: 'bg-transparent text-slate-600 hover:bg-slate-100',
-  danger:
-    'bg-brand-red hover:bg-brand-red-dark text-white shadow-xs active:translate-y-px',
-  dangerGhost:
-    'bg-transparent text-brand-red hover:bg-rose-50 active:translate-y-px',
+const BTN_VARIANT: Record<BtnVariant, ButtonVariant> = {
+  primary: 'primary',
+  secondary: 'outline',
+  ghost: 'quiet',
+  danger: 'danger-solid',
+  dangerGhost: 'ghost-danger',
 };
 
-const BTN_SIZE: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'h-8 px-3 text-xs',
-  md: 'h-9 px-4 text-sm',
-  lg: 'h-10 px-5 text-sm',
+const BTN_HEIGHT: Record<'sm' | 'md' | 'lg', string> = {
+  sm: 'h-8',
+  md: 'h-9',
+  lg: 'h-10',
 };
 
 export const Btn: React.FC<
@@ -177,23 +162,19 @@ export const Btn: React.FC<
 > = ({
   variant = 'secondary',
   size = 'md',
-  icon,
-  children,
   className = '',
   type = 'button',
   ...rest
 }) => (
-  <button
+  <Button
     type={type}
-    className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30 disabled:opacity-50 disabled:pointer-events-none ${BTN_VARIANT[variant]} ${BTN_SIZE[size]} ${className}`}
+    variant={BTN_VARIANT[variant]}
+    textCase="sentence"
+    size={size === 'sm' ? 'sm' : 'md'}
+    className={`${BTN_HEIGHT[size]} ${className}`}
     {...rest}
-  >
-    {icon}
-    {children}
-  </button>
+  />
 );
-
-// Card --------------------------------------------------------------
 
 export const Card: React.FC<{
   children: React.ReactNode;
@@ -222,53 +203,14 @@ export const Card: React.FC<{
   </div>
 );
 
-// Field / Input -----------------------------------------------------
-
-export const Field: React.FC<{
-  label: string;
-  hint?: string;
-  error?: string;
-  required?: boolean;
-  htmlFor?: string;
-  children: React.ReactNode;
-  className?: string;
-}> = ({ label, hint, error, required, htmlFor, children, className = '' }) => {
-  const labelContent = (
-    <>
-      {label}
-      {required && <span className="text-brand-red ml-0.5">*</span>}
-    </>
-  );
-  return (
-    <div className={`space-y-1.5 ${className}`}>
-      {htmlFor ? (
-        <label
-          htmlFor={htmlFor}
-          className="block text-xs font-semibold uppercase tracking-wide text-slate-700"
-        >
-          {labelContent}
-        </label>
-      ) : (
-        <div className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
-          {labelContent}
-        </div>
-      )}
-      {children}
-      {error ? (
-        <p className="text-xs text-brand-red">{error}</p>
-      ) : hint ? (
-        <p className="text-xs text-slate-500">{hint}</p>
-      ) : null}
-    </div>
-  );
-};
+export const Field = FieldShell;
 
 export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({
   className = '',
   ...rest
 }) => (
-  <input
-    className={`w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30 disabled:bg-slate-50 disabled:text-slate-500 ${className}`}
+  <input // no-tour-anchor: callers pass their own anchor
+    className={`${fieldClass()} h-10 ${className}`}
     {...rest}
   />
 );
@@ -276,41 +218,11 @@ export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({
 export const Textarea: React.FC<
   React.TextareaHTMLAttributes<HTMLTextAreaElement>
 > = ({ className = '', ...rest }) => (
-  <textarea
-    className={`w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30 ${className}`}
+  <textarea // no-tour-anchor: callers pass their own anchor
+    className={`${fieldClass()} ${className}`}
     {...rest}
   />
 );
-
-export const Select: React.FC<
-  React.SelectHTMLAttributes<HTMLSelectElement>
-> = ({ className = '', children, ...rest }) => (
-  <select
-    className={`w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30 ${className}`}
-    {...rest}
-  >
-    {children}
-  </select>
-);
-
-// Toggle: use the shared `@/components/common/Toggle` directly at call sites.
-// The previous local re-implementation was removed to converge on the shared
-// component (avoids silent drift as the common Toggle gains aria/dark-mode/
-// motion-reduce improvements).
-
-// Checkbox ----------------------------------------------------------
-
-export const Checkbox: React.FC<
-  React.InputHTMLAttributes<HTMLInputElement>
-> = ({ className = '', type: _type, ...rest }) => (
-  <input
-    {...rest}
-    type="checkbox"
-    className={`h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40 ${className}`}
-  />
-);
-
-// Avatar ------------------------------------------------------------
 
 const AVATAR_COLORS = [
   'bg-rose-500',
@@ -353,13 +265,7 @@ export const Avatar: React.FC<{
   );
 };
 
-// Segmented ---------------------------------------------------------
-
-// Promoted to the shared component library. Re-exported here as `Segmented`
-// so existing Organization view consumers keep their import path.
 export { SegmentedControl as Segmented } from '@/components/common/SegmentedControl';
-
-// RowMenu -----------------------------------------------------------
 
 interface MenuItem {
   label: string;
@@ -417,7 +323,6 @@ export const RowMenu: React.FC<{ items: MenuItem[]; label?: string }> = ({
     measure();
     const raf = requestAnimationFrame(measure);
     window.addEventListener('resize', measure);
-    // Capture scroll from any ancestor (tables, modals, etc.)
     window.addEventListener('scroll', measure, true);
     return () => {
       cancelAnimationFrame(raf);
@@ -508,8 +413,6 @@ export const RowMenu: React.FC<{ items: MenuItem[]; label?: string }> = ({
   );
 };
 
-// EmptyState --------------------------------------------------------
-
 export const EmptyState: React.FC<{
   icon: React.ReactNode;
   title: string;
@@ -527,8 +430,6 @@ export const EmptyState: React.FC<{
     {cta && <div className="mt-4">{cta}</div>}
   </div>
 );
-
-// OrgLogoTile -------------------------------------------------------
 
 export const OrgLogoTile: React.FC<{
   shortCode: string;
@@ -551,12 +452,6 @@ export const OrgLogoTile: React.FC<{
   );
 };
 
-// Cell Popover ------------------------------------------------------
-
-// Rendered via a portal so it escapes any `overflow: hidden` ancestor (eg.
-// scrollable tables, rounded cards). Positioning is computed from the
-// anchor element's bounding rect. Callers pass `anchorRef` pointing at the
-// trigger element (usually the button that toggles `open`).
 export const CellPopover: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -573,16 +468,12 @@ export const CellPopover: React.FC<{
       const el = anchorRef.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
-      // Clamp within the viewport so triggers near the right/bottom edge don't
-      // render the popover off-screen. Measure the popover's own rendered size
-      // once it's mounted; fall back to the min-width (260) on the first pass.
       const margin = 8;
       const panelW = ref.current?.offsetWidth ?? 260;
       const panelH = ref.current?.offsetHeight ?? 0;
       const maxLeft = Math.max(margin, window.innerWidth - panelW - margin);
       const maxTop = Math.max(margin, window.innerHeight - panelH - margin);
       const left = Math.min(Math.max(margin, r.left), maxLeft);
-      // If the panel would spill below the viewport, flip above the anchor.
       const wantTop = r.bottom + 4;
       const top =
         panelH > 0 && wantTop + panelH + margin > window.innerHeight
@@ -591,11 +482,8 @@ export const CellPopover: React.FC<{
       setPos({ top, left });
     };
     measure();
-    // Re-measure once the panel has actually rendered and we know its size.
     const raf = requestAnimationFrame(measure);
     window.addEventListener('resize', measure);
-    // Capture scrolls from any ancestor (tables, dialogs, etc.) by listening
-    // in the capture phase.
     window.addEventListener('scroll', measure, true);
     return () => {
       cancelAnimationFrame(raf);
@@ -640,12 +528,6 @@ export const PopoverOption: React.FC<{
   icon?: React.ReactNode;
   label: string;
   description?: string;
-  /**
-   * Opt-in single-select semantics for screen readers. Set this when the
-   * option lives inside a `role="group"` single-select list (e.g. the bulk
-   * "Change role" picker) so AT announces the selected state. Left undefined
-   * for menu-context usages, which keep plain button semantics.
-   */
   ariaPressed?: boolean;
   anchor?: TourAnchorAttrs;
 }> = ({ onClick, selected, icon, label, description, ariaPressed, anchor }) => (
@@ -677,8 +559,6 @@ export const PopoverOption: React.FC<{
   </button>
 );
 
-// Confirm Modal -----------------------------------------------------
-
 interface ConfirmProps {
   isOpen: boolean;
   title: string;
@@ -688,9 +568,7 @@ interface ConfirmProps {
   onCancel: () => void;
   destructive?: boolean;
   requireTyping?: string;
-  /** In-flight: both buttons lock so the action can't be double-sent or dismissed. */
   busy?: boolean;
-  /** Blocks confirm alone — e.g. until a preflight the dialog is reporting resolves. */
   confirmDisabled?: boolean;
 }
 
@@ -761,8 +639,6 @@ const ConfirmInner: React.FC<ConfirmProps> = ({
     </Modal>
   );
 };
-
-// LocalModal (scoped within the Admin Settings panel, brand-blue scrim) --
 
 export const LocalModal: React.FC<{
   isOpen: boolean;

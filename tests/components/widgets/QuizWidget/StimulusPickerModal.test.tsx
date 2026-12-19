@@ -118,7 +118,6 @@ describe('stimulus picker dialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Stimuli' }));
     await userEvent.click(screen.getByText('Text 2'));
     const name = screen.getByRole('textbox', { name: 'Name' });
-    // A default label shows as the list's name, not as text in the box.
     expect(name).toHaveValue('');
     expect(name).toHaveAttribute('placeholder', 'Text 2');
     await userEvent.type(name, 'M');
@@ -242,7 +241,6 @@ describe('stimulus picker dialog', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Stimuli' }));
     const group = screen.getByRole('radiogroup', { name: 'On paper' });
-    // Used by one question, so it starts with the question.
     expect(
       within(group).getByRole('radio', { name: 'With the question' })
     ).toHaveAttribute('aria-checked', 'true');

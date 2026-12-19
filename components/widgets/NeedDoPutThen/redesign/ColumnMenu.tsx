@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from 'react';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
 import type { NeedDoPutThenSectionId } from '@/types';
 import { Z_INDEX } from '@/config/zIndex';
-import { Toggle } from '@/components/common/Toggle';
 import {
   DEFAULT_SECTION_TITLES,
   MAX_TITLE_LENGTH,
@@ -11,7 +11,6 @@ import {
   type ResolvedSectionStyle,
 } from './sections';
 
-// Dark enough to read as title text on white, tinted lightly behind the title.
 const COLUMN_COLORS = [
   { name: 'Green', hex: '#047857' },
   { name: 'Blue', hex: '#1d4ed8' },
@@ -35,7 +34,6 @@ interface ColumnMenuProps {
 
 const MENU_WIDTH = 252;
 
-/** A column's title and color, opened from the palette button in its header. */
 export const ColumnMenu: React.FC<ColumnMenuProps> = ({
   anchor,
   sectionId,
@@ -110,15 +108,11 @@ export const ColumnMenu: React.FC<ColumnMenuProps> = ({
           className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm font-semibold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
         />
       </label>
-      <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
-        Show title
-        <Toggle
-          size="sm"
-          checked={style.showTitle}
-          onChange={onShowTitle}
-          label="Show title"
-        />
-      </div>
+      <SettingsRow
+        labelClassName="text-xs font-semibold text-slate-600"
+        label="Show title"
+        toggle={{ checked: style.showTitle, onChange: onShowTitle }}
+      />
       <div
         role="radiogroup"
         aria-label="Color"

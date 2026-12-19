@@ -1,4 +1,3 @@
-/** Keys whose value differs from the seed, treating absent and null as equal; a removed key reads as undefined. */
 export function changedSessionOptions(
   seedOptions: object,
   nowOptions: object

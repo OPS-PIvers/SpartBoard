@@ -50,8 +50,6 @@ describe('useSubLaunchAsTeacherSettings', () => {
     expect(result.current.enabled).toBe(false);
   });
 
-  // The callable checks the same switch, so hiding the button is the safe
-  // failure: an unreadable doc costs a control, not correctness.
   it('falls back to off when the doc cannot be read', () => {
     const { result } = renderHook(() => useSubLaunchAsTeacherSettings());
     act(() => emit?.next(snap({ enabled: true })));

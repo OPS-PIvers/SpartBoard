@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import React, { useContext, useMemo, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -19,6 +21,7 @@ import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { extractYouTubeId } from '@/utils/youtube';
 import { PresetCardProps } from './types';
 import { AccessLevel } from '@/types';
+import { IconButton } from '@/components/common/IconButton';
 
 interface TagInputProps {
   id?: string;
@@ -35,14 +38,6 @@ const TagInput: React.FC<TagInputProps> = ({
 }) => {
   const [draft, setDraft] = React.useState('');
 
-  // Keep a ref that always holds the latest tag list so rapid additions
-  // (e.g. clicking several suggestion chips before the parent's Firestore
-  // write completes) each start from the current list rather than the same
-  // stale `tags` prop snapshot. Per the project styleguide, refs that mirror
-  // a value should be assigned in the render body rather than via useEffect.
-  // The react-hooks/refs rule's strict reading flags this; the local disable
-  // is intentional and matches the same pattern used in
-  // context/AuthContext.tsx for `favoritesRef` / `recentsRef`.
   const tagsRef = React.useRef<string[]>([]);
   // eslint-disable-next-line react-hooks/refs
   tagsRef.current = tags;
@@ -52,7 +47,7 @@ const TagInput: React.FC<TagInputProps> = ({
     if (!t) return;
     if (tagsRef.current.includes(t)) return;
     const next = [...tagsRef.current, t];
-    tagsRef.current = next; // optimistic — next addTag sees the updated list
+    tagsRef.current = next;
     onChange(next);
     setDraft('');
   };
@@ -119,7 +114,7 @@ const TagInput: React.FC<TagInputProps> = ({
             .filter((s) => !tags.includes(s))
             .slice(0, 8)
             .map((s, suggestionIndex) => (
-              <button
+              <Button
                 key={s}
                 type="button"
                 {...tourFieldAttr(
@@ -128,10 +123,13 @@ const TagInput: React.FC<TagInputProps> = ({
                   `${id}:${suggestionIndex}`
                 )}
                 onClick={() => addTag(s)}
-                className="px-2 py-0.5 text-xxs font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-full"
+                variant="secondary"
+                textCase="sentence"
+                size="xs"
+                shape="pill"
               >
                 + {s}
-              </button>
+              </Button>
             ))}
         </div>
       )}
@@ -195,17 +193,17 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
         <div className="w-32 xl:w-44 shrink-0 min-w-0">
           {editingId === preset.id ? (
             <div className="flex items-center gap-1">
-              <input
-                type="text"
+              <TextField
                 value={editName}
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'admin.backgrounds.rename-input',
                   'admin',
                   preset.id
                 )}
-                onChange={(e) => setEditName(e.target.value)}
-                className="flex-1 px-2 py-1 text-xs border border-brand-blue-light rounded-sm focus:outline-hidden focus:ring-1 focus:ring-brand-blue-primary"
+                onChange={setEditName}
                 autoFocus
+                size="xs"
+                className="flex-1"
               />
               <button
                 {...tourFieldAttr(
@@ -243,7 +241,13 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
               >
                 {preset.label}
               </span>
-              <button
+              <IconButton
+                icon={<Pencil className="w-3 h-3" />}
+                label="Rename"
+                variant="brand-hover"
+                size="xs"
+                shape="tight"
+                className="shrink-0"
                 {...tourFieldAttr(
                   'admin.backgrounds.rename-edit',
                   'admin',
@@ -253,10 +257,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
                   setEditingId(preset.id);
                   setEditName(preset.label);
                 }}
-                className="p-1 text-slate-400 hover:text-brand-blue-primary rounded-sm shrink-0"
-              >
-                <Pencil className="w-3 h-3" />
-              </button>
+              />
             </div>
           )}
         </div>
@@ -319,19 +320,19 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
           <Tag className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           {editingCategoryPresetId === preset.id ? (
             <div className="flex items-center gap-1 flex-1">
-              <input
-                type="text"
+              <TextField
                 value={editingCategoryValue}
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'admin.backgrounds.category-input',
                   'admin',
                   preset.id
                 )}
-                onChange={(e) => setEditingCategoryValue(e.target.value)}
+                onChange={setEditingCategoryValue}
                 list={`cats-${preset.id}`}
                 placeholder="Category..."
-                className="flex-1 px-2 py-1 text-xs border border-brand-blue-light rounded-sm focus:outline-hidden focus:ring-1 focus:ring-brand-blue-primary min-w-0"
                 autoFocus
+                size="xs"
+                className="flex-1 min-w-0"
               />
               <datalist id={`cats-${preset.id}`}>
                 {allCategories.map((cat) => (
@@ -451,18 +452,20 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
         </button>
 
         {/* Delete */}
-        <button
+        <IconButton
+          icon={<Trash2 className="w-4 h-4" />}
+          label="Delete background"
+          variant="danger"
+          size="sm"
+          shape="square"
+          className="shrink-0 ml-1"
           {...tourFieldAttr(
             'admin.backgrounds.delete-preset',
             'admin',
             preset.id
           )}
           onClick={() => void deletePreset(preset)}
-          className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0 ml-1"
-          title="Delete background"
-        >
-          <Trash2 className="w-4 h-4" />
-        </button>
+        />
       </div>
 
       {/* Tags expanded row */}

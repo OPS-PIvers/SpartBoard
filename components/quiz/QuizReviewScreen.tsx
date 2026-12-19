@@ -1,23 +1,17 @@
-// Review before you submit and Mark for review (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M23–M25); marks never leave the student's device.
 import React from 'react';
-import {
-  ArrowLeft,
-  Bookmark,
-  CheckCircle2,
-  Circle,
-  Loader2,
-  Lock,
-} from 'lucide-react';
+import { ArrowLeft, Bookmark, CheckCircle2, Circle, Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MathText } from '@/components/common/MathText';
 import { reviewCounts, type ReviewRow } from '@/utils/quizReviewStep';
 import { clearAllReviewStates } from '@/utils/quizReviewMarksStore';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const focusCls =
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary';
 
-/** Toggle on each question; the student's own reminder to come back. */
 export const MarkForReviewButton: React.FC<{
   marked: boolean;
   onToggle: () => void;
@@ -46,7 +40,6 @@ export const MarkForReviewButton: React.FC<{
   );
 };
 
-/** Rendered on the submitted screen, where the question view and its marks have already unmounted. */
 export const ReviewMarksCleanup: React.FC<{
   sessionId: string;
   responseKey: string | undefined;
@@ -57,7 +50,6 @@ export const ReviewMarksCleanup: React.FC<{
   return null;
 };
 
-/** Shows the review screen in place of the question area, keeping the question markup's indentation. */
 export const ReviewSwap: React.FC<{
   review: React.ReactNode;
   className?: string;
@@ -74,19 +66,15 @@ const StatusIcon: React.FC<{ status: ReviewRow['status'] }> = ({ status }) =>
     <Circle className="w-5 h-5 text-amber-500 shrink-0" aria-hidden />
   );
 
-/** Renders inside the quiz page, so its banners, accommodation bar and clock stay in view. */
 export const QuizReviewScreen: React.FC<{
   title: string;
   rows: ReviewRow[];
   onJump: (index: number) => void;
-  /** Returns to the last question. */
   onBack: () => void;
   onSubmit: () => void;
   submitting: boolean;
   error: string | null;
-  /** The attempt's time-limit clock, when the quiz has one. */
   clock?: React.ReactNode;
-  /** Raise hand, when the teacher turned it on. */
   footer?: React.ReactNode;
 }> = ({
   title,
@@ -130,18 +118,24 @@ export const QuizReviewScreen: React.FC<{
     <div className="flex flex-col min-h-full">
       <div className="mx-auto w-full max-w-2xl px-4 sm:px-6 py-6 flex flex-col gap-5 flex-1">
         <div className="flex items-center gap-2">
-          <button
+          <IconButton
+            icon={<ArrowLeft className="w-5 h-5" />}
+            label={t('quizReview.backToLast', 'Back to the last question')}
+            variant="muted"
+            shape="square"
+            className="-ml-2"
             {...tourAttr('student.quiz.review-back')}
-            type="button"
             onClick={onBack}
-            aria-label={t('quizReview.backToLast', 'Back to the last question')}
-            className={`p-2 -ml-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 ${focusCls}`}
+          />
+          <SectionLabel
+            as="p"
+            size="xs"
+            tracking="wider"
+            space="none"
+            className="flex-1 min-w-0 truncate"
           >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <p className="flex-1 min-w-0 text-xs font-bold uppercase tracking-wider text-slate-500 truncate">
             {title}
-          </p>
+          </SectionLabel>
           {clock}
         </div>
         <div>
@@ -231,7 +225,7 @@ export const QuizReviewScreen: React.FC<{
             className={`w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95 ${focusCls}`}
           >
             {submitting ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Spinner size="md" />
             ) : (
               <>
                 {t('quizReview.submit', 'SUBMIT QUIZ')}{' '}

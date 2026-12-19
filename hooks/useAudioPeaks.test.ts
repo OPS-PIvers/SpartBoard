@@ -12,7 +12,6 @@ vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
 const mockedGetAudioCtx = vi.mocked(getAudioCtx);
 
-// 1000 samples: tone (0–399), silence (400–599), quieter tone (600–999).
 function synthetic(): Float32Array {
   const data = new Float32Array(1000);
   for (let i = 0; i < 400; i++) data[i] = 0.8 * Math.sin(i * 0.5);

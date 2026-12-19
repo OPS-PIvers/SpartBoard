@@ -1,16 +1,3 @@
-/**
- * Tests for PlcNewVideoActivityAssignmentModal on the assign stepper.
- *
- * Mocking strategy:
- *   - useVideoActivity: activities list with one item carrying a behavior.
- *     loadActivityData returns fake data.
- *   - useVideoActivityAssignments: createAssignment spy.
- *   - useAuth, useDashboard: stubs.
- *   - Heavy side-effects (Drive sheet, syncedVideoActivityGroups,
- *     attachSyncLinkage) mocked.
- *   - PlcSharePickerModal mocked as a sentinel that immediately calls onPick.
- */
-
 import {
   render,
   screen,
@@ -22,10 +9,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { PlcNewVideoActivityAssignmentModal } from '@/components/plc/PlcNewVideoActivityAssignmentModal';
 import type { Plc, ClassRoster, VideoActivityMetadata } from '@/types';
-
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -90,8 +73,6 @@ vi.mock('@/context/useAuth', () => ({
       email: 'smith@school.edu',
     },
     googleAccessToken: null,
-    // Path B: sheet auto-create now gates on ensureGoogleScope. Resolve null to
-    // preserve the "no token → skip sheet creation" behavior these tests assert.
     ensureGoogleScope: vi.fn().mockResolvedValue(null),
     canAccessFeature: () => false,
   })),
@@ -143,9 +124,6 @@ vi.mock('@/utils/logError', () => ({
   logError: vi.fn(),
 }));
 
-// Mock PlcSharePickerModal so the "pick" step is skipped — immediately
-// calls onPick with the first activity's id so we always land in the
-// configure step.
 vi.mock('@/components/plc/PlcSharePickerModal', () => ({
   PlcSharePickerModal: vi.fn(
     ({
@@ -166,10 +144,6 @@ vi.mock('@/components/plc/PlcSharePickerModal', () => ({
   ),
 }));
 
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
-
 const fakePlc: Plc = {
   id: 'plc-42',
   name: 'Grade 6 Science',
@@ -183,10 +157,6 @@ const fakePlc: Plc = {
   createdAt: 1000,
   updatedAt: 2000,
 };
-
-// ---------------------------------------------------------------------------
-// Helper: render and advance past the picker step
-// ---------------------------------------------------------------------------
 
 async function renderAndPickActivity(props?: {
   onCreated?: (info: { assignmentId: string; activityTitle: string }) => void;
@@ -203,20 +173,14 @@ async function renderAndPickActivity(props?: {
     />
   );
 
-  // Click the picker sentinel to advance to configure step.
   fireEvent.click(screen.getByTestId('pick-activity-btn'));
 
-  // Give React a tick to update state.
   await act(async () => {
     await Promise.resolve();
   });
 
   return { onClose };
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('PlcNewVideoActivityAssignmentModal — assign stepper', () => {
   beforeEach(() => {
@@ -314,13 +278,11 @@ describe('PlcNewVideoActivityAssignmentModal — assign stepper', () => {
       expect(mockCreateAssignment).toHaveBeenCalledTimes(1);
     });
 
-    // VA createAssignment: (activityRef, settings, initialStatus, ...)
     const [, settings] = mockCreateAssignment.mock.calls[0] as [
       unknown,
       Record<string, unknown>,
     ];
 
-    // Must use behavior from fakeActivity.behavior
     const sessionOptions = settings.sessionOptions as Record<string, unknown>;
     expect(sessionOptions.attemptLimit).toBe(2);
     expect(sessionOptions.showResultToStudent).toBe(true);
@@ -396,7 +358,6 @@ describe('PlcNewVideoActivityAssignmentModal — rule steps', () => {
     ];
     expect(settings.sessionOptions.attemptLimit).toBe(2);
     expect(settings.sessionOptions.answerRulesSet).toBe(true);
-    // Saved answer rows never took effect, so they start at today's behavior.
     expect(settings.sessionOptions.showCorrectAnswerToStudent).toBe(true);
     expect(settings.sessionSettings).toEqual({
       autoPlay: false,

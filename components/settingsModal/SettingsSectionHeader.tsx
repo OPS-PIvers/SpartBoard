@@ -1,13 +1,12 @@
 import React from 'react';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface SettingsSectionHeaderProps {
   icon: React.ReactNode;
   title: string;
-  /** Optional scope chip (e.g. "This board" / "All boards"), already localized. */
   scopeLabel?: string;
 }
 
-// Shared Settings section header: icon tile, title and an optional scope chip.
 export const SettingsSectionHeader: React.FC<SettingsSectionHeaderProps> = ({
   icon,
   title,
@@ -20,9 +19,9 @@ export const SettingsSectionHeader: React.FC<SettingsSectionHeaderProps> = ({
       </div>
       <h2 className="text-sm font-bold text-slate-800">{title}</h2>
       {scopeLabel && (
-        <span className="ml-auto text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap">
+        <StatusBadge tone="neutral" className="ml-auto whitespace-nowrap">
           {scopeLabel}
-        </span>
+        </StatusBadge>
       )}
     </div>
   </div>

@@ -9,7 +9,6 @@ export interface TourOpenMaterialRequest {
   itemId: string;
 }
 
-/** Asks a widget to open one of its library items in its editor. */
 export const requestOpenTourMaterial = (req: TourOpenMaterialRequest): void => {
   window.dispatchEvent(
     new CustomEvent<TourOpenMaterialRequest>(TOUR_OPEN_MATERIAL_EVENT, {
@@ -20,13 +19,11 @@ export const requestOpenTourMaterial = (req: TourOpenMaterialRequest): void => {
 
 const openNow = new Map<string, { kind: TourMaterialKind; itemId: string }>();
 
-/** The library item each widget has open in its editor, by widget id. */
 export const getOpenTourMaterials = (): ReadonlyMap<
   string,
   { kind: TourMaterialKind; itemId: string }
 > => openNow;
 
-/** Lets a tour open this widget's editor on an item, and see which item it has open. */
 export function useTourMaterialEditor(
   widgetId: string,
   kind: TourMaterialKind,

@@ -198,61 +198,40 @@ type Phase =
   | 'teardown';
 
 interface LaunchOptions {
-  /** Widgets a reloaded run had already added, so teardown can still remove them. */
   claimIds?: readonly string[];
   skipWelcome?: boolean;
-  /** Runs the saved set instead of the published snapshot. */
   draft?: boolean;
-  /** The board editor's draft, played step by step from the outline. */
   edit?: boolean;
-  /** Starts from this step's saved board instead of the tour's setup. */
   start?: TourStepStart;
-  /** Tour material id to the teacher's item picked for it. */
   picks?: Readonly<Record<string, string>>;
-  /** A DEV browser run: Autopilot does every step it can and each step is recorded. */
   test?: boolean;
 }
 
 interface ActiveTour {
   set: GuidedLearningSet;
-  /** Every step in the set, so counts match the Studio; plain ones have no anchor. */
   steps: GuidedLearningStep[];
   phase: Phase;
   index: number;
-  /** The board setup ran on; claims never match widgets on another board. */
   boardId?: string;
   beforeIds: ReadonlySet<string>;
   addedTypes: WidgetType[];
-  /** Tours without recorded layouts: the saved widgets setup added, by type. */
   claims: TourWidgetClaims;
-  /** Unsaved widgets the tour added; Keep saves them, anything else discards them. */
   tourIds: string[];
   slots: TourSlots;
-  /** The teacher's widgets the tour moves for now, by slot. */
   moved: Record<number, TourWidgetLayout>;
   spawnWatch: SpawnWatch[];
-  /** Minimized widgets a step showed for now; they minimize again when the tour ends. */
   restored: string[];
-  /** The admin's Autopilot policy, read when the tour started. */
   policy: TourAutopilotPolicy;
-  /** The teacher's widgets cleared off the stage until the tour ends. */
   hidden: string[];
-  /** A cleared stage: widgets the app adds while the tour runs are tour widgets. */
   clearStage?: boolean;
   draft?: boolean;
   edit?: boolean;
-  /** Live tour editing v2 is on for this run. */
   v2?: boolean;
-  /** Library writes stay in memory for this run. */
   sandboxed?: boolean;
-  /** The teacher's items picked for the tour's materials. */
   picks?: Readonly<Record<string, string>>;
   test?: boolean;
-  /** What the run made, captured when the boards prompt opens. */
   made?: RunMade;
-  /** Steps a catch-up passed over (TOURS_10X.md P3). */
   skipped?: readonly string[];
-  /** Where wildcard row steps left out for an empty list sat in the full run, ascending. */
   dropped?: readonly number[];
 }
 
@@ -261,7 +240,6 @@ interface RunMade {
   collections: { id: string; name: string }[];
 }
 
-/** A test run's step picture as a data URL, with its size. */
 async function testPicture(index: number, frame: Blob) {
   const { width: w, height: h } = await createImageBitmap(frame);
   const picture = await new Promise<string>((resolve, reject) => {
@@ -273,7 +251,6 @@ async function testPicture(index: number, frame: Blob) {
   return { index, picture, w, h };
 }
 
-/** How long a step keeps asking its widget to open a material. */
 const OPEN_MATERIAL_MS = 4000;
 const OPEN_MATERIAL_RETRY_MS = 250;
 
@@ -286,7 +263,6 @@ const EMPTY_LAYER = {
   hidden: [] as string[],
 };
 
-/** A step that opens a widget watches for it from the board it starts on. */
 const watchSpawn = (
   tour: Pick<ActiveTour, 'steps' | 'slots' | 'spawnWatch'>,
   index: number,
@@ -313,39 +289,44 @@ interface CursorCue {
   attempt: number;
   from: Point;
   to: Point;
-  /** Autopilot's glide, which clicks when it lands. */
   auto: boolean;
 }
 
-/** Where autopilot is on the current step. */
 type AutoStage = 'demo' | 'waiting' | 'confirm' | 'blocked' | 'fallback';
 
 const BOARD_WAIT_MS = 2000;
-/** How long a teacher's toggle or choice has to show the recorded value. */
 const VALUE_SETTLE_MS = 600;
-/** Pause after the last keystroke before a matching type step moves on. */
 const TYPE_SETTLE_MS = 500;
-/** Allows for clock skew between this device and the server's createdAt stamps. */
 const RUN_CLOCK_SLACK_MS = 5000;
-/** How far a widget has to move, or its size change, for a drag or resize step to count. */
 const MOVE_MIN_PX = 24;
-/** How long a step's "Done" shows before the tour moves on by itself. */
 const DONE_PAUSE_MS = 1200;
-// A repeat click this soon after the last step's click is a double-click, not a new step.
 const DOUBLE_CLICK_MS = 500;
-/** How often a step re-applies its anchor's prerequisite while the anchor is missing. */
+const openMenusHole = (): {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+} | null => {
+  const [first, ...rest] = openPopupBoxes();
+  if (!first) return null;
+  const box = withNearbyPopups(first, rest);
+  return { x: box.x, y: box.y, width: box.w, height: box.h };
+};
+
+const HOVER_OPEN_SETTLE_MS = 300;
+
+const isHoverMenuOpener = (el: Element): boolean =>
+  el.getAttribute('role') === 'menuitem' &&
+  el.getAttribute('aria-haspopup') === 'menu' &&
+  el.hasAttribute('aria-expanded');
+
 const PREREQ_RETRY_MS = 400;
-// A board switch this soon after a step's click is that step's own navigation.
 const FOLLOW_BOARD_MS = 3000;
-/** A new board waits on its first save before the app opens it, so a Create step follows for longer. */
 const FOLLOW_CREATE_MS = 20_000;
 const CALLOUT_WIDTH = 320;
-/** Lets a scrolled or opened control settle before its picture is taken. */
 const SNAPSHOT_SETTLE_MS = 300;
 
-/** A plain step's centred card reads wider than a pointing callout. */
 const PLAIN_WIDTH = 400;
-/** The 480px mini-player plus the callout's padding. */
 const PREVIEW_WIDTH = 512;
 const PLAIN_SLIDE_SKIP: ReadonlySet<string> = new Set([
   'question',
@@ -354,7 +335,6 @@ const PLAIN_SLIDE_SKIP: ReadonlySet<string> = new Set([
 ]);
 const VIEWPORT_GUTTER = 16;
 
-/** The widget whose settings drawer holds `el`, if it sits in one. */
 const drawerWidgetOf = (el: Element | null): string | null =>
   el
     ?.closest('[data-tour="settings.root"]')
@@ -363,11 +343,9 @@ const drawerWidgetOf = (el: Element | null): string | null =>
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
-// Native controls whose browser popup closes when they lose focus.
 const NATIVE_POPUP =
   'select, input[type="color"], input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"], input[type="week"]';
 
-/** Tracks the native dropdown or picker the teacher just pressed, until they choose or leave it. */
 function watchNativePopups(onOpen: (el: HTMLElement | null) => void) {
   let open: HTMLElement | null = null;
   const set = (el: HTMLElement | null) => {
@@ -394,7 +372,6 @@ function watchNativePopups(onOpen: (el: HTMLElement | null) => void) {
   };
 }
 
-// The tour's own bar, tip and chip never count as the page moving.
 const inTourUi = (el: Element) => el.closest('[data-tour-ignore]') !== null;
 
 const readViewport = () =>
@@ -402,7 +379,6 @@ const readViewport = () =>
     ? { w: 0, h: 0 }
     : { w: window.innerWidth, h: window.innerHeight };
 
-/** The dock, Sidebar pill, FABs and open menus, which the callout keeps clear of. */
 const tourObstacles = (inside?: Element | null) => [
   ...Array.from(document.querySelectorAll('[data-tour-obstacle]'))
     .map((el) => el.getBoundingClientRect())
@@ -419,14 +395,12 @@ const SHAKE: Keyframe[] = [
   { transform: 'translateX(5px)' },
   { transform: 'translateX(0)' },
 ];
-// Reduced motion gets a still ring flash in place of the shake.
 const FLASH: Keyframe[] = [
   { boxShadow: '0 0 0 0 rgb(255 255 255 / 0)' },
   { boxShadow: '0 0 0 4px rgb(255 255 255 / 0.85)' },
   { boxShadow: '0 0 0 0 rgb(255 255 255 / 0)' },
 ];
 
-/** Claims keyed by type for widgets a reloaded run added that are still on the board. */
 const claimsFromIds = (
   widgets: readonly { id: string; type: WidgetType }[],
   ids: readonly string[] = []
@@ -438,14 +412,12 @@ const claimsFromIds = (
   return claims;
 };
 
-/** A step's index in the full run, counting the dropped steps (full-run indices, ascending) back in. */
 function fullRunIndex(index: number, dropped: readonly number[] = []): number {
   let at = index;
   for (const d of dropped) if (d <= at) at++;
   return at;
 }
 
-/** Runs a Guided Learning set's live-tour steps against the real app. */
 export const LiveTourRunner: React.FC = () => {
   const { t } = useTranslation();
   const { canAccessFeature, user, featurePermissions } = useAuth();
@@ -454,12 +426,9 @@ export const LiveTourRunner: React.FC = () => {
   const checkCondition = useTourConditions();
   const [tour, setTour] = useState<ActiveTour | null>(null);
   const showSparty = useShowSparty();
-  // Set when a run reaches its last step, so the closing prompt can cheer.
   const [finished, setFinished] = useState(false);
   const [cheering, setCheering] = useState(false);
-  // The set a Getting Started launch started; finishing it offers the next tour there.
   const chainRef = useRef<string | null>(null);
-  // What the teacher had when the run began; Remove deletes only what the run made since (D11).
   const runStart = useRef<{
     at: number;
     boardId: string | null;
@@ -468,22 +437,18 @@ export const LiveTourRunner: React.FC = () => {
   } | null>(null);
   const [chainOffer, setChainOffer] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  // Counts step entries, so going Back to a step opens it afresh.
   const [visit, setVisit] = useState(0);
-  // The editor's visit whose last step was just finished; the stage stops looking for its control.
   const [editEnd, setEditEnd] = useState<{
     visit: number;
     step: GuidedLearningStep;
   } | null>(null);
   const [box, setBox] = useState({ w: CALLOUT_WIDTH, h: 140 });
-  // The bar's Autopilot switch; handsOn marks a teacher who turned it off this run.
   const [autoOn, setAutoOn] = useState(false);
   const [handsOn, setHandsOn] = useState(false);
   const [auto, setAuto] = useState<{ key: string; stage: AutoStage } | null>(
     null
   );
   const autoClicking = useRef(false);
-  // The step key "Autopilot this step" was pressed on, so it runs with the switch off.
   const manualStep = useRef<string | null>(null);
   const autoWait = useRef<AbortController | null>(null);
   const [readAloud, setReadAloud] = useState(false);
@@ -491,7 +456,6 @@ export const LiveTourRunner: React.FC = () => {
   const cueSeq = useRef(0);
   const startingRef = useRef(false);
   const lastStepClickAt = useRef(0);
-  // The row each wildcard step was answered with, so a replayed route reopens that row.
   const rowPicks = useRef<Record<string, string>>({});
   const [pickedRows, setPickedRows] = useState<Record<string, string>>({});
   const notePick = useEffectEvent((ref: string, el: Element) => {
@@ -506,7 +470,6 @@ export const LiveTourRunner: React.FC = () => {
   const calloutRef = useRef<HTMLDivElement | null>(null);
   const runLog = useRef<TourRunLog | null>(null);
 
-  // Async setup reads the newest dashboard actions, not the ones captured when it started.
   const latest = useRef({
     dashboard,
     canAccessFeature,
@@ -525,16 +488,12 @@ export const LiveTourRunner: React.FC = () => {
     checkCondition,
   };
 
-  // Steps of this run that self-heal already tried.
   const healTried = useRef(new Set<number>());
-  // Steps whose Take me back was used; it walks the route once per step (P5).
   const takeBackUsed = useRef(new Set<number>());
 
-  // Edit mode: the board editor's draft, with its selection driving playback.
   const editTarget = useTourEditTarget();
   const [ffTarget, setFfTarget] = useState<number | null>(null);
   const editHandled = useRef<{ selected: number; replay: number } | null>(null);
-  // Unsaved edits play as soon as they are made.
   if (tour?.edit && editTarget && editTarget.set !== tour.set) {
     setTour({
       ...tour,
@@ -542,14 +501,12 @@ export const LiveTourRunner: React.FC = () => {
       steps: liveTourStepsOf(editTarget.set),
     });
   }
-  // A saved starting board's widgets join the stage's slots.
   const [adoptedN, setAdoptedN] = useState(0);
   const adopt = tour?.edit ? editTarget?.adopt : undefined;
   if (adopt && adopt.n !== adoptedN && tour) {
     setAdoptedN(adopt.n);
     setTour({ ...tour, slots: { ...tour.slots, ...adopt.slots } });
   }
-  // Recording, picking a control or a paused stage: the tour stands aside.
   const standAside =
     !!tour?.edit &&
     !!editTarget &&
@@ -561,7 +518,6 @@ export const LiveTourRunner: React.FC = () => {
   ) {
     setFfTarget(null);
   }
-  // Fast-forward: earlier steps play themselves with no lead time or cursor glide.
   const jumping =
     !!tour?.edit &&
     tour.phase === 'running' &&
@@ -583,7 +539,6 @@ export const LiveTourRunner: React.FC = () => {
       tour.spawnWatch,
       tour.slots
     );
-    // Unsaved widgets the app opened mid-tour join the Keep/Remove list.
     const opened = widgets
       .filter(
         (w) =>
@@ -609,7 +564,6 @@ export const LiveTourRunner: React.FC = () => {
       });
     }
   }
-  // Saved widgets from a tour without layouts; Remove deletes these.
   const legacyAdded =
     tour && onTourBoard ? tourWidgetIds(widgets, tour.claims) : [];
   const tourAdded = tour
@@ -620,12 +574,10 @@ export const LiveTourRunner: React.FC = () => {
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   tourIdsRef.current = tour?.tourIds ?? [];
 
-  // Temporary layouts live in the canvas store only while a step is showing.
   const overrides =
     tour?.phase === 'running'
       ? tourLayoutOverridesAt(tour.steps, tour.index, tour.slots, tour.moved)
       : null;
-  // A paused stage lets the admin drag the tour's own widgets.
   if (overrides && tour?.edit && editTarget?.paused) {
     for (const w of widgets) if (w.transient) overrides.delete(w.id);
   }
@@ -638,7 +590,6 @@ export const LiveTourRunner: React.FC = () => {
     else clearTourLayoutOverrides();
   }, [overridesKey]);
 
-  // The teacher's widgets stay off the stage through teardown; any ending brings them back.
   const hiddenIds =
     tour?.phase === 'running' || tour?.phase === 'teardown' ? tour.hidden : [];
   const hiddenKey = hiddenIds.join(',');
@@ -647,13 +598,11 @@ export const LiveTourRunner: React.FC = () => {
     else clearTourHidden();
   }, [hiddenKey]);
 
-  // The app's own addWidget makes unsaved tour widgets while a cleared-stage tour runs.
   const transientSpawns = tour?.phase === 'running' && !!tour.clearStage;
   useEffect(() => {
     latest.current.dashboard.setTourTransientSpawns?.(transientSpawns);
   }, [transientSpawns]);
 
-  // Undo for each prerequisite a step set up, run when the tour ends.
   const prereqUndos = useRef(new Map<string, () => void>());
   const undoPrerequisites = useCallback(() => {
     const undos = [...prereqUndos.current.values()];
@@ -661,7 +610,6 @@ export const LiveTourRunner: React.FC = () => {
     undos.forEach((undo) => undo());
   }, []);
 
-  // Every tour starts at 100% zoom with annotation and settings drawers closed, put back at the end (C1).
   useTourFrameHold(() => {
     const d = latest.current.dashboard;
     const boardId = d.activeDashboard?.id;
@@ -675,7 +623,6 @@ export const LiveTourRunner: React.FC = () => {
     for (const id of flipped) d.updateWidget(id, { flipped: false });
     return () => {
       const now = latest.current.dashboard;
-      // A board switch already reset zoom and annotation.
       if (!boardId || now.activeDashboard?.id !== boardId) return;
       if (zoom !== 1) now.setZoom(zoom);
       if (annotating) now.openAnnotation();
@@ -685,7 +632,6 @@ export const LiveTourRunner: React.FC = () => {
     };
   });
 
-  // Unmounting mid-tour leaves the board as it was.
   useEffect(
     () => () => {
       latest.current.dashboard.setTourTransientSpawns?.(false);
@@ -700,17 +646,14 @@ export const LiveTourRunner: React.FC = () => {
     [undoPrerequisites]
   );
 
-  // A running tour survives a reload as {setId, index, addedIds}.
   const saved: SavedTour | null =
     tour?.phase === 'running' && !tour.edit
       ? {
           setId: tour.set.id,
-          // A reload rebuilds the full step list, so the dropped steps count again.
           index: fullRunIndex(tour.index, tour.dropped),
           ...(tour.steps[tour.index]?.id
             ? { stepId: tour.steps[tour.index].id }
             : {}),
-          // Unsaved tour widgets do not survive a reload, so only saved ones are listed.
           addedIds: legacyAdded,
           ...(tour.draft ? { draft: true } : {}),
         }
@@ -732,7 +675,6 @@ export const LiveTourRunner: React.FC = () => {
   }, [savedKey, ended]);
   const step =
     tour?.phase === 'running' ? (tour.steps[tour.index] ?? null) : null;
-  // A draft edit swaps the step objects, so any change to the steps searches again.
   const editAtEnd =
     !!tour?.edit &&
     tour.phase === 'running' &&
@@ -745,7 +687,6 @@ export const LiveTourRunner: React.FC = () => {
     attempt
   );
 
-  // A step aimed at the dock lifts the dock above the dim.
   const liftEl =
     anchor.status === 'found'
       ? (anchor.element?.closest<HTMLElement>('[data-role="dock"]') ?? null)
@@ -766,21 +707,17 @@ export const LiveTourRunner: React.FC = () => {
   const bare = rect
     ? { x: rect.x, y: rect.y, w: rect.width, h: rect.height }
     : null;
-  // A checkbox in a menu is lit and clickable with its label, so a click on the name counts.
   const target =
     bare && tour && anchor.element && isInPopup(anchor.element)
       ? withLabel(bare, anchor.element)
       : bare;
-  // A menu the step's control opened is lit along with it; a menu the control sits in is not.
   const spot = target
     ? withNearbyPopups(target, tour ? openPopupBoxes(anchor.element, true) : [])
     : null;
-  // The tip still keeps clear of the whole menu the control sits in.
   const tipTarget =
     target && tour
       ? withNearbyPopups(target, openPopupBoxes(anchor.element))
       : spot;
-  // Settle, tick, glide, tip on a paced run (P1); editor and test runs keep their own pace.
   const paced = tour?.phase === 'running' && !tour.edit && !tour.test;
   const rhythm = useStepRhythm({
     enabled: paced,
@@ -792,7 +729,6 @@ export const LiveTourRunner: React.FC = () => {
   });
   const rhythmAct = rhythm.act;
 
-  // The editor pictures the step it stops on when it has no current picture or a Retake was asked.
   const [shotIds, setShotIds] = useState<ReadonlySet<string>>(() => new Set());
   const editRetake =
     tour?.edit && step && editTarget?.retake?.stepId === step.id
@@ -844,7 +780,6 @@ export const LiveTourRunner: React.FC = () => {
         })
         .catch((err: unknown) => {
           console.warn('Live tour step picture failed', err);
-          // A test run moves on without the picture rather than waiting forever.
           if (live && testShot) markShot();
         });
     }, SNAPSHOT_SETTLE_MS);
@@ -865,7 +800,6 @@ export const LiveTourRunner: React.FC = () => {
     ? prerequisiteWidgetId(binding, onStage, anchorScope)
     : null;
 
-  // The anchor's widget comes to the front for the step, and restored widgets show; neither is saved.
   const foundWidgetId =
     anchor.status === 'found'
       ? (anchor.element
@@ -896,7 +830,6 @@ export const LiveTourRunner: React.FC = () => {
 
   const satisfy = useEffectEvent(() => {
     if (!binding) return;
-    // Undo runs at teardown, so each check reads the newest dashboard, not this one.
     const d = () => latest.current.dashboard;
     const onBoard = (id: string) =>
       d().activeDashboard?.widgets.find((w) => w.id === id);
@@ -926,14 +859,12 @@ export const LiveTourRunner: React.FC = () => {
       }
     }
   });
-  // A drawer the tour opened stays open across its widget's drawer steps and closes on a step aimed elsewhere.
   const drawerWidgetId =
     binding && anchorPrerequisite(binding.anchor) === 'settings-open'
       ? stepWidgetId
       : null;
   const leavesDrawer = !!binding && tour?.phase === 'running';
   const drawerStep = tour?.index ?? 0;
-  // An anchor without `requires` that still sits in an open drawer keeps that drawer.
   const anchorSettled =
     anchor.status === 'found' || anchor.status === 'missing';
   const holdingDrawerId =
@@ -946,7 +877,6 @@ export const LiveTourRunner: React.FC = () => {
     let holder = drawerWidgetId ?? holdingDrawerId;
     if (!holder && !anchorSettled) {
       const now = findTourAnchor(binding, latestScope.current);
-      // Not on screen yet: decide once the search settles.
       if (!now) return;
       holder = drawerWidgetOf(now);
     }
@@ -965,12 +895,9 @@ export const LiveTourRunner: React.FC = () => {
     anchorSettled,
     drawerStep,
   ]);
-  // Sets up what the anchor needs before and while it is searched for.
-  // Once the anchor has shown, a teacher who undoes the setup is not overridden until Retry.
   const prereqStep = tour?.index ?? 0;
   const prereqKey = `${prereqStep}:${attempt}`;
   const [prereqDone, setPrereqDone] = useState<string | null>(null);
-  // Missing also ends the retries, so a step that never resolves stops fighting the teacher.
   const prereqSettled =
     anchor.status === 'found' || anchor.status === 'missing';
   if (prereqSettled && prereqDone !== prereqKey) {
@@ -997,7 +924,6 @@ export const LiveTourRunner: React.FC = () => {
     opts: LaunchOptions = {}
   ) => {
     const { dashboard: d } = latest.current;
-    // Without recorded layouts, the tour arranges its own widgets (D10).
     const { set, steps } =
       !opts.edit && needsAutoStage(rawSet)
         ? stageTour(rawSet, rawSteps)
@@ -1010,13 +936,11 @@ export const LiveTourRunner: React.FC = () => {
       ? !!getTourEdit()?.v2
       : latest.current.canAccessFeature('live-tour-editing-v2');
     const materials = set.tourSetup?.materials ?? [];
-    // Editor runs, and teacher runs of a tour with materials, never write real items.
     const sandboxed = v2 && (!!opts.edit || materials.length > 0);
     if (sandboxed) {
       startTourSandbox();
       seedTourMaterials(materials, { edit: !!opts.edit, picks: opts.picks });
     } else endTourSandbox();
-    // A run that starts mid-tour starts from that step's saved board.
     const start =
       opts.start ?? (v2 && from > 0 ? steps[from]?.tour?.start : undefined);
     const planSet: GuidedLearningSet = start
@@ -1029,7 +953,6 @@ export const LiveTourRunner: React.FC = () => {
           },
         }
       : set;
-    // Keep or Remove and following a run's own boards are Getting Started behaviour.
     runStart.current = opts.edit
       ? null
       : {
@@ -1045,14 +968,12 @@ export const LiveTourRunner: React.FC = () => {
     const slots: Record<number, string> = {};
     const moved: Record<number, TourWidgetLayout> = {};
     let missing: WidgetType[] = [];
-    // A cleared stage hides the teacher's widgets and always adds fresh tour widgets.
     const clearStage = !set.tourSetup?.useTeacherBoard && !!d.addTourWidget;
     const hidden = clearStage
       ? current.filter((w) => !w.transient).map((w) => w.id)
       : [];
     if (clearStage) setTourHidden(hidden);
     if ((clearStage || planSet.tourSetup?.layouts?.length) && d.addTourWidget) {
-      // Recorded layouts: unsaved tour widgets, and the teacher's own moved for now.
       const plan = planTourSetup(planSet, steps, clearStage ? [] : current);
       for (const { layout, widgetId } of plan.bind) {
         slots[layout.slot] = widgetId;
@@ -1076,14 +997,12 @@ export const LiveTourRunner: React.FC = () => {
     }
     const index = Math.min(Math.max(from, 0), steps.length - 1);
     runLog.current?.end({ done: false });
-    // Studio test runs of a draft are not field data.
     const uid = latest.current.uid;
     runLog.current =
       uid && !opts.draft && !opts.edit
         ? startTourRunLog(set.id, uid, { v: set.updatedAt, furthest: index })
         : null;
     setAttempt(0);
-    // A new run opens its first step afresh, never with the last run's "done at open".
     setVisit((n) => n + 1);
     setAutoOn(
       !opts.edit &&
@@ -1123,7 +1042,6 @@ export const LiveTourRunner: React.FC = () => {
     });
   };
 
-  // Welcome first, then a practice board if this one is view-only, then setup.
   const begin = (
     set: GuidedLearningSet,
     steps: GuidedLearningStep[],
@@ -1148,7 +1066,6 @@ export const LiveTourRunner: React.FC = () => {
     });
     setCheering(false);
     setFinished(false);
-    // The fixed starting frame comes before the welcome card and staging.
     startTourFrame({
       dockItemTypes: tourClickedTypes(steps, 'dock.item'),
       quickAccess: tourQuickAccess(steps),
@@ -1176,7 +1093,6 @@ export const LiveTourRunner: React.FC = () => {
     setResumeOffer(null);
     setChainOffer(null);
     chainRef.current = req.chain === 'getting-started' ? req.setId : null;
-    // A failed launch drops any saved run, so it does not come back later.
     const launchFailed = () => {
       clearSavedTour();
       d.addToast(tr('tours.unavailable'), 'error');
@@ -1192,7 +1108,6 @@ export const LiveTourRunner: React.FC = () => {
           (req.draft
             ? await loadBuildingSet(req.setId)
             : await loadRunnableTour(req.setId));
-        // Widgets that need students start on the board's class: the first one, or a made-up one.
         if (test && !d.activeDashboard?.defaultRosterId) {
           d.updateDashboard({
             defaultRosterId:
@@ -1200,7 +1115,6 @@ export const LiveTourRunner: React.FC = () => {
               (await d.addRoster(SAMPLE_CLASS_NAME, sampleStudents())),
           });
         }
-        // Steps that can't apply to this teacher drop out; a test run plays them all.
         const steps = set
           ? liveTourStepsOf(
               set,
@@ -1211,7 +1125,6 @@ export const LiveTourRunner: React.FC = () => {
           launchFailed();
           return;
         }
-        // The welcome opens a tour from the start, not a run from a chosen step.
         const from = req.fromStepId
           ? resumeIndex(steps, {
               index: req.fromStep ?? 0,
@@ -1275,7 +1188,6 @@ export const LiveTourRunner: React.FC = () => {
     setResumeOffer(null);
   };
 
-  // Keep saves the tour's widgets; every other ending discards them.
   const endTour = (keep = false) => {
     if (tour?.edit) clearTourEdit();
     setShotIds(new Set());
@@ -1292,7 +1204,6 @@ export const LiveTourRunner: React.FC = () => {
     setTour(null);
   };
 
-  // Leaving before the run starts also drops a resumed run's saved state.
   const abandon = () => {
     clearSavedTour();
     endTour();
@@ -1326,7 +1237,6 @@ export const LiveTourRunner: React.FC = () => {
     runSetup(set, steps, index, { draft, edit, picks });
   };
 
-  // A step left while its anchor was still missing counts as a field miss.
   const noteMiss = () => {
     if (step?.tour && anchor.status === 'missing' && !doneNow)
       runLog.current?.miss(step.id);
@@ -1354,7 +1264,6 @@ export const LiveTourRunner: React.FC = () => {
       }
     }
     setFinished(done);
-    // Items the tour made or loaded are offered to keep before anything is torn down.
     if (
       tour.phase === 'running' &&
       tour.sandboxed &&
@@ -1367,7 +1276,6 @@ export const LiveTourRunner: React.FC = () => {
     closeOut(done);
   };
 
-  // The boards prompt, then the widget prompt, or the end, after any keep prompt.
   const closeOut = (done: boolean, boardsAsked = false) => {
     if (!tour) return;
     if (!boardsAsked && !tour.test) {
@@ -1385,7 +1293,6 @@ export const LiveTourRunner: React.FC = () => {
     if (done && showSparty) setCheering(true);
   };
 
-  // Boards and collections this run made; never one shared with the teacher meanwhile.
   const runMade = () => {
     const start = runStart.current;
     const d = latest.current.dashboard;
@@ -1418,18 +1325,15 @@ export const LiveTourRunner: React.FC = () => {
     const made = tour?.made ?? { boards: [], collections: [] };
     const d = latest.current.dashboard;
     setRemovingBoards(true);
-    // Back to where the tour started before its own boards go.
     if (
       start?.boardId &&
       made.boards.some((b) => b.id === d.activeDashboard?.id)
     ) {
       d.loadDashboard(start.boardId);
     }
-    // Boards first, so a collection's move-up never touches one being deleted; one failure doesn't stop the rest.
     const boardResults = await Promise.allSettled(
       made.boards.map((board) => d.deleteDashboard(board.id))
     );
-    // Moving children up keeps a board the teacher filed in a new collection.
     const collectionResults = await Promise.allSettled(
       made.collections.map((collection) =>
         d.collectionsApi.deleteCollection(collection.id, 'move-to-parent')
@@ -1468,7 +1372,6 @@ export const LiveTourRunner: React.FC = () => {
     closeOut(finished);
   };
 
-  // `caught` is the skipped list a catch-up lands with; a step passed over is skipped, not missed.
   const goTo = (index: number, caught?: readonly string[]) => {
     if (!tour) return;
     autoWait.current?.abort();
@@ -1487,7 +1390,6 @@ export const LiveTourRunner: React.FC = () => {
     setAttempt(0);
     setVisit((n) => n + 1);
     const next = Math.max(index, 0);
-    // The outline follows playback; a fast-forward already shows where it is heading.
     if (tour.edit && (ffTarget === null || next > ffTarget)) {
       editHandled.current = {
         selected: next,
@@ -1514,7 +1416,6 @@ export const LiveTourRunner: React.FC = () => {
   advanceRef.current = goTo;
   const stepIndex = tour?.index ?? 0;
 
-  // Edit mode: rebuilds the stage, and the start effect below replays up to the selection.
   const resetEdit = () => {
     if (!tour) return;
     autoWait.current?.abort();
@@ -1526,7 +1427,6 @@ export const LiveTourRunner: React.FC = () => {
     setFfTarget(null);
     setTour(null);
   };
-  // Stops a fast-forward where it is; the outline selects that step.
   const stopJump = () => {
     if (!tour || !jumping) return;
     autoWait.current?.abort();
@@ -1540,7 +1440,6 @@ export const LiveTourRunner: React.FC = () => {
     selectTourEditStep(tour.index);
   };
 
-  // The editor's draft plays from step 1 on a fresh stage, then fast-forwards to the selection.
   const editIdle =
     !!editTarget && editTarget.set.steps.length > 0 && tour === null;
   const startEdit = useEffectEvent(() => {
@@ -1551,7 +1450,6 @@ export const LiveTourRunner: React.FC = () => {
     const selected = Math.min(req.selected, steps.length - 1);
     editHandled.current = { selected, replay: req.replay };
     setResumeOffer(null);
-    // v2 starts from the nearest saved board at or before the selection.
     const from = req.v2 ? checkpointAt(steps, selected) : 0;
     const start = from > 0 ? steps[from]?.tour?.start : undefined;
     beginRef.current(req.set, steps, from, null, {
@@ -1565,7 +1463,6 @@ export const LiveTourRunner: React.FC = () => {
     if (editIdle) startEdit();
   }, [editIdle]);
 
-  // Leaving the editor tears the stage down.
   const editEnded = !editTarget && !!tour?.edit;
   const endEdit = useEffectEvent(() => endTour());
   useEffect(() => {
@@ -1573,7 +1470,6 @@ export const LiveTourRunner: React.FC = () => {
     if (editEnded) endEdit();
   }, [editEnded]);
 
-  // A later step fast-forwards from here; an earlier one, or a reorder, replays from step 1.
   const followEdit = useEffectEvent(() => {
     const req = getTourEdit();
     const handled = editHandled.current;
@@ -1598,15 +1494,12 @@ export const LiveTourRunner: React.FC = () => {
     followEdit();
   }, [editSelected, editReplay]);
 
-  // Record from here captures real clicks; the stage stays but the tour stands aside.
   const editRecording = standAside;
-  // A step with a done fact waits for the real result; the editor and test runs can't produce one.
   const doneFact =
     tour?.phase === 'running' && !tour.edit && !tour.test
       ? step?.tour?.doneWhen
       : undefined;
   const doneNow = !!doneFact && checkCondition(doneFact) === true;
-  // Already true when the step opened (a replay): it says so and offers Next instead of moving on.
   const [doneAtOpen, setDoneAtOpen] = useState<{
     visit: number;
     met: boolean;
@@ -1628,14 +1521,12 @@ export const LiveTourRunner: React.FC = () => {
   const stepCreates = isCreatesAnchor(step?.tour?.anchor ?? '');
   const stepAnchor = step?.tour?.anchor ?? '';
   const stepMatches = anchor.matches;
-  // A click on the anchor advances once the app has handled it; typing and native selects advance on change.
   const advanceFrom = useEffectEvent((from: number) => {
     if (tour?.phase !== 'running' || tour.index !== from) return;
     if (!paced) {
       goTo(from + 1);
       return;
     }
-    // Settle, tick, then move on; the step change glides (P1).
     const el = anchor.element;
     rhythmAct(
       () => (el?.isConnected ? el : null),
@@ -1643,7 +1534,6 @@ export const LiveTourRunner: React.FC = () => {
       () => !el?.isConnected
     );
   });
-  // A pending advance outlives the anchor re-search a click's own widget can cause.
   const clickWait = useRef<AbortController | null>(null);
   useEffect(() => {
     const ctrl = new AbortController();
@@ -1653,7 +1543,6 @@ export const LiveTourRunner: React.FC = () => {
   useEffect(() => {
     const el = anchor.element;
     if (!el || !acted || !action || doneFact) return;
-    // Drag and resize move on once the widget, let go, has moved or changed size enough to see.
     if (action === 'drag' || action === 'resize') {
       const box =
         action === 'drag'
@@ -1696,7 +1585,6 @@ export const LiveTourRunner: React.FC = () => {
     const eventName = onChange ? 'change' : 'click';
     const binding = { action, value: stepValue };
     const onClick = (e: Event) => {
-      // The second click of a double-click never finishes the step it just opened.
       if (
         e instanceof MouseEvent &&
         e.detail > 1 &&
@@ -1707,11 +1595,9 @@ export const LiveTourRunner: React.FC = () => {
       lastStepCreated.current = stepCreates;
       if (e.currentTarget instanceof Element)
         notePick(stepAnchor, e.currentTarget);
-      // Autopilot's own click waits for the next anchor instead.
       if (autoClicking.current) return;
       const signal = clickWait.current?.signal;
       if (!signal || signal.aborted) return;
-      // Toggle and select steps wait for the recorded value; a control that can't say counts any click.
       const met = () =>
         (action !== 'toggle' && action !== 'select') ||
         !el.isConnected ||
@@ -1725,10 +1611,8 @@ export const LiveTourRunner: React.FC = () => {
           });
       });
     };
-    // A wildcard step answers to a click on any of its rows.
     const targets = stepMatches?.length ? stepMatches : [el];
     for (const t of targets) t.addEventListener(eventName, onClick, true);
-    // A type step with a recorded value also moves on once the field holds it, without a blur.
     const typed =
       action === 'type' && stepValue !== undefined && String(stepValue) !== '';
     let typing: ReturnType<typeof setTimeout> | undefined;
@@ -1742,8 +1626,30 @@ export const LiveTourRunner: React.FC = () => {
       }, TYPE_SETTLE_MS);
     };
     if (typed) el.addEventListener('input', onInput, true);
+    const sideOpeners =
+      action === 'click' ? targets.filter(isHoverMenuOpener) : [];
+    const isOpen = () =>
+      sideOpeners.some((t) => t.getAttribute('aria-expanded') === 'true');
+    let hovering: ReturnType<typeof setTimeout> | undefined;
+    const onExpand = () => {
+      clearTimeout(hovering);
+      if (autoClicking.current || !isOpen()) return;
+      hovering = setTimeout(() => {
+        const signal = clickWait.current?.signal;
+        if (signal && !signal.aborted && isOpen()) advanceFrom(stepIndex);
+      }, HOVER_OPEN_SETTLE_MS);
+    };
+    const expanded = new MutationObserver(onExpand);
+    for (const t of sideOpeners)
+      expanded.observe(t, {
+        attributes: true,
+        attributeFilter: ['aria-expanded'],
+      });
+    onExpand();
     return () => {
       clearTimeout(typing);
+      clearTimeout(hovering);
+      expanded.disconnect();
       for (const t of targets) t.removeEventListener(eventName, onClick, true);
       el.removeEventListener('input', onInput, true);
     };
@@ -1759,7 +1665,6 @@ export const LiveTourRunner: React.FC = () => {
     stepMatches,
   ]);
 
-  // The lit area spans every row, so a press between rows on some other control is held back.
   const holdOffRow = useEffectEvent((e: Event) => {
     const rows = anchor.matches;
     const box = anchor.status === 'found' ? anchor.rect : null;
@@ -1781,7 +1686,6 @@ export const LiveTourRunner: React.FC = () => {
     return () => types.forEach((t) => window.removeEventListener(t, on, true));
   }, [guardRows]);
 
-  // Tour pacing (TOURS_10X.md P2): a learner who acts on a later step is caught up once the board settles.
   const lookahead =
     tour?.phase === 'running' && !tour.edit && !tour.test && !editRecording;
   const pendingCatch = useRef<{
@@ -1804,9 +1708,7 @@ export const LiveTourRunner: React.FC = () => {
     const inAnchor = (
       anchor.matches ?? (anchor.element ? [anchor.element] : [])
     ).some((m) => inRow(m, hit));
-    // The current step's own listener handles its control, even when a later step reuses it.
     if (inAnchor && tour.steps[tour.index]?.tour?.action !== 'observe') return;
-    // While a step is lit the dim swallows clicks outside its control and any menu beside it.
     if (anchor.status === 'found' && !inAnchor && !isInPopup(hit)) return;
     const kinds: readonly string[] =
       e.type === 'change' ? ['type', 'select'] : ['click', 'toggle', 'select'];
@@ -1830,7 +1732,6 @@ export const LiveTourRunner: React.FC = () => {
     notePick(tour.steps[matched]?.tour?.anchor ?? '', el);
     const p = pendingCatch.current;
     if (p && p.from === tour.index) {
-      // A quick burst lands once, on the step after the furthest one done.
       if (matched > p.matched) pendingCatch.current = { ...p, matched, el };
       return;
     }
@@ -1861,12 +1762,10 @@ export const LiveTourRunner: React.FC = () => {
   }, [lookahead]);
 
   const sandbox = useTourSandbox();
-  // A teacher's own picked item takes real writes, so only a run without one autopilots sandboxed saves.
   const inSandbox = !!tour?.sandboxed && sandbox.passthrough.size === 0;
   const running = tour?.phase === 'running';
   const dialogBoxes = useDialogLift(running);
   const offeringResume = !tour && resumeOffer !== null && !!activeDashboard;
-  // The editor keeps Escape for its own controls, except to stop a fast-forward.
   const escapable =
     (tour !== null && (!tour.edit || jumping)) || offeringResume;
   const active = tour !== null;
@@ -1874,17 +1773,14 @@ export const LiveTourRunner: React.FC = () => {
     setTourRunning(active);
     return () => setTourRunning(false);
   }, [active]);
-  // Next and the bar never close a menu the step is about.
   useEffect(() => (active ? shieldTourUi() : undefined), [active]);
   const revealKey = (tour?.steps ?? [])
     .map((s) => s.tour?.anchor ?? '')
     .join('\n');
-  // A step can't hover, so the tour's hover-only controls stay shown while it runs.
   useEffect(
     () => (revealKey ? revealTourAnchors(revealKey.split('\n')) : undefined),
     [revealKey]
   );
-  // A dropdown or picker the teacher just opened keeps focus when the step moves on.
   const openPopup = useRef<HTMLElement | null>(null);
   useEffect(
     () =>
@@ -1895,7 +1791,6 @@ export const LiveTourRunner: React.FC = () => {
         : undefined,
     [active]
   );
-  // Escape never destroys work: Keep on teardown, Cancel on the practice offer.
   const finishRef = useRef(finish);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   finishRef.current = !tour
@@ -1910,7 +1805,6 @@ export const LiveTourRunner: React.FC = () => {
             ? () => undefined
             : () => finish();
 
-  // Switching boards ends the tour with no prompt; its unsaved widgets go with it.
   const boardSwitched =
     !!tour?.boardId &&
     (tour.phase === 'running' || tour.phase === 'teardown') &&
@@ -1924,7 +1818,6 @@ export const LiveTourRunner: React.FC = () => {
       (!!tour?.edit &&
         lastStepCreated.current &&
         sinceClick < FOLLOW_CREATE_MS);
-    // The editor replays on a board the admin switched to, but follows its own Create, which a replay would click again.
     if (
       tour?.edit &&
       !(tour.phase === 'running' && (stepSwitched || jumping))
@@ -1932,8 +1825,6 @@ export const LiveTourRunner: React.FC = () => {
       resetEdit();
       return;
     }
-    // A step that teaches board navigation follows the teacher to the new board,
-    // and so does a switch to a board this run made or back to where it started.
     const tourBoard =
       !!board &&
       (board.id === runStart.current?.boardId ||
@@ -1951,7 +1842,6 @@ export const LiveTourRunner: React.FC = () => {
       });
       return;
     }
-    // Saved widgets from a tour without layouts stay on the old board; say so.
     if (tour && Object.keys(tour.claims).length > 0) {
       latest.current.dashboard.addToast(
         latest.current.t('tours.widgetsLeftBehind'),
@@ -1969,7 +1859,6 @@ export const LiveTourRunner: React.FC = () => {
     if (boardSwitched) endOnBoardSwitch();
   }, [boardSwitched]);
 
-  // The callout re-places itself when the window changes size.
   const [viewport, setViewport] = useState(readViewport);
   useEffect(() => {
     if (!active) return;
@@ -1982,7 +1871,6 @@ export const LiveTourRunner: React.FC = () => {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, [active]);
-  // A menu opened or closed by a click re-places the callout off it.
   const [, setPopupKey] = useState('');
   useEffect(() => {
     if (!active) return;
@@ -2004,7 +1892,6 @@ export const LiveTourRunner: React.FC = () => {
     if (!escapable) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || isEscapeFromWidgetInput(e)) return;
-      // Escape inside an app dialog or panel closes that, not the tour.
       const target = e.target instanceof Element ? e.target : null;
       if (
         target &&
@@ -2032,7 +1919,6 @@ export const LiveTourRunner: React.FC = () => {
     });
   }, [missingStepId, setId, missingAnchor]);
 
-  // Re-places the tip after the bar is dragged.
   const [, setBarMoves] = useState(0);
   const onBarPlace = useCallback(() => setBarMoves((n) => n + 1), []);
   const obstacles = tour
@@ -2052,9 +1938,7 @@ export const LiveTourRunner: React.FC = () => {
     ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
     : null;
   const isClick = acted;
-  // A step with no anchor is a centred card on the dimmed board.
   const plain = running && !!step && !step.tour;
-  // The dim stays up while the next step's anchor is found, so back-to-back spotlights never flash.
   const dimNow = running && (anchor.status === 'found' || plain);
   const [dimHeld, setDimHeld] = useState(false);
   if (dimNow !== dimHeld && (dimNow || anchor.status !== 'searching')) {
@@ -2063,15 +1947,12 @@ export const LiveTourRunner: React.FC = () => {
   const showDim = dimNow || (running && dimHeld);
   const cursorAllowed =
     running && center !== null && isClick && !step?.cursor?.hide;
-  // Guided sets start with the Autopilot switch on; the teacher can flip it either way.
   const autopilot = tour?.edit ? jumping && !standAside : autoOn;
   const stepKey = `${stepIndex}:${attempt}`;
   const autoStage = auto?.key === stepKey ? auto.stage : null;
   const found = running && anchor.status === 'found';
-  // A test run pictures the step before Autopilot moves on from it.
   const autoRunning =
     autopilot && (found || plain) && !(tour?.test && snapStepId !== null);
-  // A test run records each step once it settles, and moves past a control it can't find.
   const testStatus =
     tour?.test && running && step
       ? plain
@@ -2080,14 +1961,11 @@ export const LiveTourRunner: React.FC = () => {
           ? anchor.status
           : null
       : null;
-  // A control whose panel closed is reopened along its route, once per step (D4).
-  // Paced (P4): the control was on screen in this visit, so the teacher closed it and Take me back is theirs to press.
   const visitKey = `${stepIndex}:${visit}`;
   const [foundIn, setFoundIn] = useState<string | null>(null);
   if (paced && anchor.status === 'found' && foundIn !== visitKey)
     setFoundIn(visitKey);
   const foundThisVisit = foundIn === visitKey;
-  // The visit whose quiet self-heal is over without bringing the control back.
   const [healOver, setHealOver] = useState<string | null>(null);
   const healKey =
     running &&
@@ -2134,7 +2012,6 @@ export const LiveTourRunner: React.FC = () => {
       spawnWatch: watchSpawn(next, index, boardIds),
     });
   };
-  // A wildcard step whose list shows with no rows, even after self-heal, drops out like a showWhen step.
   const healGaveUp = useEffectEvent(
     (index: number, at: string, listShowing: boolean) => {
       if (listShowing && isRowWildcardRef(binding?.anchor ?? ''))
@@ -2158,14 +2035,13 @@ export const LiveTourRunner: React.FC = () => {
     const ctrl = new AbortController();
     let settled = false;
     void import('@/config/tourAnchorRoutes')
-      .then(async ({ tourAnchorRoutes, surfaceShowing }) => {
+      .then(async ({ tourAnchorHealRoutes, surfaceShowing }) => {
         const ok = await healAnchor(
           binding.anchor,
-          tourAnchorRoutes,
+          tourAnchorHealRoutes,
           healAnchorScope(),
           ctrl.signal
         );
-        // The list's own panel is open, so its rows are missing because there are none.
         const listShowing =
           !ok &&
           findTourAnchors(binding, {
@@ -2196,14 +2072,11 @@ export const LiveTourRunner: React.FC = () => {
       });
     return () => {
       ctrl.abort();
-      // A heal cut short by a re-render hasn't had its try yet.
       if (!settled) tried.delete(stepIndex);
     };
   }, [healKey, binding, stepIndex, visit]);
-  // The chip is for a control that went away, or one the quiet self-heal couldn't bring back.
   const chipAllowed = foundThisVisit || healOver === visitKey;
 
-  // Paced runs heal only when the teacher asks, with Take me back, once per step (P5).
   const [takeBackKey, setTakeBackKey] = useState<string | null>(null);
   const offerKey =
     paced && anchor.status === 'missing' && !doneNow && !!binding?.anchor
@@ -2213,10 +2086,10 @@ export const LiveTourRunner: React.FC = () => {
     if (!offerKey || !binding || takeBackUsed.current.has(stepIndex)) return;
     let live = true;
     void import('@/config/tourAnchorRoutes')
-      .then(({ tourAnchorRoutes }) => {
+      .then(({ tourAnchorHealRoutes }) => {
         if (
           live &&
-          canHeal(binding.anchor, tourAnchorRoutes, healAnchorScope())
+          canHeal(binding.anchor, tourAnchorHealRoutes, healAnchorScope())
         )
           setTakeBackKey(offerKey);
       })
@@ -2236,10 +2109,10 @@ export const LiveTourRunner: React.FC = () => {
     takeBackUsed.current.add(stepIndex);
     const ctrl = new AbortController();
     void import('@/config/tourAnchorRoutes')
-      .then(({ tourAnchorRoutes }) =>
+      .then(({ tourAnchorHealRoutes }) =>
         healAnchor(
           binding.anchor,
-          tourAnchorRoutes,
+          tourAnchorHealRoutes,
           healAnchorScope(),
           ctrl.signal
         )
@@ -2257,7 +2130,6 @@ export const LiveTourRunner: React.FC = () => {
 
   useEffect(() => {
     if (!testStatus || !step) return;
-    // A found control that closes once clicked is Autopilot's to move past.
     const found = testStepFound(stepIndex);
     reportTestStep({
       index: stepIndex,
@@ -2272,7 +2144,6 @@ export const LiveTourRunner: React.FC = () => {
     autoStage === 'demo' || autoStage === 'waiting' || autoStage === 'confirm';
   const hintOn = cursorAllowed && (!autopilot || waitingOnTeacher);
 
-  // The demo cursor glides from the callout to the anchor.
   const playCursor = (isAuto = false) => {
     if (!tour || !center || !cursorAllowed) return;
     const from = placement
@@ -2289,7 +2160,6 @@ export const LiveTourRunner: React.FC = () => {
     });
   };
   const cursorCue = useEffectEvent(() => playCursor());
-  // An anchor that moves mid-glide gets the cursor aimed at where it is now.
   if (
     cue &&
     center &&
@@ -2302,9 +2172,7 @@ export const LiveTourRunner: React.FC = () => {
   const cueRef = useRef(cue);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   cueRef.current = cue;
-  // A glide cut short when the anchor vanished never lands, so start the step over.
   if (autoStage === 'demo' && !found) setAuto(null);
-  // Structured hints after 5s without progress; reduced motion gets a still line instead of the glide.
   const [staticHint, setStaticHint] = useState<string | null>(null);
   useEffect(() => {
     if (!hintOn) return;
@@ -2324,7 +2192,6 @@ export const LiveTourRunner: React.FC = () => {
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   latestSlots.current = tour?.slots;
 
-  // Autopilot performs the step, then waits for the app to show the next step's anchor.
   const autoClick = (consented = false) => {
     const el = anchor.element;
     const binding = step?.tour;
@@ -2337,10 +2204,7 @@ export const LiveTourRunner: React.FC = () => {
       setAuto(null);
       return;
     }
-    // A sandboxed editor replay clicks every step on the way, stopping before real writes.
     const clickAll = !!tour.edit && !!tour.sandboxed && jumping;
-    // Autopilot can't produce a real result for the teacher, so a step waiting on one is theirs.
-    // An editor fast-forward stops before a real board or collection; the author clicks it or not.
     if (tour.edit && jumping && isCreatesAnchor(binding.anchor)) {
       setAuto(null);
       stopJump();
@@ -2391,7 +2255,6 @@ export const LiveTourRunner: React.FC = () => {
       .then((done) => {
         autoClicking.current = false;
         if (ctrl.signal.aborted) return;
-        // No option matched the step's value, so the step didn't happen.
         if (!done) {
           if (!tour.test) {
             setAuto({ key: stepKey, stage: 'fallback' });
@@ -2405,12 +2268,10 @@ export const LiveTourRunner: React.FC = () => {
             noOption: true,
           });
         }
-        // A plain step next has nothing to wait for.
         if (!nextBinding) {
           requestAnimationFrame(() => advanceRef.current(index + 1));
           return;
         }
-        // Slow saves get up to 10 s, and the next step waits for its anchor to stop moving.
         void waitFor(
           () => {
             const next = findTourAnchor(nextBinding, {
@@ -2421,7 +2282,6 @@ export const LiveTourRunner: React.FC = () => {
             });
             return !!next && isSettled(next);
           },
-          // A fast-forward moves on regardless, so it keeps the short search.
           jumping ? ANCHOR_SEARCH_MS : AUTO_NEXT_WAIT_MS,
           ctrl.signal
         ).then((ok) => {
@@ -2441,7 +2301,6 @@ export const LiveTourRunner: React.FC = () => {
     else autoClickRef.current();
   };
   const startAutoDemo = useEffectEvent(runAuto);
-  // "Autopilot this step" performs just this step, whatever the switch says.
   const runStep = () => {
     manualStep.current = stepKey;
     runAuto();
@@ -2463,7 +2322,6 @@ export const LiveTourRunner: React.FC = () => {
     jumping,
   ]);
 
-  // Observe steps move on at reading pace.
   const observeMs =
     step && !isClick && !doneFact
       ? jumping
@@ -2479,7 +2337,6 @@ export const LiveTourRunner: React.FC = () => {
 
   useEffect(() => () => autoWait.current?.abort(), []);
 
-  // A fast-forward passes over a step whose control isn't on the board; v2 stops there to show it.
   const skipMissing = jumping && anchor.status === 'missing';
   const stopOnMissing = !!tour?.edit && !!tour.sandboxed;
   const stopJumpRef = useRef(stopJump);
@@ -2491,7 +2348,6 @@ export const LiveTourRunner: React.FC = () => {
     else advanceRef.current(stepIndex + 1);
   }, [skipMissing, stepIndex, stopOnMissing]);
 
-  // Entering a step with a saved board adds its missing widgets and opens its material.
   const entryStart =
     tour?.phase === 'running' && tour.v2 ? step?.tour?.start : undefined;
   const entryKey = entryStart && tour ? `${tour.index}:${attempt}` : '';
@@ -2521,7 +2377,6 @@ export const LiveTourRunner: React.FC = () => {
     const item = resolveOpenMaterial(open, tour.set.tourSetup?.materials ?? []);
     const widgetId = slots[open.slot];
     if (!item || !widgetId) return;
-    // A widget just added, or a library still loading, gets asked again.
     const until = Date.now() + OPEN_MATERIAL_MS;
     const ask = () => {
       if (signal.aborted) return;
@@ -2543,7 +2398,6 @@ export const LiveTourRunner: React.FC = () => {
     return () => ctrl.abort();
   }, [entryKey]);
 
-  // The outline marks steps whose control wasn't found when they last played.
   const [missingIds, setMissingIds] = useState<readonly string[]>([]);
   if (tour?.edit && step?.tour) {
     const listed = missingIds.includes(step.id);
@@ -2556,7 +2410,6 @@ export const LiveTourRunner: React.FC = () => {
     autoStage === 'blocked' ||
     autoStage === 'confirm' ||
     autoStage === 'fallback';
-  // The panel steps aside from a menu the control opened, not just the control.
   const editRect = tour?.edit && spot ? spot : null;
   const playbackKey = tour?.edit
     ? JSON.stringify([
@@ -2592,7 +2445,6 @@ export const LiveTourRunner: React.FC = () => {
     if (playbackKey) reportTourEditPlayback(playbackRef.current);
   }, [playbackKey]);
 
-  // Run stats reach Firestore when the page hides or the runner unmounts mid-run.
   useEffect(() => {
     const flush = () => runLog.current?.flush();
     window.addEventListener('pagehide', flush);
@@ -2614,7 +2466,6 @@ export const LiveTourRunner: React.FC = () => {
     autoClicking.current = false;
     stopDemo();
   };
-  // Autopilot already clicked this step before it was switched off, so switching on moves on.
   const setAutopilot = (on: boolean) => {
     if (!on) {
       stopAutopilot();
@@ -2625,10 +2476,8 @@ export const LiveTourRunner: React.FC = () => {
     if (autoStage === 'waiting' && tour) goTo(tour.index + 1);
   };
 
-  // "Show me" replays the demo once.
   const showMe = () => playCursor();
 
-  // A click on the dim shakes the callout and brings the hint early.
   const misclick = () => {
     const el = calloutRef.current;
     if (el && typeof el.animate === 'function') {
@@ -2640,15 +2489,11 @@ export const LiveTourRunner: React.FC = () => {
     if (hintOn) playCursor();
   };
 
-  // Each step moves focus to its heading so keyboard and screen reader users land on it.
   const headingRef = useRef<HTMLDivElement | null>(null);
-  // A paced tip mounts after the ring settles, so focus waits for it.
   const showingStep = running && !!step && rhythm.tipShown;
   const focusStep = useEffectEvent(() => {
-    // A dropdown the teacher just opened keeps focus, or the browser closes its list.
     const open = openPopup.current;
     if (open && open === document.activeElement) return;
-    // An empty box, or the one this step types into, keeps focus; the live region reads the step.
     const active = document.activeElement;
     if (isTypingField(active) && !active.closest('[data-tour-ignore]')) {
       if (isBlankField(active)) return;
@@ -2689,6 +2534,7 @@ export const LiveTourRunner: React.FC = () => {
   if (typeof document === 'undefined') return null;
   if (!tour && !offeringResume) {
     if (chainOffer) {
+      // allow-popover: tour layer, not an anchored panel
       return createPortal(
         <div
           data-tour-ignore=""
@@ -2709,6 +2555,7 @@ export const LiveTourRunner: React.FC = () => {
       );
     }
     if (!cheering) return null;
+    // allow-popover: tour layer, not an anchored panel
     return createPortal(
       <div
         data-tour-ignore=""
@@ -2736,7 +2583,6 @@ export const LiveTourRunner: React.FC = () => {
     );
   }
 
-  // Keyed by phase so each prompt mounts fresh and takes focus.
   const dialog = (
     title: string,
     body: string,
@@ -2934,7 +2780,6 @@ export const LiveTourRunner: React.FC = () => {
     ]
       .filter(Boolean)
       .join('. ');
-    // A control that closed once its result came in isn't missing.
     const isMissing = anchor.status === 'missing' && !doneNow;
     const autoText =
       autoStage === 'blocked'
@@ -2953,7 +2798,6 @@ export const LiveTourRunner: React.FC = () => {
           }
         : null;
     const binding = step.tour;
-    // Hidden where Autopilot would only hand the step back, and while the switch is already playing it.
     const offerAutoStep =
       found &&
       !!binding &&
@@ -2963,8 +2807,6 @@ export const LiveTourRunner: React.FC = () => {
       !autoBusy &&
       autoStage !== 'blocked' &&
       (!autoOn || autoStage === 'fallback');
-    // Steps the teacher finishes by clicking the target, or that Autopilot moves on, need no Next here.
-    // A step waiting on a real result offers Skip until it's done, and Next when it was done already.
     const waitingOnFact = !!doneFact && !doneNow && !isMissing;
     const showTipNext = doneFact
       ? metAtOpen || isMissing
@@ -2997,9 +2839,7 @@ export const LiveTourRunner: React.FC = () => {
             testId: 'tour-static-hint',
           }
         : null);
-    // A step with no anchor keeps its legacy slide, unless the slide would play media or a question.
     const plainSlide = plain && !PLAIN_SLIDE_SKIP.has(step.interactionType);
-    // Paced runs keep the picture for the chip and never word a missing control as an error (P4).
     const preview =
       ((isMissing && !paced) || plainSlide) && hasStepSlide(step, tour.set);
     const width = Math.min(
@@ -3017,7 +2857,6 @@ export const LiveTourRunner: React.FC = () => {
       Math.hypot(cue.to.x - center.x, cue.to.y - center.y) < 8
         ? cue
         : null;
-    // Show me where: the step's own picture, its control ringed when the picture knows where it is.
     const whereUrl = freshTourPictureUrl(step, tour.set);
     const thumb = freshTourThumbnail(step);
     const wherePicture = whereUrl ? (
@@ -3028,7 +2867,6 @@ export const LiveTourRunner: React.FC = () => {
         {...(thumb?.target ? { target: thumb.target } : {})}
       />
     ) : null;
-    // Paced: the tip waits for the rhythm, and folds into the chip while the control is away (P1, P4).
     const waitingChip: TourWaiting | null =
       paced && isMissing && binding && chipAllowed
         ? {
@@ -3052,9 +2890,12 @@ export const LiveTourRunner: React.FC = () => {
                     height: spot.h,
                   }
             }
-            // Clicks reach the step's control the moment it is found, even mid-glide.
             hole={
-              spot && { x: spot.x, y: spot.y, width: spot.w, height: spot.h }
+              spot
+                ? { x: spot.x, y: spot.y, width: spot.w, height: spot.h }
+                : binding && !plain
+                  ? openMenusHole()
+                  : null
             }
             onMisclick={misclick}
             pulse={anchor.centred}
@@ -3078,9 +2919,7 @@ export const LiveTourRunner: React.FC = () => {
             onBack={
               tour.index > 0
                 ? () => {
-                    // Autopilot never replays a click the teacher went back to see.
                     if (autoOn) stopAutopilot();
-                    // Back returns to a step catch-up passed over first (P3).
                     goTo(paced ? backTarget(tour, tour.steps) : tour.index - 1);
                   }
                 : undefined
@@ -3216,6 +3055,7 @@ export const LiveTourRunner: React.FC = () => {
 
   // No box of its own, so each layer stacks on its own z-index around a lifted dock.
   // Clicks on the tour's own controls must not reach the board, which deselects the widget a step points at.
+  // allow-popover: tour layer, not an anchored panel
   return createPortal(
     <div
       data-tour-ignore=""

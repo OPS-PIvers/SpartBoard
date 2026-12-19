@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import React, { useId } from 'react';
 import {
@@ -24,10 +25,6 @@ interface MathToolsConfigurationPanelProps {
   onChange: (newConfig: Record<string, unknown>) => void;
 }
 
-/**
- * Admin configuration panel for the mathTools widget.
- * Controls which grade levels each individual math tool is available to.
- */
 export const MathToolsConfigurationPanel: React.FC<
   MathToolsConfigurationPanelProps
 > = ({ config, onChange }) => {
@@ -241,7 +238,7 @@ export const MathToolsConfigurationPanel: React.FC<
 
         {/* Quick actions */}
         <div className="flex gap-2 flex-wrap pt-2 border-t border-slate-100">
-          <button
+          <Button
             onClick={() => {
               const all: Partial<MathToolGradeLevels> = {};
               for (const meta of MATH_TOOL_META) {
@@ -252,7 +249,9 @@ export const MathToolsConfigurationPanel: React.FC<
                 toolGradeLevels: all,
               });
             }}
-            className="text-xxs bg-slate-100 hover:bg-slate-200 text-slate-600 px-2 py-1 rounded-lg font-black uppercase tracking-wider transition-colors"
+            type="button"
+            variant="secondary"
+            size="xs"
             {...tourFieldAttr(
               'admin.widget-config.field',
               'mathTools',
@@ -260,15 +259,17 @@ export const MathToolsConfigurationPanel: React.FC<
             )}
           >
             Enable All for All Grades
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={() => {
               onChange({
                 ...mathConfig,
                 toolGradeLevels: undefined,
               });
             }}
-            className="text-xxs bg-slate-100 hover:bg-slate-200 text-slate-600 px-2 py-1 rounded-lg font-black uppercase tracking-wider transition-colors"
+            type="button"
+            variant="secondary"
+            size="xs"
             {...tourFieldAttr(
               'admin.widget-config.field',
               'mathTools',
@@ -276,7 +277,7 @@ export const MathToolsConfigurationPanel: React.FC<
             )}
           >
             Reset All to Defaults
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -1,4 +1,3 @@
-// Step pictures from the browser run (LIVE_TOUR_ONE_SHOT.md D12a): a 30-minute ticket, then plain POSTs of the pictures.
 import * as admin from '../firebaseAdmin';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -14,14 +13,12 @@ export const PICTURE_TICKETS = 'mcp_tour_picture_tickets';
 export const PICTURE_TICKET_MS = 30 * 60 * 1000;
 export const MAX_PICTURE_BYTES = 2 * 1024 * 1024;
 const MAX_PICTURES = 40;
-// Uploads one ticket allows, so a leaked ticket can't be replayed without limit.
 export const MAX_TICKET_USES = 20;
 const DATA_URL = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/;
 
 const hashOf = (ticket: string) =>
   createHash('sha256').update(ticket).digest('hex');
 
-// The direct functions URL, since cloud sessions' egress proxies refuse the hosting rewrite on *.web.app.
 export const picturesUrl = (): string => {
   const project = process.env.GCLOUD_PROJECT;
   if (!project || process.env.MCP_PUBLIC_ORIGIN) return hostingPicturesUrl();
@@ -30,7 +27,6 @@ export const picturesUrl = (): string => {
 export const hostingPicturesUrl = (): string =>
   `${publicOrigin()}/mcp/tour-pictures`;
 
-/** A ticket, good for 30 minutes, that lets the browser-run script set this tour's step pictures. */
 export async function issuePictureTicket(
   ctx: ToolContext,
   setId: string,
@@ -47,7 +43,6 @@ export async function issuePictureTicket(
   });
   return {
     upload_url: picturesUrl(),
-    // Same endpoint through the hosting rewrite; use it only if upload_url is unreachable.
     upload_url_fallback: hostingPicturesUrl(),
     ticket,
     expires_at: new Date(expiresAt).toISOString(),
@@ -71,7 +66,6 @@ export const pictureUpload = z.object({
 
 export type PictureUpload = z.infer<typeof pictureUpload>;
 
-/** The context a live ticket was issued under; batches of pictures may reuse it until it expires. */
 async function readTicket(
   db: admin.firestore.Firestore,
   ticket: string,
@@ -108,7 +102,6 @@ type Step = GlSet['steps'][number] & {
   tour?: { anchor?: string; thumbnail?: unknown };
 };
 
-/** Saves each picture as its step's thumbnail; steps without a control are skipped. */
 export async function savePictures(
   db: admin.firestore.Firestore,
   body: PictureUpload,

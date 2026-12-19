@@ -1,5 +1,10 @@
-// Connector board tools: list_boards, get_board, get_board_guide, create_board, edit_board, tidy_board (AI_BOARDS D1, D2, D6, D8, D11, D20).
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import {
+  ROOM_LAYOUT_KEY,
+  ROOM_PLAN_KEY,
+  SEATING_ROOM_GUIDE,
+  SEATING_ROOM_PLAN_GUIDE,
+} from './seatingRoom';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import type { ToolContext } from './activity';
@@ -25,8 +30,12 @@ import {
 import { liveBoardView } from './boardShare';
 import { SETTINGS_FIELD_LIST } from './settingsFieldList';
 import { WIDGET_CATALOGUE } from './widgetCatalogue.gen';
-import { WIDGET_CONFIG_SCHEMAS } from './widgetConfigSchemas.gen';
-import { hasWidgetSchema, partialWidgetSchema } from './widgetConfigValidator';
+import {
+  hasWidgetSchema,
+  loadWidgetSchemas,
+  partialWidgetSchema,
+  widgetDefinitions,
+} from './widgetConfigValidator';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
 import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
 import {
@@ -87,7 +96,6 @@ const BOARD_LIST_FIELDS = [
   'linkedShareRole',
 ] as const;
 
-/** The teacher's own boards, or ones shared into their list where they are not the owner. */
 const shareRole = (data: Record<string, unknown>): string | null => {
   if (!str(data.linkedShareId)) return null;
   const role = str(data.linkedShareRole);
@@ -128,10 +136,10 @@ const CHAINING = [
   'Quiz board: create_quiz, then put a Quiz widget with that quiz id on the board and a timer. Add a QR code only with a link the teacher gives you; the teacher assigns the quiz in SpartBoard.',
   'Station rotation: a Stations widget with the station names, a timer set to the rotation length and Expectations for noise level.',
   'Discussion: a Text widget with the question, a name picker, and an Activity Wall made with create_activity_wall for responses.',
+  'Seating chart: to build the teacher\'s real room from a photo or a description, call save_seating_room: it saves the room to their Seating Chart, ready on every board, with no board needed. To set up a Seating widget on a board, send settings.room_layout, for example { "layout": "pods", "seats": 28 }, or settings.room_plan, when the teacher has the new Seating Chart editor; otherwise send furniture. Ask for widget_details of seating-chart first. The teacher seats students in SpartBoard.',
   'Lesson slides: an Embed widget with the Google Slides link (an edit link works), with a Text widget for key points beside it.',
 ];
 
-/** Field labels from the widget's settings panel, keyed by config name. */
 function settingsLabels(type: string): { setting: string; label: string }[] {
   const seen = new Set<string>();
   const out: { setting: string; label: string }[] = [];
@@ -155,7 +163,7 @@ function collectRefs(value: unknown, into: Set<string>): void {
       const name = decodeURIComponent(child.replace(/^#\/definitions\//, ''));
       if (!into.has(name)) {
         into.add(name);
-        collectRefs(WIDGET_CONFIG_SCHEMAS.definitions[name], into);
+        collectRefs(widgetDefinitions()[name], into);
       }
     } else collectRefs(child, into);
   }
@@ -163,7 +171,6 @@ function collectRefs(value: unknown, into: Set<string>): void {
 
 const MAX_SETTING_NAMES = 25;
 
-/** Settings Claude may set: student and class state is left out (D18). */
 function settingProps(type: string): Record<string, unknown> {
   const props = partialWidgetSchema(type)?.properties;
   if (typeof props !== 'object' || props === null) return {};
@@ -182,7 +189,6 @@ function settingNames(type: string): string[] {
   );
 }
 
-/** The settings schema for one widget, with only the definitions it uses. */
 function settingsSchema(type: string): Record<string, unknown> | null {
   const full = partialWidgetSchema(type);
   if (!full) return null;
@@ -193,7 +199,7 @@ function settingsSchema(type: string): Record<string, unknown> | null {
   return {
     ...schema,
     definitions: Object.fromEntries(
-      [...refs].map((name) => [name, WIDGET_CONFIG_SCHEMAS.definitions[name]])
+      [...refs].map((name) => [name, widgetDefinitions()[name]])
     ),
   };
 }
@@ -202,6 +208,7 @@ export async function buildBoardGuide(
   ctx: ToolContext,
   widgetTypes: readonly string[] = []
 ) {
+  await loadWidgetSchemas();
   const access = await loadWidgetAccessContext(ctx.db, ctx.uid, ctx.email);
   const types = WIDGET_TYPE_LIST.filter((t) => hasWidgetSchema(t));
   const allowed = await Promise.all(
@@ -221,6 +228,12 @@ export async function buildBoardGuide(
       name: WIDGET_CATALOGUE[type]?.name ?? type,
       settings_schema: settingsSchema(type),
       settings_panel: settingsLabels(type).filter((s) => !hiddenKey(s.setting)),
+      ...(type === 'seating-chart'
+        ? {
+            room_layout: SEATING_ROOM_GUIDE,
+            room_plan: SEATING_ROOM_PLAN_GUIDE,
+          }
+        : {}),
     };
   }
   return {
@@ -264,7 +277,10 @@ export async function buildBoardGuide(
             },
           }
         : {}),
-      settings: settingNames(type),
+      settings:
+        type === 'seating-chart'
+          ? [ROOM_LAYOUT_KEY, ROOM_PLAN_KEY, ...settingNames(type)]
+          : settingNames(type),
     })),
     widgets_this_teacher_cannot_use: types.length - usable.length,
     ...(Object.keys(details).length > 0 ? { widget_details: details } : {}),
@@ -358,7 +374,11 @@ const opInput = z.discriminatedUnion('op', [
   }),
 ]);
 
-type Picture = { png: Buffer; result: Record<string, unknown> };
+type Picture = {
+  png: Buffer;
+  rooms: Buffer[];
+  result: Record<string, unknown>;
+};
 
 function pictureOf(
   board: Record<string, unknown> & { id: string },
@@ -367,6 +387,7 @@ function pictureOf(
   const picture = describeBoard(board, shape);
   return {
     png: picture.wireframe.png,
+    rooms: picture.rooms,
     result: {
       board_id: board.id,
       name: boardName(board),
@@ -381,7 +402,6 @@ function pictureOf(
   };
 }
 
-/** Each board's wireframe first, then the text result (D6). */
 function withImages(result: CallToolResult, pngs: Buffer[]): CallToolResult {
   if (result.isError || pngs.length === 0) return result;
   return {
@@ -396,12 +416,12 @@ function withImages(result: CallToolResult, pngs: Buffer[]): CallToolResult {
   };
 }
 
-/** The edit_board and restore result: what changed, the new board and how to undo it. */
 export function editResultOf(edit: EditResult, shape: BoardScreen): Picture {
-  const { png, result } = pictureOf(edit.board, shape);
+  const { png, rooms, result } = pictureOf(edit.board, shape);
   const inUse = inUseNote(edit.before);
   return {
     png,
+    rooms,
     result: {
       ...result,
       changes: edit.changes,
@@ -438,7 +458,6 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
     },
     ({ search, collection_id, cursor }) =>
       run('list_boards', ctx, async () => {
-        // Newest changed plus newest created, so boards saved before updatedAt existed still list.
         const newest = (field: string) =>
           db
             .collection(boardsPath(uid))
@@ -526,13 +545,16 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
     },
     async ({ board_id, screen }) => {
       let png: Buffer | null = null;
+      let rooms: Buffer[] = [];
       const result = await run('get_board', ctx, async () => {
         assertBoardId(board_id);
         const board = await liveBoardView(ctx, await readBoard(ctx, board_id));
         const shape = await resolveBoardScreen(ctx, screen);
         const collections = await loadCollections(db, uid);
+        await loadWidgetSchemas();
         const picture = describeBoard(board, shape);
         png = picture.wireframe.png;
+        rooms = picture.rooms;
         const inUse = inUseNote(board);
         const role = shareRole(board);
         return {
@@ -562,16 +584,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
       });
       const image = png as Buffer | null;
       if (result.isError || !image) return result;
-      return {
-        content: [
-          {
-            type: 'image',
-            data: image.toString('base64'),
-            mimeType: 'image/png',
-          },
-          ...result.content,
-        ],
-      } satisfies CallToolResult;
+      return withImages(result, [image, ...rooms]);
     }
   );
 
@@ -646,7 +659,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
         const created = await createBoards(ctx, boards, shape);
         const out = created.boards.map((board) => {
           const picture = pictureOf(board, shape);
-          pngs.push(picture.png);
+          pngs.push(picture.png, ...picture.rooms);
           return picture.result;
         });
         return {
@@ -672,17 +685,16 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
       annotations: OVERWRITES,
     },
     async ({ board_id, changes, screen }) => {
-      let png: Buffer | null = null;
+      const pngs: Buffer[] = [];
       const result = await run('edit_board', ctx, async () => {
         assertBoardId(board_id);
         const shape = await resolveBoardScreen(ctx, screen);
         const edit = await editBoard(ctx, board_id, changes, shape);
         const picture = editResultOf(edit, shape);
-        png = picture.png;
+        pngs.push(picture.png, ...picture.rooms);
         return picture.result;
       });
-      const image = png as Buffer | null;
-      return withImages(result, image ? [image] : []);
+      return withImages(result, pngs);
     }
   );
 

@@ -103,6 +103,28 @@ describe('AnnouncementsManager — dismissal duration cap', () => {
     expect(await saveWith('9999999')).toBe(86400);
   });
 
+  it('keeps the same time when the unit is switched', async () => {
+    render(<AnnouncementsManager />);
+    fireEvent.click(await screen.findByRole('button', { name: /Edit/i }));
+    const select = await waitFor(() => {
+      const el = Array.from(document.querySelectorAll('select')).find((s) =>
+        Array.from(s.options).some((o) => o.value === 'minutes')
+      );
+      if (!el) throw new Error('no unit select');
+      return el;
+    });
+    fireEvent.change(select, { target: { value: 'seconds' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await waitFor(() => expect(updateDocMock).toHaveBeenCalled());
+    const saved = (
+      updateDocMock.mock.calls[0] as [
+        unknown,
+        { dismissalDurationSeconds: number },
+      ]
+    )[1].dismissalDurationSeconds;
+    expect(saved).toBe(60);
+  });
+
   it('lets the field be cleared and retyped instead of snapping back', async () => {
     render(<AnnouncementsManager />);
     fireEvent.click(await screen.findByRole('button', { name: /Edit/i }));

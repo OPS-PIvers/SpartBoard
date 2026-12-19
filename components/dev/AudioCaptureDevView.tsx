@@ -1,8 +1,3 @@
-/**
- * DEV-only fixture wrapper for `AudioResponseCapture`. Mounts the REAL
- * component (no fork) in every state with a mocked MediaRecorder, because the
- * auth-bypass dev server cannot complete an anonymous student join.
- */
 import React, { useMemo } from 'react';
 import { AudioResponseCapture } from '@/components/quiz/recording/AudioResponseCapture';
 import type { AudioRecordingDeps } from '@/hooks/useAudioRecording';
@@ -62,7 +57,6 @@ const pendingArtifact: ResponseArtifact = {
 
 const RECOVERED_KEY = 'dev-session/dev-response/dev-question';
 
-/** An 18-second take left behind by a closed tab, captured 20 seconds ago. */
 function seedRecoveredTake() {
   const store = memoryTakeRecoveryStore();
   const startedAt = Date.now() - 20_000;
@@ -78,10 +72,6 @@ function seedRecoveredTake() {
   return { store, key: RECOVERED_KEY };
 }
 
-/**
- * Drives the component into a state by choosing config + props, then (for the
- * live states) firing the same buttons a student would.
- */
 export const AudioCaptureDevView: React.FC<{ state: AudioCaptureStateKey }> = ({
   state: stateKey,
 }) => {
@@ -114,7 +104,6 @@ export const AudioCaptureDevView: React.FC<{ state: AudioCaptureStateKey }> = ({
     setTakesCommitted(0);
   }
 
-  // Fixture-only: click the same buttons a student would to reach the state.
   React.useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -136,7 +125,6 @@ export const AudioCaptureDevView: React.FC<{ state: AudioCaptureStateKey }> = ({
     if (state !== 'review' && state !== 'committing' && state !== 'take-limit')
       return;
     click(/^Record/);
-    // Poll for each next button: getUserMedia resolves on a later microtask.
     const steps =
       state === 'take-limit'
         ? [/Stop recording/, /^Submit$/]

@@ -1,8 +1,3 @@
-// Rules for `users/{uid}/board_item_picks/{shareId}` and the pick a first shared board copy needs.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

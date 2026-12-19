@@ -1,0 +1,2 @@
+- [ ] **PT-400 🤖 Ring timer on a short, wide widget** (AB-106). The four buttons under the time are wider than the ring. The plus and minus buttons touch the ring. Fitting them in makes the 44 px tap areas overlap. Option A: hide the plus and minus buttons in that layout. Option B: give them smaller tap areas. Recommended: B.
+  > Ask me on a decision card. Write my answer into AB-106 and move it to Ready.

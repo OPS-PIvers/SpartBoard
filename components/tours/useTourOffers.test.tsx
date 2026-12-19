@@ -13,12 +13,7 @@ import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import { WidgetHelpButton } from '@/components/help/WidgetHelpButton';
 import { HELP_OPEN_EVENT } from '@/components/help/helpCenterState';
 import { setTourRunning, TOUR_START_EVENT } from './tourState';
-import {
-  checkLiveTour,
-  guideSetIds,
-  TourOfferWatcher,
-  useHasLiveTour,
-} from './useTourOffers';
+import { checkLiveTour, guideSetIds, useHasLiveTour } from './useTourOffers';
 import { __resetPublishedToursForTests } from './publishedTours';
 
 const h = vi.hoisted(() => {
@@ -37,7 +32,6 @@ const h = vi.hoisted(() => {
     addToast: vi.fn(),
     loadBuildingSet: vi.fn(),
     helpItems: [] as HelpResourceItem[],
-    // Fake building_guided_learning_tours collection, keyed by doc id.
     tours: new Map<string, unknown>(),
     watchers: new Map<string, Set<(snap: unknown) => void>>(),
   };
@@ -48,7 +42,6 @@ const snapOf = (id: string) => ({
   data: () => h.tours.get(id),
 });
 
-// Publishes (or removes) a tour doc and tells its live listeners.
 const writeTour = (id: string, data: unknown) => {
   if (data === undefined) h.tours.delete(id);
   else h.tours.set(id, data);
@@ -76,6 +69,9 @@ vi.mock('firebase/firestore', () => ({
     return () => set.delete(next);
   },
 }));
+
+const countTourPrompt = vi.hoisted(() => vi.fn());
+vi.mock('@/utils/tourPromptCounts', () => ({ countTourPrompt }));
 
 vi.mock('@/hooks/useGuidedLearning', () => ({
   loadBuildingSet: h.loadBuildingSet,
@@ -194,7 +190,6 @@ describe('live tour lookup', () => {
     h.tours.clear();
     await expect(checkLiveTour('live')).resolves.toBe(true);
     await expect(checkLiveTour('plain')).resolves.toBe(false);
-    // A stamp without tour steps has nothing the runner could run.
     await expect(checkLiveTour('stamped')).resolves.toBe(false);
     expect(h.loadBuildingSet).toHaveBeenCalledTimes(3);
   });
@@ -283,7 +278,6 @@ describe('useHasLiveTour', () => {
     await act(async () => {
       await Promise.resolve();
     });
-    // The saved set has a tour, but nothing is published.
     expect(screen.getByText('no tour')).toBeInTheDocument();
     expect(h.loadBuildingSet).not.toHaveBeenCalled();
     act(() => writeTour('stamped', published(tourSet('stamped', true))));
@@ -313,120 +307,9 @@ describe('useHasLiveTour', () => {
     });
     expect(screen.getByText('no tour')).toBeInTheDocument();
     unmount();
-    // Admins pass every widget gate, so they still see it.
     render(withAuth(<Probe setId="gated" />));
     expect(await screen.findByText('tour')).toBeInTheDocument();
     await expect(checkLiveTour('gated', noPoll)).resolves.toBe(false);
     await expect(checkLiveTour('gated', () => true)).resolves.toBe(true);
-  });
-});
-
-describe('first-use tour offer', () => {
-  const addWidget = (type: string) => {
-    act(() => {
-      h.board.widgets = [
-        ...h.board.widgets,
-        { id: `w${h.board.widgets.length}`, type },
-      ];
-      h.emit();
-    });
-  };
-
-  it("holds offers through a new teacher's quiet start without marking them", async () => {
-    quiet.on = true;
-    h.helpItems = [guide('a', 'live', ['clock'])];
-    render(<TourOfferWatcher />);
-    addWidget('clock');
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(h.addToast).not.toHaveBeenCalled();
-    expect(localStorage.getItem('spart_tour_offered_clock')).toBeNull();
-    quiet.on = false;
-  });
-
-  it('offers a widget type once, the first time it is added', async () => {
-    h.helpItems = [guide('a', 'live', ['clock'])];
-    render(<TourOfferWatcher />);
-    addWidget('clock');
-    await waitFor(() => expect(h.addToast).toHaveBeenCalledTimes(1));
-    const [message, type, action] = h.addToast.mock.calls[0] as [
-      string,
-      string,
-      { label: string; onClick: () => void },
-    ];
-    expect(message).toBe('Take a 1-minute tour of Clock?');
-    expect(type).toBe('info');
-    expect(action.label).toBe('Start');
-    const started = vi.fn();
-    window.addEventListener(TOUR_START_EVENT, started);
-    action.onClick();
-    expect(started).toHaveBeenCalledTimes(1);
-    window.removeEventListener(TOUR_START_EVENT, started);
-    expect(localStorage.getItem('spart_tour_offered_clock')).toBe('1');
-
-    act(() => {
-      h.board.widgets = [];
-      h.emit();
-    });
-    addWidget('clock');
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(h.addToast).toHaveBeenCalledTimes(1);
-  });
-
-  it('marks the offer shown only after Start or No thanks', async () => {
-    h.helpItems = [guide('a', 'live', ['clock'])];
-    render(<TourOfferWatcher />);
-    const readd = () => {
-      act(() => {
-        h.board.widgets = [];
-        h.emit();
-      });
-      addWidget('clock');
-    };
-    addWidget('clock');
-    await waitFor(() => expect(h.addToast).toHaveBeenCalledTimes(1));
-    // Ignored: nothing is stored, so the offer comes back next time.
-    expect(localStorage.getItem('spart_tour_offered_clock')).toBeNull();
-    readd();
-    await waitFor(() => expect(h.addToast).toHaveBeenCalledTimes(2));
-    const action = h.addToast.mock.calls[1][2] as {
-      secondary: { label: string; onClick: () => void };
-    };
-    expect(action.secondary.label).toBe('No thanks');
-    action.secondary.onClick();
-    expect(localStorage.getItem('spart_tour_offered_clock')).toBe('1');
-    readd();
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(h.addToast).toHaveBeenCalledTimes(2);
-  });
-
-  it('stays quiet for types without a live tour, board switches and running tours', async () => {
-    h.helpItems = [
-      guide('a', 'live', ['clock']),
-      guide('b', 'plain', ['dice']),
-    ];
-    render(<TourOfferWatcher />);
-    addWidget('dice');
-    act(() => {
-      h.board.id = 'board-2';
-      h.board.widgets = [{ id: 'x', type: 'clock' }];
-      h.emit();
-    });
-    setTourRunning(true);
-    act(() => {
-      h.board.widgets = [];
-      h.emit();
-    });
-    addWidget('clock');
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(h.addToast).not.toHaveBeenCalled();
-    expect(localStorage.getItem('spart_tour_offered_clock')).toBeNull();
   });
 });

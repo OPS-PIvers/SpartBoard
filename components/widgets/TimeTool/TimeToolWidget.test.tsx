@@ -9,8 +9,16 @@ import {
 } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { useDashboard } from '@/context/useDashboard';
-import { useGlobalStyle } from '@/context/dashboardCanvasStore';
-import { WidgetData, TimeToolConfig, DEFAULT_GLOBAL_STYLE } from '@/types';
+import {
+  useDashboardCanvasStateGetter,
+  useGlobalStyle,
+} from '@/context/dashboardCanvasStore';
+import {
+  Dashboard,
+  WidgetData,
+  TimeToolConfig,
+  DEFAULT_GLOBAL_STYLE,
+} from '@/types';
 import { TimeToolWidget } from './TimeToolWidget';
 import { useTimeTool } from './useTimeTool';
 
@@ -18,8 +26,6 @@ vi.mock('@/hooks/useConnectionsEnabled', () => ({
   useConnectionsEnabled: () => true,
 }));
 
-// useTimeTool still reads the legacy context (updateWidget + activeDashboard);
-// TimeToolWidget itself now reads globalStyle from the mount-stable store.
 vi.mock('@/context/useDashboard');
 vi.mock('@/context/dashboardCanvasStore');
 const mockAuth = {
@@ -41,15 +47,11 @@ const mockDashboardContext = {
   updateWidget: mockUpdateWidget,
 };
 
-// Helper: find the time display button whose text is split across child spans.
-// getByText can't match text distributed across multiple <span> elements,
-// so we match on the button's aggregate textContent instead.
 const getTimeButton = (time: string) =>
   screen.getByText((_content, el) => {
     return el?.tagName === 'BUTTON' && el?.textContent === time;
   });
 
-// Helper to render widget
 const renderWidget = (widget: WidgetData) => {
   return render(<TimeToolWidget widget={widget} />);
 };
@@ -59,6 +61,15 @@ describe('TimeToolWidget', () => {
     vi.useFakeTimers();
     (useDashboard as Mock).mockReturnValue(mockDashboardContext);
     vi.mocked(useGlobalStyle).mockReturnValue(DEFAULT_GLOBAL_STYLE);
+    vi.mocked(useDashboardCanvasStateGetter).mockReturnValue(() => ({
+      activeDashboard:
+        mockDashboardContext.activeDashboard as unknown as Dashboard,
+      selectedWidgetId: null,
+      selectedWidgetIds: [],
+      groupBuildMode: false,
+      zoom: 1,
+      isActiveBoardReadOnly: false,
+    }));
   });
 
   afterEach(() => {
@@ -100,9 +111,8 @@ describe('TimeToolWidget', () => {
 
     fireEvent.click(getTimeButton('05:00'));
 
-    expect(screen.getByText('005')).toBeInTheDocument(); // 3-digit minutes
+    expect(screen.getByText('005')).toBeInTheDocument();
     expect(screen.getByText('00')).toBeInTheDocument();
-    // Buttons for 1-9 should be present
     expect(screen.getByText('1')).toBeInTheDocument();
     expect(screen.getByText('9')).toBeInTheDocument();
   });
@@ -113,7 +123,6 @@ describe('TimeToolWidget', () => {
 
     fireEvent.click(getTimeButton('05:00'));
 
-    // Should NOT show the keypad (buttons 1-9)
     expect(screen.queryByText('1')).not.toBeInTheDocument();
   });
 
@@ -123,7 +132,6 @@ describe('TimeToolWidget', () => {
 
     fireEvent.click(getTimeButton('05:00'));
 
-    // Initial is 005. Type 0, 1, 2 -> 050 -> 501 -> 012
     fireEvent.click(screen.getByText('0'));
     fireEvent.click(screen.getByText('1'));
     fireEvent.click(screen.getByText('2'));
@@ -137,12 +145,10 @@ describe('TimeToolWidget', () => {
 
     fireEvent.click(getTimeButton('05:00'));
 
-    // Set to 010:00
     fireEvent.click(screen.getByText('0'));
     fireEvent.click(screen.getByText('1'));
     fireEvent.click(screen.getByText('0'));
 
-    // Confirm using aria-label
     const confirmButton = screen.getByLabelText('Confirm time');
     fireEvent.click(confirmButton);
 
@@ -162,10 +168,8 @@ describe('TimeToolWidget', () => {
     renderWidget(widget);
     fireEvent.click(getTimeButton('05:00'));
 
-    // Switch to seconds
     fireEvent.click(screen.getByText('00'));
 
-    // Type 9, 9 -> 09 -> 59 (capped)
     fireEvent.click(screen.getByText('9'));
     fireEvent.click(screen.getByText('9'));
 
@@ -177,11 +181,9 @@ describe('TimeToolWidget', () => {
     renderWidget(widget);
     fireEvent.click(getTimeButton('05:00'));
 
-    // Minutes is 005. Type 1 -> 051
     fireEvent.click(screen.getByText('1'));
     expect(screen.getByText('051')).toBeInTheDocument();
 
-    // Backspace -> 005
     fireEvent.click(screen.getByLabelText('Backspace'));
     expect(screen.getByText('005')).toBeInTheDocument();
   });
@@ -191,22 +193,14 @@ describe('TimeToolWidget', () => {
     renderWidget(widget);
     fireEvent.click(getTimeButton('05:00'));
 
-    // Should be in editing mode
     expect(screen.getByLabelText('Close keypad')).toBeInTheDocument();
 
-    // Click X
     fireEvent.click(screen.getByLabelText('Close keypad'));
 
-    // Should be back to normal display
     expect(screen.queryByLabelText('Close keypad')).not.toBeInTheDocument();
     expect(getTimeButton('05:00')).toBeInTheDocument();
   });
 
-  // Regression: the keypad is built entirely from buttons, so physical keys
-  // fell through to DashboardView's global handler — Escape minimized the
-  // whole timer (opacity 0, reported as the widget vanishing) and Delete
-  // opened its close-confirm. The keypad now owns these keys and stops them
-  // at the native level so no window listener sees them.
   describe('keypad keyboard handling', () => {
     const openKeypad = () => {
       const widget = createWidget({ elapsedTime: 300 });
@@ -244,7 +238,6 @@ describe('TimeToolWidget', () => {
 
       window.removeEventListener('keydown', windowSpy);
       expect(windowSpy).not.toHaveBeenCalled();
-      // 005 -> backspace -> 000, keypad still open
       expect(screen.getByText('000')).toBeInTheDocument();
       expect(screen.getByLabelText('Close keypad')).toBeInTheDocument();
     });
@@ -278,14 +271,12 @@ describe('TimeToolWidget', () => {
     renderWidget(widget);
     fireEvent.click(getTimeButton('05:00'));
 
-    // Set minutes to 120
     fireEvent.click(screen.getByText('1'));
     fireEvent.click(screen.getByText('2'));
     fireEvent.click(screen.getByText('0'));
 
     expect(screen.getByText('120')).toBeInTheDocument();
 
-    // Confirm
     fireEvent.click(screen.getByLabelText('Confirm time'));
 
     expect(mockUpdateWidget).toHaveBeenCalledWith(
@@ -465,7 +456,6 @@ describe('TimeToolWidget', () => {
       fireEvent.pointerDown(screen.getByLabelText('Add time'));
       fireEvent.pointerUp(screen.getByLabelText('Add time'));
 
-      // Should bump by the clamped 60s (300 + 60 = 360), not the stored 80s.
       expect(mockUpdateWidget).toHaveBeenCalledWith(
         'timetool-1',
         expect.objectContaining({
@@ -489,7 +479,6 @@ describe('TimeToolWidget', () => {
       fireEvent.pointerDown(screen.getByLabelText('Subtract time'));
       fireEvent.pointerUp(screen.getByLabelText('Subtract time'));
 
-      // Should drop by the clamped 5s (300 - 5 = 295), not the stored 1s.
       expect(mockUpdateWidget).toHaveBeenCalledWith(
         'timetool-1',
         expect.objectContaining({
@@ -581,9 +570,6 @@ describe('TimeToolWidget', () => {
     });
 
     it('back-to-back synchronous + taps accumulate (ref updates synchronously)', () => {
-      // Regression test for the press-and-hold ramp case: when adjustTime is
-      // called multiple times in the same task before React commits a render,
-      // each call must see the latest base, not the pre-render stale ref.
       const widget = createWidget({
         mode: 'timer',
         isRunning: true,
@@ -670,7 +656,6 @@ describe('TimeToolWidget', () => {
     });
 
     it('re-enables the "+" button once a run started at the ceiling decays below it', () => {
-      // Regression: disabled must gate on the live displayTime, not the frozen run-start baseline.
       const widget = createWidget({
         mode: 'timer',
         isRunning: true,
@@ -707,10 +692,6 @@ describe('TimeToolWidget', () => {
     });
 
     it('does not silently drop a legitimate "+" press once the running display has decayed away from config.elapsedTime', () => {
-      // Regression: the no-op guard must compare next against `current` (what
-      // it was computed from), not the stale persisted config.elapsedTime —
-      // otherwise a coincidental match (e.g. after exactly one step's worth
-      // of countdown) silently swallows a real adjustment.
       const widget = createWidget({
         mode: 'timer',
         isRunning: true,
@@ -737,10 +718,6 @@ describe('TimeToolWidget', () => {
     });
   });
 
-  // Variant rendering — confirms each clockStyle / visualType branch mounts
-  // without errors and the corner-pinned ± buttons remain reachable in every
-  // visual mode. Container query units (cqmin) cannot be evaluated by jsdom,
-  // so these tests assert structural presence rather than computed pixel size.
   describe('clockStyle and visualType variants', () => {
     const activeTimerConfig = {
       mode: 'timer' as const,
@@ -755,8 +732,6 @@ describe('TimeToolWidget', () => {
         const widget = createWidget({ ...activeTimerConfig, clockStyle });
         renderWidget(widget);
 
-        // Match the live time digits directly (avoids the LCD aria-hidden
-        // "88:88" ghost layer, which sits inside the same time button).
         expect(screen.getByText('04')).toBeInTheDocument();
         expect(screen.getByText('00')).toBeInTheDocument();
         expect(screen.getByLabelText('Add time')).toBeInTheDocument();
@@ -768,8 +743,6 @@ describe('TimeToolWidget', () => {
       const widget = createWidget({ ...activeTimerConfig, clockStyle: 'lcd' });
       const { container } = renderWidget(widget);
 
-      // The aria-hidden ghost layer that gives LCD its "all segments lit"
-      // backdrop — only present in LCD mode.
       const ghost = container.querySelector(
         '[aria-hidden="true"][role="presentation"]'
       );
@@ -796,13 +769,10 @@ describe('TimeToolWidget', () => {
       });
       const { container } = renderWidget(widget);
 
-      // ProgressRing uses viewBox 220×220; Lucide icons use 24×24, so this
-      // selector pinpoints the ring itself.
       const ring = container.querySelector('svg[viewBox="0 0 220 220"]');
       expect(ring).not.toBeNull();
       expect(ring?.querySelectorAll('circle').length).toBe(2);
 
-      // ± buttons are still reachable in visual mode
       expect(screen.getByLabelText('Add time')).toBeInTheDocument();
       expect(screen.getByLabelText('Subtract time')).toBeInTheDocument();
     });
@@ -818,13 +788,6 @@ describe('TimeToolWidget', () => {
     });
   });
 
-  // Layout coverage for the unified control row. All four buttons —
-  // `[− adjust] [play/pause] [reset] [+ adjust]` — share a single absolute
-  // wrapper anchored below the time (top: 110% in digital style, 120% in
-  // visual-ring style). jsdom's cssstyle parser silently drops CSS `min(...)`
-  // values when assigned via React's el.style[prop] = ... path, so we use
-  // renderToStaticMarkup to inspect the raw inline style strings React emits —
-  // the source of truth for what the browser will actually see.
   describe('control row placement below the time', () => {
     const renderHtml = (widget: WidgetData): string =>
       renderToStaticMarkup(<TimeToolWidget widget={widget} />);
@@ -850,10 +813,7 @@ describe('TimeToolWidget', () => {
       const wrapperHtml = wrapperFor(html, 'Subtract time');
 
       expect(wrapperHtml).toMatch(/class="[^"]*\babsolute\b[^"]*"/);
-      // Anchored below the time via `top:`.
       expect(wrapperHtml).toContain('top:');
-      // Should not be corner-pinned, and should not also be anchored from the
-      // bottom (which would indicate the legacy two-row layout).
       expect(wrapperHtml).not.toContain('bottom:');
       expect(wrapperHtml).not.toContain('left:');
       expect(wrapperHtml).not.toContain('right:');
@@ -869,12 +829,10 @@ describe('TimeToolWidget', () => {
       renderWidget(widget);
 
       const subBtn = screen.getByLabelText('Subtract time');
-      // Timer is running, so play/pause shows the Pause label.
       const pauseBtn = screen.getByLabelText('Pause');
       const resetBtn = screen.getByLabelText('Reset');
       const addBtn = screen.getByLabelText('Add time');
 
-      // All four siblings inside the same flex row.
       const wrapper = subBtn.parentElement;
       if (!wrapper) {
         throw new Error('subtract button has no parent wrapper');
@@ -883,7 +841,6 @@ describe('TimeToolWidget', () => {
       expect(resetBtn.parentElement).toBe(wrapper);
       expect(addBtn.parentElement).toBe(wrapper);
 
-      // DOM order: −, play/pause, reset, +.
       const children = Array.from(wrapper.children);
       expect(children).toHaveLength(4);
       expect(children[0]).toBe(subBtn);

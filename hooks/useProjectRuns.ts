@@ -1,5 +1,3 @@
-/** Every run this teacher owns, feeding the In Progress and Archive tabs (R2). */
-
 import { useEffect, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -7,7 +5,7 @@ import type { ProjectRun } from '@/types';
 import { logError } from '@/utils/logError';
 import { RUNS_COLLECTION } from '@/utils/projectRunWrites';
 
-interface UseProjectRunsResult {
+export interface UseProjectRunsResult {
   runs: ProjectRun[];
   loading: boolean;
   error: string | null;
@@ -30,7 +28,6 @@ export function useProjectRuns(
 
   useEffect(() => {
     if (!teacherUid) return undefined;
-    // No orderBy: that would need a composite index for a handful of docs.
     return onSnapshot(
       query(
         collection(db, RUNS_COLLECTION),

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';
 import { useStaffDirectory } from '@/hooks/useStaffDirectory';
@@ -9,6 +9,7 @@ import { listStudentSupportLog } from '@/utils/supportStaff/api';
 import type { SupportStaffLogRow } from '@/utils/supportStaff/contract';
 import { supportStaffLogLine } from '@/utils/supportStaff/logLine';
 import { CaseloadMessage } from './CaseloadMessage';
+import { Spinner } from '@/components/common/Spinner';
 
 const WHEN = new Intl.DateTimeFormat(undefined, {
   month: 'short',
@@ -17,11 +18,9 @@ const WHEN = new Intl.DateTimeFormat(undefined, {
   minute: '2-digit',
 });
 
-/** One student's record, the same for Support staff and the student's teachers (CASELOAD_REDESIGN.md C21). */
 export const ActivityLog: React.FC<{
   studentSourcedId: string;
   studentName: string;
-  /** Class id to its name, shown when the student has more than one Class here. */
   classNames: Record<string, string>;
   load?: (studentSourcedId: string) => Promise<SupportStaffLogRow[]>;
   retryAnchor: TourAnchorAttrs;
@@ -61,7 +60,7 @@ export const ActivityLog: React.FC<{
   if (state.key !== key)
     return (
       <div className="flex justify-center py-10 text-slate-400">
-        <Loader2 size={20} className="animate-spin" aria-label="Loading" />
+        <Spinner size="md" label="Loading" />
       </div>
     );
   if (!state.rows)

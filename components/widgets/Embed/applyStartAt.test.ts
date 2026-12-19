@@ -62,10 +62,6 @@ describe('applyStartAt', () => {
     expect(applyStartAt(url, 30)).toBe(url);
   });
 
-  // youtu.be short links are normalized to youtube.com/embed/... by
-  // convertToEmbedUrl before this helper runs, and `?start=N` is only honored
-  // by the embed player anyway (short links use `?t=N`). Asserting the
-  // pass-through here makes the input contract explicit.
   it('does not modify youtu.be short links (caller is expected to normalize first)', () => {
     const url = 'https://youtu.be/abc123';
     expect(applyStartAt(url, 30)).toBe(url);

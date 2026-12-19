@@ -1,5 +1,3 @@
-// Today's Assessments and Resources bodies, wired as team pages.
-
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PlcResourceKind } from '@/types';
@@ -7,7 +5,7 @@ import { PlcAssessmentsBody } from '@/components/plc/bodies/PlcAssessmentsBody';
 import { PlcSharedBoardsBody } from '@/components/plc/bodies/PlcSharedBoardsBody';
 import { PlcResourcesBody } from '@/components/plc/resources/PlcResourcesBody';
 import { PlcGroupLinks } from '@/components/plc/resources/PlcGroupLinks';
-import { MenuSelect } from '@/components/plc/redesignMockup/ui';
+import { Select } from '@/components/common/Select';
 import { useTeamNav } from '@/components/plc/teams/TeamNavContext';
 import type { TeamPageProps } from '@/components/plc/teams/types';
 import { teamShowsSharedBoards } from '@/utils/teamLayout';
@@ -28,7 +26,6 @@ export const TeamAssessmentsPage: React.FC<TeamPageProps> = ({ plc }) => {
   );
 };
 
-/** Side panels run edge to edge; the shell drops its padding for them. */
 type ResourceFilter = 'all' | 'links' | PlcResourceKind;
 
 const ADMIN_KINDS: readonly PlcResourceKind[] = [
@@ -39,12 +36,10 @@ const ADMIN_KINDS: readonly PlcResourceKind[] = [
   'board',
 ];
 
-/** T9: links, shared boards and admin resources on one page with a kind filter. */
 export const TeamResourcesPage: React.FC<TeamPageProps> = ({ plc }) => {
   const { t } = useTranslation();
   const nav = useTeamNav();
   const boards = teamShowsSharedBoards(plc);
-  // Old Shared Boards links open Resources filtered to boards.
   const [filter, setFilter] = useState<ResourceFilter>(
     boards && nav.section === 'sharedBoards' ? 'board' : 'all'
   );
@@ -101,12 +96,14 @@ export const TeamResourcesPage: React.FC<TeamPageProps> = ({ plc }) => {
           })}
         </h2>
         <span className="flex-1" />
-        <MenuSelect
-          label={t('teams.resources.filter', { defaultValue: 'Filter' })}
+        <Select
+          aria-label={t('teams.resources.filter', { defaultValue: 'Filter' })}
           value={filter}
           options={options}
           anchor={tourAttr('teams.resources.filter')}
-          onChange={(v) => setFilter(v as ResourceFilter)}
+          onChange={(v) => setFilter(v)}
+          look="quiet"
+          size="sm"
         />
       </div>
       {shows('links') && <PlcGroupLinks plc={plc} />}

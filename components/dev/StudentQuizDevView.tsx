@@ -1,8 +1,4 @@
-/**
- * DEV-only: the real student `ActiveQuiz` on a timed self-paced session, so the
- * overall time limit clock can be checked without a live session.
- */
-
+import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
 import React, { useMemo } from 'react';
 import {
   ActiveQuiz,
@@ -15,6 +11,7 @@ import {
   type MyQuizAttemptsLoader,
 } from '@/hooks/useQuizResponseAttempts';
 import type { QuizResponse, QuizSession, Rubric } from '@/types';
+import { RESULTS_PROTECTION_DEFAULTS } from '@/types';
 import { stripRubricExamples } from '@/utils/rubricGuide';
 import { QuizStopScreen } from '@/components/quiz/QuizStopScreen';
 import { PageProtectionGuards } from '@/components/common/PageProtectionGuards';
@@ -25,6 +22,7 @@ import {
   makePictureStimulusQuizSession,
   makeStopQuizSession,
   makeStimulusQuizSession,
+  makePassageToolsQuizSession,
   makeTimedQuizSession,
   makeTimedStudentResponse,
   makeVocabQuizSession,
@@ -32,8 +30,8 @@ import {
   makeSpokenQuizFixture,
 } from './sessionViewsMocks';
 import { type StudentQuizStateKey } from './devViewStates';
+import { PreviousAnswersDevView } from './PreviousAnswersDevView';
 
-// Each tab exit counts one more warning, like the server.
 let devStrikes = 0;
 const countDevStrike = () => Promise.resolve(++devStrikes);
 
@@ -54,7 +52,47 @@ const SUPPORTS_OVERRIDE = {
   ],
 };
 
-/** The first question carries modified wording. */
+const chooseNSession = (): QuizSession => {
+  const base = makeTimedQuizSession('active');
+  const mc = (
+    id: string,
+    text: string
+  ): QuizSession['publicQuestions'][number] => ({
+    id,
+    type: 'MC',
+    text,
+    timeLimit: 0,
+    choices: ['North', 'South', 'East', 'West'],
+  });
+  return {
+    ...base,
+    totalQuestions: 6,
+    publicQuestions: [
+      mc('cn-0', 'Which way does the Mississippi River flow?'),
+      {
+        id: 'cn-1',
+        type: 'MA',
+        text: 'Which of these are prime numbers?',
+        timeLimit: 0,
+        choices: ['2', '9', '11', '15', '17'],
+      },
+      mc('cn-2', 'Which direction does the sun rise?'),
+      mc('cn-3', 'Which direction does a compass needle point?'),
+      mc('cn-4', 'Which way is Canada from Minnesota?'),
+      mc('cn-5', 'Which coast is the Atlantic Ocean on?'),
+    ],
+    sections: [
+      {
+        id: 'sec-choose',
+        title: 'Geography and numbers',
+        directions: 'Read every question first.',
+        chooseCount: 3,
+        questionIds: ['cn-1', 'cn-2', 'cn-3', 'cn-4', 'cn-5'],
+      },
+    ],
+  };
+};
+
 function modifiedSession() {
   const base = makeTimedQuizSession('active');
   const [first, ...rest] = base.publicQuestions;
@@ -102,6 +140,15 @@ const answersFrom = (picks: Record<string, string>) =>
   }));
 
 const FINAL_PARAM = new URLSearchParams(window.location.search).get('final');
+const LEFT_PARAM = new URLSearchParams(window.location.search).get('left');
+const attemptsNoteFixture = (dark = false): React.ReactNode =>
+  LEFT_PARAM ? (
+    <AttemptsLeftNote
+      left={LEFT_PARAM === 'unlimited' ? 'unlimited' : Number(LEFT_PARAM)}
+      dark={dark}
+      onTryAgain={() => undefined}
+    />
+  ) : undefined;
 const attemptsLoader: MyQuizAttemptsLoader = () =>
   Promise.resolve({
     attempts: [
@@ -132,7 +179,6 @@ const attemptsLoader: MyQuizAttemptsLoader = () =>
         }),
       },
     ],
-    // ?final=highest or ?final=average shows the Final score line.
     ...(['highest', 'average'].includes(FINAL_PARAM ?? '')
       ? {
           finalScore: {
@@ -167,6 +213,66 @@ function attemptsFixture(live: boolean) {
       a4: '3/10',
       a5: '1/75',
     }).map((a) => ({ ...a, answeredAt: T })),
+  } as unknown as QuizResponse & { _responseKey: string };
+  return { session, response };
+}
+
+function pointsFixture() {
+  const ma = {
+    id: 'a6',
+    type: 'MA',
+    text: 'Select every fraction equal to 1/2.',
+    choices: ['2/4', '4/6', '3/6', '5/9', '4/8', '1/3'],
+  };
+  const session = {
+    id: 'session-points',
+    quizTitle: 'Fractions check',
+    sessionMode: 'student',
+    recapAllOptions: true,
+    answerPoints: true,
+    showScoreOnSubmit: true,
+    showRightWrongOnSubmit: true,
+    protection: {
+      watermarkEnabled: true,
+      tabWarningEnabled: true,
+      tabWarningThreshold: 3,
+    },
+    publicQuestions: [
+      ma,
+      ...ATTEMPT_QUESTIONS.slice(0, 4).map((q) => ({ ...q, type: 'MC' })),
+    ],
+  } as unknown as QuizSession;
+  const graded = (questionId: string, answer: string, earned: number) => ({
+    questionId,
+    answer,
+    answeredAt: T,
+    isCorrect: earned === 1,
+    earnedPoints: earned,
+    possiblePoints: 1,
+  });
+  const response = {
+    _responseKey: 'student-1',
+    studentUid: 'student-1',
+    status: 'completed',
+    completedAttempts: 1,
+    submittedAt: T,
+    score: 57,
+    scorePoints: { earned: 4, possible: 7, attempt: 1 },
+    answers: [
+      {
+        questionId: 'a6',
+        answer: '2/4|4/6|3/6',
+        answeredAt: T,
+        isCorrect: false,
+        earnedPoints: 1,
+        possiblePoints: 3,
+        rightPicks: ['2/4', '3/6'],
+      },
+      graded('a1', '7/8', 1),
+      graded('a2', '3/5', 0),
+      graded('a3', '2/3', 1),
+      graded('a4', '3/10', 1),
+    ],
   } as unknown as QuizResponse & { _responseKey: string };
   return { session, response };
 }
@@ -285,7 +391,6 @@ const GUIDE: Rubric = {
     },
   ],
 };
-// What students saw while answering: the rubric was hidden, so only names and points.
 const hiddenCopy = (r: Rubric): Rubric => ({
   ...r,
   description: undefined,
@@ -357,7 +462,7 @@ function rubricRecapFixture(guide: boolean) {
 export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
   state,
 }) => {
-  const session = useMemo(
+  const fixture = useMemo(
     () =>
       state === 'sq-vocab'
         ? makeVocabQuizSession()
@@ -387,33 +492,50 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
                             ? makePictureStimulusQuizSession(
                                 state === 'sq-pictures'
                               )
-                            : state === 'sq-calculator'
-                              ? makeCalculatorQuizSession()
+                            : state === 'sq-calculator' ||
+                                state === 'sq-calculator-switch'
+                              ? makeCalculatorQuizSession(
+                                  state === 'sq-calculator-switch'
+                                )
                               : state === 'sq-whiteboard'
                                 ? makeWhiteboardQuizSession()
                                 : state === 'sq-stop-part'
                                   ? makeStopQuizSession('active')
-                                  : state === 'sq-cross-out'
-                                    ? {
-                                        ...makeTimedQuizSession('active'),
-                                        allowCrossOut: true,
-                                      }
-                                    : state === 'sq-fullscreen'
-                                      ? {
-                                          ...makeTimedQuizSession('active'),
-                                          tabAwayLimitSeconds: 30,
-                                          tabAwayAutoSubmit: true,
-                                        }
-                                      : state === 'sq-modified'
-                                        ? modifiedSession()
-                                        : state === 'sq-review-blank'
+                                  : state === 'sq-passage-tools'
+                                    ? makePassageToolsQuizSession()
+                                    : state === 'sq-choose-n'
+                                      ? chooseNSession()
+                                      : state === 'sq-cross-out'
+                                        ? {
+                                            ...makeTimedQuizSession('active'),
+                                            allowCrossOut: true,
+                                          }
+                                        : state === 'sq-fullscreen'
                                           ? {
                                               ...makeTimedQuizSession('active'),
-                                              reviewStep: true,
+                                              tabAwayLimitSeconds: 30,
+                                              tabAwayAutoSubmit: true,
                                             }
-                                          : makeTimedQuizSession('active'),
+                                          : state === 'sq-modified'
+                                            ? modifiedSession()
+                                            : state === 'sq-review-blank'
+                                              ? {
+                                                  ...makeTimedQuizSession(
+                                                    'active'
+                                                  ),
+                                                  reviewStep: true,
+                                                }
+                                              : makeTimedQuizSession('active'),
     [state]
   );
+  const session = useMemo(
+    () =>
+      window.location.pathname === '/playground-widget'
+        ? { ...fixture, tabWarningsEnabled: false }
+        : fixture,
+    [fixture]
+  );
+  if (state === 'sq-previous-answers') return <PreviousAnswersDevView />;
   if (state === 'sq-recap-responses' || state === 'sq-recap-answers') {
     const { session: s, response: r } = recapFixture();
     const answers = state === 'sq-recap-answers';
@@ -426,6 +548,27 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
           answers ? 'score-responses-and-answers' : 'score-and-responses'
         }
         revealedAnswers={answers ? RECAP_KEY : undefined}
+        pin=""
+      />
+    );
+  }
+  if (state === 'sq-recap-fullscreen' || state === 'sq-recap-school-profile') {
+    const { session: s, response: r } = recapFixture();
+    const profile = state === 'sq-recap-school-profile';
+    return (
+      <PublishedScoreReview
+        key={state}
+        session={
+          profile
+            ? { ...s, requireSchoolProfile: true, tabWarningsEnabled: true }
+            : s
+        }
+        myResponse={r}
+        visibility="score-and-responses"
+        protection={{
+          ...RESULTS_PROTECTION_DEFAULTS,
+          fullscreenRequired: !profile,
+        }}
         pin=""
       />
     );
@@ -469,6 +612,7 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
           visibility="score-responses-and-answers"
           revealedAnswers={RIGHT}
           pin=""
+          attemptsNote={attemptsNoteFixture()}
         />
       </MyQuizAttemptsLoaderContext.Provider>
     );
@@ -484,6 +628,19 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
         pin={state === 'sq-submitted-live' ? '1004' : ''}
         answeredCount={5}
         totalQuestions={5}
+        attemptsNote={attemptsNoteFixture(state === 'sq-submitted-live')}
+      />
+    );
+  }
+  if (state === 'sq-right-wrong-on-submit-protected') {
+    const { session: s, response: r } = pointsFixture();
+    return (
+      <ResultsScreen
+        session={s}
+        myResponse={r}
+        answeredCount={5}
+        totalQuestions={5}
+        pin=""
       />
     );
   }

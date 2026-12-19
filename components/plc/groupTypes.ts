@@ -8,7 +8,6 @@ const GROUP_TYPE_DEFAULTS: Record<PlcGroupType, string> = {
   building: 'Building',
 };
 
-/** Display name for a group type. */
 export function groupTypeLabel(t: TFunction, type: PlcGroupType): string {
   return t(`plcGroups.type.${type}`, {
     defaultValue: GROUP_TYPE_DEFAULTS[type],

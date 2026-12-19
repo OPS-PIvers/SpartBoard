@@ -1,9 +1,3 @@
-// Firestore security rules regression coverage for the Wave-2 shape of
-// `plcs/{plcId}/notes` and `plcs/{plcId}/todos` (§3.8, §3.9, §3.10): client
-// writes to both are refused (plcNotesWriteV1 and plcTeamItemsV1 write them).
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -66,10 +60,6 @@ beforeEach(async () => {
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// Notes — new fields + version precondition + soft-delete
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/notes — Wave-2 fields (writes are server-only)', () => {
   const meetingNote = (overrides: Record<string, unknown> = {}) => ({
@@ -138,10 +128,6 @@ describe('plcs/{plcId}/notes — Wave-2 fields (writes are server-only)', () => 
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Todos — new fields + soft-delete
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/todos — Wave-2 fields (legacy, writes are server-only)', () => {
   const actionItem = (overrides: Record<string, unknown> = {}) => ({

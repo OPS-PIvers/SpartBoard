@@ -1,11 +1,10 @@
-// The student Writing page: prompt, sources beside the editor, save state, and Turn in or Take back (D12, D23, D24).
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import {
   AlertTriangle,
   CalendarClock,
   CloudOff,
   Copy,
-  Loader2,
   MonitorSmartphone,
   Smartphone,
 } from 'lucide-react';
@@ -22,6 +21,7 @@ import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { PEER_STUDENT_STRINGS } from './peerReview/peerStrings';
 import { StudentPageShell } from '../StudentPageShell';
 import { StudentOfflineBanner } from '@/components/common/StudentOfflineBanner';
+import { Spinner } from '@/components/common/Spinner';
 
 export type WritingShellSession = Pick<
   WritingAssignmentSession,
@@ -34,7 +34,6 @@ export type WritingShellSession = Pick<
     >
   >;
 
-/** Everything the page needs from the live piece; absent in the teacher's preview. */
 export interface WritingShellPiece {
   view: WritingPageView;
   editorKey: string;
@@ -42,7 +41,6 @@ export interface WritingShellPiece {
   unsent: UnsentWriting[];
   notice: WritingNotice | null;
   busy: 'turn-in' | 'take-back' | null;
-  /** D4/D22: the right-click menu stays on only for spelling help. */
   contextMenuOff: boolean;
   onStart: () => void;
   onTurnIn: () => void;
@@ -51,31 +49,24 @@ export interface WritingShellPiece {
   onDismissUnsent: (savedAt: number) => void;
   onUnsentCopy: (text: string) => void;
   onEditorChange: (html: string) => void;
-  /** Speech to text: set only for a student who has the accommodation. */
   dictation?: EditorDictation;
   allowInsert: (text: string, via: 'paste' | 'drop' | 'drag-inside') => boolean;
   onEditorCopy: (text: string) => void;
   bindEditor: (el: HTMLElement | null) => void;
-  /** The teacher's returned feedback; renders nothing until a copy is returned. */
   feedback?: React.ReactNode;
 }
 
 export type WritingPeerTab = 'mine' | 'feedback' | 'partner';
 
-/** Peer review tabs: my writing, notes partners left on it, and the partner I review. */
 export interface WritingShellPeer {
   tab: WritingPeerTab;
   onTab: (tab: WritingPeerTab) => void;
-  /** Open notes on my writing. */
   feedbackCount: number;
   showFeedback: boolean;
-  /** "Last, First" of the writing I review; null hides that tab. */
   partnerName: string | null;
-  /** Shown in place of the editor on the other tabs; the editor stays mounted. */
   panel: React.ReactNode;
 }
 
-/** Student-facing wording, listed in pr-b2-strings.md for review. */
 const WRITING_STRINGS = {
   status: {
     none: 'Not started',
@@ -151,11 +142,6 @@ const wordLimitLabel = (min?: number, max?: number): string | null => {
   if (max) return `Up to ${max} words`;
   return null;
 };
-
-const PRIMARY_BTN =
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand-blue-primary px-6 text-sm font-bold text-white shadow-xs transition-colors hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
-const SECONDARY_BTN =
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-light disabled:cursor-not-allowed disabled:opacity-50';
 
 const noticeText = (
   n: WritingNotice,
@@ -236,14 +222,28 @@ const UnsentPanel: React.FC<{
           />
           <div className="flex flex-wrap gap-2">
             {/* no-tour-anchor: student page; live tours run in the teacher app */}
-            <button type="button" onClick={copy} className={SECONDARY_BTN}>
+            <Button
+              type="button"
+              onClick={copy}
+              variant="outline"
+              textCase="sentence"
+              shape="xl"
+              className="min-h-[44px]"
+            >
               <Copy className="h-4 w-4" aria-hidden="true" />
               {copied ? S.copied : S.copyText}
-            </button>
+            </Button>
             {/* no-tour-anchor: student page; live tours run in the teacher app */}
-            <button type="button" onClick={onDismiss} className={SECONDARY_BTN}>
+            <Button
+              type="button"
+              onClick={onDismiss}
+              variant="outline"
+              textCase="sentence"
+              shape="xl"
+              className="min-h-[44px]"
+            >
               {S.dismiss}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -289,9 +289,7 @@ export const WritingStudentShell: React.FC<{
   session: WritingShellSession;
   piece?: WritingShellPiece;
   onDone: () => void;
-  /** D11: the button to the student's own Writing record, when the teacher allows it. */
   record?: React.ReactNode;
-  /** Live view's banner and Nudge (D15), pinned to the top of the page. */
   liveNotice?: React.ReactNode;
   peer?: WritingShellPeer;
 }> = ({ session, piece, onDone, record, liveNotice, peer }) => {
@@ -430,20 +428,22 @@ export const WritingStudentShell: React.FC<{
               </p>
             ) : null}
             {/* no-tour-anchor: student page; live tours run in the teacher app */}
-            <button
+            <Button
               type="button"
               onClick={piece?.onStart}
               disabled={!piece}
-              className={PRIMARY_BTN}
+              textCase="sentence"
+              shape="xl"
+              className="min-h-[44px]"
             >
               {S.start}
-            </button>
+            </Button>
           </div>
         )}
 
         {view.mode === 'loading' && (
           <div className="flex justify-center py-10 text-slate-500">
-            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+            <Spinner size="md" />
           </div>
         )}
 
@@ -451,13 +451,16 @@ export const WritingStudentShell: React.FC<{
           <div className="flex flex-col items-center gap-3 py-4 text-center text-sm text-slate-700">
             <p>{S.openFailed}</p>
             {/* no-tour-anchor: student page; live tours run in the teacher app */}
-            <button
+            <Button
               type="button"
               onClick={piece.onStart}
-              className={SECONDARY_BTN}
+              variant="outline"
+              textCase="sentence"
+              shape="xl"
+              className="min-h-[44px]"
             >
               {S.tryAgain}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -483,13 +486,15 @@ export const WritingStudentShell: React.FC<{
               </div>
             </div>
             {/* no-tour-anchor: student page; live tours run in the teacher app */}
-            <button
+            <Button
               type="button"
               onClick={piece.onContinueHere}
-              className={PRIMARY_BTN}
+              textCase="sentence"
+              shape="xl"
+              className="min-h-[44px]"
             >
               {S.continueHere}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -549,16 +554,18 @@ export const WritingStudentShell: React.FC<{
                 {view.showTurnIn && piece && (
                   <div className="flex flex-col items-end gap-1">
                     {/* no-tour-anchor: student page; live tours run in the teacher app */}
-                    <button
+                    <Button
                       type="button"
                       onClick={piece.onTurnIn}
                       disabled={
                         view.turnInBlockedBy !== null || piece.busy !== null
                       }
-                      className={PRIMARY_BTN}
+                      textCase="sentence"
+                      shape="xl"
+                      className="min-h-[44px]"
                     >
                       {piece.busy === 'turn-in' ? S.turningIn : S.turnIn}
-                    </button>
+                    </Button>
                   </div>
                 )}
                 {view.mode === 'turned-in' && (
@@ -568,14 +575,17 @@ export const WritingStudentShell: React.FC<{
                     </span>
                     {view.showTakeBack && piece && (
                       // no-tour-anchor: student page; live tours run in the teacher app
-                      <button
+                      <Button
                         type="button"
                         onClick={piece.onTakeBack}
                         disabled={piece.busy !== null}
-                        className={SECONDARY_BTN}
+                        variant="outline"
+                        textCase="sentence"
+                        shape="xl"
+                        className="min-h-[44px]"
                       >
                         {piece.busy === 'take-back' ? S.takingBack : S.takeBack}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )}

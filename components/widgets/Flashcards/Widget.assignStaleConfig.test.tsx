@@ -137,7 +137,6 @@ describe('FlashcardsWidget assign keeps config edits made during the await', () 
     );
     fireEvent.click(screen.getByText('assign'));
     fireEvent.click(screen.getByText('submit'));
-    // Board changes while the assignment is being created.
     rerender(
       <FlashcardsWidget widget={mk({ view: 'present', presentSetId: 's-1' })} />
     );

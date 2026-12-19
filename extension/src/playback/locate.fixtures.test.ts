@@ -12,8 +12,6 @@ import {
 } from './locate';
 import { captureTarget } from '../recorder/captureTarget';
 
-// Fixtures shaped like the markup of real sites tours were recorded on (plan Risks: old tours' picks).
-
 const rects = new WeakMap<Element, DOMRect>();
 const place = (el: Element | null, x: number, y: number, w = 80, h = 24) => {
   if (el) rects.set(el, new DOMRect(x, y, w, h));
@@ -33,7 +31,6 @@ afterAll(() => {
 const $ = (sel: string) => document.querySelector(sel)!;
 const $$ = (sel: string) => [...document.querySelectorAll(sel)];
 
-/** What the recorder stores for a click on this element, box included. */
 function record(el: Element): WebLocatorClues {
   const { locator } = captureTarget(el);
   const r = el.closest('[role],a,button')!.getBoundingClientRect();
@@ -48,13 +45,11 @@ function record(el: Element): WebLocatorClues {
   };
 }
 
-/** A locator from before C3, without the newer clues. */
 const old = (l: WebLocatorClues): WebLocatorClues => {
   const { heading: _h, pageTitle: _t, attrs: _a, ...rest } = l;
   return rest;
 };
 
-/** The chain `locate` replaced: role and name, then text, then CSS; the box only breaks a tie. */
 function legacyLocate(doc: Document, c: WebLocatorClues): Element | null {
   const roots = rootsOf(doc);
   const pick = (found: Element[]) => {
@@ -137,7 +132,6 @@ const googleDocs = () => {
   $$('#docs-menubar [role=menuitem]').forEach((m, i) =>
     place(m, 60 + i * 70, 40, 60)
   );
-  // The Tools menu stays in the page, hidden, while Extensions is open.
   const open = $$('.goog-menu')[1];
   [...open.querySelectorAll('[role=menuitem]')].forEach((m, i) =>
     place(m, 200, 70 + i * 30, 180)
@@ -243,7 +237,6 @@ describe('scored matching after a site changes', () => {
       account: '',
     });
     const account = $('a[href="/settings/account"]');
-    // The old chain falls through to `nav > a:nth-of-type(2)`, now Privacy.
     expect(legacyLocate(document, old(clues))).toBe(
       $('a[href="/settings/privacy"]')
     );
@@ -278,7 +271,6 @@ describe('ambiguous matches', () => {
     const clues = { role: 'button', name: 'Edit' };
     expect(legacyLocate(document, clues)).toBeNull();
     expect(locate(document, clues)).toBeNull();
-    // A box halfway between them doesn't settle it either.
     expect(locate(document, { ...clues, box: boxAt(200) })).toBeNull();
   });
 
@@ -345,7 +337,6 @@ describe('a long page', () => {
     onElements.mockRestore();
     onDocument.mockRestore();
     expect(hit?.el).toBe(target);
-    // Headings are read only for the few candidates that could still win.
     expect(headingWalks).toBeGreaterThan(0);
     expect(headingWalks).toBeLessThan(100);
   });
@@ -361,14 +352,12 @@ describe('a long page', () => {
     const clues = record(target);
     expect(clues.css).toContain('nth-of-type(350)');
     expect(locate(document, old(clues))?.el).toBe(target);
-    // The box alone keeps the nearest rows past the cap too.
     const { css: _css, ...noCss } = old(clues);
     expect(locate(document, noCss)?.el).toBe(target);
   });
 });
 
 describe('list rows of same-named actions', () => {
-  // Rows 40px apart with the same name and a CSS path both rows match, as in repeated components.
   const rows = () => {
     document.body.innerHTML = `<ul class="list">${['Unit 1', 'Unit 2', 'Unit 3']
       .map(

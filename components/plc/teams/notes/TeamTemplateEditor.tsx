@@ -1,5 +1,3 @@
-// Lead or co-lead edits the team's own meeting-note template (TEAMS_REDESIGN T12).
-
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
@@ -18,6 +16,7 @@ import { saveTeamMeetingNoteTemplate } from '@/utils/plcNoteWrites';
 import { logError } from '@/utils/logError';
 import type { TeamMeetingTemplate } from './useTeamNotes';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 const MAX_SECTIONS = 20;
 
@@ -151,27 +150,25 @@ export const TeamTemplateEditor: React.FC<{
                 })}
                 className={`${INPUT} min-w-0 flex-1 py-1.5`}
               />
-              <select
+              <Select
                 value={s.kind}
-                onChange={(e) =>
-                  update(i, { kind: e.target.value as MeetingNoteBlockKind })
-                }
+                onChange={(value) => update(i, { kind: value })}
                 aria-label={t('teams.template.kind.label', {
                   defaultValue: 'Block kind',
                 })}
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'teams.template.kind',
                   'teams-template',
                   String(i)
                 )}
-                className={`${INPUT} py-1.5`}
+                className="w-auto"
               >
                 {kinds.map((k) => (
                   <option key={k.value} value={k.value}>
                     {k.label}
                   </option>
                 ))}
-              </select>
+              </Select>
               <IconButton
                 icon={<Trash2 className="h-3.5 w-3.5" />}
                 label={t('teams.template.remove', {

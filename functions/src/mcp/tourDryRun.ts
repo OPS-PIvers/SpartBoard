@@ -1,4 +1,3 @@
-// The connector's live tour check: hard errors refuse a save, warnings ride along (LIVE_TOUR_ONE_SHOT.md D6).
 import { TOUR_ANCHOR_LIST } from './tourAnchorList';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
 import { SETTINGS_FIELD_LIST } from './settingsFieldList';
@@ -9,7 +8,6 @@ type AnchorEntry = (typeof TOUR_ANCHOR_LIST)[number];
 const ANCHORS = new Map<string, AnchorEntry>(
   TOUR_ANCHOR_LIST.map((a) => [a.id, a])
 );
-// The runner sets these up itself before it looks for the anchor.
 const AUTO_OPENED = new Set([
   'dock-expanded',
   'widget-selected',
@@ -18,12 +16,9 @@ const AUTO_OPENED = new Set([
   'settings-open',
 ]);
 const WIDGET_TYPES = new Set(WIDGET_TYPE_LIST);
-// A row in a teacher's own list; menu item positions and Help Center rows are the same for everyone.
 const POSITIONAL = /(^|[#-])row-\d+/;
-// A field key that binds a step to whichever row of a list the teacher picks.
 const ROW_WILDCARD = 'row-*';
 const SHARED_LISTS = new Set(['help-center']);
-// Settings field kinds that hold no list of options, with the action that does work on them.
 const NOT_CHOICE: Record<string, string> = {
   text: 'type',
   textarea: 'type',
@@ -34,7 +29,6 @@ const NOT_CHOICE: Record<string, string> = {
 };
 const MIN_STEPS = 3;
 const MAX_GOOD_STEPS = 15;
-// Surfaces a Close or Cancel with closes 'own' can shut: the innermost one a step is on.
 const DIALOG_KINDS = new Set([
   'editor',
   'modal',
@@ -45,7 +39,6 @@ const DIALOG_KINDS = new Set([
 ]);
 const FILLER = /\b(simply|just|easily)\b/i;
 const LABEL_ARTICLE = /^(a|an|the|your|this)$/i;
-// Text in an anchor ref or surface id that shows a step works on a material of this kind.
 const MATERIAL_TOKENS: Record<string, readonly string[]> = {
   quiz: ['quiz'],
   'video-activity': ['video-activity'],
@@ -67,7 +60,6 @@ export interface DryRunStep {
   label?: string;
   text?: string;
   tour?: TourBindingLike;
-  /** A web-tour binding; such steps never play on the board. */
   web?: unknown;
 }
 
@@ -90,7 +82,6 @@ export interface DryRunReport {
 }
 
 export interface DryRunOptions {
-  /** How a tour that doesn't open on board.whole and close on an observe is reported; unchecked when absent. */
   bookends?: 'error' | 'warn';
 }
 
@@ -106,13 +97,11 @@ export const parseRef = (ref: string): Ref => {
   return { id, type: type || undefined, key: key || undefined };
 };
 
-/** Whether `clicked` is the control `wanted` names: same id, and the same type and key where `wanted` gives them. */
 const sameControl = (wanted: Ref, clicked: Ref): boolean =>
   wanted.id === clicked.id &&
   (!wanted.type || wanted.type === clicked.type) &&
   (!wanted.key ||
     wanted.key === clicked.key ||
-    // A click on whichever row opens what a route's row-N entry opens.
     (clicked.key === ROW_WILDCARD && /^row-\d+$/.test(wanted.key)));
 
 const stepName = (step: DryRunStep, i: number) =>
@@ -121,7 +110,6 @@ const stepName = (step: DryRunStep, i: number) =>
 const routesOf = (entry: AnchorEntry) =>
   'routes' in entry ? (entry.routes ?? []) : [];
 
-// Each surface's clicks from the board, without a tab or menu inside it.
 const SURFACE_PATHS = new Map<string, readonly string[]>();
 for (const entry of TOUR_ANCHOR_LIST)
   for (const r of routesOf(entry)) {
@@ -129,7 +117,6 @@ for (const entry of TOUR_ANCHOR_LIST)
     SURFACE_PATHS.set(r.surface, r.reveal ? r.path.slice(0, -1) : r.path);
   }
 
-/** Problems with the opening and closing steps (LIVE_TOUR_CONSISTENT_START.md C8). */
 export function bookendProblems(steps: readonly DryRunStep[]): TourProblem[] {
   if (steps.length === 0) return [];
   const out: TourProblem[] = [];
@@ -154,7 +141,6 @@ export function bookendProblems(steps: readonly DryRunStep[]): TourProblem[] {
 export const meetsBookends = (steps: readonly DryRunStep[]): boolean =>
   bookendProblems(steps).length === 0;
 
-/** Voice rules from the guide that a step's label and text break. */
 function voiceProblems(step: DryRunStep): string[] {
   const out: string[] = [];
   const text = step.text?.trim();
@@ -182,7 +168,6 @@ function voiceProblems(step: DryRunStep): string[] {
   return out;
 }
 
-/** Checks a tour's steps and setup the way playback will meet them. */
 export function dryRunTour(
   steps: readonly DryRunStep[],
   setup: DryRunSetup,
@@ -201,9 +186,7 @@ export function dryRunTour(
   const slots = new Set<number>(slotTypes.keys());
   const unbound = new Set<number>();
   const clicked: Ref[] = [];
-  // Surfaces an earlier step pointed into, so they were open by then.
   const visited = new Set<string>();
-  // The same, less what a Close or Cancel shut since, with the step that shut each.
   const live: LiveState = {
     clicked: [],
     visited: new Set(),
@@ -295,7 +278,6 @@ export function dryRunTour(
       }
       if (entry?.closes && b.action !== 'observe')
         closeSurfaces(entry, name, live);
-      // A click on a dock tile adds that widget.
       if (ref.id === 'dock.item' && ref.type && b.action !== 'observe') {
         if (setup.widgets.includes(ref.type))
           warn(
@@ -513,13 +495,10 @@ const isOpen = (
 interface LiveState {
   clicked: Ref[];
   visited: Set<string>;
-  /** Dialog surfaces in the order steps went into them. */
   dialogs: string[];
-  /** Step name that closed each surface or opener ref. */
   closedBy: Map<string, string>;
 }
 
-/** Undoes the opening of what a Close or Cancel shuts, and of every surface opened from inside it. */
 function closeSurfaces(entry: AnchorEntry, by: string, live: LiveState) {
   const own = routesOf(entry)
     .filter((r) => r.kind !== 'shared' && live.visited.has(r.surface))
@@ -564,7 +543,6 @@ function closeSurfaces(entry: AnchorEntry, by: string, live: LiveState) {
   live.dialogs = live.dialogs.filter((s) => live.visited.has(s));
 }
 
-/** Whether an earlier `#row-*` click on the same list sets the row this step follows. */
 const followsPickedRow = (
   ref: Ref,
   entry: AnchorEntry,
@@ -578,11 +556,9 @@ const followsPickedRow = (
       ANCHORS.get(c.id)?.row_list === entry.row_list
   );
 
-/** Whether an earlier click opened this anchor's list empty, so its rows are ones the tour added. */
 const openedEmpty = (ref: Ref, clicked: readonly Ref[]): boolean =>
   clicked.some((c) => ANCHORS.get(c.id)?.opens_empty === ref.id.split('.')[0]);
 
-/** Why `select` can't work on this control, or null when it may be a choice. */
 function notAChoice(
   anchor: string,
   ref: Ref,

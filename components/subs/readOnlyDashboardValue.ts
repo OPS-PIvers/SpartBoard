@@ -7,7 +7,6 @@ import type {
 } from '@/context/DashboardContextValue';
 import type { Dashboard } from '@/types';
 
-/** The parts a read-only dashboard really implements; everything else is a no-op. */
 export type ReadOnlyDashboardParts = Pick<
   DashboardContextValue,
   | 'isActiveBoardReadOnly'
@@ -35,12 +34,10 @@ const DEFAULT_ANNOTATION_STATE: AnnotationState = {
   shapeFill: false,
 };
 
-/** A DashboardContextValue that never writes: the /subs board and the /subs tour layer use it. */
 export function buildReadOnlyDashboardValue(
   parts: ReadOnlyDashboardParts
 ): DashboardContextValue {
   return {
-    // === Real implementations (the four that matter) =====================
     driveService: null,
     collectionsApi: {
       collections: [],
@@ -62,7 +59,6 @@ export function buildReadOnlyDashboardValue(
     updateWidget: parts.updateWidget,
     bringToFront: parts.bringToFront,
 
-    // === Safe defaults =================================================
     toasts: parts.toasts,
     loading: false,
     isSaving: false,
@@ -82,12 +78,9 @@ export function buildReadOnlyDashboardValue(
     rosters: parts.rosters,
     viewerRosterId: parts.viewerRosterId,
 
-    // === No-op actions =================================================
     addToast: parts.addToast,
     removeToast: parts.removeToast,
 
-    // Dashboard CRUD — subs never create / delete / rename / load /
-    // reorder dashboards.
     createNewDashboard: NOOP_ASYNC as (
       name: string,
       data?: Dashboard
@@ -107,9 +100,6 @@ export function buildReadOnlyDashboardValue(
     setActiveCollectionId: NOOP,
     setGradeFilter: NOOP,
 
-    // Widget CRUD — disallowed for subs. The read-only flag already
-    // blocks the canonical provider; we no-op here so a misbehaving
-    // widget that calls these directly cannot mutate the board.
     addWidget: NOOP,
     addWidgets: NOOP,
     removeWidget: NOOP,
@@ -134,7 +124,6 @@ export function buildReadOnlyDashboardValue(
     updateWidgets: NOOP,
     updateWidgetConfigsAcrossBoards: () => Promise.resolve(),
 
-    // Annotation / zoom / selection — disabled for subs.
     openAnnotation: NOOP,
     closeAnnotation: NOOP,
     updateAnnotationState: () => false,
@@ -154,7 +143,6 @@ export function buildReadOnlyDashboardValue(
     ungroupWidgets: NOOP,
     setGroupBuildMode: NOOP,
 
-    // Collection sharing — subs never originate collection shares.
     shareCollection: () => Promise.resolve(''),
     shareLinkedCollection: () => Promise.resolve(''),
     countLinkedBoardRemovals: () => 0,
@@ -177,7 +165,6 @@ export function buildReadOnlyDashboardValue(
     setPendingSharedCollectionId: NOOP,
     clearPendingSharedCollection: NOOP,
 
-    // Sharing — subs never originate shares of their own.
     shareDashboard: NOOP_ASYNC_STRING,
     shareSubstituteDashboard: (
       _input: SubstituteShareInput
@@ -199,7 +186,6 @@ export function buildReadOnlyDashboardValue(
     clearPendingQuizReveal: NOOP,
     setPendingQuizReveal: NOOP,
 
-    // Roster CRUD — subs only read the shared rosters.
     addRoster: () => Promise.resolve(''),
     updateRoster: NOOP_ASYNC,
     deleteRoster: NOOP_ASYNC,

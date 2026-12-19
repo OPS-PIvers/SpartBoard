@@ -1,4 +1,4 @@
-// Random-number questions in the quiz editor: the numbers under the prompt and the formula answer.
+import { TextField } from '@/components/common/TextField';
 import React from 'react';
 import { RefreshCw, X } from 'lucide-react';
 import type { CalcSpec, CalcVariable, QuizQuestion } from '@/types';
@@ -14,10 +14,13 @@ import {
 } from '@/utils/quizCalculated';
 import {
   calcFormulaProblem,
+  calcLevel2Problem,
   calcModifiedProblem,
 } from '@/utils/quizCalcProblem';
-import { inputClass, labelClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { DraftNumberInput } from './DraftNumberInput';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 const smallInput =
   'w-full bg-white border border-slate-300 rounded-lg text-slate-900 text-sm px-2 py-1.5 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary';
@@ -30,7 +33,6 @@ const VarName: React.FC<{ name: string }> = ({ name }) => (
 
 const SAMPLE_KEYS = Array.from({ length: 12 }, (_, i) => `sample-${i + 1}`);
 
-/** Sample numbers the editor previews with; never a real student's. */
 const sampleValues = (q: QuizQuestion, sample: number) =>
   q.calc
     ? drawCalcValues(
@@ -39,7 +41,6 @@ const sampleValues = (q: QuizQuestion, sample: number) =>
       )
     : {};
 
-/** Under the prompt: a sample of what a student sees, then one row per random number. */
 export const CalcNumbersSection: React.FC<{
   question: QuizQuestion;
   onChange: (updates: Partial<QuizQuestion>) => void;
@@ -72,16 +73,15 @@ export const CalcNumbersSection: React.FC<{
         <p className="flex-1 min-w-0 text-sm text-slate-800 whitespace-pre-line wrap-break-word">
           <PromptText text={fillCalcPrompt(q.text, calc, values)} />
         </p>
-        <button
-          type="button"
+        <IconButton
+          icon={<RefreshCw className="w-4 h-4" />}
+          label="New numbers"
+          size="xs"
+          shape="rounded"
+          className="shrink-0"
           onClick={onNextSample}
-          title="New numbers"
-          aria-label="New numbers"
-          className="shrink-0 p-1 rounded-md text-slate-400 hover:text-slate-700 touch-target-expand"
           {...tourTypeAttr('quiz-editor.calc-new-numbers', 'quiz')}
-        >
-          <RefreshCw className="w-4 h-4" />
-        </button>
+        />
       </div>
       <div>
         <span className={labelClass}>Random numbers</span>
@@ -153,13 +153,11 @@ export const CalcNumbersSection: React.FC<{
   );
 };
 
-/** Keeps From at or below To: the field just edited wins. */
 function fixRange(v: CalcVariable, patch: Partial<CalcVariable>): CalcVariable {
   if (v.min <= v.max) return v;
   return patch.min !== undefined ? { ...v, max: v.min } : { ...v, min: v.max };
 }
 
-/** Correct Answer for a random-number question: the formula, how close counts, rounding and unit. */
 export const CalcAnswerField: React.FC<{
   question: QuizQuestion;
   onChange: (updates: Partial<QuizQuestion>) => void;
@@ -176,6 +174,11 @@ export const CalcAnswerField: React.FC<{
   const problem = calcFormulaProblem(calc);
   const needsModified = calcModifiedNeedsAnswer(q.modifiedText, calc, q.text);
   const modifiedProblem = calcModifiedProblem(calc, q.modifiedText, q.text);
+  const level2 = q.modifiedLevel2;
+  const needsLevel2 =
+    !!level2?.text?.trim() &&
+    calcModifiedNeedsAnswer(level2.text, calc, q.text);
+  const level2Problem = needsLevel2 ? calcLevel2Problem(q) : null;
   const shown =
     !problem && calc.formula.trim() ? formatCalcAnswer(calc, values) : '';
   const relative = calc.tolerance.kind === 'relative';
@@ -185,12 +188,15 @@ export const CalcAnswerField: React.FC<{
       : calc.tolerance.amount;
   return (
     <div>
-      <label
+      <SectionLabel
+        size="xs"
+        tracking="wider"
+        tone="success"
+        space="xs"
         htmlFor="calc-formula"
-        className="block font-bold text-emerald-700 text-xs uppercase tracking-wider mb-1"
       >
         Correct Answer
-      </label>
+      </SectionLabel>
       <div className="flex items-center gap-2 min-h-11 px-3 border-2 rounded-lg bg-white border-emerald-500/30 focus-within:border-emerald-500">
         <span className="text-emerald-800 font-bold" aria-hidden>
           =
@@ -222,20 +228,18 @@ export const CalcAnswerField: React.FC<{
             htmlFor="calc-modified-answer"
             className="shrink-0 text-xs font-bold text-slate-500"
           >
-            Modified answer
+            {needsLevel2 ? 'Level 1 answer' : 'Modified answer'}
           </label>
-          <input
+          <TextField
             id="calc-modified-answer"
-            type="text"
+            size="md"
             inputMode="decimal"
             value={calc.modifiedAnswer ?? ''}
             maxLength={40}
             autoComplete="off"
-            onChange={(e) =>
-              set({ modifiedAnswer: e.target.value || undefined })
-            }
-            className={`${smallInput} max-w-32`}
-            {...tourTypeAttr('quiz-editor.calc-modified-answer', 'quiz')}
+            onChange={(v) => set({ modifiedAnswer: v || undefined })}
+            className="max-w-32"
+            anchor={tourTypeAttr('quiz-editor.calc-modified-answer', 'quiz')}
           />
           {calc.unit && (
             <span className="text-sm text-slate-500">{calc.unit}</span>
@@ -246,6 +250,40 @@ export const CalcAnswerField: React.FC<{
         <p role="status" className="mt-1 text-xxs font-bold text-amber-700">
           {modifiedProblem.charAt(0).toUpperCase()}
           {modifiedProblem.slice(1)}.
+        </p>
+      )}
+      {needsLevel2 && (
+        <div className="flex items-center gap-2 mt-2">
+          <label
+            htmlFor="calc-level2-answer"
+            className="shrink-0 text-xs font-bold text-slate-500"
+          >
+            Level 2 answer
+          </label>
+          <TextField
+            id="calc-level2-answer"
+            size="md"
+            inputMode="decimal"
+            value={level2?.answer ?? ''}
+            maxLength={40}
+            autoComplete="off"
+            onChange={(v) =>
+              onChange({
+                modifiedLevel2: { ...level2, answer: v || undefined },
+              })
+            }
+            className="max-w-32"
+            anchor={tourTypeAttr('quiz-editor.calc-level2-answer', 'quiz')}
+          />
+          {calc.unit && (
+            <span className="text-sm text-slate-500">{calc.unit}</span>
+          )}
+        </div>
+      )}
+      {level2Problem && level2?.answer?.trim() && (
+        <p role="status" className="mt-1 text-xxs font-bold text-amber-700">
+          {level2Problem.charAt(0).toUpperCase()}
+          {level2Problem.slice(1)}.
         </p>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-[1.3fr_1fr_1fr] gap-3 mt-3">
@@ -322,14 +360,12 @@ export const CalcAnswerField: React.FC<{
           <label htmlFor="calc-unit" className={labelClass}>
             Unit
           </label>
-          <input
+          <TextField
             id="calc-unit"
-            type="text"
             value={calc.unit ?? ''}
             maxLength={20}
-            onChange={(e) => set({ unit: e.target.value || undefined })}
-            className={inputClass}
-            {...tourTypeAttr('quiz-editor.calc-unit', 'quiz')}
+            onChange={(v) => set({ unit: v || undefined })}
+            anchor={tourTypeAttr('quiz-editor.calc-unit', 'quiz')}
           />
         </div>
       </div>

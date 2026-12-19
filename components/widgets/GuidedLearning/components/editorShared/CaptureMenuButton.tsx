@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { createPortal } from 'react-dom';
 import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
@@ -14,8 +15,6 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { Z_INDEX } from '@/config/zIndex';
 import type { CaptureMode } from '../ScreenCaptureModal';
 import { usePopoverPosition } from './usePopoverPosition';
-
-// ─── Capture menu (Snap / Record / From video) ───────────────────────────────
 
 const CAPTURE_OPTIONS: {
   value: CaptureMode;
@@ -81,12 +80,11 @@ export const CaptureMenuButton: React.FC<{
         typeof document !== 'undefined' &&
         createPortal(
           <WidgetAccentScope>
-            <div
+            <MenuPanel
               ref={popoverRef}
-              role="menu"
               data-widget-portal=""
               data-click-outside-ignore="true"
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg"
+              className="overflow-hidden"
               style={{
                 position: 'fixed',
                 top: pos.top,
@@ -97,37 +95,25 @@ export const CaptureMenuButton: React.FC<{
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
                   e.nativeEvent.stopImmediatePropagation();
-                  // Also stop React's synthetic bubble: this popover renders in
-                  // the widget settings panel wrapped by DraggableWindow's
-                  // onKeyDown, whose flipped-close branch would otherwise fire and
-                  // close the whole settings panel along with this popover.
                   e.stopPropagation();
                   setOpen(false);
                 }
               }}
             >
               {CAPTURE_OPTIONS.map((opt) => (
-                <button
+                <MenuRow
                   {...itemAnchor?.(opt.value)}
                   key={opt.value}
-                  role="menuitem"
-                  type="button"
+                  icon={opt.icon}
+                  label={opt.label}
+                  description={opt.desc}
                   onClick={() => {
                     setOpen(false);
                     onPick(opt.value);
                   }}
-                  className="flex w-full items-start gap-2.5 px-3 py-2 text-left text-slate-700 transition-colors hover:bg-slate-100"
-                >
-                  <opt.icon className="w-4 h-4 mt-0.5 shrink-0 text-brand-blue-primary" />
-                  <span>
-                    <span className="block font-bold text-xs">{opt.label}</span>
-                    <span className="block text-xxs text-slate-500 leading-snug">
-                      {opt.desc}
-                    </span>
-                  </span>
-                </button>
+                />
               ))}
-            </div>
+            </MenuPanel>
           </WidgetAccentScope>,
           document.body
         )}

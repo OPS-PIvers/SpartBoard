@@ -1,4 +1,3 @@
-// Server mirrors of the quiz / question bank save paths (hooks/useQuiz.ts saveQuiz, hooks/useQuestionBanks.ts saveBank).
 import type * as admin from '../firebaseAdmin';
 import { hashQuestionForTranslation } from '../quizTranslationHash';
 import { ToolError } from './activity';
@@ -10,7 +9,6 @@ type Firestore = admin.firestore.Firestore;
 export type StoredQuestionType =
   'MC' | 'FIB' | 'Matching' | 'Ordering' | 'MA' | 'free-response';
 
-/** StoredQuestion without its type, so the video store can widen it. */
 export interface StoredQuestionFields {
   id: string;
   timeLimit: number;
@@ -32,12 +30,10 @@ export interface StoredQuestionFields {
   [extra: string]: unknown;
 }
 
-/** Mirrors QuizQuestion in types.ts; unknown fields ride along untouched. */
 export interface StoredQuestion extends StoredQuestionFields {
   type: StoredQuestionType;
 }
 
-/** QuizData / QuestionBankData share this shape on Drive. */
 export interface QuizContent {
   id: string;
   title: string;
@@ -73,8 +69,6 @@ export const MC_MAX_WRONG = 4;
 export const LIST_MAX = 12;
 export const MA_MAX_OPTIONS = 6;
 
-// ── Tool-facing question format ────────────────────────────────────────────
-
 export type FriendlyType =
   | 'multiple_choice'
   | 'choose_all'
@@ -103,19 +97,14 @@ export interface FriendlyQuestion {
   max_words?: number;
   standards?: string[];
   learning_targets?: string[];
-  /** Depth of Knowledge 1-4; null clears it. */
   dok?: 1 | 2 | 3 | 4 | null;
-  /** Why the answer is right; null clears it. */
   explanation?: string | null;
-  /** multiple_choice / choose_all: why each choice is right or wrong; null clears them. */
   option_explanations?: { option: string; explanation: string }[] | null;
-  /** free_response: library rubric to attach; null removes the attached one. */
   rubric_id?: string | null;
-  /** multiple_choice / choose_all: true shows the choices in `choices_in_order` even when answers are shuffled. */
   keep_choice_order?: boolean;
-  /** multiple_choice / choose_all: every choice once, in the order students see it with keep_choice_order. */
   choices_in_order?: string[];
-  /** A picture ref to attach to this question as a new image. */
+  modified_text?: string | null;
+  level2_text?: string | null;
   add_picture?: string;
   picture_placement?: 'beside' | 'in_question';
 }
@@ -137,7 +126,6 @@ const TO_FRIENDLY: Record<StoredQuestionType, FriendlyType> = {
   'free-response': 'free_response',
 };
 
-/** Fields owned by the answer key; replaced wholesale whenever Claude edits a question. */
 const KEY_FIELDS = [
   'correctAnswer',
   'incorrectAnswers',
@@ -152,7 +140,6 @@ const KEY_FIELDS = [
   'maxWords',
   'needsKey',
 ] as const;
-/** Type-specific extras that no longer make sense once the type changes. */
 const TYPE_BOUND_EXTRAS = [
   'answerImages',
   'matchingTermImages',
@@ -173,7 +160,6 @@ const TYPE_BOUND_EXTRAS = [
   'paperOwnTest',
 ] as const;
 
-/** Joins per-blank answers in a multi-blank key; mirrors utils/quizFibBlanks.ts. */
 const FIB_BLANK_SEP = '\u001F';
 
 const stripSep = (value: string): string => value.split(FIB_BLANK_SEP).join('');
@@ -189,7 +175,6 @@ function assertNoPipe(n: number, values: string[], what: string): void {
   }
 }
 
-/** Options in the order the teacher's own paper prints them (mirrors `rowsFromQuestion`). */
 function printedOptions(q: StoredQuestion): string[] {
   const rows = [
     ...(q.correctAnswer.trim() ? [q.correctAnswer] : []),
@@ -203,7 +188,6 @@ function printedOptions(q: StoredQuestion): string[] {
   return valid ? order.map((i) => rows[i]) : rows;
 }
 
-/** Same options as the paper: keep its lettering. Different options: the paper no longer describes them. */
 function keepPrintedOrder(next: StoredQuestion, existing: StoredQuestion) {
   const printed = printedOptions(existing);
   const rows = [next.correctAnswer, ...next.incorrectAnswers];
@@ -218,14 +202,12 @@ function keepPrintedOrder(next: StoredQuestion, existing: StoredQuestion) {
   if (order.some((v, i) => v !== i)) next.optionOrder = order;
 }
 
-/** Stored rows in the shape `optionOrder` indexes: right options, then wrong ones. */
 function storedChoiceRows(q: StoredQuestion): string[] {
   const right =
     q.type === 'MA' ? q.correctAnswer.split('|') : [q.correctAnswer];
   return [...right.filter((s) => s.trim() !== ''), ...q.incorrectAnswers];
 }
 
-/** Indices into `rows` for `wanted`, or null when `wanted` isn't the same choices. */
 function orderFor(rows: string[], wanted: string[]): number[] | null {
   if (wanted.length !== rows.length) return null;
   const used = new Set<number>();
@@ -239,7 +221,6 @@ function orderFor(rows: string[], wanted: string[]): number[] | null {
   return order;
 }
 
-/** Sets the per-question shuffle lock and editor order; an unchanged choice set keeps its saved order. */
 function applyChoiceOrder(
   base: StoredQuestion,
   input: FriendlyQuestion,
@@ -284,7 +265,6 @@ function applyChoiceOrder(
       );
     }
   }
-  // A locked question would otherwise fall back to answer-first for every student.
   if (
     !order &&
     base.keepOptionOrder === true &&
@@ -303,7 +283,6 @@ function applyChoiceOrder(
   }
 }
 
-/** Choice texts of an MC or MA question, right ones first; mirrors explainableOptions in utils/quizExplanations.ts. */
 function explainableOptions(q: StoredQuestion): string[] {
   if (q.type !== 'MC' && q.type !== 'MA') return [];
   const right =
@@ -353,7 +332,6 @@ function applyExplanations(
   else delete base.optionExplanations;
 }
 
-/** Tool input → stored question, keeping the existing question's non-key extras (targets, stimuli, rubric). */
 export function toStoredQuestion(
   input: FriendlyQuestion,
   n: number,
@@ -362,7 +340,6 @@ export function toStoredQuestion(
 ): StoredQuestion {
   const type = TO_STORED[input.type];
   const text = input.text.trim();
-  // A teacher's recorded prompt stands in for text; it is kept from `existing`.
   if (!text && !existing?.promptAudio)
     throw new ToolError(`Question ${n}: text is required.`);
   const base: StoredQuestion = {
@@ -383,10 +360,22 @@ export function toStoredQuestion(
         continue;
       base[k] = v;
     }
-    // A rewritten prompt makes the teacher's modified wording stale.
     if (existing.text !== text || existing.type !== type) {
       delete base.modifiedText;
       delete base.modifiedPromptAudio;
+      const level2 = existing.modifiedLevel2;
+      if (level2 && typeof level2 === 'object' && !Array.isArray(level2)) {
+        const kept: Record<string, unknown> = { ...level2 };
+        delete kept.text;
+        delete kept.promptAudio;
+        delete kept.answer;
+        if (existing.type !== type) {
+          delete kept.rubricSnapshot;
+          delete kept.rubricId;
+        }
+        if (Object.keys(kept).length > 0) base.modifiedLevel2 = kept;
+        else delete base.modifiedLevel2;
+      }
     }
   }
   if (input.points !== undefined) base.points = input.points;
@@ -490,7 +479,6 @@ export function toStoredQuestion(
       }
       assertNoPipe(n, items, 'items');
       base.correctAnswer = items.join('|');
-      // Item images follow their item's text, so a reorder keeps them and a renamed item loses its own.
       if (
         existing?.type === 'Ordering' &&
         Array.isArray(existing.orderingImages)
@@ -517,10 +505,51 @@ export function toStoredQuestion(
   }
   applyChoiceOrder(base, input, existing, n);
   applyExplanations(base, input, n);
+  applyModifiedWording(base, input, n, existing);
   return base;
 }
 
-/** Stored question → tool output (inverse of toStoredQuestion). */
+function applyModifiedWording(
+  base: StoredQuestion,
+  input: FriendlyQuestion,
+  n: number,
+  existing: StoredQuestion | undefined
+): void {
+  const reworded =
+    !!existing && (existing.text !== base.text || existing.type !== base.type);
+  const oldL2 = (existing?.modifiedLevel2 as { text?: unknown } | undefined)
+    ?.text;
+  const l1 =
+    reworded && input.modified_text === existing.modifiedText
+      ? undefined
+      : input.modified_text;
+  const l2 =
+    reworded && input.level2_text === oldL2 ? undefined : input.level2_text;
+  if (l1 === undefined && l2 === undefined) return;
+  if (base.calc && (l1 || l2)) {
+    throw new ToolError(
+      `Question ${n}: random-number questions get modified wording in SpartBoard, where the typed answer is set.`
+    );
+  }
+  if (l1 !== undefined) {
+    const text = l1?.trim() ?? '';
+    if (text) base.modifiedText = text;
+    else delete base.modifiedText;
+  }
+  if (l2 !== undefined) {
+    const text = l2?.trim() ?? '';
+    const prev = base.modifiedLevel2;
+    const level2: Record<string, unknown> =
+      prev && typeof prev === 'object' && !Array.isArray(prev)
+        ? { ...(prev as Record<string, unknown>) }
+        : {};
+    delete level2.text;
+    if (text) level2.text = text;
+    if (Object.keys(level2).length > 0) base.modifiedLevel2 = level2;
+    else delete base.modifiedLevel2;
+  }
+}
+
 export function toFriendlyQuestion(q: StoredQuestion): FriendlyQuestion & {
   needs_answer_key?: boolean;
   attached_media?: number;
@@ -535,7 +564,6 @@ export function toFriendlyQuestion(q: StoredQuestion): FriendlyQuestion & {
     type: TO_FRIENDLY[q.type] ?? 'free_response',
     text: q.text,
   };
-  // The teacher recorded this prompt; empty text is on purpose and stays empty.
   if (q.promptAudio) out.recorded_prompt = true;
   if (Array.isArray(q.stimulusIds) && q.stimulusIds.length > 0)
     out.attached_media = q.stimulusIds.length;
@@ -620,13 +648,15 @@ export function toFriendlyQuestion(q: StoredQuestion): FriendlyQuestion & {
       if (typeof q.rubricId === 'string' && q.rubricSnapshot)
         out.rubric_id = q.rubricId;
   }
+  if (typeof q.modifiedText === 'string' && q.modifiedText.trim())
+    out.modified_text = q.modifiedText;
+  const level2 = q.modifiedLevel2 as { text?: unknown } | undefined;
+  if (typeof level2?.text === 'string' && level2.text.trim())
+    out.level2_text = level2.text;
   if (questionNeedsKey(q)) out.needs_answer_key = true;
   return out;
 }
 
-// ── Metadata mirrors ───────────────────────────────────────────────────────
-
-/** Mirrors buildQuizSearchText in utils/quizSearchText.ts. */
 export function buildSearchText(questions: StoredQuestion[]): string {
   return questions
     .map((q) => q.text)
@@ -637,7 +667,6 @@ export function buildSearchText(questions: StoredQuestion[]): string {
     .slice(0, 2000);
 }
 
-/** Mirrors quizOrder in utils/questionBanks.ts for question entries: drops removed ids, appends new ones last. */
 export function reconcileQuestionOrder(
   order: unknown,
   questions: StoredQuestion[]
@@ -660,7 +689,6 @@ export function reconcileQuestionOrder(
   return out;
 }
 
-/** Mirrors isMissingKey in utils/quizNeedsKey.ts. */
 function isMissingKey(q: StoredQuestion): boolean {
   if (q.type === 'free-response') return false;
   if (q.type === 'MA') {
@@ -673,11 +701,9 @@ function isMissingKey(q: StoredQuestion): boolean {
   return !q.correctAnswer?.trim();
 }
 
-/** Mirrors questionNeedsKey in utils/quizNeedsKey.ts. */
 export const questionNeedsKey = (q: StoredQuestion): boolean =>
   !!q.needsKey && isMissingKey(q);
 
-/** Mirrors clearSatisfiedNeedsKey in utils/quizNeedsKey.ts. */
 export function clearSatisfiedNeedsKey(
   questions: StoredQuestion[]
 ): StoredQuestion[] {
@@ -694,7 +720,6 @@ interface TranslationIndexEntry {
   [k: string]: unknown;
 }
 
-/** Mirrors recomputeTranslationIndex in utils/quizTranslationIndex.ts (every type is translatable). */
 export function recomputeTranslationIndex(
   existing: Record<string, TranslationIndexEntry> | undefined,
   questions: StoredQuestion[]
@@ -717,7 +742,6 @@ export function recomputeTranslationIndex(
   return next;
 }
 
-/** Mirrors bankTargetIndex in utils/questionBanks.ts (question tags merged with the bank's own). */
 export function bankTargetIndex(
   bank: Pick<QuizContent, 'questions' | 'targets'>
 ): {
@@ -748,7 +772,6 @@ const markOf = (v: unknown): string | null => {
   return typeof id === 'string' && id !== '' ? id : null;
 };
 
-/** District library origin, mirroring utils/districtLibraryOrigin.ts: it only grows, so a rewrite never clears it. */
 export function districtOriginFor(
   content: QuizContent,
   existing: Record<string, unknown> | null
@@ -770,7 +793,6 @@ export function districtOriginFor(
   return ids.size > 0 ? [...ids].sort() : undefined;
 }
 
-/** Mirrors the metadata doc useQuiz.saveQuiz / buildBankMetadata write, plus preserved library fields. */
 export function buildMetadata(
   kind: QuizKind,
   content: QuizContent,
@@ -820,7 +842,6 @@ export function buildMetadata(
       content.questions
     ),
     language: content.language,
-    // Keeps library content off share links after a connector edit (M30).
     districtOrigin: districtOriginFor(content, existing),
     districtLinkedItemId: existing?.districtLinkedItemId,
     ...preserved,
@@ -840,7 +861,6 @@ export async function readMetadata(
   return snap.exists ? (snap.data() as Record<string, unknown>) : null;
 }
 
-/** Mirrors normalizeLegacyQuestionType in utils/quizQuestionNormalize.ts. */
 export function normalizeContent(raw: unknown, id: string): QuizContent {
   const data = (raw ?? {}) as Partial<QuizContent>;
   const questions = (Array.isArray(data.questions) ? data.questions : []).map(

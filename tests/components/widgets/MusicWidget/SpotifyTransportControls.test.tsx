@@ -1,11 +1,3 @@
-/**
- * SpotifyTransportControls — the single shared transport row used by all three
- * personal-Spotify player surfaces. These tests verify the standard
- * shuffle·prev·play·next·repeat control set: all five render with accessible
- * names, each forwards to its handler, shuffle/repeat reflect active state
- * (aria-pressed + Repeat1 icon at mode 2), and everything is disabled until the
- * device is ready.
- */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { SpotifyTransportControls } from '@/components/widgets/MusicWidget/SpotifyTransportControls';
@@ -90,7 +82,6 @@ describe('SpotifyTransportControls', () => {
     );
     const repeat = screen.getByRole('button', { name: /Repeat one/i });
     expect(repeat).toHaveAttribute('aria-pressed', 'true');
-    // lucide Repeat1 renders the "repeat-1" class; plain Repeat does not.
     expect(container.querySelector('.lucide-repeat-1')).toBeInTheDocument();
   });
 

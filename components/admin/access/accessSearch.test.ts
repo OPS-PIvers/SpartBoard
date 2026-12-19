@@ -68,6 +68,20 @@ describe('preview groups', () => {
     expect(previewGroupChildren('paper-answer-sheets', all)).toEqual([]);
   });
 
+  it('nests Nudge, Nudge note and Screenshot under Quiz Live view', () => {
+    const kids = previewGroupChildren('quiz-live-view', previewFeatures());
+    expect([...kids].sort()).toEqual([
+      'quiz-live-view-nudge',
+      'quiz-live-view-nudge-note',
+      'quiz-live-view-screenshot',
+    ]);
+    expect(kids.map(groupChildLabel).sort()).toEqual([
+      'Nudge',
+      'Nudge note',
+      'Screenshot',
+    ]);
+  });
+
   it('lists the paid Speech to text extras on their own now Speech to text is permanent', () => {
     const all = previewFeatures();
     expect(all).not.toContain('speech-to-text');

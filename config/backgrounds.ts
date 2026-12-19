@@ -1,4 +1,3 @@
-// New boards start on the light Snowy gradient so the dock and window text stay readable (GETTING_STARTED.md D23).
 export const DEFAULT_BOARD_BACKGROUND =
   'bg-gradient-to-br from-blue-100 via-white to-blue-50';
 
@@ -105,7 +104,6 @@ export const BACKGROUND_GRADIENTS = [
     id: 'bg-gradient-to-br from-emerald-950 via-green-900 to-slate-800',
     label: 'Chalkboard',
   },
-  // Weather-specific gradients (used by Weather Widget Nexus sync)
   {
     id: 'bg-gradient-to-br from-blue-400 via-sky-300 to-blue-200',
     label: 'Sunny',

@@ -18,8 +18,10 @@ import {
 } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { DraftNumberField } from './DraftNumberField';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
-// Both defaults surfaces share one buildingDefaults[buildingId] record.
 type ActivityWallBuildingRecord = ActivityWallBuildingConfig &
   Partial<BuildingActivityWallDefaults>;
 
@@ -113,45 +115,42 @@ export const ActivityWallConfigurationPanel: React.FC<
           >
             Default Layout
           </label>
-          <select
+          <Select
             id="aw-default-layout"
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'activity-wall',
               'defaultLayout'
             )}
             value={currentBuildingConfig.defaultLayout ?? 'wall'}
-            onChange={(event) =>
+            onChange={(next) =>
               handleUpdateBuilding({
-                defaultLayout: event.target.value as ActivityWallLayout,
+                defaultLayout: next,
               })
             }
-            className="w-full px-3 py-2 border border-slate-200 bg-white rounded-xl text-sm focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
           >
             {LAYOUT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
           <span className="text-sm font-semibold text-slate-700">
             Allow Guests by Default
           </span>
-          <input
-            type="checkbox"
-            {...tourFieldAttr(
+          <Checkbox
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'activity-wall',
               'defaultAllowGuests'
             )}
             checked={currentBuildingConfig.defaultAllowGuests ?? false}
-            onChange={(event) =>
-              handleUpdateBuilding({ defaultAllowGuests: event.target.checked })
+            onChange={(checked) =>
+              handleUpdateBuilding({ defaultAllowGuests: checked })
             }
-            className="h-4 w-4 accent-brand-blue-primary"
           />
         </label>
 
@@ -159,18 +158,16 @@ export const ActivityWallConfigurationPanel: React.FC<
           <span className="text-sm font-semibold text-slate-700">
             Show Student Names by Default
           </span>
-          <input
-            type="checkbox"
-            {...tourFieldAttr(
+          <Checkbox
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'activity-wall',
               'defaultShowNames'
             )}
             checked={currentBuildingConfig.defaultShowNames ?? false}
-            onChange={(event) =>
-              handleUpdateBuilding({ defaultShowNames: event.target.checked })
+            onChange={(checked) =>
+              handleUpdateBuilding({ defaultShowNames: checked })
             }
-            className="h-4 w-4 accent-brand-blue-primary"
           />
         </label>
 
@@ -242,20 +239,18 @@ export const ActivityWallConfigurationPanel: React.FC<
             <span className="text-sm font-semibold text-slate-700">
               Require Moderation by Default
             </span>
-            <input
-              type="checkbox"
-              {...tourFieldAttr(
+            <Checkbox
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'activity-wall',
                 'defaultModerationEnabled'
               )}
               checked={currentBuildingConfig.defaultModerationEnabled ?? false}
-              onChange={(event) =>
+              onChange={(checked) =>
                 handleUpdateBuilding({
-                  defaultModerationEnabled: event.target.checked,
+                  defaultModerationEnabled: checked,
                 })
               }
-              className="h-4 w-4 accent-brand-blue-primary"
             />
           </label>
         </div>
@@ -267,9 +262,9 @@ export const ActivityWallConfigurationPanel: React.FC<
           >
             Default Participant Identification
           </label>
-          <select
+          <Select
             id="aw-default-identification-mode"
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'activity-wall',
               'defaultIdentificationMode'
@@ -277,13 +272,11 @@ export const ActivityWallConfigurationPanel: React.FC<
             value={
               currentBuildingConfig.defaultIdentificationMode ?? 'anonymous'
             }
-            onChange={(event) =>
+            onChange={(next) =>
               handleUpdateBuilding({
-                defaultIdentificationMode: event.target
-                  .value as ActivityWallIdentificationMode,
+                defaultIdentificationMode: next,
               })
             }
-            className="w-full px-3 py-2 border border-slate-200 bg-white rounded-xl text-sm focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
           >
             {IDENTIFICATION_OPTIONS.map((option) => (
               <option key={option} value={option}>
@@ -292,14 +285,14 @@ export const ActivityWallConfigurationPanel: React.FC<
                   : option.charAt(0).toUpperCase() + option.slice(1)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 
       <div className="border-t border-slate-200 pt-6">
-        <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">
+        <SectionLabel as="h4" size="xs" weight="black" tone="faint" space="xs">
           Appearance Defaults
-        </h4>
+        </SectionLabel>
         <p className="text-xs text-slate-500 font-bold mb-3">
           Pre-populates new Activity Wall widgets in this building. Teachers can
           still change these per widget.
@@ -312,21 +305,20 @@ export const ActivityWallConfigurationPanel: React.FC<
             >
               Default Font Family
             </label>
-            <select
+            <Select
               id={`aw-font-${selectedBuildingId}`}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'activity-wall',
                 'fontFamily'
               )}
               value={currentBuildingConfig.fontFamily ?? 'global'}
-              onChange={(event) => {
-                const selected = event.target.value;
+              onChange={(next) => {
+                const selected = next;
                 handleUpdateBuilding({
                   fontFamily: selected === 'global' ? undefined : selected,
                 });
               }}
-              className="w-full px-3 py-2 border border-slate-200 bg-white rounded-xl text-sm focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
             >
               {FONTS.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -335,7 +327,7 @@ export const ActivityWallConfigurationPanel: React.FC<
                     : `${f.label} (${f.icon})`}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="space-y-1">
@@ -407,28 +399,26 @@ export const ActivityWallConfigurationPanel: React.FC<
             >
               Default Photo Size
             </label>
-            <select
+            <Select
               id={`aw-image-size-${selectedBuildingId}`}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'activity-wall',
                 'imageSize'
               )}
               value={currentBuildingConfig.imageSize ?? 'medium'}
-              onChange={(event) =>
+              onChange={(next) =>
                 handleUpdateBuilding({
-                  imageSize: event.target
-                    .value as BuildingActivityWallDefaults['imageSize'],
+                  imageSize: next,
                 })
               }
-              className="w-full px-3 py-2 border border-slate-200 bg-white rounded-xl text-sm focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
             >
               {IMAGE_SIZE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
       </div>

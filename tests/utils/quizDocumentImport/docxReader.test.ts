@@ -1,12 +1,11 @@
-/**
- * The Word reader (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D2, D4, D13). Fixtures
- * are real .docx archives built with JSZip rather than stubs, so the test
- * fails if the parts of the format we depend on are read wrongly.
- */
 import { describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
 import { readDocx } from '@/utils/quizDocumentImport/docxReader';
 import { parseQuestionLines } from '@/utils/quizDocumentImport/parseQuestions';
+
+const PNG_BYTES = new Uint8Array([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+]);
 
 const W =
   'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
@@ -14,7 +13,6 @@ const R =
   'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 const A = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"';
 
-/** One run, optionally bold / underlined / highlighted. */
 const run = (
   text: string,
   mark?: 'b' | 'u' | 'highlight' | 'b-off'
@@ -39,7 +37,10 @@ const drawingPara = (embedId: string, text = ''): string =>
 
 async function makeDocx(
   body: string,
-  opts: { rels?: Record<string, string>; media?: Record<string, string> } = {}
+  opts: {
+    rels?: Record<string, string>;
+    media?: Record<string, string | Uint8Array>;
+  } = {}
 ): Promise<Blob> {
   const zip = new JSZip();
   zip.file(
@@ -140,6 +141,20 @@ describe('readDocx — the answer marked in the document', () => {
 });
 
 describe('readDocx — pictures', () => {
+  it('takes no picture from an SVG renamed as a PNG', async () => {
+    const { lines, images } = await readDocx(
+      await makeDocx(drawingPara('rId5', '1. Look'), {
+        rels: { rId5: 'media/evil.png' },
+        media: {
+          'word/media/evil.png':
+            '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+        },
+      })
+    );
+    expect(images).toEqual([]);
+    expect(lines[0].imageIds ?? []).toEqual([]);
+  });
+
   it('pulls a picture out and anchors it to its paragraph', async () => {
     const { lines, images } = await readDocx(
       await makeDocx(
@@ -150,7 +165,7 @@ describe('readDocx — pictures', () => {
         ].join(''),
         {
           rels: { rId5: 'media/diagram.png' },
-          media: { 'word/media/diagram.png': 'PNGDATA' },
+          media: { 'word/media/diagram.png': PNG_BYTES },
         }
       )
     );
@@ -169,7 +184,7 @@ describe('readDocx — pictures', () => {
         ].join(''),
         {
           rels: { rId5: 'media/shared.png' },
-          media: { 'word/media/shared.png': 'PNGDATA' },
+          media: { 'word/media/shared.png': PNG_BYTES },
         }
       )
     );
@@ -187,7 +202,7 @@ describe('readDocx — pictures', () => {
         ].join(''),
         {
           rels: { rId5: 'media/diagram.png' },
-          media: { 'word/media/diagram.png': 'PNGDATA' },
+          media: { 'word/media/diagram.png': PNG_BYTES },
         }
       )
     );
@@ -205,8 +220,6 @@ describe('readDocx — pictures', () => {
     expect(images).toEqual([]);
   });
 });
-
-/* ─── Layout (docs/plans/shipped/QUIZ_IMPORT_RELIABILITY.md R2, R24) ──────────────── */
 
 const cell = (inner: string, props = ''): string =>
   `<w:tc>${props ? `<w:tcPr>${props}</w:tcPr>` : ''}${inner}</w:tc>`;
@@ -366,7 +379,6 @@ describe('readDocx — Word list numbering (R24)', () => {
       'a) Mercury',
       'b) Venus',
       '2. Which planet is largest?',
-      // The letters restart under each new question.
       'a) Jupiter',
       'A bullet adds nothing',
       '(I) Roman',

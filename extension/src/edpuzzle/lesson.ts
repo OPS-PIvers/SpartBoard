@@ -1,5 +1,3 @@
-// The Edpuzzle Platform reader (docs/plans/IMPORT.md D30-D36): a lesson's YouTube video, trim, questions and notes.
-
 import {
   IMPORT_MAX_BLOCK_CHARS,
   IMPORT_MAX_URL_CHARS,
@@ -22,7 +20,6 @@ const isObj = (v: unknown): v is Obj =>
   !!v && typeof v === 'object' && !Array.isArray(v);
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
-/** The lesson id on an Edpuzzle lesson page (`/media/<id>`, also its editor); null elsewhere. */
 export function edpuzzleLessonId(href: string): string | null {
   try {
     const u = new URL(href);
@@ -43,16 +40,13 @@ const ENTITIES: Record<string, string> = {
   nbsp: ' ',
 };
 
-// An out-of-range numeric entity is dropped instead of throwing.
 const codePointText = (code: number): string =>
   code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
 
-/** Tags dropped and entities decoded without the page's parser, for pages that enforce Trusted Types. */
 function stripHtml(html: string): string {
   let text = html
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div|li|h[1-6])>/gi, '\n');
-  // Repeat until stable, so a nested "<<b>b>" can't leave a tag behind.
   for (let prev = ''; prev !== text;) {
     prev = text;
     text = text.replace(/<[^>]*>/g, '');
@@ -67,11 +61,9 @@ function stripHtml(html: string): string {
     );
 }
 
-/** Edpuzzle's rich text as plain text: line breaks kept, nothing run. */
 export function htmlText(html: string): string {
   let text: string;
   try {
-    // Parsing never runs scripts; a block element still ends its line.
     const doc = new DOMParser().parseFromString(
       html.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li)>/gi, '$&\n'),
       'text/html'
@@ -88,7 +80,6 @@ export function htmlText(html: string): string {
     .slice(0, IMPORT_MAX_VIDEO_TEXT_CHARS);
 }
 
-/** Edpuzzle's `body: [{ html }]` rich text field. */
 const bodyText = (v: unknown): string =>
   list(v)
     .map((part) =>
@@ -122,7 +113,6 @@ const httpsUrl = (src: string): boolean => {
   }
 };
 
-/** The first https picture in a rich text field, if any (D32). */
 export function firstImage(v: unknown): string | undefined {
   for (const part of list(v)) {
     if (!isObj(part) || typeof part.html !== 'string') continue;
@@ -157,7 +147,6 @@ function stopFrom(q: unknown): ImportVideoStop | null {
     : null;
 }
 
-/** Any written or recorded feedback on the question or one of its choices. */
 function hasFeedback(q: unknown): boolean {
   if (!isObj(q)) return false;
   const filled = (v: unknown) =>
@@ -178,14 +167,12 @@ export type EdpuzzleRead =
   | { ok: true; title: string; video: ImportVideoLesson; skipped: number }
   | { ok: false; why: 'not-youtube' | 'malformed' };
 
-/** Maps `/api/v3/media/<id>`; a video Edpuzzle hosts itself can't play in SpartBoard (D26). */
 export function lessonFromEdpuzzle(raw: unknown): EdpuzzleRead {
   if (!isObj(raw)) return { ok: false, why: 'malformed' };
   if (raw.source !== 'youtube') return { ok: false, why: 'not-youtube' };
   const youtubeId = typeof raw.videoId === 'string' ? raw.videoId : '';
   if (!YOUTUBE_VIDEO_ID.test(youtubeId)) return { ok: false, why: 'malformed' };
 
-  // Sections are the kept pieces of the video; a cut in the middle plays through (D33).
   const sections = list(raw.sections)
     .filter(isObj)
     .map((s) => {
@@ -261,7 +248,6 @@ const clock = (t: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-/** The lesson as page text too, so the other Import targets can still read it. */
 export function lessonBlocks(
   title: string,
   video: ImportVideoLesson
@@ -296,7 +282,6 @@ export type EdpuzzleSend =
   | { ok: false; why: 'not-youtube' }
   | { ok: false; why: 'unreadable'; reason: string };
 
-/** Reads the open lesson with the teacher's own Edpuzzle sign-in; only a click calls this. */
 export async function readEdpuzzleLesson(
   id: string,
   fetchJson: (url: string) => Promise<unknown> = async (url) => {

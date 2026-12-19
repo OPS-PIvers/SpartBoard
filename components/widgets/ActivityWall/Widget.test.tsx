@@ -126,8 +126,6 @@ vi.mock('@/hooks/useActivityWallLibrary', () => ({
   }),
 }));
 
-// The editor modal pulls in ClassLink + backgrounds; the widget only needs to
-// know that it mounts, so stub it to a marker.
 vi.mock('./editor/WallEditorModal', () => ({
   WallEditorModal: (props: Record<string, unknown>) => {
     editorProps.current = props;
@@ -135,8 +133,6 @@ vi.mock('./editor/WallEditorModal', () => ({
   },
 }));
 
-// LayoutRouter lazily imports Leaflet for the map layout; a marker keeps this
-// suite focused on the widget's own wiring.
 vi.mock('@/components/activityWall/render', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/components/activityWall/render')
@@ -189,6 +185,7 @@ vi.mock('firebase/firestore', () => ({
   getDoc: mockGetDoc,
   getDocs: vi.fn().mockResolvedValue({ docs: [] }),
   getCountFromServer: mockGetCountFromServer,
+  getDocsFromCache: () => Promise.reject(new Error('Not in the cache.')),
   query: vi.fn((ref: unknown) => ref),
   where: vi.fn(),
   writeBatch: vi.fn(() => ({ delete: vi.fn(), commit: vi.fn() })),
@@ -248,7 +245,6 @@ beforeEach(() => {
   mockOnSnapshot.mockImplementation(
     (ref: unknown, onNext: (value: unknown) => void) => {
       if (typeof ref === 'string') {
-        // Collection ref (submissions listener).
         onNext({
           docs: snapshotDocs.map((entry) => ({
             id: entry.id as string,
@@ -256,7 +252,6 @@ beforeEach(() => {
           })),
         });
       } else {
-        // Doc ref (session-doc share-info listener).
         const path = (ref as { __path: string }).__path;
         onNext({
           exists: () => path in sessionDocData,
@@ -280,7 +275,6 @@ describe('ActivityWallWidget', () => {
     ];
     const [ref, payload] = call;
     expect(ref.__path).toBe('activity_wall_sessions/teacher-1_wall-1');
-    // Rules only enable the new gates once the session carries `layout`.
     expect(payload).toMatchObject({ layout: 'wall', acceptingResponses: true });
   });
 
@@ -603,8 +597,6 @@ describe('ActivityWallWidget inside a sub share', () => {
   }
 
   const renderShared = (widget: WidgetData = baseWidget) => {
-    // Empty: a substitute's own library has none of the teacher's walls, so
-    // anything on screen has to have come from the bundle.
     mockLibraryEntries.current = [];
     return render(<ActivityWallWidget widget={widget} />, {
       wrapper: InShare,
@@ -619,8 +611,6 @@ describe('ActivityWallWidget inside a sub share', () => {
     expect(screen.queryByTestId('wall-library')).not.toBeInTheDocument();
   });
 
-  // The session doc is keyed on the teacher's uid: a substitute can neither
-  // read it nor write the mirror, and the posts are not theirs to see.
   it('opens no listener and writes no session mirror', async () => {
     renderShared();
     await screen.findByText('Exit tickets');
@@ -660,8 +650,6 @@ describe('ActivityWallWidget inside a sub share', () => {
     expect(screen.queryByTestId('layout-router')).not.toBeInTheDocument();
   });
 
-  // The posts ride the share's names file, which only the named substitutes
-  // can read, and they land on the widget's own config.
   const withPosts = {
     ...baseWidget,
     config: {
@@ -791,7 +779,6 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
       expect(lastRouterProps()?.[handler]).toBeUndefined();
     }
     expect(screen.queryByRole('button', { name: 'Open' })).toBeNull();
-    // The guest never writes a session of their own.
     expect(mockSetDoc).not.toHaveBeenCalled();
     expect(mockUpdateDoc).not.toHaveBeenCalled();
   });
@@ -824,7 +811,6 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
     expect(
       screen.getByRole('button', { name: 'Moderate posts, 1 pending' })
     ).toBeInTheDocument();
-    // Wall setup stays with the owner.
     expect(screen.queryByRole('button', { name: 'Open' })).toBeNull();
     expect(lastRouterProps()?.onToggleTimelineDates).toBeUndefined();
 
@@ -837,7 +823,6 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
         { status: 'approved' }
       )
     );
-    // The collaborator never mirrors a session of their own.
     expect(mockSetDoc).not.toHaveBeenCalled();
   });
 
@@ -866,7 +851,6 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
         onNext: (v: unknown) => void,
         onError: (e: unknown) => void
       ) => {
-        // The first posts listen (every post) is denied, as on a View-Only share.
         if (
           typeof ref === 'string' &&
           ref.includes('submissions') &&
@@ -888,7 +872,6 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
   });
 
   it("names the wall's owner for the board's other members", async () => {
-    // A share id no earlier test has read, so the name lookup isn't cached.
     mockLinkedShareId.current = 'share-named';
     mockGetDoc.mockResolvedValue({
       data: () => ({
@@ -1026,7 +1009,6 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
       />
     );
 
-    // The share's host is host-1, but the widget names collab-1 as the owner.
     expect(await screen.findByText('Collaborator wall')).toBeInTheDocument();
   });
 
@@ -1048,7 +1030,6 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
         { merge: true }
       )
     );
-    // The session doc students read only learns that access changed.
     await waitFor(() =>
       expect(mockUpdateDoc).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1152,6 +1133,7 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
         config: {
           activeActivityId: 'wall-1',
           activeActivityOwnerUid: 'teacher-1',
+          activeClassWallId: null,
           libraryOverWallId: null,
         },
       })
@@ -1187,7 +1169,6 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
         }}
       />
     );
-    // Another widget on the board may still show wall-1, so the widget never closes it itself.
     const buttons = await screen.findAllByRole('button', {
       name: /open on board/i,
     });
@@ -1197,6 +1178,7 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
         config: {
           activeActivityId: 'wall-2',
           activeActivityOwnerUid: 'teacher-1',
+          activeClassWallId: null,
           libraryOverWallId: null,
         },
       })

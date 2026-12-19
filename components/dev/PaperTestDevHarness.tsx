@@ -1,5 +1,3 @@
-// DEV-only: the Assign on paper flow on real components at /paper-test-dev, for mockups and screenshots.
-
 import React, { useMemo, useState } from 'react';
 import {
   DashboardContext,
@@ -33,6 +31,11 @@ import {
   rubricHarnessBatch,
   rubricHarnessScan,
 } from './paperRubricHarnessData';
+import {
+  DOUBT_QUIZ,
+  doubtHarnessBatch,
+  doubtHarnessScan,
+} from './paperDoubtHarnessData';
 import type {
   ClassRoster,
   PaperBatch,
@@ -131,8 +134,7 @@ const CONFIG: QuizConfig = {
 const Manager: React.FC<{
   tab: QuizManagerTab;
   assignments: QuizAssignment[];
-  blankCopies?: boolean;
-}> = ({ tab: initial, assignments, blankCopies }) => {
+}> = ({ tab: initial, assignments }) => {
   const [tab, setTab] = useState<QuizManagerTab>(initial);
   return (
     <QuizManager
@@ -164,7 +166,7 @@ const Manager: React.FC<{
       onReadPaperQuestions={noop}
       onImportPaperResponses={noop}
       onReprintPaperSheets={noop}
-      {...(blankCopies ? { onPrintPaperCopies: noop } : {})}
+      onPrintPaperCopies={noop}
       assignments={assignments}
       assignmentsLoading={false}
     />
@@ -208,7 +210,6 @@ const ASSIGN_QUIZ: QuizData = {
   })),
 };
 
-// A random pull of 3 from an 8-question bank: every sheet prints its own draw.
 const BANK_POOL: QuizData['questions'] = [
   [
     'Which organelle makes proteins?',
@@ -310,7 +311,6 @@ const WRITTEN_QUIZ: QuizData = {
   ],
 };
 
-// A screenshot script serves the example.test PDF; the picture is inline so the print window can draw it.
 const CELL_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="250" viewBox="0 0 400 250"><rect width="400" height="250" fill="#fff"/><ellipse cx="200" cy="125" rx="170" ry="105" fill="#eef5e8" stroke="#000" stroke-width="3"/><circle cx="200" cy="125" r="40" fill="#c9cdf0" stroke="#000" stroke-width="2"/><text x="200" y="130" font-family="Arial" font-size="14" text-anchor="middle">nucleus</text><text x="40" y="20" font-family="Arial" font-size="14">cell membrane</text></svg>'
 )}`;
@@ -402,7 +402,6 @@ const STIMULI_QUIZ: QuizData = {
   })),
 };
 
-// Paul's report: one full-page essay question using a text stimulus.
 const ESSAY_TEXT_QUIZ: QuizData = {
   ...QUIZ,
   title: 'Sample quiz with stimuli',
@@ -431,7 +430,6 @@ const ESSAY_TEXT_QUIZ: QuizData = {
   ],
 };
 
-// MC questions plus a written answer with a text stimulus, for the print preview.
 const PREVIEW_QUIZ: QuizData = {
   ...ESSAY_TEXT_QUIZ,
   title: 'Cells unit test',
@@ -469,24 +467,28 @@ const PREVIEW_QUIZ: QuizData = {
   ],
 };
 
-// ?drive=0 shows the no-Drive hint; ?uploads=fail makes every upload fail.
-// `scores` swaps in a page-map batch with score bubbles; `rubrics` one ending in a rubric page, read from any file picked.
-const PaperImport: React.FC<{ scores?: boolean; rubrics?: boolean }> = ({
-  scores = false,
-  rubrics = false,
-}) => {
+const PaperImport: React.FC<{
+  scores?: boolean;
+  rubrics?: boolean;
+  doubts?: boolean;
+}> = ({ scores = false, rubrics = false, doubts = false }) => {
   const { canAccessFeature } = useAuth();
   const params = new URLSearchParams(window.location.search);
   const failUploads = params.get('uploads') === 'fail';
-  const batch = rubrics
-    ? rubricHarnessBatch(ROSTERS)
-    : scores
-      ? scoreHarnessBatch(ROSTERS)
-      : BATCH;
+  const batch = doubts
+    ? doubtHarnessBatch(ROSTERS)
+    : rubrics
+      ? rubricHarnessBatch(ROSTERS)
+      : scores
+        ? scoreHarnessBatch(ROSTERS)
+        : BATCH;
   return (
     <PaperImportModal
       {...(rubrics ? { rasterize: rubricHarnessScan(batch) } : {})}
-      quiz={rubrics ? RUBRIC_QUIZ : scores ? SCORE_QUIZ : QUIZ}
+      {...(doubts ? { rasterize: doubtHarnessScan(batch) } : {})}
+      quiz={
+        doubts ? DOUBT_QUIZ : rubrics ? RUBRIC_QUIZ : scores ? SCORE_QUIZ : QUIZ
+      }
       uid="mock-user-id"
       batches={[batch]}
       rosters={ROSTERS}
@@ -500,7 +502,6 @@ const PaperImport: React.FC<{ scores?: boolean; rubrics?: boolean }> = ({
         })
       }
       onUploadCrop={(path, blob) => {
-        // Lets a screenshot script measure what would upload.
         window.dispatchEvent(
           new CustomEvent('paper-test-upload', {
             detail: { path, size: blob.size, type: blob.type },
@@ -534,7 +535,6 @@ const GROUP_SEATS: Record<number, PaperBatch['seats']> = {
   },
 };
 
-// Matching, ordering and choose all beside multiple choice, for the grouped bubble rows.
 const GROUPS_QUIZ: QuizData = {
   id: 'groups-quiz',
   title: 'Cells unit test',
@@ -604,7 +604,127 @@ const GROUPS_QUIZ: QuizData = {
   ],
 };
 
-// Written answers worth 4, 12 and 20 points, for score bubbles (needs paper-score-bubbles).
+const PIC = (name: string) => `https://example.test/${name}.png`;
+const EVERY_TYPE_QUIZ: QuizData = {
+  id: 'every-type-quiz',
+  title: 'Cells unit test',
+  createdAt: 0,
+  updatedAt: 0,
+  questions: [
+    {
+      id: 'e1',
+      timeLimit: 0,
+      text: 'Which organelle makes proteins?',
+      type: 'MC',
+      correctAnswer: 'Ribosome',
+      incorrectAnswers: ['Vacuole', 'Nucleus', 'Cell wall'],
+    },
+    {
+      id: 'e2',
+      timeLimit: 0,
+      text: 'The ____ controls what enters and leaves the cell.',
+      type: 'FIB',
+      correctAnswer: 'cell membrane',
+      incorrectAnswers: [],
+      blankType: 'dropdown',
+      blankChoices: [
+        { choices: ['cell wall', 'cell membrane', 'nucleus', 'vacuole'] },
+      ],
+    },
+    {
+      id: 'e3',
+      timeLimit: 0,
+      text: 'Plants make food in the ____ and store water in the ____.',
+      type: 'FIB',
+      correctAnswer: 'chloroplast\u001Fvacuole',
+      incorrectAnswers: [],
+      blankType: 'dropdown',
+      blankChoices: [
+        { choices: ['mitochondria', 'chloroplast', 'ribosome'] },
+        { choices: ['vacuole', 'nucleus', 'cell wall'] },
+      ],
+    },
+    {
+      id: 'e4',
+      timeLimit: 0,
+      text: 'Energy is released in the ____. Proteins are made by ____. DNA is kept in the ____.',
+      type: 'FIB',
+      correctAnswer: 'mitochondria\u001Fribosomes\u001Fnucleus',
+      incorrectAnswers: [],
+      blankType: 'drag',
+      wordBank: ['mitochondria', 'ribosomes', 'nucleus', 'Golgi body', 'cilia'],
+    },
+    {
+      id: 'e5',
+      timeLimit: 0,
+      text: 'A group of similar cells working together is called a ____.',
+      type: 'FIB',
+      correctAnswer: 'tissue',
+      incorrectAnswers: [],
+    },
+    {
+      id: 'e6',
+      timeLimit: 0,
+      text: 'Which pictures show plant cells?',
+      type: 'MA',
+      correctAnswer: 'Onion skin|Picture 7KQ',
+      incorrectAnswers: ['Cheek cell', 'Picture 3MX'],
+      answerImages: [
+        { text: 'Onion skin', url: PIC('onion') },
+        { text: 'Picture 7KQ', url: PIC('leaf') },
+        { text: 'Picture 3MX', url: PIC('blood') },
+      ],
+      imageOnlyAnswers: [
+        { text: 'Picture 7KQ', alt: 'Leaf cells' },
+        { text: 'Picture 3MX', alt: 'Red blood cells' },
+      ],
+    },
+    {
+      id: 'e7',
+      timeLimit: 0,
+      text: 'Match each picture to its organelle.',
+      type: 'Matching',
+      correctAnswer:
+        'Picture AC4:Mitochondria|Picture DE6:Nucleus|Picture FG7:Chloroplast',
+      incorrectAnswers: [],
+      matchingDistractors: ['Ribosome'],
+      matchingTermImages: [
+        { text: 'Picture AC4', url: PIC('mito') },
+        { text: 'Picture DE6', url: PIC('nucleus') },
+        { text: 'Picture FG7', url: PIC('chloro') },
+      ],
+      imageOnlyAnswers: [
+        { text: 'Picture AC4', alt: 'Mitochondria' },
+        { text: 'Picture DE6', alt: 'Nucleus' },
+        { text: 'Picture FG7', alt: 'Chloroplast' },
+      ],
+    },
+    {
+      id: 'e8',
+      timeLimit: 0,
+      text: 'Put the stages of mitosis in order.',
+      type: 'Ordering',
+      correctAnswer: 'Prophase|Metaphase|Anaphase|Telophase',
+      incorrectAnswers: [],
+      orderingImages: [
+        PIC('prophase'),
+        PIC('metaphase'),
+        PIC('anaphase'),
+        PIC('telophase'),
+      ],
+    },
+    {
+      id: 'e9',
+      timeLimit: 0,
+      text: 'Explain why a plant cell needs a cell wall.',
+      type: 'free-response',
+      correctAnswer: '',
+      incorrectAnswers: [],
+      paperBoxSize: 'S',
+    },
+  ],
+};
+
 const PRINT_SCORE_QUIZ: QuizData = {
   ...PREVIEW_QUIZ,
   title: 'Cells unit test',
@@ -714,7 +834,6 @@ const DREAM_HOME_RUBRIC: Rubric = {
   ],
 };
 
-// A rubric-graded written answer, for rubric pages (needs paper-rubric-pages).
 const PRINT_RUBRIC_QUIZ: QuizData = {
   ...PREVIEW_QUIZ,
   title: 'Dream home presentation',
@@ -737,7 +856,6 @@ const PRINT_RUBRIC_QUIZ: QuizData = {
 };
 
 const VIEWS = {
-  // Needs the paper-rubric-pages flag (admins have it).
   rubric: () => (
     <PaperPrintModal
       quiz={PRINT_RUBRIC_QUIZ}
@@ -752,10 +870,49 @@ const VIEWS = {
       onError={noop}
     />
   ),
-  // Needs the paper-score-bubbles flag (admins have it).
   score: () => (
     <PaperPrintModal
       quiz={PRINT_SCORE_QUIZ}
+      rosters={ROSTERS}
+      assign={{
+        plcs: [],
+        initialSharing: { plcMode: false, plcId: '' },
+        onCreateAssignment: () => Promise.resolve(),
+      }}
+      onSaveBatch={() => Promise.resolve()}
+      onClose={noop}
+      onError={noop}
+    />
+  ),
+  'every-type': () => (
+    <PaperPrintModal
+      quiz={EVERY_TYPE_QUIZ}
+      rosters={ROSTERS}
+      assign={{
+        plcs: [],
+        initialSharing: { plcMode: false, plcId: '' },
+        onCreateAssignment: () => Promise.resolve(),
+      }}
+      onSaveBatch={() => Promise.resolve()}
+      onClose={noop}
+      onError={noop}
+    />
+  ),
+  'every-type-test': () => (
+    <PaperPrintModal
+      quiz={{
+        ...EVERY_TYPE_QUIZ,
+        paperSheetStimuli: [
+          {
+            id: 'band',
+            label: 'Cell diagram',
+            source: 'image',
+            url: CELL_SVG,
+            widthPx: 400,
+            heightPx: 250,
+          },
+        ],
+      }}
       rosters={ROSTERS}
       assign={{
         plcs: [],
@@ -781,7 +938,6 @@ const VIEWS = {
       onError={noop}
     />
   ),
-  // A section heading and a group's supports on the question-text sheet.
   'sheet-extras': () => (
     <PaperPrintModal
       quiz={{
@@ -850,7 +1006,6 @@ const VIEWS = {
       onError={noop}
     />
   ),
-  // One essay question in a group print: no choice count, a sized box.
   'printed-group-essay': () => (
     <PaperPrintModal
       quiz={{
@@ -917,9 +1072,7 @@ const VIEWS = {
   'essay-text': () => {
     const params = new URLSearchParams(window.location.search);
     const placement = params.get('place');
-    // ?stim=pdf swaps the text for a PDF the screenshot script serves.
     const asPdf = params.get('stim') === 'pdf';
-    // ?long=1 repeats the text so it overflows a shared page.
     const long = params.get('long') === '1';
     return (
       <PaperPrintModal
@@ -1046,6 +1199,7 @@ const VIEWS = {
   import: () => <PaperImport />,
   'import-scores': () => <PaperImport scores />,
   'import-rubrics': () => <PaperImport rubrics />,
+  'import-doubts': () => <PaperImport doubts />,
   completed: () => <Manager tab="archive" assignments={COMPLETED} />,
   reprint: () => (
     <PaperReprintModal
@@ -1063,11 +1217,9 @@ const VIEWS = {
       onError={noop}
     />
   ),
-  'blank-menu': () => (
-    <Manager tab="active" assignments={IN_PROGRESS} blankCopies />
-  ),
+  'blank-menu': () => <Manager tab="active" assignments={IN_PROGRESS} />,
   'blank-menu-completed': () => (
-    <Manager tab="archive" assignments={COMPLETED} blankCopies />
+    <Manager tab="archive" assignments={COMPLETED} />
   ),
   'blank-copy': () => {
     const pick = blankCopyPick();
@@ -1146,7 +1298,6 @@ const monitorRow = (
   onQuestion: 3,
 });
 
-// The live monitor's In progress roster, with the row menu's Print paper copy.
 const StudentCopyMenu: React.FC = () => {
   const rows = ['Jordan Larson', 'Avery Nguyen', 'Priya Patel'].map((n, i) =>
     monitorRow(`uid-${i}`, n, 'in-progress')

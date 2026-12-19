@@ -22,7 +22,6 @@ function writeStamp(uid: string, at: number): void {
   }
 }
 
-/** Refreshes the server's list of classes this teacher may assign to, at most about once a day. */
 export async function refreshVerifiedClassesIfStale(
   uid: string,
   now: number = Date.now()
@@ -37,7 +36,6 @@ export async function refreshVerifiedClassesIfStale(
       functions,
       'refreshMyClassesV1'
     )({});
-    // Retry in about an hour when ClassLink has never answered for this teacher.
     writeStamp(
       uid,
       data.classlinkAt !== null ? now : now - REFRESH_EVERY_MS + RETRY_MS
@@ -49,16 +47,22 @@ export async function refreshVerifiedClassesIfStale(
   }
 }
 
-/** Mirrors CLASS_NOT_TAUGHT_MESSAGE in functions/src/verifiedClassList.ts. */
 export const CLASS_NOT_TAUGHT_MESSAGE =
-  'You can only assign to classes you teach in ClassLink.';
+  "This class isn't one of your current ClassLink classes. Select Import from ClassLink under My Classes. Then assign to the imported class.";
+
+export function openClassLinkImport(): void {
+  window.dispatchEvent(
+    new CustomEvent('open-sidebar', {
+      detail: { section: 'classes', classLinkImport: true },
+    })
+  );
+}
 
 const isPermissionDenied = (err: unknown): boolean =>
   typeof err === 'object' &&
   err !== null &&
   (err as { code?: unknown }).code === 'permission-denied';
 
-/** Runs a class-targeted write; a rules refusal refreshes the class list once and retries, then explains. */
 export async function withVerifiedClassesRetry<T>(
   uid: string,
   targetsClasses: boolean,

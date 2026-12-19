@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Dices } from 'lucide-react';
 import { WidgetData, DiceConfig } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteDiceControlProps {
   widget: WidgetData;
@@ -65,8 +66,6 @@ export const RemoteDiceControl: React.FC<RemoteDiceControlProps> = ({
   const [prevCount, setPrevCount] = useState(count);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Sync display when a board-side roll updates config.lastRoll
-  // We use the derived state pattern to avoid an extra render cycle from useEffect
   if (
     config.lastRoll !== prevLastRoll ||
     count !== prevCount ||
@@ -85,7 +84,6 @@ export const RemoteDiceControl: React.FC<RemoteDiceControlProps> = ({
     }
   }
 
-  // Clean up any in-flight interval on unmount
   useEffect(() => {
     return () => {
       if (intervalRef.current !== null) {
@@ -98,7 +96,6 @@ export const RemoteDiceControl: React.FC<RemoteDiceControlProps> = ({
     if (isRolling) return;
     setIsRolling(true);
 
-    // Animate through random values for 500ms, then persist final result
     let frames = 0;
     if (intervalRef.current !== null) clearInterval(intervalRef.current);
     intervalRef.current = setInterval(() => {
@@ -130,11 +127,24 @@ export const RemoteDiceControl: React.FC<RemoteDiceControlProps> = ({
     );
   };
 
+  if ((config.mode ?? 'dice') !== 'dice' || (config.sides ?? 6) !== 6) {
+    return (
+      <div className="flex flex-col items-center gap-3 p-6 h-full justify-center text-center">
+        <SectionLabel as="div" size="xs" tone="onDark" space="none">
+          Dice
+        </SectionLabel>
+        <p className="text-white/80 font-semibold">
+          This mode works on the board only.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col items-center gap-6 p-6 h-full justify-center">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="div" size="xs" tone="onDark" space="none">
         Dice
-      </div>
+      </SectionLabel>
 
       {/* Dice Display */}
       <div

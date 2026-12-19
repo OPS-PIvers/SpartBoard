@@ -1,4 +1,3 @@
-// The monitor uses the Quiz monitor's student list, row menu, footer and card results.
 import '@testing-library/jest-dom';
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
@@ -117,7 +116,7 @@ const show = (
   );
 
 const bucket = (label: string) =>
-  screen
+  within(screen.getByRole('group', { name: 'Student status' }))
     .getByText(label, { selector: 'span' })
     .closest('button') as HTMLElement;
 

@@ -8,6 +8,8 @@ import {
 } from './useStudioFocusTrap';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface ShortcutRow {
   id: string;
@@ -19,7 +21,6 @@ interface ShortcutGroup {
   rows: ShortcutRow[];
 }
 
-/** Every Studio shortcut, grouped; `keys` are alternatives for the same action. */
 function useShortcutGroups(): ShortcutGroup[] {
   const { t } = useTranslation();
   const shift = t('glStudio.key_shift');
@@ -75,7 +76,6 @@ function useShortcutGroups(): ShortcutGroup[] {
   ];
 }
 
-/** The `?` sheet: a modal list of every Studio shortcut. */
 export const StudioShortcutSheet: React.FC<{ onClose: () => void }> = ({
   onClose,
 }) => {
@@ -114,15 +114,14 @@ export const StudioShortcutSheet: React.FC<{ onClose: () => void }> = ({
           >
             {t('glStudio.shortcutsTitle')}
           </h2>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="h-4 w-4" aria-hidden="true" />}
+            label={t('glStudio.shortcutsClose')}
+            variant="muted"
+            shape="square"
             onClick={onClose}
             {...tourAttr('modal.close')}
-            aria-label={t('glStudio.shortcutsClose')}
-            className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          />
         </div>
         <div className="grid gap-6 overflow-y-auto px-5 py-4 custom-scrollbar md:grid-cols-2">
           {groups.map((group) => (
@@ -130,12 +129,14 @@ export const StudioShortcutSheet: React.FC<{ onClose: () => void }> = ({
               key={group.id}
               aria-labelledby={`gl-studio-shortcuts-${group.id}`}
             >
-              <h3
+              <SectionLabel
+                as="h3"
+                tracking="wider"
+                space="md"
                 id={`gl-studio-shortcuts-${group.id}`}
-                className="mb-2 text-xxs font-bold uppercase tracking-wider text-slate-500"
               >
                 {t(`glStudio.shortcutGroup_${group.id}`)}
-              </h3>
+              </SectionLabel>
               <dl className="flex flex-col gap-1.5">
                 {group.rows.map((row) => (
                   <div

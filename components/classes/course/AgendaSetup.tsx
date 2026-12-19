@@ -1,4 +1,3 @@
-// Thread B owns this file: the Agenda deck, its sharing, pinned links and the Class page link (D6 to D12, D18, D24).
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Presentation } from 'lucide-react';
@@ -66,7 +65,6 @@ function shareErrorText(t: TFn, err: unknown): string | null {
       defaultValue: "Only the deck's owner can change its sharing.",
     });
   }
-  // The sign-in toast already fired for this one.
   if (isDriveAuthError(err)) return null;
   if (err instanceof Error && err.name.startsWith('Dev')) return err.message;
   return t('course.agenda.shareFailed', {
@@ -75,8 +73,11 @@ function shareErrorText(t: TFn, err: unknown): string | null {
 }
 
 export const AgendaSetup: React.FC<
-  CourseGroupProps & { courses?: readonly Course[] }
-> = ({ group, saveCourse, courses = [] }) => {
+  CourseGroupProps & {
+    courses?: readonly Course[];
+    onPage?: boolean;
+  }
+> = ({ group, saveCourse, courses = [], onPage = false }) => {
   const { t } = useTranslation();
   const { user, googleAccessToken, refreshGoogleToken } = useAuth();
   const { showConfirm } = useDialog();
@@ -88,7 +89,6 @@ export const AgendaSetup: React.FC<
   const setError = (next: string | null) => setStatus({ error: next });
 
   const course = group.course;
-  // Stays busy until the saved Course arrives, so the next save sends its new updatedAt.
   const busy =
     status.busy ||
     (status.creating && !course) ||
@@ -124,7 +124,6 @@ export const AgendaSetup: React.FC<
         action: 'save',
         course: courseSaveInput(group, patch),
       });
-      // A new Course keeps the controls busy until it arrives, so a second save can't create another.
       setStatus({ savedFrom: course?.updatedAt ?? null, creating: !course });
       return true;
     } catch (err) {
@@ -177,10 +176,8 @@ export const AgendaSetup: React.FC<
     }
   };
 
-  // Default plan: a replaced public deck gets the D23 offer to go back to Orono only.
   const offerStopSharing = async (old: CourseAgenda) => {
     if (!drive || !domain) return;
-    // Another Course's families still need the deck public.
     if (
       courses.some(
         (c) =>
@@ -229,7 +226,6 @@ export const AgendaSetup: React.FC<
     }
   };
 
-  // Saves the chosen deck, offers the sharing it needs, then offers to un-share the one it replaced.
   const applyDeck = async (next: CourseAgenda) => {
     if (next.fileId === agenda?.fileId) return true;
     const old = agenda;
@@ -266,7 +262,6 @@ export const AgendaSetup: React.FC<
     return done;
   };
 
-  // A pasted link this app hasn't opened yet needs one Picker click, since Drive only lets it see files picked there.
   const pasteDeck = async (text: string) => {
     let done = false;
     await run(async () => {
@@ -351,20 +346,42 @@ export const AgendaSetup: React.FC<
 
   return (
     <div
-      className={`${group.course && group.rosters.length > 1 ? 'pl-9' : 'pl-2'} pr-2 pb-2 -mt-1.5`}
+      className={
+        onPage
+          ? 'min-w-0'
+          : `${group.course && group.rosters.length > 1 ? 'pl-9' : 'pl-2'} pr-2 pb-2 -mt-1.5`
+      }
     >
       <button
         type="button"
         onClick={() => setOpen(true)}
         {...tourAttr('classes.agenda-open')}
-        className={`flex max-w-full items-center gap-1.5 rounded py-0.5 text-left text-xs hover:text-brand-blue-primary ${
-          warn ? 'text-amber-700' : agenda ? 'text-slate-500' : 'text-slate-400'
-        }`}
+        className={
+          onPage
+            ? `flex max-w-full items-center gap-1.5 rounded-xl border px-3 py-2 text-left text-sm font-semibold transition-colors ${
+                warn
+                  ? 'border-amber-300 bg-amber-50 text-amber-800'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-brand-blue-primary hover:text-brand-blue-primary'
+              }`
+            : `flex max-w-full items-center gap-1.5 rounded py-0.5 text-left text-xs hover:text-brand-blue-primary ${
+                warn
+                  ? 'text-amber-700'
+                  : agenda
+                    ? 'text-slate-500'
+                    : 'text-slate-400'
+              }`
+        }
       >
         {warn ? (
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <AlertTriangle
+            className={`${onPage ? 'h-4 w-4' : 'h-3.5 w-3.5'} shrink-0`}
+            aria-hidden="true"
+          />
         ) : (
-          <Presentation className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <Presentation
+            className={`${onPage ? 'h-4 w-4' : 'h-3.5 w-3.5'} shrink-0`}
+            aria-hidden="true"
+          />
         )}
         <span className="min-w-0 truncate">
           {warn

@@ -18,7 +18,6 @@ vi.mock('../featureGrant', () => ({
 
 type Data = Record<string, unknown>;
 
-// Just enough Firestore for the tool handlers: docs by path, transactions, batches and getAll.
 function fakeDb(seed: Record<string, Data>) {
   const docs = new Map(Object.entries(seed));
   let seq = 0;

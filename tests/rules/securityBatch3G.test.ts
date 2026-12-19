@@ -1,7 +1,3 @@
-// Rules tests for security batch 3G: a Mini App created with summaryHidden keeps the graded
-// summary teacher-only, and the student reads a score-free receipt instead.
-// Requires a running Firestore emulator; invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

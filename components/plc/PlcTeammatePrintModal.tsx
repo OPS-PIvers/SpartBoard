@@ -1,12 +1,4 @@
-/**
- * PlcTeammatePrintModal — pick a PLC teammate who is out, see what would print
- * for them, then print it (docs/plans/shipped/PLC_DELEGATED_PAPER_PRINTING.md §6).
- *
- * The browser never plans the batch: it sends selections and prints whatever
- * seat map the server hands back (D16), so a peer cannot point a seat at an
- * arbitrary student.
- */
-
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -16,7 +8,6 @@ import {
   ChevronRight,
   CloudOff,
   Info,
-  Loader2,
   Printer,
   UserRound,
 } from 'lucide-react';
@@ -25,6 +16,7 @@ import { usePaperSheetStimulusImages } from '@/hooks/usePaperSheetStimulusImages
 import { usePaperTestStimulusFiles } from '@/hooks/usePaperTestStimulusFiles';
 import {
   teammateTestPaper,
+  isRecord,
   teammateBoxImages,
   teammateQuizStimuli,
 } from '@/utils/paperTestStimuli';
@@ -50,6 +42,9 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { lastFirst } from '@/utils/studentName';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const MAX_SPARES = 20;
 
@@ -57,19 +52,15 @@ interface PlcTeammatePrintModalProps {
   plc: Plc;
   plcQuizId: string;
   quizTitle: string;
-  /** Teammates the caller may print for — the PLC's members minus themselves. */
   teammates: PlcMember[];
-  /** Who shared the quiz — the person to ask about an unshared image (D6). */
   ownerName?: string;
   onClose: () => void;
-  /** Test seam mirroring the self-print path. */
   print?: typeof printPaperSheets;
 }
 
 const bannerClass =
   'flex items-start gap-2 rounded-xl border px-3 py-2 text-xs leading-relaxed';
 
-/** Stem per written question, matched to the test paper by its printed number. */
 function writtenTextsFor(
   pageMaps: readonly PaperPageMap[],
   testPaper: readonly PaperTestQuestion[]
@@ -131,8 +122,6 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
   );
 
   const rosters = context?.rosters ?? [];
-  // Only the link-shared route can work here: `drive.file` gives this teacher
-  // nothing on somebody else's upload (D6).
   const sheetStimuli = useMemo(
     () => context?.quiz.paperSheetStimuli ?? [],
     [context?.quiz.paperSheetStimuli]
@@ -154,7 +143,6 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
   const sheetImages = usePaperSheetStimulusImages(imageStimuli, {
     publicOnly: true,
   });
-  // The owner's question stimuli, fetched only through their shared links (D6).
   const quizStimuli = useMemo(
     () => teammateQuizStimuli(context?.quiz),
     [context?.quiz]
@@ -162,10 +150,24 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
   const testStimulusFiles = usePaperTestStimulusFiles(quizStimuli.stimuli, {
     publicOnly: true,
   });
-  const failedStimulusNames = sheetImages.failed
-    .filter((stimulus) => stimulus.label)
-    .map((stimulus) => `“${stimulus.label}”`)
-    .join(', ');
+  const failedNameList = sheetImages.failed
+    .map((stimulus) => {
+      if (stimulus.label) return `“${stimulus.label}”`;
+      const index = (context?.quiz.questions ?? []).findIndex(
+        (q) =>
+          isRecord(q) &&
+          typeof q.id === 'string' &&
+          boxImages.get(q.id)?.id === stimulus.id
+      );
+      return index >= 0
+        ? t('plcDashboard.teammatePrint.questionN', {
+            defaultValue: 'Question {{n}}',
+            n: index + 1,
+          })
+        : '';
+    })
+    .filter(Boolean);
+  const failedStimulusNames = failedNameList.join(', ');
   const printableStimuli = sheetStimuli.filter(
     (stimulus) => stimulus.source !== 'image' || sheetImages.src[stimulus.id]
   );
@@ -175,14 +177,11 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
     excludedStudentIds
   );
   const totalSheetCount = sheetCount + spareCount;
-  // Their copy is built on their own next sign-in when they have none and their
-  // Drive is out of reach (D20), so nothing here waits on their account.
   const copyDeferred = !!context && !context.hasCopy && !context.driveReachable;
   const canPrint =
     !!context &&
     totalSheetCount > 0 &&
     !printing &&
-    // A click that beat the image loads would drop every one of them silently.
     !sheetImages.loading &&
     !testStimulusFiles.loading;
 
@@ -218,7 +217,6 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
     if (!context || !targetUid) return;
     setPrinting(true);
     setPrintError(null);
-    // A box whose image the owner never shared keeps printing as lines.
     const writtenImages = Object.fromEntries(
       [...boxImages].flatMap(([id, image]) => {
         const src = sheetImages.src[image.id];
@@ -259,8 +257,6 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
       setPrinting(false);
       return;
     }
-    // The batch is recorded before the paper exists, so a failed print leaves a
-    // stack to take back rather than sheets nothing can import.
     setPrinted(result);
     setPrinting(false);
     try {
@@ -292,15 +288,12 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
                 : {}),
             }
           : {}),
-        // An image the owner never shared is left out rather than blocking the
-        // print: the page keeps its layout and the banner says what is missing.
         ...(printableStimuli.length > 0
           ? {
               sheetStimuli: printableStimuli,
               stimulusImageSrc: sheetImages.src,
             }
           : {}),
-        // Each packet opens with the test paper, lettered to match its sheet.
         ...(answersOnly
           ? {}
           : {
@@ -464,18 +457,44 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
             aria-hidden="true"
           />
           <span>
-            {ownerName
-              ? t('plcDashboard.teammatePrint.stimuliNotShared', {
-                  defaultValue:
-                    '{{images}} aren’t shared with the PLC and won’t print. Ask {{owner}} to share them from Print response sheets.',
-                  images: failedStimulusNames,
-                  owner: ownerName,
-                })
-              : t('plcDashboard.teammatePrint.stimuliNotSharedNoOwner', {
-                  defaultValue:
-                    '{{images}} aren’t shared with the PLC and won’t print. Whoever added them can share them from Print response sheets.',
-                  images: failedStimulusNames,
-                })}
+            {failedNameList.length === 0
+              ? ownerName
+                ? t('plcDashboard.teammatePrint.stimuliNotSharedUnnamed', {
+                    defaultValue_one:
+                      'A picture isn’t shared with the PLC. It won’t print. Ask {{owner}} to share it from Print response sheets.',
+                    defaultValue_other:
+                      'Some pictures aren’t shared with the PLC. They won’t print. Ask {{owner}} to share them from Print response sheets.',
+                    count: sheetImages.failed.length,
+                    owner: ownerName,
+                  })
+                : t(
+                    'plcDashboard.teammatePrint.stimuliNotSharedUnnamedNoOwner',
+                    {
+                      defaultValue_one:
+                        'A picture isn’t shared with the PLC. It won’t print. Whoever added it can share it from Print response sheets.',
+                      defaultValue_other:
+                        'Some pictures aren’t shared with the PLC. They won’t print. Whoever added them can share them from Print response sheets.',
+                      count: sheetImages.failed.length,
+                    }
+                  )
+              : ownerName
+                ? t('plcDashboard.teammatePrint.stimuliNotShared', {
+                    defaultValue_one:
+                      'This picture isn’t shared with the PLC: {{images}}. It won’t print. Ask {{owner}} to share it from Print response sheets.',
+                    defaultValue_other:
+                      'These pictures aren’t shared with the PLC: {{images}}. They won’t print. Ask {{owner}} to share them from Print response sheets.',
+                    count: sheetImages.failed.length,
+                    images: failedStimulusNames,
+                    owner: ownerName,
+                  })
+                : t('plcDashboard.teammatePrint.stimuliNotSharedNoOwner', {
+                    defaultValue_one:
+                      'This picture isn’t shared with the PLC: {{images}}. It won’t print. Whoever added it can share it from Print response sheets.',
+                    defaultValue_other:
+                      'These pictures aren’t shared with the PLC: {{images}}. They won’t print. Whoever added them can share them from Print response sheets.',
+                    count: sheetImages.failed.length,
+                    images: failedStimulusNames,
+                  })}
           </span>
         </p>
       )}
@@ -515,17 +534,15 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
             className="rounded-xl border border-slate-200 bg-white"
           >
             <div className="flex items-center gap-3 px-3 py-2.5">
-              <input
-                {...tourFieldAttr(
+              <Checkbox
+                anchor={tourFieldAttr(
                   'plc-print.roster-checkbox',
                   'plc',
                   `row-${rowIndex + 1}`
                 )}
-                type="checkbox"
                 checked={selected}
                 onChange={() => toggleRoster(roster)}
-                aria-label={roster.name}
-                className="h-4 w-4 shrink-0 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
+                ariaLabel={roster.name}
               />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold text-slate-800">
@@ -576,16 +593,14 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
                 {roster.students.map((student, studentIndex) => (
                   <li key={student.id}>
                     <label className="flex items-center gap-2 py-1 text-sm text-slate-700">
-                      <input
-                        {...tourFieldAttr(
+                      <Checkbox
+                        anchor={tourFieldAttr(
                           'plc-print.student-checkbox',
                           'plc',
                           `row-${rowIndex + 1}-item-${studentIndex + 1}`
                         )}
-                        type="checkbox"
                         checked={!excludedStudentIds.has(student.id)}
                         onChange={() => toggleStudent(student.id)}
-                        className="h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
                       />
                       {lastFirst(student)}
                     </label>
@@ -603,7 +618,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
     <div className="flex flex-col gap-4 py-4">
       {loading && (
         <p className="flex items-center gap-2 py-6 text-sm text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          <Spinner size="sm" />
           {t('plcDashboard.teammatePrint.loading', {
             defaultValue: 'Loading their classes…',
           })}
@@ -624,11 +639,11 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
         <>
           {banners}
           <div>
-            <p className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="p" tracking="wider" space="none">
               {t('plcDashboard.teammatePrint.quizHeading', {
                 defaultValue: 'Sheets for',
               })}
-            </p>
+            </SectionLabel>
             <p className="mt-0.5 text-sm font-bold text-slate-800">
               {context.quiz.title || quizTitle}
             </p>
@@ -648,20 +663,20 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
             </p>
           ) : (
             <div>
-              <p className="mb-2 text-xxs font-bold uppercase tracking-wider text-slate-500">
+              <SectionLabel as="p" tracking="wider" space="md">
                 {t('plcDashboard.teammatePrint.classesHeading', {
                   defaultValue: 'Classes',
                 })}
-              </p>
+              </SectionLabel>
               {rosterList}
             </div>
           )}
           <div className="flex flex-col gap-1">
-            <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel as="span" tracking="wider" block={false}>
               {t('plcDashboard.teammatePrint.printHeading', {
                 defaultValue: 'Print',
               })}
-            </span>
+            </SectionLabel>
             <SegmentedControl
               role="radiogroup"
               ariaLabel={t('plcDashboard.teammatePrint.printHeading', {
@@ -812,27 +827,29 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
       {withdrawn ? (
         <span />
       ) : (
-        <button
+        <Button
           {...tourAttr('plc-print.withdraw')}
           type="button"
           onClick={() => void handleWithdraw()}
           disabled={printing}
-          className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-40"
+          variant="quiet"
+          textCase="sentence"
         >
           {t('plcDashboard.teammatePrint.withdraw', {
             defaultValue: 'Remove this stack',
           })}
-        </button>
+        </Button>
       )}
       <div className="flex items-center gap-2">
-        <button
+        <Button
           {...tourAttr('plc-print.close')}
           type="button"
           onClick={onClose}
-          className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+          variant="quiet"
+          textCase="sentence"
         >
           {t('plcDashboard.teammatePrint.done', { defaultValue: 'Done' })}
-        </button>
+        </Button>
       </div>
     </div>
   ) : null;
@@ -840,16 +857,17 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
   const footer =
     targetUid === null ? null : (
       <div className="flex items-center justify-between gap-3">
-        <button
+        <Button
           {...tourAttr('plc-print.back')}
           type="button"
           onClick={backToPicker}
-          className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+          variant="quiet"
+          textCase="sentence"
         >
           {t('plcDashboard.teammatePrint.back', {
             defaultValue: 'Pick a different teacher',
           })}
-        </button>
+        </Button>
         <div className="flex items-center gap-3">
           <span className="text-xs text-slate-500">
             {t('plcDashboard.teammatePrint.sheetCount', {
@@ -857,12 +875,13 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
               count: totalSheetCount,
             })}
           </span>
-          <button
+          <Button
             {...tourAttr('plc-print.print')}
             type="button"
             onClick={() => void handlePrint()}
             disabled={!canPrint}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+            textCase="sentence"
+            size="sm"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
             {printing
@@ -872,7 +891,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
               : t('plcDashboard.teammatePrint.print', {
                   defaultValue: 'Print',
                 })}
-          </button>
+          </Button>
         </div>
       </div>
     );

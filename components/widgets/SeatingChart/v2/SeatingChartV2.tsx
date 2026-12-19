@@ -1,0 +1,92 @@
+import React, { useState } from 'react';
+import type { SeatingChartConfig, WidgetData } from '@/types';
+import { printHtmlDocument } from '@/utils/printHtmlDocument';
+import { SeatingRulesModal } from '../SeatingRulesModal';
+import { getActivePlan } from '../seatingPlans';
+import { useSeatingEditor } from './useSeatingEditor';
+import { ShellDocked } from './EditorShells';
+import { StudentPhotosProvider } from '@/components/studentPhotos/studentPhotos';
+import { buildRoomPrint } from './printRoom';
+import { plansForClass } from './seats';
+
+const Editor: React.FC<{ widget: WidgetData }> = ({ widget }) => {
+  const editor = useSeatingEditor(widget);
+  const [rulesOpen, setRulesOpen] = useState(false);
+
+  const print = (everyClass: boolean) => {
+    const active = getActivePlan(editor.config);
+    const planName =
+      active &&
+      plansForClass(editor.config, editor.rosterId).some(
+        (p) => p.id === active.id
+      )
+        ? active.name
+        : undefined;
+    const pages = [
+      {
+        className: editor.roster?.name,
+        planName,
+        occupantsBySeat: editor.occupantsBySeat,
+      },
+      ...(everyClass
+        ? editor.otherSeatedClasses.map((r) => ({
+            className: r.name,
+            occupantsBySeat: editor.occupantsForClass(r.id),
+          }))
+        : []),
+    ];
+    try {
+      printHtmlDocument(
+        buildRoomPrint({
+          title: widget.customTitle?.trim()
+            ? widget.customTitle.trim()
+            : 'Seating chart',
+          date: new Date(),
+          room: editor.room,
+          frontSide: editor.frontSide,
+          furniture: editor.furniture,
+          showPhotos: editor.showPhotos,
+          pages,
+        })
+      );
+    } catch (err) {
+      editor.addToast(
+        err instanceof Error ? err.message : 'Printing failed.',
+        'error'
+      );
+    }
+  };
+
+  return (
+    <>
+      <ShellDocked
+        editor={editor}
+        onPrint={print}
+        onOpenRules={() => setRulesOpen(true)}
+      />
+      <SeatingRulesModal
+        widgetId={widget.id}
+        isOpen={rulesOpen}
+        onClose={() => setRulesOpen(false)}
+        students={editor.allStudents.map((s) => ({
+          id: s.id,
+          label: s.listName,
+        }))}
+        rules={editor.config.seatingRules ?? {}}
+        onChange={(next) => editor.patch({ seatingRules: next })}
+      />
+    </>
+  );
+};
+
+export const SeatingChartV2: React.FC<{ widget: WidgetData }> = ({
+  widget,
+}) => {
+  return (
+    <StudentPhotosProvider
+      enabled={(widget.config as SeatingChartConfig).showPhotos !== false}
+    >
+      <Editor widget={widget} />
+    </StudentPhotosProvider>
+  );
+};

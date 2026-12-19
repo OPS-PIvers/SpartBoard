@@ -1,4 +1,3 @@
-/** M17 B3 — targeting/window fields on `useMiniAppAssignments.createAssignment`. */
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
@@ -103,7 +102,6 @@ describe('useMiniAppAssignments — createAssignment targeting fields', () => {
 
     const payload = mockSetDoc.mock.calls[0]?.[1] as Record<string, unknown>;
     expect(payload.targetMode).toBe('students');
-    // setAssignmentTargetsV1 is the sole writer of targetStudents (spec §2a).
     expect('targetStudents' in payload).toBe(false);
     expect(payload.targetGroupIds).toEqual(['group-1']);
     expect(payload.overridesBySourcedId).toEqual({
@@ -114,9 +112,6 @@ describe('useMiniAppAssignments — createAssignment targeting fields', () => {
     expect(payload.closeAt).toBe(4000);
   });
 
-  // M17 E2 F1: the Widget generates the assignment id up front (so it can be
-  // written onto the session doc before this archive row exists) and passes
-  // it through as `id` — the doc must be written at that id, not a fresh one.
   it('uses the caller-supplied id instead of generating a fresh UUID', async () => {
     const { result } = renderHook(() => useMiniAppAssignments(TEACHER_UID));
 
@@ -140,8 +135,6 @@ describe('useMiniAppAssignments — createAssignment targeting fields', () => {
   });
 });
 
-// F2 durability fix: skipped-ref count must persist onto the assignment doc
-// so the "N skipped" row marker survives beyond the create-time toast.
 describe('useMiniAppAssignments — setTargetSkippedCount', () => {
   it('writes targetSkippedCount as a plain number onto the assignment doc', async () => {
     const { result } = renderHook(() => useMiniAppAssignments(TEACHER_UID));

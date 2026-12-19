@@ -1,9 +1,9 @@
-// A student's published Mini App results, at the level the teacher picked.
 import React from 'react';
 import { Check, Trophy, X } from 'lucide-react';
 import type { PublishedMiniAppResult } from '@/types';
 import { SubmissionDetails } from '@/components/widgets/MiniApp/components/SubmissionDetails';
 import { answerSummary } from '@/utils/miniAppSubmissionText';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const percent = (score: number, max: number): number =>
   max > 0 ? Math.round((score / max) * 100) : 0;
@@ -23,9 +23,15 @@ export const MiniAppPublishedResults: React.FC<{
       data-testid="mini-app-published-results"
     >
       <main className="mx-auto max-w-xl px-4 pt-8 pb-16">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <SectionLabel
+          as="p"
+          size="xs"
+          weight="semibold"
+          tracking="wide"
+          space="none"
+        >
           {appTitle}
-        </p>
+        </SectionLabel>
         <h1 className="text-xl font-bold text-slate-900">Your results</h1>
 
         {hasScore && (
@@ -100,9 +106,15 @@ export const MiniAppPublishedResults: React.FC<{
             className="mt-4 border-t border-slate-200 pt-3"
             style={{ containerType: 'inline-size' }}
           >
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <SectionLabel
+              as="p"
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              space="md"
+            >
               What you sent
-            </p>
+            </SectionLabel>
             <SubmissionDetails value={details} />
           </div>
         )}

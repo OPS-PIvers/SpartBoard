@@ -4,13 +4,13 @@ import {
   WIDGET_SETTINGS_COMPONENTS,
   WIDGET_APPEARANCE_COMPONENTS,
 } from '@/components/widgets/WidgetRegistry';
+import { Spinner } from '@/components/common/Spinner';
 
 export type LegacySlotKind = 'settings' | 'appearance';
 
-// Spinner while the lazy legacy panel loads.
 const LoadingFallback = () => (
   <div className="flex items-center justify-center h-full w-full">
-    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+    <Spinner size="lg" tone="brand" />
   </div>
 );
 
@@ -19,7 +19,6 @@ export interface LegacySettingsSlotProps {
   slot?: LegacySlotKind;
 }
 
-/** Renders an unmigrated widget's legacy panel inside the drawer body. */
 export const LegacySettingsSlot: React.FC<LegacySettingsSlotProps> = ({
   widget,
   slot = 'settings',

@@ -25,24 +25,18 @@ import { clampSpeakAttempts } from '@/config/flashcardsSpeakAdmin';
 import { parseFlashcardCheckRules } from '@/components/common/library/assignStepper/flashcardsRuleValues';
 import { parseFlashcardsStudyValue } from '@/components/common/library/assignStepper/flashcardsStudyValue';
 
-/** Profile field holding this teacher's last-used Flashcards check rules (plan D12). */
 export const LAST_FLASHCARD_ASSIGN_SETTINGS_FIELD =
   'lastFlashcardAssignSettings';
 
-/** The "How students are checked" rules; the work/resource switch is not remembered. */
 export type FlashcardAssignRules = Omit<
   FlashcardAssignForm,
   'collectSubmission'
 > & {
-  /** The Quiz-style rule steps; absent on settings saved before them. */
   rules?: FlashcardCheckRules;
-  /** Last Speak rules picked; groups aren't kept since they depend on the language. */
   speak?: LastSpeakChoice;
-  /** Last study resource settings picked. */
   study?: FlashcardStudySettings;
 };
 
-/** Groups are kept only for a Custom level, and reused only when they fit the next set's language. */
 export type LastSpeakChoice = Omit<FlashcardSpeakChoice, 'groups'> &
   Partial<Pick<FlashcardSpeakChoice, 'groups'>>;
 
@@ -91,7 +85,6 @@ const VISIBILITIES: readonly FlashcardScoreVisibility[] = [
 const pick = <T>(allowed: readonly T[], value: unknown, fallback: T): T =>
   allowed.includes(value as T) ? (value as T) : fallback;
 
-/** Keeps each well-typed rule and falls back to today's default for the rest. */
 export function parseLastFlashcardAssignSettings(
   raw: unknown
 ): FlashcardAssignRules | null {
@@ -133,7 +126,6 @@ export function parseLastFlashcardAssignSettings(
   };
 }
 
-/** The form to open with: last-used rules over today's defaults, test count reset when this deck can't use it. */
 export function getFlashcardAssignPrefill(
   lastUsed: FlashcardAssignRules | null,
   deckSize: number
@@ -155,12 +147,10 @@ const FLASHCARD_SPEC: LastAssignSettingsSpec<FlashcardAssignRules> = {
   logTag: 'useLastFlashcardAssignSettings',
 };
 
-/** Test hook: forget cached reads between cases. */
 export function resetLastFlashcardAssignSettingsCache(): void {
   resetLastAssignSettingsCache(LAST_FLASHCARD_ASSIGN_SETTINGS_FIELD);
 }
 
-/** Reads and writes the teacher's last-used Flashcards check rules; inert when `enabled` is false. */
 export function useLastFlashcardAssignSettings(
   uid: string | null | undefined,
   enabled: boolean

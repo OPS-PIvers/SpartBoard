@@ -1,22 +1,13 @@
-/**
- * SubShareLinkScreen — what a `/subs/s/{shareId}[/{boardId}]` link opens.
- *
- * Reads the share to learn its building and which board to land on, then
- * renders the same board screens the directory does. It keeps that resolved
- * target itself rather than handing it up to `SubsApp`, so there is no effect
- * chaining one piece of state onto another.
- */
-
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { useSubShareTarget } from './useSubShareTarget';
 import { SubBoardScreen, ExpiredOrErrorPanel } from './SubBoardScreen';
 import { SubCollectionBoardScreen } from './SubCollectionBoardScreen';
+import { PageLoader } from '@/components/common/PageLoader';
 
 interface SubShareLinkScreenProps {
   shareId: string;
   boardId?: string;
-  /** Leaving the board goes to the share's own building, not the last-picked one. */
   onExitToDirectory: (buildingId: string) => void;
   onChangeBuilding: () => void;
 }
@@ -33,11 +24,7 @@ export const SubShareLinkScreen: React.FC<SubShareLinkScreenProps> = ({
   });
 
   if (target.status === 'loading') {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-slate-400 bg-slate-50">
-        <Loader2 className="w-8 h-8 animate-spin" />
-      </div>
-    );
+    return <PageLoader className="bg-slate-50" />;
   }
 
   if (target.status === 'error') {

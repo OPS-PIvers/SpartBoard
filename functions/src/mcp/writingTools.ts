@@ -1,4 +1,3 @@
-// Writing assignment tools (plan 028). Mirrors saveAssignment in hooks/useWritingAssignmentLibrary.ts.
 import type * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { randomUUID } from 'node:crypto';
@@ -36,7 +35,6 @@ export const MAX_WRITING_POINTS = 1000;
 export const UNTITLED_WRITING_ASSIGNMENT = 'Untitled writing assignment';
 const MAX_WORDS = 10_000;
 
-/** QuizStimulus in types.ts; only `text` sources are written here. */
 export interface WritingStimulus {
   id: string;
   type: string;
@@ -51,7 +49,6 @@ export type WritingGrading =
   | { mode: 'points'; points: number }
   | { mode: 'rubric'; rubricId: string; rubricSnapshot: Rubric };
 
-/** WritingAssignmentDefinition in types.ts. */
 export interface WritingDoc {
   id: string;
   title: string;
@@ -61,6 +58,7 @@ export interface WritingDoc {
   maxWords?: number;
   enforceWordLimit?: boolean;
   grading: WritingGrading;
+  targets?: unknown[];
   folderId?: string | null;
   order?: number;
   createdAt: number;
@@ -75,7 +73,6 @@ const accessCache = new Map<string, { at: number; ok: boolean }>();
 
 export const resetWritingAccessCacheForTests = () => accessCache.clear();
 
-/** Whether this teacher has the Writing widget, cached per uid for a minute. */
 export async function writingOn(
   ctx: ToolContext,
   now = Date.now()
@@ -95,19 +92,16 @@ export async function assertWritingOn(ctx: ToolContext): Promise<void> {
     );
 }
 
-/** Mirrors bound in utils/wordLimit.ts. */
 const bound = (n: number | undefined): number | undefined =>
   typeof n === 'number' && Number.isFinite(n) && n >= 1
     ? Math.floor(n)
     : undefined;
 
-/** Mirrors clampWritingPoints in utils/writingAssignments.ts. */
 const clampPoints = (points: number): number =>
   Number.isFinite(points)
     ? Math.min(MAX_WRITING_POINTS, Math.max(1, Math.round(points)))
     : 1;
 
-/** Mirrors normalizeGrading in utils/writingAssignments.ts. */
 export function normalizeGrading(
   grading: WritingGrading | undefined
 ): WritingGrading {
@@ -128,7 +122,6 @@ export function normalizeGrading(
   }
 }
 
-/** Mirrors normalizeWritingAssignment in utils/writingAssignments.ts. */
 export function normalizeWriting(input: WritingDoc, now: number): WritingDoc {
   const min = bound(input.minWords);
   const max = bound(input.maxWords);
@@ -147,6 +140,7 @@ export function normalizeWriting(input: WritingDoc, now: number): WritingDoc {
   if (max !== undefined && validRange) next.maxWords = max;
   if (input.enforceWordLimit && (min !== undefined || max !== undefined))
     next.enforceWordLimit = true;
+  if (input.targets?.length) next.targets = input.targets;
   if (input.order !== undefined) next.order = input.order;
   if (input.archivedAt !== undefined) next.archivedAt = input.archivedAt;
   return next;
@@ -158,7 +152,6 @@ export interface SourceInput {
   text: string;
 }
 
-/** Replaces the text stimuli with `inputs`, keeping every other stimulus in place. */
 export function mergeSources(
   existing: WritingStimulus[],
   inputs: SourceInput[],
@@ -188,7 +181,6 @@ export function mergeSources(
       label: input.label.trim(),
     };
   });
-  // Text sources fill the slots text sources held, then go after the rest.
   const out: WritingStimulus[] = [];
   for (const s of existing) {
     if (s.type !== 'text') out.push(s);
@@ -220,7 +212,6 @@ function summarize(id: string, data: Record<string, unknown>) {
   };
 }
 
-/** The shape Claude reads; file sources are counted, never shown. */
 export function toFriendly(doc: WritingDoc) {
   const stimuli = doc.stimuli ?? [];
   const texts = stimuli.filter((s) => s.type === 'text');
@@ -252,7 +243,6 @@ type GradingInput =
   | { mode: 'points'; points: number }
   | { mode: 'rubric'; rubric_id: string };
 
-/** Mirrors the Writing editor's rubric pick: the assignment keeps a frozen copy. */
 async function buildGrading(
   ctx: ToolContext,
   input: GradingInput
@@ -299,7 +289,6 @@ async function saveWritingEdit(
   return { ...toFriendly(doc), previous_version_revision_id: revisionId };
 }
 
-/** restore_revision for Writing assignments; called from tools.ts. */
 export async function restoreWritingRevision(
   ctx: ToolContext,
   rev: admin.firestore.DocumentSnapshot

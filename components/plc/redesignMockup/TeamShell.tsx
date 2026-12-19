@@ -1,5 +1,3 @@
-// The real PlcDashboard shell (gradient header, meta sub-header, rail) with the redesign's header controls.
-
 import React from 'react';
 import {
   Bell,
@@ -13,6 +11,7 @@ import {
 import { PlcDashboardRail } from '@/components/plc/PlcDashboardRail';
 import { HomeAvatarStack } from '@/components/plc/home/HomeAvatarCluster';
 import type { MockTeam } from './fixtures';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface ShellPage {
   id: string;
@@ -35,13 +34,9 @@ export const TeamShell: React.FC<{
   onOverlay: (next: ShellOverlay) => void;
   onPage?: (id: string) => void;
   isLead: boolean;
-  /** Rendered under the header, e.g. the meeting banner. */
   banner?: React.ReactNode;
-  /** Popovers anchored in the header. */
   headerPopover?: React.ReactNode;
-  /** Popovers anchored in the sub-header. */
   subHeaderPopover?: React.ReactNode;
-  /** Pages with their own scroll regions, like Notes. */
   fullBleed?: boolean;
   children: React.ReactNode;
 }> = ({
@@ -69,9 +64,16 @@ export const TeamShell: React.FC<{
           aria-hidden="true"
         />
         <h2 className="truncate text-base font-bold md:text-lg">{team.name}</h2>
-        <span className="hidden shrink-0 text-xs font-semibold uppercase tracking-widest text-white/70 md:inline">
+        <SectionLabel
+          as="span"
+          size="xs"
+          weight="semibold"
+          tone="onDarkMid"
+          block={false}
+          className="hidden shrink-0 md:inline"
+        >
           {team.typeLabel}
-        </span>
+        </SectionLabel>
         <span className="flex-1" />
         <button // no-tour-anchor: dev-only redesign mockup, never on the board
           type="button"
@@ -137,15 +139,27 @@ export const TeamShell: React.FC<{
           expanded={overlay === 'members'}
           ariaLabel={`${team.memberCount} members. Open Members`}
         />
-        <span className="font-semibold uppercase tracking-widest">
+        <SectionLabel
+          as="span"
+          size="inherit"
+          weight="semibold"
+          tone="inherit"
+          block={false}
+        >
           {team.memberCount} Members
-        </span>
+        </SectionLabel>
         {isLead && (
           <>
             <span className="text-slate-300">•</span>
-            <span className="font-semibold uppercase tracking-widest text-brand-blue-primary">
+            <SectionLabel
+              as="span"
+              size="inherit"
+              weight="semibold"
+              tone="brand"
+              block={false}
+            >
               Lead
-            </span>
+            </SectionLabel>
           </>
         )}
         {subHeaderPopover}
@@ -161,18 +175,16 @@ export const TeamShell: React.FC<{
         />
         {fullBleed ? (
           <div
-            role="tabpanel"
+            role="region"
             id={`plc-panel-${activePage}`}
-            aria-labelledby={`plc-tab-${activePage}`}
             className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white"
           >
             {children}
           </div>
         ) : (
           <div
-            role="tabpanel"
+            role="region"
             id={`plc-panel-${activePage}`}
-            aria-labelledby={`plc-tab-${activePage}`}
             className="min-w-0 flex-1 overflow-y-auto bg-white"
             data-scroll-root
           >

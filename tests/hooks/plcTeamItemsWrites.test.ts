@@ -1,4 +1,3 @@
-// PLC updates, goals, links and mentoring tasks write through plcTeamItemsV1, not straight to Firestore.
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { usePlcUpdates } from '@/hooks/usePlcUpdates';

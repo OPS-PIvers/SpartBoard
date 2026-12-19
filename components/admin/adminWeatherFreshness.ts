@@ -1,4 +1,3 @@
-// Under 1 so a tab ticking just after another tab's write still refreshes next tick.
 export const WEATHER_FRESHNESS_RATIO = 0.9;
 
 export interface StoredWeatherMeta {
@@ -8,7 +7,6 @@ export interface StoredWeatherMeta {
   city?: unknown;
 }
 
-// Every admin tab runs AdminWeatherFetcher; true when another tab already refreshed.
 export const isStoredWeatherFresh = (
   stored: StoredWeatherMeta | undefined,
   opts: {
@@ -20,7 +18,6 @@ export const isStoredWeatherFresh = (
   }
 ): boolean => {
   if (!stored || typeof stored.updatedAt !== 'number') return false;
-  // An older client may have stored a blank temperature; replace it right away.
   if (typeof stored.temp !== 'number' || !Number.isFinite(stored.temp)) {
     return false;
   }
@@ -28,7 +25,6 @@ export const isStoredWeatherFresh = (
   if (opts.source === 'openweather' && (stored.city ?? '') !== opts.cityKey) {
     return false;
   }
-  // An unchanged check stamps lastCheckedAt instead of rewriting the doc.
   const lastTouch =
     typeof opts.checkedAt === 'number' && opts.checkedAt > stored.updatedAt
       ? opts.checkedAt
@@ -59,7 +55,6 @@ const COMPARED_KEYS = [
   'details',
 ] as const;
 
-// True when a new reading matches the stored one, so the write can be skipped.
 export const isWeatherUnchanged = (
   stored: Record<string, unknown> | undefined,
   next: Record<string, unknown>

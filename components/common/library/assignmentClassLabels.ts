@@ -1,4 +1,3 @@
-// Class names an assignment targets, trimmed and without repeats.
 export const uniqueClassNames = (
   names: readonly (string | null | undefined)[]
 ): string[] => {
@@ -15,6 +14,5 @@ export const uniqueClassNames = (
   return out;
 };
 
-/** "1 class" or "N classes". */
 export const classCountLabel = (count: number): string =>
   count === 1 ? '1 class' : `${count} classes`;

@@ -1,4 +1,3 @@
-// `/writing-dev`: the student Writing page on a fake session, one fixture per state (`?state=` or the bar).
 import React, { useState } from 'react';
 import type { UnsentWriting, WritingNotice } from '@/hooks/useWritingPiece';
 import {
@@ -15,7 +14,6 @@ const RECORD_DEMOS: RecordDemoId[] = ['teacher', 'full', 'purged', 'student'];
 import { LiveViewNotice } from '@/components/quiz/LiveViewNotice';
 import { WritingMonitorDev } from './WritingMonitorDev';
 
-// `&live=1` shows the Live view banner a watched student sees.
 const LIVE = new URLSearchParams(window.location.search).has('live');
 const LIVE_STAMP = { until: Date.now() + 3_600_000, notify: true };
 
@@ -137,10 +135,12 @@ export const WritingDevHarness: React.FC = () => {
   );
 };
 
-const StudentPageDev: React.FC = () => {
+export const StudentPageDev: React.FC<{ showBar?: boolean }> = ({
+  showBar = true,
+}) => {
   const [state, setState] = useState<StateId>(initialState);
   const [bar] = useState(
-    () => !new URLSearchParams(window.location.search).has('shot')
+    () => showBar && !new URLSearchParams(window.location.search).has('shot')
   );
   const f = FIXTURES[state];
   const view = deriveWritingView({

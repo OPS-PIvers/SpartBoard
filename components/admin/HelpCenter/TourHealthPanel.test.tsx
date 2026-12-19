@@ -69,7 +69,6 @@ beforeEach(() => {
     Promise.resolve(h.sets.find((set) => set.id === id) ?? null)
   );
   document.body.innerHTML = '';
-  // jsdom has no layout; zero-size anchors would read as hidden.
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
     new DOMRect(0, 0, 40, 40)
   );
@@ -194,7 +193,6 @@ describe('TourHealthPanel', () => {
     h.runs.set('set-1', [
       { v: 9, startedAt: 1, furthest: 1, done: true, misses: [] },
       { v: 9, startedAt: 2, furthest: 1, done: false, exit: 1, misses: ['c'] },
-      // A run of an older version: its miss no longer counts.
       { v: 5, startedAt: 0, furthest: 0, done: false, misses: ['a'] },
     ]);
     renderPanel();
@@ -204,7 +202,6 @@ describe('TourHealthPanel', () => {
         'Published · Real runs of this version: 2 · Finished: 1'
       )
     ).toBeInTheDocument();
-    // The draft's retired anchor isn't in the snapshot teachers run.
     expect(within(section).queryByText('sidebar.retired')).toBeNull();
     const steps = within(section).getAllByTestId('tour-step');
     expect(steps).toHaveLength(2);

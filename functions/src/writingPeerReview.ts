@@ -1,4 +1,3 @@
-// Writing peer review: the teacher pairs students, and a partner reads, comments on or suggests edits to the writing.
 import { randomUUID } from 'node:crypto';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import type { Firestore } from 'firebase-admin/firestore';
@@ -9,6 +8,8 @@ import {
   ALLOWED_ORIGINS,
   CLASSLINK_FUNCTION_TIMEOUT_SECONDS,
   computeStudentUid,
+  computeTestStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
 } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
 import {
@@ -40,7 +41,6 @@ const GROUP_MAX = 3;
 const GROUPS_MAX = 200;
 const QUOTE_MAX = 2_000;
 const BODY_MAX = 2_000;
-/** A partner's open comments and edits on one piece. */
 const OPEN_MARKS_MAX = 100;
 
 export interface PeerName {
@@ -48,12 +48,10 @@ export interface PeerName {
   familyName: string;
 }
 
-/** The teacher's students by uid with their names; names are never stored. */
 export type PeerNameResolver = (
   teacherUid: string
 ) => Promise<Map<string, PeerName>>;
 
-/** Whether the teacher may run peer review (the `writing-peer-review` flag). */
 export type PeerGrant = (teacherUid: string) => Promise<boolean>;
 
 export const PEER_FEATURE = 'writing-peer-review';
@@ -85,7 +83,6 @@ const squash = (t: string) => t.replace(/\s+/g, ' ').trim();
 
 const LINE_TAG_START = /^<(?:br|\/p|\/div|\/li|\/h[1-6])\b/i;
 
-/** `html.replace(/<(br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/gi, '\n')` in linear time. */
 function replaceLineTags(html: string): string {
   let out = '';
   let last = 0;
@@ -103,7 +100,6 @@ function replaceLineTags(html: string): string {
   return out + html.slice(last);
 }
 
-/** Whether `quote` appears in the writing, comparing text with tags dropped and spacing collapsed. */
 export function quoteInWriting(html: string, quote: string): boolean {
   const text = stripTagsOnce(replaceLineTags(html), true)
     .replace(/&nbsp;/g, ' ')
@@ -130,10 +126,8 @@ const recordRef = (db: Firestore, teacherUid: string, sid: string) =>
     .collection('writing_assignment_records')
     .doc(sid);
 
-/** "Last, First", or the first name alone when there is no last name (test classes). */
 export const displayName = (n: PeerName | undefined): string => lastFirst(n);
 
-/** Each student in a group reviews the next one; a pair reviews each other. */
 export function peerEdges(
   groups: readonly string[][]
 ): { reviewer: string; author: string }[] {
@@ -142,7 +136,6 @@ export function peerEdges(
   );
 }
 
-/** Validates the teacher's groups: two or three distinct students each, nobody twice. */
 export function parseGroups(raw: unknown): string[][] {
   if (!Array.isArray(raw) || raw.length > GROUPS_MAX)
     throw new HttpsError('invalid-argument', 'groups is invalid.');
@@ -182,8 +175,6 @@ async function teacherSession(
   return session;
 }
 
-// ── setWritingPeerReviewV1 (teacher) ─────────────────────────────────────────
-
 export async function handleSetPeerReview(
   db: Firestore,
   caller: WritingCaller | null,
@@ -196,7 +187,6 @@ export async function handleSetPeerReview(
   const session = await teacherSession(db, caller, sid);
   const teacherUid = caller!.uid;
   const d = (data ?? {}) as Data;
-  // Every link on the session, not only the record's, so an overlapping save leaves none behind.
   const prevMembers = new Set(
     (await sessionRef(db, sid).collection(PEER_LINKS).get()).docs.map(
       (doc) => doc.id
@@ -266,14 +256,10 @@ export async function handleSetPeerReview(
   return { ok: true };
 }
 
-// ── writingPeerReviewV1 (student) ────────────────────────────────────────────
-
 export interface PeerInfo {
   running: boolean;
   access?: PeerAccess;
-  /** The writing this student reads. */
   reviews?: { uid: string; name: string } | null;
-  /** Who reads this student's writing. */
   reviewedBy?: { uid: string; name: string }[];
 }
 
@@ -290,7 +276,6 @@ export interface PeerMarkOut {
 }
 
 export interface PeerRead {
-  /** The partner's draft HTML; the client sanitizes it before rendering. */
   html: string;
   started: boolean;
   marks: PeerMarkOut[];
@@ -368,7 +353,6 @@ export async function handlePeerReview(
   const d = (data ?? {}) as Data;
   const { session } = await loadStudentAccess(db, caller, sid);
   const running = runningReview(session);
-  // A teacher who lost the flag mid-review closes it for their students too.
   const review =
     running && (await granted(String(session.teacherUid))) ? running : null;
   const linkSnap = await linkRef(db, sid, caller.uid).get();
@@ -462,15 +446,12 @@ export async function handlePeerReview(
   throw new HttpsError('invalid-argument', 'action is invalid.');
 }
 
-// ── names ────────────────────────────────────────────────────────────────────
-
 const NAMES_TTL_MS = 10 * 60_000;
 const namesCache = new Map<
   string,
   { at: number; names: Promise<Map<string, PeerName>> }
 >();
 
-/** The teacher's ClassLink and test-class students, by uid; held in memory a few minutes, never stored. */
 export const resolveTeacherStudents: PeerNameResolver = (teacherUid) => {
   const hit = namesCache.get(teacherUid);
   if (hit && Date.now() - hit.at < NAMES_TTL_MS) return hit.names;
@@ -500,13 +481,13 @@ export const resolveTeacherStudents: PeerNameResolver = (teacherUid) => {
     const blank = { givenName: '', familyName: '' };
     for (const sourcedId of dir.ctx.classIdBySourcedId.keys())
       out.set(
-        computeStudentUid(sourcedId, hmac),
+        computeStudentUid(sourcedId, hmac, DEFAULT_CLASSLINK_ORG_ID),
         dir.namesByRefKey.get(`classlink:${sourcedId}`) ?? blank
       );
     if (dir.ctx.testClassAuthorized)
       for (const email of dir.ctx.classIdByTestEmail.keys())
         out.set(
-          computeStudentUid(`test:${email}`, hmac),
+          computeTestStudentUid(email, hmac),
           dir.namesByRefKey.get(`test:${email}`) ?? blank
         );
     return out;
@@ -518,7 +499,6 @@ export const resolveTeacherStudents: PeerNameResolver = (teacherUid) => {
 
 const GRANT_TTL_MS = 2 * 60_000;
 
-/** Reuses each teacher's answer for a couple of minutes, so a student's 20s poll doesn't re-check the flag every time. */
 export const cachedPeerGrant = (
   check: PeerGrant,
   ttlMs: number = GRANT_TTL_MS,
@@ -545,13 +525,9 @@ const checkPeerGrant: PeerGrant = async (teacherUid) => {
   );
 };
 
-/** The teacher's `writing-peer-review` access, judged by their account email; read fresh. */
 export const teacherPeerGrant: PeerGrant = checkPeerGrant;
 
-/** The same check, reused for a couple of minutes for the students' polling. */
 export const studentPollPeerGrant: PeerGrant = cachedPeerGrant(checkPeerGrant);
-
-// ── callables ────────────────────────────────────────────────────────────────
 
 const OPTIONS = {
   memory: '256MiB' as const,

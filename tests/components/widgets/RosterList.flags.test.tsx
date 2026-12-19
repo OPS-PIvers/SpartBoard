@@ -72,7 +72,6 @@ describe('RosterList — hand vs idle flags', () => {
     renderRoster({});
     expect(screen.queryByTestId('hand-row')).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Idle/)).not.toBeInTheDocument();
-    // Everyone still renders as a plain row.
     expect(screen.getByText('Hand Kid')).toBeInTheDocument();
     expect(screen.getByText('Idle Kid')).toBeInTheDocument();
   });
@@ -85,7 +84,6 @@ describe('RosterList — hand vs idle flags', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(onClearHand).toHaveBeenCalledWith('k-Hand Kid');
 
-    // Idle stays a quiet badge on the normal row, never an alert block.
     expect(screen.getByLabelText('Idle 4 min')).toBeInTheDocument();
     expect(screen.getAllByTestId('hand-row')).toHaveLength(1);
   });
@@ -97,7 +95,6 @@ describe('RosterList — hand vs idle flags', () => {
     });
     expect(screen.queryByTestId('hand-row')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
-    // The student is still listed, just without the hand treatment.
     expect(screen.getByText('Hand Kid')).toBeInTheDocument();
   });
 });

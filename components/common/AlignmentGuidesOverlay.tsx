@@ -1,6 +1,7 @@
 import { type FC, useSyncExternalStore } from 'react';
 import { useDashboardCanvasSelector } from '@/context/dashboardCanvasStore';
 import { Z_INDEX } from '@/config/zIndex';
+import type { Guides } from '@/utils/alignmentGuides';
 import {
   getAlignmentGuides,
   subscribeAlignmentGuides,
@@ -8,13 +9,19 @@ import {
 
 const CAP = 6;
 
-/** Draws alignment lines and equal-gap markers in board (world) coordinates. */
 export const AlignmentGuidesOverlay: FC = () => {
   const guides = useSyncExternalStore(
     subscribeAlignmentGuides,
     getAlignmentGuides
   );
   const zoom = useDashboardCanvasSelector((s) => s.zoom);
+  return <GuideMarks guides={guides} zoom={zoom} />;
+};
+
+export const GuideMarks: FC<{ guides: Guides; zoom: number }> = ({
+  guides,
+  zoom,
+}) => {
   if (guides.lines.length === 0 && guides.spacing.length === 0) return null;
   const t = 1 / zoom;
   const cap = CAP / zoom;

@@ -1,6 +1,3 @@
-/**
- * Matching sections in any document, with a word bank that runs past F (E6).
- */
 import { describe, it, expect } from 'vitest';
 import { parseDocument } from '@/utils/quizDocumentImport/parseQuestions';
 import { mergeAnswerKey } from '@/utils/quizDocumentImport/mergeKey';

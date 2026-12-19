@@ -8,7 +8,9 @@ import type { SeatingChartConfig } from '@/types';
 import { SeatingChartActionsField } from './settingsFields';
 import { detachPlan } from './seatingPlans';
 
-const isCustomRoster = (ctx: FieldCtx) => ctx.config.rosterMode === 'custom';
+const classOnly = (ctx: FieldCtx) => ctx.canAccessFeature('seating-chart-v2');
+const isCustomRoster = (ctx: FieldCtx) =>
+  ctx.config.rosterMode === 'custom' && !classOnly(ctx);
 
 const renderActions = (ctx: CustomRenderCtx) =>
   React.createElement(SeatingChartActionsField, { ctx });
@@ -22,7 +24,8 @@ export default defineSettings<SeatingChartConfig>({
           key: 'rosterMode',
           type: 'rosterPicker',
           label: 'rosterMode',
-          // Seats change meaning with the roster, so the plan on screen is saved and let go.
+          classOnlyWhen: classOnly,
+          visibleWhen: (ctx) => !classOnly(ctx),
           toPatch: (value, ctx) => ({
             ...detachPlan(ctx.config as unknown as SeatingChartConfig),
             rosterMode: value,
@@ -37,13 +40,13 @@ export default defineSettings<SeatingChartConfig>({
           readValue: (ctx) => ctx.config.names ?? '',
           visibleWhen: isCustomRoster,
         },
-        // schema-gap: seatingChartResetActions
         {
           key: 'furniture',
           type: 'custom',
           label: 'actions',
           searchTerms: ['clearAssignments', 'clearFurniture'],
           render: renderActions,
+          visibleWhen: (ctx) => !classOnly(ctx),
         },
       ],
     },

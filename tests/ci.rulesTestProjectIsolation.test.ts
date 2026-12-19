@@ -1,5 +1,3 @@
-// Two rules suites on one emulator project id wipe each other's seed data via clearFirestore().
-
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
@@ -10,7 +8,9 @@ const rulesDir = resolve(__dirname, 'rules');
 
 const PROJECT_ID_DECL = /^const PROJECT_ID = '([^']+)';$/gm;
 
-/** Only the `initializeTestEnvironment(...)` call: seed data has `projectId` fields too. */
+const STORAGE_EMULATOR_PROJECT = 'demo-spartboard-rules';
+const isStorageSuite = (source: string) => /storage:\s*\{/.test(source);
+
 function initEnvCall(source: string): string[] {
   const start = source.indexOf('initializeTestEnvironment(');
   if (start === -1) return [];
@@ -35,6 +35,7 @@ const suites = readdirSync(rulesDir)
       projectIds: [...source.matchAll(PROJECT_ID_DECL)].map(
         (match) => match[1]
       ),
+      storage: isStorageSuite(source),
       hasLiteralProjectId: initEnvCall(source).some(
         (line) =>
           line.includes('projectId:') && !line.includes('projectId: PROJECT_ID')
@@ -55,7 +56,6 @@ describe('Firestore rules suites: emulator project isolation', () => {
   });
 
   it('never points initializeTestEnvironment at a literal project id', () => {
-    // A hard-coded projectId would bypass the PROJECT_ID scan below.
     const offenders = suites
       .filter((suite) => suite.hasLiteralProjectId)
       .map((suite) => suite.name);
@@ -66,6 +66,7 @@ describe('Firestore rules suites: emulator project isolation', () => {
     const owners = new Map<string, string[]>();
     for (const suite of suites) {
       for (const id of suite.projectIds) {
+        if (suite.storage && id === STORAGE_EMULATOR_PROJECT) continue;
         owners.set(id, [...(owners.get(id) ?? []), suite.name]);
       }
     }
@@ -75,6 +76,16 @@ describe('Firestore rules suites: emulator project isolation', () => {
       .map(([id, files]) => `${id}: ${files.join(', ')}`);
 
     expect(shared).toEqual([]);
+  });
+
+  it('lets only Storage suites use the Storage emulator project', () => {
+    const offenders = suites
+      .filter(
+        (suite) =>
+          !suite.storage && suite.projectIds.includes(STORAGE_EMULATOR_PROJECT)
+      )
+      .map((suite) => suite.name);
+    expect(offenders).toEqual([]);
   });
 });
 

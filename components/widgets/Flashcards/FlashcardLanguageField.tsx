@@ -1,26 +1,20 @@
 import React, { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import {
   FLASHCARD_LANGUAGES,
   describeLanguageTag,
   isFlashcardLanguagePreset,
 } from './utils/flashcardLanguages';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const OTHER = '__other__';
 
+const FONT_SIZE = 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))';
+
 const FIELD_STYLE = {
   padding: 'min(8px, 2cqmin)',
-  fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
-} as const;
-
-const HEADING_SELECT_CLASS =
-  'min-w-0 max-w-full cursor-pointer appearance-none truncate [field-sizing:content] rounded-lg border border-transparent bg-transparent font-semibold text-slate-600 outline-hidden hover:bg-slate-200/60 focus:border-rose-400 focus:ring-2 focus:ring-rose-500/20';
-
-const HEADING_SELECT_STYLE = {
-  padding:
-    'min(3px, 1cqmin) min(24px, 6cqmin) min(3px, 1cqmin) min(6px, 1.5cqmin)',
-  fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+  fontSize: FONT_SIZE,
 } as const;
 
 const FIELD_CLASS =
@@ -31,7 +25,6 @@ interface FlashcardLanguageFieldProps {
   value: string;
   onChange: (tag: string) => void;
   tourField?: string;
-  /** Shown as a column heading with a small text menu beside it. */
   heading?: string;
 }
 
@@ -49,72 +42,71 @@ export const FlashcardLanguageField: React.FC<FlashcardLanguageFieldProps> = ({
   const customName = describeLanguageTag(value);
 
   const picker = (
-    <select
+    <Select
       id={selectId}
+      size="scaled"
+      look={heading ? 'quiet' : 'boxed'}
+      scaledFontSize={FONT_SIZE}
+      className={heading ? 'min-w-0' : 'mt-1'}
       value={otherOpen ? OTHER : value || 'en-US'}
-      onChange={(event) => {
-        if (event.target.value === OTHER) {
+      onChange={(next) => {
+        if (next === OTHER) {
           setOtherOpen(true);
           if (isFlashcardLanguagePreset(value)) onChange('');
           return;
         }
         setOtherOpen(false);
-        onChange(event.target.value);
+        onChange(next);
       }}
       aria-label={heading ? label : undefined}
-      className={heading ? HEADING_SELECT_CLASS : FIELD_CLASS}
-      style={heading ? HEADING_SELECT_STYLE : FIELD_STYLE}
-      {...(tourField
-        ? tourFieldAttr('flashcards.language-select', 'flashcards', tourField)
-        : {})}
-    >
-      {FLASHCARD_LANGUAGES.map((language) => (
-        <option key={language.tag} value={language.tag}>
-          {language.label}
-        </option>
-      ))}
-      <option value={OTHER}>Other language…</option>
-    </select>
+      anchor={
+        tourField
+          ? tourFieldAttr('flashcards.language-select', 'flashcards', tourField)
+          : undefined
+      }
+      options={[
+        ...FLASHCARD_LANGUAGES.map((language) => ({
+          value: language.tag,
+          label: language.label,
+        })),
+        { value: OTHER, label: 'Other language…' },
+      ]}
+    />
   );
 
   return (
     <div className="min-w-0">
       {heading ? (
         <div className="flex min-w-0 items-center gap-2">
-          <label
+          <SectionLabel
+            size="inherit"
+            weight="black"
+            block={false}
+            className="shrink-0"
             htmlFor={selectId}
-            className="shrink-0 font-black uppercase tracking-widest text-slate-500"
             style={{
               fontSize:
                 'calc(min(11px, 3.4cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {heading}
-          </label>
-          <span className="relative inline-flex min-w-0 items-center">
-            {picker}
-            <ChevronDown
-              aria-hidden
-              className="pointer-events-none absolute right-1.5 text-slate-400"
-              style={{
-                width: 'min(14px, 4cqmin)',
-                height: 'min(14px, 4cqmin)',
-              }}
-            />
-          </span>
+          </SectionLabel>
+          {picker}
         </div>
       ) : (
         <>
-          <label
+          <SectionLabel
+            size="inherit"
+            weight="black"
+            block={false}
             htmlFor={selectId}
-            className="font-black uppercase tracking-widest text-slate-500"
             style={{
               fontSize:
                 'calc(min(10px, 3.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {label}
-          </label>
+          </SectionLabel>
           {picker}
         </>
       )}

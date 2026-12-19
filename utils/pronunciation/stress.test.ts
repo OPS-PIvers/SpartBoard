@@ -22,7 +22,6 @@ const CONFIG: StressDetectorConfig = {
   language: 'es',
 };
 
-/** Times each symbol at the given frame lengths, back to back. */
 function timed(symbols: string[], lengths: number[]): CtcToken[] {
   let frame = 0;
   return symbols.map((symbol, i) => {

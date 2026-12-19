@@ -1,4 +1,3 @@
-// Flagged cards listed once above the cards (docs/multilingual-pronunciation-engine.md F11).
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';

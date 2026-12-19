@@ -15,7 +15,14 @@ import {
   type AdminRouteDeps,
   type CaseloadStudent,
 } from './adminRoute';
-import { runCaseloadSync } from './adminRouteCallables';
+import {
+  caseloadClassInfo,
+  caseloadCursorKey,
+  listCaseloadForCaller,
+  readCaseloadPage,
+  runCaseloadSync,
+  sealCaseloadCursor,
+} from './adminRouteCallables';
 import {
   schoolYearOf,
   supportStaffCaseloadId,
@@ -88,7 +95,6 @@ const rosters = {
   [`support_staff_caseload/${CASELOAD}`]: { ...entry },
   'users/tMath/rosters/r1': { classlinkClassId: 'math-7' },
   'users/tSci/rosters/r2': { classlinkClassId: 'sci-7' },
-  // A teacher who copied someone else's class id: ClassLink doesn't confirm them.
   'users/tFake/rosters/r3': { classlinkClassId: 'math-7' },
 };
 
@@ -571,6 +577,418 @@ describe('runCaseloadSync', () => {
     });
     await runCaseloadSync(asDb(stub.db), fakeDeps(), () => NOW);
     expect(stub.has(orphan)).toBe(false);
+  });
+});
+
+describe('runCaseloadSync at scale', () => {
+  const seed = (ids: string[]) =>
+    Object.fromEntries(
+      ids.map((id) => [
+        `support_staff_caseload/${id}`,
+        { ...entry, studentSourcedId: `stu-${id}` },
+      ])
+    );
+  const slowRun = (
+    stub: ReturnType<typeof makeStubFirestore>,
+    start: number
+  ) => {
+    let t = start;
+    const seen: string[] = [];
+    const run = runCaseloadSync(
+      asDb(stub.db),
+      fakeDeps({
+        studentClassIds: (sid) => {
+          seen.push(sid);
+          t += 4 * 60 * 1000;
+          return Promise.resolve([]);
+        },
+      }),
+      () => t
+    );
+    return { run, seen };
+  };
+
+  it('saves where it stopped and starts the next night from there', async () => {
+    const stub = makeStubFirestore(seed(['a', 'b', 'c']));
+    const first = slowRun(stub, NOW);
+    expect(await first.run).toMatchObject({
+      entries: 2,
+      budgetExhausted: true,
+    });
+    expect(first.seen).toEqual(['stu-a', 'stu-b']);
+    const second = slowRun(stub, NOW + 86_400_000);
+    await second.run;
+    expect(second.seen).toEqual(['stu-c', 'stu-a']);
+  });
+
+  it('clears the saved place once a run gets through every entry', async () => {
+    const stub = makeStubFirestore({
+      ...seed(['a', 'b']),
+      'support_staff_sync_runs/caseload': { after: 'a', schoolYear: YEAR },
+    });
+    const { run, seen } = slowRun(stub, NOW);
+    expect(await run).toMatchObject({ entries: 2, budgetExhausted: false });
+    expect(seen).toEqual(['stu-b', 'stu-a']);
+    expect(stub.has('support_staff_sync_runs/caseload')).toBe(false);
+  });
+
+  it('ignores a saved place from last school year', async () => {
+    const stub = makeStubFirestore({
+      ...seed(['a', 'b']),
+      'support_staff_sync_runs/caseload': { after: 'a', schoolYear: '2025-26' },
+    });
+    const { run, seen } = slowRun(stub, NOW);
+    await run;
+    expect(seen).toEqual(['stu-a', 'stu-b']);
+  });
+
+  it('saves its place every 50 entries so a timeout never repeats the slice', async () => {
+    const ids = Array.from(
+      { length: 51 },
+      (_, i) => `e${String(i).padStart(3, '0')}`
+    );
+    const stub = makeStubFirestore(seed(ids));
+    await runCaseloadSync(asDb(stub.db), fakeDeps(), () => NOW);
+    expect(stub.writes).toContainEqual(
+      expect.objectContaining({
+        op: 'set',
+        path: 'support_staff_sync_runs/caseload',
+        data: expect.objectContaining({ after: 'e049' }) as unknown,
+      })
+    );
+    expect(stub.has('support_staff_sync_runs/caseload')).toBe(false);
+  });
+
+  it('still sweeps orphaned grants on a night the budget runs out', async () => {
+    const orphan = `support_staff_grants/${supportStaffGrantId(STAFF, 'tX', 'rX', 'stu-9')}`;
+    const stub = makeStubFirestore({
+      ...seed(['a', 'b', 'c']),
+      [orphan]: {
+        route: 'admin',
+        caseloadId: 'gone',
+        addedAt: NOW - 1000,
+        schoolYear: YEAR,
+      },
+    });
+    const { run } = slowRun(stub, NOW);
+    expect((await run).budgetExhausted).toBe(true);
+    expect(stub.has(orphan)).toBe(false);
+  });
+});
+
+describe('runCaseloadSync orphan sweep paging', () => {
+  const grant = (caseloadId: string) => ({
+    route: 'admin',
+    caseloadId,
+    addedAt: NOW - 1000,
+    schoolYear: YEAR,
+  });
+  const liveGrants = (n: number) =>
+    Object.fromEntries(
+      Array.from({ length: n }, (_, i) => [
+        `support_staff_grants/a${String(i).padStart(4, '0')}`,
+        grant(CASELOAD),
+      ])
+    );
+
+  it('pages through every admin grant to find an orphan past the first page', async () => {
+    const orphan = 'support_staff_grants/z-orphan';
+    const stub = makeStubFirestore({
+      [`support_staff_caseload/${CASELOAD}`]: { ...entry },
+      ...liveGrants(650),
+      [orphan]: grant('gone'),
+    });
+    const summary = await runCaseloadSync(asDb(stub.db), fakeDeps(), () => NOW);
+    expect(summary.orphanSweepCut).toBe(false);
+    expect(stub.has(orphan)).toBe(false);
+  });
+
+  it('stops the orphan sweep at its deadline instead of running into the timeout', async () => {
+    const orphan = 'support_staff_grants/z-orphan';
+    const stub = makeStubFirestore({
+      ...liveGrants(5),
+      [orphan]: grant('gone'),
+    });
+    let t = NOW;
+    const summary = await runCaseloadSync(asDb(stub.db), fakeDeps(), () => {
+      const v = t;
+      t += 2 * 60 * 1000;
+      return v;
+    });
+    expect(summary.orphanSweepCut).toBe(true);
+    expect(stub.has(orphan)).toBe(true);
+  });
+
+  it('resumes a cut orphan sweep after its last grant the next night', async () => {
+    const before = 'support_staff_grants/a-orphan';
+    const orphan = 'support_staff_grants/z-orphan';
+    const cursor = 'support_staff_sync_runs/caseload-orphans';
+    const stub = makeStubFirestore({
+      [`support_staff_caseload/${CASELOAD}`]: { ...entry },
+      [before]: grant('gone-early'),
+      ...liveGrants(5),
+      [orphan]: grant('gone'),
+      [cursor]: { after: 'a0002' },
+    });
+    const summary = await runCaseloadSync(asDb(stub.db), fakeDeps(), () => NOW);
+    expect(summary.orphanSweepCut).toBe(false);
+    expect(stub.has(orphan)).toBe(false);
+    expect(stub.has(before)).toBe(true);
+    expect(stub.has(cursor)).toBe(false);
+  });
+
+  it('saves where a cut orphan sweep stopped', async () => {
+    const stub = makeStubFirestore({
+      [`support_staff_caseload/${CASELOAD}`]: { ...entry },
+      ...liveGrants(5),
+      'support_staff_grants/z-orphan': grant('gone'),
+    });
+    let calls = 0;
+    const summary = await runCaseloadSync(asDb(stub.db), fakeDeps(), () => {
+      const sweeping = stub.reads.includes(
+        'support_staff_sync_runs/caseload-orphans'
+      );
+      if (sweeping) calls += 1;
+      return calls > 3 ? NOW + 9 * 60 * 1000 : NOW;
+    });
+    expect(summary.orphanSweepCut).toBe(true);
+    expect(stub.has('support_staff_grants/z-orphan')).toBe(true);
+    const saved: unknown = stub.store.get(
+      'support_staff_sync_runs/caseload-orphans'
+    )?.after;
+    expect(saved).toMatch(/^a000\d$/);
+  });
+});
+
+describe('readCaseloadPage', () => {
+  const many = (n: number, grade: (i: number) => string) => {
+    const data: Record<string, Record<string, unknown>> = {};
+    const grades = new Map<string, string>();
+    for (let i = 0; i < n; i += 1) {
+      const id = `e${String(i).padStart(4, '0')}`;
+      data[`support_staff_caseload/${id}`] = {
+        ...entry,
+        studentSourcedId: `s${i}`,
+      };
+      grades.set(`s${i}`, grade(i));
+    }
+    data['support_staff_caseload/old'] = { ...entry, schoolYear: '2025-26' };
+    const d = fakeDeps({
+      fetchStudent: (sid) =>
+        Promise.resolve({
+          ...student([grades.get(sid) ?? '07']),
+          sourcedId: sid,
+        }),
+    });
+    return { data, d };
+  };
+
+  it('pages a district list in id order until every entry is read', async () => {
+    const { data, d } = many(501, () => '07');
+    const { db } = makeStubFirestore(data);
+    const first = await readCaseloadPage(
+      asDb(db),
+      d,
+      { kind: 'district' },
+      YEAR,
+      null
+    );
+    expect(first.items).toHaveLength(500);
+    expect(first.items[0].id).toBe('e0000');
+    expect(first.nextCursor).toBe('e0499');
+    const second = await readCaseloadPage(
+      asDb(db),
+      d,
+      { kind: 'district' },
+      YEAR,
+      first.nextCursor
+    );
+    expect(second.items.map((i) => i.id)).toEqual(['e0500']);
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it("keeps a building admin to their grades and pages past a scan's end", async () => {
+    const { data, d } = many(1200, (i) => (i % 10 === 0 ? '07' : '10'));
+    const { db } = makeStubFirestore(data);
+    const scope = {
+      kind: 'building' as const,
+      buildingIds: ['middle'],
+      ranges: [[6, 8]] as [number, number][],
+    };
+    const first = await readCaseloadPage(asDb(db), d, scope, YEAR, null);
+    expect(first.items).toHaveLength(100);
+    expect(first.nextCursor).toBe('e0999');
+    const second = await readCaseloadPage(
+      asDb(db),
+      d,
+      scope,
+      YEAR,
+      first.nextCursor
+    );
+    expect(second.items).toHaveLength(20);
+    expect(second.items[0].id).toBe('e1000');
+    expect(second.nextCursor).toBeNull();
+  });
+});
+
+describe('caseloadClassInfo', () => {
+  const grant = (
+    teacher: string,
+    roster: string,
+    approval: string,
+    over: Record<string, unknown> = {}
+  ) => ({
+    caseloadId: CASELOAD,
+    route: 'admin',
+    schoolYear: YEAR,
+    teacherUid: teacher,
+    rosterId: roster,
+    approval,
+    ...over,
+  });
+
+  it('names each class and teacher, sorted by class, and counts by approval', async () => {
+    const { db } = makeStubFirestore({
+      'users/tMath/rosters/r1': { name: 'Period 3 Math' },
+      'users/tSci/rosters/r2': { name: 'Period 1 Science' },
+      'users/tSci/rosters/r4': {},
+      [grantPath('tMath', 'r1')]: grant('tMath', 'r1', 'approved'),
+      [grantPath('tSci', 'r2')]: grant('tSci', 'r2', 'pending'),
+      [grantPath('tSci', 'r4')]: grant('tSci', 'r4', 'declined'),
+      [grantPath('tSci', 'r5')]: grant('tSci', 'r5', 'approved', {
+        route: 'teacher',
+      }),
+      [grantPath('tSci', 'r6')]: grant('tSci', 'r6', 'approved', {
+        schoolYear: '2020-2021',
+      }),
+    });
+    const names: Record<string, string> = {
+      tMath: 'Pat Math',
+      tSci: 'Sam Sci',
+    };
+    const info = await caseloadClassInfo(asDb(db), [CASELOAD], YEAR, (uid) =>
+      Promise.resolve(names[uid] ?? '')
+    );
+    expect(info.get(CASELOAD)).toEqual({
+      classes: 1,
+      waiting: 1,
+      declined: 1,
+      classList: [
+        { className: 'Class', teacherName: 'Sam Sci', approval: 'declined' },
+        {
+          className: 'Period 1 Science',
+          teacherName: 'Sam Sci',
+          approval: 'pending',
+        },
+        {
+          className: 'Period 3 Math',
+          teacherName: 'Pat Math',
+          approval: 'approved',
+        },
+      ],
+    });
+  });
+
+  it('keeps a class when the teacher name lookup fails', async () => {
+    const { db } = makeStubFirestore({
+      'users/tMath/rosters/r1': { name: 'Math 7' },
+      [grantPath('tMath', 'r1')]: grant('tMath', 'r1', 'approved'),
+    });
+    const info = await caseloadClassInfo(asDb(db), [CASELOAD], YEAR, () =>
+      Promise.reject(new Error('auth down'))
+    );
+    expect(info.get(CASELOAD)?.classList).toEqual([
+      { className: 'Math 7', teacherName: '', approval: 'approved' },
+    ]);
+  });
+});
+
+describe('listCaseloadForCaller', () => {
+  const KEY = caseloadCursorKey('test-secret');
+  const BA = 'ba@orono.k12.mn.us';
+  const scope = {
+    kind: 'building' as const,
+    buildingIds: ['middle'],
+    ranges: [[6, 8]] as [number, number][],
+  };
+  const setup = () => {
+    const data: Record<string, Record<string, unknown>> = {};
+    const grades = new Map<string, string>();
+    for (let i = 0; i < 1200; i += 1) {
+      const id = `e${String(i).padStart(4, '0')}`;
+      data[`support_staff_caseload/${id}`] = {
+        ...entry,
+        studentSourcedId: `s${i}`,
+      };
+      grades.set(`s${i}`, i % 10 === 0 ? '07' : '10');
+    }
+    const d = fakeDeps({
+      fetchStudent: (sid) =>
+        Promise.resolve({
+          ...student([grades.get(sid) ?? '07']),
+          sourcedId: sid,
+        }),
+    });
+    return { db: asDb(makeStubFirestore(data).db), d };
+  };
+  const list = (
+    db: Firestore,
+    d: AdminRouteDeps,
+    after: string | null,
+    email = BA,
+    now = NOW
+  ) => listCaseloadForCaller(db, d, scope, email, YEAR, after, KEY, now);
+
+  it('never shows a building admin an entry id outside their scope in the cursor', async () => {
+    const { db, d } = setup();
+    const first = await list(db, d, null);
+    const cursor = first.nextCursor ?? '';
+    expect(cursor).not.toBe('');
+    expect(cursor).not.toContain('e0999');
+    expect(Buffer.from(cursor, 'base64url').toString('latin1')).not.toContain(
+      'e0999'
+    );
+    const second = await list(db, d, cursor);
+    expect(second.items[0].id).toBe('e1000');
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it('refuses a raw, tampered, expired or borrowed cursor from a building admin', async () => {
+    const { db, d } = setup();
+    const sealed = sealCaseloadCursor(KEY, BA, 'e0999', NOW);
+    const tampered =
+      sealed.slice(0, -2) + (sealed.endsWith('AA') ? 'BB' : 'AA');
+    await expect(list(db, d, 'e0999')).rejects.toThrow('Bad cursor.');
+    await expect(list(db, d, tampered)).rejects.toThrow('Bad cursor.');
+    await expect(list(db, d, sealed, BA, NOW + 60 * 60 * 1000)).rejects.toThrow(
+      'Bad cursor.'
+    );
+    await expect(list(db, d, sealed, 'other@orono.k12.mn.us')).rejects.toThrow(
+      'Bad cursor.'
+    );
+    await expect(
+      list(
+        db,
+        d,
+        sealCaseloadCursor(caseloadCursorKey('other'), BA, 'e0999', NOW)
+      )
+    ).rejects.toThrow('Bad cursor.');
+  });
+
+  it('lets a district admin page by entry id', async () => {
+    const { db, d } = setup();
+    const page = await listCaseloadForCaller(
+      db,
+      d,
+      { kind: 'district' },
+      'da@orono.k12.mn.us',
+      YEAR,
+      'e1100',
+      KEY,
+      NOW
+    );
+    expect(page.items[0].id).toBe('e1101');
+    expect(page.nextCursor).toBeNull();
   });
 });
 

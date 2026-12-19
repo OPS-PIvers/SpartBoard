@@ -41,6 +41,7 @@ vi.mock('firebase-functions/v2/https', () => {
 import {
   handleApplyPaperNewerScan,
   handleGetPaperWrittenCrop,
+  handleSetPaperBubbleAnswer,
   handleTranscribePaperBlank,
   handleUpdatePaperTranscript,
   isTeacherCropPath,
@@ -611,6 +612,81 @@ describe('getPaperWrittenCropV1', () => {
   });
 });
 
+describe('setPaperBubbleAnswerV1', () => {
+  const paper = (extra: StubData = {}) =>
+    seed({
+      [RESPONSE]: {
+        ...seed()[RESPONSE],
+        paperBatchId: 'b1',
+        ...extra,
+      },
+    });
+  const bubble = { ...target, questionId: 'm1' };
+
+  it("replaces the bubbled answer with the teacher's pick", async () => {
+    const { deps, stub } = makeDeps(paper());
+    await expect(
+      handleSetPaperBubbleAnswer(deps, TEACHER, { ...bubble, answer: 'C' })
+    ).resolves.toEqual({ answer: 'C' });
+    const answers = stub.get(RESPONSE)?.answers as Array<StubData>;
+    expect(answers[0]).toEqual({
+      questionId: 'm1',
+      answer: 'C',
+      status: 'submitted',
+      paperBubbleEditedAt: NOW,
+    });
+    expect(answers[1]).toMatchObject({ questionId: 'q1' });
+  });
+
+  it('drops a published verdict from the changed answer', async () => {
+    const base = seed()[RESPONSE];
+    const answers = (base.answers as StubData[]).map((a, i) =>
+      i === 0
+        ? {
+            ...a,
+            isCorrect: true,
+            earnedPoints: 1,
+            possiblePoints: 1,
+            rightPicks: ['A'],
+          }
+        : a
+    );
+    const { deps, stub } = makeDeps(paper({ answers }));
+    await handleSetPaperBubbleAnswer(deps, TEACHER, { ...bubble, answer: 'C' });
+    const saved = stub.get(RESPONSE)?.answers as Array<StubData>;
+    expect(saved[0]).not.toHaveProperty('isCorrect');
+    expect(saved[0]).not.toHaveProperty('earnedPoints');
+    expect(saved[0]).not.toHaveProperty('rightPicks');
+  });
+
+  it('records a cleared bubble as blank', async () => {
+    const { deps, stub } = makeDeps(paper());
+    await handleSetPaperBubbleAnswer(deps, TEACHER, { ...bubble, answer: '' });
+    const answers = stub.get(RESPONSE)?.answers as Array<StubData>;
+    expect(answers[0]).toMatchObject({ answer: '', unresponded: 'passed' });
+  });
+
+  it('refuses another teacher, a written answer and an online response', async () => {
+    const { deps } = makeDeps(paper());
+    await expect(
+      handleSetPaperBubbleAnswer(deps, OTHER_TEACHER, {
+        ...bubble,
+        answer: 'C',
+      })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(
+      handleSetPaperBubbleAnswer(deps, TEACHER, { ...target, answer: 'C' })
+    ).rejects.toMatchObject({ code: 'failed-precondition' });
+    const online = makeDeps(seed());
+    await expect(
+      handleSetPaperBubbleAnswer(online.deps, TEACHER, {
+        ...bubble,
+        answer: 'C',
+      })
+    ).rejects.toMatchObject({ code: 'failed-precondition' });
+  });
+});
+
 describe('updatePaperTranscriptV1', () => {
   it('writes the escaped transcript and records the edit', async () => {
     const { deps, stub } = makeDeps(seed());
@@ -634,6 +710,48 @@ describe('updatePaperTranscriptV1', () => {
       editedBy: 't1',
       editedAt: NOW,
     });
+  });
+
+  it('stores a fill-in-the-blank edit as one answer per blank', async () => {
+    const store = seed({
+      [`${JOBS}/scan1_3_1_0`]: job('scan1', 1, 0, 'done', [], {
+        boxes: [
+          { questionId: 'q1', storagePath: crop('q1'), blanks: 2 },
+          { questionId: 'q2', storagePath: crop('q2') },
+        ],
+      }),
+    });
+    const { deps, stub } = makeDeps(store);
+    await expect(
+      handleUpdatePaperTranscript(deps, TEACHER, {
+        ...target,
+        text: ' cell \n\n wall ',
+      })
+    ).resolves.toEqual({ answer: 'cell\u001Fwall', snapshotRewritten: false });
+    const answers = stub.get(RESPONSE)?.answers as Array<StubData>;
+    expect(answers[1]).toMatchObject({
+      answer: 'cell\u001Fwall',
+      paperTranscript: 'done',
+    });
+  });
+
+  it('keeps a multi-blank answer per blank when its job is gone', async () => {
+    const store = seed();
+    store[RESPONSE] = {
+      ...store[RESPONSE],
+      answers: [
+        { questionId: 'm1', answer: 'B', status: 'submitted' },
+        written('q1', 'done', 'scan1', 'cell\u001Fwall'),
+      ],
+    };
+    delete store[`${JOBS}/scan1_3_1_0`];
+    const { deps } = makeDeps(store);
+    await expect(
+      handleUpdatePaperTranscript(deps, TEACHER, {
+        ...target,
+        text: '[empty]\nwall',
+      })
+    ).resolves.toMatchObject({ answer: '\u001Fwall' });
   });
 
   it('asks for confirmation before replacing graded text', async () => {
@@ -889,7 +1007,6 @@ describe('transcribePaperBlankV1', () => {
       attempt: 1,
       boxes: [{ questionId: 'q2', storagePath: crop('q2') }],
     });
-    // A finished job is left alone.
     expect(stub.get(`${JOBS}/scan1_3_1_0`)?.status).toBe('done');
   });
 
@@ -961,7 +1078,6 @@ describe('transcribePaperBlankV1', () => {
 describe('hybrid responses never take a seat from the student-editable crop path', () => {
   const forged = (q: string, scan = 'scan1') =>
     `paper_written_crops/t1/${scan}/4/${q}.webp`;
-  // A hybrid row: no paperSeat, the import's seat in paperWrittenSeat, and paths forged to seat 4.
   function hybrid(seatFields: StubData = { paperWrittenSeat: 3 }) {
     const store = seed();
     const rest = { ...store[RESPONSE] };

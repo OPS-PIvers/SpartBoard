@@ -1,10 +1,3 @@
-// Firestore rules for quiz_sessions/{id}/archived_responses: the session teacher or an
-// admin reads and creates (archivedBy pinned to the caller, reason from a fixed set);
-// students and other teachers never read or write; only admins update or delete.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

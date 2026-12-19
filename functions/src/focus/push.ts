@@ -1,4 +1,3 @@
-// F5: data-free Web Push "check now" wake-ups to students' extensions after a teacher changes a session.
 import {
   createECDH,
   createPrivateKey,
@@ -11,38 +10,30 @@ import { FOCUS_PUSH_COLLECTION } from './shared.gen';
 
 type Firestore = admin.firestore.Firestore;
 
-/** Secret Manager secret holding the base64url P-256 private key; read at run time so a project without it still deploys. */
 export const FOCUS_VAPID_SECRET = 'FOCUS_VAPID_PRIVATE_KEY';
 const VAPID_SUBJECT = 'https://spartboard.web.app';
-// Must match the hosts FS4 accepts when it stores a subscription.
 const PUSH_HOSTS = new Set(['fcm.googleapis.com', 'android.googleapis.com']);
-/** A wake older than this is useless; the 5-minute check covers a device that was offline. */
 const PUSH_TTL_SECONDS = 60;
 const SEND_TIMEOUT_MS = 5_000;
-/** The most a wake may add to a teacher's action or the sweep. */
 const WAKE_DEADLINE_MS = 4_000;
 const KEY_RETRY_MS = 60_000;
 const SEND_CONCURRENCY = 50;
 const GET_ALL_CHUNK = 100;
 const KEY_CACHE_MS = 10 * 60_000;
 const DAY_MS = 24 * 3600_000;
-/** A subscription its device stops refreshing is deleted by the TTL after this. */
 export const PUSH_RETENTION_MS = 30 * DAY_MS;
 const PUSH_REFRESH_AFTER_MS = 7 * DAY_MS;
-/** A subscription answering 400 or 403 on this many separate days is dropped. */
 export const AUTH_FAIL_DAYS_TO_DROP = 3;
 const JWT_LIFETIME_S = 12 * 3600;
 const JWT_REUSE_MS = 60 * 60_000;
 
 export interface VapidKey {
   privateKey: KeyObject;
-  /** Uncompressed P-256 point, base64url, as the extension's `applicationServerKey`. */
   publicKey: string;
 }
 
 const b64url = (buf: Buffer) => buf.toString('base64url');
 
-/** Builds the signing key from a base64url 32-byte private scalar, or null when the value isn't one. */
 export function parseVapidPrivateKey(raw: string): VapidKey | null {
   const bytes = Buffer.from(raw.trim(), 'base64url');
   if (
@@ -51,7 +42,6 @@ export function parseVapidPrivateKey(raw: string): VapidKey | null {
     b64url(bytes) !== raw.trim().replace(/=+$/, '')
   )
     return null;
-  // Node's getPrivateKey drops leading zero bytes, so a short scalar is still a valid key.
   const d = Buffer.concat([Buffer.alloc(32 - bytes.length), bytes]);
   try {
     const ecdh = createECDH('prime256v1');
@@ -73,7 +63,6 @@ export function parseVapidPrivateKey(raw: string): VapidKey | null {
   }
 }
 
-/** RFC 8292 ES256 JWT for one push service origin. */
 export function vapidJwt(key: VapidKey, audience: string, nowMs: number) {
   const header = b64url(
     Buffer.from(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))
@@ -95,7 +84,6 @@ export function vapidJwt(key: VapidKey, audience: string, nowMs: number) {
   return `${input}.${b64url(signature)}`;
 }
 
-/** The origin to send to, or null for anything but Chrome's push service over https. */
 export function pushAudience(endpoint: unknown): string | null {
   if (typeof endpoint !== 'string' || endpoint.length > 2048) return null;
   try {
@@ -114,7 +102,6 @@ export function pushAudience(endpoint: unknown): string | null {
   }
 }
 
-/** What to do with a student's stored subscription; a device still checking in keeps pushing its expiry out. */
 export function pushSaveAction(
   changed: boolean,
   hasPush: boolean,
@@ -130,7 +117,6 @@ export function pushSaveAction(
 
 export interface FocusPushDeps {
   now: () => number;
-  /** The project's VAPID key, or null when none is set (devices then only poll). */
   vapidKey: () => Promise<VapidKey | null>;
   fetch: typeof fetch;
 }
@@ -155,7 +141,6 @@ async function eachLimited<T>(
   );
 }
 
-/** Wakes each student's devices; never throws, so a push problem can't fail the teacher's action. */
 export async function wakeFocusStudents(
   db: Firestore,
   studentUids: readonly string[],
@@ -254,7 +239,6 @@ async function sendWakes(
   }
 }
 
-/** A device may have re-subscribed while the send was out; keep the newer subscription. */
 async function dropIfUnchanged(
   db: Firestore,
   ref: admin.firestore.DocumentReference,
@@ -266,7 +250,6 @@ async function dropIfUnchanged(
   });
 }
 
-/** Counts one 400/403 per day; a bad VAPID key fails every device at once, so only a run of separate days drops one. */
 export async function noteAuthFail(
   db: Firestore,
   ref: admin.firestore.DocumentReference,
@@ -323,7 +306,6 @@ function cachedJwt(key: VapidKey, audience: string, now: number): string {
 let keyCache: { key: VapidKey | null; at: number } | null = null;
 let auth: GoogleAuth | null = null;
 
-/** Reads the latest secret version; a missing secret or access grant means push is off, not an error. */
 export async function loadVapidKeyFromSecretManager(
   now: number
 ): Promise<VapidKey | null> {
@@ -348,10 +330,8 @@ export async function loadVapidKeyFromSecretManager(
     } catch (err) {
       const status = (err as { response?: { status?: number } }).response
         ?.status;
-      // 403/404: the secret or its grant isn't set up yet; devices fall back to their 5-minute check.
       if (status !== 403 && status !== 404) {
         console.error('[focusPush] VAPID secret read failed', status ?? '');
-        // Keep the last good key through a Secret Manager hiccup, and retry in a minute.
         const stale = keyCache?.key ?? null;
         keyCache = { key: stale, at: now - KEY_CACHE_MS + KEY_RETRY_MS };
         return stale;

@@ -176,7 +176,7 @@ describe('PeriodBar', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'More time for 5th Hour A' })
     );
-    fireEvent.click(screen.getByRole('button', { name: '+10 min' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: '+10 min' }));
     await waitFor(() => expect(h.onExtend).toHaveBeenCalledWith('a', 600_000));
   });
 

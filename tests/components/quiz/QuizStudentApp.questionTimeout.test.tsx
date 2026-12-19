@@ -1,8 +1,3 @@
-/**
- * A per-question timer running out submits what the student picked, and on
- * the last question also turns the quiz in, same as pressing Submit.
- * wiring; the range arithmetic itself is covered in `utils/wordLimit.test.ts`.
- */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -39,9 +34,6 @@ const {
       onAuthStateChanged: vi.fn(),
       signInWithPopup: vi.fn(),
       signOut: vi.fn(),
-      // QuizStudentApp awaits this before checking `currentUser` to avoid
-      // racing Firebase Auth's IndexedDB hydration. Tests control
-      // `currentUser` synchronously, so resolving immediately is correct.
       authStateReady: vi.fn().mockResolvedValue(undefined),
       currentUser: null as MockUser | null,
     },
@@ -59,7 +51,6 @@ const {
   };
 });
 
-// M17 C3 — no per-student pointer in these tests (untargeted assignment).
 vi.mock('@/hooks/useQuizRecordingNoticeSettings', () => ({
   useQuizRecordingNoticeSettings: () => ({
     settings: { enabled: true },
@@ -67,7 +58,6 @@ vi.mock('@/hooks/useQuizRecordingNoticeSettings', () => ({
   }),
 }));
 
-// The pre-quiz mic check has its own suite; these tests start past it.
 vi.mock('@/components/quiz/recording/MicrophoneGate', async () => {
   const { useEffect } = await import('react');
   return {
@@ -99,9 +89,6 @@ vi.mock('firebase/auth', () => ({
   onAuthStateChanged: vi.fn(() => () => undefined),
 }));
 
-// Stateful hook mock. Each call subscribes via `registerRefresher` so tests
-// can force a re-render after mutating `hookState.myResponse` — that's how we
-// simulate the SSO listener firing synchronously inside `submitAnswer`.
 vi.mock('@/hooks/useQuizSession', () => ({
   useQuizSessionStudent: () => {
     const [, setTick] = React.useState(0);
@@ -318,7 +305,6 @@ describe('QuizStudentApp — question timer runs out', () => {
       )
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Retry Submit/i })).toBeEnabled();
-    // A reload must retry the save, not come up locked with nothing saved.
     expect(
       window.sessionStorage.getItem('sb_quiz_question_timer:session-1::0:q1')
     ).toBe('1');
@@ -376,7 +362,6 @@ describe('QuizStudentApp — question timer locks the answer', () => {
     expect(mockSubmitAnswer).toHaveBeenCalledWith('q1', 'Beta', 0, {
       timedOut: true,
     });
-    // Spent only once the timed-out answer is saved.
     expect(
       window.sessionStorage.getItem('sb_quiz_question_timer:session-1::0:q1')
     ).toBe('0');
@@ -467,7 +452,6 @@ describe('QuizStudentApp — question timer with the review step', () => {
       ...(hookState.session as QuizSession),
       reviewStep: true,
     };
-    // Echo each save onto the response, as the live listener would.
     mockSubmitAnswer.mockImplementation(
       (questionId: string, answer: string) => {
         const prev = hookState.myResponse as QuizResponse;
@@ -515,7 +499,6 @@ describe('QuizStudentApp — question timer with the review step', () => {
     await screen.findByText(/Pick one/i);
     fireEvent.click(screen.getByRole('button', { name: /Beta/ }));
 
-    // The mid-quiz timeout keeps its usual NEXT QUESTION before any review visit.
     fireEvent.click(
       await screen.findByRole(
         'button',
@@ -537,7 +520,6 @@ describe('QuizStudentApp — question timer with the review step', () => {
     expect(
       await screen.findByRole('heading', { name: /Review before you submit/i })
     ).toBeInTheDocument();
-    // The question view is gone; the review list still names each question.
     expect(
       screen.queryByRole('button', { name: /Beta/ })
     ).not.toBeInTheDocument();

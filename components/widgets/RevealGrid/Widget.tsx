@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useEffect } from 'react';
 import {
   useGlobalStyle,
@@ -14,7 +15,6 @@ import { getFontClass } from '@/utils/styles';
 import { shuffleArray } from '@/utils/randomHelpers';
 import { tourAttr } from '@/config/tourAnchors';
 
-// One font size for a set of card texts, sized so the longest fits its card and short words stay whole.
 const fitFont = (
   texts: (string | undefined)[],
   capPx: number,
@@ -22,7 +22,6 @@ const fitFont = (
 ): string => {
   const values = texts.map((t) => t ?? '');
   const length = Math.max(4, ...values.map((v) => v.length));
-  // Card width plus height approximates the card's area, so wide cards get bigger text than cqmin allows.
   const k = (29 * Math.sqrt(share)) / Math.sqrt(length);
   const longest = Math.max(
     4,
@@ -45,14 +44,12 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
   const isActiveBoardReadOnly = useIsActiveBoardReadOnly();
   const [isShowAnswersMode, setIsShowAnswersMode] = useState(false);
 
-  // Fallback to defaults if needed
   const configCards = config.cards;
   const cards = React.useMemo(() => configCards ?? [], [configCards]);
   const columns = config.columns ?? 3;
   const fontFamily = config.fontFamily ?? 'global';
   const fontClass = getFontClass(fontFamily, globalStyle.fontFamily);
 
-  // Auto-flip unmatched memory cards after 2 seconds
   useEffect(() => {
     const { isMemoryMode, memoryCards } = config;
 
@@ -89,10 +86,8 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
   };
 
   const handleStartMemoryGame = React.useCallback(() => {
-    // Collect all valid cards (must have both front and back)
     const validCards = cards.filter((c) => c.frontContent && c.backContent);
 
-    // We shuffle them to ensure randomness
     const shuffledValid = shuffleArray(validCards);
 
     const memoryDeck: MemoryCard[] = [];
@@ -117,7 +112,6 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
       });
     });
 
-    // Shuffle the final deck
     const shuffledDeck = shuffleArray(memoryDeck);
     updateWidget(widget.id, {
       config: { ...config, memoryCards: shuffledDeck },
@@ -134,7 +128,6 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
       (c) => c.isRevealed && !c.isMatched
     );
 
-    // Prevent flipping more than 2 at a time
     if (currentlyRevealed.length >= 2) return;
 
     let updatedCards = config.memoryCards.map((c) =>
@@ -145,7 +138,6 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
       (c) => c.isRevealed && !c.isMatched
     );
 
-    // Check for match
     if (newlyRevealed.length === 2) {
       if (
         newlyRevealed[0].originalId === newlyRevealed[1].originalId &&
@@ -178,10 +170,7 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
   );
   const revealMode = config.revealMode ?? 'flip';
 
-  // Automatically start game if no cards are populated and we are in memory mode
   useEffect(() => {
-    // Only auto-start if memoryCards is completely uninitialized (undefined or null)
-    // to avoid an infinite loop if the user has 0 valid cards to play with.
     if (isMemoryMode && config.memoryCards === undefined) {
       handleStartMemoryGame();
     }
@@ -254,7 +243,7 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
             subtitle="Add question and answer cards in settings, then tap a card to reveal its answer."
             action={
               widget.isLocked || isActiveBoardReadOnly ? undefined : (
-                <button
+                <Button
                   type="button"
                   {...tourAttr('reveal-grid.add-cards', widget.id, widget.type)}
                   onClick={(e) => {
@@ -262,7 +251,8 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                     markSettingsOpenedLocally(widget.id);
                     updateWidget(widget.id, { flipped: true });
                   }}
-                  className="flex items-center bg-brand-blue-primary text-white rounded-lg font-bold hover:bg-brand-blue-dark transition-colors"
+                  textCase="sentence"
+                  size="sm"
                   style={{
                     gap: 'min(8px, 2cqmin)',
                     padding:
@@ -279,7 +269,7 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                     }}
                   />
                   Add cards
-                </button>
+                </Button>
               )
             }
           />
@@ -288,15 +278,13 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
             <div
               className={`grid min-h-full w-full ${fontClass}`}
               style={{
-                // Up to the configured column count; fewer when cards would get too narrow to read.
                 gridTemplateColumns: `repeat(auto-fill, minmax(max(min(88px, 30cqmin), calc((100% - ${columns - 1} * ${GAP}) / ${columns} - 0.5px)), 1fr))`,
                 gridAutoRows: 'minmax(min(64px, 25cqmin), 1fr)',
                 gap: GAP,
               }}
             >
               {isMemoryMode
-                ? // MEMORY MODE GRID
-                  memoryCards.map((card, index) => (
+                ? memoryCards.map((card, index) => (
                     <div
                       key={card.id}
                       className={`relative perspective-1000 cursor-pointer group ${card.isMatched ? 'invisible' : ''}`}
@@ -374,8 +362,7 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                       </div>
                     </div>
                   ))
-                : // REVIEW MODE GRID
-                  cards.map((card) => (
+                : cards.map((card) => (
                     <div
                       key={card.id}
                       className="relative perspective-1000 cursor-pointer group"

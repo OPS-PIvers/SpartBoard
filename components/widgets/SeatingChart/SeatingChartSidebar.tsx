@@ -13,6 +13,7 @@ import {
   FURNITURE_TYPES,
   DEFAULT_TEMPLATE_COLUMNS,
 } from './constants';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface SeatingChartSidebarProps {
   mode: 'setup' | 'assign' | 'interact';
@@ -27,18 +28,15 @@ interface SeatingChartSidebarProps {
   addFurniture: (type: FurnitureItem['type']) => void;
   clearAllFurniture: () => void;
   unassignedStudents: { id: string; label: string }[];
-  /** Class mode with no class to seat. */
   noClass?: boolean;
   addAllRandomly: () => void;
   handleStudentClick: (studentId: string) => void;
   selectedStudent: string | null;
-  /** Present only when the seating plans preview is on for this teacher. */
   plans?: {
     onChange: (patch: Partial<SeatingChartConfig>) => void;
     addToast: (message: string, type: 'success' | 'error' | 'info') => void;
     print: () => void;
   };
-  /** Shuffle rules; present with `plans`. */
   rules?: {
     count: number;
     open: () => void;
@@ -74,9 +72,9 @@ export const SeatingChartSidebar: React.FC<SeatingChartSidebarProps> = ({
         <div className="flex flex-col h-full overflow-y-auto custom-scrollbar">
           {/* Template Picker */}
           <div className="p-3 border-b border-slate-200">
-            <label className="text-xxs font-black text-slate-500 uppercase tracking-widest block mb-2">
+            <SectionLabel weight="black" space="md">
               Template
-            </label>
+            </SectionLabel>
             <div className="grid grid-cols-2 gap-1.5">
               {TEMPLATES.map((t) => (
                 <button
@@ -103,9 +101,9 @@ export const SeatingChartSidebar: React.FC<SeatingChartSidebarProps> = ({
             {/* Columns count input */}
             {template === 'rows' && (
               <div className="mt-2">
-                <label className="text-xxs font-black text-slate-500 uppercase tracking-widest block mb-1">
+                <SectionLabel weight="black" space="xs">
                   # of Columns
-                </label>
+                </SectionLabel>
                 <input
                   type="number"
                   {...tourAttr(
@@ -179,9 +177,9 @@ export const SeatingChartSidebar: React.FC<SeatingChartSidebarProps> = ({
 
           {/* Manual Add */}
           <div className="p-3 border-b border-slate-200">
-            <label className="text-xxs font-black text-slate-500 uppercase tracking-widest block mb-2">
+            <SectionLabel weight="black" space="md">
               Add Manually
-            </label>
+            </SectionLabel>
             <div className="grid grid-cols-2 gap-2">
               {FURNITURE_TYPES.map((t) => (
                 <button

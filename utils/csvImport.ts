@@ -1,33 +1,15 @@
-// CSV parser for bulk-inviting users into an organization.
-//
-// The Organization admin panel's "Bulk import users" flow (see
-// `components/admin/Organization/views/UsersView.tsx`) accepts a CSV whose
-// rows become invitation intents. Each row turns into a `createOrganizationInvites`
-// call — this parser is the pure, network-free front-end piece that turns
-// raw text into a structured payload plus per-row errors.
-//
-// Rows come from the shared RFC 4180 parser in `utils/csv.ts`.
-
 import { parseCsvLines } from '@/utils/csv';
 
-/** A single resolved invitation payload ready to send to `createOrganizationInvites`. */
 export interface InviteIntent {
   name?: string;
-  /** Lowercased. */
   email: string;
-  /** Resolved from the CSV `role` cell via the roles lookup (id or name match). */
   roleId: string;
-  /** Resolved from the CSV `building` cell via the buildings lookup (name first, then id). */
   buildingIds: string[];
 }
 
-/** A parse-time problem attached to a specific input line (1-based; header is line 1). */
 export interface CsvParseError {
-  /** 1-based line number in the original CSV. `0` is reserved for whole-file errors. */
   line: number;
-  /** The offending row as it appeared in the source (empty string for whole-file errors). */
   raw: string;
-  /** Human-readable explanation. */
   reason: string;
 }
 
@@ -37,13 +19,9 @@ export interface CsvParseResult {
 }
 
 export interface CsvParseOptions {
-  /** Available roles from `useOrgRoles`. Used to resolve a CSV `role` cell to a canonical `roleId`. */
   roles: Array<{ id: string; name: string }>;
-  /** Available buildings from `useOrgBuildings`. Used to resolve CSV `building` cells to `buildingIds`. */
   buildings: Array<{ id: string; name: string }>;
-  /** Default role when the CSV omits a role column or the role cell is empty. Defaults to `'teacher'`. */
   defaultRoleId?: string;
-  /** Maximum row count (defence against malicious paste). Defaults to 500. */
   maxRows?: number;
 }
 
@@ -51,10 +29,6 @@ const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const KNOWN_COLUMNS = new Set(['name', 'email', 'role', 'building']);
 
 const trimmed = (cells: string[]) => cells.map((c) => c.trim());
-
-// ---------------------------------------------------------------------------
-// Resolution helpers
-// ---------------------------------------------------------------------------
 
 function resolveRoleId(
   raw: string | undefined,
@@ -85,7 +59,6 @@ function resolveBuildingIds(
   const unresolved: string[] = [];
   for (const token of tokens) {
     const lower = token.toLowerCase();
-    // Name first (the human-readable thing most CSVs will contain), then id.
     const byName = buildings.find((b) => b.name.toLowerCase() === lower);
     const byId = byName ?? buildings.find((b) => b.id.toLowerCase() === lower);
     if (byId) {
@@ -105,10 +78,6 @@ function resolveBuildingIds(
   return { ok: true, buildingIds: resolved };
 }
 
-// ---------------------------------------------------------------------------
-// Entry point
-// ---------------------------------------------------------------------------
-
 export function parseInvitesCsv(
   source: string,
   options: CsvParseOptions
@@ -116,8 +85,6 @@ export function parseInvitesCsv(
   const defaultRoleId = options.defaultRoleId ?? 'teacher';
   const maxRows = options.maxRows ?? 500;
 
-  // Blank input (no characters or only whitespace) is a user error worth
-  // surfacing — "your CSV is empty" is clearer than a silent empty result.
   if (!source.trim()) {
     return {
       valid: [],
@@ -133,7 +100,6 @@ export function parseInvitesCsv(
     };
   }
 
-  // Header row — lowercase, trim, build a column index.
   const headerRaw = logicalRows[0].raw;
   const headerCells = trimmed(logicalRows[0].cells).map((c) => c.toLowerCase());
   const columnIndex: Record<string, number> = {};
@@ -156,8 +122,6 @@ export function parseInvitesCsv(
     };
   }
 
-  // Collect data rows — skip whitespace-only lines silently. Track the
-  // original 1-based line number for error reporting (header is line 1).
   type DataRow = { line: number; raw: string; cells: string[] };
   const dataRows: DataRow[] = [];
   for (let i = 1; i < logicalRows.length; i++) {
@@ -167,7 +131,6 @@ export function parseInvitesCsv(
   }
 
   if (dataRows.length === 0) {
-    // Header-only CSV is a valid, benign case (empty paste). No errors.
     return { valid: [], errors: [] };
   }
 
@@ -185,9 +148,6 @@ export function parseInvitesCsv(
   }
 
   const errors: CsvParseError[] = [];
-  // Map from lowercased email → index into `collected`. When we see a
-  // duplicate the later row wins; we emit an error on the earlier line and
-  // overwrite the slot so `valid` only contains the winning intent.
   const emailIndex = new Map<string, number>();
   const collected: Array<InviteIntent | null> = [];
   const collectedLines: number[] = [];
@@ -229,10 +189,6 @@ export function parseInvitesCsv(
       continue;
     }
 
-    // All-or-nothing building resolution: one unresolved token invalidates the
-    // whole row. Partial success was considered but rejected — a silently
-    // dropped building would be easy to miss in a UI toast and would land
-    // users in the wrong building with no breadcrumbs.
     const buildingResult = resolveBuildingIds(
       getCell('building'),
       options.buildings
@@ -256,8 +212,6 @@ export function parseInvitesCsv(
 
     const existingIdx = emailIndex.get(email);
     if (existingIdx !== undefined) {
-      // Earlier row is shadowed by this one; null it out in `collected`
-      // and emit an error on the earlier line.
       const earlierLine = collectedLines[existingIdx];
       const earlierRaw =
         dataRows.find((r) => r.line === earlierLine)?.raw ?? '';

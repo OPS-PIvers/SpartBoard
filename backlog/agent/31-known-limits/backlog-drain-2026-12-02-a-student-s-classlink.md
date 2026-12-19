@@ -1,0 +1,1 @@
+- Backlog drain 2026-12-02: a student's ClassLink sections are capped at 100 (`STUDENT_SECTIONS_MAX` in `functions/src/studentIdentity.ts`), far above any real schedule. In the prompt editor a typed list number that repeats the one before it (`3. a`, `3. b`) saves renumbered as `3.`, `4.`, because it looks the same as a number copied when an item is split (#7196).

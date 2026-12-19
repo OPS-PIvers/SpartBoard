@@ -1,1 +1,0 @@
-claude/project-thread-q7vjpa (Show paper scores in the quiz grader, #6978)

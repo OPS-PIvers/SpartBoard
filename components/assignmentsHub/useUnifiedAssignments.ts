@@ -1,5 +1,3 @@
-// useUnifiedAssignments — normalizes the six per-teacher assignment collections into one flat, sortable list for the Assignments hub (spec §5 D1). Read-only.
-
 import { createContext, useContext, useMemo } from 'react';
 import {
   useQuizAssignments,
@@ -10,6 +8,7 @@ import { useGuidedLearningAssignments } from '@/hooks/useGuidedLearningAssignmen
 import { useMiniAppAssignments } from '@/hooks/useMiniAppAssignments';
 import { useFlashcardAssignments } from '@/hooks/useFlashcardAssignments';
 import { useWritingAssignmentSessions } from '@/hooks/useWritingAssignmentSessions';
+import { useActivityWallAssignments } from '@/hooks/useActivityWallAssignments';
 import type {
   AssignmentKind,
   ClassRoster,
@@ -23,7 +22,6 @@ import type {
 
 export type { AssignmentKind };
 
-/** Lifecycle status for the hub's status filter chip; 'paused' only applies to quiz/video-activity kinds. */
 export type UnifiedAssignmentStatus = 'active' | 'paused' | 'inactive';
 
 export interface UnifiedAssignmentRow {
@@ -36,41 +34,25 @@ export interface UnifiedAssignmentRow {
   targetSkippedCount: number;
   openAt?: number | null;
   closeAt?: number | null;
-  /** Quiz and Writing rows: the shared due date. */
   dueAt?: number | null;
-  /** Quiz and Writing rows: a Manual due date that locks each class row. */
   dueLocks?: boolean;
   createdAt: number;
-  /** Paired session doc id — always `id` (1:1 shared UUID, spec §1). D2 name/status resolution. */
   sessionId: string;
-  /** Raw targeting fields, passed through for D2's `resolveAssignmentTargets` + pseudonym lookups. */
   rosterIds?: string[];
   periodNames?: string[];
-  /** Class ids mirrored from the session doc (e.g. `schoology:<contextId>`), when present. */
   classIds?: string[];
-  /** Display titles for `classIds` (Schoology section titles), when present. */
   classPeriodByClassId?: Record<string, string>;
   targetStudents?: StudentTargetRef[];
-  /** Students skipped at assign time, so re-opening the editor shows the skip. */
   excludedTargets?: StudentTargetRef[];
-  /** Teacher's own per-student overrides, keyed by `studentTargetRefKey` (D2 "modified" marker). */
   overridesBySourcedId?: Record<string, StudentOverride>;
-  /** Individually-targeted refs removed via the hub (M17 §5 D3) — kept so a
-   *  removed-but-submitted student's row still renders, marked "removed". */
   removedStudentRefs?: StudentTargetRef[];
-  /** Quiz rows only: PLC whose assessments pool this assignment's results. */
   plc?: { id: string; name: string };
-  /** Quiz rows only: source quiz id (D12 pool matching). */
   quizId?: string;
-  /** Quiz rows only: the assignment's synced group id, when synced. */
   syncGroupId?: string;
-  /** Flashcards rows only: Check (collects a submission) or Study. */
   flashcardKind?: 'check' | 'study';
-  /** Per-period gate mirrored from the assignment, for "2 of 4 periods live". */
   periodAccess?: Record<string, PeriodAccess>;
 }
 
-/** The raw docs and whole-run writes behind the rows, for the hub's Assigned list (D18). */
 export interface UnifiedAssignmentSources {
   quiz: ReturnType<typeof useQuizAssignments>;
   videoActivity: ReturnType<typeof useVideoActivityAssignments>;
@@ -78,16 +60,15 @@ export interface UnifiedAssignmentSources {
   miniApp: ReturnType<typeof useMiniAppAssignments>;
   flashcards: ReturnType<typeof useFlashcardAssignments>;
   writing: ReturnType<typeof useWritingAssignmentSessions>;
+  activityWall: ReturnType<typeof useActivityWallAssignments>;
 }
 
-/** Dev harness only: fixture docs in place of the teacher's listeners. */
 export const UnifiedAssignmentsFixture = createContext<{
   sources: UnifiedAssignmentSources;
   quizzes: QuizMetadata[];
   loadQuizData: (driveFileId: string) => Promise<QuizData>;
 } | null>(null);
 
-/** Retroactive PLC results actions, forwarded from `useQuizAssignments`. */
 export interface QuizPlcActions {
   share: UseQuizAssignmentsResult['shareAssignmentWithPlc'];
   stopSharing: UseQuizAssignmentsResult['stopSharingAssignmentWithPlc'];
@@ -108,7 +89,6 @@ function resolveClassName(
   return '—';
 }
 
-/** A quiz assignment as a hub row, which the targeting edit path saves from. */
 export function quizAssignmentRow(
   a: QuizAssignment,
   rosterNamesById: Map<string, string>
@@ -163,12 +143,14 @@ export const useUnifiedAssignments = (
   const liveWriting = useWritingAssignmentSessions(
     writingEnabled ? uid : undefined
   );
+  const liveWall = useActivityWallAssignments(uid);
   const quiz = fixture?.quiz ?? liveQuiz;
   const va = fixture?.videoActivity ?? liveVa;
   const gl = fixture?.guidedLearning ?? liveGl;
   const miniApp = fixture?.miniApp ?? liveMiniApp;
   const flashcards = fixture?.flashcards ?? liveFlashcards;
   const writing = fixture?.writing ?? liveWriting;
+  const activityWall = fixture?.activityWall ?? liveWall;
 
   const rosterNamesById = useMemo(() => {
     const map = new Map<string, string>();
@@ -228,12 +210,8 @@ export const useUnifiedAssignments = (
       (a) => ({
         id: a.id,
         kind: 'mini-app',
-        title: a.appTitle,
-        className: resolveClassName(
-          a.assignmentName,
-          a.rosterIds,
-          rosterNamesById
-        ),
+        title: a.assignmentName?.trim() ? a.assignmentName : a.appTitle,
+        className: resolveClassName(undefined, a.rosterIds, rosterNamesById),
         status: a.status === 'inactive' ? 'inactive' : 'active',
         targetMode: a.targetMode === 'students' ? 'students' : 'class',
         targetSkippedCount: a.targetSkippedCount ?? 0,
@@ -307,6 +285,23 @@ export const useUnifiedAssignments = (
       ...(a.periodAccess ? { periodAccess: a.periodAccess } : {}),
     }));
 
+    const wallRows: UnifiedAssignmentRow[] = activityWall.assignments.map(
+      (a) => ({
+        id: a.id,
+        kind: 'activity-wall',
+        title: a.title,
+        className: resolveClassName(a.className, a.rosterIds, rosterNamesById),
+        status: a.status === 'inactive' ? 'inactive' : 'active',
+        targetMode: 'class',
+        targetSkippedCount: 0,
+        createdAt: a.createdAt,
+        sessionId: a.sessionId,
+        rosterIds: a.rosterIds,
+        periodNames: a.periodNames,
+        classIds: a.classIds,
+      })
+    );
+
     return [
       ...quizRows,
       ...vaRows,
@@ -314,6 +309,7 @@ export const useUnifiedAssignments = (
       ...miniAppRows,
       ...flashcardRows,
       ...writingRows,
+      ...wallRows,
     ].sort((a, b) => b.createdAt - a.createdAt);
   }, [
     quiz.assignments,
@@ -322,6 +318,7 @@ export const useUnifiedAssignments = (
     miniApp.assignments,
     flashcards.assignments,
     writing.records,
+    activityWall.assignments,
     rosterNamesById,
   ]);
 
@@ -333,7 +330,8 @@ export const useUnifiedAssignments = (
       gl.loading ||
       miniApp.loading ||
       flashcards.loading ||
-      writing.loading,
+      writing.loading ||
+      activityWall.loading,
     quizPlcActions: {
       share: quiz.shareAssignmentWithPlc,
       stopSharing: quiz.stopSharingAssignmentWithPlc,
@@ -345,6 +343,7 @@ export const useUnifiedAssignments = (
       miniApp,
       flashcards,
       writing,
+      activityWall,
     },
   };
 };

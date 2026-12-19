@@ -1,11 +1,11 @@
-// Settings on a launched self-paced Video Activity assignment: When and the rule steps, with Save (VA_QUIZ_ALIGNMENT slice 6).
 import React, { useState } from 'react';
 import { Pause, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ClassRoster, VideoActivityAssignment } from '@/types';
 import type { VideoAssignmentSettingsPatch } from '@/hooks/useVideoActivityAssignments';
 import {
-  availabilityFromStored,
+  storedWhenAvailability,
+  closesWhenEnded,
   changedWindow,
   closesBeforeOpens,
   periodAccessWindowEdits,
@@ -14,6 +14,7 @@ import {
   type AssignAvailability,
   type PeriodAccessWindowEdits,
 } from '@/utils/assignAvailability';
+import { untouchedClassDrop } from '@/utils/assignmentWindowEdit';
 import {
   dueAtByClassIdFromRosters,
   earliestDueAt,
@@ -40,7 +41,6 @@ interface VideoAssignmentSettingsModalProps {
   onSave: (patch: VideoAssignmentSettingsPatch) => Promise<void> | void;
 }
 
-/** The assignment's classes, by id or, on older assignments, by period name. */
 function assignedRosters(
   a: VideoActivityAssignment,
   rosters: ClassRoster[]
@@ -65,26 +65,26 @@ export const VideoAssignmentSettingsModal: React.FC<
   const periodRows = assignment.periodAccess ?? {};
   const hasRows = !!assignment.accessMode && Object.keys(periodRows).length > 0;
   const perPeriod = hasRows && assignment.accessMode === 'assignment';
-  // A Manual start has no dates to edit: the teacher starts and pauses each class.
   const manualStart =
     assignment.accessMode === 'assessment' &&
     Object.keys(periodRows).length > 0 &&
     assignment.openAt == null &&
     assignment.closeAt == null &&
     assignment.dueAt == null;
-  // The window as saved, resolved the same way as the edit so unchanged fields are never rewritten.
   const [baseline] = useState(() => {
-    const value = availabilityFromStored(
+    const value = storedWhenAvailability(
       assignment,
-      classes.map((r) => r.id)
+      classes.map((r) => r.id),
+      undefined
     );
     return { value, resolved: resolveAvailability(value, classes, undefined) };
   });
   const [availability, setAvailability] = useState<AssignAvailability>(
     baseline.value
   );
-  const backwards =
-    classes.length > 1 && availability.byRoster
+  const backwards = closesWhenEnded(availability, classes.length)
+    ? false
+    : classes.length > 1 && availability.byRoster
       ? classes.some((r) =>
           closesBeforeOpens(specForRoster(availability, r.id), [r], undefined)
         )
@@ -93,9 +93,10 @@ export const VideoAssignmentSettingsModal: React.FC<
   const windowFields = (): VideoAssignmentSettingsPatch => {
     if (manualStart) return {};
     const resolved = resolveAvailability(availability, classes, undefined);
-    const changed = changedWindow(baseline.resolved, resolved);
+    const changed = untouchedClassDrop(baseline, resolved, availability)
+      ? {}
+      : changedWindow(baseline.resolved, resolved);
     let edit: VideoAssignmentSettingsPatch;
-    // A session gated by its rows never gets a shared window, which would add a second gate.
     if (hasRows) {
       const rowEdits =
         perPeriod && resolved.periodPlan
@@ -110,7 +111,6 @@ export const VideoAssignmentSettingsModal: React.FC<
       };
     }
     if (!('dueAt' in changed) && !('dueAtByRosterId' in changed)) return edit;
-    // Each class keeps its own due date; the shared one is the earliest, as Quiz does.
     const perClass = resolved.dueAtByRosterId;
     const dueAt = perClass ? earliestDueAt(perClass) : (resolved.dueAt ?? null);
     return {
@@ -128,7 +128,6 @@ export const VideoAssignmentSettingsModal: React.FC<
     };
   };
 
-  // Down to one class there is no per-class plan, so the shared window moves the kept rows.
   const singleClassRowEdits = (
     changed: ReturnType<typeof changedWindow>
   ): PeriodAccessWindowEdits => {
@@ -137,7 +136,6 @@ export const VideoAssignmentSettingsModal: React.FC<
     if ('closeAt' in changed) edit.closeAt = changed.closeAt ?? null;
     if (Object.keys(edit).length === 0) return {};
     const ids = new Set(classes.map((r) => r.id));
-    // With none of its classes left on this account, the edit moves every row.
     return Object.fromEntries(
       Object.entries(periodRows)
         .filter(

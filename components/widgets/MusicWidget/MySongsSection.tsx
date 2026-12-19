@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { TextField } from '@/components/common/TextField';
+
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import type { MySong } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
@@ -10,8 +11,8 @@ import {
   parseYouTubeVideoId,
   youTubeThumbnail,
 } from './mySongs';
+import { Spinner } from '@/components/common/Spinner';
 
-/** Paste-a-link footer pinned under the station list; saved songs join that list. */
 export const MySongsFooter: React.FC<{
   ctx: CustomRenderCtx;
   songs: readonly MySong[];
@@ -74,12 +75,12 @@ export const MySongsFooter: React.FC<{
   return (
     <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 mt-1 border-t border-slate-200 bg-white px-4 pt-3 pb-4">
       <form onSubmit={(e) => void handleAdd(e)} className="flex gap-2">
-        <input
+        <TextField
           type="url"
           inputMode="url"
           value={link}
-          onChange={(e) => {
-            setLink(e.target.value);
+          onChange={(v) => {
+            setLink(v);
             if (error) setError(null);
           }}
           placeholder={t('mySongsLinkPlaceholder')}
@@ -87,12 +88,13 @@ export const MySongsFooter: React.FC<{
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${ctx.id}-my-songs-error` : undefined}
           maxLength={500}
-          {...tourAttr(
+          anchor={tourAttr(
             'widget-settings.music.my-song-link',
             ctx.widget.id,
             ctx.widget.type
           )}
-          className="min-w-0 flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden"
+          size="sm"
+          className="min-w-0 flex-1"
         />
         <button
           type="submit"
@@ -104,7 +106,7 @@ export const MySongsFooter: React.FC<{
           )}
           className="flex shrink-0 items-center gap-1 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-700 disabled:opacity-40"
         >
-          {saving && <Loader2 className="h-3 w-3 animate-spin" />}
+          {saving && <Spinner size="xxs" />}
           {t('mySongsAdd')}
         </button>
       </form>

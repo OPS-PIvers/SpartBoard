@@ -1,13 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import {
-  X,
-  Triangle,
-  Settings2,
-  Save,
-  Loader2,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { TextField } from '@/components/common/TextField';
+import { X, Triangle, Settings2, Save, Plus, Trash2 } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -34,6 +27,10 @@ import { DEFAULT_BLOOMS_CONTENT } from '@/components/widgets/BloomsTaxonomy/defa
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { useDashboard } from '@/context/useDashboard';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const normalizeConfig = (raw: unknown): BloomsTaxonomyGlobalConfig => {
   const config = raw as BloomsTaxonomyGlobalConfig | undefined;
@@ -50,11 +47,6 @@ interface BloomsTaxonomyConfigurationModalProps {
 export const BloomsTaxonomyConfigurationModal: React.FC<
   BloomsTaxonomyConfigurationModalProps
 > = ({ isOpen, onClose, permission, onSave }) => {
-  // Relies on DashboardProvider being mounted in the tree. Today this modal is
-  // always rendered under AdminSettings → DashboardView, so the provider is
-  // present. If this modal is ever hosted from an admin-only route that does
-  // not mount DashboardProvider, useDashboard() will throw — mount the provider
-  // there or lift addToast to a provider that is always available.
   const { addToast } = useDashboard();
   const BUILDINGS = useAdminBuildings();
   const [config, setConfig] = useState<BloomsTaxonomyGlobalConfig>(() =>
@@ -65,7 +57,6 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
     useBuildingSelection(BUILDINGS);
   const [selectedLevel, setSelectedLevel] = useState<BloomsLevel>('remember');
 
-  // Sync state if permission.config changes externally
   const [prevConfig, setPrevConfig] = useState(permission.config);
   if (permission.config !== prevConfig) {
     setPrevConfig(permission.config);
@@ -88,7 +79,6 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
     }
   };
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
   const buildingDefaults = useMemo(
     () => canonicalizeBuildingKeyedRecord(config.buildingDefaults ?? {}),
@@ -118,7 +108,6 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
     }));
   };
 
-  // Content editor helpers
   const getItemsForLevelCategory = (
     level: BloomsLevel,
     category: ContentCategory
@@ -188,7 +177,6 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
       : [...availableCategories, cat];
     updateBuilding({
       availableCategories: next,
-      // Also remove from defaults if no longer available
       defaultEnabledCategories: defaultEnabled.filter((c) => next.includes(c)),
     });
   };
@@ -217,21 +205,21 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
           </p>
         </div>
       </div>
-      <button
+      <IconButton
+        icon={<X className="w-6 h-6" />}
+        label="Close"
+        variant="on-dark"
         // no-tour-anchor: header X duplicates the anchored footer Close
         onClick={onClose}
-        className="p-2 hover:bg-white/15 rounded-full text-white/80 transition-colors"
-      >
-        <X className="w-6 h-6" />
-      </button>
+      />
     </div>
   );
 
   const footer = (
     <div className="flex items-center justify-between w-full">
-      <p className="text-xxs text-slate-400 font-bold uppercase tracking-widest">
+      <SectionLabel as="p" tone="faint" space="none">
         Building: {BUILDINGS.find((b) => b.id === selectedBuildingId)?.name}
-      </p>
+      </SectionLabel>
       <div className="flex gap-3">
         <button
           {...tourTypeAttr('admin.widget-config.close', 'blooms-taxonomy')}
@@ -248,7 +236,7 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
         >
           {saving ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" /> Saving...
+              <Spinner size="sm" /> Saving...
             </>
           ) : (
             <>
@@ -281,7 +269,6 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
             <BuildingSelector
               selectedId={selectedBuildingId}
               onSelect={setSelectedBuildingId}
-              activeClassName="bg-indigo-500 text-white border-indigo-500 shadow-xs"
             />
           </div>
 
@@ -290,10 +277,17 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
             <div className="space-y-6">
               {/* Available Categories */}
               <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
-                <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                <SectionLabel
+                  as="h4"
+                  size="sm"
+                  weight="black"
+                  tone="strong"
+                  block={false}
+                  className="flex items-center gap-2"
+                >
                   <Settings2 className="w-4 h-4 text-indigo-500" /> Available
                   Categories
-                </h4>
+                </SectionLabel>
                 <div className="space-y-2">
                   {(CONTENT_CATEGORIES as readonly ContentCategory[]).map(
                     (cat) => (
@@ -301,16 +295,14 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
                         key={cat}
                         className="flex items-center gap-2 cursor-pointer text-sm text-slate-700"
                       >
-                        <input
-                          type="checkbox"
-                          {...tourFieldAttr(
+                        <Checkbox
+                          anchor={tourFieldAttr(
                             'admin.widget-config.field',
                             'blooms-taxonomy',
                             `available-${cat}`
                           )}
                           checked={availableCategories.includes(cat)}
                           onChange={() => toggleAvailable(cat)}
-                          className="rounded-sm border-slate-300 text-indigo-500 focus:ring-indigo-500"
                         />
                         {CATEGORY_LABELS[cat]}
                       </label>
@@ -321,25 +313,29 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
 
               {/* Default Enabled Categories */}
               <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
-                <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest">
+                <SectionLabel
+                  as="h4"
+                  size="sm"
+                  weight="black"
+                  tone="strong"
+                  space="none"
+                >
                   Default Enabled Categories
-                </h4>
+                </SectionLabel>
                 <div className="space-y-2">
                   {availableCategories.map((cat) => (
                     <label
                       key={cat}
                       className="flex items-center gap-2 cursor-pointer text-sm text-slate-700"
                     >
-                      <input
-                        type="checkbox"
-                        {...tourFieldAttr(
+                      <Checkbox
+                        anchor={tourFieldAttr(
                           'admin.widget-config.field',
                           'blooms-taxonomy',
                           `defaultEnabled-${cat}`
                         )}
                         checked={defaultEnabled.includes(cat)}
                         onChange={() => toggleDefaultEnabled(cat)}
-                        className="rounded-sm border-slate-300 text-indigo-500 focus:ring-indigo-500"
                       />
                       {CATEGORY_LABELS[cat]}
                     </label>
@@ -351,10 +347,17 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
             {/* Right: Content Editor */}
             <div className="space-y-4">
               <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
-                <h4 className="text-sm font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
+                <SectionLabel
+                  as="h4"
+                  size="sm"
+                  weight="black"
+                  tone="strong"
+                  block={false}
+                  className="flex items-center gap-2"
+                >
                   <Settings2 className="w-4 h-4 text-indigo-500" /> Content
                   Editor
-                </h4>
+                </SectionLabel>
 
                 {/* Level tabs */}
                 <div className="flex flex-wrap gap-1">
@@ -400,9 +403,15 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
                           className="bg-white p-3 rounded-xl border border-slate-200 space-y-2"
                         >
                           <div className="flex items-center justify-between">
-                            <h5 className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                            <SectionLabel
+                              as="h5"
+                              size="xs"
+                              tracking="wider"
+                              tone="secondary"
+                              space="none"
+                            >
                               {CATEGORY_LABELS[cat]}
-                            </h5>
+                            </SectionLabel>
                             <button
                               {...tourFieldAttr(
                                 'admin.widget-config.field',
@@ -418,23 +427,18 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
                           </div>
                           {items.map((item, idx) => (
                             <div key={idx} className="flex items-center gap-1">
-                              <input
-                                type="text"
-                                {...tourFieldAttr(
+                              <TextField
+                                anchor={tourFieldAttr(
                                   'admin.widget-config.field',
                                   'blooms-taxonomy',
                                   `item-${cat}-${idx}`
                                 )}
                                 value={item}
-                                onChange={(e) =>
-                                  updateItem(
-                                    selectedLevel,
-                                    cat,
-                                    idx,
-                                    e.target.value
-                                  )
+                                onChange={(v) =>
+                                  updateItem(selectedLevel, cat, idx, v)
                                 }
-                                className="flex-1 text-xs border border-slate-200 rounded-sm px-2 py-1 text-slate-700 focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 outline-hidden"
+                                size="xs"
+                                className="flex-1"
                               />
                               <button
                                 {...tourFieldAttr(

@@ -1,17 +1,13 @@
-/**
- * Smoke-level coverage for the rebuilt QuizLiveMonitor (calm default face):
- * projector safety (scores off by default, on-demand join code), status
- * buckets with inline roster expansion, needs-help pinning (raised hand +
- * stuck heuristic), toolbar toggle/sort/filter persistence via widget
- * config, the period-filter vs leaderboard-broadcast invariant, and the live
- * correct-answer lock. Present mode is covered in QuizPresentMode.test.tsx.
- *
- * Heavy mocking style mirrors `QuizResults.regenerate.test.tsx`: every
- * hook the component reaches into is stubbed at module-scope so the
- * test stays self-contained.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  act,
+  within,
+  waitFor,
+} from '@testing-library/react';
+import { updateDoc } from 'firebase/firestore';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import type {
   ClassRoster,
@@ -21,7 +17,6 @@ import type {
   QuizSession,
 } from '@/types';
 
-// ─── Mocks ──────────────────────────────────────────────────────────────────
 const addToast = vi.fn();
 const setAbsentStudents = vi.fn().mockResolvedValue(undefined);
 const showConfirm = vi.fn().mockResolvedValue(false);
@@ -34,9 +29,6 @@ vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast, setAbsentStudents }),
 }));
 
-// `useDialog` is globally stubbed in tests/setup.ts but its showConfirm
-// resolves true by default, which would fire the END handler on first click.
-// Override locally with a resolve-false stub so END is inert unless armed.
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({
     showConfirm,
@@ -65,9 +57,6 @@ vi.mock('@/utils/quizAudio', () => ({
   playQuizCompleteCelebration: vi.fn(),
 }));
 
-// firebase/firestore is real in this repo but db/auth from `@/config/firebase`
-// are globally stubbed in tests/setup.ts. Mock the primitives the monitor
-// calls so the leaderboard broadcast effect is observable without a backend.
 const leaderboardBatch = vi.hoisted(() => {
   const batch = {
     update: vi.fn((..._args: unknown[]) => batch),
@@ -82,12 +71,17 @@ vi.mock('firebase/firestore', () => ({
   updateDoc: vi.fn().mockResolvedValue(undefined),
   deleteField: vi.fn(() => '__DELETE__'),
   writeBatch: vi.fn(() => leaderboardBatch),
+  FieldPath: class {
+    segments: string[];
+    constructor(...segments: string[]) {
+      this.segments = segments;
+    }
+  },
 }));
 
 import { MonitorShell as QuizLiveMonitor } from '@/components/widgets/QuizWidget/components/monitor/MonitorShell';
 import { QuestionDetail } from '@/components/widgets/QuizWidget/components/monitor/QuestionResults';
 
-// ─── Fixture helpers ────────────────────────────────────────────────────────
 function fakeTimestamp(ms: number): import('firebase/firestore').Timestamp {
   return {
     toMillis: () => ms,
@@ -188,11 +182,10 @@ interface RenderOpts {
   onClearHand?: (key: string) => Promise<void>;
   assessmentOnly?: boolean;
   hideLiveScoreboard?: boolean;
-  /** Features the signed-in teacher can use; no provider when absent. */
   features?: string[];
-  /** The signed-in teacher's uid, for owner-only menu items. */
   userUid?: string;
   onReleasePaperRow?: (key: string) => Promise<void>;
+  onUnlockStudent?: (key: string) => Promise<void>;
 }
 
 function renderMonitor(opts: RenderOpts = {}) {
@@ -218,6 +211,7 @@ function renderMonitor(opts: RenderOpts = {}) {
       hideLiveScoreboard={opts.hideLiveScoreboard}
       rosterTargets={{}}
       onReleasePaperRow={opts.onReleasePaperRow}
+      onUnlockStudent={opts.onUnlockStudent}
     />,
     opts.features || opts.userUid
       ? {
@@ -338,7 +332,7 @@ describe('QuizLiveMonitor (rebuilt)', () => {
     vi.useRealTimers();
   });
 
-  it('renders the calm default face: buckets with counts, no roster, no join code, no score pills', () => {
+  it('renders the default face: buckets with counts, every name with its status, no join code, no score pills', () => {
     renderMonitor({
       responses: [
         makeResponse({ pin: '1111', classPeriod: 'Period 1' }),
@@ -355,11 +349,20 @@ describe('QuizLiveMonitor (rebuilt)', () => {
         }),
       ],
     });
-    expect(screen.getByText('Not started')).toBeInTheDocument();
-    expect(screen.getByText('In progress')).toBeInTheDocument();
-    expect(screen.getByText('Done')).toBeInTheDocument();
-    // Roster stays collapsed and the join code is on-demand only.
-    expect(screen.queryByText(/PIN 1111/)).not.toBeInTheDocument();
+    const counts = screen.getByRole('group', { name: 'Student status' });
+    expect(within(counts).getByText('Not started')).toBeInTheDocument();
+    expect(within(counts).getByText('In progress')).toBeInTheDocument();
+    expect(within(counts).getByText('Done')).toBeInTheDocument();
+    const names = screen.getByLabelText('Students');
+    expect(within(names).getByText(/PIN 1111/)).toBeInTheDocument();
+    expect(within(names).getByText(/PIN 2222/)).toBeInTheDocument();
+    expect(within(names).getByText(/PIN 3333/)).toBeInTheDocument();
+    expect(within(names).getByText('Done')).toBeInTheDocument();
+    expect(within(names).getByText('In progress')).toBeInTheDocument();
+    expect(within(names).getByText('Not started')).toBeInTheDocument();
+    expect(
+      screen.queryAllByRole('button', { name: /Actions for/ })
+    ).toHaveLength(0);
     expect(screen.queryByText('ABC123')).not.toBeInTheDocument();
     expect(screen.queryByText(/%$/)).not.toBeInTheDocument();
   });
@@ -369,9 +372,10 @@ describe('QuizLiveMonitor (rebuilt)', () => {
       responses: [makeResponse({ pin: '1111', classPeriod: 'Period 1' })],
     });
     openBucket(/Done/);
+    expect(screen.queryByLabelText('Students')).not.toBeInTheDocument();
     expect(screen.getByText(/PIN 1111/)).toBeInTheDocument();
     openBucket(/Done/);
-    expect(screen.queryByText(/PIN 1111/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Students')).toBeInTheDocument();
   });
 
   it('counts hands and idle separately; board view (default) hides who they are', () => {
@@ -457,7 +461,7 @@ describe('QuizLiveMonitor (rebuilt)', () => {
       responses: [makeResponse({ pin: '1111', classPeriod: 'Period 1' })],
     });
     openBucket(/Done/);
-    expect(screen.getByText('100%')).toBeInTheDocument();
+    expect(screen.getByText('1/1 · 100%')).toBeInTheDocument();
   });
 
   it('persists sort and filter choices and applies the score filter to the visible list', () => {
@@ -466,9 +470,7 @@ describe('QuizLiveMonitor (rebuilt)', () => {
       onUpdateConfig,
       config: { monitorFilterBy: 'low' },
       responses: [
-        // 100% — filtered out by 'low'.
         makeResponse({ pin: '1111', classPeriod: 'Period 1' }),
-        // 0% — wrong answer, passes 'low'.
         makeResponse({
           pin: '2222',
           classPeriod: 'Period 1',
@@ -557,7 +559,6 @@ describe('QuizLiveMonitor (rebuilt)', () => {
           makeResponse({ pin: '2222', classPeriod: 'P2' }),
         ],
       });
-      // The class picker opens on All classes, then narrows to one period.
       fireEvent.change(screen.getByRole('combobox', { name: 'Class' }), {
         target: { value: 'P1' },
       });
@@ -629,7 +630,6 @@ describe('QuizLiveMonitor (rebuilt)', () => {
     expect(
       screen.getByRole('option', { name: 'Period 3 · Closed' })
     ).toBeInTheDocument();
-    // No close time, so there is nothing to extend.
     expect(
       screen.queryByRole('button', { name: 'More time for Period 1' })
     ).not.toBeInTheDocument();
@@ -729,7 +729,6 @@ describe('QuizLiveMonitor (rebuilt)', () => {
       expect(
         screen.queryByRole('menuitem', { name: 'Let student rejoin' })
       ).not.toBeInTheDocument();
-      // It was the row's only action, so no menu is left.
       expect(
         screen.queryByRole('button', { name: /^Actions for/ })
       ).not.toBeInTheDocument();
@@ -856,5 +855,95 @@ describe('QuestionDetail correct-answer lock', () => {
       screen.queryByText(/appear in results after the session ends/i)
     ).not.toBeInTheDocument();
     expect(screen.getByLabelText('Correct answer')).toBeInTheDocument();
+  });
+});
+
+describe('Unlock attempt after the close', () => {
+  const YESTERDAY = Date.now() - 24 * 60 * 60 * 1000;
+  const row = (closeAt: number | null) => ({
+    state: 'open' as const,
+    openAt: null,
+    closeAt,
+    bellPeriodId: null,
+    verified: true,
+    label: 'Period 1',
+  });
+  const passWrites = () =>
+    vi
+      .mocked(updateDoc)
+      .mock.calls.filter((call) =>
+        call.some(
+          (arg) =>
+            (arg as { segments?: string[] } | null)?.segments?.[0] ===
+            'studentAccess'
+        )
+      );
+
+  async function unlock(session: Partial<QuizSession>): Promise<void> {
+    const onUnlockStudent = vi.fn().mockResolvedValue(undefined);
+    showConfirm.mockResolvedValueOnce(true);
+    renderMonitor({
+      session: { sessionMode: 'student', attemptLimit: 1, ...session },
+      responses: [
+        makeResponse({
+          pin: '1111',
+          classPeriod: 'Period 1',
+          classId: 'cl-1',
+          completedAttempts: 1,
+        }),
+      ],
+      onUnlockStudent,
+      config: { monitorBoardView: false },
+    });
+    openBucket(/Done/);
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Unlock attempt' }));
+    await waitFor(() =>
+      expect(onUnlockStudent).toHaveBeenCalledWith('pin-Period 1-1111')
+    );
+  }
+
+  beforeEach(() => vi.mocked(updateDoc).mockClear());
+
+  it('lets the student in when their class closed yesterday', async () => {
+    await unlock({
+      closeAt: YESTERDAY,
+      periodAccess: { 'cl-1': row(YESTERDAY) },
+    });
+    await waitFor(() => expect(passWrites()).toHaveLength(1));
+    expect(passWrites()[0]).toContainEqual(
+      expect.objectContaining({ segments: ['studentAccess', 'uid-1111'] })
+    );
+  });
+
+  it('gives the pass until the end of the day', async () => {
+    await unlock({
+      closeAt: YESTERDAY,
+      periodAccess: { 'cl-1': row(YESTERDAY) },
+    });
+    await waitFor(() => expect(passWrites()).toHaveLength(1));
+    const end = new Date();
+    end.setHours(23, 59, 59, 999);
+    expect(passWrites()[0]).toContain(end.getTime());
+  });
+
+  it('keeps a time already set for later', async () => {
+    await unlock({
+      closeAt: YESTERDAY,
+      periodAccess: { 'cl-1': row(YESTERDAY) },
+      studentAccess: { 'uid-1111': Date.now() + 48 * 3_600_000 },
+      studentAccessFrom: { 'uid-1111': Date.now() + 24 * 3_600_000 },
+    });
+    expect(passWrites()).toHaveLength(0);
+  });
+
+  it('gives no pass on a whole-quiz session, where the unlock alone lets them in', async () => {
+    await unlock({ closeAt: YESTERDAY });
+    expect(passWrites()).toHaveLength(0);
+  });
+
+  it('gives no pass while the class is still open', async () => {
+    await unlock({ periodAccess: { 'cl-1': row(null) } });
+    expect(passWrites()).toHaveLength(0);
   });
 });

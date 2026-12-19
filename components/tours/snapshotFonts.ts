@@ -1,13 +1,9 @@
-// Web-font CSS for html-to-image built off to the side, so a picture never writes rules into the page's own stylesheets.
-
-/** The @font-face blocks in a stylesheet's text. */
 export const fontFaceBlocks = (css: string): string[] =>
   css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
 
 const familyOf = (block: string): string | null =>
   /font-family:\s*['"]?([^'";]+?)['"]?\s*;/.exec(block)?.[1] ?? null;
 
-/** A font-weight in one spelling, so a CSS block and a loaded FontFace compare equal. */
 export const normalizeWeight = (weight: string): string =>
   weight
     .trim()
@@ -24,7 +20,6 @@ const styleOf = (block: string): string =>
 
 const FETCH_TIMEOUT_MS = 8000;
 
-/** A unicode-range in one spelling, since the browser rewrites `U+0000-00FF` as `U+0-FF`. */
 export const normalizeRange = (range: string): string =>
   range
     .split(',')
@@ -44,7 +39,6 @@ const rangeOf = (block: string): string =>
 const urlsOf = (block: string): string[] =>
   [...block.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)].map((m) => m[1]);
 
-/** Family, weight, style and unicode range of every face the page has actually loaded. */
 export function loadedFaceKeys(fonts: Iterable<FontFace>): Set<string> {
   const keys = new Set<string>();
   for (const face of fonts) {
@@ -57,7 +51,6 @@ export function loadedFaceKeys(fonts: Iterable<FontFace>): Set<string> {
   return keys;
 }
 
-/** The blocks for faces the page has loaded; the rest would only add weight. */
 export const usedFontFaceBlocks = (
   blocks: readonly string[],
   loaded: ReadonlySet<string>
@@ -92,14 +85,12 @@ const toDataUrl = (url: string): Promise<string> => {
             reader.readAsDataURL(blob);
           })
       );
-    // A failed font is retried on the next picture.
     pending.catch(() => dataUrls.delete(url));
     dataUrls.set(url, pending);
   }
   return pending;
 };
 
-/** The blocks with each font file inlined; a face whose file fails is left out. */
 export async function inlineFontBlocks(
   blocks: readonly string[]
 ): Promise<string> {
@@ -136,7 +127,6 @@ const loadSheet = (href: string): Promise<string> => {
   return pending;
 };
 
-/** A block with each relative `url()` made absolute against its sheet, so it still resolves inside the picture. */
 export const absoluteUrls = (block: string, base: string): string =>
   block.replace(
     /url\(\s*(['"]?)([^'")]+)\1\s*\)/g,
@@ -150,7 +140,6 @@ export const absoluteUrls = (block: string, base: string): string =>
     }
   );
 
-/** @font-face blocks from the page's own readable sheets (MathLive and other same-origin fonts), read without touching them. */
 const sameOriginFontBlocks = (doc: Document): string[] => {
   const out: string[] = [];
   for (const sheet of Array.from(doc.styleSheets)) {
@@ -173,7 +162,6 @@ const sameOriginFontBlocks = (doc: Document): string[] => {
   return out;
 };
 
-/** Embed CSS for the web fonts in use; empty when none can be read, so a picture falls back to system fonts. */
 export async function snapshotFontEmbedCss(doc: Document): Promise<string> {
   try {
     const hrefs = [

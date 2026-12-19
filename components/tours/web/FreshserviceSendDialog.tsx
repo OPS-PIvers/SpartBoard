@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import type { GuidedLearningSet } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import {
@@ -29,6 +29,8 @@ import {
 } from './freshservice';
 import { articleIssues, issueLines } from './stepsHtmlExport';
 import { webTourSequenceOf } from './tourSequence';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const NEW = 'new';
 
@@ -59,9 +61,7 @@ const categoryOfFolder = (
   folderId: string
 ) => categories.find((c) => c.folders.some((f) => f.id === folderId));
 
-/** Where a tour's FreshService article goes and how it is labelled, with a check of the steps before it is sent. */
 export const FreshserviceSendDialog: React.FC<{
-  /** The published copy. */
   set: GuidedLearningSet;
   labels: StepsLabels;
   kind?: FreshserviceTourKind;
@@ -94,7 +94,6 @@ export const FreshserviceSendDialog: React.FC<{
     loadFreshserviceCatalog(setId, kind)
       .then((c) => {
         if (cancelled) return;
-        // A live tour's first article goes to the SpartBoard folder, offered as a new one when the site lacks it.
         const named =
           kind === 'live' && !c.saved ? liveTourFolderOf(c.categories) : null;
         const offerNew = kind === 'live' && !c.saved && !named;
@@ -169,7 +168,6 @@ export const FreshserviceSendDialog: React.FC<{
         const made = await createFreshserviceCategory(name, kind);
         if (!made.id) throw new Error('FreshService is not set up');
         catId = made.id;
-        // Kept in the form, so a retry after a later failure doesn't make it twice.
         categories = [...categories, { id: catId, name, folders: [] }];
         setCatalog({ ...catalog, categories });
         setCategoryId(catId);
@@ -246,9 +244,7 @@ export const FreshserviceSendDialog: React.FC<{
             onClick={() => void send()}
             disabled={!canSend}
           >
-            {sending && (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            )}
+            {sending && <Spinner size="sm" />}
             Send draft
           </button>
         </div>
@@ -256,10 +252,7 @@ export const FreshserviceSendDialog: React.FC<{
     >
       {!catalog ? (
         <div className="flex justify-center py-8">
-          <Loader2
-            className="h-6 w-6 animate-spin text-slate-400"
-            aria-label="Loading"
-          />
+          <Spinner size="ml" tone="muted" label="Loading" />
         </div>
       ) : !catalog.ready ? (
         <p className="pb-4 text-sm text-slate-700">
@@ -274,11 +267,10 @@ export const FreshserviceSendDialog: React.FC<{
                   Category
                 </label>
                 {/* no-tour-anchor: inside the FreshService send dialog */}
-                <select
+                <Select
                   id={ids.category}
                   value={categoryId}
-                  onChange={(e) => pickCategory(e.target.value)}
-                  className={field}
+                  onChange={(value) => pickCategory(value)}
                 >
                   {catalog.categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -286,7 +278,7 @@ export const FreshserviceSendDialog: React.FC<{
                     </option>
                   ))}
                   <option value={NEW}>New category</option>
-                </select>
+                </Select>
               </div>
               {newCategory && (
                 <div className={row}>
@@ -310,11 +302,10 @@ export const FreshserviceSendDialog: React.FC<{
                     Folder
                   </label>
                   {/* no-tour-anchor: inside the FreshService send dialog */}
-                  <select
+                  <Select
                     id={ids.folder}
                     value={folderId}
-                    onChange={(e) => setFolderId(e.target.value)}
-                    className={field}
+                    onChange={(value) => setFolderId(value)}
                   >
                     {(category?.folders ?? []).map((f) => (
                       <option key={f.id} value={f.id}>
@@ -322,7 +313,7 @@ export const FreshserviceSendDialog: React.FC<{
                       </option>
                     ))}
                     <option value={NEW}>New folder</option>
-                  </select>
+                  </Select>
                   {folder && (
                     <p
                       data-testid="freshservice-folder-visibility"
@@ -354,20 +345,17 @@ export const FreshserviceSendDialog: React.FC<{
                       Who can see the folder
                     </label>
                     {/* no-tour-anchor: inside the FreshService send dialog */}
-                    <select
+                    <Select
                       id={ids.visibility}
-                      value={visibility}
-                      onChange={(e) =>
-                        setVisibility(
-                          Number(e.target.value) as FreshserviceVisibility
-                        )
+                      value={String(visibility)}
+                      onChange={(value) =>
+                        setVisibility(Number(value) as FreshserviceVisibility)
                       }
-                      className={field}
                     >
                       <option value={1}>{VISIBILITY[1]}</option>
                       <option value={2}>{VISIBILITY[2]}</option>
                       <option value={3}>{VISIBILITY[3]}</option>
-                    </select>
+                    </Select>
                   </div>
                 </>
               )}

@@ -19,7 +19,6 @@ const entry = (tag: GradebookTargetTag): TargetCatalogEntry => ({
   search: `${tag.code ?? ''} ${tag.label}`.toLowerCase(),
 });
 
-/** Tags a column can carry: standards (not benchmarks) for the teacher's grades, then their PLC and personal targets. */
 export function useColumnTargetCatalog(): {
   entries: TargetCatalogEntry[];
   loading: boolean;

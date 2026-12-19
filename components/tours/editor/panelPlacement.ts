@@ -23,7 +23,6 @@ export const writeStored = (key: string, value: string) => {
   }
 };
 
-/** The side the panel sits on: the remembered one, unless the step's control is under it. */
 export const panelSide = (
   preferred: Side,
   rect: TourEditPlayback['rect'],

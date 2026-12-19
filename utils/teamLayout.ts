@@ -1,5 +1,3 @@
-/** Team layout parsing and resolution (docs/plans/shipped/TEAMS_REDESIGN.md T1–T3, T6, T35). */
-
 import {
   getPlcFeatures,
   getPlcGroupType,
@@ -31,7 +29,6 @@ import {
 export type TeamLayoutSource = 'team' | 'admin' | 'preset';
 
 export interface ResolvedTeamLayout extends PlcTeamLayout {
-  /** Fills the hero while `hero.mode` is 'default' (T6). */
   heroRule: TeamHeroRule;
   source: TeamLayoutSource;
 }
@@ -86,7 +83,6 @@ function parsePinnedBy(raw: unknown): TeamHero['pinnedBy'] {
   return { uid: raw.uid, name: typeof raw.name === 'string' ? raw.name : '' };
 }
 
-/** A pinned hero needs a valid ref; anything else follows the type's default rule. */
 export function parseTeamHero(raw: unknown): TeamHero {
   if (isRecord(raw) && raw.mode === 'pinned') {
     const ref = parseTeamHeroRef(raw.ref);
@@ -118,7 +114,6 @@ function parseCards(raw: unknown): TeamCardId[] {
   return [...new Set(raw.filter(isTeamCardId))];
 }
 
-/** Structural parse of a stored `plcs/{id}.layout`; undefined when it is not a layout at all. */
 export function parseTeamLayout(raw: unknown): PlcTeamLayout | undefined {
   if (!isRecord(raw) || !Array.isArray(raw.pages)) return undefined;
   if (!isTeamPageId(raw.landing)) return undefined;
@@ -130,7 +125,6 @@ export function parseTeamLayout(raw: unknown): PlcTeamLayout | undefined {
   };
 }
 
-/** Fits a layout to its group type: known pages only, every page listed, landing valid and on, cards from the hub's catalog. */
 export function sanitizeTeamLayout(
   layout: PlcTeamLayout,
   groupType: PlcGroupType,
@@ -143,7 +137,6 @@ export function sanitizeTeamLayout(
   const pages = parsePages(layout.pages).filter((p) =>
     available.includes(p.id)
   );
-  // A page added to the type after the layout was saved takes the type default.
   for (const id of available) {
     if (pages.some((p) => p.id === id)) continue;
     const enabled = fallback.pages?.find((p) => p.id === id)?.enabled === true;
@@ -171,7 +164,6 @@ export function sanitizeTeamLayout(
   };
 }
 
-/** One admin preset, with each invalid part replaced by the built-in one. */
 export function sanitizeTeamTypePreset(
   raw: unknown,
   groupType: PlcGroupType
@@ -236,7 +228,6 @@ function parseRubric(raw: unknown): GoalCoachCriterion[] | undefined {
   return out.length ? out.slice(0, MAX_RUBRIC_CRITERIA) : undefined;
 }
 
-/** Parses `admin_settings/team_type_defaults`; types the admin never saved are left out. */
 export function normalizeTeamTypeDefaults(raw: unknown): TeamTypeDefaults {
   const out: TeamTypeDefaults = { types: {} };
   if (!isRecord(raw)) return out;
@@ -254,7 +245,6 @@ export function normalizeTeamTypeDefaults(raw: unknown): TeamTypeDefaults {
   return out;
 }
 
-/** Pages a legacy section switch controls, and the landing cards that show their content. */
 type SwitchedPage = 'docs' | 'assessments';
 const SWITCHED_PAGE_CARDS: Record<SwitchedPage, TeamCardId[]> = {
   docs: ['recentDocs', 'openDecisions'],
@@ -269,7 +259,6 @@ function legacySwitches(plc: Plc): Record<SwitchedPage, boolean> {
   };
 }
 
-/** T35: once a team has section switches, they decide Notes & Docs and Assessments for every member. */
 function applyLegacySwitches(
   layout: PlcTeamLayout,
   plc: Plc
@@ -291,7 +280,6 @@ function applyLegacySwitches(
   };
 }
 
-/** Section switches a layout implies, so teammates on the old dashboard see the same pages. */
 export function featuresForTeamLayout(
   plc: Pick<Plc, 'groupType' | 'features'>,
   layout: Pick<PlcTeamLayout, 'pages'>
@@ -310,12 +298,10 @@ export function featuresForTeamLayout(
   return patch;
 }
 
-/** Whether Resources lists the team's shared boards (the legacy Shared Boards switch). */
 export function teamShowsSharedBoards(plc: Plc): boolean {
   return getPlcFeatures(plc).sharedBoards;
 }
 
-/** Effective layout: the team's own, else the admin default for its type, else the built-in preset. */
 export function resolveTeamLayout(
   plc: Plc,
   adminDefaults?: TeamTypeDefaults | null
@@ -352,7 +338,6 @@ export function resolveTeamLayout(
   };
 }
 
-/** The layout a lead saves; strips the resolver's extra fields. */
 export function toStoredTeamLayout(layout: PlcTeamLayout): PlcTeamLayout {
   const hero: TeamHero =
     layout.hero.mode === 'pinned' && layout.hero.ref

@@ -1,27 +1,9 @@
-/**
- * importPaperResponsesV1 — writes scanned paper answer sheets as ordinary
- * `quiz_sessions/{id}/responses/*` docs (docs/plans/shipped/QUIZ_PAPER_ANSWER_SHEETS.md §7).
- *
- * The only non-student writer of response docs. The Firestore rules that bind
- * a response to the auth uid that wrote it stay untouched: this runs as admin,
- * after proving the caller owns the batch, the assignment and the session.
- *
- * Identity (Q31/Q32): a seat resolves through the roster's `pin_index` sidecar
- * to the same pseudonym uid SSO login would mint, so those students see the
- * published result in My Assignments. Anyone the index cannot place is keyed
- * `pin-{period}-{pin}`, the anonymous-joiner shape every teacher view already
- * resolves to a name from the Drive roster. No name ever reaches this function.
- *
- * Idempotent per sheet (Q23): the response key is deterministic, so a rescan
- * replaces the earlier import. A response that is NOT from this batch already
- * at that key is a collision (Q25) and is reported, never overwritten, unless
- * the teacher resolved it in review and sent `replaceExisting`.
- *
- * Handwritten answers (docs/plans/shipped/QUIZ_PAPER_HANDWRITTEN_RESPONSES.md D28-D30):
- * each seat merges per answer in its own transaction, and a `layoutVersion: 2`
- * import adds written answers, private subdocs and one transcription job per inked page.
- */
-
+import {
+  modificationLevelOf,
+  modifiedPartsFor,
+  type LevelledQuestion,
+  type ServedModificationLevel,
+} from './quizModificationLevels.gen';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { isLiveAdmin } from './authz';
 import { rubricScoreToScoreOf } from './rubricScore';
@@ -61,6 +43,7 @@ import {
   readPaperHandwritingQuota,
   splitPagesByQuota,
 } from './paperHandwritingQuota';
+import { finalizedSupportRun } from './quizFinalize';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { assertPointerKeyUnclaimed } from './studentAssignmentTargets';
 
@@ -75,18 +58,13 @@ const MAX_PERIOD_LENGTH = 64;
 const WRITE_CHUNK = 400;
 const READ_CONCURRENCY = 25;
 const SEAT_TX_CONCURRENCY = 10;
-// Keeps a seat's transaction (response, private docs, jobs) far below Firestore's 500 writes.
 const MAX_WRITTEN_PER_SHEET = 100;
 const MAX_PAGE = 63;
-// D15: a question worth more prints no score row.
 const MAX_BUBBLED_SCORE = 99.5;
-// Rubric pages per sheet and bubbled categories per page; real rubrics stay far below both.
 const MAX_RUBRICS_PER_SHEET = 40;
 const MAX_RUBRIC_LEVELS = 64;
-// Runaway guard on one chunk's kept pages; entries past it are dropped.
 const MAX_KEPT_PAGES_PER_CALL = MAX_SHEETS_PER_CALL * 10;
 const SCAN_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
-// Mirrors storage.rules for the crop path; older Safari uploads PNG under the same name.
 const CROP_MIMES = ['image/webp', 'image/png'] as const;
 type CropMime = (typeof CROP_MIMES)[number];
 
@@ -101,7 +79,6 @@ const IMPORT_GRADE_KEYS = new Set([
 
 type RubricLevelPick = PaperRubricPayload['levels'][number];
 
-/** A stored `paperRubric`'s levels, or null when absent or malformed. */
 function readPaperRubric(
   raw: unknown
 ): { scanId: unknown; levels: RubricLevelPick[] } | null {
@@ -117,7 +94,6 @@ function readPaperRubric(
   };
 }
 
-/** D7: the grade's rubric picks are exactly these levels, so nobody changed them by hand. */
 function rubricScoresMatch(
   scores: unknown,
   levels: readonly RubricLevelPick[],
@@ -152,7 +128,6 @@ const rubricTotal = (
     )
   );
 
-/** D7: the grade is still exactly the paper levels and their capped total, with no category notes. */
 function paperOwnsRubric(
   grade: Record<string, unknown>,
   levels: readonly RubricLevelPick[],
@@ -165,7 +140,6 @@ function paperOwnsRubric(
   );
 }
 
-/** A grade only bubbles wrote (a score row or a rubric page): a rescan may still replace its answer. */
 function isImportOnlyGrade(
   grade: unknown,
   maxPoints: number,
@@ -181,13 +155,11 @@ function isImportOnlyGrade(
     grade.pointsAwarded !== grade.paperScore.score
   )
     return false;
-  // Without paperRubric, rubricScores are the teacher's own picks.
   return Object.keys(grade).every(
     (k) => IMPORT_GRADE_KEYS.has(k) && (k !== 'rubricScores' || paperRubric)
   );
 }
 
-/** Ids a pick on the completed current attempt brought back from passed; a rescan's cleared pick sets them aside again. */
 function revivedPickIds(existing: Record<string, unknown> | null): Set<string> {
   const picks = existing?.countedChoices;
   if (!isRecord(picks) || existing?.status !== 'completed') return new Set();
@@ -199,7 +171,6 @@ function revivedPickIds(existing: Record<string, unknown> | null): Set<string> {
   );
 }
 
-/** Local mirror of the `unresponded` reasons paper can emit (root `types.ts`). */
 type PaperUnresponded = 'passed' | 'paper-unclear';
 
 export interface ImportPaperAnswer {
@@ -215,22 +186,17 @@ export interface ImportPaperSheet {
   classPeriod: string;
   answers: ImportPaperAnswer[];
   replaceExisting?: boolean;
-  /** Payload v2 only; the storage path is re-derived server-side, never trusted. */
   written?: ParsedWrittenBox[];
-  /** Payload v2 only: scanned rubric pages (`paper-rubric-pages`). */
   rubrics?: ParsedRubric[];
 }
 
 export type ParsedRubric = PaperRubricPayload & {
-  /** Set server-side from the batch map: every category this page printed, bubbled or not. */
   printedCriteria?: string[];
 };
 
 export type ParsedWrittenBox = Omit<PaperWrittenPayloadBox, 'storagePath'> & {
   mimeType: CropMime;
-  /** Set server-side from the batch map, never from the payload: a custom image box. */
   noTranscript?: true;
-  /** Set server-side from the batch map: a fill-in-the-blank box's line count. */
   blanks?: number;
 };
 
@@ -240,13 +206,10 @@ export interface ImportPaperResponsesInput {
   sheets: ImportPaperSheet[];
   layoutVersion?: 2;
   scanId?: string;
-  /** `paper-kept-pages` entries, unvalidated until the batch and caller are known; absent imports as before. */
   pages?: unknown[];
-  /** Page numbers each seat's sheet covered in this scan; only those pages are replaced. Absent replaces all (older clients). */
   coveredPages?: Map<number, Set<number>>;
 }
 
-/** One kept page that passed `selectKeptPages`. */
 export interface KeptPage {
   seat: number;
   page: number;
@@ -257,7 +220,6 @@ export interface KeptPage {
 export interface ImportPaperCollision {
   seat: number;
   responseKey: string;
-  /** The existing response came from a different paper batch, not a device. */
   fromOtherBatch: boolean;
   existingSubmittedAt: number | null;
 }
@@ -265,7 +227,6 @@ export interface ImportPaperCollision {
 export interface ImportPaperResponsesResult extends Partial<PaperWrittenImportResult> {
   written: number[];
   collisions: ImportPaperCollision[];
-  /** Present only when kept pages were sent and the caller has `paper-kept-pages`. */
   keptPages?: { recorded: number; dropped: number };
 }
 
@@ -273,7 +234,6 @@ export interface ImportPaperCaller {
   uid: string;
   studentRole: boolean;
   anonymous: boolean;
-  /** Lower-cased, and only when the token's email is verified; used for the admin quota check. */
   email?: string | null;
 }
 
@@ -337,7 +297,6 @@ function parseWrittenBox(raw: unknown): ParsedWrittenBox {
   };
 }
 
-/** D6: a whole or half point the bubbles can print; the question's own points are checked once the session is read. */
 function isBubbledScore(value: unknown): value is number {
   return (
     typeof value === 'number' &&
@@ -410,7 +369,6 @@ function parseRubrics(raw: unknown, v2: boolean): ParsedRubric[] | undefined {
     if (pages.has(pageKey)) invalid('A sheet repeats a rubric page.');
     pages.add(pageKey);
     for (const l of r.levels) {
-      // One level per category, across every page of the question's rubric.
       const key = `${r.questionId}\u0000${l.criterionId}`;
       if (criteria.has(key)) invalid('A rubric category is marked twice.');
       criteria.add(key);
@@ -470,7 +428,6 @@ export function parseImportPaperResponsesInput(
     typeof data.scanId === 'string' &&
     SCAN_ID_PATTERN.test(data.scanId)
   ) {
-    // Kept pages apply to every batch, so their scan id travels without layoutVersion.
     scanId = data.scanId;
   }
   if (!Array.isArray(data.sheets) || data.sheets.length === 0)
@@ -519,7 +476,6 @@ function parseCoveredPages(raw: Record<string, unknown>) {
 export interface KeptPageScope {
   uid: string;
   scanId: string;
-  /** Seats of this call's sheets. */
   seats: ReadonlySet<number>;
   keySheetSeat: unknown;
 }
@@ -530,17 +486,14 @@ function parseKeptPage(raw: unknown, scope: KeptPageScope): KeptPage | null {
   if (typeof seat !== 'number' || !Number.isInteger(seat)) return null;
   if (typeof page !== 'number' || !Number.isInteger(page)) return null;
   if (page < 1 || page > MAX_PAGE) return null;
-  // K17: the key sheet is never a student's page.
   if (!scope.seats.has(seat) || seat === scope.keySheetSeat) return null;
   const mimeType = raw.mimeType ?? 'image/webp';
   if (!(CROP_MIMES as readonly unknown[]).includes(mimeType)) return null;
-  // Compared to the path rebuilt from the caller's uid, never parsed from the client's string.
   if (storagePath !== paperPageStoragePath(scope.uid, scope.scanId, seat, page))
     return null;
   return { seat, page, storagePath, mimeType: mimeType as CropMime };
 }
 
-/** Valid kept pages by seat, sorted by page; anything invalid, repeated or over the cap is dropped and counted. */
 export function selectKeptPages(
   raw: readonly unknown[],
   scope: KeptPageScope
@@ -567,13 +520,20 @@ interface BatchDoc {
   seats?: Record<string, { rosterId?: unknown; studentId?: unknown }>;
   spareSeats?: unknown;
   keySheetSeat?: unknown;
-  /** Every key seat when a versioned stack printed one key per version. */
   keySheetSeats?: unknown;
   layoutVersion?: unknown;
   pageMaps?: unknown;
-  /** Balanced versions dealt at print time (QUIZ_IMPORT_VERSIONS.md V24). */
   versions?: unknown;
   seatVersions?: unknown;
+  printedGroup?: unknown;
+}
+
+export function printedLevelOf(batch: {
+  printedGroup?: unknown;
+}): ServedModificationLevel | null {
+  return isRecord(batch.printedGroup)
+    ? modificationLevelOf(batch.printedGroup)
+    : null;
 }
 
 interface SeatVersion {
@@ -581,7 +541,6 @@ interface SeatVersion {
   swaps: Record<string, string>;
 }
 
-/** The version a seat printed; version 0 for the key or an unlisted seat, null when the batch has none. */
 function seatVersion(batch: BatchDoc, seat: number): SeatVersion | null {
   if (!Array.isArray(batch.versions)) return null;
   const at = isRecord(batch.seatVersions)
@@ -603,7 +562,6 @@ function seatVersion(batch: BatchDoc, seat: number): SeatVersion | null {
   };
 }
 
-/** The student's assigned question subset (a modification), limited to this session's questions. */
 export function overrideSubset(
   assignment: Record<string, unknown>,
   studentUid: string,
@@ -620,7 +578,6 @@ export function overrideSubset(
   return ids.length > 0 ? ids : null;
 }
 
-/** The batch's map index as one seat's sheet printed it. */
 function seatMapIndex(
   index: BatchMapIndex,
   version: SeatVersion | null
@@ -641,20 +598,14 @@ function seatMapIndex(
   };
 }
 
-/** Printed rubric levels by page: page -> criterionId -> level ids. */
 type RubricPrint = Map<number, Map<string, Set<string>>>;
 
 interface BatchMapIndex {
   mc: Set<string>;
-  /** questionId -> the pages its written box printed on. */
   written: Map<string, number[]>;
-  /** Written boxes that printed a custom image: graded from the scan, never transcribed. */
   image: Set<string>;
-  /** Written boxes that printed a score row (`paper-score-bubbles`). */
   scored: Set<string>;
-  /** Fill-in-the-blank boxes: questionId -> write-in lines. */
   blanks: Map<string, number>;
-  /** Rubric pages (`paper-rubric-pages`): questionId -> what each page printed. */
   rubric: Map<string, RubricPrint>;
 }
 
@@ -674,7 +625,6 @@ function indexPageMaps(pageMaps: unknown): BatchMapIndex {
       if (!isRecord(item) || typeof item.questionId !== 'string') continue;
       if (item.kind === 'mc') index.mc.add(item.questionId);
       else if (item.kind === 'written' && typeof map.page === 'number') {
-        // A multi-page answer prints on several pages and imports under any of them.
         index.written.set(item.questionId, [
           ...(index.written.get(item.questionId) ?? []),
           map.page,
@@ -729,7 +679,6 @@ async function mapLimited<T, R>(
   return out;
 }
 
-/** The seat's quiz response key, as a device join on this seat writes it. */
 const canonicalPinKey = (sheet: ImportPaperSheet): string =>
   `pin-${encodeResponseKeySegment(sheet.classPeriod)}-${quizPinKeySegment(sheet.pin)}`;
 
@@ -738,9 +687,7 @@ export async function handleImportPaperResponses(
   caller: ImportPaperCaller | null,
   raw: unknown,
   now: number,
-  /** AI transcription (`paper-handwriting-ai`); off, inked pages are neither queued nor over quota. */
   transcriptionGranted: () => Promise<boolean> = () => Promise.resolve(true),
-  /** `paper-kept-pages`; read only when the payload carries `pages`, and off ignores them. */
   keptPagesGranted: () => Promise<boolean> = () => Promise.resolve(false)
 ): Promise<ImportPaperResponsesResult> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
@@ -768,6 +715,7 @@ export async function handleImportPaperResponses(
     throw new HttpsError('permission-denied', 'Not the owner of this session.');
   const batch = (batchSnap.data() ?? {}) as BatchDoc;
   const batchV2 = batch.layoutVersion === 2;
+  const printedLevel = printedLevelOf(batch);
   if (batchV2 && input.layoutVersion !== 2)
     throw new HttpsError(
       'failed-precondition',
@@ -781,7 +729,6 @@ export async function handleImportPaperResponses(
       'failed-precondition',
       'This batch was printed for a different quiz.'
     );
-  // Written answers on paper: this stack merges onto device responses instead of replacing them.
   const hybrid =
     assignment.writtenOnPaper === true &&
     assignment.paperBatchId === input.batchId;
@@ -794,7 +741,6 @@ export async function handleImportPaperResponses(
       .map((q: unknown) => (isRecord(q) ? q.id : undefined))
       .filter((id: unknown): id is string => typeof id === 'string')
   );
-  // A written question's max score; mirrors the grader's `question.points ?? 1`.
   const pointsById = new Map<string, number>();
   for (const q of publicQuestions) {
     if (isRecord(q) && typeof q.id === 'string')
@@ -838,10 +784,8 @@ export async function handleImportPaperResponses(
         invalid('A written answer is not a box on that page of this batch.');
       if (seatIndex?.image.has(box.questionId)) box.noTranscript = true;
       if (box.score !== undefined) {
-        // D6: only a row this seat's sheet printed, and never above the served question's points (D13).
         if (!seatIndex?.scored.has(box.questionId))
           invalid('A score is not a score row on this batch.');
-        // Points edited after the sheet printed: the box imports ungraded rather than failing the chunk.
         if (box.score > (pointsById.get(box.questionId) ?? 1)) delete box.score;
       }
       const blanks = seatIndex?.blanks.get(box.questionId);
@@ -850,7 +794,6 @@ export async function handleImportPaperResponses(
     for (const rubric of sheet.rubrics ?? []) {
       if (!questionIds.has(rubric.questionId))
         invalid('A sheet references a question not in this session.');
-      // D6: only a rubric page this seat's sheet printed, with each bubbled level on it.
       const printed = seatIndex?.rubric
         .get(rubric.questionId)
         ?.get(rubric.page);
@@ -864,7 +807,6 @@ export async function handleImportPaperResponses(
     }
   }
 
-  // A spare may be assigned to any roster the caller owns.
   const spareRosterIds = [
     ...new Set(
       input.sheets
@@ -892,7 +834,6 @@ export async function handleImportPaperResponses(
     .collection('quiz_sessions')
     .doc(input.assignmentId)
     .collection('responses');
-  // A seat imported or joined before keys dropped leading zeros keeps its doc.
   const legacyPinKeys = await mapLimited(
     input.sheets,
     READ_CONCURRENCY,
@@ -921,8 +862,6 @@ export async function handleImportPaperResponses(
     };
   });
 
-  // Two seats landing on one key would overwrite each other inside this call,
-  // past the collision check below; refuse rather than pick a winner.
   const seatByKey = new Map<string, number>();
   for (const r of resolved) {
     const other = seatByKey.get(r.responseKey);
@@ -933,9 +872,7 @@ export async function handleImportPaperResponses(
     seatByKey.set(r.responseKey, r.sheet.seat);
   }
 
-  // Kept pages are not AI work, so they never touch the handwriting quota below.
   const keptPagesOn = !!input.pages && (await keptPagesGranted());
-  // Without a usable scan id no page can be proven, so none is recorded and nothing is replaced.
   const keptPages =
     keptPagesOn && input.pages && input.scanId
       ? selectKeptPages(input.pages, {
@@ -946,7 +883,6 @@ export async function handleImportPaperResponses(
         })
       : null;
   if (keptPages && input.scanId && keptPages.bySeat.size > 0) {
-    // Written before the responses, so the sweep and the read callable can trace each page to its response.
     await userRef
       .collection(PAPER_PAGE_SCANS)
       .doc(input.scanId)
@@ -966,7 +902,6 @@ export async function handleImportPaperResponses(
       );
   }
 
-  // Read-only quota check (D25), reported back as the page count; nothing is charged here.
   const inkPages = resolved.flatMap(({ sheet }) =>
     [
       ...new Set(
@@ -1002,6 +937,7 @@ export async function handleImportPaperResponses(
     db.runTransaction((tx) =>
       importSeat(tx, {
         ref: responses.doc(r.responseKey),
+        printedLevel,
         jobs,
         resolved: r,
         batchId: input.batchId,
@@ -1019,7 +955,8 @@ export async function handleImportPaperResponses(
           r.sheet.rubrics ?? [],
           questionById,
           assignment,
-          r.studentUid
+          r.studentUid,
+          printedLevel
         ),
         keptPages: keptPages
           ? (keptPages.bySeat.get(r.sheet.seat) ?? [])
@@ -1066,7 +1003,6 @@ export async function handleImportPaperResponses(
     anyWritten ||= o.hasWritten;
   }
   if (written.length > 0) {
-    // Recounted rather than incremented, so a rescan or a retried call never double counts.
     const scanned = hybrid
       ? (
           await responses
@@ -1080,7 +1016,6 @@ export async function handleImportPaperResponses(
       .doc(input.assignmentId)
       .set(
         {
-          // A hybrid assignment already reaches its classes; publish needs no paper pointers.
           ...(hybrid ? {} : { hasPaperResponses: true }),
           ...(anyWritten ? { hasPaperWritten: true } : {}),
           ...(scanned !== null ? { paperWrittenScanned: scanned } : {}),
@@ -1114,6 +1049,7 @@ export async function handleImportPaperResponses(
 
 interface SeatContext {
   ref: admin.firestore.DocumentReference;
+  printedLevel?: ServedModificationLevel | null;
   jobs: admin.firestore.CollectionReference;
   resolved: {
     sheet: ImportPaperSheet;
@@ -1126,19 +1062,12 @@ interface SeatContext {
   uid: string;
   scanId: string | null;
   allowedPages: ReadonlySet<string>;
-  /** The version this seat printed, saved so Results scores what the student saw (V24). */
   servedQuestionIds: string[] | null;
-  /** Written-answers-only stack of a device assignment; see `hybridResponseFields`. */
   hybrid: boolean;
-  /** Transcription is on, so inked pages count as queued or over quota. */
   transcribe: boolean;
-  /** Each question's max points; mirrors the grader's `question.points ?? 1`. */
   pointsById: ReadonlyMap<string, number>;
-  /** Each scanned rubric question's levels and points in the student's own rubric; null = graded by points. */
   rubrics: Map<string, StudentRubric | null>;
-  /** This seat's kept pages when they are on for this import; null clears any older scan's (K12). */
   keptPages: KeptPage[] | null;
-  /** Page numbers this seat's sheet covered; pages outside it survive (K12). Null replaces every older page. */
   coveredPages: ReadonlySet<number> | null;
   now: number;
 }
@@ -1147,11 +1076,8 @@ interface SeatOutcome {
   seat: number;
   collision: ImportPaperCollision | null;
   kept: string[];
-  /** Bubbled scores that differ from a teacher's override; the override stays. */
   keptScores: { questionId: string; score: number }[];
-  /** Bubbled rubrics that differ from a teacher's override; the override stays. */
   keptRubrics: { questionId: string }[];
-  /** Bubbled categories the student's own rubric lacks (D9). */
   skippedRubrics: { questionId: string; criterionId: string }[];
   jobs: number;
   queued: number;
@@ -1162,7 +1088,6 @@ interface SeatOutcome {
 
 type AnswerEntry = Record<string, unknown> & { questionId?: unknown };
 
-// A replaced device attempt's own state must not follow the answers onto a paper response.
 const DEVICE_ATTEMPT_FIELDS = [
   'unlocked',
   'unlockedAt',
@@ -1181,7 +1106,6 @@ const DEVICE_ATTEMPT_FIELDS = [
   'preSyncVersion',
 ] as const;
 
-// Hybrid: add written answers, keep the device attempt; a scan-first row starts unsubmitted, without lastWriteAt so the idle sweep skips it.
 function hybridResponseFields(
   ctx: SeatContext,
   existing: admin.firestore.DocumentData | null,
@@ -1209,7 +1133,6 @@ function hybridResponseFields(
   };
 }
 
-// Archive bookkeeping a superseded page keeps: a Drive copy, or a compliance delete in progress.
 const keepsArchiveEntry = (entry: Record<string, unknown>): boolean =>
   typeof entry.driveFileId === 'string' ||
   typeof entry.orphanedDriveFileId === 'string' ||
@@ -1217,7 +1140,6 @@ const keepsArchiveEntry = (entry: Record<string, unknown>): boolean =>
   entry.archiveStatus === 'deleted' ||
   entry.archiveStatus === 'delete-failed';
 
-/** K12: an import replaces the pages its sheet covered and keeps the rest; a superseded page's pending archive entry goes with it. */
 async function keptPageFields(
   existing: admin.firestore.DocumentData | null,
   pages: readonly KeptPage[],
@@ -1227,9 +1149,7 @@ async function keptPageFields(
   const prior: Record<string, unknown>[] = Array.isArray(existing?.paperPages)
     ? (existing.paperPages as unknown[]).filter(isRecord)
     : [];
-  // Today's data has no pages: no fields, and no archive module load.
   if (prior.length === 0 && (pages.length === 0 || !scanId)) return {};
-  // Recorded as a crop is: `uploaded` at import, whether or not the background upload has landed.
   const fresh = scanId
     ? pages.map((p) => ({
         id: paperPageArtifactId(scanId, p.page),
@@ -1282,10 +1202,8 @@ async function keptPageFields(
   };
 }
 
-/** One rubric as the student is graded on it: categories in order, each level's points. */
 export interface StudentRubric {
   criteria: { id: string; levels: Map<string, number> }[];
-  /** Converts a Rubric score to the Score (Total points, Scale). */
   toScore: ToScore;
 }
 
@@ -1313,12 +1231,12 @@ function toStudentRubric(raw: unknown): StudentRubric | null {
     : null;
 }
 
-/** D6/D9: the rubric this student is graded on (their own, else their group's modified one, else the question's); mirrors `resolveRubricForResponse`. */
 export function studentRubrics(
   rubrics: readonly ParsedRubric[],
   questionById: ReadonlyMap<string, Record<string, unknown>>,
   assignment: Record<string, unknown>,
-  studentUid: string
+  studentUid: string,
+  printedLevel: ServedModificationLevel | null = null
 ): Map<string, StudentRubric | null> {
   const out = new Map<string, StudentRubric | null>();
   const overrides = isRecord(assignment.overridesByStudentUid)
@@ -1333,22 +1251,24 @@ export function studentRubrics(
     const question = questionById.get(questionId);
     const override = byQuestion[questionId];
     const base = question?.rubricSnapshot;
+    const level = printedLevel ?? modificationLevelOf(own);
+    const modified =
+      level !== 0 && question
+        ? modifiedPartsFor(question as LevelledQuestion, level).rubricSnapshot
+        : undefined;
     const rubric =
       override === 'points'
         ? null
         : override !== undefined
           ? override
-          : own?.modifiedQuestions === true &&
-              isRecord(base) &&
-              isRecord(question?.modifiedRubricSnapshot)
-            ? question.modifiedRubricSnapshot
+          : isRecord(base) && isRecord(modified)
+            ? modified
             : base;
     out.set(questionId, toStudentRubric(rubric));
   }
   return out;
 }
 
-/** D7: the latest bubbled levels are always saved as `paperRubric`; they become the grade unless the teacher's picks differ. */
 function applyRubricPages(
   pages: readonly ParsedRubric[],
   grading: Record<string, unknown>,
@@ -1364,7 +1284,6 @@ function applyRubricPages(
     const stored = grading[questionId];
     const prev = paperGrades[questionId] ?? (isRecord(stored) ? stored : null);
     const prevPaper = readPaperRubric(prev?.paperRubric);
-    // A replay of this same scan (a retried call) changes nothing.
     if (prevPaper?.scanId === scanId) continue;
     const rubric = ctx.rubrics.get(questionId) ?? null;
     const bubbled = new Map<string, string>();
@@ -1384,7 +1303,6 @@ function applyRubricPages(
       }
     }
     if (!rubric || bubbled.size === 0) continue;
-    // Categories on pages this scan did not cover keep their earlier paper levels.
     const covered = new Set(entries.flatMap((e) => e.printedCriteria ?? []));
     for (const l of prevPaper?.levels ?? []) {
       if (covered.has(l.criterionId) || bubbled.has(l.criterionId)) continue;
@@ -1401,7 +1319,6 @@ function applyRubricPages(
       }));
     const paperRubric = { scanId, levels };
     const maxPoints = ctx.pointsById.get(questionId) ?? 1;
-    // A grade only an older score row wrote counts as no grade.
     const overridden =
       prev !== null &&
       (prevPaper === null
@@ -1420,13 +1337,11 @@ function applyRubricPages(
         .find((c) => c.id === l.criterionId)
         ?.levels.get(l.levelId) as number,
     }));
-    // A rubric page replaces an older score row's grade (D8), so its paper score goes too.
     const base = { ...(prev ?? {}) };
     delete base.paperScore;
     paperGrades[questionId] = {
       ...base,
       rubricScores,
-      // The grader caps a rubric total at the question's points; so does the scan.
       pointsAwarded: rubricTotal(rubricScores, maxPoints, rubric.toScore),
       gradedBy: ctx.uid,
       gradedAt: ctx.now,
@@ -1435,7 +1350,6 @@ function applyRubricPages(
   }
 }
 
-// D28: MC answers always replace; a written answer replaces only when ungraded and unedited.
 async function importSeat(
   tx: admin.firestore.Transaction,
   ctx: SeatContext
@@ -1483,7 +1397,6 @@ async function importSeat(
       : e
   );
   const grading = isRecord(existing?.grading) ? existing.grading : {};
-  // The latest bubbled score is the default grade; a teacher's different score is an override it never replaces.
   const paperGrades: Record<string, Record<string, unknown>> = {};
   const written = sheet.written ?? [];
   const privateRef = (questionId: string) =>
@@ -1512,7 +1425,6 @@ async function importSeat(
   written.forEach((box, i) => {
     if (!scanId) return;
     const priorEntries = prior.filter((e) => e.questionId === box.questionId);
-    // A replay of this same scan (a retried call) leaves its own answers and jobs alone.
     if (priorEntries.some((e) => e.paperScanId === scanId)) return;
     const privateData = privateSnaps[i]?.exists ? privateSnaps[i].data() : null;
     const grade = grading[box.questionId];
@@ -1614,7 +1526,6 @@ async function importSeat(
       data: privateDoc,
       merge: false,
     });
-    // Blank boxes ride along so the worker archives them; it skips Gemini for them.
     const boxes = jobBoxes.get(box.page) ?? [];
     boxes.push({
       questionId: box.questionId,
@@ -1641,7 +1552,6 @@ async function importSeat(
     ),
     ...fresh,
   ];
-  // Same write as the answers, so a page is never recorded on a response that failed to import, and never outlives its scan.
   const pageFields = await keptPageFields(
     existing,
     ctx.keptPages ?? [],
@@ -1653,6 +1563,7 @@ async function importSeat(
     Object.keys(paperGrades).length > 0
       ? { grading: { ...grading, ...paperGrades } }
       : {};
+  const heldRun = finalizedSupportRun(existing?.supportRun, ctx.now);
   tx.set(
     ctx.ref,
     ctx.hybrid
@@ -1660,7 +1571,6 @@ async function importSeat(
           ...hybridResponseFields(ctx, existing, answers),
           ...pageFields,
           ...gradeFields,
-          // New answers from a scan; the teacher picks which count again.
           countedChoices: admin.firestore.FieldValue.delete(),
         }
       : {
@@ -1676,12 +1586,22 @@ async function importSeat(
               ? existing.joinedAt
               : ctx.now,
           submittedAt: ctx.now,
+          ...(heldRun
+            ? {
+                supportRun: {
+                  ...heldRun,
+                  pausedAt: admin.firestore.FieldValue.delete(),
+                },
+              }
+            : {}),
           status: 'completed',
           score: null,
           answers,
           completedAttempts: 1,
           paperBatchId: ctx.batchId,
           paperSeat: sheet.seat,
+          modificationLevel:
+            ctx.printedLevel ?? admin.firestore.FieldValue.delete(),
           lastWriteAt: admin.firestore.FieldValue.serverTimestamp(),
           ...(existing && existing.paperBatchId !== ctx.batchId
             ? Object.fromEntries(
@@ -1721,7 +1641,6 @@ async function importSeat(
     );
     outcome.jobs += 1;
     if (!inkPages.has(page) || !ctx.transcribe) continue;
-    // The quota check is advisory; the worker re-checks before any Gemini call.
     if (ctx.allowedPages.has(`${sheet.seat}:${page}`)) outcome.queued += 1;
     else outcome.overQuota += 1;
   }
@@ -1729,19 +1648,14 @@ async function importSeat(
 }
 
 export interface PublishPaperResultsResult {
-  /** Students whose pointer was written or refreshed. */
   pointersWritten: number;
-  /** Paper responses keyed `pin-…`, with no SSO identity to point at. */
   unlinked: number;
-  /** Responses with a student identity but no class on the roster's pin index. */
   unplaced: number;
-  /** Students whose pointer at this id belongs to another teacher or kind, left untouched. */
   foreign?: number;
 }
 
 const PIN_INDEX_IN_LIMIT = 30;
 
-/** `uid\u0000classId` pairs the caller's own rosters' server-only pin_index records. */
 async function knownPseudonymClasses(
   userRef: admin.firestore.DocumentReference,
   uids: string[]
@@ -1771,13 +1685,6 @@ async function knownPseudonymClasses(
   return known;
 }
 
-/**
- * Plan Q34: a paper administration is created without `classIds`, so it
- * never reaches a class channel. Once scores are published, give every paper
- * response that resolved to a real pseudonym its own
- * `/student_assignments/{uid}/items/{assignmentId}` pointer, the same doc
- * `setAssignmentTargetsV1` writes, so the result shows in My Assignments.
- */
 export async function handlePublishPaperResults(
   db: admin.firestore.Firestore,
   caller: ImportPaperCaller | null,
@@ -1802,7 +1709,6 @@ export async function handlePublishPaperResults(
   const session = sessionSnap.data() ?? {};
   if (session.teacherUid !== caller.uid)
     throw new HttpsError('permission-denied', 'Not the owner of this session.');
-  // Same key-ownership decision as setAssignmentTargetsV1, so a colleague's earlier id is never taken.
   const recordKeyClaim = await assertPointerKeyUnclaimed(
     db,
     caller.uid,
@@ -1834,7 +1740,6 @@ export async function handlePublishPaperResults(
     linked.push({ uid, classId });
   }
 
-  // Response fields are teacher-editable, so each target must match the caller's own server-only pin_index.
   const known = await knownPseudonymClasses(userRef, [
     ...new Set(linked.map((t) => t.uid)),
   ]);
@@ -1856,9 +1761,6 @@ export async function handlePublishPaperResults(
 
   let writes = db.batch();
   let pending = 0;
-  // A paper-only administration (no class channel) is created paused so it
-  // is never a live door; once results are published it ends, which is what
-  // sends a pointer-holder straight to their review instead of a paused screen.
   const classIds = Array.isArray(session.classIds) ? session.classIds : [];
   if (session.status === 'paused' && classIds.length === 0) {
     writes.set(
@@ -1883,7 +1785,6 @@ export async function handlePublishPaperResults(
   for (let i = 0; i < verified.length; i += 1) {
     const { uid, classId } = verified[i];
     const prior = existing[i].exists ? (existing[i].data() ?? {}) : null;
-    // Another teacher's or another kind's pointer at this id is never taken over.
     if (prior && (prior.teacherUid !== caller.uid || prior.kind !== 'quiz')) {
       foreign += 1;
       continue;
@@ -1954,7 +1855,6 @@ export const importPaperResponsesV1 = onCall(
   },
   async (request) => {
     await assertViewAsAllowed(request);
-    // Same staff-or-admin gate as the crop and page upload rules, so excluded teachers get a clear error.
     if (request.auth) {
       const { assertAiTeacherCaller } = await import('./aiCallerGate');
       await assertAiTeacherCaller(admin.firestore(), request.auth.token);

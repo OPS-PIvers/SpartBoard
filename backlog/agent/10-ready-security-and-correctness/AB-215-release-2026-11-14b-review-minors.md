@@ -1,0 +1,1 @@
+- **AB-215 Release 2026.11.14b review minors** (M). From the #5802 release review. Left: (1) Tour run counters write one shared doc, so busy tours contend, and staff can bump their own counts; shard or move to a function (needs a `firestore.rules` change, so it waits for a night with no other rules PR). Items (3) and (6) wait on PT-350.

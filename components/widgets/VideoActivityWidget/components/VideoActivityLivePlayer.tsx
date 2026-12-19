@@ -1,8 +1,4 @@
-/**
- * VideoActivityLivePlayer: the board player and pacing controls for a
- * teacher-paced (live) session (docs/plans/shipped/VA_TEACHER_PACED.md §5.2).
- */
-
+import { Button } from '@/components/common/Button';
 import { plainPromptText } from '@/utils/promptMath';
 import { useBlockReload } from '@/utils/reloadBlockers';
 import { PromptText } from '@/components/common/PromptText';
@@ -26,7 +22,7 @@ import type {
   VideoActivitySession,
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
-import { canShowJoinCode } from '@/utils/anonymousJoin';
+import { canShowJoinCode, classBuildingIds } from '@/utils/anonymousJoin';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
@@ -35,9 +31,10 @@ import { ltiSectionsKey } from '@/utils/ltiSectionsKey';
 import { useVideoActivityKeyQuestions } from '@/hooks/useVideoActivityKeyQuestions';
 import { useVideoActivityLiveControls } from '@/hooks/useVideoActivityLiveControls';
 import { VideoPlayer } from '@/components/videoActivity/VideoPlayer';
+import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
+import { MonitorFooterButton } from '@/components/widgets/QuizWidget/components/monitor/MonitorFooterButton';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import {
-  SessionViewHeader,
-  ActionButton,
   SessionBadge,
   type SessionTone,
 } from '@/components/common/sessionViews';
@@ -59,17 +56,16 @@ import { logError } from '@/utils/logError';
 import { VideoActivityLiveAggregate } from './VideoActivityLiveAggregate';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { StopPicture } from '@/components/videoActivity/StopPicture';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface VideoActivityLivePlayerProps {
   session: VideoActivitySession;
   responses: VideoActivityResponse[];
-  /** Runs the assignment end/finalize path after the live state is closed. */
   onEnd: () => Promise<void>;
   onBack?: () => void;
 }
 
 const SEEK_SETTLE_TICKS = 12;
-/** Reaching a question this late (a background tab throttles polling) seeks back to it. */
 const OVERSHOOT_SECONDS = 1;
 
 const CHIP: Record<LiveQuestionState, { tone: SessionTone; label: string }> = {
@@ -105,8 +101,11 @@ export const VideoActivityLivePlayer: React.FC<
 > = ({ session, responses, onEnd, onBack }) => {
   const auth = useAuth();
   const { orgId } = auth;
-  const joinCodeAllowed = canShowJoinCode(auth);
   const { rosters, addToast } = useDashboard();
+  const joinCodeAllowed = canShowJoinCode(
+    auth,
+    classBuildingIds(session, rosters)
+  );
   const { showConfirm } = useDialog();
   const outward = useViewAsOutward();
   const controls = useVideoActivityLiveControls(session.id);
@@ -175,7 +174,6 @@ export const VideoActivityLivePlayer: React.FC<
   const [listOpen, setListOpen] = useState(false);
 
   const playheadRef = useRef(live.playheadSeconds);
-  // Just below the start so a question at 0:00 still counts as crossed.
   const prevRef = useRef(live.playheadSeconds > 0 ? live.playheadSeconds : -1);
   const pendingSeekRef = useRef<{ target: number; ticksLeft: number } | null>(
     null
@@ -324,26 +322,36 @@ export const VideoActivityLivePlayer: React.FC<
   };
 
   const endButton = (
-    <ActionButton
+    <Button
+      type="button"
       variant="danger"
-      label="End"
-      anchor={tourAttr('video-activity.live-end')}
-      icon={Square}
+      size="xs"
+      textCase="sentence"
+      {...tourAttr('video-activity.live-end')}
       onClick={() => void handleEnd()}
       disabled={ending || outward.locked}
-      disabledReason={outward.lockedTitle}
-      loading={ending}
-    />
+      title={outward.lockedTitle}
+      isLoading={ending}
+      icon={
+        <Square
+          aria-hidden
+          style={{ width: 'min(12px, 4cqmin)', height: 'min(12px, 4cqmin)' }}
+        />
+      }
+    >
+      End
+    </Button>
   );
 
   if (pacing.phase === 'ended') {
     return (
       <div className="flex flex-col h-full font-sans bg-slate-50">
-        <SessionViewHeader
+        <MonitorHeader
           onBack={onBack}
           status="ended"
           title={className}
-          subtitle={session.activityTitle}
+          accent={LIBRARY_HEADER_ACCENTS['video-activity']}
+          backAnchor={tourAttr('video-activity.live-back')}
         />
         <ScaledEmptyState icon={CheckCircle2} title="Session ended" />
       </div>
@@ -355,10 +363,13 @@ export const VideoActivityLivePlayer: React.FC<
     const showJoin = joinCodeAllowed;
     return (
       <div className="flex flex-col h-full font-sans bg-slate-50">
-        <SessionViewHeader
+        <MonitorHeader
           onBack={onBack}
+          status="paused"
+          label="Not started"
           title={className}
-          subtitle={session.activityTitle}
+          accent={LIBRARY_HEADER_ACCENTS['video-activity']}
+          backAnchor={tourAttr('video-activity.live-back')}
           actions={endButton}
         />
         <div
@@ -386,15 +397,18 @@ export const VideoActivityLivePlayer: React.FC<
                 }}
               />
               <div className="flex flex-col items-start text-left min-w-0">
-                <span
-                  className="font-bold uppercase tracking-wider text-slate-500"
+                <SectionLabel
+                  as="span"
+                  size="inherit"
+                  tracking="wider"
+                  block={false}
                   style={{
                     fontSize:
                       'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   Join at
-                </span>
+                </SectionLabel>
                 <code
                   data-testid="va-live-join-url"
                   className="font-bold text-brand-blue-primary break-all"
@@ -425,11 +439,13 @@ export const VideoActivityLivePlayer: React.FC<
           >
             joined
           </div>
-          <button
+          <Button
             {...tourAttr('video-activity.live-start')}
             type="button"
             onClick={handleStart}
-            className="inline-flex items-center justify-center rounded-xl bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2"
+            textCase="sentence"
+            size="sm"
+            shape="xl"
             style={{
               gap: 'min(8px, 2cqmin)',
               fontSize:
@@ -445,7 +461,7 @@ export const VideoActivityLivePlayer: React.FC<
               }}
             />
             Start
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -498,11 +514,12 @@ export const VideoActivityLivePlayer: React.FC<
 
   return (
     <div className="flex flex-col h-full font-sans bg-slate-50">
-      <SessionViewHeader
+      <MonitorHeader
         onBack={onBack}
         status="live"
         title={className}
-        subtitle={session.activityTitle}
+        accent={LIBRARY_HEADER_ACCENTS['video-activity']}
+        backAnchor={tourAttr('video-activity.live-back')}
         actions={endButton}
       />
       <div
@@ -562,12 +579,11 @@ export const VideoActivityLivePlayer: React.FC<
                     )}
                   </div>
                   <div className="flex-1" />
-                  <ActionButton
-                    variant="secondary"
+                  <MonitorFooterButton
                     label={resultsShown ? 'Hide results' : 'Show results'}
                     anchor={tourAttr('video-activity.live-show-results')}
                     icon={BarChart3}
-                    active={resultsShown}
+                    pressed={resultsShown}
                     onClick={() =>
                       void controls
                         .showResults(!resultsShown)
@@ -576,8 +592,7 @@ export const VideoActivityLivePlayer: React.FC<
                   />
                   {/* A short answer has no answer to reveal. */}
                   {!revealed && openQuestion?.type !== 'SA' && (
-                    <ActionButton
-                      variant="secondary"
+                    <MonitorFooterButton
                       label="Reveal answer"
                       anchor={tourAttr('video-activity.live-reveal-answer')}
                       icon={Eye}
@@ -588,8 +603,8 @@ export const VideoActivityLivePlayer: React.FC<
                       }
                     />
                   )}
-                  <ActionButton
-                    variant="primary"
+                  <MonitorFooterButton
+                    tone="primary"
                     label="Resume"
                     anchor={tourAttr('video-activity.live-resume')}
                     icon={Play}
@@ -604,13 +619,15 @@ export const VideoActivityLivePlayer: React.FC<
             className="flex items-center shrink-0"
             style={{ gap: 'min(10px, 2cqmin)' }}
           >
-            <button
+            <Button
               {...tourAttr('video-activity.live-play-toggle')}
               type="button"
               onClick={() => setPlaying((p) => !p)}
               disabled={openQuestion !== null}
               aria-label={playing ? 'Pause video' : 'Play video'}
-              className="inline-flex items-center justify-center rounded-full bg-brand-blue-primary hover:bg-brand-blue-dark text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              textCase="sentence"
+              size="sm"
+              shape="pill"
               style={{
                 width: 'min(36px, 9cqmin)',
                 height: 'min(36px, 9cqmin)',
@@ -633,7 +650,7 @@ export const VideoActivityLivePlayer: React.FC<
                   }}
                 />
               )}
-            </button>
+            </Button>
             <span
               className="font-bold text-slate-600 shrink-0"
               style={{
@@ -702,8 +719,12 @@ export const VideoActivityLivePlayer: React.FC<
             style={{ width: 'min(280px, 34cqw)' }}
             aria-label="Questions"
           >
-            <div
-              className="font-black uppercase tracking-widest text-slate-500 shrink-0"
+            <SectionLabel
+              as="div"
+              size="inherit"
+              weight="black"
+              space="none"
+              className="shrink-0"
               style={{
                 fontSize:
                   'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
@@ -711,7 +732,7 @@ export const VideoActivityLivePlayer: React.FC<
               }}
             >
               Questions · {questions.length}
-            </div>
+            </SectionLabel>
             <ol
               className="flex-1 min-h-0 overflow-y-auto flex flex-col"
               style={{
@@ -786,7 +807,6 @@ export const VideoActivityLivePlayer: React.FC<
 const EMPTY_SET = new Set<string>();
 const NOOP = () => undefined;
 
-/** The open question on the board: options, or the class results when shown. */
 const LiveQuestionBody: React.FC<{
   question: VideoActivityPublicQuestion;
   keyQuestion: VideoActivityQuestion | undefined;
@@ -843,7 +863,6 @@ const LiveQuestionBody: React.FC<{
   );
 };
 
-/** The options on the board, with the key marked once revealed. */
 const LiveOptions: React.FC<{
   question: VideoActivityPublicQuestion;
   correct: Set<string>;
@@ -969,14 +988,17 @@ const NameGroup: React.FC<{ title: string; names: string[] }> = ({
   names,
 }) => (
   <div>
-    <p
-      className="font-bold uppercase tracking-wider text-slate-500"
+    <SectionLabel
+      as="p"
+      size="inherit"
+      tracking="wider"
+      space="none"
       style={{
         fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {title} · {names.length}
-    </p>
+    </SectionLabel>
     {names.length === 0 ? (
       <p
         className="text-slate-500"

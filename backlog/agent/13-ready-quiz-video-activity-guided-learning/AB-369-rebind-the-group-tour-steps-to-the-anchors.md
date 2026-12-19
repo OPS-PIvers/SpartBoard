@@ -1,0 +1,1 @@
+- **AB-369 Rebind the group tour steps to the anchors** (XS, no code). #6597 let New Group open the group page, so the anchors now resolve. Rebind steps `name-group`, `pick-students` and `group-done` of the prod tour "Give a class group standing quiz modifications" (Live tour health > Rebind, or `update_live_tour` on prod with Paul's OK).

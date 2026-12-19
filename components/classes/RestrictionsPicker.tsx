@@ -4,6 +4,7 @@ import { ChevronDown, UserX } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
 
 export interface RestrictionsPickerCandidate {
   id: string;
@@ -16,11 +17,6 @@ interface RestrictionsPickerProps {
   onToggle: (otherId: string) => void;
 }
 
-/**
- * Per-row popover listing every other student in the class, each with a
- * checkbox. Toggling one fires `onToggle`, which is expected to apply the
- * bidirectional mirror at the modal level so both rows stay in sync.
- */
 export const RestrictionsPicker: React.FC<RestrictionsPickerProps> = ({
   candidates,
   selectedIds,
@@ -34,7 +30,6 @@ export const RestrictionsPicker: React.FC<RestrictionsPickerProps> = ({
   const wasOpenRef = useRef(false);
   useClickOutside(wrapperRef, () => setOpen(false));
 
-  // Return focus to the trigger when the popover closes (WCAG 2.4.3).
   useEffect(() => {
     if (wasOpenRef.current && !open) {
       triggerRef.current?.focus();
@@ -133,11 +128,9 @@ export const RestrictionsPicker: React.FC<RestrictionsPickerProps> = ({
                     <li key={c.id}>
                       <label className="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-800 cursor-pointer hover:bg-slate-100">
                         {/* no-tour-anchor: one checkbox per classmate row, generated */}
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={checked}
                           onChange={() => onToggle(c.id)}
-                          className="accent-amber-500"
                         />
                         <span className="truncate">{c.label}</span>
                       </label>

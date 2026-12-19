@@ -1,9 +1,11 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Mic, MicOff, RotateCcw } from 'lucide-react';
+import { Mic, MicOff, RotateCcw } from 'lucide-react';
 import { RecordingConsentNotice } from './RecordingConsentNotice';
 import { withMicPermissionPrompt } from '@/utils/permissionPrompt';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 type MicStep = 'checking' | 'ask' | 'asking' | 'blocked' | 'no-mic';
 
@@ -21,7 +23,6 @@ const defaultDeps: MicrophoneGateDeps = {
       });
       return status.state;
     } catch {
-      // Firefox has no 'microphone' permission name; ask instead.
       return null;
     }
   },
@@ -53,7 +54,6 @@ const defaultDeps: MicrophoneGateDeps = {
 const errorName = (err: unknown): string =>
   err && typeof err === 'object' && 'name' in err ? String(err.name) : '';
 
-/** Asks for the mic before question one, so the browser prompt never counts as a tab exit. */
 export const MicrophoneGate: React.FC<{
   light: boolean;
   noticeRequired: boolean;
@@ -73,7 +73,6 @@ export const MicrophoneGate: React.FC<{
   const [step, setStep] = useState<MicStep>('checking');
   const noticePending = noticeRequired && noticeAckedAt === null;
 
-  // The Tennessen notice comes first: the mic is never probed before it.
   useEffect(() => {
     if (noticePending) return;
     let cancelled = false;
@@ -125,9 +124,9 @@ export const MicrophoneGate: React.FC<{
   if (step === 'checking') {
     return (
       <div className={`${page} flex items-center justify-center`}>
-        <Loader2
-          aria-hidden
-          className={`h-8 w-8 animate-spin ${light ? 'text-brand-blue-primary' : 'text-slate-300'}`}
+        <Spinner
+          size="lg"
+          className={light ? 'text-brand-blue-primary' : 'text-slate-300'}
         />
       </div>
     );
@@ -208,15 +207,19 @@ export const MicrophoneGate: React.FC<{
               </p>
             </div>
           </div>
-          <button
+          <Button
             {...tourAttr('student.quiz.microphone-allow')}
             type="button"
             onClick={() => void ask()}
             disabled={step === 'asking'}
-            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-blue-primary px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-blue-dark focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary disabled:cursor-not-allowed disabled:opacity-60"
+            textCase="sentence"
+            size="lg"
+            shape="xl"
+            fullWidth
+            className="mt-6"
           >
             {step === 'asking' ? (
-              <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+              <Spinner size="sm" />
             ) : failed ? (
               <RotateCcw aria-hidden className="h-4 w-4" />
             ) : (
@@ -225,7 +228,7 @@ export const MicrophoneGate: React.FC<{
             {failed
               ? t('quizMediaResponse.micGate.retry', 'Try again')
               : t('quizMediaResponse.micGate.allow', 'Allow microphone')}
-          </button>
+          </Button>
         </section>
       </div>
     </div>

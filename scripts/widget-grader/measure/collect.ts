@@ -1,5 +1,3 @@
-// In-page collector: runs inside the browser via page.evaluate, so it must not reference anything outside its own body.
-
 import type {
   BackgroundLayer,
   Box,
@@ -87,7 +85,6 @@ export function collectFaceSnapshot(opts: CollectOptions): FaceSnapshot {
     return st;
   };
 
-  // Overflow-clipping boxes from `el` up to and including the card, memoized per element.
   interface Clipper {
     clip: Box;
     scrolls: boolean;
@@ -136,7 +133,6 @@ export function collectFaceSnapshot(opts: CollectOptions): FaceSnapshot {
     for (const c of start ? clippers(start) : []) {
       const before = visible;
       visible = visible ? intersect(visible, c.clip) : null;
-      // A sliver left by a scroller is scrolled out of view, not clipped by the next box up.
       if (before && visible && c.scrolls && isSliver(before, visible)) {
         visible = null;
         inScroller = true;
@@ -168,7 +164,6 @@ export function collectFaceSnapshot(opts: CollectOptions): FaceSnapshot {
     return null;
   };
 
-  // Controls
   const controlEls = Array.from(
     card.querySelectorAll<HTMLElement>(opts.controlSelector)
   ).filter(
@@ -177,7 +172,6 @@ export function collectFaceSnapshot(opts: CollectOptions): FaceSnapshot {
   );
   const controlSet = new Set<Element>(controlEls);
   const controls: ControlInfo[] = [];
-  // Hit-testing is the slow part on huge faces (a number line has thousands of ticks), so sample evenly.
   const hitStride = Math.max(
     1,
     Math.ceil(controlEls.length / opts.maxHitTests)
@@ -250,7 +244,6 @@ export function collectFaceSnapshot(opts: CollectOptions): FaceSnapshot {
     });
   }
 
-  // Text
   const layerMemo = new Map<Element, BackgroundLayer[]>();
   const layersFor = (el: Element): BackgroundLayer[] => {
     const cached = layerMemo.get(el);
@@ -319,7 +312,6 @@ export function collectFaceSnapshot(opts: CollectOptions): FaceSnapshot {
     });
   }
 
-  // Media and painted blocks (for G2 and the content box)
   const media: MediaInfo[] = [];
   const painted: Box[] = [];
   const cardArea = cardBox.w * cardBox.h;
@@ -358,7 +350,6 @@ export function collectFaceSnapshot(opts: CollectOptions): FaceSnapshot {
     }
   }
 
-  // Scrollers
   const scrollEls = [
     card,
     ...Array.from(card.querySelectorAll<HTMLElement>('*')),
@@ -391,7 +382,6 @@ export function collectFaceSnapshot(opts: CollectOptions): FaceSnapshot {
     };
   });
 
-  // Content box: union of visible text, media, painted blocks and controls
   const parts: Box[] = [...painted];
   for (const t of texts) {
     const v = intersect(t.box, cardBox);
@@ -412,7 +402,6 @@ export function collectFaceSnapshot(opts: CollectOptions): FaceSnapshot {
   }
   if (contentBox) contentBox = intersect(contentBox, cardBox);
 
-  // Drag surface grid: does a mouse pointer-down here start a window drag?
   let samples = 0;
   let draggable = 0;
   for (let i = 0; i < opts.gridCols; i++) {
@@ -426,7 +415,6 @@ export function collectFaceSnapshot(opts: CollectOptions): FaceSnapshot {
     }
   }
 
-  // Inner edge strips: covered when interactive content sits beneath them
   const strips: StripInfo[] = [];
   for (const strip of Array.from(
     card.querySelectorAll<HTMLElement>('[data-inner-edge-strip]')

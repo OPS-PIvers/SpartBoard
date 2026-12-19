@@ -1,4 +1,3 @@
-/** DEV-only harness for the quiz student keyboards at /student-keyboards-dev. */
 import React, { useState } from 'react';
 import { AccentKeysArea } from '@/components/student/keyboards/AccentKeys';
 import { FibMultiBlankInput } from '@/components/quiz/FibMultiBlankInput';

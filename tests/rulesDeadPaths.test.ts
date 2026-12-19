@@ -1,4 +1,3 @@
-// Fails when firestore.rules keeps rules for a collection or settings doc that no app or function code uses any more.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,11 +9,11 @@ const rules = readFileSync(path.join(ROOT, 'firestore.rules'), 'utf8').replace(
   ''
 );
 
-// Copy and seed tools mirror prod data wholesale, so a name there does not mean the app still uses it.
 const IGNORED_FILE = /\.test\.|devSyncFromProd|[\\/]scripts[\\/]/;
 const SOURCE_ROOTS = [
   'App.tsx',
   'types.ts',
+  'types',
   'components',
   'context',
   'hooks',
@@ -46,7 +45,6 @@ function readSources(): string {
   return parts.join('\n');
 }
 
-// Retired names kept readable for one release so tabs on the previous client still work.
 const PREVIOUS_CLIENT_COMPAT = new Set<string>();
 
 const sources = readSources();

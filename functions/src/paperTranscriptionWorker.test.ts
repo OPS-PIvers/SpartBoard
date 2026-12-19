@@ -511,7 +511,6 @@ describe('runPaperTranscriptionJob', () => {
       scanId: 'scan2',
       boxes: [{ questionId: 'q1', storagePath: crop('q1', 'scan2') }],
     });
-    // Firestore retries a transaction whose reads changed, so commits behave as if serialized.
     const rawDb = s.deps.db;
     let chain: Promise<unknown> = Promise.resolve();
     s.deps.db = {
@@ -694,7 +693,6 @@ describe('runPaperTranscriptionJob', () => {
     });
     expect(s.get(USAGE)?.count ?? 0).toBe(0);
     expect(s.get(JOB)).toMatchObject({ charged: false });
-    // The blank crop is still archived.
     expect(s.archive).toHaveBeenCalledTimes(1);
   });
 
@@ -760,6 +758,28 @@ describe('runPaperTranscriptionJob', () => {
     });
     expect(s.get(USAGE)?.count ?? 0).toBe(0);
     expect(s.get(JOB)).toMatchObject({ charged: false });
+  });
+
+  it('still transcribes a crop that was archived to Drive and removed from Storage', async () => {
+    const image = { data: Buffer.from('img'), mimeType: 'image/webp' };
+    const loadArchivedCrop = vi.fn<NonNullable<WorkerDeps['loadArchivedCrop']>>(
+      () => Promise.resolve(image)
+    );
+    const s = setup(
+      {},
+      {
+        cropExists: (path) => Promise.resolve(!path.endsWith('q1.webp')),
+        loadArchivedCrop,
+      }
+    );
+    expect(await runPaperTranscriptionJob('t1', 'scan1_3_1_0', s.deps)).toBe(
+      'done'
+    );
+    expect(loadArchivedCrop).toHaveBeenCalledWith(
+      expect.objectContaining({ uid: 't1', storagePath: crop('q1') })
+    );
+    const sent = s.transcribe.mock.calls[0][0];
+    expect(sent.find((b) => b.questionId === 'q1')?.image).toBe(image);
   });
 
   it('refuses a job whose session belongs to another teacher', async () => {

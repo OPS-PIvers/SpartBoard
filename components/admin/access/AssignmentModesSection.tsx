@@ -5,7 +5,6 @@ import {
   Boxes,
   Eye,
   ListChecks,
-  Loader2,
   PlayCircle,
   Save,
   Send,
@@ -13,6 +12,8 @@ import {
 import type { AssignmentMode, AssignmentWidgetKey } from '@/types';
 import { parseAssignmentModesConfig } from '@/utils/assignmentModesConfig';
 import type { useGlobalPermissionsEditor } from './useGlobalPermissionsEditor';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const ASSIGNMENT_WIDGETS: {
   key: AssignmentWidgetKey;
@@ -34,7 +35,6 @@ const MODE_OPTIONS: {
   { mode: 'view-only', label: 'View only', Icon: Eye },
 ];
 
-/** Submissions or view only per assignment type, at the top of the Features tab. */
 export const AssignmentModesSection: React.FC<{
   editor: ReturnType<typeof useGlobalPermissionsEditor>;
 }> = ({ editor }) => {
@@ -56,9 +56,9 @@ export const AssignmentModesSection: React.FC<{
     <section className="space-y-2" data-testid="assignment-modes-section">
       <div className="flex items-end justify-between gap-3 pt-2">
         <div className="min-w-0">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500">
+          <SectionLabel as="h3" size="xs" space="none">
             Assignment modes
-          </h3>
+          </SectionLabel>
           <p className="text-xxs text-slate-500">
             Applies to new assignments only.
           </p>
@@ -75,7 +75,7 @@ export const AssignmentModesSection: React.FC<{
           }`}
         >
           {saving ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            <Spinner size="xs" />
           ) : (
             <Save className="h-3.5 w-3.5" aria-hidden />
           )}

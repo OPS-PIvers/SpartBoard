@@ -16,7 +16,6 @@ import type { TourRecording } from '@/components/widgets/GuidedLearning/componen
 import { GuidedLearningStudio } from '@/components/widgets/GuidedLearning/components/studio/GuidedLearningStudio';
 import type { EngagementSummary } from '@/components/widgets/GuidedLearning/utils/progress';
 
-// DEV-only: Guided Learning surfaces with mock data, for light/dark chrome screenshots.
 const VIEWS = [
   'player',
   'question',
@@ -129,7 +128,6 @@ const PLAYER_SET: GuidedLearningSet = {
   updatedAt: now,
 };
 
-// Studio: an old step without a tone (Dark) and a new Light step on one slide.
 const STUDIO_SET: GuidedLearningSet = {
   ...PLAYER_SET,
   id: 'gl-dev-studio',
@@ -250,7 +248,6 @@ const resolved = () => Promise.resolve();
 
 const fill = 'absolute inset-0 @container-size';
 
-// Drops the saved place first so no Resume prompt covers the step.
 const FreshPlayer: React.FC<{ start: string }> = ({ start }) => {
   useState(() => {
     try {
@@ -270,13 +267,13 @@ const FreshPlayer: React.FC<{ start: string }> = ({ start }) => {
   );
 };
 
-const PlayerView: React.FC<{ start: string }> = ({ start }) => (
+export const PlayerView: React.FC<{ start: string }> = ({ start }) => (
   <div className={`${fill} bg-slate-950`}>
     <FreshPlayer key={start} start={start} />
   </div>
 );
 
-const QuestionView: React.FC = () => {
+export const QuestionView: React.FC = () => {
   const question = toPublicStep(PLAYER_STEPS[3]);
   return (
     <div className={`${fill} bg-slate-950`}>
@@ -296,7 +293,7 @@ const QuestionView: React.FC = () => {
   );
 };
 
-const ResultsView: React.FC = () => (
+export const ResultsView: React.FC = () => (
   <div className="absolute inset-0 grid grid-cols-1 lg:grid-cols-2">
     <div className="relative @container-size border-r border-slate-200">
       <GuidedLearningResults
@@ -314,7 +311,7 @@ const ResultsView: React.FC = () => (
   </div>
 );
 
-const FrameReviewView: React.FC = () => {
+export const FrameReviewView: React.FC = () => {
   const recording = useRecording();
   return (
     <div className="absolute inset-0 bg-slate-700">
@@ -327,7 +324,7 @@ const FrameReviewView: React.FC = () => {
   );
 };
 
-const StudioView: React.FC<{ step: string }> = ({ step }) => (
+export const StudioView: React.FC<{ step: string }> = ({ step }) => (
   <GuidedLearningStudio
     key={step}
     set={STUDIO_SET}

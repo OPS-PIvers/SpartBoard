@@ -1,4 +1,3 @@
-/** "Review before assigning" for Claude-made items: badge, clear-on-open and a confirm before students see it. */
 import { useEffect, useMemo, useState } from 'react';
 import { deleteField, doc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -35,7 +34,6 @@ export function useClaudeReviewRemindersEnabled(active: boolean): boolean {
       doc(db, 'admin_settings', CLAUDE_REVIEW_REMINDERS_SETTINGS_DOC),
       (snap) =>
         setEnabled(normalizeClaudeReviewRemindersSettings(snap.data()).enabled),
-      // Unreadable doc: keep the safe default (reminders on).
       () => setEnabled(DEFAULT_CLAUDE_REVIEW_REMINDERS_SETTINGS.enabled)
     );
   }, [active]);
@@ -45,7 +43,6 @@ export function useClaudeReviewRemindersEnabled(active: boolean): boolean {
 export function useClaudeReview(collection: ClaudeReviewCollection) {
   const { user, canAccessFeature } = useAuth();
   const { showConfirm } = useDialog();
-  // A substitute's shared view opens no teacher listeners and never shows the mark.
   const inShare = useInSubShare();
   const connector = !inShare && canAccessFeature('claude-connector');
   const reminders = useClaudeReviewRemindersEnabled(connector);
@@ -80,9 +77,7 @@ export function useClaudeReview(collection: ClaudeReviewCollection) {
                 : {}),
             }
           : null,
-      /** Resolves true when the item may go to students now. */
       confirmUse,
-      /** Runs `go` right away for an unmarked item, or after the teacher confirms a marked one. */
       whenReviewed: (
         item: ClaudeReviewable & { title?: string },
         go: () => void,
@@ -96,7 +91,6 @@ export function useClaudeReview(collection: ClaudeReviewCollection) {
           if (ok) go();
         });
       },
-      /** Clears the mark when the teacher opens the item's editor. */
       markReviewed: (item: ClaudeReviewable & { id: string }) => {
         if (!uid || !isClaudeReviewPending(item)) return;
         updateDoc(doc(db, 'users', uid, collection, item.id), {

@@ -10,7 +10,6 @@ interface WidgetPreviewOptInsProps {
   className?: string;
 }
 
-// Foot of a widget's Settings tab: this widget's previews the teacher may join. Renders nothing when there are none.
 export const WidgetPreviewOptIns: React.FC<WidgetPreviewOptInsProps> = ({
   widget,
   headingClass,

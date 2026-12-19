@@ -1,1 +1,0 @@
-claude/backlog-ab-374-20261201 (AB-374, AB-375, AB-434, AB-435, AB-438: tour anchor row keys, Speak anchors, picker route, student tour fixes)

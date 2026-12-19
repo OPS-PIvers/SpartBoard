@@ -1,5 +1,3 @@
-// Translation sidecar naming + the name-collision fallback (plan §3.3).
-
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QuizDriveService } from './quizDriveService';
 import type { QuizTranslation } from '@/types';
@@ -42,7 +40,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Folder lookups: app folder, then Quizzes folder. */
 const stubFolders = () => {
   fetchMock.mockImplementationOnce(() => ok({ files: [{ id: 'app-folder' }] }));
   fetchMock.mockImplementationOnce(() =>
@@ -68,7 +65,6 @@ describe('saveTranslation', () => {
   it('patches the known file id without touching the folder lookup', async () => {
     fetchMock.mockImplementationOnce(() => ok({}));
     const drive = new QuizDriveService('token');
-    // The folder lookup still runs first, so stub it ahead of the patch.
     fetchMock.mockReset();
     stubFolders();
     fetchMock.mockImplementationOnce(() => ok({}));
@@ -100,10 +96,10 @@ describe('saveTranslation', () => {
 
   it('creates a new file when the update and the name lookup both miss', async () => {
     stubFolders();
-    fetchMock.mockImplementationOnce(() => fail(404)); // stale existingFileId patch
-    fetchMock.mockImplementationOnce(() => ok({ files: [] })); // no name collision
-    fetchMock.mockImplementationOnce(() => ok({ id: 'created' })); // metadata
-    fetchMock.mockImplementationOnce(() => ok({})); // content upload
+    fetchMock.mockImplementationOnce(() => fail(404));
+    fetchMock.mockImplementationOnce(() => ok({ files: [] }));
+    fetchMock.mockImplementationOnce(() => ok({ id: 'created' }));
+    fetchMock.mockImplementationOnce(() => ok({}));
 
     const drive = new QuizDriveService('token');
     const id = await drive.saveTranslation(

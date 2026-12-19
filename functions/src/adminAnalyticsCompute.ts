@@ -1,19 +1,3 @@
-/**
- * Org-scoped analytics computation.
- *
- * Extracted from the inline body of `adminAnalytics` and now driven only by
- * the scheduled `recomputeAdminAnalytics` job in `adminAnalyticsSnapshot.ts`,
- * which calls this once per active org at 5 AM Central daily and stores the
- * result at `/organizations/{orgId}/analytics/snapshot`. The HTTP handler
- * reads that snapshot and returns 503 on a cold-miss — it intentionally does
- * NOT fall back to this helper, because doing so would reintroduce the
- * unbounded-Firestore-reads cost path the snapshot cache exists to amortize.
- *
- * The function performs two unbounded reads — `collectionGroup('dashboards')`
- * and `collection('ai_usage')` — joined against the org's member roster
- * in-memory. That cost is the reason the snapshot cache exists.
- */
-
 import * as admin from './firebaseAdmin';
 import {
   type ActivityPoint,
@@ -50,6 +34,7 @@ export interface AdminAnalyticsPayload {
     registered: number;
     registeredIsFallback: boolean;
     monthly: number;
+    weekly: number;
     daily: number;
     withDashboards: number;
     domains: Record<string, EngagementCounts>;
@@ -75,16 +60,9 @@ export interface AdminAnalyticsPayload {
     avgDailyCallsPerUser: number;
     byFeature: Record<string, number>;
   };
-  // Omitted when the student sign-in read fails.
-  students?: { monthly: number; daily: number };
+  students?: ActiveStudentCounts;
   history?: AnalyticsHistory;
-  // Omitted when the Claude connector read fails.
   claude?: ClaudeUsage;
-  // Compute-time signals. `partial` is set when one or more
-  // `auth().getUsers()` chunks failed during compute — the engagement
-  // counts that depend on email/uid resolution will be lower than reality.
-  // The HTTP handler merges this into the response meta so the UI can
-  // surface a "some counts may be lower than actual" banner.
   meta?: {
     partial?: boolean;
   };
@@ -93,6 +71,14 @@ export interface AdminAnalyticsPayload {
 interface EngagementCounts {
   total: number;
   monthly: number;
+  weekly: number;
+  daily: number;
+}
+
+export interface ActiveStudentCounts {
+  total: number;
+  monthly: number;
+  weekly: number;
   daily: number;
 }
 
@@ -105,6 +91,7 @@ interface AnalyticsUserRow {
   hasAccount: boolean;
   hasDashboard: boolean;
   isMonthlyActive: boolean;
+  isWeeklyActive: boolean;
   isDailyActive: boolean;
 }
 
@@ -121,20 +108,23 @@ interface MemberLite {
   lastActiveStampMs: number;
 }
 
-/** Counts SSO students by last sign-in time over rolling 30-day and 24-hour windows. */
 export const countActiveStudents = (
   lastSignInMs: number[],
   now: number
-): { monthly: number; daily: number } => {
+): ActiveStudentCounts => {
+  let total = 0;
   let monthly = 0;
+  let weekly = 0;
   let daily = 0;
   for (const ms of lastSignInMs) {
     if (!(ms > 0)) continue;
+    total += 1;
     const age = now - ms;
     if (age <= 30 * 24 * 60 * 60 * 1000) monthly += 1;
+    if (age <= 7 * 24 * 60 * 60 * 1000) weekly += 1;
     if (age <= 24 * 60 * 60 * 1000) daily += 1;
   }
-  return { monthly, daily };
+  return { total, monthly, weekly, daily };
 };
 
 const parseTimeMs = (raw: unknown): number => {
@@ -143,24 +133,12 @@ const parseTimeMs = (raw: unknown): number => {
   return Number.isFinite(ms) ? ms : 0;
 };
 
-/**
- * Compute the full analytics payload for one org. Pure(ish) — only side
- * effects are Firestore reads and `auth().getUsers()` lookups. Caller is
- * expected to have already verified authorization for `orgId`.
- *
- * `logContext` is threaded into the same `[getAdminAnalytics]` log lines the
- * inline implementation used, so existing Cloud Logging filters keep working.
- */
 export interface HistoryOptions {
-  // Attach the history series.
   record: boolean;
-  // Write the measured day; only the morning run does, after the 24h window closes.
   saveDay: boolean;
-  // Once per org, fill days before the first measured one from dated records.
   estimate: boolean;
 }
 
-// Library collections under users/{uid} whose createdAt/updatedAt mark a day of use.
 const ESTIMATE_LIBRARY_COLLECTIONS = [
   'quizzes',
   'quiz_assignments',
@@ -189,15 +167,8 @@ export async function computeAnalyticsForOrg(
   const db = admin.firestore();
   const now = Date.now();
 
-  // Tracks whether any `auth().getUsers()` chunk silently failed. The
-  // compute continues so a single bad chunk doesn't drop a fresh snapshot,
-  // but the response carries this flag so admins know the totals may be
-  // under-counted.
   let partial = false;
 
-  // 1. Load the org's members as the authoritative user roster. Members
-  // without a `uid` (invited but never signed in) still count toward totals
-  // but have zero engagement.
   const members: MemberLite[] = [];
   const membersSnap = await db
     .collection(`organizations/${orgId}/members`)
@@ -225,9 +196,6 @@ export async function computeAnalyticsForOrg(
     });
   }
 
-  // Resolve Firebase Auth metadata. Only invite claims write `uid` onto a
-  // member doc, so members added any other way (seeded admins, roster sync)
-  // are resolved by email instead of being reported as never active.
   const authUsersMap = new Map<
     string,
     {
@@ -238,7 +206,6 @@ export async function computeAnalyticsForOrg(
     }
   >();
   const uidByEmail = new Map<string, string>();
-  // An unlinked member doc only resolves by email on a domain verified for this org alone, so a planted foreign address reports nothing.
   const exclusiveDomains = await loadExclusiveOrgDomains(db, orgId);
   const identifiers: admin.auth.UserIdentifier[] = [];
   for (const m of members) {
@@ -282,48 +249,49 @@ export async function computeAnalyticsForOrg(
     }
   }
 
-  // Build uid → member lookup so downstream dashboard/AI filters can scope to
-  // org members without being gated on a successful `auth().getUsers()`
-  // round-trip. An auth lookup failure must not silently drop a real member's
-  // dashboards or AI usage from the totals.
   const memberUids = new Set<string>();
   for (const m of members) {
     if (m.uid) memberUids.add(m.uid);
   }
 
-  // 2. Time constants & helpers (engagement computed after dashboard stream
-  // so we can use last-edit timestamps instead of last-login).
   const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+  const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
   const oneDayMs = 24 * 60 * 60 * 1000;
+
+  interface Activity {
+    monthly: boolean;
+    weekly: boolean;
+    daily: boolean;
+  }
+  const activityOf = (lastActiveMs: number): Activity => ({
+    monthly: lastActiveMs > 0 && now - lastActiveMs <= thirtyDaysMs,
+    weekly: lastActiveMs > 0 && now - lastActiveMs <= sevenDaysMs,
+    daily: lastActiveMs > 0 && now - lastActiveMs <= oneDayMs,
+  });
 
   const increment = (
     bucket: Record<string, EngagementCounts>,
     key: string,
-    isMonthlyActive: boolean,
-    isDailyActive: boolean
+    activity: Activity
   ) => {
     if (!bucket[key]) {
-      bucket[key] = { total: 0, monthly: 0, daily: 0 };
+      bucket[key] = { total: 0, monthly: 0, weekly: 0, daily: 0 };
     }
     bucket[key].total += 1;
-    if (isMonthlyActive) bucket[key].monthly += 1;
-    if (isDailyActive) bucket[key].daily += 1;
+    if (activity.monthly) bucket[key].monthly += 1;
+    if (activity.weekly) bucket[key].weekly += 1;
+    if (activity.daily) bucket[key].daily += 1;
   };
 
-  // 3. Stream every dashboard doc in the database and join against the
-  // member-uid set in memory. This is one of the two unbounded reads the
-  // snapshot cache exists to amortize.
   let totalDashboards = 0;
   const totalWidgetCounts: Record<string, number> = {};
   const activeWidgetCounts: Record<string, number> = {};
   const allDashboardOwnerUids = new Set<string>();
   let totalWidgetInstances = 0;
-  // Owners are org members only, so per-type sets stay bounded by the roster.
   const widgetUsage = new WidgetUsageTracker();
   const widgetToUserUids: Record<string, Set<string>> = {};
   const activeThreshold = now - 30 * 24 * 60 * 60 * 1000;
   const lastEditByUser = new Map<string, number>();
-  // Dated (uid, ms) events, only kept while the one-time history estimate is still owed.
   const datedEvents: [string, number][] = [];
   const estimateMarkerRef = db.doc(
     `organizations/${orgId}/analytics/history_estimate`
@@ -349,7 +317,6 @@ export async function computeAnalyticsForOrg(
       typeof dashData.updatedAt === 'number' ? dashData.updatedAt : 0;
     const isActive = updatedAt > activeThreshold;
 
-    // Extract owner UID from path: users/{uid}/dashboards/{dashId}
     const ownerUid: string | null = dashDoc.ref.parent.parent?.id ?? null;
 
     if (!ownerUid || !memberUids.has(ownerUid)) continue;
@@ -390,9 +357,6 @@ export async function computeAnalyticsForOrg(
     }
   }
 
-  // 4. Compute engagement from the latest of board edit, sign-in, token
-  // refresh (any open tab refreshes hourly) and the member-doc lastActive
-  // stamp. Iterate the whole roster so invited members count toward totals.
   const lastActiveFor = (member: MemberLite): number => {
     const authInfo = member.uid ? authUsersMap.get(member.uid) : undefined;
     return Math.max(
@@ -411,6 +375,7 @@ export async function computeAnalyticsForOrg(
   const totalEngagement: EngagementCounts = {
     total: 0,
     monthly: 0,
+    weekly: 0,
     daily: 0,
   };
 
@@ -419,41 +384,29 @@ export async function computeAnalyticsForOrg(
     const domain = userEmail.includes('@')
       ? userEmail.split('@')[1]
       : 'unknown';
-    const lastActiveMs = lastActiveFor(member);
-    const isMonthlyActive =
-      lastActiveMs > 0 && now - lastActiveMs <= thirtyDaysMs;
-    const isDailyActive = lastActiveMs > 0 && now - lastActiveMs <= oneDayMs;
+    const activity = activityOf(lastActiveFor(member));
 
     totalEngagement.total += 1;
-    if (isMonthlyActive) totalEngagement.monthly += 1;
-    if (isDailyActive) totalEngagement.daily += 1;
+    if (activity.monthly) totalEngagement.monthly += 1;
+    if (activity.weekly) totalEngagement.weekly += 1;
+    if (activity.daily) totalEngagement.daily += 1;
 
-    increment(usersByDomain, domain, isMonthlyActive, isDailyActive);
+    increment(usersByDomain, domain, activity);
 
     const buildings = member.buildingIds;
     if (buildings.length === 0) {
-      increment(usersByBuilding, 'none', isMonthlyActive, isDailyActive);
+      increment(usersByBuilding, 'none', activity);
       if (!usersByDomainAndBuilding[domain]) {
         usersByDomainAndBuilding[domain] = {};
       }
-      increment(
-        usersByDomainAndBuilding[domain],
-        'none',
-        isMonthlyActive,
-        isDailyActive
-      );
+      increment(usersByDomainAndBuilding[domain], 'none', activity);
     } else {
       for (const building of buildings) {
-        increment(usersByBuilding, building, isMonthlyActive, isDailyActive);
+        increment(usersByBuilding, building, activity);
         if (!usersByDomainAndBuilding[domain]) {
           usersByDomainAndBuilding[domain] = {};
         }
-        increment(
-          usersByDomainAndBuilding[domain],
-          building,
-          isMonthlyActive,
-          isDailyActive
-        );
+        increment(usersByDomainAndBuilding[domain], building, activity);
       }
     }
   }
@@ -463,6 +416,7 @@ export async function computeAnalyticsForOrg(
     const lastSignInMs = authInfo?.lastSignInMs ?? 0;
     const lastEditMs = member.uid ? (lastEditByUser.get(member.uid) ?? 0) : 0;
     const lastActiveMs = lastActiveFor(member);
+    const activity = activityOf(lastActiveMs);
     return {
       email: member.email,
       buildings: member.buildingIds,
@@ -471,14 +425,14 @@ export async function computeAnalyticsForOrg(
       lastActiveMs,
       hasAccount: authInfo !== undefined,
       hasDashboard: member.uid ? allDashboardOwnerUids.has(member.uid) : false,
-      isMonthlyActive: lastActiveMs > 0 && now - lastActiveMs <= thirtyDaysMs,
-      isDailyActive: lastActiveMs > 0 && now - lastActiveMs <= oneDayMs,
+      isMonthlyActive: activity.monthly,
+      isWeeklyActive: activity.weekly,
+      isDailyActive: activity.daily,
     };
   });
 
   const totalRegisteredUsers = authUsersMap.size;
 
-  // Every widget owner is a member, so the roster supplies emails and buildings.
   const memberByUid = new Map<string, MemberLite>();
   for (const m of members) if (m.uid) memberByUid.set(m.uid, m);
 
@@ -532,51 +486,11 @@ export async function computeAnalyticsForOrg(
     };
   }
 
-  // 5. Stream every ai_usage doc and filter by member uid. Second unbounded
-  // read; same amortization story as dashboards.
   let totalAiCalls = 0;
   const callsPerUser: Record<string, number> = {};
   const dailyCallCounts: Record<string, number> = {};
   const aiCallsByFeature: Record<string, number> = {};
 
-  // Feature IDs that have dedicated per-feature ai_usage counters written by
-  // specific Cloud Functions. Each entry corresponds to a `specificFeatureId`
-  // that a function actually writes to ai_usage as `{uid}_{featureId}_{date}`.
-  //
-  // SYNC REQUIREMENT: this list must contain EXACTLY the set of feature IDs
-  // that production Cloud Functions write as per-feature ai_usage docs. Adding
-  // a genType mapping (specificFeatureId) in aiGeneration.ts or a new per-feature
-  // counter in any other function REQUIRES a matching entry here. Removing a
-  // function that wrote per-feature docs REQUIRES removing the entry here.
-  //
-  // DO NOT add entries for functions that skip the per-feature counter (e.g.
-  // admin-only functions that bypass usage counting entirely). A phantom entry
-  // causes any matching doc to be excluded from totalAiCalls and silently
-  // classified into a bucket that will never have real data in production.
-  //
-  // Current writers (by function → featureId):
-  //   generateWithAI (aiGeneration.ts): mini-app→embed-mini-app (Embed) or
-  //     mini-app-ai (Mini App), poll→smart-poll, quiz→quiz, ocr→ocr,
-  //     ocr+drawing→drawing-ai, ocr+webcam→webcam-ai, blooms-ai→blooms-ai, flashcards→flashcards-ai,
-  //     video-activity-recommend→video-activity-ai,
-  //     dashboard-layout→dashboard-layout, instructional-routine→instructional-routine
-  //   generateVideoActivity (aiGeneration.ts): video-activity-ai
-  //   generateGuidedLearning, draftGuidedLearningStepTextV1 (aiGeneration.ts): guided-learning-ai
-  //   transcribeVideoWithGemini (aiGeneration.ts): video-activity-audio-transcription
-  //   paper handwriting worker (paperHandwritingQuota.ts): paper-handwritten-responses, in pages
-  //   requestPlcMeetingNotesV1 (plcMeetingNotes.ts): plc-meeting-ai-notes
-  //   plcGoalCoachV1 (plcGoalCoach.ts): plc-goal-coach
-  //   writeWebTourTextV1 (webTourWriting.ts): web-tour-writing
-  //   generateHelpDetailsV1 (helpCenterDetails.ts): help-center-ai
-  //   importConvertV1 (importConversion.ts): universal-import
-  //   translateQuizV1 / translateResponseV1 (quizTranslation.ts): translation (count + backCount)
-  //   extractQuizFromDocumentV1: quiz-document-ai-reader; extractStimulusReadAloudTextV1 counts as ocr
-  //
-  // Kept for existing docs only: video-activity-recommend (now counted as video-activity-ai),
-  // widget-builder and widget-explainer (the Widget Builder was removed).
-  //
-  // tests/components/admin/Analytics/AiFeatureLabels.test.ts reads this list and
-  // fails unless components/admin/Analytics/aiFeatureLabels.ts labels every id.
   const GEMINI_SPECIFIC_FEATURES = [
     'smart-poll',
     'embed-mini-app',
@@ -605,11 +519,9 @@ export async function computeAnalyticsForOrg(
     'universal-import',
   ];
 
-  // byFeature keys that are not doc ids: the read-aloud share of `ocr` docs (readAloudCount).
   const DERIVED_AI_FEATURES = ['ocr-read-aloud'];
   const OCR_READ_ALOUD = DERIVED_AI_FEATURES[0];
 
-  // Sub-limit counters beside a feature counter; skipped so they never double count.
   const AI_SUB_LIMIT_COUNTERS = [
     'plc-meeting-transcribe',
     'plc-meeting-regenerate',
@@ -620,10 +532,8 @@ export async function computeAnalyticsForOrg(
     'import-ai-board',
   ];
 
-  // Read-aloud and Speak voices are Cloud Text-to-Speech, not AI; they share ai_usage only for counters.
   const NON_AI_USAGE_COUNTERS = ['tts', 'speak-voices'];
 
-  // Features that write no `{uid}_{date}` overall doc, so their per-feature count feeds the totals.
   const FEATURES_WITHOUT_OVERALL_DOC = [
     'paper-handwritten-responses',
     'translation',
@@ -657,11 +567,9 @@ export async function computeAnalyticsForOrg(
 
     let featureCalls = 0;
     if (isSpecificFeature) {
-      // Back-translation writes `backCount`, not `count` — both are translation calls.
       const backCount =
         typeof usageData.backCount === 'number' ? usageData.backCount : 0;
       featureCalls = count + backCount;
-      // Read-aloud scans share the ocr daily limit doc; split them onto their own line.
       const readAloud =
         secondToLast === 'ocr' && typeof usageData.readAloudCount === 'number'
           ? Math.min(usageData.readAloudCount, featureCalls)
@@ -673,7 +581,6 @@ export async function computeAnalyticsForOrg(
         (aiCallsByFeature[secondToLast] ?? 0) + featureCalls - readAloud;
     }
 
-    // Totals come from overall docs, plus features that never write one, so nothing is counted twice.
     const totalCalls = !isSpecificFeature
       ? count
       : FEATURES_WITHOUT_OVERALL_DOC.includes(secondToLast)
@@ -683,7 +590,6 @@ export async function computeAnalyticsForOrg(
       totalAiCalls += totalCalls;
       callsPerUser[uid] = (callsPerUser[uid] ?? 0) + totalCalls;
       dailyCallCounts[datePart] = (dailyCallCounts[datePart] ?? 0) + totalCalls;
-      // Usage dates are UTC; midday UTC keeps them on the same district day.
       if (estimateOwed) {
         datedEvents.push([uid, parseTimeMs(`${datePart}T17:00:00Z`)]);
       }
@@ -699,7 +605,6 @@ export async function computeAnalyticsForOrg(
     .sort(([, a], [, b]) => b - a)
     .slice(0, 25)
     .map(([uid]) => uid);
-  // Labels come from the org roster or Auth, never the client-writable users/{uid}.email.
   const topUserEmails: Record<string, string> = {};
   for (const uid of topUserUids) {
     const email = memberByUid.get(uid)?.email;
@@ -725,8 +630,7 @@ export async function computeAnalyticsForOrg(
       email: topUserEmails[uid] ?? `Unknown (${uid})`,
     }));
 
-  // studentLoginV1 stamps student_sections/{uid}.updatedAt on every SSO sign-in.
-  let students: { monthly: number; daily: number } | undefined;
+  let students: ActiveStudentCounts | undefined;
   let studentSignIns: [string, number][] | undefined;
   try {
     const studentSnap = await db
@@ -752,7 +656,6 @@ export async function computeAnalyticsForOrg(
 
   let history: AnalyticsHistory | undefined;
   if (historyOptions.record) {
-    // History is an add-on: a failure here must not block the KPI snapshot.
     try {
       history = await recordAndBuildHistory({
         orgId,
@@ -792,7 +695,6 @@ export async function computeAnalyticsForOrg(
     }
   }
 
-  // A failed read only drops the comparison; the counts still ship.
   const widgetDay = measuredDateKey(now);
   const readWidgetDayOrNull = (date: string) =>
     historyOptions.record
@@ -810,7 +712,6 @@ export async function computeAnalyticsForOrg(
     readWidgetDayOrNull(addDays(widgetDay, -1)),
     readWidgetDayOrNull(addDays(widgetDay, -30)),
   ]);
-  // A bad stamp drops the widget usage table, never the whole snapshot.
   let usage: Record<string, WidgetUsage> | undefined;
   try {
     usage = widgetUsage.build({
@@ -839,7 +740,6 @@ export async function computeAnalyticsForOrg(
     }
   }
 
-  // A failed read drops the Claude section, never the whole snapshot.
   let claude: ClaudeUsage | undefined;
   try {
     const emailByUid = new Map<string, string>();
@@ -859,6 +759,7 @@ export async function computeAnalyticsForOrg(
       registered: totalRegisteredUsers,
       registeredIsFallback: false,
       monthly: totalEngagement.monthly,
+      weekly: totalEngagement.weekly,
       daily: totalEngagement.daily,
       withDashboards: allDashboardOwnerUids.size,
       domains: usersByDomain,
@@ -890,9 +791,6 @@ export async function computeAnalyticsForOrg(
     ...(students ? { students } : {}),
     ...(history ? { history } : {}),
     ...(claude ? { claude } : {}),
-    // Only emit `meta` when something noteworthy happened during compute —
-    // keeps the snapshot payload identical to the previous shape for the
-    // common all-chunks-succeeded path.
     ...(partial ? { meta: { partial: true } } : {}),
   };
 }
@@ -908,7 +806,6 @@ async function recordAndBuildHistory(input: {
   >;
   datedEvents: [string, number][];
   saveDay: boolean;
-  // Set only while the one-time estimate is owed; written once it is done.
   estimateMarkerRef: admin.firestore.DocumentReference | null;
 }): Promise<AnalyticsHistory> {
   const { orgId, now, memberUids, authUsersMap } = input;
@@ -939,7 +836,6 @@ async function recordAndBuildHistory(input: {
   }
 
   if (toWrite.length > 0) await writeActivityDays(orgId, toWrite);
-  // A marker, not the estimated docs, records the fill so an org with nothing to estimate is not rescanned.
   if (markerRef) {
     await markerRef.set({
       estimatedAt: now,
@@ -1006,7 +902,6 @@ async function recordAndBuildStudentHistory(input: {
         ...estimateActivityDays([...signIns, ...opens], firstMeasured)
       );
     } catch (err) {
-      // Today's measured day still records; the estimate retries next run.
       estimateOwed = false;
       console.error('[getAdminAnalytics] student estimate failed', {
         orgId,
@@ -1024,13 +919,11 @@ async function recordAndBuildStudentHistory(input: {
   return buildActivitySeries([...byDate.values()]);
 }
 
-// Assignment opens and submissions by this org's SSO students, for the one-time student estimate.
 async function readStudentOpenEvents(
   studentUids: string[]
 ): Promise<[string, number][]> {
   const db = admin.firestore();
   const events: [string, number][] = [];
-  // Same studentField + timeField shape as getActiveStudentsV1, so its composite indexes serve it.
   const jobs = OPEN_SOURCES.flatMap((src) =>
     chunksOf(studentUids, 30).map((ids) => ({ src, ids }))
   );

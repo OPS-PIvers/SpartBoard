@@ -7,10 +7,6 @@ export const GRADE_LABELS: Record<GradeLevel, string> = {
   '9-12': '9–12',
 };
 
-// ---------------------------------------------------------------------------
-// Palette section definitions
-// ---------------------------------------------------------------------------
-
 export type SectionMode = 'sticker-whole' | 'sticker-pieces' | 'interactive';
 
 export interface PaletteSection {

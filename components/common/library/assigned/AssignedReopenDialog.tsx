@@ -1,22 +1,21 @@
+import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
-import { ChevronDown, Loader2 } from 'lucide-react';
+import { Select } from '@/components/common/Select';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import type { AssignedStatus } from '@/utils/assignedStatus';
+import { Spinner } from '@/components/common/Spinner';
 
 type Who = 'everyone' | 'students';
 
 export interface AssignedReopenDialogProps {
   title: string;
   status: AssignedStatus;
-  /** Present where the kind can reopen for chosen students; it opens that picker. */
   onPickStudents?: () => void;
-  /** Reopens one class for everyone; null is the whole single-line assignment. */
   onReopen: (classKey: string | null) => Promise<unknown> | void;
   onClose: () => void;
 }
 
-/** R7: Reopen for everyone in a class, or only chosen students. */
 export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
   title,
   status,
@@ -32,7 +31,7 @@ export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
   const options: { id: Who; label: string }[] = [
     { id: 'everyone', label: 'Everyone in the class' },
     ...(onPickStudents
-      ? [{ id: 'students' as const, label: 'Only chosen students' }]
+      ? [{ id: 'students' as const, label: 'Selected students only' }]
       : []),
   ];
   const pickClass = !status.singleLine && who === 'everyone';
@@ -64,27 +63,28 @@ export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
       captureEscape
       footer={
         <div className="flex justify-center gap-2">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             disabled={busy}
             {...tourAttr('assigned-reopen.cancel')}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            variant="outline"
+            textCase="sentence"
+            shape="xl"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => void confirm()}
             disabled={busy || (pickClass && !classKey)}
             {...tourAttr('assigned-reopen.confirm')}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-60"
+            textCase="sentence"
+            shape="xl"
           >
-            {busy && (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-            )}
+            {busy && <Spinner size="sm" />}
             Reopen
-          </button>
+          </Button>
         </div>
       }
     >
@@ -99,23 +99,18 @@ export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
           >
             Class
           </label>
-          <span className="relative flex h-9 min-w-0 flex-1 items-center rounded-lg border border-slate-300 bg-white pl-2.5 pr-2 text-sm text-slate-800 focus-within:border-brand-blue-primary">
-            <select
-              id={selectId}
-              value={classKey}
-              onChange={(e) => setClassKey(e.target.value)}
-              disabled={busy}
-              {...tourAttr('assigned-reopen.class')}
-              className="min-w-0 flex-1 appearance-none bg-transparent pr-5 focus:outline-hidden"
-            >
-              {closed.map((c) => (
-                <option key={c.key} value={c.key}>
-                  {c.label || 'All students'}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400" />
-          </span>
+          <Select
+            id={selectId}
+            value={classKey}
+            onChange={setClassKey}
+            disabled={busy}
+            anchor={tourAttr('assigned-reopen.class')}
+            className="min-w-0 flex-1"
+            options={closed.map((c) => ({
+              value: c.key,
+              label: c.label || 'All students',
+            }))}
+          />
         </div>
       )}
       <div

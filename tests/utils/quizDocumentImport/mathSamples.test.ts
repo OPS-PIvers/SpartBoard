@@ -1,8 +1,3 @@
-/**
- * Layouts from published math tests: equation-editor fonts, fractions set
- * over a drawn bar, choices that are pictures, tick boxes, score boxes and
- * numbers printed after an answer blank.
- */
 import { describe, it, expect } from 'vitest';
 import { symbolFontText } from '@/utils/quizDocumentImport/mathText';
 import {
@@ -337,7 +332,6 @@ describe('a question whose choices are pictures', () => {
     const box = boxFromKey(questions[0].imageIds[0]);
     expect(questions[0].imageIds).toHaveLength(1);
     expect(box?.page).toBe(1);
-    // From just above question 1 to just above question 2.
     expect(box?.y).toBeCloseTo(92 / 792 - 0.02, 2);
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan(232 / 792 - 0.02);
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan(162 / 792);

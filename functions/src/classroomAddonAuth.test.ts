@@ -1,12 +1,3 @@
-/**
- * Tests for the classroomAddonLoginV1 SPIKE.
- *
- * The trust anchor is getAddOnContext, so the adversarial cases here pin the
- * single most important invariant: `studentRole` is minted ONLY when the
- * context carries `studentContext` — never for a teacher, an unknown launch,
- * or a bad access token.
- */
-
 /* eslint-disable @typescript-eslint/require-await -- mock handlers return
    Promise-shaped values without awaiting, matching the async production APIs. */
 
@@ -14,32 +5,20 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as CryptoJS from 'crypto-js';
 import axios from 'axios';
 
-// Configurable mock state (reset between tests).
+let authUser: { email?: string; emailVerified?: boolean } | null = null;
 let orgIdForDomain: string | null = 'org-orono';
 let lastCustomTokenArgs: { uid: string; claims: unknown } | null = null;
-// Course-link doc returned by `db.doc('classroom_course_links/...').get()`.
-// null = not linked (the common case → bridge falls back to the nameless path).
 let courseLinkDoc: {
   classlinkClassId?: string;
   classlinkOrgId?: string;
   teacherUid?: string;
 } | null = null;
 
-// Captures every `db.doc(path).set(data, opts)` so tests can assert what was
-// persisted (and prove the PII gate — no name/email in any write).
 const firestoreWrites: Array<{ path: string; data: Record<string, unknown> }> =
   [];
-// Captures every `db.doc(path).delete()` (the unlinkClassroomCourse path).
 const firestoreDeletes: Array<{ path: string }> = [];
-// Counts `db.runTransaction(...)` invocations so the link/unlink tests can pin
-// that the write/delete now happens inside a transaction (the TOCTOU fix), not a
-// bare read-then-write.
 let transactionCount = 0;
 
-// Minimal structural shapes for the transactional mock below. The real Admin SDK
-// is replaced wholesale by this mock at runtime, so these only need to be
-// internally consistent — the production file is type-checked against the real
-// firebase-admin types separately.
 interface DocSnapshotMock {
   exists: boolean;
   data: () => unknown;
@@ -54,18 +33,8 @@ interface TxMock {
   set: (ref: DocRefMock, data: Record<string, unknown>, opts?: unknown) => void;
   delete: (ref: DocRefMock) => void;
 }
-// Pre-seeded grade-sync key docs, keyed by full path, exercised by the
-// classroomAddonLoginV1 grade-sync persistence test.
 const gradeSyncDocs = new Map<string, Record<string, unknown>>();
-// When true, `db.doc('classroom_grade_links/...').set()` rejects — simulating a
-// transient Firestore failure so the grade-sync best-effort path can be tested
-// (the login must still succeed; the failure is logged, not thrown).
 let failGradeSyncWrite = false;
-// Pre-seeded submission docs for the BATCH `db.collection(...).where(...)`
-// query, keyed by the submissions subcollection path
-// (`classroom_grade_links/{pseudonymUid}/submissions`). Each entry is the list
-// of submission docs that subcollection contains; the mock applies the
-// `.where('attachmentId','==',x)` filter and `.limit(1)` against this list.
 const submissionsByPath = new Map<string, Record<string, unknown>[]>();
 
 vi.mock('./firebaseAdmin', () => {
@@ -93,10 +62,6 @@ vi.mock('./firebaseAdmin', () => {
           }),
         }),
       }),
-      // Path-aware collection(): the BATCH callable queries the submissions
-      // subcollection (`classroom_grade_links/{uid}/submissions`) by
-      // `.where('attachmentId','==',x).limit(1)`. The mock filters the seeded
-      // `submissionsByPath` list by the queried field/value and caps it.
       collection: (path: string) => {
         const makeQuery = (
           filters: Array<{ field: string; value: unknown }>,
@@ -119,10 +84,6 @@ vi.mock('./firebaseAdmin', () => {
         });
         return makeQuery([], null);
       },
-      // Path-aware doc(): the course-link read returns `courseLinkDoc`; the
-      // grade-sync key read returns a pre-seeded entry from `gradeSyncDocs`;
-      // `.set()` records into `firestoreWrites` and `.delete()` into
-      // `firestoreDeletes` for assertions.
       doc: (path: string): DocRefMock => ({
         get: async () => {
           if (path.startsWith('classroom_course_links/')) {
@@ -147,11 +108,6 @@ vi.mock('./firebaseAdmin', () => {
           firestoreDeletes.push({ path });
         },
       }),
-      // Transaction mock: delegates each tx op to the ref's own method (the same
-      // `db.doc(path)` objects above), so a transactional read-then-write/delete
-      // records into the same `firestoreWrites` / `firestoreDeletes` arrays the
-      // non-transactional path used. Runs the body once (no contention retries),
-      // returning whatever it resolves to — matching runTransaction's contract.
       runTransaction: async <T>(
         updateFn: (tx: TxMock) => Promise<T>
       ): Promise<T> => {
@@ -169,6 +125,10 @@ vi.mock('./firebaseAdmin', () => {
       },
     })),
     auth: vi.fn(() => ({
+      getUser: async () => {
+        if (!authUser) throw new Error('auth/user-not-found');
+        return authUser;
+      },
       createCustomToken: async (uid: string, claims: unknown) => {
         lastCustomTokenArgs = { uid, claims };
         return `custom-token-for-${uid}`;
@@ -189,7 +149,6 @@ vi.mock('firebase-functions/v2/https', () => {
     }
   }
   return {
-    // The mock returns the bare handler so tests can call it directly.
     onCall: (_options: unknown, handler: unknown) => handler,
     HttpsError,
   };
@@ -199,7 +158,6 @@ vi.mock('firebase-functions/params', () => ({
   defineSecret: () => ({ value: () => 'test-hmac-secret' }),
 }));
 
-// AB-389 final-score pushes: the plan and session read are stubbed; the request parsing is real.
 const finalPlanMock = vi.fn<(...args: unknown[]) => Promise<unknown>>();
 const ownedSessionMock = vi.fn<(...args: unknown[]) => Promise<unknown>>();
 vi.mock('./gradebook/finalScorePush', async (importOriginal) => {
@@ -212,7 +170,6 @@ vi.mock('./gradebook/finalScorePush', async (importOriginal) => {
   };
 });
 
-// Imported AFTER the mocks so the module picks them up.
 import {
   classroomAddonLoginV1,
   createClassroomAttachment,
@@ -226,7 +183,6 @@ import {
   dueAtToClassroomDue,
 } from './classroomAddonAuth';
 
-// In tests the onCall mock returns the raw handler, so this is callable.
 const callLogin = classroomAddonLoginV1 as unknown as (req: {
   data: unknown;
 }) => Promise<{
@@ -253,7 +209,6 @@ const VALID_STUDENT_INFO = {
   email_verified: true,
 };
 
-// The mocked defineSecret returns 'test-hmac-secret' for every secret, including the OAuth client id.
 const OWN_TOKEN = {
   ok: true,
   status: 200,
@@ -296,7 +251,6 @@ describe('classroomAddonLoginV1 (spike)', () => {
     expect(res.studentRole).toBe(true);
     expect(res.customToken).toBeTruthy();
     expect(res.submissionId).toBe('SUB123');
-    // Exact claim shape — must match studentLoginV1 / pinLoginV1.
     expect(lastCustomTokenArgs?.claims).toEqual({
       studentRole: true,
       orgId: 'org-orono',
@@ -332,25 +286,17 @@ describe('classroomAddonLoginV1 (spike)', () => {
 
     expect(res.role).toBe('student');
     expect(res.studentRole).toBe(true);
-    // The class roster for the LINKED classId is what we fetch.
     expect(studentsSpy).toHaveBeenCalledWith(
       'test-hmac-secret',
       'test-hmac-secret',
       'test-hmac-secret',
       'CL-SECTION-1'
     );
-    // uid MUST equal HMAC("sid:<sourcedId>") so it matches ClassLink SSO and the
-    // teacher monitor (getPseudonymsForAssignmentV1) resolves the real name.
     const expectedUid = CryptoJS.HmacSHA256(
       'sid:SID-XYZ',
       'test-hmac-secret'
     ).toString(CryptoJS.enc.Hex);
     expect(lastCustomTokenArgs?.uid).toBe(expectedUid);
-    // Carries BOTH the ClassLink sourcedId AND the courseId-scoped id. The
-    // sourcedId bridges name resolution + regular-SSO roster-mates; the
-    // `classroom:<courseId>` entry guarantees the Firestore class-gate overlaps
-    // for every Classroom-verified course member regardless of how the
-    // assignment was targeted (or link timing), so a roster gap can't block them.
     expect(lastCustomTokenArgs?.claims).toEqual({
       studentRole: true,
       orgId: 'org-orono',
@@ -406,7 +352,6 @@ describe('classroomAddonLoginV1 (spike)', () => {
     expect(res.studentRole).toBe(false);
     expect(res.customToken).toBeUndefined();
     expect(lastCustomTokenArgs).toBeNull();
-    // Short-circuits before touching the identity/org path.
     expect(userInfoSpy).not.toHaveBeenCalled();
   });
 
@@ -438,7 +383,7 @@ describe('classroomAddonLoginV1 (spike)', () => {
   });
 
   it('rejects an unregistered email domain (never mints an empty orgId)', async () => {
-    orgIdForDomain = null; // domain not found
+    orgIdForDomain = null;
     vi.spyOn(classroomAddonNet, 'fetchAddOnContext').mockResolvedValue(
       STUDENT_CTX
     );
@@ -490,8 +435,6 @@ describe('classroomAddonLoginV1 (spike)', () => {
 
     await callLogin({ data: { ...baseData, attachmentId: 'ATT1' } });
 
-    // The student launch has no addOnToken (5th arg undefined) but must pass
-    // attachmentId (6th arg).
     expect(ctxSpy).toHaveBeenCalledWith(
       'at',
       'C1',
@@ -503,8 +446,6 @@ describe('classroomAddonLoginV1 (spike)', () => {
   });
 
   it('persists a PII-free grade-sync key keyed by the student pseudonym', async () => {
-    // Linked course → bridge resolves the sourcedId pseudonym AND records the
-    // linking teacher for the offline-creds grade push.
     courseLinkDoc = {
       classlinkClassId: 'CL-SECTION-1',
       classlinkOrgId: 'orono',
@@ -532,8 +473,6 @@ describe('classroomAddonLoginV1 (spike)', () => {
       'test-hmac-secret'
     ).toString(CryptoJS.enc.Hex);
 
-    // The grade-sync key is written under the pseudonym uid, one sub-doc per
-    // submission, with ONLY Classroom/Firebase ids — never a name or email.
     const gradeWrite = firestoreWrites.find((w) =>
       w.path.startsWith('classroom_grade_links/')
     );
@@ -547,24 +486,15 @@ describe('classroomAddonLoginV1 (spike)', () => {
       attachmentId: 'ATT1',
       submissionId: 'SUB123',
       teacherUid: 'teacher-123',
-      // The opaque Google account id (sub) captured for the FINAL-grade push to
-      // resolve the parent courseWork submission. Not a name/email (PII gate).
       googleUserId: 'google-sub-1',
     });
 
-    // PII gate: no name/email field anywhere in the persisted payload. (The
-    // captured googleUserId is the opaque `sub` — neither it nor its field name
-    // contains a name/email substring, so the original assertion still holds.)
     const serialized = JSON.stringify(gradeWrite?.data);
     expect(serialized).not.toContain('kid@orono.k12.mn.us');
     expect(serialized).not.toMatch(/givenName|familyName|email|name/i);
   });
 
   it('logs (does NOT throw) when the grade-sync key write fails — login still succeeds', async () => {
-    // By-design best-effort: a transient Firestore failure persisting the
-    // grade-sync key must never block the student from taking the quiz. The
-    // login returns a token as usual; the failure is logged with a tagged
-    // marker so ops can alert on the write-failure RATE.
     courseLinkDoc = { teacherUid: 'teacher-123' };
     failGradeSyncWrite = true;
     vi.spyOn(classroomAddonNet, 'fetchAddOnContext').mockResolvedValue(
@@ -579,14 +509,11 @@ describe('classroomAddonLoginV1 (spike)', () => {
       data: { ...baseData, attachmentId: 'ATT1' },
     });
 
-    // The student still gets a usable studentRole token.
     expect(res.studentRole).toBe(true);
     expect(res.customToken).toBeDefined();
-    // No grade-sync key was persisted (the write was forced to fail).
     expect(
       firestoreWrites.some((w) => w.path.startsWith('classroom_grade_links/'))
     ).toBe(false);
-    // The failure is observable via the tagged marker for rate alerting.
     expect(warnSpy).toHaveBeenCalledWith(
       expect.stringContaining('grade_sync_key_persist_failed'),
       expect.anything()
@@ -594,10 +521,6 @@ describe('classroomAddonLoginV1 (spike)', () => {
   });
 });
 
-// createClassroomAttachment — teacher-discovery spike. The trust anchor is the
-// same getAddOnContext call, but here the invariant flips: an attachment is
-// created ONLY when the launch is a TEACHER. A student (or unknown) launch must
-// never be able to create an attachment.
 const callAttach = createClassroomAttachment as unknown as (req: {
   data: unknown;
 }) => Promise<{ attachmentId: string }>;
@@ -631,7 +554,6 @@ describe('createClassroomAttachment (spike)', () => {
     const res = await callAttach({ data: attachData });
 
     expect(res.attachmentId).toBe('ATT123');
-    // getAddOnContext must receive the addOnToken in the discovery iframe.
     expect(ctxSpy).toHaveBeenCalledWith(
       'teacher-at',
       'C1',
@@ -639,28 +561,15 @@ describe('createClassroomAttachment (spike)', () => {
       'I1',
       'addon-tok'
     );
-    // View URIs are derived from the validated origin, not client-supplied.
     const body = createSpy.mock.calls[0][5];
-    // The teacher view now carries the SAME content ref as the student view so
-    // the iframe can resolve the session and render the in-place grading view.
     expect(body.teacherViewUri.uri).toBe(
       'https://spartboard.web.app/classroom-addon/teacher?code=ABC123&kind=quiz'
     );
-    // The studentViewUri carries the quiz join code so the student route can
-    // hand it to QuizStudentApp (which SSO-auto-joins by ?code=). `code` MUST
-    // remain present for back-compat; `&kind=quiz` is appended but optional.
     expect(body.studentViewUri.uri).toContain('code=ABC123');
     expect(body.studentViewUri.uri).toBe(
       'https://spartboard.web.app/classroom-addon/student?code=ABC123&kind=quiz'
     );
-    // The client-supplied title is used (capped/sanitized server-side).
     expect(body.title).toBe('SpartBoard: My Quiz');
-    // Grade-sync capable: courseWork attachments carry studentWorkReviewUri +
-    // a non-zero maxPoints (added together; maxPoints is invalid without the
-    // review uri). Defaults to 100 when the teacher supplies none.
-    // studentWorkReviewUri must point at the TEACHER grader (where Classroom
-    // sends a teacher reviewing a student's submitted work), NOT the student
-    // runner — otherwise the teacher loops on the student sign-in screen.
     expect(body.studentWorkReviewUri?.uri).toBe(body.teacherViewUri.uri);
     expect(body.maxPoints).toBe(100);
   });
@@ -677,8 +586,6 @@ describe('createClassroomAttachment (spike)', () => {
       ...attachData,
       kind: 'va',
       sessionId: 'sess_AB-12',
-      // VA grade push is wired (mirrors the quiz path), so a supplied maxPoints
-      // is honored on the gradeable slot.
       maxPoints: 50,
     };
     delete (data as Record<string, unknown>).quizCode;
@@ -694,17 +601,10 @@ describe('createClassroomAttachment (spike)', () => {
     expect(body.studentViewUri.uri).toBe(
       'https://spartboard.web.app/classroom-addon/student?kind=va&sessionId=sess_AB-12'
     );
-    // The teacher view carries the same VA content ref for in-place review.
     expect(body.teacherViewUri.uri).toBe(
       'https://spartboard.web.app/classroom-addon/teacher?kind=va&sessionId=sess_AB-12'
     );
-    // No `code=` for the VA runner.
     expect(body.studentViewUri.uri).not.toContain('code=');
-    // VA courseWork IS grade-sync capable: studentWorkReviewUri is present and
-    // maxPoints reflects the supplied value (grade push is wired for VA too).
-    // studentWorkReviewUri must point at the TEACHER grader (where Classroom
-    // sends a teacher reviewing a student's submitted work), NOT the student
-    // runner — otherwise the teacher loops on the student sign-in screen.
     expect(body.studentWorkReviewUri?.uri).toBe(body.teacherViewUri.uri);
     expect(body.maxPoints).toBe(50);
   });
@@ -713,19 +613,16 @@ describe('createClassroomAttachment (spike)', () => {
     const ctxSpy = vi.spyOn(classroomAddonNet, 'fetchAddOnContext');
     const createSpy = vi.spyOn(classroomAddonNet, 'createAttachment');
 
-    // kind 'va' without a sessionId.
     const vaData = { ...attachData, kind: 'va' };
     delete (vaData as Record<string, unknown>).quizCode;
     await expect(callAttach({ data: vaData })).rejects.toMatchObject({
       code: 'invalid-argument',
     });
-    // kind 'quiz' (explicit) without a quizCode.
     const quizData = { ...attachData, kind: 'quiz' };
     delete (quizData as Record<string, unknown>).quizCode;
     await expect(callAttach({ data: quizData })).rejects.toMatchObject({
       code: 'invalid-argument',
     });
-    // Both rejected before any network call.
     expect(ctxSpy).not.toHaveBeenCalled();
     expect(createSpy).not.toHaveBeenCalled();
   });
@@ -736,7 +633,6 @@ describe('createClassroomAttachment (spike)', () => {
       .mockResolvedValue(TEACHER_CTX);
     const createSpy = vi.spyOn(classroomAddonNet, 'createAttachment');
 
-    // Non-alphanumeric quizCode is rejected before any network call.
     await expect(
       callAttach({ data: { ...attachData, quizCode: 'a/../b' } })
     ).rejects.toMatchObject({ code: 'invalid-argument' });
@@ -771,7 +667,6 @@ describe('createClassroomAttachment (spike)', () => {
     await expect(callAttach({ data: attachData })).rejects.toMatchObject({
       code: 'permission-denied',
     });
-    // The create call must NEVER fire for a non-teacher launch.
     expect(createSpy).not.toHaveBeenCalled();
   });
 
@@ -797,7 +692,6 @@ describe('createClassroomAttachment (spike)', () => {
         data: { ...attachData, origin: 'https://evil.example.com' },
       })
     ).rejects.toMatchObject({ code: 'invalid-argument' });
-    // Bad origin is rejected before any network call.
     expect(ctxSpy).not.toHaveBeenCalled();
   });
 
@@ -834,14 +728,6 @@ describe('createClassroomAttachment (spike)', () => {
   });
 });
 
-// linkClassroomCourse — server-gated creator of classroom_course_links/{courseId}.
-// The trust anchor is verifyTeacherOfCourse (a single courses.teachers.get call
-// for the EXACT courseId): 200 → the caller teaches it (link allowed), 404 → not
-// a teacher (permission-denied), any other outcome → UNVERIFIABLE (fail closed,
-// unauthenticated). These tests pin the squatting fix — a non-teacher can't claim
-// a course, teacherUid is always the authenticated caller (never the client
-// payload), and an existing link owned by a different teacher is never
-// overwritten.
 const callLink = linkClassroomCourse as unknown as (req: {
   data: unknown;
   auth?: { uid: string } | null;
@@ -871,7 +757,6 @@ describe('linkClassroomCourse (course-squatting fix)', () => {
     });
 
     expect(res).toMatchObject({ ok: true, courseId: 'C1' });
-    // Verified against the EXACT courseId with the caller's token (one call).
     expect(verifySpy).toHaveBeenCalledWith('teacher-courses-token', 'C1');
     const write = findLinkWrite();
     expect(write?.data).toMatchObject({
@@ -880,7 +765,6 @@ describe('linkClassroomCourse (course-squatting fix)', () => {
       teacherUid: 'teacher-1',
       rosterId: 'roster-1',
     });
-    // First create stamps both timestamps.
     expect(typeof write?.data.createdAt).toBe('number');
     expect(typeof write?.data.updatedAt).toBe('number');
   });
@@ -894,9 +778,6 @@ describe('linkClassroomCourse (course-squatting fix)', () => {
 
     await callLink({ data: linkData, auth: { uid: 'teacher-1' } });
 
-    // The check-then-write must be atomic: two co-teachers racing to link the
-    // same never-linked course can't both pass the "exists?" check and clobber
-    // each other. Pinning that a transaction wraps the write guards the fix.
     expect(transactionCount).toBe(1);
     expect(findLinkWrite()?.data.teacherUid).toBe('teacher-1');
   });
@@ -922,7 +803,6 @@ describe('linkClassroomCourse (course-squatting fix)', () => {
     });
 
     await callLink({
-      // A malicious client tries to set someone else as the owner.
       data: { ...linkData, teacherUid: 'victim-teacher' },
       auth: { uid: 'real-caller' },
     });
@@ -935,7 +815,6 @@ describe('linkClassroomCourse (course-squatting fix)', () => {
       classlinkClassId: 'CL-OTHER',
       teacherUid: 'original-teacher',
     };
-    // Even a genuine co-teacher (passes the teacher check) can't steal it.
     vi.spyOn(classroomAddonNet, 'verifyTeacherOfCourse').mockResolvedValue({
       ok: true,
       status: 200,
@@ -965,8 +844,6 @@ describe('linkClassroomCourse (course-squatting fix)', () => {
     const write = findLinkWrite();
     expect(write?.data.teacherUid).toBe('teacher-1');
     expect(write?.data.classlinkClassId).toBe('CL-SECTION-1');
-    // createdAt is only set on first create; a re-link must not stamp it (merge
-    // preserves the original).
     expect(write?.data.createdAt).toBeUndefined();
     expect(typeof write?.data.updatedAt).toBe('number');
   });
@@ -1035,14 +912,8 @@ describe('linkClassroomCourse (course-squatting fix)', () => {
   });
 
   it('distinguishes a 404 (not a teacher → permission-denied) from an unverifiable non-404 (→ fail closed)', async () => {
-    // 404 is the ONLY non-2xx that means "definitively not a teacher" — it maps
-    // to permission-denied. Every other non-2xx (403 insufficient scope, 5xx,
-    // network 0) is UNVERIFIABLE and must fail closed as `unauthenticated`,
-    // never be misread as a clean "not a teacher" deny. Both paths write
-    // nothing.
     const verifySpy = vi.spyOn(classroomAddonNet, 'verifyTeacherOfCourse');
 
-    // 404 → permission-denied.
     verifySpy.mockResolvedValueOnce({
       ok: true,
       status: 404,
@@ -1052,7 +923,6 @@ describe('linkClassroomCourse (course-squatting fix)', () => {
       callLink({ data: linkData, auth: { uid: 'teacher-1' } })
     ).rejects.toMatchObject({ code: 'permission-denied' });
 
-    // 403 (insufficient scope) → fail closed, NOT permission-denied.
     verifySpy.mockResolvedValueOnce({
       ok: false,
       status: 403,
@@ -1062,7 +932,6 @@ describe('linkClassroomCourse (course-squatting fix)', () => {
       callLink({ data: linkData, auth: { uid: 'teacher-1' } })
     ).rejects.toMatchObject({ code: 'unauthenticated' });
 
-    // 5xx → fail closed.
     verifySpy.mockResolvedValueOnce({
       ok: false,
       status: 503,
@@ -1072,13 +941,11 @@ describe('linkClassroomCourse (course-squatting fix)', () => {
       callLink({ data: linkData, auth: { uid: 'teacher-1' } })
     ).rejects.toMatchObject({ code: 'unauthenticated' });
 
-    // Network failure (status 0) → fail closed.
     verifySpy.mockResolvedValueOnce({ ok: false, status: 0, isTeacher: false });
     await expect(
       callLink({ data: linkData, auth: { uid: 'teacher-1' } })
     ).rejects.toMatchObject({ code: 'unauthenticated' });
 
-    // Not one of these four attempts wrote a link doc.
     expect(findLinkWrite()).toBeUndefined();
   });
 
@@ -1108,13 +975,6 @@ describe('linkClassroomCourse (course-squatting fix)', () => {
   });
 });
 
-// unlinkClassroomCourse — the correction path for a wrong/stale course→roster
-// mapping. Same trust anchor as linkClassroomCourse (the caller's OWN teacher
-// course list), but it REMOVES the link rather than creating it. These tests pin
-// the documented decision (a verified co-teacher CAN take over / remove a
-// departed teacher's link) and the preserved squatting-fix invariants: a
-// non-teacher can never delete, verification failures fail closed, and the
-// delete runs inside a transaction.
 const callUnlink = unlinkClassroomCourse as unknown as (req: {
   data: unknown;
   auth?: { uid: string } | null;
@@ -1145,20 +1005,16 @@ describe('unlinkClassroomCourse (correction path)', () => {
     });
 
     expect(res).toMatchObject({ ok: true, courseId: 'C1', removed: true });
-    // Teaching authority is re-verified server-side with the caller's own token.
     expect(verifySpy).toHaveBeenCalledWith('teacher-courses-token', 'C1');
-    // The delete is transactional (deterministic vs a concurrent link/unlink).
     expect(transactionCount).toBe(1);
     expect(findLinkDelete()).toBeDefined();
   });
 
   it('lets a verified CO-TEACHER remove a departed teacher’s link (documented takeover)', async () => {
-    // The link is owned by a DIFFERENT teacher (e.g. one who left the district).
     courseLinkDoc = {
       classlinkClassId: 'CL-SECTION-1',
       teacherUid: 'departed-teacher',
     };
-    // The caller is a co-teacher who genuinely teaches the course.
     vi.spyOn(classroomAddonNet, 'verifyTeacherOfCourse').mockResolvedValue({
       ok: true,
       status: 200,
@@ -1170,9 +1026,6 @@ describe('unlinkClassroomCourse (correction path)', () => {
       auth: { uid: 'co-teacher' },
     });
 
-    // Unlike linkClassroomCourse (which refuses a different teacher with
-    // `already-exists`), unlink is the EXPLICIT correction path: a verified
-    // co-teacher of the SAME course may remove the link.
     expect(res).toMatchObject({ ok: true, removed: true });
     expect(findLinkDelete()).toBeDefined();
   });
@@ -1184,7 +1037,6 @@ describe('unlinkClassroomCourse (correction path)', () => {
     };
     vi.spyOn(classroomAddonNet, 'verifyTeacherOfCourse').mockResolvedValue({
       ok: true,
-      // A definitive "not a teacher of this course" answer (Classroom 404).
       status: 404,
       isTeacher: false,
     });
@@ -1192,8 +1044,6 @@ describe('unlinkClassroomCourse (correction path)', () => {
     await expect(
       callUnlink({ data: unlinkData, auth: { uid: 'not-a-teacher' } })
     ).rejects.toMatchObject({ code: 'permission-denied' });
-    // The squatting-fix invariant holds for unlink too: a non-teacher of the
-    // course can never delete the link.
     expect(findLinkDelete()).toBeUndefined();
   });
 
@@ -1222,7 +1072,7 @@ describe('unlinkClassroomCourse (correction path)', () => {
   });
 
   it('is idempotent: unlinking a course with no existing link is a no-op (removed:false)', async () => {
-    courseLinkDoc = null; // not linked
+    courseLinkDoc = null;
     vi.spyOn(classroomAddonNet, 'verifyTeacherOfCourse').mockResolvedValue({
       ok: true,
       status: 200,
@@ -1234,7 +1084,6 @@ describe('unlinkClassroomCourse (correction path)', () => {
       auth: { uid: 'teacher-1' },
     });
 
-    // A missing link is not an error — a double-click or stale UI shouldn't fail.
     expect(res).toMatchObject({ ok: true, removed: false });
     expect(findLinkDelete()).toBeUndefined();
   });
@@ -1254,17 +1103,10 @@ describe('unlinkClassroomCourse (correction path)', () => {
         auth: { uid: 'teacher-1' },
       })
     ).rejects.toMatchObject({ code: 'invalid-argument' });
-    // Malformed input is rejected before any teacher-verification call.
     expect(verifySpy).not.toHaveBeenCalled();
   });
 });
 
-// Regression: every other test stubs fetchAddOnContext wholesale, so the real
-// URL it builds was never exercised — which is exactly how a wrong REST path
-// shipped. The method is named getAddOnContext, but the REST path segment is
-// `addOnContext` (the `get` is the HTTP verb). A literal `/getAddOnContext`
-// path resolves to nothing at Google's front end and returns a generic HTML
-// 404, surfacing as the opaque "Could not validate the Classroom launch".
 describe('classroomAddonNet.fetchAddOnContext URL construction', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -1298,9 +1140,7 @@ describe('classroomAddonNet.fetchAddOnContext URL construction', () => {
     expect(calledUrl).toContain(
       'https://classroom.googleapis.com/v1/courses/C1/courseWork/I1/addOnContext'
     );
-    // The literal method name must NOT appear in the path.
     expect(calledUrl).not.toContain('/getAddOnContext');
-    // addOnToken is passed as a query param when present.
     expect(calledUrl).toContain('addOnToken=addon-tok');
   });
 
@@ -1320,9 +1160,6 @@ describe('classroomAddonNet.fetchAddOnContext URL construction', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    // Student/teacher view launches have no addOnToken but DO carry an
-    // attachmentId, which getAddOnContext requires (else 400 INVALID_ARGUMENT
-    // "Attachment ID must be specified.").
     await classroomAddonNet.fetchAddOnContext(
       'tok',
       'C1',
@@ -1338,9 +1175,6 @@ describe('classroomAddonNet.fetchAddOnContext URL construction', () => {
   });
 });
 
-// The grade PATCH seam used by the batch passback. The batch tests stub this
-// seam, so this standalone test pins the real URL/updateMask/body it builds
-// against a stubbed fetch (mirrors the addOnContext URL-construction test).
 describe('classroomAddonNet.patchStudentSubmissionGrade URL construction', () => {
   it('issues the correct PATCH URL, updateMask, and body (real seam)', async () => {
     let calledUrl = '';
@@ -1372,11 +1206,6 @@ describe('classroomAddonNet.patchStudentSubmissionGrade URL construction', () =>
   });
 });
 
-// The teacher-verification seam — the trust anchor for linkClassroomCourse +
-// assignToClassroomV1. Those tests stub it, so these pin the REAL call it makes.
-// It must NOT use courses.teachers.get (/teachers/me needs a rosters/profile
-// scope our tokens lack → 403); it enumerates `courses.list?teacherId=me`
-// (covered by classroom.courses.readonly) and checks membership.
 describe('classroomAddonNet.verifyTeacherOfCourse (real seam)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -1397,12 +1226,9 @@ describe('classroomAddonNet.verifyTeacherOfCourse (real seam)', () => {
     const res = await classroomAddonNet.verifyTeacherOfCourse('tok', 'C1');
 
     expect(res).toEqual({ ok: true, status: 200, isTeacher: true });
-    // Uses the courses.list endpoint (covered by courses.readonly), NOT the
-    // teachers.get endpoint (which 403s on our scope set).
     expect(calledUrl).toContain('https://classroom.googleapis.com/v1/courses?');
     expect(calledUrl).toContain('teacherId=me');
     expect(calledUrl).not.toContain('/teachers/me');
-    // State-agnostic: ACTIVE + ARCHIVED + PROVISIONED.
     expect(calledUrl).toContain('courseStates=ACTIVE');
     expect(calledUrl).toContain('courseStates=ARCHIVED');
   });
@@ -1417,7 +1243,6 @@ describe('classroomAddonNet.verifyTeacherOfCourse (real seam)', () => {
 
     const res = await classroomAddonNet.verifyTeacherOfCourse('tok', 'C1');
 
-    // Definitive not-a-teacher → ok:true / isTeacher:false (caller → denied).
     expect(res).toEqual({ ok: true, status: 200, isTeacher: false });
   });
 
@@ -1452,8 +1277,6 @@ describe('classroomAddonNet.verifyTeacherOfCourse (real seam)', () => {
 
     const res = await classroomAddonNet.verifyTeacherOfCourse('tok', 'C1');
 
-    // 401/403/5xx are UNVERIFIABLE → ok:false (the caller fails closed), never
-    // misread as a clean "not a teacher".
     expect(res).toEqual({ ok: false, status: 403, isTeacher: false });
   });
 
@@ -1469,18 +1292,6 @@ describe('classroomAddonNet.verifyTeacherOfCourse (real seam)', () => {
   });
 });
 
-// The courseWork due-date PATCH seam used to sync the add-on picker's date onto
-// the parent assignment. The createClassroomAttachment tests stub this seam, so
-// this standalone test pins the real URL/updateMask/body it builds against a
-// stubbed fetch (mirrors the addOnContext / studentSubmissions URL tests).
-// pushClassroomGradesForAssignment — BATCH grade passback. The teacher's quiz
-// monitor calls this once to publish DRAFT grades for every student on one
-// Classroom-linked assignment. Security hardening: the caller MUST be the
-// linking teacher (request.auth.uid === course-link.teacherUid). Per-student
-// submissionIds are resolved from the persisted grade-sync keys
-// (classroom_grade_links/{pseudonymUid}/submissions, filtered by attachmentId).
-// One upstream PATCH failure (or a student who never opened the attachment)
-// must never abort the rest of the batch.
 const callPushBatch = pushClassroomGradesForAssignment as unknown as (req: {
   data: unknown;
   auth?: { uid: string } | null;
@@ -1500,8 +1311,6 @@ const batchData = {
   courseId: 'C1',
   itemId: 'I1',
   attachmentId: 'ATT1',
-  // The teacher's fresh add-on token, minted by the monitor's GIS popup and
-  // PATCHed with directly. (Replaces the old server-side offline-token mint.)
   accessToken: 'teacher-token',
   grades: [
     { pseudonymUid: 'pseudo-A', pointsEarned: 8 },
@@ -1509,11 +1318,6 @@ const batchData = {
   ],
 };
 
-/**
- * Seed a submission doc into the subcollection the batch queries. Mirrors what
- * the student handshake persists: { courseId, itemId, attachmentId,
- * submissionId, teacherUid } — ids only, no PII.
- */
 function seedSubmission(
   pseudonymUid: string,
   doc: {
@@ -1522,8 +1326,6 @@ function seedSubmission(
     attachmentId: string;
     submissionId: string;
     teacherUid?: string;
-    // Opaque Google account id captured at handshake; the FINAL push resolves
-    // the parent courseWork submission by it.
     googleUserId?: string;
   }
 ) {
@@ -1565,7 +1367,6 @@ describe('pushClassroomGradesForAssignment (batch)', () => {
     expect(res.skipped).toBe(0);
     expect(res.results).toHaveLength(2);
     expect(res.results.every((r) => r.ok)).toBe(true);
-    // Each PATCH carries the SUPPLIED token + resolved submissionId + score.
     expect(patchSpy).toHaveBeenCalledTimes(2);
     expect(patchSpy).toHaveBeenCalledWith(
       'teacher-token',
@@ -1625,11 +1426,7 @@ describe('pushClassroomGradesForAssignment (batch)', () => {
       callPushBatch({ data: batchData, auth: { uid: 'someone-else' } })
     ).rejects.toMatchObject({ code: 'permission-denied' });
 
-    // The security invariant: an impostor PATCHes NOTHING (even with a token).
     expect(patchSpy).not.toHaveBeenCalled();
-    // Incident-response observability: the denied push is logged with the
-    // caller uid + a teacher_mismatch reason (the link exists but is owned by
-    // someone else — a possible abuse/probing attempt).
     expect(warnSpy).toHaveBeenCalledWith(
       expect.stringContaining('grade_push_denied')
     );
@@ -1650,8 +1447,6 @@ describe('pushClassroomGradesForAssignment (batch)', () => {
       callPushBatch({ data: batchData, auth: null })
     ).rejects.toMatchObject({ code: 'permission-denied' });
     expect(patchSpy).not.toHaveBeenCalled();
-    // An unauthenticated caller is still a teacher_mismatch (a linked course
-    // with no matching caller) and is logged as such for the audit trail.
     expect(warnSpy).toHaveBeenCalledWith(
       expect.stringContaining('grade_push_denied')
     );
@@ -1661,7 +1456,7 @@ describe('pushClassroomGradesForAssignment (batch)', () => {
   });
 
   it('refuses when no course link exists (cannot establish the owning teacher)', async () => {
-    courseLinkDoc = null; // course not linked
+    courseLinkDoc = null;
     const patchSpy = vi.spyOn(classroomAddonNet, 'patchStudentSubmissionGrade');
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
@@ -1669,8 +1464,6 @@ describe('pushClassroomGradesForAssignment (batch)', () => {
       callPushBatch({ data: batchData, auth: { uid: 'teacher-123' } })
     ).rejects.toMatchObject({ code: 'permission-denied' });
     expect(patchSpy).not.toHaveBeenCalled();
-    // A missing/unlinked course is logged with a no_course_link reason so an
-    // audit can distinguish it from an ownership mismatch.
     expect(warnSpy).toHaveBeenCalledWith(
       expect.stringContaining('grade_push_denied')
     );
@@ -1681,7 +1474,6 @@ describe('pushClassroomGradesForAssignment (batch)', () => {
 
   it('skips a student with no matching submission and still pushes the others', async () => {
     courseLinkDoc = { teacherUid: 'teacher-123' };
-    // Only pseudo-A has a submission; pseudo-B never opened the attachment.
     seedSubmission('pseudo-A', {
       courseId: 'C1',
       itemId: 'I1',
@@ -1704,7 +1496,6 @@ describe('pushClassroomGradesForAssignment (batch)', () => {
     expect(a?.ok).toBe(true);
     expect(b?.ok).toBe(false);
     expect(b?.reason).toBeTruthy();
-    // Only the matched student is PATCHed.
     expect(patchSpy).toHaveBeenCalledTimes(1);
     expect(patchSpy).toHaveBeenCalledWith(
       'teacher-token',
@@ -1718,7 +1509,6 @@ describe('pushClassroomGradesForAssignment (batch)', () => {
 
   it('does NOT match a submission for a different attachment (filtered by attachmentId)', async () => {
     courseLinkDoc = { teacherUid: 'teacher-123' };
-    // pseudo-A has a submission, but for a DIFFERENT attachment → no match.
     seedSubmission('pseudo-A', {
       courseId: 'C1',
       itemId: 'I1',
@@ -1754,7 +1544,6 @@ describe('pushClassroomGradesForAssignment (batch)', () => {
       attachmentId: 'ATT1',
       submissionId: 'SUB-B',
     });
-    // SUB-A fails upstream (403), SUB-B succeeds.
     vi.spyOn(
       classroomAddonNet,
       'patchStudentSubmissionGrade'
@@ -1776,8 +1565,6 @@ describe('pushClassroomGradesForAssignment (batch)', () => {
       auth: { uid: 'teacher-123' },
     });
 
-    // The batch does NOT throw; the failure is captured per-entry. An upstream
-    // PATCH error is a real FAILURE (retryable), NOT a benign "not opened" skip.
     expect(res.pushed).toBe(1);
     expect(res.skipped).toBe(0);
     expect(res.failed).toBe(1);
@@ -1804,14 +1591,12 @@ describe('pushClassroomGradesForAssignment (batch)', () => {
       data: {
         ...batchData,
         maxPoints: 20,
-        // A buggy client over-reports 999 against a 20-point scale.
         grades: [{ pseudonymUid: 'pseudo-A', pointsEarned: 999 }],
       },
       auth: { uid: 'teacher-123' },
     });
 
     expect(res.pushed).toBe(1);
-    // PATCHed value is clamped to the scale, never the raw 999.
     expect(patchSpy).toHaveBeenCalledWith(
       'teacher-token',
       'C1',
@@ -1844,7 +1629,6 @@ describe('pushClassroomGradesForAssignment (batch)', () => {
   it('validates the input shape before any auth/network work', async () => {
     const patchSpy = vi.spyOn(classroomAddonNet, 'patchStudentSubmissionGrade');
 
-    // Missing ids.
     await expect(
       callPushBatch({
         data: { ...batchData, courseId: '' },
@@ -1857,21 +1641,18 @@ describe('pushClassroomGradesForAssignment (batch)', () => {
         auth: { uid: 'teacher-123' },
       })
     ).rejects.toMatchObject({ code: 'invalid-argument' });
-    // Missing access token.
     await expect(
       callPushBatch({
         data: { ...batchData, accessToken: '' },
         auth: { uid: 'teacher-123' },
       })
     ).rejects.toMatchObject({ code: 'invalid-argument' });
-    // Empty grades array.
     await expect(
       callPushBatch({
         data: { ...batchData, grades: [] },
         auth: { uid: 'teacher-123' },
       })
     ).rejects.toMatchObject({ code: 'invalid-argument' });
-    // grades not an array.
     await expect(
       callPushBatch({
         data: { ...batchData, grades: 'nope' },
@@ -1907,8 +1688,6 @@ describe('pushClassroomGradesForAssignment (batch)', () => {
     });
 
     expect(res.pushed).toBe(1);
-    // Malformed entries are real FAILURES (retryable / a client bug), not the
-    // benign "not opened yet" skip bucket.
     expect(res.skipped).toBe(0);
     expect(res.failed).toBe(2);
     expect(patchSpy).toHaveBeenCalledTimes(1);
@@ -1923,12 +1702,6 @@ describe('pushClassroomGradesForAssignment (batch)', () => {
   });
 });
 
-// ─── assignToClassroomV1 — partner-first (teacher-initiated) assign ──────────
-// Live add-on launches don't reach dev preview (TOOL_ORIGIN is hardcoded prod),
-// so these unit tests ARE the correctness proof for the REST shapes + the two
-// fail-closed gates. They stub the net seam (createCourseWork / createAttachment
-// / checkUserCapability) and seed the session-ownership + course-link docs.
-
 describe('dueAtToClassroomDue', () => {
   it('returns null for absent/invalid input', () => {
     expect(dueAtToClassroomDue(null)).toBeNull();
@@ -1939,7 +1712,6 @@ describe('dueAtToClassroomDue', () => {
   });
 
   it('with no time flag (date-only) emits end-of-day 23:59 on the UTC date', () => {
-    // A date-only value (legacy / other create paths): 2026-06-10 UTC midnight.
     const dueAt = Date.UTC(2026, 5, 10, 0, 0, 0);
     expect(dueAtToClassroomDue(dueAt)).toEqual({
       dueDate: { year: 2026, month: 6, day: 10 },
@@ -1948,8 +1720,6 @@ describe('dueAtToClassroomDue', () => {
   });
 
   it('with no time flag, the FLAG (not the value) decides — a timed epoch still emits 23:59', () => {
-    // REGRESSION GUARD: behavior must depend on the explicit flag, never on the
-    // epoch's UTC hours. Marked date-only → end-of-day, regardless of the value.
     const dueAt = Date.UTC(2026, 5, 10, 18, 30, 0);
     expect(dueAtToClassroomDue(dueAt, false)).toEqual({
       dueDate: { year: 2026, month: 6, day: 10 },
@@ -1958,8 +1728,6 @@ describe('dueAtToClassroomDue', () => {
   });
 
   it('with the time flag, passes the epoch UTC time-of-day through verbatim', () => {
-    // A date+time pick is a LOCAL datetime epoch; its UTC components round-trip
-    // back to the teacher's local time in Classroom — emit them verbatim.
     const dueAt = Date.UTC(2026, 5, 10, 18, 30, 0);
     expect(dueAtToClassroomDue(dueAt, true)).toEqual({
       dueDate: { year: 2026, month: 6, day: 10 },
@@ -1968,9 +1736,6 @@ describe('dueAtToClassroomDue', () => {
   });
 
   it('with the time flag, emits a UTC-midnight epoch verbatim (the 7pm-CDT regression)', () => {
-    // 7:00 PM CDT lands on EXACTLY UTC midnight of the next day. The old
-    // value-based heuristic rewrote this to wrong-day 23:59; the flag-based path
-    // emits it verbatim so Classroom re-localizes it back to 7pm the right day.
     const dueAt = Date.UTC(2026, 5, 11, 0, 0, 0);
     expect(dueAtToClassroomDue(dueAt, true)).toEqual({
       dueDate: { year: 2026, month: 6, day: 11 },
@@ -2002,7 +1767,6 @@ const assignQuizData = {
   dueAt: Date.UTC(2026, 5, 10, 0, 0, 0),
 };
 
-/** Seed the session-ownership doc the CF reads (kind → collection). */
 function seedSession(
   collection: 'quiz_sessions' | 'video_activity_sessions',
   sessionId: string,
@@ -2015,11 +1779,6 @@ function seedSession(
   });
 }
 
-/**
- * Default-happy stubs: teacher of course, eligible, both creates succeed.
- * Returns the create spies so callers read `.mock.calls` off the captured spy
- * variable (avoids referencing the unbound `classroomAddonNet` method).
- */
 function stubAssignHappyPath() {
   vi.spyOn(classroomAddonNet, 'verifyTeacherOfCourse').mockResolvedValue({
     ok: true,
@@ -2057,7 +1816,6 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
       maxPoints: 20,
     });
 
-    // courseWork body: PUBLISHED ASSIGNMENT, graded, with the synced due date.
     const cwBody = createCourseWork.mock.calls[0]?.[2];
     expect(cwBody).toMatchObject({
       workType: 'ASSIGNMENT',
@@ -2067,11 +1825,8 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
       dueDate: { year: 2026, month: 6, day: 10 },
       dueTime: { hours: 23, minutes: 59 },
     });
-    // No Link material on the eligible (embedded) path.
     expect(cwBody?.materials).toBeUndefined();
 
-    // PARTNER-FIRST: the attachment is created with a NULL addOnToken on the
-    // courseWork we just created, and is grade-sync capable.
     const [, courseIdArg, itemTypeArg, itemIdArg, tokenArg, bodyArg] =
       createAttachment.mock.calls[0];
     expect(courseIdArg).toBe('C1');
@@ -2088,8 +1843,6 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
       },
     });
 
-    // Ensures the course→teacher link (so the grade-push CF authorizes this
-    // teacher), inside a transaction.
     expect(transactionCount).toBe(1);
     const linkWrite = firestoreWrites.find(
       (w) => w.path === 'classroom_course_links/C1'
@@ -2104,8 +1857,6 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
     await callAssign({
       data: {
         ...assignQuizData,
-        // A 3:30pm-Central pick arrives as a local-datetime epoch; with the flag
-        // the CF emits its UTC time-of-day verbatim (Classroom re-localizes it).
         dueAt: Date.UTC(2026, 5, 10, 20, 30, 0),
         dueHasTime: true,
       },
@@ -2120,8 +1871,6 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
   });
 
   it('establishes classlinkClassId on the course link from the session ClassLink class (Item D)', async () => {
-    // The session targets a ClassLink class; assigning should capture it on the
-    // course link so the name bridge + reverse-lookup work without a re-pick.
     seedSession('quiz_sessions', 'S1', 'teacher-1', ['CL-SECTION-9']);
     stubAssignHappyPath();
 
@@ -2173,8 +1922,6 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
   });
 
   it('filters classroom:<courseId> entries when choosing the ClassLink class', async () => {
-    // Student tokens carry a `classroom:<courseId>` pseudo-class; only the real
-    // ClassLink sourcedId should be written as classlinkClassId.
     seedSession('quiz_sessions', 'S1', 'teacher-1', [
       'classroom:C1',
       'CL-REAL',
@@ -2189,9 +1936,6 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
   });
 
   it('does NOT overwrite an existing classlinkClassId (a Sidebar link wins)', async () => {
-    // The course is already linked to a ClassLink class (e.g. via SidebarClasses)
-    // for the SAME teacher. Assigning must fill teacherUid but never re-route the
-    // roster link to the assignment's class.
     courseLinkDoc = {
       teacherUid: 'teacher-1',
       classlinkClassId: 'CL-EXISTING',
@@ -2204,14 +1948,11 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
     const linkWrite = firestoreWrites.find(
       (w) => w.path === 'classroom_course_links/C1'
     );
-    // The patch updates teacherUid but leaves classlinkClassId untouched.
     expect(linkWrite?.data.teacherUid).toBe('teacher-1');
     expect(linkWrite?.data.classlinkClassId).toBeUndefined();
   });
 
   it('fills a missing classlinkClassId on an existing same-teacher link', async () => {
-    // The course link exists (teacherUid only — e.g. an earlier assign before
-    // this change) and lacks a ClassLink class; assigning fills the gap.
     courseLinkDoc = { teacherUid: 'teacher-1' };
     seedSession('quiz_sessions', 'S1', 'teacher-1', ['CL-FILL']);
     stubAssignHappyPath();
@@ -2224,9 +1965,6 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
   });
 
   it('does NOT capture a classlinkClassId for a MULTI-section assignment (ambiguous)', async () => {
-    // Two ClassLink sections, one Google course → no non-arbitrary mapping.
-    // Guessing [0] could block the other section's students at the class gate,
-    // so the link stays unlinked (nameless path) until per-section mapping.
     seedSession('quiz_sessions', 'S1', 'teacher-1', ['CL-A', 'CL-B']);
     stubAssignHappyPath();
 
@@ -2282,7 +2020,6 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
     });
 
     expect(res).toMatchObject({ mode: 'link', attachmentId: null });
-    // The plain join URL is carried as a Material (the redirect model).
     const cwBody = cwSpy.mock.calls[0][2];
     expect(cwBody.materials).toEqual([
       {
@@ -2292,7 +2029,6 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
         },
       },
     ]);
-    // No add-on attachment, and NO course-link write (redirect has no passback).
     expect(attachSpy).not.toHaveBeenCalled();
     expect(
       firestoreWrites.find((w) => w.path === 'classroom_course_links/C1')
@@ -2306,7 +2042,6 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
       status: 200,
       isTeacher: true,
     });
-    // Unknown capability (preview off / network) → treated as eligible.
     vi.spyOn(classroomAddonNet, 'checkUserCapability').mockResolvedValue({
       ok: false,
       status: 0,
@@ -2317,7 +2052,6 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
       status: 200,
       id: 'CW123',
     });
-    // The teacher was actually unlicensed → attachment create fails.
     vi.spyOn(classroomAddonNet, 'createAttachment').mockResolvedValue({
       ok: false,
       status: 403,
@@ -2357,12 +2091,10 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
     await expect(
       callAssign({ data: assignQuizData, auth: { uid: 'teacher-1' } })
     ).rejects.toMatchObject({ code: 'permission-denied' });
-    // Ownership is checked BEFORE the Google teacher-verification call.
     expect(verifySpy).not.toHaveBeenCalled();
   });
 
   it('GATE 1: refuses when the session does not exist', async () => {
-    // No seedSession → the session doc is missing.
     await expect(
       callAssign({ data: assignQuizData, auth: { uid: 'teacher-1' } })
     ).rejects.toMatchObject({ code: 'permission-denied' });
@@ -2406,9 +2138,7 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
       auth: { uid: 'teacher-1' },
     });
 
-    // The assign still succeeds (the courseWork + attachment are created)…
     expect(res).toMatchObject({ mode: 'addon', attachmentId: 'ATT123' });
-    // …but the existing link is left untouched (no write to the link doc).
     expect(
       firestoreWrites.find((w) => w.path === 'classroom_course_links/C1')
     ).toBeUndefined();
@@ -2436,8 +2166,6 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
   });
 });
 
-// Real-seam URL construction for the two new partner-first net helpers (the
-// assign tests stub them, so these pin the actual REST paths against fetch).
 describe('classroomAddonNet partner-first URL construction', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -2503,11 +2231,6 @@ describe('classroomAddonNet partner-first URL construction', () => {
   });
 });
 
-// The FINAL-grade seams (courseWork studentSubmissions list / patch / return).
-// The final-batch CF tests stub these, so these pin the REAL URLs / methods /
-// bodies they build against a stubbed fetch (mirrors the other URL tests). These
-// are the courseWork endpoints — distinct from the add-on pointsEarned PATCH —
-// and are the load-bearing detail behind landing an OFFICIAL gradebook grade.
 describe('classroomAddonNet final-grade seam URL construction', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -2540,8 +2263,6 @@ describe('classroomAddonNet final-grade seam URL construction', () => {
       submissionId: 'CW-SUB-1',
       state: 'TURNED_IN',
     });
-    // The PARENT courseWork submissions endpoint (NOT the add-on attachment one),
-    // filtered to the one student by their Google userId.
     expect(calledUrl).toBe(
       'https://classroom.googleapis.com/v1/courses/C1/courseWork/CW1' +
         '/studentSubmissions?userId=google-user-9'
@@ -2595,8 +2316,6 @@ describe('classroomAddonNet final-grade seam URL construction', () => {
         '/studentSubmissions/CW-SUB-1?updateMask=draftGrade,assignedGrade'
     );
     expect(calledInit.method).toBe('PATCH');
-    // BOTH grades set so the value lands in the gradebook (assignedGrade) and the
-    // draft view stays consistent.
     expect(JSON.parse(calledInit.body ?? '{}')).toEqual({
       draftGrade: 17,
       assignedGrade: 17,
@@ -2646,11 +2365,6 @@ describe('classroomAddonNet final-grade seam URL construction', () => {
   });
 });
 
-// pushClassroomFinalGradesForAssignment — FINAL grade passback (Publish = Push).
-// Unlike the draft CF it sets the PARENT courseWork submission's assignedGrade
-// (+ best-effort return). It resolves the courseWork submission by the captured
-// googleUserId, so the tests stub the three courseWork seams and seed keys WITH
-// a googleUserId. Same security gate as the draft CF.
 const callPushFinalBatch =
   pushClassroomFinalGradesForAssignment as unknown as (req: {
     data: unknown;
@@ -2667,7 +2381,6 @@ const callPushFinalBatch =
     failed: number;
   }>;
 
-/** Stub the three courseWork seams happy-path; return the spies for assertions. */
 function stubFinalGradeSeamsHappy() {
   const listSpy = vi
     .spyOn(classroomAddonNet, 'listCourseWorkSubmissionId')
@@ -2686,9 +2399,6 @@ function stubFinalGradeSeamsHappy() {
   return { listSpy, patchSpy, returnSpy };
 }
 
-// The FINAL push REQUIRES a valid maxPoints (it writes an irreversible grade),
-// unlike the draft batch where it's an optional cap — so the final tests use a
-// variant that includes it.
 const finalBatchData = { ...batchData, maxPoints: 100 };
 
 describe('pushClassroomFinalGradesForAssignment (final batch)', () => {
@@ -2718,7 +2428,6 @@ describe('pushClassroomFinalGradesForAssignment (final batch)', () => {
     expect(res.pushed).toBe(2);
     expect(res.skipped).toBe(0);
     expect(res.failed).toBe(0);
-    // Lookup uses the captured Google userId, NOT the add-on submissionId.
     expect(listSpy).toHaveBeenCalledWith(
       'teacher-token',
       'C1',
@@ -2731,7 +2440,6 @@ describe('pushClassroomFinalGradesForAssignment (final batch)', () => {
       'I1',
       'guser-B'
     );
-    // Grade is patched on the resolved COURSEWORK submission id (CW-<userId>).
     expect(patchSpy).toHaveBeenCalledWith(
       'teacher-token',
       'C1',
@@ -2746,7 +2454,6 @@ describe('pushClassroomFinalGradesForAssignment (final batch)', () => {
       'CW-guser-B',
       5
     );
-    // Each patched submission is returned (release to the student).
     expect(returnSpy).toHaveBeenCalledTimes(2);
   });
 
@@ -2780,11 +2487,9 @@ describe('pushClassroomFinalGradesForAssignment (final batch)', () => {
       auth: { uid: 'teacher-123' },
     });
 
-    // The assignedGrade patch landed the gradebook value → counted as pushed.
     expect(res.pushed).toBe(1);
     expect(res.failed).toBe(0);
     expect(patchSpy).toHaveBeenCalledTimes(1);
-    // No guaranteed-to-fail .return call for non-TURNED_IN work.
     expect(returnSpy).not.toHaveBeenCalled();
   });
 
@@ -2829,7 +2534,6 @@ describe('pushClassroomFinalGradesForAssignment (final batch)', () => {
   it('requires a positive maxPoints (rejects invalid-argument when absent)', async () => {
     courseLinkDoc = { teacherUid: 'teacher-123' };
     const listSpy = vi.spyOn(classroomAddonNet, 'listCourseWorkSubmissionId');
-    // batchData has no maxPoints → the irreversible final path must reject it.
     await expect(
       callPushFinalBatch({ data: batchData, auth: { uid: 'teacher-123' } })
     ).rejects.toMatchObject({ code: 'invalid-argument' });
@@ -2872,7 +2576,6 @@ describe('pushClassroomFinalGradesForAssignment (final batch)', () => {
       auth: { uid: 'teacher-123' },
     });
 
-    // A lookup error is a real, retryable FAILURE — never a benign skip.
     expect(res.pushed).toBe(0);
     expect(res.skipped).toBe(0);
     expect(res.failed).toBe(1);
@@ -2882,7 +2585,6 @@ describe('pushClassroomFinalGradesForAssignment (final batch)', () => {
 
   it('skips (needs relaunch) a key with no captured googleUserId — never lists/patches', async () => {
     courseLinkDoc = { teacherUid: 'teacher-123' };
-    // A pre-capture key (no googleUserId).
     seedSubmission('pseudo-A', {
       courseId: 'C1',
       itemId: 'I1',
@@ -2904,7 +2606,6 @@ describe('pushClassroomFinalGradesForAssignment (final batch)', () => {
     });
 
     expect(res.pushed).toBe(0);
-    // A relaunch re-writes the key — benign skip, not a retryable failure.
     expect(res.skipped).toBe(1);
     expect(res.failed).toBe(0);
     expect(res.results[0]?.reason).toBe('needs relaunch');
@@ -2923,7 +2624,6 @@ describe('pushClassroomFinalGradesForAssignment (final batch)', () => {
     });
     stubFinalGradeSeamsHappy();
 
-    // pseudo-B has no seeded key.
     const res = await callPushFinalBatch({
       data: finalBatchData,
       auth: { uid: 'teacher-123' },
@@ -2983,8 +2683,7 @@ describe('pushClassroomFinalGradesForAssignment (final batch)', () => {
     const a = res.results.find((r) => r.pseudonymUid === 'pseudo-A');
     expect(a?.ok).toBe(false);
     expect(a?.status).toBe(403);
-    // A failed PATCH must NOT be returned (no release of a grade that didn't set).
-    expect(returnSpy).toHaveBeenCalledTimes(1); // only pseudo-B
+    expect(returnSpy).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a caller who is not the linking teacher (no lookup/patch)', async () => {
@@ -3100,6 +2799,32 @@ describe('verifyClassroomTeacherV1', () => {
     ]);
   });
 
+  it('adds a linked class qualified with the teacher district when its raw id is listed', async () => {
+    vi.spyOn(classroomAddonNet, 'fetchAddOnContext').mockResolvedValue(
+      TEACHER_CTX
+    );
+    orgIdForDomain = 'lakeview';
+    authUser = { email: 't@lakeview.org', emailVerified: true };
+    gradeSyncDocs.set('verified_classes/teacher-uid', {
+      ids: ['CL-9'],
+      classlinkAt: 1,
+    });
+    try {
+      courseLinkDoc = { classlinkClassId: 'lakeview:CL-9', teacherUid: 'x' };
+      expect((await callVerify({ auth, data })).classIds).toEqual([
+        'lakeview:CL-9',
+        'classroom:C1',
+      ]);
+      courseLinkDoc = { classlinkClassId: 'other:CL-9', teacherUid: 'x' };
+      expect((await callVerify({ auth, data })).classIds).toEqual([
+        'classroom:C1',
+      ]);
+    } finally {
+      orgIdForDomain = 'org-orono';
+      authUser = null;
+    }
+  });
+
   it('keeps the linked class for a teacher ClassLink has not answered for yet', async () => {
     vi.spyOn(classroomAddonNet, 'fetchAddOnContext').mockResolvedValue(
       TEACHER_CTX
@@ -3133,7 +2858,6 @@ describe('final-score pushes (AB-389)', () => {
     source: 'final-scores',
     sessionId: 'S1',
     kind: 'quiz',
-    // A client's own grades and scale are ignored on this path.
     grades: [{ pseudonymUid: 'pseudo-A', pointsEarned: 99 }],
     maxPoints: 1000,
   };

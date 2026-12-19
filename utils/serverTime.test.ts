@@ -56,7 +56,7 @@ describe('serverTime', () => {
     syncServerTime('uid-1');
     expect(onSnapshotCallback).not.toBeNull();
 
-    const serverMillis = Date.now() + 10_000; // server is 10s ahead
+    const serverMillis = Date.now() + 10_000;
     onSnapshotCallback?.({
       metadata: { hasPendingWrites: false },
       data: () => ({ at: { toMillis: () => serverMillis } }),

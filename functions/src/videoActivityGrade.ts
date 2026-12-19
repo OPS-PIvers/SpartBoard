@@ -1,5 +1,3 @@
-// Ports of gradeVideoActivityAnswer and toVideoActivityPublicQuestion; videoActivity{Grade,Public}.cases.json pin both sides.
-
 export interface VaKeyQuestion {
   id: string;
   type?: string;
@@ -22,7 +20,7 @@ export interface VaPublicQuestion {
   imageDriveFileId?: string;
 }
 
-const normalize = (s: string): string =>
+export const normalize = (s: string): string =>
   s
     .trim()
     .toLowerCase()
@@ -42,7 +40,6 @@ export interface VaManualGrade {
   excused?: unknown;
 }
 
-/** SA has no key: it counts as answered and is right only once the teacher marks full points. */
 export const isVaShortAnswer = (q: { type?: unknown }): boolean =>
   q.type === 'SA';
 
@@ -82,6 +79,23 @@ export function gradeVaAnswer(
   return false;
 }
 
+export function gradeVaPoints(
+  q: VaKeyQuestion,
+  answer: string,
+  partialCredit: boolean
+): { isCorrect: boolean; fraction: number } {
+  const isCorrect = gradeVaAnswer(q, answer);
+  if (isCorrect || q.type !== 'MA' || !partialCredit) {
+    return { isCorrect, fraction: isCorrect ? 1 : 0 };
+  }
+  const key = new Set(splitKey(q.correctAnswer ?? ''));
+  if (key.size === 0) return { isCorrect, fraction: 0 };
+  const given = new Set(splitKey(answer));
+  const right = [...given].filter((g) => key.has(g)).length;
+  const raw = (right - (given.size - right)) / key.size;
+  return { isCorrect, fraction: Math.max(0, Math.min(1, raw)) };
+}
+
 function shuffled<T>(items: T[]): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
@@ -91,11 +105,9 @@ function shuffled<T>(items: T[]): T[] {
   return out;
 }
 
-/** A Drive file id as Drive issues them; anything else is never shown to students. */
 export const isDriveFileId = (v: unknown): v is string =>
   typeof v === 'string' && /^[\w-]{10,200}$/.test(v);
 
-// Mirror of utils/videoActivityPublicQuestions.ts toVideoActivityPublicQuestion.
 export function toVaPublicQuestion(q: VaKeyQuestion): VaPublicQuestion {
   const type = q.type ?? 'MC';
   const base: VaPublicQuestion = {
@@ -125,7 +137,6 @@ export function toVaPublicQuestion(q: VaKeyQuestion): VaPublicQuestion {
   return base;
 }
 
-/** True when stored questions still carry their key. */
 export const hasEmbeddedKey = (questions: unknown): boolean =>
   Array.isArray(questions) &&
   questions.some(
@@ -153,7 +164,6 @@ export interface VaAnswerRules {
 const asRecord = (v: unknown): Record<string, unknown> =>
   typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
 
-/** Port of videoActivityAnswerRules (utils/videoActivityAnswerRules.ts); videoActivityAnswerRules.cases.json pins both. */
 export function vaAnswerRules(
   settings: unknown,
   sessionOptions: unknown

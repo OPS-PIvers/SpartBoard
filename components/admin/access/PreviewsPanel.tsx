@@ -29,6 +29,7 @@ import { PREVIEW_USE_TRACKED } from '@/utils/previewUsage';
 import { retireIssueUrl, retireSwitchIssueUrl } from './retireIssue';
 import { DistrictSwitch, WrapUpMenu, RolloutOnlyRow } from './DistrictSwitch';
 import { useGraduatedSwitches } from './useGraduatedSwitches';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const PreviewRow: React.FC<{
   featureId: GlobalFeature;
@@ -52,7 +53,6 @@ export const PreviewRow: React.FC<{
   const savedPermission = editor.getSavedPermission(featureId);
   const def = FEATURE_DEFAULTS[featureId];
   const unsaved = editor.unsavedChanges.has(featureId);
-  // A group parent graduates only once its add-ons have left Previews.
   const hasPreviewOptions =
     previewGroupChildren(featureId, previewFeatures(editor.graduated)).length >
     0;
@@ -113,7 +113,6 @@ export const PreviewRow: React.FC<{
   );
 };
 
-// The Import lists only set the level, so a flag saved as off or narrowed keeps its full row.
 const needsFullRow = (p: GlobalFeaturePermission): boolean =>
   !p.enabled ||
   (p.buildings?.length ?? 0) > 0 ||
@@ -121,7 +120,6 @@ const needsFullRow = (p: GlobalFeaturePermission): boolean =>
   rolloutLimit(p.rolloutPercent) !== null ||
   !!p.minTier;
 
-/** Everything still being tested: access flags and district switches together (D1, D12). */
 export const PreviewsPanel: React.FC = () => {
   const editor = useGlobalPermissionsEditor();
   const switches = useGraduatedSwitches();
@@ -198,7 +196,6 @@ export const PreviewsPanel: React.FC = () => {
                       usage={usage[id]}
                     />
                   );
-                // Import anything shows its own flags on its lists; Options keeps the rest.
                 const options =
                   id === 'universal-import'
                     ? group.children.filter(
@@ -220,9 +217,9 @@ export const PreviewsPanel: React.FC = () => {
                     )}
                     {options.length > 0 && (
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+                        <SectionLabel as="p" size="xs" space="none">
                           Options
-                        </p>
+                        </SectionLabel>
                         <div
                           data-testid={`preview-group-${id}`}
                           className="divide-y divide-slate-200 border-y border-slate-200"
@@ -250,9 +247,9 @@ export const PreviewsPanel: React.FC = () => {
             </p>
           )}
           {district && (
-            <h3 className="pt-3 text-xs font-bold uppercase tracking-widest text-slate-500">
+            <SectionLabel as="h3" size="xs" space="none" className="pt-3">
               District switches
-            </h3>
+            </SectionLabel>
           )}
           {district && (
             <div className="divide-y divide-slate-200 border-y border-slate-200">

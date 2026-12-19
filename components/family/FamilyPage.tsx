@@ -1,7 +1,6 @@
-// `/family/{shareId}`: a Course's public family page (docs/plans/COURSE_AND_AGENDA.md D13, D15), signed out, no app providers.
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Link2, Loader2 } from 'lucide-react';
+import { ExternalLink, Link2 } from 'lucide-react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import {
@@ -19,13 +18,14 @@ import {
   parseFamilyPath,
   readFamilyPage,
 } from './familyPageModel';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { PageLoader } from '@/components/common/PageLoader';
 
 type Load =
   | { kind: 'loading' }
   | { kind: 'unavailable' }
   | { kind: 'ready'; page: FamilyPageData };
 
-/** D15: keeps the page out of search engines and keeps its address out of the sites it links to. */
 function useFamilyPageHead(title: string | null): void {
   useEffect(() => {
     const added: HTMLMetaElement[] = [];
@@ -62,7 +62,6 @@ export const FamilyPageUnavailable: React.FC = () => {
   );
 };
 
-/** The page itself, for a loaded copy; the dev harness renders it on fixtures. */
 export const FamilyPageView: React.FC<{ page: FamilyPageData }> = ({
   page,
 }) => {
@@ -84,12 +83,17 @@ export const FamilyPageView: React.FC<{ page: FamilyPageData }> = ({
         )}
         {agenda && (
           <section className="mt-6" aria-labelledby="family-agenda-heading">
-            <h2
+            <SectionLabel
+              as="h2"
+              size="sm"
+              weight="semibold"
+              tracking="wide"
+              tone="secondary"
+              space="none"
               id="family-agenda-heading"
-              className="text-sm font-semibold uppercase tracking-wide text-slate-600"
             >
               {t('course.family.page.agenda')}
-            </h2>
+            </SectionLabel>
             <div
               className="mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white [container-type:inline-size]"
               style={{ maxWidth: previewBoxMaxWidth(agendaAspect(agenda)) }}
@@ -116,12 +120,17 @@ export const FamilyPageView: React.FC<{ page: FamilyPageData }> = ({
         )}
         {pinnedLinks.length > 0 && (
           <section className="mt-6" aria-labelledby="family-links-heading">
-            <h2
+            <SectionLabel
+              as="h2"
+              size="sm"
+              weight="semibold"
+              tracking="wide"
+              tone="secondary"
+              space="none"
               id="family-links-heading"
-              className="text-sm font-semibold uppercase tracking-wide text-slate-600"
             >
               {t('course.family.page.links')}
-            </h2>
+            </SectionLabel>
             <ul className="mt-2 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
               {pinnedLinks.map((link, i) => (
                 <li key={`${i}-${link.url}`}>
@@ -147,7 +156,6 @@ export const FamilyPageView: React.FC<{ page: FamilyPageData }> = ({
   );
 };
 
-/** Reads the one family page by its share id; a switched-off link has no document, so it reads as unavailable. */
 export const FamilyPage: React.FC = () => {
   const { t } = useTranslation();
   const shareId = parseFamilyPath(window.location.pathname);
@@ -172,13 +180,10 @@ export const FamilyPage: React.FC = () => {
   if (load.kind === 'unavailable') return <FamilyPageUnavailable />;
   if (load.kind === 'loading')
     return (
-      <div className="flex h-screen h-dvh w-full items-center justify-center bg-slate-100">
-        <Loader2
-          role="status"
-          aria-label={t('course.family.page.loading')}
-          className="h-8 w-8 animate-spin text-slate-400 motion-reduce:animate-none"
-        />
-      </div>
+      <PageLoader
+        label={t('course.family.page.loading')}
+        className="bg-slate-100"
+      />
     );
   return <FamilyPageView page={load.page} />;
 };

@@ -1,0 +1,2 @@
+- [ ] **PT-414 🤖 "Assignment resumed." for assignments created already running** (AB-332). An assignment created running (per-class rows, Google Classroom, LTI), paused, then started from its row shows no "Assignment resumed." message. The only reliable fix sets its opened time when it is created. That also makes those rows show "left open since" like other open assignments. Do it, or leave as is? Recommended: do it.
+  > Ask me on a decision card. Write my answer into AB-332 and move it to Ready.

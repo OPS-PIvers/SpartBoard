@@ -1,4 +1,3 @@
-// The student's session check and status reports: request parsing, F7 hand-over and the report throttle.
 import { describe, it, expect } from 'vitest';
 import {
   FOCUS_REPORT_BURST_MS,
@@ -6,6 +5,7 @@ import {
   applyReport,
   focusReport,
   focusStatus,
+  isStudentDeviceRequest,
   normalizeReportedHost,
   parsePushSubscription,
   parseReportRequest,
@@ -500,5 +500,18 @@ describe('focusReport', () => {
         focusReport({ sessionId: 's1' }, UID, new MemoryStore(), NOW)
       )
     ).toBe(400);
+  });
+});
+
+describe('isStudentDeviceRequest', () => {
+  it('is true only for an explicit studentDevice: true', () => {
+    expect(isStudentDeviceRequest({ protocol: 9, studentDevice: true })).toBe(
+      true
+    );
+    expect(isStudentDeviceRequest({ protocol: 9, studentDevice: 'yes' })).toBe(
+      false
+    );
+    expect(isStudentDeviceRequest({ protocol: 9 })).toBe(false);
+    expect(isStudentDeviceRequest(null)).toBe(false);
   });
 });

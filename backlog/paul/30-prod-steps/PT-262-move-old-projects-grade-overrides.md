@@ -1,0 +1,2 @@
+- [ ] **PT-262 🤖 Move old Projects grade overrides** (AB-284, #6256, dev then prod after the release). Projects grades written before #6256 keep overrides in an old field until someone grades them again. In a cloud SpartBoard thread:
+  > Run `scripts/cloud-run.sh scripts/backfill-project-grade-overrides.mjs --project dev` as a dry run, then again with `--apply`. After the release, run `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-project-grade-overrides.mjs --project prod` as a dry run and show me the count, then re-run with `--apply` after I say go.

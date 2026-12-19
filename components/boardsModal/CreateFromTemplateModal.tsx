@@ -2,7 +2,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import { Loader2, Layout, Folder } from 'lucide-react';
+import { Layout, Folder } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { db, isAuthBypass } from '@/config/firebase';
 import { DEFAULT_BOARD_BACKGROUND } from '@/config/backgrounds';
@@ -19,6 +19,7 @@ import { logError } from '@/utils/logError';
 import { migrateBoardWidgets } from '@/utils/migration';
 import { importedConnections } from '@/utils/dashboardSanitize';
 import { mockTemplateStore } from '@/hooks/useTemplateStore';
+import { Spinner } from '@/components/common/Spinner';
 
 interface Props {
   isOpen: boolean;
@@ -44,8 +45,6 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
   useEffect(() => {
     if (!isOpen) return;
     if (isAuthBypass) {
-      // In auth-bypass / E2E mode, read from the in-memory mock store.
-      // Defensive filter matches production: only show enabled templates.
       const all = mockTemplateStore.getAll().filter((tpl) => tpl.enabled);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- mock-store path of the Firestore subscription
       setTemplates(all);
@@ -64,9 +63,6 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
           ...(d.data() as AnyTemplate),
           id: d.id,
         }));
-        // Defensive: drop any docs that snuck through with enabled:false
-        // (rule changes, race conditions) so we never instantiate a
-        // disabled template.
         setTemplates(all.filter((tpl) => tpl.enabled));
         setLoading(false);
         setErrored(false);
@@ -89,10 +85,6 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
     async (tpl: DashboardTemplate) => {
       setBusyTemplateId(tpl.id);
       try {
-        // Board templates land at root with no collectionId. Spread the
-        // template's widgets/style/background into the new Dashboard.
-        // Merge Partial<GlobalStyle> with DEFAULT_GLOBAL_STYLE so the resulting
-        // Dashboard.globalStyle always satisfies the full GlobalStyle type.
         const dashboard = {
           id: crypto.randomUUID(),
           name: tpl.name,
@@ -129,12 +121,6 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
           collectionInput.parentCollectionId
         );
 
-        // Fan out Board creation sequentially under the new Collection.
-        // Sequential (not parallel) so the order field translates 1:1 to
-        // sidebar position without ordering races between concurrent
-        // createNewDashboard calls. Track per-Board success so we can
-        // roll back if every Board creation fails (same rollback strategy
-        // used elsewhere in the codebase for multi-step collection writes).
         let succeeded = 0;
         for (const board of boardInputs) {
           try {
@@ -156,8 +142,6 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
         }
 
         if (succeeded === 0) {
-          // Every Board creation failed — remove the empty Collection shell
-          // rather than leaving a stale entry in the user's sidebar.
           try {
             await deleteCollection(newCollectionId, 'delete-all');
           } catch (cleanupErr) {
@@ -213,7 +197,7 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
       <div className="space-y-3 p-1">
         {loading && (
           <div className="flex items-center gap-2 text-slate-400 text-sm">
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <Spinner size="sm" />
             {t('templatePicker.loading', {
               defaultValue: 'Loading templates…',
             })}
@@ -270,7 +254,7 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
                   </p>
                 </div>
                 {busyTemplateId === tpl.id && (
-                  <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
+                  <Spinner size="sm" tone="muted" />
                 )}
               </li>
             ))}

@@ -5,53 +5,23 @@ import axios, { type AxiosRequestConfig } from 'axios';
 interface MockDocInput {
   id: string;
   data: Record<string, unknown>;
-  /** Optional: populates ref.parent.parent.id for dashboard snapshots */
   ownerUid?: string;
-  /** Optional: when true, simulates an anonymous auth user (no email, no providers) */
   anonymous?: boolean;
-  /**
-   * Optional: when true, the member doc exists (so the user counts toward
-   * totals/domain/building buckets) but carries no `uid` — mirrors a user
-   * who was invited but has never signed in. Engagement (monthly/daily,
-   * lastSignInMs, lastEditMs) is forced to zero for these members.
-   */
   invited?: boolean;
-  /**
-   * Optional: when true, simulates a signed-in Firebase Auth user who is NOT
-   * a member of the requested org. Their auth account exists (so listUsers /
-   * getUsers still returns them) and their dashboards/AI usage still live
-   * under their uid, but the member doc at
-   * `/organizations/{orgId}/members/{email}` does NOT exist, so they must
-   * be excluded from every analytics metric.
-   */
   nonMember?: boolean;
 }
 
 const mockFirestoreState = {
   admins: new Set<string>(),
-  // Operator-org member emails whose status is deactivated.
   deactivatedMembers: new Set<string>(),
   users: [] as MockDocInput[],
   dashboards: [] as MockDocInput[],
   aiUsage: [] as MockDocInput[],
-  // Map of path → doc data for `db.doc(path).get()` mocks. Used by the
-  // adminAnalytics snapshot read tests (path:
-  // `organizations/{orgId}/analytics/snapshot`) and any future test that
-  // needs a deterministic doc fetch. Unset paths return `{ exists: false }`
-  // via the default `mockFirestore.doc` fallback.
   docs: new Map<string, Record<string, unknown>>(),
-  // Org records for the scheduled `recomputeAdminAnalytics` job. Each entry
-  // is treated as a doc under `/organizations/{id}` with the given `status`.
-  // The scheduler iterates this collection and only recomputes for orgs
-  // with status in {active, trial}.
   organizations: [] as { id: string; status: string }[],
-  // `organizations/{orgId}/analytics_days/{date}` docs keyed by full path.
   activityDays: new Map<string, Record<string, unknown>>(),
-  // `student_sections` docs for the active-student counts and history.
   studentSections: [] as { id: string; orgId: string; updatedAt: number }[],
-  // Quiz `responses` docs: [sessionsCollection, studentUid, joinedAt].
   studentResponses: [] as [string, string, number][],
-  // Verified `organizations/{orgId}/domains` docs: [orgId, '@domain'].
   verifiedDomains: [] as [string, string][],
 };
 
@@ -79,9 +49,6 @@ interface MockDocRef {
   path: string;
 }
 
-// Hoisted so cache tests can assert exact call counts across multiple
-// invocations within a single test. Without this every `collection('admins')`
-// call would build a fresh `vi.fn` and the count would always reset.
 const adminDocGet = vi.fn((id: string) =>
   Promise.resolve({
     exists: mockFirestoreState.admins.has(id),
@@ -89,8 +56,6 @@ const adminDocGet = vi.fn((id: string) =>
   })
 );
 
-// Hoisted for the same reason — the `gemini-functions` config read is the
-// other target of the `generateWithAI` cache and needs a stable mock.
 const geminiConfigDocGet = vi.fn(() =>
   Promise.resolve({
     exists: false,
@@ -98,9 +63,6 @@ const geminiConfigDocGet = vi.fn(() =>
   })
 );
 
-// Hoisted for the same reason — the `video-activity-audio-transcription`
-// permission doc read is the target of `transcribeVideoWithGemini`'s
-// accessLevel gate and needs a stable, independently resettable mock.
 const audioTranscriptionPermDocGet = vi.fn(() =>
   Promise.resolve({
     exists: false,
@@ -108,16 +70,10 @@ const audioTranscriptionPermDocGet = vi.fn(() =>
   })
 );
 
-// Hoisted mock for `@google/genai`'s `Models.generateContent`. Any handler
-// that reaches the actual Gemini call (e.g. an admin caller who clears every
-// permission gate) must hit this stub, never the real network — a unit test
-// must never depend on live network reachability to pass. Defaults to a fast
-// rejection; tests that need a specific response call `mockResolvedValueOnce`.
 const generateContentMock = vi.fn(() =>
   Promise.reject(new Error('generateContentMock: no response configured'))
 );
 
-// Storage bucket mocks.
 const storageFileGetMetadata = vi.fn(() =>
   Promise.resolve([{ size: '0', contentType: 'image/jpeg' }])
 );
@@ -131,7 +87,6 @@ const mockStorageBucket = {
   })),
 };
 
-// Leaf doc for `activity_wall_sessions/{id}/submissions/{id}`.
 const submissionRefGet = vi.fn(() =>
   Promise.resolve({
     exists: true,
@@ -144,7 +99,6 @@ const submissionDoc = {
   set: submissionRefSet,
 };
 
-// Shared transaction mocks; tests override `transactionGet` per case.
 const transactionGet = vi.fn(() =>
   Promise.resolve({
     exists: true,
@@ -246,9 +200,6 @@ const mockFirestore = {
       };
     }
 
-    // Members collection for org-scoped analytics. Each `mockFirestoreState.users`
-    // entry represents a member of the org with `id` as their uid, `email` as
-    // their member email, and `buildings` as their admin-assigned buildingIds.
     if (name.startsWith('organizations/') && name.endsWith('/members')) {
       return {
         doc: (id: string) => ({
@@ -267,9 +218,6 @@ const mockFirestore = {
                 id: (u.data.email as string | undefined) ?? u.id,
                 data: () => ({
                   email: u.data.email,
-                  // Invited-but-never-signed-in members have no uid on the
-                  // member doc. Production treats a non-string `uid` as null
-                  // and skips engagement for them.
                   uid: u.invited || u.data.unlinked ? null : u.id,
                   buildingIds: u.data.buildings ?? [],
                   lastActive: u.data.memberLastActive,
@@ -361,8 +309,6 @@ const mockFirestore = {
       };
     }
 
-    // Top-level `organizations` collection — used by the scheduled
-    // `recomputeAdminAnalytics` job to iterate every non-archived org.
     if (name === 'organizations') {
       return {
         get: vi.fn(() =>
@@ -383,7 +329,6 @@ const mockFirestore = {
     };
   }),
   collectionGroup: vi.fn((name: string) => {
-    // Only analytics tests seed domains; other suites keep the default stub.
     if (name === 'domains' && mockFirestoreState.verifiedDomains.length > 0) {
       return {
         where: (_f: string, _op: string, domain: string) => ({
@@ -448,15 +393,12 @@ const mockFirestore = {
   runTransaction: runTransactionMock,
 };
 
-// Mock firebase-admin
 vi.mock('./firebaseAdmin', () => {
   const firestoreFn = vi.fn(() => mockFirestore);
   Object.assign(firestoreFn, {
     FieldPath: {
       documentId: vi.fn(() => '__name__'),
     },
-    // Sentinels — we don't assert their payload values, but the code
-    // under test references them so they must exist.
     FieldValue: {
       delete: vi.fn(() => '__FV_DELETE__'),
       serverTimestamp: vi.fn(() => '__FV_SERVER_TIMESTAMP__'),
@@ -497,7 +439,6 @@ vi.mock('./firebaseAdmin', () => {
           const emailSet = new Set(
             ids.map((i) => i.email?.toLowerCase()).filter(Boolean)
           );
-          // Invited members have no Auth account, so email lookups miss them.
           const users = mockFirestoreState.users
             .filter(
               (u) =>
@@ -523,10 +464,6 @@ vi.mock('./firebaseAdmin', () => {
   };
 });
 
-// Mock firebase-functions/v2/https
-// onCall returns a wrapper that accepts the legacy v1 (data, context)
-// invocation pattern used by the existing tests and translates it into the
-// v2 { data, auth } request shape that the real handlers now expect.
 vi.mock('firebase-functions/v2/https', () => ({
   onCall: <T>(
     _options: unknown,
@@ -552,14 +489,10 @@ vi.mock('firebase-functions/v2/https', () => ({
   },
 }));
 
-// Mock firebase-functions/v2 (setGlobalOptions)
 vi.mock('firebase-functions/v2', () => ({
   setGlobalOptions: vi.fn(),
 }));
 
-// Mock firebase-functions/v2/scheduler — `onSchedule` returns the handler
-// directly so tests can invoke the recompute job by calling
-// `recomputeAdminAnalytics()` like a plain async function.
 vi.mock('firebase-functions/v2/scheduler', () => ({
   onSchedule: (_options: unknown, handler: () => Promise<void>) => handler,
 }));
@@ -568,7 +501,6 @@ vi.mock('firebase-functions/v2/storage', () => ({
   onObjectFinalized: (_options: unknown, handler: unknown) => handler,
 }));
 
-// Mock firebase-functions/params (defineSecret)
 vi.mock('firebase-functions/params', () => ({
   defineSecret: (name: string) => ({
     value: () => process.env[name] ?? `mock-${name}`,
@@ -576,13 +508,11 @@ vi.mock('firebase-functions/params', () => ({
   }),
 }));
 
-// The teacher gate has its own tests (aiCallerGate.test.ts); these suites test what runs after it.
 vi.mock('./aiCallerGate', () => ({
   assertAiTeacherCaller: vi.fn(() => Promise.resolve()),
   isAiTeacherCaller: vi.fn(() => Promise.resolve(true)),
 }));
 
-// Mock axios
 vi.mock('axios');
 vi.mock('dns', () => {
   const lookup = () =>
@@ -590,25 +520,16 @@ vi.mock('dns', () => {
   return { default: { promises: { lookup } }, promises: { lookup } };
 });
 
-// Stub GoogleGenAI so tests don't make live Vertex AI calls under network/CPU contention.
 vi.mock('@google/genai', async (importOriginal) => {
-  // Keep every real export (e.g. the `Type` enum used at runtime to build
-  // response schemas) — only the network-calling `GoogleGenAI` class itself
-  // needs to be replaced.
   const actual = await importOriginal<typeof import('@google/genai')>();
   return {
     ...actual,
-    // `GoogleGenAI` is invoked with `new` in aiGeneration.ts — the mock
-    // implementation must be an ordinary function (not an arrow function),
-    // since arrow functions have no [[Construct]] and throw "is not a
-    // constructor" when called via `new`.
     GoogleGenAI: vi.fn().mockImplementation(function GoogleGenAIMock() {
       return { models: { generateContent: generateContentMock } };
     }),
   };
 });
 
-// Import the function under test
 import {
   fetchExternalProxy,
   checkUrlCompatibility,
@@ -761,9 +682,6 @@ describe('fetchExternalProxy', () => {
   });
 
   it('disables axios redirects so the allowlist stays load-bearing under 3xx', async () => {
-    // SSRF guard: the allowlist check only validates the initial URL.
-    // If axios followed redirects, an allowlisted host could 302 to an
-    // arbitrary off-allowlist host and the proxy would happily fetch it.
     const mockGet = vi.mocked(axios.get);
     mockGet.mockResolvedValue({ data: {} });
 
@@ -801,9 +719,6 @@ describe('fetchExternalProxy', () => {
 
   it('translates an axios maxContentLength error into a resource-exhausted HttpsError', async () => {
     const mockGet = vi.mocked(axios.get);
-    // Axios's actual message format when the limit is exceeded. `vi.mock('axios')`
-    // auto-mocks `isAxiosError` to a fn that returns undefined; force it to
-    // return true so the size-limit branch is reached.
     vi.mocked(axios.isAxiosError).mockReturnValueOnce(true);
     mockGet.mockRejectedValue(
       new Error('maxContentLength size of 1048576 exceeded')
@@ -944,14 +859,8 @@ describe('checkUrlCompatibility', () => {
     expect(result.error).toContain('Network error on head request');
   });
 
-  // Regression: IPv6 loopback and private-range addresses were not covered
-  // by the IPv4-only blocklist patterns, letting a user submit
-  // `https://[::1]/...` to probe internal services (SSRF). The fix adds
-  // IPv6 patterns to the blocklist so these throw `invalid-argument` before
-  // `axios.head` is ever called.
   it('blocks IPv6 loopback [::1] to prevent SSRF', async () => {
     const mockHead = vi.mocked(axios.head);
-    // Should never reach axios — the guard must throw first.
     mockHead.mockResolvedValue({ headers: {} });
 
     const handler = checkUrlCompatibility as unknown as (
@@ -1064,10 +973,6 @@ describe('checkUrlCompatibility', () => {
     expect(mockHead).not.toHaveBeenCalled();
   });
 
-  // Regression: checkUrlCompatibility called axios.head() without maxRedirects:0,
-  // so a public URL that 302-redirected to a private/internal IP (e.g. the GCP
-  // metadata endpoint at 169.254.169.254) would bypass the blocklist entirely —
-  // the same SSRF redirect bypass that was already fixed in fetchExternalProxy.
   it('disables axios redirects so the SSRF blocklist stays load-bearing under 3xx', async () => {
     const mockHead = vi.mocked(axios.head);
     mockHead.mockResolvedValue({ headers: {} });
@@ -1154,32 +1059,31 @@ describe('adminAnalytics', () => {
     expect(capturedData.users.domains['district.org']).toEqual({
       total: 2,
       monthly: 2,
+      weekly: 1,
       daily: 1,
     });
     expect(capturedData.users.buildings.north).toEqual({
       total: 2,
       monthly: 1,
+      weekly: 1,
       daily: 1,
     });
     expect(capturedData.users.buildings.none).toEqual({
       total: 1,
       monthly: 1,
+      weekly: 0,
       daily: 0,
     });
     expect(capturedData.users.domainBuilding['district.org'].none).toEqual({
       total: 1,
       monthly: 1,
+      weekly: 0,
       daily: 0,
     });
     expect(capturedData.api.totalCalls).toBe(10);
   });
 
   it('counts blooms-ai usage docs toward byFeature without corrupting uid parsing', async () => {
-    // Regression for: blooms-ai was missing from GEMINI_SPECIFIC_FEATURES in
-    // adminAnalyticsCompute.ts. A doc like `uid1_blooms-ai_2026-06-02` was
-    // treated as an "overall" doc with uid = `uid1_blooms-ai`, which never
-    // matched any org member, so the call was silently dropped from totalCalls
-    // and byFeature['blooms-ai'] was never populated.
     mockFirestoreState.users = [
       {
         id: 'uid1',
@@ -1192,18 +1096,13 @@ describe('adminAnalytics', () => {
     ];
     mockFirestoreState.dashboards = [];
     mockFirestoreState.aiUsage = [
-      // Overall usage doc — should count toward totalCalls
       { id: 'uid1_2026-06-02', data: { count: 5 } },
-      // Per-feature blooms-ai doc — should count toward byFeature['blooms-ai']
-      // but NOT toward totalCalls (to avoid double-counting)
       { id: 'uid1_blooms-ai_2026-06-02', data: { count: 3 } },
     ];
 
     const result = await computeAnalyticsForOrg('orono');
 
-    // totalCalls must only count the overall doc, not the per-feature doc
     expect(result.api.totalCalls).toBe(5);
-    // byFeature must accumulate the per-feature doc
     expect(result.api.byFeature['blooms-ai']).toBe(3);
   });
 
@@ -1233,13 +1132,6 @@ describe('adminAnalytics', () => {
   });
 
   it('counts video-activity-recommend usage docs toward byFeature without corrupting uid parsing', async () => {
-    // Regression for: video-activity-recommend was missing from
-    // GEMINI_SPECIFIC_FEATURES in adminAnalyticsCompute.ts AND had no
-    // specificFeatureId assignment in generateWithAI. A doc like
-    // `uid1_video-activity-recommend_2026-06-04` was treated as an "overall"
-    // doc with uid = `uid1_video-activity-recommend`, which never matched any
-    // org member, so the call was silently dropped from totalCalls and
-    // byFeature['video-activity-recommend'] was never populated.
     mockFirestoreState.users = [
       {
         id: 'uid1',
@@ -1252,28 +1144,17 @@ describe('adminAnalytics', () => {
     ];
     mockFirestoreState.dashboards = [];
     mockFirestoreState.aiUsage = [
-      // Overall usage doc — should count toward totalCalls
       { id: 'uid1_2026-06-04', data: { count: 7 } },
-      // Per-feature video-activity-recommend doc — should count toward
-      // byFeature['video-activity-recommend'] but NOT toward totalCalls
       { id: 'uid1_video-activity-recommend_2026-06-04', data: { count: 4 } },
     ];
 
     const result = await computeAnalyticsForOrg('orono');
 
-    // totalCalls must only count the overall doc, not the per-feature doc
     expect(result.api.totalCalls).toBe(7);
-    // byFeature must accumulate the per-feature doc
     expect(result.api.byFeature['video-activity-recommend']).toBe(4);
   });
 
   it('counts dashboard-layout usage docs toward byFeature without corrupting uid parsing', async () => {
-    // Regression for: dashboard-layout was missing from GEMINI_SPECIFIC_FEATURES
-    // in adminAnalyticsCompute.ts AND had no specificFeatureId assignment in
-    // generateWithAI. A doc like `uid1_dashboard-layout_2026-06-05` was treated
-    // as an "overall" doc with uid = `uid1_dashboard-layout`, which never
-    // matched any org member, so the call was silently dropped from totalCalls
-    // and byFeature['dashboard-layout'] was never populated.
     mockFirestoreState.users = [
       {
         id: 'uid1',
@@ -1286,29 +1167,17 @@ describe('adminAnalytics', () => {
     ];
     mockFirestoreState.dashboards = [];
     mockFirestoreState.aiUsage = [
-      // Overall usage doc — should count toward totalCalls
       { id: 'uid1_2026-06-05', data: { count: 6 } },
-      // Per-feature dashboard-layout doc — should count toward
-      // byFeature['dashboard-layout'] but NOT toward totalCalls
       { id: 'uid1_dashboard-layout_2026-06-05', data: { count: 2 } },
     ];
 
     const result = await computeAnalyticsForOrg('orono');
 
-    // totalCalls must only count the overall doc, not the per-feature doc
     expect(result.api.totalCalls).toBe(6);
-    // byFeature must accumulate the per-feature doc
     expect(result.api.byFeature['dashboard-layout']).toBe(2);
   });
 
   it('counts instructional-routine usage docs toward byFeature without corrupting uid parsing', async () => {
-    // Regression for: instructional-routine was missing from
-    // GEMINI_SPECIFIC_FEATURES in adminAnalyticsCompute.ts AND had no
-    // specificFeatureId assignment in generateWithAI. A doc like
-    // `uid1_instructional-routine_2026-06-05` was treated as an "overall" doc
-    // with uid = `uid1_instructional-routine`, which never matched any org
-    // member, so the call was silently dropped from totalCalls and
-    // byFeature['instructional-routine'] was never populated.
     mockFirestoreState.users = [
       {
         id: 'uid1',
@@ -1321,28 +1190,17 @@ describe('adminAnalytics', () => {
     ];
     mockFirestoreState.dashboards = [];
     mockFirestoreState.aiUsage = [
-      // Overall usage doc — should count toward totalCalls
       { id: 'uid1_2026-06-05', data: { count: 4 } },
-      // Per-feature instructional-routine doc — should count toward
-      // byFeature['instructional-routine'] but NOT toward totalCalls
       { id: 'uid1_instructional-routine_2026-06-05', data: { count: 3 } },
     ];
 
     const result = await computeAnalyticsForOrg('orono');
 
-    // totalCalls must only count the overall doc, not the per-feature doc
     expect(result.api.totalCalls).toBe(4);
-    // byFeature must accumulate the per-feature doc
     expect(result.api.byFeature['instructional-routine']).toBe(3);
   });
 
   it('counts widget-builder usage docs toward byFeature without corrupting uid parsing', async () => {
-    // Regression for: widget-builder was missing from GEMINI_SPECIFIC_FEATURES
-    // in adminAnalyticsCompute.ts AND had no specificFeatureId assignment in
-    // generateWithAI. A doc like `uid1_widget-builder_2026-06-07` was treated
-    // as an "overall" doc with uid = `uid1_widget-builder`, which never
-    // matched any org member, so the call was silently dropped from totalCalls
-    // and byFeature['widget-builder'] was never populated.
     mockFirestoreState.users = [
       {
         id: 'uid1',
@@ -1355,28 +1213,17 @@ describe('adminAnalytics', () => {
     ];
     mockFirestoreState.dashboards = [];
     mockFirestoreState.aiUsage = [
-      // Overall usage doc — should count toward totalCalls
       { id: 'uid1_2026-06-07', data: { count: 8 } },
-      // Per-feature widget-builder doc — should count toward
-      // byFeature['widget-builder'] but NOT toward totalCalls
       { id: 'uid1_widget-builder_2026-06-07', data: { count: 5 } },
     ];
 
     const result = await computeAnalyticsForOrg('orono');
 
-    // totalCalls must only count the overall doc, not the per-feature doc
     expect(result.api.totalCalls).toBe(8);
-    // byFeature must accumulate the per-feature doc
     expect(result.api.byFeature['widget-builder']).toBe(5);
   });
 
   it('counts widget-explainer usage docs toward byFeature without corrupting uid parsing', async () => {
-    // Regression for: widget-explainer was missing from GEMINI_SPECIFIC_FEATURES
-    // in adminAnalyticsCompute.ts AND had no specificFeatureId assignment in
-    // generateWithAI. A doc like `uid1_widget-explainer_2026-06-07` was treated
-    // as an "overall" doc with uid = `uid1_widget-explainer`, which never
-    // matched any org member, so the call was silently dropped from totalCalls
-    // and byFeature['widget-explainer'] was never populated.
     mockFirestoreState.users = [
       {
         id: 'uid1',
@@ -1389,34 +1236,17 @@ describe('adminAnalytics', () => {
     ];
     mockFirestoreState.dashboards = [];
     mockFirestoreState.aiUsage = [
-      // Overall usage doc — should count toward totalCalls
       { id: 'uid1_2026-06-07', data: { count: 6 } },
-      // Per-feature widget-explainer doc — should count toward
-      // byFeature['widget-explainer'] but NOT toward totalCalls
       { id: 'uid1_widget-explainer_2026-06-07', data: { count: 2 } },
     ];
 
     const result = await computeAnalyticsForOrg('orono');
 
-    // totalCalls must only count the overall doc, not the per-feature doc
     expect(result.api.totalCalls).toBe(6);
-    // byFeature must accumulate the per-feature doc
     expect(result.api.byFeature['widget-explainer']).toBe(2);
   });
 
   it('counts video-activity-audio-transcription usage docs toward byFeature without corrupting uid parsing', async () => {
-    // Regression for: video-activity-audio-transcription must remain in
-    // GEMINI_SPECIFIC_FEATURES so that docs written by `transcribeVideoWithGemini`
-    // (shape: `{uid}_video-activity-audio-transcription_{date}`) are classified
-    // as per-feature records rather than overall records. The feature ID uses
-    // only hyphens, so split('_') gives exactly three parts:
-    //   ["uid1", "video-activity-audio-transcription", "2026-06-10"]
-    // Without the entry, `isSpecificFeature` would be false: `uidParts = slice(0,-1)` =
-    // `["uid1", "video-activity-audio-transcription"]`, so uid =
-    // `"uid1_video-activity-audio-transcription"`. That UID matches no member
-    // → doc is silently dropped (counted nowhere). With the entry present the
-    // doc lands in byFeature['video-activity-audio-transcription'] and is
-    // excluded from totalCalls to avoid double-counting.
     mockFirestoreState.users = [
       {
         id: 'uid1',
@@ -1429,10 +1259,7 @@ describe('adminAnalytics', () => {
     ];
     mockFirestoreState.dashboards = [];
     mockFirestoreState.aiUsage = [
-      // Overall usage doc — should count toward totalCalls
       { id: 'uid1_2026-06-10', data: { count: 2 } },
-      // Per-feature transcription doc — should count toward
-      // byFeature['video-activity-audio-transcription'] but NOT toward totalCalls
       {
         id: 'uid1_video-activity-audio-transcription_2026-06-10',
         data: { count: 1 },
@@ -1441,9 +1268,7 @@ describe('adminAnalytics', () => {
 
     const result = await computeAnalyticsForOrg('orono');
 
-    // totalCalls must only count the overall doc, not the per-feature doc
     expect(result.api.totalCalls).toBe(2);
-    // byFeature must accumulate the per-feature doc
     expect(result.api.byFeature['video-activity-audio-transcription']).toBe(1);
   });
 
@@ -1549,30 +1374,6 @@ describe('adminAnalytics', () => {
   });
 
   it('does not populate a phantom byFeature bucket for guided-learning (stale GEMINI_SPECIFIC_FEATURES entry)', async () => {
-    // Root cause: `guided-learning` was listed in GEMINI_SPECIFIC_FEATURES even
-    // though no Cloud Function ever writes a `{uid}_guided-learning_{date}` doc
-    // to ai_usage. `generateGuidedLearning` is admin-only and skips all usage
-    // counters entirely.
-    //
-    // With the phantom entry PRESENT, the analytics parser sets isSpecificFeature=true
-    // for any doc whose second-to-last underscore-segment is 'guided-learning'. The
-    // uid is correctly extracted (slice(0,-2)), the doc matches a member, and the
-    // count lands in aiCallsByFeature['guided-learning'] — a phantom bucket that will
-    // always be empty in production but would appear in the byFeature output if any
-    // doc with that shape existed. More critically, the count is excluded from
-    // totalAiCalls (the per-feature branch skips the totalAiCalls increment), so
-    // the analytics underreports overall usage.
-    //
-    // Fix: remove 'guided-learning' from GEMINI_SPECIFIC_FEATURES. After the fix,
-    // any doc of the form `uid_guided-learning_date` is parsed as an overall doc
-    // with uid = `uid_guided-learning` — a UID that matches no member, so the doc
-    // is silently dropped. This is the correct behavior: since generateGuidedLearning
-    // writes no usage counters at all, no such docs exist in production, and there
-    // is nothing to count.
-    //
-    // The test exposes the phantom entry: on current code a doc matching the
-    // guided-learning pattern (with a known member uid1) populates
-    // byFeature['guided-learning'], which must NOT happen.
     mockFirestoreState.users = [
       {
         id: 'uid1',
@@ -1585,29 +1386,13 @@ describe('adminAnalytics', () => {
     ];
     mockFirestoreState.dashboards = [];
     mockFirestoreState.aiUsage = [
-      // Overall usage doc to anchor totalCalls.
       { id: 'uid1_2026-06-10', data: { count: 5 } },
-      // Hypothetical doc whose second-to-last underscore-segment is 'guided-learning'.
-      // With the phantom GEMINI_SPECIFIC_FEATURES entry PRESENT, isSpecificFeature=true:
-      //   uid = 'uid1' (matches member), count goes to byFeature['guided-learning']
-      //   and is excluded from totalAiCalls.
-      // After the fix (entry removed), isSpecificFeature=false:
-      //   uid = 'uid1_guided-learning' (no member match) → doc dropped silently.
       { id: 'uid1_guided-learning_2026-06-10', data: { count: 4 } },
     ];
 
     const result = await computeAnalyticsForOrg('orono');
 
-    // The phantom byFeature bucket must NOT appear in the output.
-    // Before this fix, 'guided-learning' was in GEMINI_SPECIFIC_FEATURES, so
-    // the count of 4 landed in aiCallsByFeature['guided-learning'] and surfaced
-    // in byFeature. After the fix the entry is gone, isSpecificFeature is false,
-    // and the doc's uid doesn't match any member, so nothing is written to byFeature.
     expect(result.api.byFeature['guided-learning']).toBeUndefined();
-    // Correctness check: totalCalls should equal the overall doc's count (5).
-    // Note: this assertion passes in both pre-fix and post-fix states — in both
-    // cases the guided-learning doc's count does not reach totalAiCalls. The
-    // discriminating assertion is byFeature['guided-learning'] === undefined above.
     expect(result.api.totalCalls).toBe(5);
   });
 
@@ -1726,8 +1511,6 @@ describe('adminAnalytics', () => {
         },
       },
     ];
-    // alice has both clock and timer; bob has only clock
-    // alice appears on two dashboards — should be counted once per widget
     mockFirestoreState.dashboards = [
       {
         id: 'dash-alice-1',
@@ -1757,7 +1540,6 @@ describe('adminAnalytics', () => {
 
     const capturedData = await computeAnalyticsForOrg('orono');
 
-    // clock: 2 distinct users (alice counted once despite 2 dashboards)
     expect(capturedData.widgets.usersByType.clock.count).toBe(2);
     expect(capturedData.widgets.usersByType.clock.emails).toHaveLength(2);
     expect(capturedData.widgets.usersByType.clock.emails).toContain(
@@ -1767,7 +1549,6 @@ describe('adminAnalytics', () => {
       'bob@district.org'
     );
 
-    // timer: only alice
     expect(capturedData.widgets.usersByType.timer.count).toBe(1);
     expect(capturedData.widgets.usersByType.timer.emails).toEqual([
       'alice@district.org',
@@ -1775,7 +1556,6 @@ describe('adminAnalytics', () => {
   });
 
   it('caps usersByType emails at 20 and reports accurate count up to 100', async () => {
-    // Create 25 distinct users all with the same widget
     const users: MockDocInput[] = Array.from({ length: 25 }, (_, i) => ({
       id: `uid_${i}`,
       data: {
@@ -1793,9 +1573,7 @@ describe('adminAnalytics', () => {
 
     const capturedData = await computeAnalyticsForOrg('orono');
 
-    // All 25 distinct users tracked (well within the 100-cap)
     expect(capturedData.widgets.usersByType.clock.count).toBe(25);
-    // Emails preview capped at 20
     expect(capturedData.widgets.usersByType.clock.emails).toHaveLength(20);
   });
 
@@ -1854,42 +1632,28 @@ describe('adminAnalytics', () => {
 
     const capturedData = await computeAnalyticsForOrg('orono');
 
-    // Only the teacher should be counted — anonymous users excluded
     expect(capturedData.users.total).toBe(1);
     expect(capturedData.users.registered).toBe(1);
     expect(capturedData.users.monthly).toBe(1);
     expect(capturedData.users.daily).toBe(1);
 
-    // No 'unknown' domain should appear
     expect(capturedData.users.domains['unknown']).toBeUndefined();
     expect(capturedData.users.domains['school.org']).toEqual({
       total: 1,
       monthly: 1,
+      weekly: 1,
       daily: 1,
     });
 
-    // Only teacher's dashboard counted
     expect(capturedData.users.withDashboards).toBe(1);
     expect(capturedData.dashboards.total).toBe(1);
 
-    // Only teacher's AI usage counted
     expect(capturedData.api.totalCalls).toBe(5);
   });
 
   it('excludes signed-in auth users who are not members of the requested org', async () => {
-    // Tenant-isolation contract: membership is determined by the presence of
-    // a member doc at `/organizations/{orgId}/members/{email}`, NOT by the
-    // user's email domain or the existence of a Firebase Auth account. A
-    // signed-in user must not leak into analytics just because they:
-    //   (a) belong to a different org (foreign domain), OR
-    //   (b) share an approved domain with real members but were never invited
-    //       (e.g., signed in via Google SSO, got an auth account, created
-    //       some dashboards, but the admin never added them to the roster).
-    // Locks in the fix for the "foreign-domain users leaking into analytics"
-    // bug (PR #1375) and the related "approved-domain but not invited" case.
     const now = Date.now();
     mockFirestoreState.users = [
-      // Real org member.
       {
         id: 'uid_member',
         data: {
@@ -1898,8 +1662,6 @@ describe('adminAnalytics', () => {
           buildings: ['north'],
         },
       },
-      // Case (a): signed-in auth user from a different org — real email,
-      // real uid, real dashboards, but no member doc for this org.
       {
         id: 'uid_foreign',
         nonMember: true,
@@ -1909,10 +1671,6 @@ describe('adminAnalytics', () => {
           buildings: [],
         },
       },
-      // Case (b): signed-in auth user whose email domain MATCHES the real
-      // member's domain (e.g., an approved-domain user who SSO'd in but was
-      // never invited). Must still be excluded — domain match alone doesn't
-      // grant org membership.
       {
         id: 'uid_uninvited_same_domain',
         nonMember: true,
@@ -1956,32 +1714,25 @@ describe('adminAnalytics', () => {
 
     const capturedData = await computeAnalyticsForOrg('orono');
 
-    // Only the invited member counts toward totals.
     expect(capturedData.users.total).toBe(1);
 
-    // Foreign domain must not surface.
     expect(capturedData.users.domains['other-district.org']).toBeUndefined();
 
-    // Approved-but-uninvited user must not inflate the approved-domain
-    // bucket — the bucket total matches the member roster, not the auth
-    // population that happens to share a domain.
     expect(capturedData.users.domains['school.org']).toEqual({
       total: 1,
       monthly: 1,
+      weekly: 1,
       daily: 1,
     });
 
-    // Non-member dashboards/AI usage must not leak into totals.
     expect(capturedData.users.withDashboards).toBe(1);
     expect(capturedData.dashboards.total).toBe(1);
     expect(capturedData.api.totalCalls).toBe(5);
 
-    // Non-member widget types must not show up.
     expect(capturedData.widgets.usersByType.timer).toBeUndefined();
     expect(capturedData.widgets.usersByType.stopwatch).toBeUndefined();
     expect(capturedData.widgets.usersByType.clock?.count).toBe(1);
 
-    // Neither non-member may appear in the per-user drilldown.
     const foreignRow = capturedData.users.userList.find(
       (u: { email: string }) => u.email === 'foreign@other-district.org'
     );
@@ -1995,7 +1746,6 @@ describe('adminAnalytics', () => {
   it('counts invited-but-never-signed-in members toward totals with zero engagement', async () => {
     const now = Date.now();
     mockFirestoreState.users = [
-      // Active signed-in member with a recent dashboard edit.
       {
         id: 'uid_active',
         data: {
@@ -2004,9 +1754,6 @@ describe('adminAnalytics', () => {
           buildings: ['north'],
         },
       },
-      // Invited member: member doc exists but `uid` is null on the doc,
-      // so there is no Auth metadata to join and no dashboards can be
-      // attributed. Should still count toward total/domain/building.
       {
         id: 'uid_invited_unused',
         data: {
@@ -2029,27 +1776,24 @@ describe('adminAnalytics', () => {
 
     const capturedData = await computeAnalyticsForOrg('orono');
 
-    // Totals include the invited member.
     expect(capturedData.users.total).toBe(2);
-    // Only the active member has a recent edit.
     expect(capturedData.users.monthly).toBe(1);
     expect(capturedData.users.daily).toBe(1);
 
-    // Domain bucket: both members share the same domain.
     expect(capturedData.users.domains['district.org']).toEqual({
       total: 2,
       monthly: 1,
+      weekly: 1,
       daily: 1,
     });
 
-    // Building bucket: both members are assigned to 'north'.
     expect(capturedData.users.buildings.north).toEqual({
       total: 2,
       monthly: 1,
+      weekly: 1,
       daily: 1,
     });
 
-    // Per-user drilldown: the invited member is present with zero engagement.
     const invitedRow = capturedData.users.userList.find(
       (u) => u.email === 'invited@district.org'
     );
@@ -2061,7 +1805,6 @@ describe('adminAnalytics', () => {
     expect(invitedRow.isMonthlyActive).toBe(false);
     expect(invitedRow.isDailyActive).toBe(false);
 
-    // Only the active member owns a dashboard.
     expect(capturedData.users.withDashboards).toBe(1);
     expect(capturedData.dashboards.total).toBe(1);
   });
@@ -2070,7 +1813,6 @@ describe('adminAnalytics', () => {
     const now = Date.now();
     const day = 24 * 60 * 60 * 1000;
     mockFirestoreState.users = [
-      // Seeded admin: no uid on the member doc, but a real Auth account.
       {
         id: 'uid_seeded',
         data: {
@@ -2081,7 +1823,6 @@ describe('adminAnalytics', () => {
           unlinked: true,
         },
       },
-      // Uses the app without editing boards; only the member stamp is recent.
       {
         id: 'uid_viewer',
         data: {
@@ -2148,9 +1889,6 @@ describe('adminAnalytics', () => {
     await (adminAnalytics as any)(mockReq, mockRes);
 
     expect(statusSpy).toHaveBeenCalledWith(400);
-    // The error body and X-Request-Id header must carry the same
-    // correlation id so Cloud Logging alerts can be pivoted back to the
-    // exact client-visible response.
     const jsonCall = jsonSpy.mock.calls[0]?.[0] as
       { error?: string; requestId?: string } | undefined;
     expect(jsonCall?.error).toBe('invalid-argument');
@@ -2164,7 +1902,6 @@ describe('adminAnalytics', () => {
   });
 
   it('returns 403 when caller is neither super admin nor an org admin', async () => {
-    // No /admins entry and no member doc for this caller → denied.
     mockFirestoreState.admins = new Set<string>();
 
     /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call */
@@ -2202,21 +1939,8 @@ describe('adminAnalytics', () => {
   });
 
   it('rejects cross-org callers and never reads the requested orgs data', async () => {
-    // Cross-tenant isolation contract: a caller who is a member of org-a must
-    // not be able to receive org-b analytics by passing `orgId: 'org-b'`.
-    // Membership is decided by the per-org member doc at
-    // `/organizations/{orgId}/members/{email}`. Existing nonMember tests prove
-    // that a non-member's *own* data is excluded from totals — they do NOT
-    // prove that a member of one org is rejected when probing another org.
-    // Locks in the auth gate at the top of `adminAnalytics` (see lines
-    // ~2113-2144 of functions/src/index.ts) and guarantees the function never
-    // touches `organizations/org-b/*` Firestore paths after the gate fails.
-
-    // No super-admin entry; alice is not in /admins.
     mockFirestoreState.admins = new Set<string>();
 
-    // Caller is alice@org-a.com (the verifyIdToken mock normally returns
-    // admin@school.org — override for this test only).
     /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment */
     const adminMock = (await import('./firebaseAdmin')) as any;
     const originalAuth = adminMock.auth;
@@ -2228,17 +1952,9 @@ describe('adminAnalytics', () => {
       getUsers: vi.fn().mockResolvedValue({ users: [] }),
     }));
 
-    // Spy on Firestore reads. The default `mockFirestore.doc(...).get()` returns
-    // `{ exists: false }`, so the per-org member doc lookup at
-    // `organizations/org-b/members/alice@org-a.com` resolves to "not a member"
-    // and the function must short-circuit with 403 before reading the org-b
-    // members collection.
     const docSpy = vi.spyOn(mockFirestore, 'doc');
     const collectionSpy = vi.spyOn(mockFirestore, 'collection');
 
-    // Org-b is seeded with data that MUST NOT leak. If the auth gate ever
-    // misfires and the streaming reads run, these values would surface in the
-    // response.
     mockFirestoreState.users = [
       {
         id: 'uid_orgb_member',
@@ -2284,16 +2000,11 @@ describe('adminAnalytics', () => {
     try {
       await (adminAnalytics as any)(mockReq, mockRes);
 
-      // Forbidden: alice is not a member of org-b and not a super admin.
       expect(statusSpy).toHaveBeenCalledWith(403);
       const jsonCall = jsonSpy.mock.calls[0]?.[0] as
         { error?: string } | undefined;
       expect(jsonCall?.error).toBe('permission-denied');
 
-      // Tenant isolation: the auth gate must run BEFORE any reads against
-      // `organizations/org-b/*`. The post-gate code paths read
-      // `collection('organizations/org-b/members')`, `collectionGroup('dashboards')`,
-      // etc. None of those should have fired.
       const orgBMembersCalled = collectionSpy.mock.calls.some(
         (call) =>
           typeof call[0] === 'string' &&
@@ -2303,24 +2014,16 @@ describe('adminAnalytics', () => {
       );
       expect(orgBMembersCalled).toBe(false);
 
-      // The org-b roster fetch is also exposed via `db.doc()` in adjacent
-      // helpers; assert nothing under organizations/org-b was fetched beyond
-      // the gate's single member-doc lookup.
       const orgBDocReads = docSpy.mock.calls.filter(
         (call) =>
           typeof call[0] === 'string' &&
           call[0].startsWith('organizations/org-b/')
       );
-      // Exactly one allowed read: the auth gate's
-      // `organizations/org-b/members/{email}` probe. Anything else is a leak.
       expect(orgBDocReads.length).toBe(1);
       expect(orgBDocReads[0][0]).toBe(
         'organizations/org-b/members/alice@org-a.com'
       );
 
-      // The actual streaming reads (collectionGroup('dashboards')) must not
-      // have run either. `mockFirestore.collectionGroup` is the entry point;
-      // assert it was never called.
       expect(mockFirestore.collectionGroup).not.toHaveBeenCalled();
     } finally {
       adminMock.auth = originalAuth;
@@ -2331,12 +2034,6 @@ describe('adminAnalytics', () => {
   });
 
   it('returns 503 when no analytics snapshot exists yet for the org', async () => {
-    // Cold-start contract: a brand-new org has no entry at
-    // `organizations/{orgId}/analytics/snapshot` until the scheduled
-    // `recomputeAdminAnalytics` job has run at least once. The HTTP handler
-    // must return a deterministic 503 with `error: 'not-yet-computed'` so
-    // the UI can show "Analytics ready after the next scheduled refresh"
-    // rather than spinning forever or surfacing a generic error.
     /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call */
     const statusSpy = vi.fn().mockReturnThis();
     const jsonSpy = vi.fn().mockReturnThis();
@@ -2364,19 +2061,12 @@ describe('adminAnalytics', () => {
     expect(jsonCall?.error).toBe('not-yet-computed');
     expect(jsonCall?.message ?? '').toMatch(/scheduled refresh/i);
 
-    // Crucially: the snapshot-only hot path must not have hit either of the
-    // unbounded streaming reads that the old inline-compute implementation
-    // did. Verifies the cost-saving invariant — if a regression reintroduces
-    // the streams, this assertion catches it.
     expect(mockFirestore.collectionGroup).not.toHaveBeenCalled();
     /* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call */
   });
 
   it('returns the cached snapshot payload + meta when one exists', async () => {
-    // Seed a snapshot doc at the canonical path. The hot path should read
-    // this verbatim and round-trip the payload to the caller alongside the
-    // freshness metadata the UI badge consumes.
-    const computedAt = Date.now() - 60 * 60 * 1000; // 1 hour ago
+    const computedAt = Date.now() - 60 * 60 * 1000;
     const nextRecomputeAt = computedAt + 24 * 60 * 60 * 1000;
     const seedSnapshot: AnalyticsSnapshotDoc = {
       schemaVersion: SNAPSHOT_SCHEMA_VERSION,
@@ -2389,10 +2079,13 @@ describe('adminAnalytics', () => {
           registered: 7,
           registeredIsFallback: false,
           monthly: 5,
+          weekly: 3,
           daily: 2,
           withDashboards: 6,
-          domains: { 'district.org': { total: 7, monthly: 5, daily: 2 } },
-          buildings: { north: { total: 7, monthly: 5, daily: 2 } },
+          domains: {
+            'district.org': { total: 7, monthly: 5, weekly: 3, daily: 2 },
+          },
+          buildings: { north: { total: 7, monthly: 5, weekly: 3, daily: 2 } },
           domainBuilding: {},
           userList: [],
         },
@@ -2438,8 +2131,6 @@ describe('adminAnalytics', () => {
     await (adminAnalytics as any)(mockReq, mockRes);
     /* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call */
 
-    // 200 (no explicit status call — Express defaults to 200 when only
-    // `res.json` is invoked).
     expect(statusSpy).not.toHaveBeenCalledWith(503);
     expect(statusSpy).not.toHaveBeenCalledWith(500);
 
@@ -2453,7 +2144,6 @@ describe('adminAnalytics', () => {
     expect(body.meta?.computedAt).toBe(computedAt);
     expect(body.meta?.nextRecomputeAt).toBe(nextRecomputeAt);
 
-    // No streaming reads on the cached path.
     expect(mockFirestore.collectionGroup).not.toHaveBeenCalled();
   });
 });
@@ -2471,7 +2161,6 @@ describe('recomputeAdminAnalytics (scheduled)', () => {
     mockFirestoreState.activityDays = new Map();
     mockFirestoreState.studentSections = [];
     mockFirestoreState.studentResponses = [];
-    // The 5 AM CDT run; midday runs skip saving the day.
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(Date.UTC(2026, 9, 2, 10, 0, 30));
   });
@@ -2667,7 +2356,6 @@ describe('recomputeAdminAnalytics (scheduled)', () => {
     expect(snapshot.payload.history?.days.at(-1)).toEqual(
       expect.objectContaining({ date: '2026-10-01', dau: 1 })
     );
-    // Next run is 3 PM CDT.
     expect(snapshot.nextRecomputeAt).toBe(Date.UTC(2026, 9, 2, 20));
   });
 
@@ -2728,7 +2416,6 @@ describe('recomputeAdminAnalytics (scheduled)', () => {
       )
     ).toBeDefined();
 
-    // The marker stops a second fill even after estimated days are cleared.
     for (const [path] of estimated)
       mockFirestoreState.activityDays.delete(path);
     await run();
@@ -2738,19 +2425,12 @@ describe('recomputeAdminAnalytics (scheduled)', () => {
   });
 
   it('writes a snapshot doc only for orgs with status active or trial; skips archived', async () => {
-    // Mix of statuses across three orgs. The scheduler must recompute for
-    // the active + trial ones and explicitly skip the archived org so a
-    // legacy/deactivated tenant doesn't waste compute on every run.
     mockFirestoreState.organizations = [
       { id: 'orono', status: 'active' },
       { id: 'demo-school', status: 'trial' },
       { id: 'legacy-school', status: 'archived' },
     ];
 
-    // Seed a single member so `computeAnalyticsForOrg` has a roster to iterate.
-    // Reused across orgs since `mockFirestoreState.users` is global to the
-    // mock; the per-org `members` collection lookup returns the same list,
-    // which is fine for the org-filtering assertion this test is about.
     mockFirestoreState.users = [
       {
         id: 'uid-1',
@@ -2762,16 +2442,8 @@ describe('recomputeAdminAnalytics (scheduled)', () => {
       },
     ];
 
-    // The test mock for `firebase-functions/v2/scheduler` returns the inner
-    // handler directly, so the type-system view (a `ScheduleFunction` taking
-    // event + context) doesn't match the actual runtime shape (a thunk).
-    // Cast to a no-arg async function for the call.
     await (recomputeAdminAnalytics as unknown as () => Promise<void>)();
 
-    // The two active/trial orgs each got a snapshot written; the archived
-    // org did not. Verifies the `ACTIVE_ORG_STATUSES` filter at the top of
-    // the scheduler — a regression that recomputes archived orgs would
-    // immediately get caught here.
     expect(
       mockFirestoreState.docs.get('organizations/orono/analytics/snapshot')
     ).toBeDefined();
@@ -2786,9 +2458,6 @@ describe('recomputeAdminAnalytics (scheduled)', () => {
       )
     ).toBeUndefined();
 
-    // Snapshot shape: schemaVersion + computedAt + nextRecomputeAt (the
-    // noon run) + payload. Lock in the contract the reader at
-    // `readAnalyticsSnapshot` enforces.
     const written = mockFirestoreState.docs.get(
       'organizations/orono/analytics/snapshot'
     ) as unknown as AnalyticsSnapshotDoc;
@@ -2799,11 +2468,6 @@ describe('recomputeAdminAnalytics (scheduled)', () => {
   });
 
   it('survives a per-org compute failure and continues to the next org', async () => {
-    // Pin the failure: the first org's member-roster read rejects, while
-    // the second org's read succeeds. The scheduler must log the failure,
-    // skip writing a snapshot for the failing org, and still complete the
-    // recompute for the healthy one. Without this resilience, a single
-    // misconfigured org would starve every other tenant of fresh analytics.
     mockFirestoreState.organizations = [
       { id: 'broken-org', status: 'active' },
       { id: 'healthy-org', status: 'active' },
@@ -2819,14 +2483,6 @@ describe('recomputeAdminAnalytics (scheduled)', () => {
       },
     ];
 
-    // Force the first call to `collection('organizations/broken-org/members')`
-    // to reject. Subsequent calls (healthy-org) use the normal mock path.
-    //
-    // Direct property replacement rather than `vi.spyOn` because spying on a
-    // property that's already a `vi.fn()` collapses identities — the captured
-    // "original" reference ends up being the spy itself, and a delegating
-    // impl that calls `original(name)` infinite-loops. Swapping the property
-    // with a fresh wrapper and calling the saved original breaks the cycle.
     const originalCollection = mockFirestore.collection;
     const wrappedCollection = vi.fn((name: string) => {
       if (name === 'organizations/broken-org/members') {
@@ -2841,10 +2497,6 @@ describe('recomputeAdminAnalytics (scheduled)', () => {
     mockFirestore.collection = wrappedCollection;
 
     try {
-      // The test mock for `firebase-functions/v2/scheduler` returns the inner
-      // handler directly, so the type-system view (a `ScheduleFunction` taking
-      // event + context) doesn't match the actual runtime shape (a thunk).
-      // Cast to a no-arg async function for the call.
       await (recomputeAdminAnalytics as unknown as () => Promise<void>)();
 
       expect(
@@ -2863,11 +2515,6 @@ describe('recomputeAdminAnalytics (scheduled)', () => {
   });
 
   it('throws when every active org fails so Cloud Scheduler marks the run failed', async () => {
-    // Mixed-results path is silent so a single misconfigured org doesn't spam
-    // alerts (covered by the test above). But if every active org fails,
-    // there's nothing to log-alert on per-org and the scheduler run looks
-    // healthy by default — the throw is what tells Cloud Scheduler to mark
-    // the run failed so the next-run-failure alarm fires.
     mockFirestoreState.organizations = [
       { id: 'broken-org-1', status: 'active' },
       { id: 'broken-org-2', status: 'active' },
@@ -2900,13 +2547,6 @@ describe('recomputeAdminAnalytics (scheduled)', () => {
 });
 
 describe('getPseudonymsForAssignmentV1', () => {
-  // The PII gate at functions/src/index.ts ~3087-3137 verifies that the
-  // calling teacher actually teaches the requested class via
-  //   (classesResp.data.classes ?? []).some((c) => c.sourcedId === classId)
-  // before disclosing student names + pseudonyms. A regression here would
-  // leak student PII across teacher boundaries. These tests pin the
-  // behaviour of that predicate (strict ===, no normalization, deny on
-  // missing/empty teacher records).
   const TEACHER_AUTH = {
     uid: 'teacher-uid',
     token: {
@@ -2916,27 +2556,21 @@ describe('getPseudonymsForAssignmentV1', () => {
     },
   };
 
-  // Build URL-aware axios.get mock: dispatches by URL substring so that the
-  // teacher lookup, the teacher's classes lookup, and the class students
-  // lookup can each return distinct payloads.
   const installAxiosMock = (responses: {
     teacher?: unknown;
     classes?: unknown;
     students?: unknown;
   }) => {
     vi.mocked(axios.get).mockImplementation((url: string) => {
-      // Teacher lookup: /ims/oneroster/v1p1/users (with email filter)
       if (url.endsWith('/ims/oneroster/v1p1/users')) {
         return Promise.resolve({ data: responses.teacher ?? { users: [] } });
       }
-      // Teacher's classes: /ims/oneroster/v1p1/users/{sourcedId}/classes
       if (
         url.includes('/ims/oneroster/v1p1/users/') &&
         url.endsWith('/classes')
       ) {
         return Promise.resolve({ data: responses.classes ?? { classes: [] } });
       }
-      // Class students: /ims/oneroster/v1p1/classes/{classId}/students
       if (
         url.includes('/ims/oneroster/v1p1/classes/') &&
         url.endsWith('/students')
@@ -2953,9 +2587,6 @@ describe('getPseudonymsForAssignmentV1', () => {
     mockFirestoreState.users = [];
     mockFirestoreState.dashboards = [];
     mockFirestoreState.aiUsage = [];
-    // Provide non-empty secret values so the early "Server configuration
-    // missing" guard is not hit; the defineSecret mock falls back to
-    // `mock-${name}` when env vars are absent.
     process.env.STUDENT_PSEUDONYM_HMAC_SECRET = 'test-hmac-secret';
     process.env.CLASSLINK_CLIENT_ID = 'test-client-id';
     process.env.CLASSLINK_CLIENT_SECRET = 'test-client-secret';
@@ -3021,7 +2652,6 @@ describe('getPseudonymsForAssignmentV1', () => {
         if (url.endsWith('/classes')) {
           return Promise.resolve({ data: { classes: [{ sourcedId: 'c-1' }] } });
         }
-        // ClassLink serves 100 rows unless told otherwise.
         const params = (cfg?.params ?? {}) as Record<string, string>;
         const limit = Number(params.limit ?? 100);
         const offset = Number(params.offset ?? 0);
@@ -3052,7 +2682,6 @@ describe('getPseudonymsForAssignmentV1', () => {
         ],
       },
       classes: { classes: [{ sourcedId: 'c-1', title: 'Period 1' }] },
-      // students should never be requested if the gate denies — but harmless if it is.
       students: { users: [] },
     });
 
@@ -3063,10 +2692,6 @@ describe('getPseudonymsForAssignmentV1', () => {
   });
 
   it('rejects on case-mismatched classId because the predicate is strict equality', async () => {
-    // The predicate is `c.sourcedId === classId` with no normalization. 'C-1'
-    // and 'c-1' must not match. If this test ever fails, someone introduced
-    // case-folding into the gate — re-evaluate whether that's safe before
-    // updating the test.
     installAxiosMock({
       teacher: {
         users: [
@@ -3109,9 +2734,6 @@ describe('getPseudonymsForAssignmentV1', () => {
   });
 
   it('rejects when OneRoster returns an empty users array (teacher not in roster)', async () => {
-    // Production short-circuits on `(teacherResp.data.users ?? [])[0]` being
-    // undefined and throws not-found rather than crashing on `.classes` of
-    // undefined. This locks in the "deny, not crash" behaviour.
     installAxiosMock({
       teacher: { users: [] },
     });
@@ -3123,9 +2745,6 @@ describe('getPseudonymsForAssignmentV1', () => {
   });
 
   it('rejects callers whose token carries studentRole=true', async () => {
-    // Students must never reach the teacher-only endpoint, even if they
-    // somehow obtain an email-bearing token. The gate at lines ~3053-3056
-    // throws permission-denied with "Teacher account required.".
     const handler = getPseudonymsForAssignmentV1 as any;
     await expect(
       handler(
@@ -3143,24 +2762,8 @@ describe('getPseudonymsForAssignmentV1', () => {
     ).rejects.toThrow('Teacher account required.');
   });
 
-  // ── Test-class branch ─────────────────────────────────────────────────
-  // These tests cover the branch added to resolve names for SSO students
-  // who logged in via the `studentLoginV1` test bypass (test classes are
-  // admin-managed mocks under `organizations/{orgId}/testClasses` that
-  // bypass ClassLink/OneRoster entirely).
-
   /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return */
 
-  /**
-   * Wires up the mockFirestore primitives for the test-class branch:
-   *   db.doc('organizations/{org}/members/{email}')   — membership gate
-   *   db.doc('organizations/{org}/testClasses/{cid}') — test-class doc
-   *   db.collection('users/{uid}/rosters').where('testClassId','==',cid)
-   *                                                   — ownership gate
-   *
-   * Pass `null` for `testClass` to simulate a non-existent test-class doc
-   * (so the function falls through to the ClassLink branch).
-   */
   const installTestClassMocks = (opts: {
     orgId: string;
     teacherEmailLower: string;
@@ -3216,9 +2819,6 @@ describe('getPseudonymsForAssignmentV1', () => {
       },
       roleId: 'domain_admin',
     });
-    // axios.get must NOT be called for the test-class branch — assert by
-    // not installing any URL-aware responses (default reject would surface
-    // an unexpected ClassLink call as a test failure).
 
     const handler = getPseudonymsForAssignmentV1 as any;
     const result = (await handler(
@@ -3241,13 +2841,11 @@ describe('getPseudonymsForAssignmentV1', () => {
       >;
     };
 
-    // Two members → two pseudonym entries, keyed by lowercased email.
     expect(Object.keys(result.pseudonyms).sort()).toEqual([
       'otherstudent@orono.k12.mn.us',
       'sstudent25@orono.k12.mn.us',
     ]);
 
-    // Display name is the email local-part (matches the import dialog).
     expect(result.pseudonyms['sstudent25@orono.k12.mn.us'].givenName).toBe(
       'sstudent25'
     );
@@ -3256,9 +2854,6 @@ describe('getPseudonymsForAssignmentV1', () => {
       'otherstudent'
     );
 
-    // The studentUid is the same HMAC formula `studentLoginV1` uses for
-    // test-bypass tokens (`HMAC(secret, "sid:test:{emailLower}")`). If the
-    // formulas drift, name resolution silently breaks — pin them together.
     const cryptoJs = await import('crypto-js');
     const expectedSstudent25Uid = cryptoJs
       .HmacSHA256('sid:test:sstudent25@orono.k12.mn.us', 'test-hmac-secret')
@@ -3267,7 +2862,6 @@ describe('getPseudonymsForAssignmentV1', () => {
       expectedSstudent25Uid
     );
 
-    // targetRefKey mirrors the refKey format used by studentAssignmentTargets.ts
     expect(result.pseudonyms['sstudent25@orono.k12.mn.us'].targetRefKey).toBe(
       'test:sstudent25@orono.k12.mn.us'
     );
@@ -3275,8 +2869,6 @@ describe('getPseudonymsForAssignmentV1', () => {
       'test:otherstudent@orono.k12.mn.us'
     );
 
-    // Axios was NOT called — confirms the test-class branch short-circuits
-    // before any ClassLink lookup.
     expect(vi.mocked(axios.get)).not.toHaveBeenCalled();
   });
 
@@ -3338,8 +2930,6 @@ describe('getPseudonymsForAssignmentV1', () => {
       testClass: null, // ← real ClassLink class, not a test class
       roleId: 'teacher', // ← irrelevant; the authority gate is only for test classes
     });
-    // Configure the standard ClassLink mocks so the fall-through path
-    // can complete and we can assert the existing branch behavior.
     installAxiosMock({
       teacher: {
         users: [
@@ -3369,9 +2959,6 @@ describe('getPseudonymsForAssignmentV1', () => {
       { auth: TEACHER_AUTH }
     )) as { pseudonyms: Record<string, unknown> };
 
-    // The ClassLink branch keys by sourcedId, NOT by email. If this assertion
-    // ever fails, double-check that the test-class branch isn't accidentally
-    // catching real ClassLink classes.
     expect(result.pseudonyms['student-1-sid']).toBeDefined();
     expect(vi.mocked(axios.get)).toHaveBeenCalled();
   });
@@ -3380,9 +2967,6 @@ describe('getPseudonymsForAssignmentV1', () => {
 });
 
 describe('getClassLinkRosterV1 chunked fan-out', () => {
-  // Without batching, a teacher with N classes triggers N simultaneous HTTP
-  // requests at ClassLink — audit item #5. The chunk size is 15 so peak
-  // in-flight student requests must never exceed 15.
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -3406,14 +2990,10 @@ describe('getClassLinkRosterV1 chunked fan-out', () => {
       if (url.endsWith('/teacher-sid/classes')) {
         return Promise.resolve({ data: { classes } });
       }
-      // Student fetches — track concurrency.
       studentCalls += 1;
       inFlight += 1;
       peakInFlight = Math.max(peakInFlight, inFlight);
       return new Promise((resolve) => {
-        // Defer resolution to the next microtask so multiple in-flight
-        // requests overlap if (and only if) the handler kicks them off
-        // in parallel within a batch.
         setImmediate(() => {
           inFlight -= 1;
           resolve({ data: { users: [] } });
@@ -3440,18 +3020,11 @@ describe('getClassLinkRosterV1 chunked fan-out', () => {
     expect(result.classes).toHaveLength(50);
     expect(studentCalls).toBe(50);
     expect(peakInFlight).toBeLessThanOrEqual(15);
-    // 50 classes / 15 chunk size = 4 sequential batches (15 + 15 + 15 + 5).
-    // Peak in-flight should equal the chunk size for the first three.
     expect(peakInFlight).toBeGreaterThan(1);
   });
 });
 
 describe('generateWithAI read caching', () => {
-  // Cloud Functions 2nd-gen reuses warm instances, so the module-scope
-  // caches in index.ts should turn repeat reads into no-ops within a
-  // single warm instance (audit doc item #3). These tests pin that
-  // contract — without them, a future refactor could silently restore
-  // the per-invocation Firestore reads.
   beforeEach(() => {
     vi.clearAllMocks();
     mockFirestoreState.admins = new Set<string>();
@@ -3488,7 +3061,6 @@ describe('generateWithAI read caching', () => {
     await __getCachedAdminStatus(db, 'user@school.org');
     await __getCachedAdminStatus(db, 'admin@school.org');
 
-    // First call for each email reads; the third call (repeat) is cached.
     expect(adminDocGet).toHaveBeenCalledTimes(2);
   });
 
@@ -3502,77 +3074,43 @@ describe('generateWithAI read caching', () => {
   });
 
   it('evicts the least-recently-used entry when the admin cache exceeds its bound', async () => {
-    // Pins the size-cap contract — a warm instance that sees many distinct
-    // callers must not grow the Map unboundedly. The cache is LRU, so
-    // after filling beyond the cap the oldest *by recency* entries are
-    // evicted; entries that were never re-touched stay at the front of
-    // the eviction queue.
     const db = admin.firestore();
-    // The implementation cap is 500; fill past it with unique emails.
-    // Reading 510 distinct emails forces 10 evictions starting from the
-    // oldest insertions.
     for (let i = 0; i < 510; i++) {
       await __getCachedAdminStatus(db, `bulk-${i}@school.org`);
     }
     expect(adminDocGet).toHaveBeenCalledTimes(510);
 
-    // The first 10 should have been evicted. A re-probe of bulk-0 must
-    // miss the cache and trigger another Firestore read.
     await __getCachedAdminStatus(db, 'bulk-0@school.org');
     expect(adminDocGet).toHaveBeenCalledTimes(511);
 
-    // bulk-509 (the most recent) is still cached.
     await __getCachedAdminStatus(db, 'bulk-509@school.org');
     expect(adminDocGet).toHaveBeenCalledTimes(511);
   });
 
   it('LRU: a recently-accessed key survives eviction pressure that would drop it under FIFO', async () => {
-    // The regression this guards against: under FIFO, a frequently-hit
-    // key written early gets evicted by one-off lookups. Under LRU, a
-    // hit promotes the key to the tail and it survives.
     const db = admin.firestore();
 
-    // Insert bulk-0 first, then fill the cache up to (but not over) the
-    // cap with 499 other distinct keys. After this, bulk-0 is the oldest
-    // by insertion order.
     await __getCachedAdminStatus(db, 'bulk-0@school.org');
     for (let i = 1; i < 500; i++) {
       await __getCachedAdminStatus(db, `bulk-${i}@school.org`);
     }
     expect(adminDocGet).toHaveBeenCalledTimes(500);
 
-    // Touch bulk-0 again — under LRU this promotes it to most-recently-used.
-    // No Firestore read because it's still cached.
     await __getCachedAdminStatus(db, 'bulk-0@school.org');
     expect(adminDocGet).toHaveBeenCalledTimes(500);
 
-    // Now push 10 brand-new entries past the cap. Under FIFO bulk-0 would
-    // be evicted first; under LRU bulk-1 is now the oldest and gets dropped.
     for (let i = 500; i < 510; i++) {
       await __getCachedAdminStatus(db, `bulk-${i}@school.org`);
     }
     expect(adminDocGet).toHaveBeenCalledTimes(510);
 
-    // bulk-0 must still be cached (the LRU promotion saved it).
     await __getCachedAdminStatus(db, 'bulk-0@school.org');
     expect(adminDocGet).toHaveBeenCalledTimes(510);
 
-    // bulk-1 — never re-touched, oldest by recency — should now be evicted.
     await __getCachedAdminStatus(db, 'bulk-1@school.org');
     expect(adminDocGet).toHaveBeenCalledTimes(511);
   });
 
-  // -------------------------------------------------------------------------
-  // resolveCallerIsAdmin — caller identity verification (generateWithAI)
-  // -------------------------------------------------------------------------
-  //
-  // SECURITY: an email/password account can self-report ANY email address at
-  // sign-up — the ID token still carries that email with `email_verified:
-  // false`. getCachedAdminStatus() treats a matching `admins/{email}` doc as
-  // an admin bypass (elevated AI usage quota, no rate limits). Trusting
-  // `token.email` unverified would let an attacker claim a real admin's
-  // address and unlock that bypass without ever proving ownership of the
-  // inbox. Same rail as resolveOrgForUser.ts / isAdmin() / migratePlcs.ts.
   describe('resolveCallerIsAdmin', () => {
     it('SECURITY: denies admin status for an unverified self-reported admin email', async () => {
       const db = admin.firestore();
@@ -3584,7 +3122,6 @@ describe('generateWithAI read caching', () => {
       });
 
       expect(isAdmin).toBe(false);
-      // Must short-circuit before ever consulting admins/{email}.
       expect(adminDocGet).not.toHaveBeenCalled();
     });
 
@@ -3640,12 +3177,6 @@ describe('generateWithAI read caching', () => {
     });
   });
 
-  // -------------------------------------------------------------------------
-  // isVerifiedBetaMember — beta-allowlist membership, same email_verified
-  // gate as resolveCallerIsAdmin. SECURITY: without it, a self-reported,
-  // unverified email matching a betaUsers entry unlocks a beta-gated Gemini
-  // feature without proving inbox ownership.
-  // -------------------------------------------------------------------------
   describe('isVerifiedBetaMember', () => {
     it('SECURITY: denies beta membership for an unverified self-reported beta email', () => {
       const isMember = __isVerifiedBetaMember(
@@ -3700,14 +3231,11 @@ describe('generateWithAI read caching', () => {
       usedFallback: false,
     });
     expect(second).toEqual(first);
-    // The second call must NOT hit Firestore.
     expect(geminiConfigDocGet).toHaveBeenCalledTimes(1);
   });
 
   it('does not cache the fallback when the gemini-functions read throws', async () => {
     const db = admin.firestore();
-    // Transient Firestore error — generateWithAI should not pin defaults
-    // for the full TTL after a one-off blip.
     geminiConfigDocGet.mockRejectedValueOnce(
       new Error('Firestore unavailable')
     );
@@ -3724,7 +3252,6 @@ describe('generateWithAI read caching', () => {
     const first = await __getGeminiModelConfig(db);
     const second = await __getGeminiModelConfig(db);
 
-    // First returns defaults (caught), second retries and succeeds.
     expect(first.advancedModel).not.toBe('gemini-2.5-pro');
     expect(second.advancedModel).toBe('gemini-2.5-pro');
     expect(geminiConfigDocGet).toHaveBeenCalledTimes(2);
@@ -3732,17 +3259,6 @@ describe('generateWithAI read caching', () => {
 });
 
 describe('getGeminiModelConfig usedFallback flag', () => {
-  // Locks in the silent-failure-hunter contract from PR #1597 review: when the
-  // Firestore read for admin model overrides throws (brownout / outage), the
-  // function returns hardcoded defaults AND sets `usedFallback: true` so the
-  // client can surface a one-time admin notice. Without the flag, regressions
-  // in admin-configured AI quality are invisible.
-  //
-  // Uses an isolated `buildDb` rather than the shared scaffolding so the
-  // assertions don't depend on global mock state. Resets the module cache
-  // between cases so a successful read from one case doesn't satisfy the
-  // throw-path read in the next.
-
   /* eslint-disable @typescript-eslint/no-explicit-any */
   const buildDb = (
     geminiDocBehavior: 'success-with-overrides' | 'success-empty' | 'throws'
@@ -3773,7 +3289,6 @@ describe('getGeminiModelConfig usedFallback flag', () => {
                   }),
                 });
               }
-              // success-empty: doc exists but has no config
               return Promise.resolve({ data: () => ({}) });
             }),
           };
@@ -3795,15 +3310,11 @@ describe('getGeminiModelConfig usedFallback flag', () => {
     /* eslint-enable @typescript-eslint/no-unsafe-argument */
 
     expect(result.usedFallback).toBe(true);
-    // Defaults must still be valid (non-empty) model names so generation can
-    // proceed — the whole point of the fallback path is to keep AI working
-    // during a Firestore brownout.
     expect(typeof result.advancedModel).toBe('string');
     expect(result.advancedModel.length).toBeGreaterThan(0);
     expect(typeof result.standardModel).toBe('string');
     expect(result.standardModel.length).toBeGreaterThan(0);
 
-    // The log-only behavior is preserved alongside the new flag.
     expect(warnSpy).toHaveBeenCalled();
 
     warnSpy.mockRestore();
@@ -3822,10 +3333,6 @@ describe('getGeminiModelConfig usedFallback flag', () => {
   });
 
   it('sets usedFallback=false when the doc exists but carries no overrides', async () => {
-    // No admin has tuned overrides yet — `cfg` is undefined and we fall
-    // through to defaults. This is the steady-state for a fresh install
-    // and must NOT trigger the fallback UI signal (which is reserved for
-    // actual Firestore read failures).
     /* eslint-disable @typescript-eslint/no-unsafe-argument */
     const result = await __getGeminiModelConfig(buildDb('success-empty'));
     /* eslint-enable @typescript-eslint/no-unsafe-argument */
@@ -3835,21 +3342,11 @@ describe('getGeminiModelConfig usedFallback flag', () => {
 });
 
 describe('index barrel — deployed export set', () => {
-  // The barrel is the single source of truth for which Cloud Functions are
-  // deployed. Renaming/removing an export silently re-targets or DELETES a
-  // live deploy target, so the full set is pinned here. Adding a function
-  // means adding its name below (and a re-export line in index.ts).
-  //
-  // The two `__`-prefixed entries are test-only introspection helpers, not
-  // deploy targets — they're still exported from the barrel, so they're
-  // included to keep the set exact.
   const EXPECTED_EXPORTS = [
-    // ClassLink roster
     'getClassLinkRosterV1',
     'classlinkRosterSync',
     'refreshMyClassesV1',
     'verifiedClassesFill',
-    // AI generation + test-only validators/introspection
     'generateWithAI',
     'generateVideoActivity',
     'transcribeVideoWithGemini',
@@ -3868,10 +3365,8 @@ describe('index barrel — deployed export set', () => {
     '__getGeminiModelConfig',
     '__resolveCallerIsAdmin',
     '__isVerifiedBetaMember',
-    // External-content proxy
     'fetchExternalProxy',
     'checkUrlCompatibility',
-    // Activity Wall archive
     'sweepActivityWallArchives',
     'archiveActivityWallSubmissionOnUpdate',
     'archiveActivityWallSubmissionOnCreate',
@@ -3880,6 +3375,7 @@ describe('index barrel — deployed export set', () => {
     'submitLunchCountV1',
     'fetchImportPageV1',
     'archiveProjectUploadOnCreate',
+    'sweepProjectUploadArchives',
     'archiveQuizMediaArtifact',
     'sweepStuckQuizArchives',
     'synthesizeQuizAudioV1',
@@ -3887,25 +3383,23 @@ describe('index barrel — deployed export set', () => {
     'extractQuizFromDocumentV1',
     'extractStimulusReadAloudTextV1',
     'getQuizArtifactPlaybackUrl',
-    // Handwritten paper answers: transcription worker, retry and sweeps
     'transcribePaperWrittenPageV1',
     'retryPaperTranscriptionV1',
     'sweepPaperTranscriptionJobs',
     'sweepPaperWrittenCrops',
+    'archivePaperKeptPagesV1',
     'getPaperWrittenCropV1',
     'getPaperPageV1',
     'updatePaperTranscriptV1',
+    'setPaperBubbleAnswerV1',
     'applyPaperNewerScanV1',
     'transcribePaperBlankV1',
-    // Org-admin media review & compliance delete
     'listQuizMediaForOrgAdmin',
     'lookupSpeakReferencesV1',
     'hearSpeakIpaV1',
     'listSpeakWordsToCheckV1',
     'deleteQuizMediaForOrgAdmin',
-    // Admin analytics endpoint
     'adminAnalytics',
-    // Student identity
     'studentLoginV1',
     'getAssignmentPseudonymV1',
     'getStudentClassDirectoryV1',
@@ -3916,16 +3410,22 @@ describe('index barrel — deployed export set', () => {
     'getCaseloadV1',
     'getCaseloadStudentV1',
     'getCaseloadWorkV1',
+    'getSupportStaffStatusV1',
     'listSupportNotesV1',
     'saveSupportNoteV1',
     'getSupportNotesUnreadV1',
+    'editSupportNoteV1',
+    'deleteSupportNoteV1',
+    'getSupportNotesLatestV1',
     'caseloadReopenV1',
     'caseloadUnlockAttemptV1',
     'caseloadPauseAttemptV1',
     'caseloadEndAttemptV1',
     'caseloadAddTimeV1',
     'getCaseloadLiveV1',
+    'getCaseloadNowV1',
     'getCaseloadPaperCopyV1',
+    'saveCaseloadPaperCopyV1',
     'caseloadStartAttemptV1',
     'setCaseloadStartHoldV1',
     'startHeldStudentV1',
@@ -3937,14 +3437,33 @@ describe('index barrel — deployed export set', () => {
     'pinLoginV1',
     'claimPaperResponseV1',
     'releasePaperResponseV1',
-    // Individual assignment targeting (M17 A2 / A2b)
     'setAssignmentTargetsV1',
-    // Paper answer sheets (Increment 2 + Q34 pointers)
+    'plProgressV1',
+    'plPublishModuleV1',
+    'plModuleReportV1',
+    'plPathReportV1',
+    'plDistrictReportV1',
+    'plEventCodesV1',
+    'plGrantAttemptV1',
+    'plAssignedEmails',
+    'plLearningReminders',
+    'plRemindNotFinishedV1',
+    'plFoldQuizSession',
+    'plFoldVideoSession',
+    'plFoldGuidedSession',
+    'plFoldMiniAppSession',
+    'plFoldFlashcardSession',
+    'plStaffQuizResponse',
+    'plStaffVideoResponse',
+    'plStaffGuidedResponse',
+    'plStaffMiniAppResponse',
+    'plStaffFlashcardProgress',
+    'setQuizPasswordsV1',
+    'unlockQuizWithPasswordV1',
     'importPaperResponsesV1',
     'publishPaperResultsV1',
     'paperRewordSyncV1',
     'cleanupPaperRewordLog',
-    // Paper answer sheets, delegated to a PLC teammate (read path)
     'getTeammatePrintContextV1',
     'createTeammatePaperBatchV1',
     'withdrawTeammatePaperBatchV1',
@@ -3954,7 +3473,6 @@ describe('index barrel — deployed export set', () => {
     'cleanupMiniAppAssignmentPointers',
     'cleanupFlashcardAssignmentPointers',
     'cleanupWritingAssignmentPointers',
-    // Writing assignment
     'assignWritingV1',
     'deleteWritingSessionV1',
     'endWritingSessionV1',
@@ -3967,6 +3485,7 @@ describe('index barrel — deployed export set', () => {
     'returnWritingV1',
     'returnWritingForRevisionV1',
     'saveWritingFeedbackV1',
+    'setWritingResultsV1',
     'purgeWritingLogs',
     'purgeSupportStaffYear',
     'saveStudentVersionV1',
@@ -3980,30 +3499,26 @@ describe('index barrel — deployed export set', () => {
     'saveSupportAccommodationsV1',
     'setWritingPeerReviewV1',
     'writingPeerReviewV1',
-    // Substitute shares
     'launchSubAssignmentV1',
     'loadSubShareFilesV1',
-    // Flashcards Check submission
     'submitFlashcardCheckV1',
     'recordFlashcardCheckRatingsV1',
     'reopenFlashcardCheckV1',
     'submitMiniAppResultV1',
     'publishMiniAppScoresV1',
+    'setMiniAppStudentResultsV1',
     'resolveFlashcardFlagV1',
     'rescoreFlashcardCheckV1',
-    // Shared board Activity Wall editing
     'saveSharedActivityWallV1',
-    // Video Activity answer key
     'checkVideoActivityAnswerV1',
     'scrubVideoActivitySessionKeyV1',
-    // Quiz score on submit
     'scoreQuizOnSubmitV1',
     'getMyQuizAttemptsV1',
-    // Review self-paced game
+    'getMyPreviousAnswersV1',
+    'deleteQuizAttemptV1',
+    'mergeQuizAssignmentsV1',
     'checkQuizGameAnswerV1',
-    // Bank-slot quiz draws
     'drawQuizBankQuestionsV1',
-    // Organizations
     'createOrganizationInvites',
     'claimOrganizationInvite',
     'resolveOrgForUser',
@@ -4016,6 +3531,7 @@ describe('index barrel — deployed export set', () => {
     'globalPermissionsMirror',
     'setPreviewOptInV1',
     'recordPreviewUseV1',
+    'recordTourPromptsV1',
     'getPreviewUsageV1',
     'startViewAsSessionV1',
     'updateViewAsSessionV1',
@@ -4033,29 +3549,24 @@ describe('index barrel — deployed export set', () => {
     'respondSupportStaffRequestsV1',
     'setSupportStaffNoticeV1',
     'syncSupportStaffCaseloads',
-    // PLC invites / rollout emails
     'plcInvitationEmail',
     'rolloutRequestEmail',
-    // Synced groups (share-id entry points)
     'joinSyncedQuizGroup',
     'leaveSyncedQuizGroup',
     'joinSyncedVideoActivityGroup',
     'leaveSyncedVideoActivityGroup',
-    // PLC sync joins
     'joinPlcQuizSyncGroup',
     'joinPlcAssignmentSyncGroup',
     'joinPlcVideoActivitySyncGroup',
-    // PLC clean-detach (Wave 4, §5.3)
     'detachPlcSyncLinkage',
-    // PLC nightly GC sweep (Wave 4, §5.3/§3.4/§3.1/§3.3)
     'gcPlcOrphans',
-    // PLC opt-in weekly digest (Wave 4, §5/§8/§2.3)
     'plcWeeklyDigest',
     'groupReminderEmails',
     'prepareQuizReadAloudV1',
-    // PLC analytics rollup + migration + discovery mirror
     'markPlcAssessmentDirtyOnSession',
     'markPlcAssessmentDirtyOnResponse',
+    'markPlcAssessmentDirtyOnVideoSession',
+    'markPlcAssessmentDirtyOnVideoResponse',
     'markPlcAssessmentDirtyOnFlashcardSession',
     'markPlcAssessmentDirtyOnFlashcardProgress',
     'markPlcAssessmentDirtyOnFlashcardSet',
@@ -4065,7 +3576,6 @@ describe('index barrel — deployed export set', () => {
     'mintPollCodeV1',
     'claimPollCodeV1',
     'guidedLearningLateRevealKey',
-    // Gradebook grade index + student projection
     'gradeIndexQuizResponse',
     'gradeIndexVideoResponse',
     'gradeIndexGuidedLearningResponse',
@@ -4100,6 +3610,9 @@ describe('index barrel — deployed export set', () => {
     'migratePlcs',
     'mirrorPlcIndex',
     'cascadePlcDeleteV1',
+    'stampPlcSeatsOnQuizHeaderDelete',
+    'stampPlcSeatsOnAssignmentHeaderDelete',
+    'stampPlcSeatsOnVideoHeaderDelete',
     'createBuildingGroupV1',
     'syncBuildingGroupV1',
     'syncedBankOwnerRegistry',
@@ -4142,11 +3655,10 @@ describe('index barrel — deployed export set', () => {
     'importInboxV1',
     'focusStatusV1',
     'focusReportV1',
-    // Dev-only prod → dev materials sync
     'syncMyMaterialsFromProdV1',
+    'devSyncExportV1',
     'syncConfigFromProdV1',
     'gradebookDemoV1',
-    // Guided Learning Storage slide GC
     'gcGuidedLearningMedia',
     'gcBuildingGuidedLearningMedia',
     'releaseGuidedLearningMediaV1',
@@ -4159,10 +3671,8 @@ describe('index barrel — deployed export set', () => {
     'tourAnchorBatchTrigger',
     'tourAnchorSweep',
     'rebuildGlBuildingIndexV1',
-    // Admin analytics snapshot + maintenance
     'recomputeAdminAnalytics',
     'expireSubShares',
-    // Focus sessions (Chrome extension FS3)
     'focusStartV1',
     'focusExtendV1',
     'focusReleaseV1',
@@ -4187,11 +3697,9 @@ describe('index barrel — deployed export set', () => {
     'queueGuidedLearningTurnIns',
     'queueVideoRunTurnIns',
     'sweepVideoClassTurnIns',
-    // Google / Spotify OAuth
     'exchangeGoogleAuthCode',
     'refreshGoogleAccessToken',
     'revokeGoogleRefreshToken',
-    // Google Tasks sync for team action items
     'syncGoogleTasksOnNoteWrite',
     'syncGoogleTasksOnDocWrite',
     'setGoogleTasksSyncV1',
@@ -4200,7 +3708,6 @@ describe('index barrel — deployed export set', () => {
     'exchangeSpotifyAuthCode',
     'refreshSpotifyAccessToken',
     'revokeSpotifyAuth',
-    // Classroom add-on
     'classroomAddonLoginV1',
     'createClassroomAttachment',
     'verifyClassroomTeacherV1',
@@ -4209,7 +3716,6 @@ describe('index barrel — deployed export set', () => {
     'unlinkClassroomCourse',
     'pushClassroomGradesForAssignment',
     'pushClassroomFinalGradesForAssignment',
-    // Schoology LTI
     'ltiJwks',
     'ltiLogin',
     'ltiLaunch',
@@ -4226,7 +3732,6 @@ describe('index barrel — deployed export set', () => {
     'ltiCreateToolColumnCategoriesV1',
     'ltiPushToolColumnV1',
     'ltiDeleteToolColumnsV1',
-    // Claude connector
     'mcpServer',
     'mcpOAuth',
     'mcpAuthorizeV1',
@@ -4239,50 +3744,28 @@ describe('index barrel — deployed export set', () => {
   });
 
   it('re-exports the new detachPlcSyncLinkage function', () => {
-    // Wave-4 acceptance: the clean-detach callable is wired into the barrel
-    // so `firebase deploy --only functions` ships it.
     expect(barrel).toHaveProperty('detachPlcSyncLinkage');
     expect(barrel.detachPlcSyncLinkage).toBeDefined();
   });
 
   it('re-exports the new gcPlcOrphans scheduled function', () => {
-    // Wave-4 acceptance: the nightly GC sweep is wired into the barrel so
-    // `firebase deploy --only functions` ships its schedule.
     expect(barrel).toHaveProperty('gcPlcOrphans');
     expect(barrel.gcPlcOrphans).toBeDefined();
   });
 
   it('re-exports the new plcWeeklyDigest scheduled function', () => {
-    // Wave-4 acceptance: the opt-in weekly digest is wired into the barrel so
-    // `firebase deploy --only functions` ships its schedule.
     expect(barrel).toHaveProperty('plcWeeklyDigest');
     expect(barrel.plcWeeklyDigest).toBeDefined();
   });
 });
 
-// ---------------------------------------------------------------------------
-// generateVideoActivity — accessLevel enforcement (regression test)
-// ---------------------------------------------------------------------------
-// Bug: before the fix, generateVideoActivity only checked `enabled: false`
-// from the `global_permissions/gemini-functions` doc. It did NOT check the
-// `accessLevel` field, so a non-admin teacher could bypass an admin-only or
-// beta restriction by calling generateVideoActivity instead of generateWithAI.
-//
-// Fix: read globalPerm outside the usage-counter transaction and throw
-// `permission-denied` when accessLevel === 'admin' (and the caller is not an
-// admin) or when accessLevel === 'beta' and the caller is not in betaUsers.
-// ---------------------------------------------------------------------------
 describe('generateVideoActivity — accessLevel enforcement', () => {
-  // Minimal valid YouTube URL and type counts so input validation passes
-  // before we reach the permission check under test.
   const VALID_URL = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
   const VALID_DATA = { url: VALID_URL, questionCount: 3 };
   const NON_ADMIN_AUTH = {
     uid: 'uid-teacher-1',
     token: { email: 'teacher@school.org', email_verified: true },
   };
-  // Same email as an admins/{email} doc, but unverified — simulates an
-  // attacker self-reporting a real admin's address at email/password sign-up.
   const UNVERIFIED_ADMIN_AUTH = {
     uid: 'uid-attacker-1',
     token: { email: 'admin@school.org', email_verified: false },
@@ -4297,7 +3780,6 @@ describe('generateVideoActivity — accessLevel enforcement', () => {
     vi.clearAllMocks();
     mockFirestoreState.admins = new Set<string>();
     __resetGenerateWithAICaches();
-    // Default: gemini-functions doc does not exist → no restrictions.
     geminiConfigDocGet.mockResolvedValue({
       exists: false,
       data: () => undefined as Record<string, unknown> | undefined,
@@ -4322,7 +3804,6 @@ describe('generateVideoActivity — accessLevel enforcement', () => {
   });
 
   it('throws permission-denied for non-admin when accessLevel is "admin"', async () => {
-    // Arrange: global permission restricts Gemini to admins only.
     geminiConfigDocGet.mockResolvedValue({
       exists: true,
       data: () => ({
@@ -4332,11 +3813,9 @@ describe('generateVideoActivity — accessLevel enforcement', () => {
       }),
     });
 
-    // Act / Assert: non-admin teacher must be rejected.
     await expect(handler(VALID_DATA, { auth: NON_ADMIN_AUTH })).rejects.toThrow(
       'Gemini functions are currently restricted to administrators.'
     );
-    // The permission gate must short-circuit before the AI call.
     expect(generateContentMock).not.toHaveBeenCalled();
   });
 
@@ -4356,7 +3835,6 @@ describe('generateVideoActivity — accessLevel enforcement', () => {
   });
 
   it('throws permission-denied for non-beta user when accessLevel is "beta"', async () => {
-    // Arrange: global permission restricts Gemini to beta users.
     geminiConfigDocGet.mockResolvedValue({
       exists: true,
       data: () => ({
@@ -4366,16 +3844,13 @@ describe('generateVideoActivity — accessLevel enforcement', () => {
       }),
     });
 
-    // teacher@school.org is NOT in betaUsers → must be rejected.
     await expect(handler(VALID_DATA, { auth: NON_ADMIN_AUTH })).rejects.toThrow(
       'You do not have access to Gemini beta functions.'
     );
-    // The permission gate must short-circuit before the AI call.
     expect(generateContentMock).not.toHaveBeenCalled();
   });
 
   it('does not throw for a beta user when accessLevel is "beta"', async () => {
-    // Arrange: caller is in betaUsers — should pass the accessLevel gate.
     geminiConfigDocGet.mockResolvedValue({
       exists: true,
       data: () => ({
@@ -4385,7 +3860,6 @@ describe('generateVideoActivity — accessLevel enforcement', () => {
       }),
     });
 
-    // The mocked Gemini call rejects afterwards; what matters is that the gate let it through.
     const err = await handler(VALID_DATA, { auth: NON_ADMIN_AUTH }).then(
       () => null,
       (e: unknown) => e as Error
@@ -4396,8 +3870,6 @@ describe('generateVideoActivity — accessLevel enforcement', () => {
   });
 
   it('does not throw accessLevel errors for an admin regardless of accessLevel setting', async () => {
-    // Arrange: caller is an admin; even with accessLevel === 'admin' the
-    // admin check short-circuits and skips the permission gate entirely.
     mockFirestoreState.admins.add('teacher@school.org');
     geminiConfigDocGet.mockResolvedValue({
       exists: true,
@@ -4410,15 +3882,6 @@ describe('generateVideoActivity — accessLevel enforcement', () => {
 
     await handler(VALID_DATA, { auth: NON_ADMIN_AUTH }).catch(() => undefined);
 
-    // Regression guard: an admin caller reaches the real `ai.models
-    // .generateContent(...)` call in `generateVideoActivity` (aiGeneration.ts)
-    // with no gates in between. Without mocking `@google/genai`, this test
-    // makes a REAL network call to the Generative Language API — normally
-    // rejected fast with an invalid-key error, but under CPU/network
-    // contention that round-trip can exceed the test timeout, producing
-    // flaky failures. Asserting on the mock's call arguments proves the
-    // handler took the code path that used to hit the network, without ever
-    // actually reaching it.
     expect(generateContentMock).toHaveBeenCalledTimes(1);
     const [call] = generateContentMock.mock.calls[0] as unknown as [
       { contents: { role: string; parts: unknown[] }[] },
@@ -4428,11 +3891,6 @@ describe('generateVideoActivity — accessLevel enforcement', () => {
     });
   });
 
-  // SECURITY: before the fix, this handler looked up `admins/{email}` with
-  // the caller's self-reported, unverified email instead of the shared
-  // `resolveCallerIsAdmin` gate that `generateWithAI` already uses — letting
-  // an attacker who signs up with a spoofed, unverified admin email bypass
-  // the accessLevel: 'admin' restriction entirely.
   it('SECURITY: does not grant admin bypass for an unverified self-reported admin email', async () => {
     mockFirestoreState.admins.add('admin@school.org');
     geminiConfigDocGet.mockResolvedValue({
@@ -4453,40 +3911,20 @@ describe('generateVideoActivity — accessLevel enforcement', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// generateWithAI — specificFeatureId accessLevel enforcement (regression test)
-// ---------------------------------------------------------------------------
-// Bug: the `if (specificFeatureId)` branch (global_permissions/{featureId})
-// only checked the per-feature daily usage limit — it never checked
-// `enabled`, `accessLevel`, or `betaUsers`, so a disabled, admin-only, or
-// beta-restricted feature (e.g. `embed-mini-app`, which defaults to
-// `accessLevel: 'admin'`) was reachable by calling `generateWithAI` directly,
-// bypassing the client-side `canAccessFeature` gate.
-//
-// Fix: mirror the existing global `gemini-functions` enforcement (enabled →
-// admin → beta/betaUsers) inside the `specPermDoc.exists` branch.
-//
-// Unlike `generateVideoActivity`/`transcribeVideoWithGemini` (whose
-// accessLevel checks run BEFORE their own transaction), `generateWithAI`
-// does its usage-counter reads and its permission checks inside one
-// `db.runTransaction` call. The shared `mockFirestore`/`runTransactionMock`
-// used elsewhere in this file don't give `ai_usage` a `.doc()` method or
-// route `transaction.get(ref)` by the ref passed in (several other tests
-// rely on that current behavior), so this block installs its own minimal
-// `admin.firestore()` stand-in per test rather than reusing those mocks.
-// ---------------------------------------------------------------------------
 describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
   const NON_ADMIN_AUTH = {
     uid: 'uid-teacher-1',
     token: { email: 'teacher@school.org', email_verified: true },
   };
-  // Same email as a betaUsers entry, but unverified — simulates an attacker
-  // self-reporting a real beta tester's address at email/password sign-up.
   const UNVERIFIED_BETA_AUTH = {
     uid: 'uid-attacker-1',
     token: { email: 'beta@school.org', email_verified: false },
   };
-  const MINI_APP_DATA = { type: 'mini-app', prompt: 'Build a flashcard app.' };
+  const MINI_APP_DATA = {
+    type: 'mini-app',
+    source: 'mini-app',
+    prompt: 'Build a flashcard app.',
+  };
 
   const handler = generateWithAI as unknown as (
     data: unknown,
@@ -4501,12 +3939,6 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     buildings?: string[];
   }
 
-  // Covers exactly what generateWithAI's usage-tracking transaction touches:
-  // the ai_usage counters (always "doesn't exist yet", so no limit is ever
-  // hit) and whichever `global_permissions` docs it reads — `gemini-functions`
-  // (the global gate) plus the request's own `specificFeatureId`. Also backs
-  // `resolveCallerIsAdmin`'s `admins/{email}` lookup (outside the
-  // transaction) — every caller in this describe block is a non-admin.
   function makeDb(
     globalPermissions: Record<string, PermDoc | undefined>,
     selectedBuildings?: string[]
@@ -4559,38 +3991,34 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     __resetGenerateWithAICaches();
   });
 
-  it('throws permission-denied when embed-mini-app is disabled', async () => {
+  it('throws permission-denied when mini-app-ai is disabled', async () => {
     vi.mocked(admin.firestore).mockReturnValueOnce(
       makeDb({
-        'embed-mini-app': { enabled: false, accessLevel: 'public' },
+        'mini-app-ai': { enabled: false, accessLevel: 'public' },
       }) as unknown as admin.firestore.Firestore
     );
 
     await expect(
       handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH })
-    ).rejects.toThrow(
-      'embed-mini-app is currently disabled by an administrator.'
-    );
+    ).rejects.toThrow('mini-app-ai is currently disabled by an administrator.');
   });
 
-  it('throws permission-denied for a non-admin when embed-mini-app is admin-only', async () => {
+  it('throws permission-denied for a non-admin when mini-app-ai is admin-only', async () => {
     vi.mocked(admin.firestore).mockReturnValueOnce(
       makeDb({
-        'embed-mini-app': { enabled: true, accessLevel: 'admin' },
+        'mini-app-ai': { enabled: true, accessLevel: 'admin' },
       }) as unknown as admin.firestore.Firestore
     );
 
     await expect(
       handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH })
-    ).rejects.toThrow(
-      'embed-mini-app is currently restricted to administrators.'
-    );
+    ).rejects.toThrow('mini-app-ai is currently restricted to administrators.');
   });
 
-  it('throws permission-denied for a non-beta user when embed-mini-app is beta-restricted', async () => {
+  it('throws permission-denied for a non-beta user when mini-app-ai is beta-restricted', async () => {
     vi.mocked(admin.firestore).mockReturnValueOnce(
       makeDb({
-        'embed-mini-app': {
+        'mini-app-ai': {
           enabled: true,
           accessLevel: 'beta',
           betaUsers: ['beta@school.org'],
@@ -4601,14 +4029,14 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     await expect(
       handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH })
     ).rejects.toThrow(
-      'You do not have access to the embed-mini-app beta feature.'
+      'You do not have access to the mini-app-ai beta feature.'
     );
   });
 
-  it('does not throw permission-denied for a beta user included in embed-mini-app betaUsers', async () => {
+  it('does not throw permission-denied for a beta user included in mini-app-ai betaUsers', async () => {
     vi.mocked(admin.firestore).mockReturnValueOnce(
       makeDb({
-        'embed-mini-app': {
+        'mini-app-ai': {
           enabled: true,
           accessLevel: 'beta',
           betaUsers: ['teacher@school.org'],
@@ -4616,10 +4044,6 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
       }) as unknown as admin.firestore.Firestore
     );
 
-    // Clears the accessLevel gate, then fails downstream (the real Gemini
-    // call is mocked to reject) — this only confirms it wasn't rejected by
-    // the accessLevel gate itself, mirroring the `generateVideoActivity`
-    // "does not throw for a beta user" regression test above.
     const err = await handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH }).then(
       () => null,
       (e: unknown) => e as Error
@@ -4628,11 +4052,11 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     expect(err?.name).not.toBe('permission-denied');
   });
 
-  it('throws permission-denied when embed-mini-app is limited to buildings the teacher has not picked', async () => {
+  it('throws permission-denied when mini-app-ai is limited to buildings the teacher has not picked', async () => {
     vi.mocked(admin.firestore).mockReturnValueOnce(
       makeDb(
         {
-          'embed-mini-app': {
+          'mini-app-ai': {
             enabled: true,
             accessLevel: 'public',
             buildings: ['high'],
@@ -4643,14 +4067,14 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     );
     await expect(
       handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH })
-    ).rejects.toThrow('You do not have access to embed-mini-app.');
+    ).rejects.toThrow('You do not have access to mini-app-ai.');
   });
 
   it('lets a teacher through when one of their buildings matches, including a legacy id', async () => {
     vi.mocked(admin.firestore).mockReturnValueOnce(
       makeDb(
         {
-          'embed-mini-app': {
+          'mini-app-ai': {
             enabled: true,
             accessLevel: 'public',
             buildings: ['orono-high-school'],
@@ -4689,7 +4113,7 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
           accessLevel: 'public',
           minTier: 'internal',
         },
-        'embed-mini-app': {
+        'mini-app-ai': {
           enabled: true,
           accessLevel: 'public',
           minTier: 'internal',
@@ -4711,7 +4135,7 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
   it('SECURITY: does not grant beta access for an unverified self-reported beta email', async () => {
     vi.mocked(admin.firestore).mockReturnValueOnce(
       makeDb({
-        'embed-mini-app': {
+        'mini-app-ai': {
           enabled: true,
           accessLevel: 'beta',
           betaUsers: ['beta@school.org'],
@@ -4722,7 +4146,7 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     await expect(
       handler(MINI_APP_DATA, { auth: UNVERIFIED_BETA_AUTH })
     ).rejects.toThrow(
-      'You do not have access to the embed-mini-app beta feature.'
+      'You do not have access to the mini-app-ai beta feature.'
     );
   });
 
@@ -4742,18 +4166,6 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
     expect(err?.name).not.toBe('permission-denied');
   });
 
-  it('keeps embed-mini-app admin-only for teachers until its doc is saved', async () => {
-    vi.mocked(admin.firestore).mockReturnValueOnce(
-      makeDb({}) as unknown as admin.firestore.Firestore
-    );
-
-    await expect(
-      handler(MINI_APP_DATA, { auth: NON_ADMIN_AUTH })
-    ).rejects.toThrow(
-      'embed-mini-app is currently restricted to administrators.'
-    );
-  });
-
   it('does not check accessLevel when no doc exists for a public-by-default feature', async () => {
     vi.mocked(admin.firestore).mockReturnValueOnce(
       makeDb({}) as unknown as admin.firestore.Firestore
@@ -4771,18 +4183,7 @@ describe('generateWithAI — specificFeatureId accessLevel enforcement', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// transcribeVideoWithGemini — gated behind
-// `global_permissions/video-activity-audio-transcription`. Mirrors the
-// `generateVideoActivity — accessLevel enforcement` block above, but targets
-// the audio-transcription permission doc (via `audioTranscriptionPermDocGet`)
-// instead of `gemini-functions`.
-// ---------------------------------------------------------------------------
 describe('transcribeVideoWithGemini', () => {
-  // Minimal valid YouTube URL + typeCounts so input validation passes once
-  // the caller clears every permission gate. Note: unlike
-  // `generateVideoActivity`, this handler reads `typeCounts` directly with
-  // no legacy `questionCount` fallback, so `typeCounts` must be populated.
   const VALID_URL = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
   const VALID_DATA = { url: VALID_URL, typeCounts: { MC: 3 } };
   const NON_ADMIN_AUTH = {
@@ -4793,8 +4194,6 @@ describe('transcribeVideoWithGemini', () => {
     uid: 'uid-admin-1',
     token: { email: 'admin@school.org', email_verified: true },
   };
-  // Same email as an admins/{email} doc, but unverified — simulates an
-  // attacker self-reporting a real admin's address at email/password sign-up.
   const UNVERIFIED_ADMIN_AUTH = {
     uid: 'uid-attacker-1',
     token: { email: 'admin@school.org', email_verified: false },
@@ -4809,7 +4208,6 @@ describe('transcribeVideoWithGemini', () => {
     vi.clearAllMocks();
     mockFirestoreState.admins = new Set<string>();
     __resetGenerateWithAICaches();
-    // Default: permission doc does not exist → feature not enabled.
     audioTranscriptionPermDocGet.mockResolvedValue({
       exists: false,
       data: () => undefined as Record<string, unknown> | undefined,
@@ -4948,12 +4346,6 @@ describe('transcribeVideoWithGemini', () => {
       }),
     });
 
-    // Admins skip the rate-limit transaction entirely, so this reaches the
-    // real `ai.models.generateContent(...)` call (mocked, network-free).
-    // `generateContentMock`'s default rejection means the handler still
-    // throws an unrelated `internal` error afterward — swallow it so the
-    // assertion targets what actually reached the AI call (the call
-    // arguments), not the incidental shape of that downstream failure.
     await handler(VALID_DATA, { auth: ADMIN_AUTH }).catch(() => undefined);
 
     expect(generateContentMock).toHaveBeenCalledTimes(1);
@@ -4992,10 +4384,6 @@ describe('transcribeVideoWithGemini', () => {
     expect(generateContentMock).not.toHaveBeenCalled();
   });
 
-  // SECURITY: before the fix, this handler looked up `admins/{email}` with
-  // the caller's self-reported, unverified email instead of the shared
-  // `resolveCallerIsAdmin` gate — letting an attacker who signs up with a
-  // spoofed, unverified admin email bypass accessLevel: 'admin'.
   it('SECURITY: does not grant admin bypass for an unverified self-reported admin email', async () => {
     mockFirestoreState.admins.add('admin@school.org');
     audioTranscriptionPermDocGet.mockResolvedValue({
@@ -5016,11 +4404,6 @@ describe('transcribeVideoWithGemini', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// generateGuidedLearning — admin-only authoring tool with no `ai_usage` rate
-// limit (see the docblock above the export in aiGeneration.ts). Every caller
-// that reaches the AI call is necessarily an admin.
-// ---------------------------------------------------------------------------
 describe('generateGuidedLearning', () => {
   const NON_ADMIN_AUTH = {
     uid: 'uid-teacher-1',
@@ -5030,8 +4413,6 @@ describe('generateGuidedLearning', () => {
     uid: 'uid-admin-1',
     token: { email: 'admin@school.org', email_verified: true },
   };
-  // Same email as an admins/{email} doc, but unverified — simulates an
-  // attacker self-reporting a real admin's address at email/password sign-up.
   const UNVERIFIED_ADMIN_AUTH = {
     uid: 'uid-attacker-1',
     token: { email: 'admin@school.org', email_verified: false },
@@ -5080,11 +4461,6 @@ describe('generateGuidedLearning', () => {
     expect(generateContentMock).not.toHaveBeenCalled();
   });
 
-  // SECURITY: this handler is the only gate on an admin-only authoring tool
-  // with no rate limit at all. Before the fix it looked up `admins/{email}`
-  // with the caller's self-reported, unverified email instead of the shared
-  // `resolveCallerIsAdmin` gate — letting an attacker who signs up with a
-  // spoofed, unverified admin email get full, unmetered access.
   it('SECURITY: throws permission-denied for an unverified self-reported admin email', async () => {
     mockFirestoreState.admins.add('admin@school.org');
 
@@ -5116,10 +4492,6 @@ describe('generateGuidedLearning', () => {
   it('reaches the AI call for an admin caller with a valid single image', async () => {
     mockFirestoreState.admins.add('admin@school.org');
 
-    // `generateContentMock`'s default rejection means the handler still
-    // throws an unrelated `internal` error afterward — swallow it so the
-    // assertion targets what actually reached the AI call (the call
-    // arguments), not the incidental shape of that downstream failure.
     await handler({ images: [VALID_IMAGE] }, { auth: ADMIN_AUTH }).catch(
       () => undefined
     );
@@ -5190,9 +4562,6 @@ describe('generateGuidedLearning', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// draftGuidedLearningStepTextV1 — admin-only recorder drafting, same gate as generateGuidedLearning.
-// ---------------------------------------------------------------------------
 describe('draftGuidedLearningStepTextV1', () => {
   const ADMIN_AUTH = {
     uid: 'uid-admin-1',
@@ -5284,9 +4653,6 @@ describe('draftGuidedLearningStepTextV1', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Per-widget AI switches enforced by enforceAiFeatureAccess.
-// ---------------------------------------------------------------------------
 describe('per-widget AI switches', () => {
   const TEACHER = {
     uid: 'uid-teacher-1',

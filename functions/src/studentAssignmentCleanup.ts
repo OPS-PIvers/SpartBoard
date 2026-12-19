@@ -1,22 +1,3 @@
-/**
- * Pointer-doc cleanup on assignment deletion — M17 §5 A2b.
- *
- * Assignment deletion is a pure client `writeBatch`, and clients can never
- * touch `/student_assignments` (CF/Admin-SDK writes only, server-only HMAC
- * secret). Without this trigger every delete would strand pointer docs forever
- * and the removed assignment would keep showing on `/my-assignments`.
- *
- * A trigger (not a callable) so admin-console and script deletes are covered
- * too. The deleted doc's own `targetStudents` refs are re-hashed to recover the
- * exact pointer uids — plus `excludedTargets`, whose skip markers are pointer
- * docs too — so no `/student_assignments` query is needed — which also
- * keeps the A3 non-goal (no cross-assignment per-student querying) intact.
- * Assignments with no `targetStudents` (every pre-M17 doc) are a no-op.
- *
- * The refs on a deleted doc are client-written, so a pointer is deleted only
- * when its own `teacherUid` is the user the deleted doc lived under.
- */
-
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -34,7 +15,6 @@ import {
 
 const BATCH_OP_LIMIT = 400;
 
-// Shared with the fan-out CF so both sides hash the identical ref set.
 export { targetRefsFromAssignment, pointerRefsFromAssignment };
 
 export async function deletePointersForAssignment(
@@ -76,9 +56,13 @@ export async function deletePointersForAssignment(
   return removed;
 }
 
-const MINI_APP_STUDENT_DATA = ['receipts', 'submissions', 'published'] as const;
+const MINI_APP_STUDENT_DATA = [
+  'receipts',
+  'submissions',
+  'published',
+  'publishedOverride',
+] as const;
 
-/** Deletes a Mini App session's receipts, submissions (with their attempts) and published results, only when the session belongs to the deleted assignment's owner. */
 export async function deleteMiniAppStudentData(
   db: admin.firestore.Firestore,
   sessionId: unknown,
@@ -104,7 +88,6 @@ async function handleAssignmentDeleted(
   data: Record<string, unknown> | undefined
 ): Promise<void> {
   if (kind === 'mini-app' && ownerUid) {
-    // A failed receipt sweep must not strand the pointers below.
     await deleteMiniAppStudentData(
       admin.firestore(),
       data?.sessionId,

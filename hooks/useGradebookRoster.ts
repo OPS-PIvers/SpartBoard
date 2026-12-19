@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { auth, functions } from '@/config/firebase';
+import { useAuth } from '@/context/useAuth';
 import { logError } from '@/utils/logError';
 import type { ClassRoster } from '@/types';
 import {
@@ -30,7 +31,6 @@ const EMPTY_JOIN: GradebookRosterJoin = {
 let cacheOwnerUid: string | null = null;
 let cache = new Map<string, Promise<GradebookRosterEntry[]>>();
 
-/** Session cache per roster; cleared when the signed-in teacher changes. */
 function fetchGradebookRoster(
   teacherUid: string,
   rosterId: string
@@ -58,13 +58,11 @@ function fetchGradebookRoster(
   return promise;
 }
 
-/** Test-only: drop the session cache. */
 export function resetGradebookRosterCache(): void {
   cache = new Map();
   cacheOwnerUid = null;
 }
 
-/** Maps a ClassLink or test-class roster's students to stable uids (GRADEBOOK.md D8). */
 export function useGradebookRoster(
   roster: ClassRoster | null | undefined,
   enabled: boolean
@@ -107,4 +105,68 @@ export function useGradebookRoster(
     return { status: 'loading', ...EMPTY_JOIN };
   if (!join) return { status: 'error', ...EMPTY_JOIN };
   return { status: 'ready', ...join };
+}
+
+export interface GradebookRostersState {
+  status: GradebookRosterStatus;
+  joins: ReadonlyMap<string, GradebookRosterJoin>;
+}
+
+export function useGradebookRosters(
+  rosters: readonly ClassRoster[],
+  enabled: boolean
+): GradebookRostersState {
+  const eligible = useMemo(
+    () => (enabled ? rosters.filter(isGradebookRoster) : []),
+    [rosters, enabled]
+  );
+  const key = eligible.map((r) => r.id).join('|');
+  const teacherUid = useAuth().user?.uid;
+  const [fetched, setFetched] = useState<{
+    key: string;
+    entries: Map<string, GradebookRosterEntry[]>;
+    failed: boolean;
+  }>({ key: '', entries: new Map(), failed: false });
+
+  useEffect(() => {
+    if (!key || !teacherUid) return;
+    let cancelled = false;
+    const ids = key.split('|');
+    void Promise.all(
+      ids.map((rosterId) =>
+        fetchGradebookRoster(teacherUid, rosterId).then(
+          (entries) => [rosterId, entries] as const,
+          (err: unknown) => {
+            logError('useGradebookRosters', err, { rosterId });
+            return null;
+          }
+        )
+      )
+    ).then((results) => {
+      if (cancelled) return;
+      setFetched({
+        key,
+        entries: new Map(results.filter((r) => r !== null)),
+        failed: results.every((r) => r === null),
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [key, teacherUid]);
+
+  const ready = fetched.key === key;
+  const entries = fetched.entries;
+  const joins = useMemo(() => {
+    const out = new Map<string, GradebookRosterJoin>();
+    for (const r of eligible) {
+      const e = entries.get(r.id);
+      if (e) out.set(r.id, joinGradebookRoster(r, e));
+    }
+    return out;
+  }, [entries, eligible]);
+
+  if (!key || !teacherUid) return { status: 'idle', joins };
+  if (!ready) return { status: 'loading', joins };
+  return { status: fetched.failed ? 'error' : 'ready', joins };
 }

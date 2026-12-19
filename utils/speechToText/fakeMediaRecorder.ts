@@ -1,7 +1,5 @@
-/** Test double for MediaRecorder and the microphone stream it records. */
 export class FakeMediaRecorder {
   static instances: FakeMediaRecorder[] = [];
-  /** What each stopped recording hands back. */
   static audio = 'spoken words';
 
   state: 'inactive' | 'recording' = 'inactive';
@@ -26,7 +24,6 @@ export class FakeMediaRecorder {
     FakeMediaRecorder.audio = 'spoken words';
   }
 
-  /** Recorders still recording. */
   static get live(): FakeMediaRecorder[] {
     return FakeMediaRecorder.instances.filter((r) => r.state === 'recording');
   }
@@ -47,14 +44,11 @@ export class FakeMediaRecorder {
 
 export interface FakeMicrophone {
   getUserMedia: () => Promise<unknown>;
-  /** Tracks handed out so far; `stopped` flips when the engine lets the mic go. */
   tracks: { stopped: boolean }[];
-  /** Makes the next request for the microphone fail. */
   deny: boolean;
   calls: number;
 }
 
-/** Put the fake recorder and microphone on the page; returns the mic and a function that removes both. */
 export function installFakeMediaRecorder(
   options: { recorder?: boolean } = {}
 ): {

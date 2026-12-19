@@ -18,4 +18,10 @@ describe('UrlWidget url helpers', () => {
     expect(toSafeLinkHref('javascript:alert(1)')).toBeNull();
     expect(toSafeLinkHref('data:text/html,<script>1</script>')).toBeNull();
   });
+
+  it('does not rewrite other schemes into https hosts', () => {
+    expect(normalizeUrl('mailto:a@b.com')).toBe('mailto:a@b.com');
+    expect(toSafeLinkHref('mailto:a@b.com')).toBeNull();
+    expect(normalizeUrl('localhost:3000/x')).toBe('https://localhost:3000/x');
+  });
 });

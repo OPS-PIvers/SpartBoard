@@ -1,4 +1,5 @@
 import { useDialog } from '@/context/useDialog';
+import { TextField } from '@/components/common/TextField';
 import React, { useRef } from 'react';
 import { HelpCircle, Info, Search, Star, Trash2 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
@@ -14,6 +15,7 @@ import type {
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -288,34 +290,37 @@ export const HotspotImagePinsField: React.FC<{ ctx: CustomRenderCtx }> = ({
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>
-            <label
+            <SectionLabel
+              weight="semibold"
+              tracking="wider"
+              tone="secondary"
+              space="none"
               htmlFor={`${ctx.id}-title-${hotspot.id}`}
-              className="block text-xxs font-semibold uppercase tracking-wider text-slate-600"
             >
               {t('pinTitle').replace('{{count}}', String(index + 1))}
-            </label>
-            <input
+            </SectionLabel>
+            <TextField
               id={`${ctx.id}-title-${hotspot.id}`}
-              type="text"
               value={hotspot.title}
-              onChange={(event) =>
-                updateHotspot(hotspot.id, { title: event.target.value })
-              }
-              {...tourFieldAttr(
+              onChange={(v) => updateHotspot(hotspot.id, { title: v })}
+              anchor={tourFieldAttr(
                 'widget-settings.hotspot-image.pin-title',
                 ctx.widget.type,
                 rowKey
               )}
               data-tour-widget={ctx.widget.id}
-              className={inputClass}
               placeholder={t('pinTitlePlaceholder')}
+              size="sm"
             />
-            <label
+            <SectionLabel
+              weight="semibold"
+              tracking="wider"
+              tone="secondary"
+              space="none"
               htmlFor={`${ctx.id}-detail-${hotspot.id}`}
-              className="block text-xxs font-semibold uppercase tracking-wider text-slate-600"
             >
               {t('detailText')}
-            </label>
+            </SectionLabel>
             <textarea
               id={`${ctx.id}-detail-${hotspot.id}`}
               value={hotspot.detailText}
@@ -331,9 +336,15 @@ export const HotspotImagePinsField: React.FC<{ ctx: CustomRenderCtx }> = ({
               className={`${inputClass} min-h-20`}
               placeholder={t('detailPlaceholder')}
             />
-            <span className="block text-xxs font-semibold uppercase tracking-wider text-slate-600">
+            <SectionLabel
+              as="span"
+              weight="semibold"
+              tracking="wider"
+              tone="secondary"
+              space="none"
+            >
               {t('icon')}
-            </span>
+            </SectionLabel>
             <div
               role="radiogroup"
               aria-label={t('icon')}

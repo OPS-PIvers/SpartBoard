@@ -1,4 +1,3 @@
-// Fixture rows for the Quiz Assigned tab in /library-managers-dev?view=quiz-assigned (dev only).
 import type {
   ClassRoster,
   PeriodAccess,
@@ -142,12 +141,28 @@ const base = (
 });
 
 const closed = { closedAt: now - 2 * DAY };
+const HELD_PICKS: [number, number][] = [
+  [0, 4],
+  [1, 2],
+  [1, 9],
+  [2, 1],
+  [2, 6],
+];
+const heldUid = (c: number, n: number) => `uid-held-${c}-${n}`;
 const sid = (c: number, n: number) => ({
   kind: 'classlink' as const,
   sourcedId: `${KEYS[c]}-sid${n}`,
 });
 
 export const ASSIGNED_FIXTURES: QuizAssignment[] = [
+  base('balancing', 'Balancing Equations Practice', {
+    createdAt: now - 2 * MIN,
+    periodAccess: rows((i) =>
+      i === 0
+        ? { state: 'paused', pausedAt: now - 10 * MIN }
+        : { state: 'open', openedAt: now - 30 * MIN }
+    ),
+  }),
   base(
     'cells',
     WORST
@@ -206,9 +221,7 @@ export const ASSIGNED_FIXTURES: QuizAssignment[] = [
       targetStudents: [
         ...[3, 7, 12, 20].map((n) => sid(0, n)),
         ...[1, 9].map((n) => sid(1, n)),
-        // Picked from a class this run no longer covers.
         sid(2, 4),
-        // A student no class list has now.
         { kind: 'classlink', sourcedId: 'gone-1' },
       ],
       periodAccess: Object.fromEntries(
@@ -228,7 +241,6 @@ export const ASSIGNED_FIXTURES: QuizAssignment[] = [
       [KEYS[1]]: row(1, { state: 'open', openedAt: now - 10 * MIN }),
     },
   }),
-  // One student picked inside a class, scheduled for a make-up.
   base('photo-makeup', 'Unit 4 Test: Photosynthesis Make-up', {
     createdAt: now - 7 * DAY,
     rosterIds: [KEYS[2]],
@@ -241,25 +253,62 @@ export const ASSIGNED_FIXTURES: QuizAssignment[] = [
     closeAt: now + 45 * MIN,
     periodAccess: undefined,
   }),
-  // Every class closed while two students are scheduled for later.
-  base('mitosis', 'Mitosis Unit Test', {
+  base('mitosis', 'Mitosis Unit Test Retake', {
     createdAt: now - 4 * MIN,
+    targetMode: 'students',
+    targetStudents: HELD_PICKS.map(([c, n]) => sid(c, n)),
     periodAccess: rows(() => ({ closedAt: now - 30 * MIN })),
     passHold: {
       until: now + DAY + 70 * MIN,
-      students: {
-        'uid-held-1': {
-          from: now + DAY + 10 * MIN,
-          until: now + DAY + 70 * MIN,
-        },
-        'uid-held-2': { from: now + 3 * 60 * MIN, until: now + 4 * 60 * MIN },
-      },
+      students: Object.fromEntries(
+        HELD_PICKS.map(([c, n], i) => [
+          heldUid(c, n),
+          i === 0
+            ? { from: null, until: now + 5 * 60 * MIN }
+            : {
+                from: now + DAY + i * 50 * MIN,
+                until: now + DAY + (i * 50 + 60) * MIN,
+              },
+        ])
+      ),
     },
   }),
   base('osmosis', 'Osmosis Lab Quiz', {
     status: 'inactive',
     createdAt: now - 6 * DAY,
     periodAccess: rows(() => closed),
+  }),
+  base('osmosis-2', 'Osmosis Lab Quiz', {
+    quizId: 'quiz-grade',
+    status: 'inactive',
+    createdAt: now - 5 * DAY,
+    rosterIds: [KEYS[0]],
+    targetMode: 'students',
+    targetStudents: [sid(0, 3), sid(0, 7)],
+    periodAccess: { [KEYS[0]]: row(0, closed) },
+  }),
+  base('osmosis-3', 'Osmosis Lab Quiz', {
+    quizId: 'quiz-grade',
+    status: 'inactive',
+    createdAt: now - 4 * DAY,
+    rosterIds: [KEYS[1]],
+    targetMode: 'students',
+    targetStudents: [sid(1, 9)],
+    periodAccess: { [KEYS[1]]: row(1, closed) },
+  }),
+  base('rocks', 'Unit 5: Rocks Test', {
+    status: 'inactive',
+    createdAt: now - 7 * DAY,
+    rosterIds: KEYS.slice(0, 2),
+    targetMode: 'class',
+    targetStudents: [
+      ...Array.from({ length: 23 }, (_, n) => sid(0, n)),
+      ...Array.from({ length: 13 }, (_, n) => sid(1, n * 2)),
+    ],
+    studentTargetClassIds: KEYS.slice(0, 2).map((k) => `cl-${k}`),
+    periodAccess: Object.fromEntries(
+      KEYS.slice(0, 2).map((k, i) => [k, row(i, closed)])
+    ),
   }),
   base('micro', 'Microscope Parts Quiz', {
     status: 'inactive',
@@ -323,12 +372,13 @@ export const ASSIGNED_RESPONSES: Record<string, QuizResponse[]> = {
       response(k, 'completed', n, 'Water moves in.')
     )
   ),
+  rocks: [...many(KEYS[0], 'completed', 21), ...many(KEYS[1], 'completed', 11)],
   micro: KEYS.flatMap((k) => many(k, 'completed', 25)),
   atoms: KEYS.flatMap((k) => many(k, 'completed', 26)),
   metric: [],
+  'photo-makeup': [],
 };
 
-/** Library rows the fixtures point at, so grading counts load. */
 export const ASSIGNED_QUIZZES: QuizMetadata[] = ASSIGNED_FIXTURES.map((a) => ({
   id: a.quizId,
   title: a.quizTitle,
@@ -338,7 +388,6 @@ export const ASSIGNED_QUIZZES: QuizMetadata[] = ASSIGNED_FIXTURES.map((a) => ({
   updatedAt: now - 30 * DAY,
 }));
 
-/** One choice question, except the Osmosis quiz, whose written answer waits for a grade. */
 export const loadAssignedQuiz = (meta: QuizMetadata): Promise<QuizData> =>
   Promise.resolve({
     id: meta.id,
@@ -366,7 +415,6 @@ export const loadAssignedQuiz = (meta: QuizMetadata): Promise<QuizData> =>
     ],
   } as unknown as QuizData);
 
-/** The same rows as Video Activity assignments, plus a live run (view=video-activity-assigned). */
 export const VA_ASSIGNED_FIXTURES: VideoActivityAssignment[] = [
   ...ASSIGNED_FIXTURES.filter((a) => !a.paper).map(
     (a): VideoActivityAssignment => ({
@@ -426,7 +474,6 @@ export const VA_ASSIGNED_RESPONSES: Record<string, VideoActivityResponse[]> = {
   live: many(KEYS[0], 'in-progress', 22).map(vaResponse),
 };
 
-/** One choice question, except Osmosis, whose short answer waits for a grade. */
 export const VA_ASSIGNED_QUESTIONS: Record<string, VideoActivityQuestion[]> =
   Object.fromEntries(
     VA_ASSIGNED_FIXTURES.map((a) => [
@@ -444,8 +491,13 @@ export const VA_ASSIGNED_QUESTIONS: Record<string, VideoActivityQuestion[]> =
     ])
   );
 
-/** Names for the held students above, standing in for the name lookup. */
-export const HELD_NAMES = new Map([
-  ['uid-held-1', { givenName: FIRST[2], familyName: LAST[3] }],
-  ['uid-held-2', { givenName: FIRST[5], familyName: LAST[0] }],
-]);
+export const HELD_NAMES = new Map(
+  HELD_PICKS.map(([c, n]) => {
+    const [familyName, givenName] = nameFor(c, n);
+    return [heldUid(c, n), { givenName, familyName }];
+  })
+);
+
+export const HELD_REF_KEYS = new Map(
+  HELD_PICKS.map(([c, n]) => [heldUid(c, n), `classlink:${KEYS[c]}-sid${n}`])
+);

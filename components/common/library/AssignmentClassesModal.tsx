@@ -1,6 +1,6 @@
-// Changes the classes on an in-progress Video Activity, Mini App or Guided Learning assignment.
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import type { AccessMode, ClassRoster, PeriodAccess } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import { ClassChecklist } from '@/components/common/library/assignStepper/ClassChecklist';
@@ -10,6 +10,7 @@ import {
   type AssignmentClassEdit,
 } from '@/utils/assignmentClassEdit';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 export const EDIT_CLASSES_LABEL = 'Edit classes';
 
@@ -21,7 +22,6 @@ interface AssignmentClassesModalProps {
     accessMode?: AccessMode;
   };
   onClose: () => void;
-  /** Saves the edit; a rejection keeps the dialog open (the caller toasts). */
   onSave: (edit: AssignmentClassEdit) => Promise<void>;
 }
 
@@ -42,7 +42,6 @@ export const AssignmentClassesModal: React.FC<AssignmentClassesModalProps> = ({
   const unchanged =
     classes.classIds.length === initial.length &&
     classes.classIds.every((id) => initial.includes(id));
-  // No classes would open the assignment to anyone with the link; no rosters means they haven't loaded.
   const blocked = classes.classIds.length === 0 || rosters.length === 0;
 
   const save = async () => {
@@ -65,27 +64,28 @@ export const AssignmentClassesModal: React.FC<AssignmentClassesModalProps> = ({
 
   const footer = (
     <div className="flex justify-center gap-2">
-      <button
+      <Button
         type="button"
         onClick={onClose}
         disabled={saving}
-        className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        variant="outline"
+        textCase="sentence"
+        shape="xl"
         {...tourAttr('assignment-classes.cancel')}
       >
         Cancel
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
         onClick={() => void save()}
         disabled={saving || unchanged || blocked}
-        className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-60"
+        textCase="sentence"
+        shape="xl"
         {...tourAttr('assignment-classes.save')}
       >
-        {saving && (
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-        )}
+        {saving && <Spinner size="sm" />}
         Save
-      </button>
+      </Button>
     </div>
   );
 

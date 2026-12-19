@@ -1,6 +1,3 @@
-// Firestore security-rules regression for Flashcards PR 3 (sessions + progress).
-// Requires the Firestore emulator: `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -19,7 +16,9 @@ import {
   limit,
   orderBy,
   query,
+  serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
   deleteField,
   where,
@@ -289,8 +288,6 @@ describe('flashcard_sessions', () => {
         )
       )
     );
-    // The Ended channel adds orderBy + limit; both need a matching doc in the
-    // result set, because an empty result never reaches the rule at all.
     await seed(
       'flashcard_sessions/session-2',
       session({
@@ -361,8 +358,6 @@ describe('flashcard_sessions', () => {
   });
 
   it('keeps a roster-targeted session off the open collection', async () => {
-    // classIds is empty when a teacher targets a roster or group; those
-    // students arrive through their student_assignments pointer.
     await seed(SESSION_PATH, session({ classIds: [], classId: '' }));
     const outsiderDb = asStudent(OUTSIDER_UID, ['class-z']);
     await assertFails(getDoc(doc(outsiderDb, SESSION_PATH)));
@@ -702,7 +697,6 @@ describe('flashcard_sessions progress', () => {
   it('lets a submitted student raise their results tab-away count and lock, never lower or unlock', async () => {
     await seed(SESSION_PATH, session({ kind: 'check', checkMode: 'write' }));
     const studentDb = asStudent(STUDENT_UID, [CLASS_A]);
-    // Before submitting, the guard fields are not the student's to write.
     await seed(progressPath, progress());
     await assertFails(
       updateDoc(doc(studentDb, progressPath), { resultsTabWarnings: 1 })
@@ -746,14 +740,38 @@ describe('flashcard_sessions progress', () => {
     const ref = doc(studentDb, progressPath);
     const now = Date.now();
     await assertFails(
-      setDoc(ref, progress({ attemptStartedAt: now + 10 * 60_000 }))
+      setDoc(ref, progress({ attemptStartedAt: now + 5 * 60_000 }))
     );
-    await assertSucceeds(setDoc(ref, progress({ attemptStartedAt: now })));
+    await assertSucceeds(
+      setDoc(ref, progress({ attemptStartedAt: now - 24 * 60 * 60_000 }))
+    );
+    await seed(progressPath, progress());
     await assertFails(
-      setDoc(ref, { attemptStartedAt: now + 1000 }, { merge: true })
+      setDoc(
+        ref,
+        progress({ attemptStartedAt: Timestamp.fromMillis(now - 60_000) })
+      )
+    );
+    await assertSucceeds(
+      setDoc(ref, progress({ attemptStartedAt: now - 30 * 60_000 }))
+    );
+    await seed(progressPath, progress());
+    await assertSucceeds(
+      setDoc(ref, progress({ attemptStartedAt: serverTimestamp() }))
+    );
+    await assertFails(
+      setDoc(ref, { attemptStartedAt: serverTimestamp() }, { merge: true })
     );
     await assertFails(
       setDoc(ref, { attemptStartedAt: deleteField() }, { merge: true })
+    );
+    await assertFails(setDoc(ref, { attemptStartedAt: now }, { merge: true }));
+    await seed(progressPath, progress());
+    await assertSucceeds(
+      setDoc(ref, { attemptStartedAt: Date.now() }, { merge: true })
+    );
+    await assertFails(
+      setDoc(ref, { attemptStartedAt: Date.now() }, { merge: true })
     );
     await assertSucceeds(
       setDoc(ref, { handRaisedAt: now, tabSwitchWarnings: 1 }, { merge: true })
@@ -765,7 +783,6 @@ describe('flashcard_sessions progress', () => {
     await assertFails(setDoc(ref, { handRaisedAt: 'up' }, { merge: true }));
     await assertFails(setDoc(ref, { completedAttempts: 0 }, { merge: true }));
     await assertFails(setDoc(ref, { forcedSubmit: 'time' }, { merge: true }));
-    // The teacher may lower the hand and nothing else.
     await assertSucceeds(
       updateDoc(doc(studentDb, progressPath), { handRaisedAt: now })
     );
@@ -778,14 +795,122 @@ describe('flashcard_sessions progress', () => {
     );
   });
 
+  it('takes answers on a timed Check only once its clock has started', async () => {
+    const studentDb = asStudent(STUDENT_UID, [CLASS_A]);
+    const ref = doc(studentDb, progressPath);
+    const answer = { 'card-1': { response: 'hola', attempts: 1, done: true } };
+    await seed(
+      SESSION_PATH,
+      session({
+        kind: 'check',
+        checkMode: 'write',
+        rules: { attemptLimit: 1, sessionOptions: { timeLimitMinutes: 10 } },
+      })
+    );
+    await assertFails(setDoc(ref, progress({ checkLog: answer })));
+    await assertSucceeds(
+      setDoc(
+        ref,
+        progress({ checkLog: answer, attemptStartedAt: serverTimestamp() })
+      )
+    );
+    await assertSucceeds(
+      setDoc(ref, { checkLog: answer, lastActiveAt: 2 }, { merge: true })
+    );
+    await assertSucceeds(getDoc(ref));
+    await seed(progressPath, progress({ checkLog: answer }));
+    await assertFails(setDoc(ref, { lastActiveAt: 3 }, { merge: true }));
+    await assertSucceeds(
+      setDoc(
+        ref,
+        { lastActiveAt: 3, attemptStartedAt: serverTimestamp() },
+        { merge: true }
+      )
+    );
+    const pointerPath = `student_assignments/${STUDENT_UID}/items/session-1`;
+    const pointer = (timeMultiplier: number | string) => ({
+      kind: 'flashcards',
+      sessionId: 'session-1',
+      teacherUid: TEACHER_UID,
+      classId: CLASS_A,
+      override: { timeMultiplier },
+      createdAt: 1,
+      updatedAt: 1,
+    });
+    await seed(progressPath, progress());
+    await seed(pointerPath, pointer(1.5));
+    await assertFails(
+      setDoc(ref, { checkLog: answer, lastActiveAt: 4 }, { merge: true })
+    );
+    await seed(pointerPath, pointer('unlimited'));
+    await assertSucceeds(
+      setDoc(ref, { checkLog: answer, lastActiveAt: 4 }, { merge: true })
+    );
+    await seed(SESSION_PATH, session({ kind: 'check', checkMode: 'write' }));
+    await seed(progressPath, progress());
+    await assertSucceeds(
+      setDoc(ref, { checkLog: answer, lastActiveAt: 4 }, { merge: true })
+    );
+  });
+
+  it('lets a student append and close tab exits, and the teacher read them', async () => {
+    await seed(SESSION_PATH, session({ kind: 'check', checkMode: 'write' }));
+    const studentDb = asStudent(STUDENT_UID, [CLASS_A]);
+    const ref = doc(studentDb, progressPath);
+    const open1 = { leftAt: 100, attempt: 0 };
+    const closed1 = {
+      ...open1,
+      returnedAt: 200,
+      durationMs: 100,
+      outcome: 'returned',
+    };
+    const open2 = { leftAt: 300, attempt: 0 };
+    await assertFails(
+      setDoc(ref, progress({ tabExits: [open1, { leftAt: 150, attempt: 0 }] }))
+    );
+    await assertFails(setDoc(ref, progress({ tabExits: [{ leftAt: 'x' }] })));
+    await assertFails(setDoc(ref, progress({ tabExits: { 0: open1 } })));
+    await assertSucceeds(setDoc(ref, progress({ tabExits: [open1] })));
+    await assertSucceeds(setDoc(ref, { studyMs: 5 }, { merge: true }));
+    await assertSucceeds(updateDoc(ref, { tabExits: [closed1] }));
+    await assertSucceeds(
+      setDoc(ref, { tabExits: [closed1, open2] }, { merge: true })
+    );
+    await assertFails(
+      setDoc(
+        ref,
+        { tabExits: [{ ...closed1, durationMs: 1 }, open2] },
+        { merge: true }
+      )
+    );
+    await assertFails(setDoc(ref, { tabExits: [] }, { merge: true }));
+    await assertFails(
+      setDoc(
+        ref,
+        { tabExits: [closed1, { ...open2, outcome: 'cheated' }] },
+        { merge: true }
+      )
+    );
+    const own = await assertSucceeds(getDoc(ref));
+    expect(own.data()?.tabExits).toEqual([closed1, open2]);
+    const teacherView = await assertSucceeds(
+      getDoc(doc(asTeacher(TEACHER_UID), progressPath))
+    );
+    expect(teacherView.data()?.tabExits).toHaveLength(2);
+    await assertFails(
+      getDoc(doc(asStudent(OUTSIDER_UID, [CLASS_A]), progressPath))
+    );
+    await assertFails(
+      updateDoc(doc(asTeacher(TEACHER_UID), progressPath), { tabExits: [] })
+    );
+  });
+
   it('lets a student copy only their own pointer card subset onto progress', async () => {
     await seed(SESSION_PATH, session({ kind: 'check', checkMode: 'write' }));
     const studentDb = asStudent(STUDENT_UID, [CLASS_A]);
     const ref = doc(studentDb, progressPath);
-    // No pointer subset: a subset can't be invented, but clearing is fine.
     await assertFails(setDoc(ref, progress({ cardSubset: ['card-1'] })));
     await assertSucceeds(setDoc(ref, progress({ cardSubset: null })));
-    // Another teacher's pointer can't supply the subset.
     await seed(`student_assignments/${STUDENT_UID}/items/session-1`, {
       kind: 'quiz',
       sessionId: 'session-1',
@@ -809,7 +934,6 @@ describe('flashcard_sessions progress', () => {
     await assertSucceeds(
       setDoc(ref, { cardSubset: ['card-1', 'card-2'] }, { merge: true })
     );
-    // Later writes carry it through unchanged.
     await assertSucceeds(setDoc(ref, { studyMs: 5 }, { merge: true }));
   });
 

@@ -1,8 +1,3 @@
-/**
- * LanguageSection — display-language picker. Account-wide (setLanguage), hence
- * the "All boards" scope chip.
- */
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Globe } from 'lucide-react';

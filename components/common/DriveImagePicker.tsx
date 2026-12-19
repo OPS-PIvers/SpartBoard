@@ -1,10 +1,11 @@
 import React, { useCallback, useState } from 'react';
-import { Loader2, ImageIcon, AlertCircle } from 'lucide-react';
+import { ImageIcon, AlertCircle } from 'lucide-react';
 import { useGooglePicker } from '@/hooks/useGooglePicker';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { useStorage } from '@/hooks/useStorage';
 import { useAuth } from '@/context/useAuth';
 import { blobToBase64 } from '@/utils/fileEncoding';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface PickedDriveImage {
   url: string;
@@ -19,17 +20,9 @@ interface DriveImagePickerProps {
   className?: string;
   label?: string;
   variant?: 'light' | 'dark';
-  /** Uploads the picked file and returns its URL; defaults to the Hotspot image upload. */
   upload?: (file: File) => Promise<string>;
 }
 
-/**
- * Lets users pick a single image from Google Drive. The picked file is
- * uploaded to Firebase Storage (via `uploadHotspotImage`) and converted to
- * base64 in parallel so the consumer can both render it and send the bytes
- * to Gemini. Callers that need multiple images should invoke this once per
- * image.
- */
 export const DriveImagePicker: React.FC<DriveImagePickerProps> = ({
   onImageAdded,
   disabled = false,
@@ -51,10 +44,6 @@ export const DriveImagePicker: React.FC<DriveImagePickerProps> = ({
       if (disabled || loading || !user) return;
       setError(null);
 
-      // Flip `loading` before opening the picker so the button is disabled for
-      // the entire async flow (picker open → download → upload). Otherwise a
-      // double-click while the picker modal is up could launch a second picker
-      // and race two uploads.
       setLoading(true);
 
       try {
@@ -119,7 +108,7 @@ export const DriveImagePicker: React.FC<DriveImagePickerProps> = ({
         className={buttonClasses}
       >
         {loading ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          <Spinner size="xs" />
         ) : (
           <ImageIcon className="w-3.5 h-3.5" />
         )}

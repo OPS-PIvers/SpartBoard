@@ -1,4 +1,3 @@
-// Unit tests for the paper answer-sheet import callable (docs/plans/shipped/QUIZ_PAPER_ANSWER_SHEETS.md §7).
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -42,6 +41,24 @@ import {
 type Doc = Record<string, unknown>;
 type Db = Parameters<typeof handleImportPaperResponses>[0];
 
+const isMap = (v: unknown): v is Doc =>
+  !!v && typeof v === 'object' && !Array.isArray(v);
+const hasDelete = (v: Doc): boolean =>
+  Object.values(v).some(
+    (x) => x === 'DELETE_FIELD' || (isMap(x) && hasDelete(x))
+  );
+
+function mergeDoc(base: Doc | undefined, patch: Doc): Doc {
+  const out: Doc = { ...base };
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === 'DELETE_FIELD') delete out[k];
+    else
+      out[k] =
+        isMap(v) && isMap(out[k]) && hasDelete(v) ? mergeDoc(out[k], v) : v;
+  }
+  return out;
+}
+
 function makeDb(docs: Record<string, Doc>) {
   const committed: string[][] = [];
   const apply = (
@@ -52,13 +69,7 @@ function makeDb(docs: Record<string, Doc>) {
         throw new Error(`already exists: ${s.path}`);
     }
     for (const s of staged) {
-      docs[s.path] = s.merge
-        ? Object.fromEntries(
-            Object.entries({ ...docs[s.path], ...s.data }).filter(
-              ([, v]) => v !== 'DELETE_FIELD'
-            )
-          )
-        : s.data;
+      docs[s.path] = s.merge ? mergeDoc(docs[s.path], s.data) : s.data;
     }
     committed.push(staged.map((s) => s.path));
   };
@@ -69,7 +80,6 @@ function makeDb(docs: Record<string, Doc>) {
         exists: docs[path] !== undefined,
         data: () => docs[path],
         get: (field: string) => docs[path]?.[field],
-        // Key order stands in for Firestore's create time.
         createTime: { toMillis: () => Object.keys(docs).indexOf(path) },
       }),
     set: (data: Doc, opts?: { merge?: boolean }) => {
@@ -77,8 +87,6 @@ function makeDb(docs: Record<string, Doc>) {
       return Promise.resolve();
     },
   });
-  // The `where(field, '>', '')` shape the publish path uses and the import's
-  // `where(field, '==', value).count()`, over direct children of the collection.
   const collectionRef = (path: string) => ({
     doc: (id: string) => docRef(`${path}/${id}`),
     select: () => ({
@@ -242,6 +250,19 @@ const call = (
 };
 
 describe('handleImportPaperResponses', () => {
+  it('ends a held one-student pause and keeps the held time in extraMs', async () => {
+    const docs = baseDocs();
+    docs[`quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-01`] = {
+      studentUid: 'pin-period_1-01',
+      paperBatchId: BATCH,
+      supportRun: { extraMs: 1000, pausedAt: NOW - 5000 },
+    };
+    await call(docs, [sheet(1)]);
+    expect(
+      docs[`quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-01`].supportRun
+    ).toEqual({ extraMs: 6000 });
+  });
+
   it('keys an unindexed student by pin and period, as an anonymous joiner would be', async () => {
     const { result, docs } = await call(baseDocs(), [sheet(1)]);
     expect(result).toEqual({ written: [1], collisions: [] });
@@ -1047,7 +1068,6 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       style: 'image',
     };
     const { result } = await callV2(docs, [v2Sheet(1)]);
-    // Page 1 now holds only the image box, so nothing is queued for Gemini.
     expect(result).toMatchObject({ jobsCreated: 2, pagesQueued: 0 });
     const q2 = (docs[RESP].answers as Doc[]).find((a) => a.questionId === 'q2');
     expect(q2).toMatchObject({ paperTranscript: 'image', answer: '' });
@@ -1060,7 +1080,6 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       charged: false,
       updatedAt: NOW,
     });
-    // The job still carries the box, so the worker archives its crop.
     expect(docs[`${JOBS}/${SCAN}_1_1_0`]).toMatchObject({
       boxes: [{ questionId: 'q2', storagePath: crop(SCAN, 1, 'q2') }],
     });
@@ -1215,7 +1234,6 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       'q5',
       'q4',
     ]);
-    // Version A's question in a Version B seat's box is refused.
     await expect(callV2(versionDocs(), [v2Sheet(2)])).rejects.toMatchObject({
       message: /not a box on that page/,
     });
@@ -1526,7 +1544,6 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
         'not a score row'
       );
       expect(docs[RESP]).toBeUndefined();
-      // An older batch with no rows at all refuses scores the same way.
       await expect(callV2(v2Docs(), [scored(1)])).rejects.toThrow(
         'not a score row'
       );
@@ -1729,7 +1746,6 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       criteria: criteria.map(criterionItem),
       ...(continued ? { continued: true } : {}),
     });
-    // q2's rubric prints on pages 3 (Ideas, Voice) and 4 (Form, continued).
     const rubricDocs = (): Record<string, Doc> => {
       const docs = v2Docs();
       docs[`quiz_sessions/${ASSIGNMENT}`] = {
@@ -1820,7 +1836,6 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
         gradedAt: NOW,
         paperRubric: { scanId: SCAN, levels },
       });
-      // The written answer itself still imports as a fresh crop.
       const q2 = (docs[RESP].answers as Doc[]).find(
         (a) => a.questionId === 'q2'
       );
@@ -2149,7 +2164,6 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
         points: 2,
         note: 'Clear thesis',
       });
-      // A noted grade is the teacher's work, so the answer is kept.
       expect(result.keptWritten).toEqual([{ seat: 1, questionId: 'q2' }]);
     });
 
@@ -2159,7 +2173,6 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
         4;
       const { docs: after } = await callV2(docs, [withRubrics(BOTH_PAGES)]);
       expect(gradeOf(after)).toMatchObject({ pointsAwarded: 4 });
-      // The capped paper grade is still the paper's, so a rescan moves it.
       const result = await rescan(after, [page(4, [['c3', 'c3a']])]);
       expect(result.keptRubrics).toBeUndefined();
       expect(result.keptWritten).toEqual([]);
@@ -2205,7 +2218,6 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
           levels: [{ criterionId: 'c3', levelId: 'c3b' }],
         },
       });
-      // Still the paper's grade, so the next rescan replaces the answer.
       const next = await rescan(docs, [page(4, [['c3', 'c3a']])], 'scan-3');
       expect(next.keptWritten).toEqual([]);
     });

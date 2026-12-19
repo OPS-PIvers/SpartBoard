@@ -1,0 +1,1 @@
+- **AB-288 LTI launch binding defaults to enforce** (S, security #7). Blocked on PT-214. After Paul turns on `launchBinding: 'enforce'` on prod and it holds, change `parseLaunchBindingMode` to default to `enforce`, so a missing `lti_config` no longer falls back to log-only. Embedded launches already relaunch top-level when they have a `login_hint`.

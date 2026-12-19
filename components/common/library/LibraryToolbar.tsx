@@ -4,7 +4,6 @@ import type { LibraryToolbarProps, LibrarySortDir } from './types';
 import { tourTypeAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
 
-// Icons track the toolbar's text size so a small widget's controls stay in proportion.
 const ICON: React.CSSProperties = {
   width: 'min(14px, 5.5cqmin)',
   height: 'min(14px, 5.5cqmin)',

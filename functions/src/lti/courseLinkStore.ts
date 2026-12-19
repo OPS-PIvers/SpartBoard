@@ -1,14 +1,10 @@
-// Schoology section links, one per teacher: `lti_course_links/{contextId}` for the first, `{contextId}~{uid}` for co-teachers.
-
 import { HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from '../firebaseAdmin';
 import { deriveRole } from './jwt';
 import type { NrpsMember } from './nrps';
 
-/** Firestore collection holding the Schoology section↔class link docs. */
 export const LTI_COURSE_LINKS_COLLECTION = 'lti_course_links';
 
-/** Cap on co-teacher links read for one section. */
 const MAX_SECTION_LINKS = 20;
 
 type Db = admin.firestore.Firestore;
@@ -17,7 +13,6 @@ type DocData = Record<string, unknown>;
 const str = (v: unknown): string | null =>
   typeof v === 'string' && v ? v : null;
 
-/** True when `email` is an active Instructor of the section. */
 export function isActiveInstructor(
   members: NrpsMember[],
   email: string
@@ -31,17 +26,14 @@ export function isActiveInstructor(
   );
 }
 
-/** Doc id of `uid`'s co-teacher link of `contextId`. */
 export function coTeacherLinkId(contextId: string, uid: string): string {
   return `${contextId}~${uid}`;
 }
 
-/** The section a link doc points at (co-teacher doc ids carry a `~uid` suffix). */
 export function linkContextId(id: string, data: DocData | undefined): string {
   return str(data?.contextId) ?? id.split('~')[0];
 }
 
-/** `uid`'s own link of `contextId`, or null; with `orSection`, the section doc when they have none. */
 export async function readTeacherLink(
   db: Db,
   contextId: string,
@@ -59,7 +51,6 @@ export async function readTeacherLink(
   return orSection ? primaryData : null;
 }
 
-/** Co-teachers' links of `contextId` (not the section doc). */
 export async function readCoTeacherLinks(
   db: Db,
   contextId: string
@@ -77,12 +68,10 @@ export interface TeacherLinkFields {
   testClassId: string | null;
   classlinkOrgId: string | null;
   rosterId: string | null;
-  /** The section title just read, or null to keep the stored one. */
   contextTitle: string | null;
   linkedBy?: 'url' | 'sis';
 }
 
-/** Write `uid`'s own link (a co-teacher doc only when `coTeacher`, i.e. NRPS lists them); returns the stored title. */
 export async function writeTeacherLink(
   db: Db,
   uid: string,
@@ -107,7 +96,6 @@ export async function writeTeacherLink(
       );
     }
     const target = ownsPrimary ? primary : co;
-    // Relaunches can omit the title (privacy config); keep the one captured earlier.
     const title =
       fields.contextTitle ??
       str(target.data()?.contextTitle) ??
@@ -126,13 +114,11 @@ export async function writeTeacherLink(
     if (fields.linkedBy) payload.linkedBy = fields.linkedBy;
     if (!target.exists) payload.createdAt = now;
     tx.set(ownsPrimary ? primaryRef : coRef, payload, { merge: true });
-    // A teacher who now holds the section doc needs no second link.
     if (ownsPrimary && co.exists) tx.delete(coRef);
     return title;
   });
 }
 
-/** Delete `uid`'s own link, moving a co-teacher's into the section doc; false when only another teacher's exists. */
 export async function deleteTeacherLink(
   db: Db,
   uid: string,
@@ -145,7 +131,6 @@ export async function deleteTeacherLink(
     .where('contextId', '==', contextId)
     .limit(MAX_SECTION_LINKS);
   return db.runTransaction(async (tx) => {
-    // Read in the transaction, so a co-teacher link committed meanwhile is a promotion candidate.
     const [primary, co, others] = await Promise.all([
       tx.get(primaryRef),
       tx.get(coRef),
@@ -169,6 +154,20 @@ export async function deleteTeacherLink(
         tx.delete(primaryRef);
       }
     }
+    return true;
+  });
+}
+
+export async function deleteLegacyLink(
+  db: Db,
+  contextId: string
+): Promise<boolean> {
+  const ref = db.collection(LTI_COURSE_LINKS_COLLECTION).doc(contextId);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return true;
+    if (str(snap.data()?.teacherUid)) return false;
+    tx.delete(ref);
     return true;
   });
 }

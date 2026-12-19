@@ -45,7 +45,6 @@ import {
   type ListedCrop,
 } from './paperTranscriptionSweep';
 
-/** A Storage-like lister: name order, 1000 a page, honoring startOffset. */
 function pagedLister(objects: ListedCrop[]): CropSweepDeps['listCrops'] {
   const sorted = [...objects].sort((a, b) => (a.path < b.path ? -1 : 1));
   return (pageToken, startOffset) => {
@@ -445,13 +444,71 @@ describe('runPaperCropSweep', () => {
     expect(s.deleted).toEqual([]);
   });
 
-  it('leaves pending and failed crops for the job pass', async () => {
-    const s = setup({ [`${JOBS}/scan1_3_1_0`]: job({ status: 'failed' }) }, [
-      old(crop('q1')),
-    ]);
+  it('leaves a crop alone while a retry can still read it', async () => {
+    const s = setup(
+      {
+        [`${JOBS}/scan1_3_1_0`]: job({
+          status: 'failed',
+          updatedAt: NOW - 1000,
+        }),
+      },
+      [old(crop('q1'))]
+    );
+    await runPaperCropSweep(s.deps);
+    expect(s.archive).not.toHaveBeenCalled();
+    expect(
+      (s.get(RESPONSE)!.artifactArchive as Record<string, StubData>).hw_scan1_q1
+    ).toBeUndefined();
+  });
+
+  it('stamps a crop whose transcription never succeeded, from its upload, and removes it at 60 days', async () => {
+    const uploaded = NOW - 8 * DAY;
+    const s = setup(
+      {
+        [`${JOBS}/scan1_3_1_0`]: job({
+          status: 'failed',
+          updatedAt: NOW - 3 * DAY,
+        }),
+      },
+      [old(crop('q1'))]
+    );
     await runPaperCropSweep(s.deps);
     expect(s.deleted).toEqual([]);
-    expect(s.archive).not.toHaveBeenCalled();
+    expect(
+      (s.get(RESPONSE)!.artifactArchive as Record<string, StubData>).hw_scan1_q1
+    ).toMatchObject({
+      archiveStatus: 'awaiting-drive',
+      awaitingDriveSince: uploaded,
+    });
+
+    s.deps.now = () => uploaded + 60 * DAY;
+    expect(await runPaperCropSweep(s.deps)).toMatchObject({ expired: 1 });
+    expect(s.deleted).toEqual([crop('q1')]);
+  });
+
+  it('tries Drive before a first hold, so a never-stamped 61-day crop is archived, not lost', async () => {
+    const archive = vi.fn(() =>
+      Promise.resolve({
+        archiveStatus: 'archived' as const,
+        driveFileId: 'd1',
+      })
+    );
+    const s = setup(
+      {
+        [`${JOBS}/scan1_3_1_0`]: job({
+          status: 'failed',
+          updatedAt: NOW - 61 * DAY,
+        }),
+      },
+      [old(crop('q1'), 61 * DAY)],
+      { archive }
+    );
+    expect(await runPaperCropSweep(s.deps)).toMatchObject({
+      archived: 1,
+      expired: 0,
+    });
+    expect(archive).toHaveBeenCalledTimes(1);
+    expect(s.deleted).toEqual([]);
   });
 });
 
@@ -725,7 +782,6 @@ describe('runPaperCropSweep, kept pages', () => {
       pagesWarned: 1,
       mailQueued: 1,
     });
-    // A teacher without Drive costs one archive attempt per run, not one per object.
     expect(s.archive).toHaveBeenCalledTimes(1);
     const mails = [...s.store.keys()].filter((k) => k.startsWith('mail/'));
     expect(mails).toEqual(['mail/paper-crops-expiring-t1-2026-09-25']);

@@ -1,10 +1,10 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
   ClipboardCheck,
   Film,
-  Loader2,
   MessageSquare,
   RotateCcw,
   StickyNote,
@@ -19,13 +19,12 @@ import {
 } from '@/hooks/usePlcTrash';
 import { logError } from '@/utils/logError';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcTrashBodyProps {
   plc: Plc;
 }
 
-/** Per-type icon + label keys for a Trash row. Light-surface palette (the Trash
- * view lives inside Settings, on white cards). */
 const TYPE_META: Record<
   PlcTrashItemType,
   { icon: typeof StickyNote; labelKey: string; labelDefault: string }
@@ -76,14 +75,6 @@ function formatDate(ms: number): string {
   }
 }
 
-/**
- * Trash view (Decision 3.1, §6.1) — lives inside Settings. Lists every
- * soft-deleted item across the PLC's content types (notes, to-dos, docs,
- * comments, quizzes, video activities, rubrics) with a per-row Restore action. Restore
- * clears the `deletedAt` tombstone and logs an `item_restored` activity event
- * (handled by `usePlcTrash`). Items are GC'd server-side after 30 days
- * (Wave-4 `gcPlcOrphans`).
- */
 export const PlcTrashBody: React.FC<PlcTrashBodyProps> = ({ plc }) => {
   const { t } = useTranslation();
   const { addToast } = useDashboard();
@@ -121,7 +112,7 @@ export const PlcTrashBody: React.FC<PlcTrashBodyProps> = ({ plc }) => {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-10 text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin" />
+        <Spinner size="md" />
       </div>
     );
   }
@@ -191,7 +182,7 @@ export const PlcTrashBody: React.FC<PlcTrashBodyProps> = ({ plc }) => {
                     )}
                   </div>
                 </div>
-                <button
+                <Button
                   {...tourFieldAttr(
                     'plc-settings.trash-restore',
                     'plc',
@@ -200,19 +191,20 @@ export const PlcTrashBody: React.FC<PlcTrashBodyProps> = ({ plc }) => {
                   type="button"
                   onClick={() => void handleRestore(item)}
                   disabled={restoringId !== null}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xxs font-bold uppercase tracking-wider rounded-lg transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-1"
+                  size="sm"
+                  className="shrink-0"
                   aria-label={t('plcDashboard.trash.restoreItem', {
                     defaultValue: 'Restore "{{title}}"',
                     title: rowTitle,
                   })}
                 >
                   {isRestoring ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Spinner size="xs" />
                   ) : (
                     <RotateCcw className="w-3.5 h-3.5" />
                   )}
                   {t('plcDashboard.trash.restore', { defaultValue: 'Restore' })}
-                </button>
+                </Button>
               </li>
             );
           })}

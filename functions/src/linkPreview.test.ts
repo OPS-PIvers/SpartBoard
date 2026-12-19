@@ -1,5 +1,3 @@
-// Unit tests for the fetchLinkPreview callable (P1-3).
-
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('firebase-functions/v2/https', () => {
@@ -93,7 +91,6 @@ describe('fetchLinkPreview', () => {
   });
 
   it('rejects an IPv4-mapped IPv6 metadata address (hex form)', async () => {
-    // ::ffff:169.254.169.254 in hex form is ::ffff:a9fe:a9fe
     dnsLookup.mockResolvedValue([{ address: '::ffff:a9fe:a9fe' }]);
     await expect(
       call({ auth: AUTH, data: { url: 'https://internal.example.com/page' } })
@@ -213,7 +210,6 @@ describe('fetchLinkPreview', () => {
       domain: 'redirected.example.com',
     });
     expect(axiosGet).toHaveBeenCalledTimes(2);
-    // The redirect target's host must be re-validated (a second DNS lookup).
     expect(dnsLookup).toHaveBeenCalledTimes(2);
   });
 
@@ -249,7 +245,6 @@ describe('fetchLinkPreview', () => {
     const lookupCallback = vi.fn();
     options.httpsAgent.options.lookup('example.com', {}, lookupCallback);
     expect(lookupCallback).toHaveBeenCalledWith(null, '93.184.216.34', 4);
-    // Pinning must not trigger an extra DNS lookup beyond the initial validation.
     expect(dnsLookup).toHaveBeenCalledTimes(1);
   });
 
@@ -341,7 +336,6 @@ describe('fetchLinkPreview', () => {
         data: { url: 'https://example.com/p' },
       });
     }
-    // Rejected calls must not refresh the window.
     for (let i = 0; i < 320; i += 1) {
       vi.setSystemTime(start + 60_000);
       await expect(

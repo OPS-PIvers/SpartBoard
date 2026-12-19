@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { RefreshCcw, Trash2, Plus, X } from 'lucide-react';
@@ -14,6 +15,8 @@ import { getTitle } from '@/utils/widgetHelpers';
 import { Z_INDEX } from '@/config/zIndex';
 import { ToolMetadata, WidgetData, GlobalStyle, DockPosition } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 const noop = () => undefined;
 
@@ -36,7 +39,6 @@ interface ToolDockItemProps {
   dockPosition?: DockPosition;
 }
 
-// Tool Item with Popover Logic
 export const ToolDockItem = React.memo(
   ({
     tool,
@@ -90,19 +92,8 @@ export const ToolDockItem = React.memo(
       onPointerDown: listeners?.onPointerDown,
     });
 
-    // Close popover when clicking outside
     useClickOutside(popoverRef, () => setShowPopover(false), [buttonRef]);
 
-    // Close popover on Escape, matching every other click-to-dismiss popover
-    // in the dock/library (e.g. SidebarPlcs's PlcRow, FolderTree's overflow
-    // menu). Critically, this ALSO calls stopPropagation(): the popover
-    // trigger button lives outside any `.widget` DraggableWindow, so without
-    // stopping propagation an unhandled Escape here bubbles all the way to
-    // DashboardView's global window-level Escape handler, which (finding no
-    // typing field and no widget ancestor for the dock button) falls back to
-    // targeting the topmost z-index widget and minimizes it — a completely
-    // unrelated widget disappearing just because the user pressed Escape to
-    // dismiss this popover.
     useEffect(() => {
       if (!showPopover) return undefined;
       const handleKeyDown = (e: KeyboardEvent) => {
@@ -178,9 +169,15 @@ export const ToolDockItem = React.memo(
               className="w-56 overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200"
             >
               <div className="bg-white/50 px-3 py-2 border-b border-white/30 flex justify-between items-center">
-                <span className="text-xxs font-black uppercase text-slate-600 tracking-wider">
+                <SectionLabel
+                  as="span"
+                  weight="black"
+                  tracking="wider"
+                  tone="secondary"
+                  block={false}
+                >
                   Restorable
-                </span>
+                </SectionLabel>
                 <span className="bg-white/60 text-slate-700 text-xxs font-bold px-1.5 py-0.5 rounded-full">
                   {minimizedWidgets.length}
                 </span>
@@ -204,33 +201,36 @@ export const ToolDockItem = React.memo(
                       </span>
                       <RefreshCcw className="w-3 h-3 text-brand-blue-primary opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                     </button>
-                    <button
+                    <IconButton
+                      icon={<Trash2 className="w-3 h-3" />}
+                      label="Close Widget"
+                      variant="danger-hover"
+                      size="xs"
+                      shape="rounded"
+                      className="opacity-0 group-hover:opacity-100"
                       {...tourTypeAttr('dock.minimized-close', tool.type)}
                       onClick={() => {
                         onDelete(widget.id);
                         if (minimizedWidgets.length <= 1) setShowPopover(false);
                       }}
-                      className="relative p-1 text-slate-500 hover:text-red-600 hover:bg-red-50/50 rounded-md transition-[color,background-color,opacity] opacity-0 group-hover:opacity-100 touch-target-expand"
-                      aria-label="Close Widget"
-                      title="Close Widget"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
+                    />
                   </div>
                 ))}
               </div>
               <div className="p-1 border-t border-white/30 grid grid-cols-2 gap-1">
-                <button
+                <Button
                   {...tourTypeAttr('dock.minimized-create', tool.type)}
                   onClick={() => {
                     onAdd();
                     setShowPopover(false);
                   }}
-                  className="flex items-center justify-center gap-0.5 px-1 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-xxs font-bold rounded-lg transition-colors"
+                  type="button"
+                  textCase="sentence"
+                  size="sm"
                 >
                   <Plus className="w-3 h-3" />
                   <span>Create</span>
-                </button>
+                </Button>
                 <button
                   {...tourTypeAttr('dock.minimized-clear', tool.type)}
                   onClick={() => {

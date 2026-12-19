@@ -1,4 +1,3 @@
-// Teacher-paced VA: the student view renders purely from the session's live state and their own answers.
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
@@ -212,7 +211,6 @@ describe('VideoActivityStudentApp: teacher-paced', () => {
     expect(
       await screen.findByText('Submitted, eyes on the board')
     ).toBeInTheDocument();
-    // No verdict before the teacher reveals.
     expect(screen.queryByText('Correct')).toBeNull();
   });
 
@@ -457,7 +455,6 @@ describe('VideoActivityStudentApp: teacher-paced tab warnings', () => {
     const addListener = vi.spyOn(window, 'addEventListener');
     render(<VideoActivityStudentApp />);
     await screen.findByText('Watch the board.');
-    // The auth commit lands outside act, so wait for the tracker's effects before leaving.
     await waitFor(() =>
       expect(addListener).toHaveBeenCalledWith('blur', expect.any(Function))
     );

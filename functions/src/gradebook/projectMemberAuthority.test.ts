@@ -37,7 +37,11 @@ vi.mock('firebase-functions/logger', () => ({
 }));
 
 import * as logger from 'firebase-functions/logger';
-import { computeStudentUid } from '../classlinkShared';
+import {
+  computeStudentUid,
+  computeTestStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
+} from '../classlinkShared';
 import {
   __resetClassLinkSweepCache,
   loadClassStudentUids,
@@ -53,8 +57,9 @@ import { makeStubFirestore } from '../testing/stubFirestore';
 
 const db = {} as never;
 const teacher = { email: 't@school.edu', emailVerified: true };
-const uidOf = (sourcedId: string) => computeStudentUid(sourcedId, 'hmac');
-const testUidOf = (email: string) => computeStudentUid(`test:${email}`, 'hmac');
+const uidOf = (sourcedId: string) =>
+  computeStudentUid(sourcedId, 'hmac', DEFAULT_CLASSLINK_ORG_ID);
+const testUidOf = (email: string) => computeTestStudentUid(email, 'hmac');
 const noTestClasses = { membership: new Map(), authorized: false };
 
 beforeEach(() => {
@@ -89,6 +94,46 @@ describe('loadTaughtClassStudentUids', () => {
     );
     expect(uids).toEqual(new Set([uidOf('s1')]));
     expect(degraded).toBeNull();
+  });
+
+  it('asks ClassLink for the raw id of a class qualified with the owner district', async () => {
+    getUser.mockResolvedValue({ email: 't@lakeview.org', emailVerified: true });
+    loadClassLinkMembership.mockResolvedValue(new Map([['s1', 'class-1']]));
+    const orgDb = {
+      collectionGroup: () => {
+        const q = {
+          where: () => q,
+          get: () =>
+            Promise.resolve({
+              docs: [
+                {
+                  ref: {
+                    path: 'organizations/lakeview/domains/d',
+                    parent: { parent: { id: 'lakeview' } },
+                  },
+                },
+              ],
+            }),
+        };
+        return q;
+      },
+    } as never;
+    const raw = await loadTaughtClassStudentUids(orgDb, 'owner', 'class-1');
+    const qualified = await loadTaughtClassStudentUids(
+      orgDb,
+      'owner',
+      'lakeview:class-1'
+    );
+    expect(loadClassLinkMembership).toHaveBeenNthCalledWith(
+      2,
+      't@lakeview.org',
+      ['class-1'],
+      'id',
+      'secret',
+      'https://tenant.example'
+    );
+    expect(qualified.uids).toEqual(raw.uids);
+    expect(qualified.uids).toEqual(new Set([uidOf('s1')]));
   });
 
   it('returns nothing for a class the owner does not teach', async () => {
@@ -412,7 +457,6 @@ describe('drainDirtySessions when the class roster is unavailable', () => {
     for (let i = 0; i < 8; i++) {
       __resetProjectRosterCache();
       await drainDirtySessions(typed);
-      // Pretend the backoff has passed so the next run retries it.
       const queued = stub.get('grade_index_sessions/projects__t1_p1');
       expect(queued).toBeDefined();
       stub.store.set('grade_index_sessions/projects__t1_p1', {

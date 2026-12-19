@@ -7,20 +7,11 @@ import { TOOLS } from '@/config/tools';
 import type { WidgetType, InternalToolType } from '@/types';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 const MAX_SLOTS = 2;
 
-/**
- * Tool types that live in TOOLS for dock/library use but cannot be added to
- * Quick Access. Only `remote` is excluded — it's not a real `WidgetType` and
- * the dock's QuickAccessButton onClick handler has no branch for it.
- *
- * `record` and `magic` ARE first-class Quick Access types: the dock's
- * onClick handler in `components/layout/Dock.tsx` explicitly special-cases
- * both (record → start/stopRecording; magic → setShowMagicLayout(true)).
- * Excluding them here would also strand any dashboard that already has
- * them in `quickAccessWidgets` — the user would see no way to deselect.
- */
 const INTERNAL_TOOL_TYPES = new Set<string>(['remote']);
 
 interface QuickAccessModalProps {
@@ -40,7 +31,6 @@ export const QuickAccessModal: React.FC<QuickAccessModalProps> = ({
 
   const visibleTools = useMemo(() => {
     const q = query.trim().toLowerCase();
-    // Exclude internal tools that can't be added as widgets from Quick Access
     const pickable = TOOLS.filter(
       (tool) => !INTERNAL_TOOL_TYPES.has(tool.type)
     );
@@ -55,7 +45,7 @@ export const QuickAccessModal: React.FC<QuickAccessModalProps> = ({
     } else if (selected.length < MAX_SLOTS) {
       next = [...selected, type];
     } else {
-      return; // full, do nothing
+      return;
     }
     updateDashboardSettings({ quickAccessWidgets: next });
   };
@@ -74,7 +64,12 @@ export const QuickAccessModal: React.FC<QuickAccessModalProps> = ({
         </h3>
       </div>
       <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2 text-xxs font-bold text-white/80 uppercase tracking-widest">
+        <SectionLabel
+          as="div"
+          tone="onDarkStrong"
+          block={false}
+          className="flex items-center gap-2"
+        >
           <span>
             {selected.length}/{MAX_SLOTS}
           </span>
@@ -88,15 +83,15 @@ export const QuickAccessModal: React.FC<QuickAccessModalProps> = ({
               />
             ))}
           </div>
-        </div>
-        <button
+        </SectionLabel>
+        <IconButton
+          icon={<X size={20} />}
+          label="Close"
+          variant="on-dark"
+          size="xs"
           {...tourAttr('quick-access.close')}
           onClick={onClose}
-          className="p-1 hover:bg-white/15 rounded-full text-white/80 transition-colors"
-          aria-label="Close"
-        >
-          <X size={20} />
-        </button>
+        />
       </div>
     </div>
   );
@@ -151,9 +146,15 @@ export const QuickAccessModal: React.FC<QuickAccessModalProps> = ({
                   }`}
                 >
                   <tool.icon className="w-7 h-7" />
-                  <span className="text-xxs font-bold text-center uppercase tracking-wider leading-tight">
+                  <SectionLabel
+                    as="span"
+                    tracking="wider"
+                    tone="inherit"
+                    block={false}
+                    className="text-center leading-tight"
+                  >
                     {tool.label}
-                  </span>
+                  </SectionLabel>
                 </button>
               );
             })}

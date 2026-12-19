@@ -1,4 +1,3 @@
-// Editor helpers for random-number questions: naming and adding a number.
 import type { CalcSpec, CalcVariable, QuizQuestion } from '@/types';
 import { CALC_MAX_VARIABLES } from '@/utils/quizCalculated';
 
@@ -9,14 +8,12 @@ const newSeed = (): string =>
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-/** The next unused one-letter name, or null when the question is full. */
 export function nextCalcName(calc: CalcSpec | undefined): string | null {
   const used = new Set(calc?.variables.map((v) => v.name));
   if (used.size >= CALC_MAX_VARIABLES) return null;
   return NAMES.find((n) => !used.has(n)) ?? null;
 }
 
-/** The question update that adds one random number named `name`. */
 export function addCalcVariableUpdate(
   q: QuizQuestion,
   name: string
@@ -32,7 +29,6 @@ export function addCalcVariableUpdate(
       };
   return {
     calc,
-    // A typed answer key doesn't apply once the formula grades.
     correctAnswer: calc.formula,
     alternateAnswers: undefined,
     blankAlternates: undefined,

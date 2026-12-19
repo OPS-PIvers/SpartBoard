@@ -193,7 +193,6 @@ describe('WrittenResponseEditor dictation', () => {
     commit(' Second.');
     act(() => hook.options?.onUndo?.(' Second.'));
     expect(last(onChange)).toBe('<p>Start. First.</p>');
-    // The student rewrote the first passage, so there is nothing left to undo.
     const p = getEditor().querySelector('p') as HTMLElement;
     p.textContent = 'Rewritten.';
     fireEvent.input(getEditor());

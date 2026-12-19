@@ -1,4 +1,5 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { Checkbox } from '@/components/common/Checkbox';
 import { useTranslation } from 'react-i18next';
 import {
   Check,
@@ -8,6 +9,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { QuizQuestion } from '@/types';
+import { AuthContext } from '@/context/AuthContextValue';
 import { MathText } from '@/components/common/MathText';
 import { hasPromptMath } from '@/utils/promptMath';
 import {
@@ -54,17 +56,13 @@ type ChoiceUpdates = Partial<
 interface ChoiceOptionsEditorProps {
   question: QuizQuestion;
   onChange: (updates: ChoiceUpdates) => void;
-  /** Uploads one picture and resolves to its URL; absent leaves only removing a saved one. */
   onUploadImage?: UploadAnswerImage;
-  /** Shows the per-question "Allow shuffled answer options" checkbox. */
   showShuffleToggle?: boolean;
-  /** Shows a per-option explanation button; absent hides it. */
   onExplanationsChange?: (
     optionExplanations: Record<string, string> | undefined
   ) => void;
 }
 
-/** `label` is the generated name a picture-only row saves under; `text` stays what the teacher typed. */
 type EditorRow = ChoiceRow & {
   id: string;
   image?: string;
@@ -74,7 +72,6 @@ type EditorRow = ChoiceRow & {
 
 const LETTERS = 'ABCDEFGHIJKL';
 
-/** Text box hint on an answer that is only a picture. */
 export const PICTURE_ONLY_PLACEHOLDER = 'Picture only, or add text';
 
 const signature = (q: QuizQuestion) =>
@@ -109,7 +106,6 @@ const toEditorRows = (
     })
   );
 
-// Every row with a picture keeps a label ready, so clearing its text never drops the row.
 function withLabels(rows: EditorRow[]): EditorRow[] {
   if (rows.every((r) => !r.image || r.label)) return rows;
   const taken = rows.flatMap((r) => [r.text, r.label ?? '']);
@@ -123,7 +119,6 @@ function withLabels(rows: EditorRow[]): EditorRow[] {
 
 const isImageOnly = (r: EditorRow) => !r.text.trim() && !!r.image && !!r.label;
 
-// A picture-only row saves under its generated label.
 const savedRows = (rows: readonly EditorRow[]): EditorRow[] =>
   rows.map((r) => (isImageOnly(r) ? { ...r, text: r.label ?? '' } : r));
 
@@ -135,7 +130,6 @@ const blankRow = (): EditorRow => ({
 
 function fieldsFromRows(editorRows: readonly EditorRow[], multi: boolean) {
   const rows = savedRows(editorRows);
-  // Keyed by the text as saved, which drops `|` for choose-all.
   const keyed = multi
     ? rows.map((r) => ({ ...r, text: r.text.replace(/\|/g, '') }))
     : rows;
@@ -152,7 +146,6 @@ function fieldsFromRows(editorRows: readonly EditorRow[], multi: boolean) {
   };
 }
 
-// A brand-new blank question opens with four empty options.
 function initialRows(q: QuizQuestion): EditorRow[] {
   const rows = toEditorRows(
     rowsFromQuestion(q),
@@ -165,7 +158,6 @@ function initialRows(q: QuizQuestion): EditorRow[] {
   return [...rows, ...Array.from({ length: 4 - rows.length }, blankRow)];
 }
 
-/** MC and choose-all as one option list; mount with `key={question.id}`. */
 export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
   question,
   onChange,
@@ -174,12 +166,14 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
   onExplanationsChange,
 }) => {
   const { t } = useTranslation();
+  const extraPicksOn =
+    useContext(AuthContext)?.canAccessFeature?.('choose-all-extra-picks') ===
+    true;
   const multi = question.type === 'MA';
   const [explainOpen, setExplainOpen] = useState<string | null>(null);
   const [rows, setRows] = useState<EditorRow[]>(() => initialRows(question));
   const [lastSig, setLastSig] = useState(() => signature(question));
 
-  // Re-read the question when something other than this editor changed it.
   const sig = signature(question);
   if (sig !== lastSig) {
     setLastSig(sig);
@@ -195,7 +189,6 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
     }
   }
 
-  // Latest rows for an upload that resolves after later edits.
   const rowsRef = useRef(rows);
   useLayoutEffect(() => {
     rowsRef.current = rows;
@@ -235,7 +228,6 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
     );
   };
 
-  // Roving tab stop for the single-answer radios; arrows in a text box stay with the text box.
   const tabStop = Math.max(
     0,
     rows.findIndex((r) => r.correct)
@@ -255,7 +247,6 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
     commit(rows.map((r) => (r.id === id ? { ...r, alt } : r)));
   const images = useAnswerImagePicker(onUploadImage, setRowImage);
 
-  // Explanations are keyed by the option text as saved.
   const explainKey = (r: EditorRow) => {
     const text = isImageOnly(r) ? (r.label ?? '') : r.text;
     return multi ? text.replace(/\|/g, '') : text;
@@ -469,43 +460,33 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <label
-          className={`flex items-center gap-2 px-3 py-2 bg-white border border-slate-300 rounded-lg select-none ${
-            multi && !canTurnOffMulti
-              ? 'opacity-50 cursor-not-allowed'
-              : 'cursor-pointer'
-          }`}
+        <Checkbox
+          className="px-3 py-2 bg-white border border-slate-300 rounded-lg select-none"
+          labelClassName="block text-xs font-bold text-slate-700"
           title={
             multi && !canTurnOffMulti
               ? `Single-answer questions hold up to ${MAX_SINGLE_OPTIONS} options.`
               : undefined
           }
-        >
-          <input
-            type="checkbox"
-            checked={multi}
-            disabled={multi && !canTurnOffMulti}
-            onChange={(e) => setMulti(e.target.checked)}
-            {...tourTypeAttr('quiz-editor.multi-correct', 'quiz')}
-            className="w-4 h-4 accent-brand-blue-primary"
-          />
-          <span className="font-bold text-xs text-slate-700">
-            Multiple correct answers
-          </span>
-        </label>
+          checked={multi}
+          disabled={multi && !canTurnOffMulti}
+          onChange={setMulti}
+          anchor={tourTypeAttr('quiz-editor.multi-correct', 'quiz')}
+          label="Multiple correct answers"
+        />
         {multi && (
           <label
             className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-300 rounded-lg cursor-pointer select-none"
-            title="Each correct pick earns points and each wrong pick takes points away, so choosing everything earns nothing."
+            title={
+              extraPicksOn
+                ? 'Each right pick earns points. Each pick beyond the number of right answers takes points away. Selecting every option earns nothing.'
+                : 'Each correct pick earns points and each wrong pick takes points away, so choosing everything earns nothing.'
+            }
           >
-            <input
-              type="checkbox"
+            <Checkbox
               checked={question.allowPartialCredit === true}
-              onChange={(e) =>
-                onChange({ allowPartialCredit: e.target.checked })
-              }
-              {...tourTypeAttr('quiz-editor.choice-partial-credit', 'quiz')}
-              className="w-4 h-4 accent-brand-blue-primary"
+              onChange={(checked) => onChange({ allowPartialCredit: checked })}
+              anchor={tourTypeAttr('quiz-editor.choice-partial-credit', 'quiz')}
             />
             <span className="font-bold text-xs text-slate-700">
               Partial credit
@@ -517,16 +498,14 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
             className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-300 rounded-lg cursor-pointer select-none"
             title="Turn off to keep these options in this order for every student."
           >
-            <input
-              type="checkbox"
+            <Checkbox
               checked={question.keepOptionOrder !== true}
-              onChange={(e) =>
+              onChange={(checked) =>
                 onChange({
-                  keepOptionOrder: e.target.checked ? undefined : true,
+                  keepOptionOrder: checked ? undefined : true,
                 })
               }
-              {...tourTypeAttr('quiz-editor.choice-shuffle', 'quiz')}
-              className="w-4 h-4 accent-brand-blue-primary"
+              anchor={tourTypeAttr('quiz-editor.choice-shuffle', 'quiz')}
             />
             <span className="font-bold text-xs text-slate-700">
               Allow shuffled answer options

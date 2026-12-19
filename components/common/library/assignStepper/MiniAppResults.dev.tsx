@@ -1,4 +1,3 @@
-// DEV-only: the v2 Mini App results view over the widget, for /assign-stepper-dev mockups.
 import React from 'react';
 import {
   MiniAppResultsView,
@@ -128,9 +127,13 @@ const attemptsFor = (rowId: string): MiniAppAttemptView[] => {
   });
 };
 
-const Preview: React.FC = () => (
+const Preview: React.FC<{ fill?: boolean }> = ({ fill = false }) => (
   <div
-    className="relative h-[620px] w-[760px] overflow-hidden rounded-2xl bg-white shadow-xl"
+    className={
+      fill
+        ? 'relative h-full w-full overflow-hidden'
+        : 'relative h-[620px] w-[760px] overflow-hidden rounded-2xl bg-white shadow-xl'
+    }
     style={{ containerType: 'size' }}
   >
     <MiniAppResultsView

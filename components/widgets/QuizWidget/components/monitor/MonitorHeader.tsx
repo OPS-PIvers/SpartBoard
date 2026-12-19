@@ -1,4 +1,3 @@
-// The monitor header shared by every assignment widget: Back, title and the Live, Paused or Ended pill.
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -8,7 +7,6 @@ export type MonitorHeaderStatus = 'live' | 'paused' | 'ended';
 
 const PILL: Record<MonitorHeaderStatus, { label: string; cls: string }> = {
   live: { label: 'Live', cls: 'bg-white text-brand-blue-primary' },
-  // Black wash keeps white text above 4.5:1 on every widget color; a white wash dropped to 3.5:1.
   paused: { label: 'Paused', cls: 'bg-black/20 text-white' },
   ended: { label: 'Ended', cls: 'bg-black/20 text-white' },
 };
@@ -16,17 +14,14 @@ const PILL: Record<MonitorHeaderStatus, { label: string; cls: string }> = {
 export const MonitorHeader: React.FC<{
   title: string;
   status: MonitorHeaderStatus;
-  /** The picked class's status; replaces `status` in the pill when given. */
   classStatus?: MonitorClassStatus;
-  /** Replaces the pill's word, e.g. "Not started"; `status` still sets its color. */
   label?: string;
-  /** Omitted hides Back. */
   onBack?: () => void;
   backAnchor: TourAnchorAttrs;
-  /** The widget's header color from LIBRARY_HEADER_ACCENTS; omitted falls back to brand blue. */
   accent?: string;
-  /** Room on the right, e.g. for a connected Review's corner tab. */
   paddingRight?: number | string;
+  hidePill?: boolean;
+  actions?: React.ReactNode;
 }> = ({
   title,
   status,
@@ -36,6 +31,8 @@ export const MonitorHeader: React.FC<{
   onBack,
   backAnchor,
   paddingRight = 'min(12px, 3cqmin)',
+  hidePill = false,
+  actions,
 }) => {
   const pill = classStatus
     ? {
@@ -80,16 +77,19 @@ export const MonitorHeader: React.FC<{
       >
         {title}
       </p>
-      <span
-        className={`shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider ${pill.cls}`}
-        style={{
-          ...(accent && bright ? { color: accent } : {}),
-          fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-          padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-        }}
-      >
-        {label ?? pill.label}
-      </span>
+      {actions}
+      {!hidePill && (
+        <span
+          className={`shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider ${pill.cls}`}
+          style={{
+            ...(accent && bright ? { color: accent } : {}),
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+          }}
+        >
+          {label ?? pill.label}
+        </span>
+      )}
     </div>
   );
 };

@@ -1,5 +1,3 @@
-// Parses and validates the judge's JSON answer against the levels each criterion allows.
-
 import type { CriterionId, Level } from '../types.ts';
 import type { JudgeScore } from '../grading/types.ts';
 

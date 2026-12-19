@@ -243,7 +243,6 @@ describe('suggestSupportStaffStudentsV1', () => {
 describe('removeSupportStaffV1', () => {
   beforeEach(async () => {
     await add({ studentIds: ['s1', 's2', 's3'] });
-    // An admin-route grant on the same Class (slice 5 writes these).
     const id = supportStaffGrantId(OTHER, 't1', 'r1', 's1');
     await db.doc(`${SUPPORT_STAFF_GRANTS_COLLECTION}/${id}`).set({
       staffEmail: OTHER,

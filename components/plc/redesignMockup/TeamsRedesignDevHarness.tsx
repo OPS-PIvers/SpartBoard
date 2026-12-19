@@ -1,5 +1,3 @@
-// Teams redesign screens on fixtures at /teams-redesign-dev (auth-bypass builds only), for review screenshots.
-
 import React, { useState } from 'react';
 import {
   BarChart3,
@@ -26,6 +24,9 @@ import { AdminTeamDefaultsMock } from './AdminTeamDefaultsMock';
 import { MeetingNoteMock } from './MeetingNoteMock';
 import { BLDG_TEAM, DEPT_TEAM, MENT_TEAM, PLC_TEAM } from './fixtures';
 import { SCREENS, type ScreenId } from './screens';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const PLC_PAGES: ShellPage[] = [
   { id: 'data', label: 'Data overview', icon: BarChart3 },
@@ -235,48 +236,45 @@ export const TeamsRedesignDevHarness: React.FC = () => {
       data-capture={initial.capture || undefined}
     >
       <div className="flex shrink-0 flex-wrap items-center gap-4 border-b border-slate-200 bg-slate-100 px-4 py-2 text-xs text-slate-700">
-        <span className="font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="span" size="inherit" block={false}>
           Mockup
-        </span>
+        </SectionLabel>
         <label className="flex items-center gap-2">
           Screen
-          <select // no-tour-anchor: dev-only redesign mockup, never on the board
+          <Select // no-tour-anchor: dev-only redesign mockup, never on the board
             value={screen}
-            onChange={(e) => setScreen(e.target.value as ScreenId)}
-            className="rounded-sm border border-slate-300 bg-white px-2 py-1"
+            onChange={(value) => setScreen(value)}
+            size="xs"
+            className="w-auto"
           >
             {SCREENS.map(([id, label]) => (
               <option key={id} value={id}>
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="flex items-center gap-2">
           View as
-          <select // no-tour-anchor: dev-only redesign mockup, never on the board
+          <Select // no-tour-anchor: dev-only redesign mockup, never on the board
             value={lead ? 'lead' : 'member'}
-            onChange={(e) => setLead(e.target.value === 'lead')}
-            className="rounded-sm border border-slate-300 bg-white px-2 py-1"
+            onChange={(value) => setLead(value === 'lead')}
+            size="xs"
+            className="w-auto"
           >
             <option value="lead">Lead</option>
             <option value="member">Member</option>
-          </select>
+          </Select>
         </label>
         <label className="flex items-center gap-1.5">
-          <input // no-tour-anchor: dev-only redesign mockup, never on the board
-            type="checkbox"
+          <Checkbox
             checked={tagged}
-            onChange={(e) => setTagged(e.target.checked)}
+            onChange={(checked) => setTagged(checked)}
           />
           Questions tagged
         </label>
         <label className="flex items-center gap-1.5">
-          <input // no-tour-anchor: dev-only redesign mockup, never on the board
-            type="checkbox"
-            checked={live}
-            onChange={(e) => setLive(e.target.checked)}
-          />
+          <Checkbox checked={live} onChange={(checked) => setLive(checked)} />
           Meeting live
         </label>
       </div>

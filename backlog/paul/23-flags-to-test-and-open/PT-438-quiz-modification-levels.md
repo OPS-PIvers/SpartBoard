@@ -1,0 +1,1 @@
+| PT-438 | Quiz Level 1 and Level 2 (`modification-levels`) | On your real account, write Level 2 wording on a quiz question. Assign it with one student on Level 1 and one on Level 2. Check each student's view, then the Mod tag in Results and the printed paper version. | "Modification levels are Public: retire the `modification-levels` gate and write the release note." |

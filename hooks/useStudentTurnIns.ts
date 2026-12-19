@@ -12,19 +12,54 @@ import {
   readsTurnIn,
 } from '@/utils/studentResponseDoc';
 
-/** One student's standing on one session, read from their own response doc. */
 export interface TurnInCheck {
   turnIn: TurnInState;
-  /** A teacher reopened this turned-in quiz; it stays open past its close time. */
   reopened?: boolean;
-  /** Writing the teacher returned (D12); shown as Returned rather than Turned in. */
   returned?: boolean;
+  /** Writing: when the teacher returned it. */
+  returnedAt?: number;
   lockedOut: boolean;
   resultsOverride: QuizResultsOverride | null;
+  attemptsUsed?: number;
+  retakeBlocked?: true;
 }
 
-/** compositeId to check; a missing key means not checked (yet, or never for kinds without a doc). */
 export type TurnInMap = Record<string, TurnInCheck>;
+
+const count = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) ? v : 0;
+
+function attemptFields(
+  a: AssignmentSummary,
+  data: Record<string, unknown> | null
+): Pick<TurnInCheck, 'attemptsUsed' | 'retakeBlocked'> {
+  if (a.attemptLimit === undefined || !data) return {};
+  switch (a.kind) {
+    case 'quiz':
+      return {
+        attemptsUsed: Math.max(
+          count(data.completedAttempts) + count(data.discardedAttempts),
+          data.status === 'completed' ? 1 : 0
+        ),
+      };
+    case 'video-activity':
+      return {
+        attemptsUsed: Math.max(
+          count(data.completedAttempts),
+          data.completedAt != null ? 1 : 0
+        ),
+      };
+    case 'flashcards':
+      return {
+        attemptsUsed: Math.max(count(data.completedAttempts), 1),
+        ...(data.forcedSubmit === 'tab' ? { retakeBlocked: true } : {}),
+      };
+    case 'mini-app':
+      return { attemptsUsed: Math.max(count(data.attemptCount), 1) };
+    default:
+      return {};
+  }
+}
 
 function toCheck(
   a: AssignmentSummary,
@@ -34,19 +69,27 @@ function toCheck(
   return {
     turnIn: readTurnInState(a.kind, a.flashcardKind, data),
     reopened:
-      a.kind === 'quiz' &&
       data?.unlocked === true &&
-      data.unlockKind === 'reopen' &&
-      data.status !== 'completed',
-    ...(a.kind === 'writing' ? { returned: data?.status === 'returned' } : {}),
+      ((a.kind === 'quiz' && data.status !== 'completed') ||
+        (a.kind === 'video-activity' && data.completedAt == null)),
+    ...(a.kind === 'writing'
+      ? {
+          returned: data?.status === 'returned',
+          ...(typeof data?.returnedAt === 'number'
+            ? { returnedAt: data.returnedAt }
+            : {}),
+        }
+      : {}),
+    ...attemptFields(a, data),
     lockedOut: overridable && data?.resultsLockedOut === true,
-    resultsOverride: overridable
-      ? ((data?.resultsOverride as QuizResultsOverride | undefined) ?? null)
-      : null,
+    // Writing keeps its own override so the landing page can tell a hidden copy from a shown one.
+    resultsOverride:
+      overridable || (a.kind === 'writing' && !!data)
+        ? ((data?.resultsOverride as QuizResultsOverride | undefined) ?? null)
+        : null,
   };
 }
 
-/** The teacher shared results with this student, by session publish or a per-student override. */
 export function areResultsShared(
   a: AssignmentSummary,
   check: TurnInCheck | undefined,
@@ -62,7 +105,6 @@ export function areResultsShared(
   return state === 'graded';
 }
 
-/** Reads each assignment's response doc once per page visit (D13); resources need no check. */
 export function useStudentTurnIns(
   assignments: readonly AssignmentSummary[],
   pseudonymUid: string | null
@@ -73,7 +115,6 @@ export function useStudentTurnIns(
 } {
   const [checks, setChecks] = useState<TurnInMap>({});
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
-  // Keyed by uid so a sign-out never carries one student's reads into another's.
   const requested = useRef<{ uid: string | null; ids: Set<string> }>({
     uid: null,
     ids: new Set(),
@@ -100,7 +141,6 @@ export function useStudentTurnIns(
           setChecks((prev) => ({ ...prev, [a.compositeId]: toCheck(a, data) }));
         })
         .catch(() => {
-          // A failed read leaves the row unchecked, never Missing; a later snapshot retries it.
           ids.delete(a.compositeId);
           setFailed((prev) => new Set(prev).add(a.compositeId));
         });

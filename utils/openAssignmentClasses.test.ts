@@ -53,6 +53,20 @@ describe('findOpenAssignmentClasses', () => {
     });
   });
 
+  it('maps each open class to the newest live assignment it is on', () => {
+    const open = findOpenAssignmentClasses(
+      [
+        input({ id: 'new', createdAt: 5, rosterIds: ['r1'] }),
+        input({ id: 'old', createdAt: 1, rosterIds: ['r1', 'r2'] }),
+        input({ id: 'ended', live: false, createdAt: 9, rosterIds: ['r2'] }),
+      ],
+      ROSTERS,
+      NOW
+    );
+    expect(open.assignmentByClass.get('r1')).toBe('new');
+    expect(open.assignmentByClass.get('r2')).toBe('old');
+  });
+
   it('leaves out a class closed on its own row', () => {
     const closed: PeriodAccess = {
       state: 'closed',

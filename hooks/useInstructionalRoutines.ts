@@ -39,7 +39,6 @@ export const useInstructionalRoutines = () => {
         } as InstructionalRoutine);
       });
 
-      // Merge defaults with cloud routines
       const routineMap = new Map<string, InstructionalRoutine>();
       DEFAULT_ROUTINES.forEach((r) => routineMap.set(r.id, r));
       cloudRoutines.forEach((r) => routineMap.set(r.id, r));

@@ -2,10 +2,6 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { expectTabOrderStaysInDrawer } from './helpers/drawerTabbing';
 import { dismissWelcomeToast } from './helpers/dismissWelcomeToast';
 
-// Timer (time-tool) drawer coverage: one field per group changes the board face,
-// values survive close/reopen, Tab stays inside the dialog, and the 820x640 sheet
-// has no horizontal scroll. Runs in the `chromium` project (flag on via auth bypass).
-
 const addTimerWidget = async (page: Page): Promise<Locator> => {
   await page.addStyleTag({
     content:
@@ -18,9 +14,7 @@ const addTimerWidget = async (page: Page): Promise<Locator> => {
   await expect(timerButton).toBeVisible();
   await timerButton.click({ force: true });
 
-  // Close the dock, then select the widget: the gear only renders while selected.
   await page.mouse.click(0, 0);
-  // The Play button exists in both timer and stopwatch mode, unlike "Add time".
   const widget = page
     .locator('.widget', { has: page.getByRole('button', { name: 'Play' }) })
     .last();
@@ -49,7 +43,6 @@ const closeDrawer = async (page: Page) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 };
 
-// The digits button carries the clock-style classes and the glow text-shadow.
 const timeFace = (widget: Locator) =>
   widget.locator('button', { hasText: /\d\d\s*:\s*\d\d/ }).first();
 
@@ -63,20 +56,17 @@ test.describe('time-tool settings drawer at 1280x800', () => {
     const widget = await addTimerWidget(page);
     let drawer = await openDrawer(page);
 
-    // Content: sound (radiogroup) — persistence is asserted on reopen below.
     const soundGroup = drawer.getByRole('radiogroup', { name: 'Alert Sound' });
     await soundGroup.getByRole('radio', { name: /blip/i }).click();
     await expect(
       soundGroup.getByRole('radio', { name: /blip/i })
     ).toHaveAttribute('aria-checked', 'true');
 
-    // Behavior: adjust step (number) is visible in timer mode.
     const step = drawer.getByRole('spinbutton', { name: /adjust step/i });
     await expect(step).toHaveValue('60');
     await step.fill('30');
     await expect(step).toHaveValue('30');
 
-    // Display group lives on the Style tab: visual ring draws the progress ring behind the digits.
     await dismissWelcomeToast(page);
     await drawer.getByRole('tab', { name: 'Style' }).click();
     await expect(
@@ -90,14 +80,12 @@ test.describe('time-tool settings drawer at 1280x800', () => {
       widget.locator('svg[viewBox="0 0 220 220"] circle').first()
     ).toBeVisible();
 
-    // Display: LCD number style applies its tracking class to the digits.
     await drawer
       .getByRole('radiogroup', { name: 'Number Style' })
       .getByRole('radio', { name: /lcd/i })
       .click();
     await expect(timeFace(widget)).toHaveClass(/tracking-widest/);
 
-    // Content: mode switch to stopwatch hides the +/- adjust controls and the step field.
     await drawer.getByRole('tab', { name: 'Settings' }).click();
     await drawer
       .getByRole('radiogroup', { name: 'Mode' })
@@ -112,7 +100,6 @@ test.describe('time-tool settings drawer at 1280x800', () => {
 
     await closeDrawer(page);
 
-    // Reopen: every change is still shown.
     await widget.click({ position: { x: 20, y: 20 } });
     drawer = await openDrawer(page);
     await expect(
@@ -137,7 +124,6 @@ test.describe('time-tool settings drawer at 1280x800', () => {
         .getByRole('radio', { name: /lcd/i })
     ).toHaveAttribute('aria-checked', 'true');
 
-    // Back to timer mode: the step value entered earlier is still stored.
     await drawer.getByRole('tab', { name: 'Settings' }).click();
     await drawer
       .getByRole('radiogroup', { name: 'Mode' })
@@ -155,7 +141,6 @@ test.describe('time-tool settings drawer at 1280x800', () => {
     await addTimerWidget(page);
     const drawer = await openDrawer(page);
 
-    // Disabled Custom controls (partner widget missing) have no tab stop, so only tabbable fields are expected.
     const tabbableKeys = await drawer
       .locator('[data-field-key]')
       .evaluateAll((nodes) =>
@@ -169,7 +154,6 @@ test.describe('time-tool settings drawer at 1280x800', () => {
       );
     expect(tabbableKeys.length).toBeGreaterThan(0);
 
-    // A partner card and its inner control share a key, so compare distinct keys.
     const visited = await expectTabOrderStaysInDrawer(page, drawer);
     expect([...visited].sort()).toEqual([...new Set(tabbableKeys)].sort());
   });

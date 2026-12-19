@@ -1,4 +1,3 @@
-// Runs `fn` over `items` with at most `limit` calls in flight.
 export async function mapWithConcurrency<T>(
   items: readonly T[],
   limit: number,

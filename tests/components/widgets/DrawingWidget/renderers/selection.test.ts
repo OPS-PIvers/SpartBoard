@@ -2,7 +2,6 @@ import { describe, it, expect, vi, Mock } from 'vitest';
 import { renderSelectionChrome } from '@/components/widgets/DrawingWidget/renderers/selection';
 import type { LineObject, RectObject } from '@/types';
 
-// Minimal ctx mock — only the fields the chrome renderer touches.
 interface MockCtx {
   save: Mock;
   restore: Mock;
@@ -69,13 +68,9 @@ describe('renderSelectionChrome', () => {
     );
     expect(ctx.save).toHaveBeenCalledTimes(1);
     expect(ctx.restore).toHaveBeenCalledTimes(1);
-    // Bounding box dashed stroke.
     expect(ctx.strokeRect).toHaveBeenCalled();
-    // 8 resize squares = 8 fillRect calls + 8 strokeRect calls (plus the
-    // bbox above, total 9 strokeRect).
     expect(ctx.fillRect).toHaveBeenCalledTimes(8);
     expect(ctx.strokeRect).toHaveBeenCalledTimes(9);
-    // Rotation handle uses arc() once.
     expect(ctx.arc).toHaveBeenCalledTimes(1);
   });
 
@@ -94,13 +89,9 @@ describe('renderSelectionChrome', () => {
       null,
       1
     );
-    // The implementation mutates the ctx transform via translate/rotate/
-    // translate around the bbox center (50, 25). Verify all three were
-    // called with the expected arguments.
     const translateCalls = ctx.translate.mock.calls;
     expect(translateCalls.length).toBeGreaterThanOrEqual(2);
     expect(translateCalls[0]).toEqual([50, 25]);
-    // The matching un-translate happens after the rotate.
     expect(ctx.rotate).toHaveBeenCalledWith(Math.PI / 2);
     expect(translateCalls[1]).toEqual([-50, -25]);
   });
@@ -117,7 +108,6 @@ describe('renderSelectionChrome', () => {
       y2: 100,
       stroke: '#000',
       strokeWidth: 2,
-      // Even with a non-zero rotation field, lines ignore it.
       rotation: Math.PI / 2,
     };
     renderSelectionChrome(
@@ -147,10 +137,8 @@ describe('renderSelectionChrome', () => {
       ctx as unknown as CanvasRenderingContext2D,
       rectObj({ x: 0, y: 0, w: 100, h: 50 }),
       null,
-      0.5 // canvas rendered at 2x its internal size
+      0.5
     );
-    // At scale=0.5, handleSize = 10 / 0.5 = 20 → half = 10.
-    // The NW square at bbox (0,0) draws as fillRect(-10, -10, 20, 20).
     const fillRectCalls = ctx.fillRect.mock.calls;
     expect(fillRectCalls).toContainEqual([-10, -10, 20, 20]);
   });

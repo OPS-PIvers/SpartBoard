@@ -1,6 +1,3 @@
-// Rules tests for the admin_settings docs non-admins may read: one list in the wildcard block, checked doc by doc.
-// Requires a running Firestore emulator. Invoke via: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

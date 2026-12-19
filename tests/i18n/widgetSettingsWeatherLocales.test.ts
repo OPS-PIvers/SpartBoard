@@ -1,22 +1,3 @@
-/**
- * Regression test: widgetSettings.weather namespace missing from DE, ES, FR.
- *
- * The Weather widget's settings-drawer schema (components/widgets/Weather/settings.schema.ts)
- * declares bare field labels like `label: 'weatherMode'`, which SchemaRenderer resolves via
- * resolveLabel() (components/settings/renderer/resolveLabel.ts) by looking up
- * `widgetSettings.weather.<leaf>`, falling back to `widgetSettings.common.<leaf>`, and finally
- * falling back to rendering the raw leaf key itself (e.g. "weatherMode") when neither exists.
- *
- * `widgetSettings.weather` and `widgetSettings.common` are both entirely absent from DE, ES and
- * FR (only 5 of the 58 widgetSettings sub-namespaces — random, scoreboard, checklist, schedule,
- * poll — have any translations at all), so every field label in the Weather settings drawer
- * renders as its raw camelCase key ("weatherMode", "temperature", "condition", "sunny", ...)
- * instead of a translated string for non-English teachers.
- *
- * Loads the locale JSON directly, since the runtime i18next fallback-to-defaultValue only
- * triggers when a key is absent — it would mask nothing here, but a value that merely copies
- * the English source text would still read as a bug this test also has to catch.
- */
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
@@ -49,7 +30,6 @@ const REQUIRED_KEYS = [
   'clothingCard',
 ] as const;
 
-// Excluded from the "must differ from EN" check: brand name, kept verbatim in every locale.
 const BRAND_KEYS = new Set(['openWeather']);
 
 type WeatherSettingsNs = Record<string, string>;

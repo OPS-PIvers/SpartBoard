@@ -1,0 +1,1 @@
+- **AB-53 Import: Canvas and QTI export files** (M). The Wave 2 file route (D25): a Canvas or QTI export file lands in the Quiz and question bank import, reusing the `.imscc` cartridge reader (`functions/src/cartridgeBankImport.ts`), with a fixture test and the reader failure fallback (D18). Wave 3 readers wait until Paul ranks the sites. Plan: `docs/plans/IMPORT.md`.

@@ -23,10 +23,11 @@ import {
 } from '@/components/widgets/Schedule/utils';
 import { Z_INDEX } from '@/config/zIndex';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 
-/** Upper bound for the minutes field on a timer-mode duration input. */
 const MAX_TIMER_MINUTES = 180;
-/** Upper bound for the seconds field on a timer-mode duration input. */
 const MAX_TIMER_SECONDS = 59;
 
 const AVAILABLE_WIDGETS: { type: WidgetType; label: string }[] = [
@@ -47,7 +48,6 @@ const AVAILABLE_WIDGETS: { type: WidgetType; label: string }[] = [
   { type: 'weather', label: 'Weather' },
   { type: 'lunchCount', label: 'Lunch Count' },
 ];
-// ── SortableScheduleItem ─────────────────────────────────────────────────────
 
 interface SortableScheduleItemProps {
   item: ScheduleItem & { id: string };
@@ -58,9 +58,7 @@ interface SortableScheduleItemProps {
   onDelete: (itemId: string) => void;
   isExpanded: boolean;
   onToggleExpand: (itemId: string) => void;
-  /** Focus this row's task field on mount — set for a just-added event. */
   autoFocus?: boolean;
-  /** Show the block-warning controls (the Connections preview is on). */
   showWarning?: boolean;
 }
 
@@ -85,10 +83,6 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
       isDragging,
     } = useSortable({ id: item.id });
 
-    // Move keyboard focus into a freshly added row and pull it into view, so a
-    // just-added event is immediately typeable. Focusing an element is DOM
-    // synchronization, so an effect is the right tool; it runs on the mount of
-    // a newly added item.
     const autoFocus = props.autoFocus ?? false;
     const taskInputRef = useRef<HTMLInputElement>(null);
     useEffect(() => {
@@ -173,11 +167,14 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
                   : 'Today'}
             </span>
           )}
-          <button
-            type="button"
+          <IconButton
+            icon={<Trash2 className="w-3.5 h-3.5" />}
+            label="Delete event"
+            variant="danger-hover"
+            size="sm"
+            shape="tight"
+            className="shrink-0"
             onClick={() => onDelete(item.id)}
-            className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-sm transition-colors shrink-0"
-            aria-label="Delete event"
             {...(widgetType
               ? tourFieldAttr(
                   'widget-settings.schedule.delete-event',
@@ -186,9 +183,7 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
                 )
               : {})}
             data-tour-widget={widgetId}
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+          />
         </div>
         {/* Row 2: times (clock) OR duration (timer) + toggles */}
         <div className="flex items-center gap-1.5 px-2 pb-2 pl-9">
@@ -305,11 +300,8 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
             type="button"
             onClick={() => {
               if (item.mode === 'timer') {
-                // Timer → Clock: preserve existing startTime/endTime if present.
                 onUpdate(item.id, { mode: 'clock' });
               } else {
-                // Clock → Timer: seed durationSeconds from endTime-startTime if
-                // unset so switching doesn't lose the user's prior window.
                 const updates: Partial<ScheduleItem> = { mode: 'timer' };
                 if (
                   typeof item.durationSeconds !== 'number' ||
@@ -403,63 +395,67 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
 
         {showWarning && warning && (
           <div className="flex items-center gap-1.5 px-2 pb-2 pl-9 text-xs text-slate-600">
-            <select
-              value={warning.minutes}
-              onChange={(e) =>
+            <Select
+              size="xs"
+              className="flex-1"
+              value={String(warning.minutes)}
+              onChange={(minutes) =>
                 onUpdate(item.id, {
-                  warning: { ...warning, minutes: Number(e.target.value) },
+                  warning: { ...warning, minutes: Number(minutes) },
                 })
               }
               aria-label="Minutes before the end"
-              {...(widgetType
-                ? tourFieldAttr(
-                    'widget-settings.schedule.event-warning-minutes',
-                    widgetType,
-                    `event-${(rowIndex ?? 0) + 1}`
-                  )
-                : {})}
+              anchor={
+                widgetType
+                  ? tourFieldAttr(
+                      'widget-settings.schedule.event-warning-minutes',
+                      widgetType,
+                      `event-${(rowIndex ?? 0) + 1}`
+                    )
+                  : undefined
+              }
               data-tour-widget={widgetId}
-              className="min-w-0 flex-1 px-1.5 py-1 border border-slate-200 rounded-sm outline-hidden"
-            >
-              {WARNING_MINUTES.map((m) => (
-                <option key={m} value={m}>
-                  {m} min before end
-                </option>
-              ))}
-            </select>
-            <select
+              options={WARNING_MINUTES.map((m) => ({
+                value: String(m),
+                label: `${m} min before end`,
+              }))}
+            />
+            <Select
+              size="xs"
+              className="flex-1"
               value={warning.sound ?? DEFAULT_WARNING.sound}
-              onChange={(e) => {
-                const sound = e.target.value;
+              onChange={(sound) => {
                 onUpdate(item.id, { warning: { ...warning, sound } });
                 void resumeAudio().then(() => playTimerAlert(sound));
               }}
               aria-label="Warning sound"
-              {...(widgetType
-                ? tourFieldAttr(
-                    'widget-settings.schedule.event-warning-sound',
-                    widgetType,
-                    `event-${(rowIndex ?? 0) + 1}`
-                  )
-                : {})}
+              anchor={
+                widgetType
+                  ? tourFieldAttr(
+                      'widget-settings.schedule.event-warning-sound',
+                      widgetType,
+                      `event-${(rowIndex ?? 0) + 1}`
+                    )
+                  : undefined
+              }
               data-tour-widget={widgetId}
-              className="min-w-0 flex-1 px-1.5 py-1 border border-slate-200 rounded-sm outline-hidden"
-            >
-              {WARNING_SOUNDS.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
+              options={WARNING_SOUNDS.map((s) => ({ value: s, label: s }))}
+            />
           </div>
         )}
 
         {/* Auto-launch expanded section */}
         {isExpanded && (
           <div className="border-t border-slate-100 px-3 py-2.5 bg-slate-50">
-            <p className="text-xxs font-semibold text-slate-500 uppercase tracking-wide mb-2 flex items-center gap-1">
+            <SectionLabel
+              as="p"
+              weight="semibold"
+              tracking="wide"
+              block={false}
+              className="flex items-center gap-1 mb-2"
+            >
               <Link className="w-3 h-3" /> Auto-Launch Widget
-            </p>
+            </SectionLabel>
             <div className="grid grid-cols-3 gap-1.5">
               {AVAILABLE_WIDGETS.map((w) => {
                 const linked = item.linkedWidgets ?? [];

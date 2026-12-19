@@ -10,12 +10,7 @@ import {
 import * as admin from './firebaseAdmin';
 import { ClassLinkStudent } from './classlinkShared';
 import { SyncStudent } from './classlinkRosterReconcile';
-
-/**
- * The runner's whole job is deciding what to write and what to refuse, so the
- * fakes below stand in for Drive/OneRoster/OAuth and the assertions are about
- * those decisions.
- */
+import { ClassLinkSourceUnavailable } from './classlinkCredentials';
 
 interface FakeRoster {
   path: string;
@@ -209,7 +204,6 @@ const classlinkRoster = (
 ): FakeRoster => ({
   path,
   uid,
-  // Class id derived from the path so two fake rosters never share upstream.
   data: {
     classlinkClassId: `class-${path}`,
     name: 'Period 3',
@@ -270,7 +264,6 @@ describe('runClassLinkRosterSync', () => {
       added: ['Zoe Test'],
       removed: ['Alan Test'],
     });
-    // Unrelated file content must survive a sync write.
     expect(file?.groups).toEqual([{ id: 'g1', name: 'A', studentIds: [] }]);
 
     const meta = harness.updated.get('users/u1/rosters/r1');
@@ -308,9 +301,6 @@ describe('runClassLinkRosterSync', () => {
     expect(harness.memberWrites).toEqual([]);
   });
 
-  // The Firestore roster doc is contractually free of student PII — names live
-  // only in Drive. A change summary is exactly the kind of addition that would
-  // leak them back in.
   it('keeps student names out of the Firestore write', async () => {
     harness = buildHarness([
       classlinkRoster(
@@ -360,7 +350,6 @@ describe('runClassLinkRosterSync', () => {
     expect(harness.upstreamFetches).toEqual([]);
     expect(harness.written.size).toBe(0);
     expect(harness.updated.size).toBe(0);
-    // Only the sidecar is cleared, as before the check existed.
     expect(harness.pinIndexCalls).toEqual([
       {
         path: 'users/attacker/rosters/r1',
@@ -442,6 +431,50 @@ describe('runClassLinkRosterSync', () => {
     expect(harness.updated.size).toBe(0);
   });
 
+  it('skips a district whose ClassLink is unavailable without touching the pin index', async () => {
+    harness = buildHarness([
+      classlinkRoster(
+        'users/u1/rosters/r1',
+        'u1',
+        [student('Ada', '01', 's1')],
+        [up('s1', 'Ada'), up('s2', 'Grace')]
+      ),
+    ]);
+    harness.deps.getTaughtClassIds = () =>
+      Promise.reject(new ClassLinkSourceUnavailable('other', 'disabled'));
+
+    const out = await runClassLinkRosterSync(harness.db, harness.deps, ENABLED);
+
+    expect(out.skippedNoCredentials).toBe(1);
+    expect(out.skippedNotTeacher).toBe(0);
+    expect(out.errors).toBe(0);
+    expect(harness.pinIndexCalls).toEqual([]);
+    expect(harness.upstreamFetches).toEqual([]);
+    expect(harness.written.size).toBe(0);
+    expect(harness.updated.size).toBe(0);
+  });
+
+  it("fetches each class with its roster owner, so the owner's district keys are used", async () => {
+    harness = buildHarness([
+      classlinkRoster(
+        'users/u1/rosters/r1',
+        'u1',
+        [student('Ada', '01', 's1')],
+        [up('s1', 'Ada'), up('s2', 'Grace')]
+      ),
+    ]);
+    const owners: string[] = [];
+    const real = harness.deps.fetchClassStudents;
+    harness.deps.fetchClassStudents = (classId, ownerUid) => {
+      owners.push(ownerUid);
+      return real(classId, ownerUid);
+    };
+
+    await runClassLinkRosterSync(harness.db, harness.deps, ENABLED);
+
+    expect(owners).toEqual(['u1']);
+  });
+
   it('asks ClassLink about each owner once per run', async () => {
     harness = buildHarness([
       classlinkRoster(
@@ -499,9 +532,6 @@ describe('runClassLinkRosterSync', () => {
     expect(harness.updated.size).toBe(0);
   });
 
-  // Nobody joined or left, but the re-link stamps a stable sourcedId. Skipping
-  // this write would leave the roster re-linking from scratch every night and
-  // never surviving an upstream rename.
   it('writes a re-link that adds and removes nobody', async () => {
     harness = buildHarness([
       classlinkRoster(
@@ -521,8 +551,6 @@ describe('runClassLinkRosterSync', () => {
     expect(file?.lastSync).toEqual({ at: 1_000_000, added: [], removed: [] });
   });
 
-  // Group memberships and standing overrides pointing at a departed student
-  // would otherwise dangle and silently shrink select-all targeting.
   it('prunes group and override references to removed students', async () => {
     harness = buildHarness([
       classlinkRoster(
@@ -618,8 +646,6 @@ describe('runClassLinkRosterSync', () => {
     expect(harness.pinIndexCalls).toHaveLength(0);
   });
 
-  // The teacher has not granted an offline token, so there is no way to read
-  // their Drive roster. That is a skip, not a failure.
   it('skips a teacher with no offline grant without erroring', async () => {
     harness = buildHarness([
       classlinkRoster(
@@ -660,8 +686,6 @@ describe('runClassLinkRosterSync', () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
-  // Drive media uploads have no If-Match, so a teacher saving mid-merge would
-  // otherwise be silently clobbered. Yield and retry tomorrow.
   it('skips the write when the Drive file changed mid-sync', async () => {
     harness = buildHarness([
       classlinkRoster(
@@ -671,7 +695,6 @@ describe('runClassLinkRosterSync', () => {
         [up('s1', 'Ada'), up('s2', 'Grace')]
       ),
     ]);
-    // The teacher saved between our read and our write.
     harness.deps.getDriveVersion = () =>
       Promise.resolve('v2-teacher-just-saved');
 
@@ -682,8 +705,6 @@ describe('runClassLinkRosterSync', () => {
     expect(harness.written.size).toBe(0);
   });
 
-  // A truncated page reads as a mass departure of students who never left.
-  // Both breakers can miss it, so it has to be refused before the reconcile.
   it('refuses to reconcile a possibly-truncated upstream list', async () => {
     harness = buildHarness([
       classlinkRoster(
@@ -755,7 +776,6 @@ describe('runClassLinkRosterSync', () => {
     expect(out.errors).toBe(0);
   });
 
-  // One teacher's broken Drive file must not abort the whole nightly run.
   it('counts a failing roster and continues to the next', async () => {
     harness = buildHarness([
       classlinkRoster(
@@ -808,8 +828,8 @@ describe('runClassLinkRosterSync resume and blocked state', () => {
     let t = 0;
     h.deps.now = () => t;
     const real = h.deps.fetchClassStudents;
-    h.deps.fetchClassStudents = async (c) => {
-      const out = await real(c);
+    h.deps.fetchClassStudents = async (c, o) => {
+      const out = await real(c, o);
       t += 9 * 60 * 1000;
       return out;
     };
@@ -965,7 +985,6 @@ describe('runClassLinkRosterSync resume and blocked state', () => {
   });
 });
 
-// Firestore's cross-type order: bool < number < string < array < map.
 const typeRank = (v: unknown): number =>
   typeof v === 'boolean'
     ? 1
@@ -988,7 +1007,6 @@ const typedCompare = (a: unknown, b: unknown): number => {
       : 0;
 };
 
-/** Replaces the harness query with one that orders and filters by Firestore's typed rules. */
 function useTypedQuery(h: ReturnType<typeof buildHarness>) {
   const value = (d: (typeof h.docs)[number]): unknown =>
     (d.data() as Record<string, unknown>).classlinkClassId;

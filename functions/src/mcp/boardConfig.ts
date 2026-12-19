@@ -1,11 +1,15 @@
-// Builds a new widget's config the way the app's addWidget does, and checks the teacher may add it (AI_BOARDS D14, D15).
 import type * as admin from '../firebaseAdmin';
 import { isLiveAdmin } from '../authz';
 import { canonicalizeBuildingIdsServer } from '../buildingIds';
 import { isExcludedFrom } from '../permissionExclusion';
+import { packageAllowsWidget, type DistrictPackage } from '../districtPackages';
 import { WIDGET_CONFIG_RUNTIME } from './widgetConfigRuntime.gen';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
-import { checkWidgetSettings, hasWidgetSchema } from './widgetConfigValidator';
+import {
+  checkWidgetSettings,
+  hasWidgetSchema,
+  loadWidgetSchemas,
+} from './widgetConfigValidator';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -17,7 +21,6 @@ export const APPEARANCE_KEYS: ReadonlySet<string> = new Set(
   WIDGET_CONFIG_RUNTIME.appearanceKeys
 );
 
-/** What one read of the teacher's account gives every widget built in a call. */
 export interface WidgetAccessContext {
   db: Firestore;
   uid: string;
@@ -27,10 +30,12 @@ export interface WidgetAccessContext {
   selectedBuildings: string[];
   savedWidgetConfigs: Record<string, Doc>;
   materialsPreferences?: Doc;
-  /** The teacher's saved Time Tool starting length in seconds; 0 or missing means the building default. */
   timeToolStartSeconds?: number;
-  /** Filled on first use so a board of gated widgets reads tier and beta grants once. */
-  cache?: { tier?: Promise<string>; beta?: Map<string, Promise<boolean>> };
+  cache?: {
+    tier?: Promise<string>;
+    beta?: Map<string, Promise<boolean>>;
+    pkg?: Promise<DistrictPackage | null>;
+  };
 }
 
 export async function loadWidgetAccessContext(
@@ -77,11 +82,11 @@ export type WidgetAccess =
       message: string;
     };
 
-/** Mirrors canAccessWidget in context/AuthContext.tsx, including the building and tier gates. */
 export async function canUseWidget(
   ctx: WidgetAccessContext,
   type: string
 ): Promise<WidgetAccess> {
+  await loadWidgetSchemas();
   if (!WIDGET_TYPE_LIST.includes(type) || !hasWidgetSchema(type))
     return {
       ok: false,
@@ -93,7 +98,6 @@ export async function canUseWidget(
     reason: 'no-access',
     message: `This teacher doesn't have the "${type}" widget`,
   };
-  // Lazy: only gated widget types need the feature checks.
   const archive = await import('../featureGrant');
   if (
     type === 'routineGuide' &&
@@ -106,6 +110,22 @@ export async function canUseWidget(
   )
     return noAccess;
   const cache = (ctx.cache ??= {});
+  const scope = await import('../districtScope');
+  const caller = scope.teacherCaller(ctx.email, ctx.uid);
+  const pkg = await (cache.pkg ??= scope.resolveCallerPackage(ctx.db, caller));
+  if (!packageAllowsWidget(pkg, type))
+    return {
+      ok: false,
+      reason: 'no-access',
+      message: `The "${type}" widget isn't in this district's SpartBoard package`,
+    };
+  const settings = await import('../districtSettings');
+  if (!(await settings.districtSettingAllows(ctx.db, caller, 'widget', type)))
+    return {
+      ok: false,
+      reason: 'no-access',
+      message: `The "${type}" widget is off in this district's SpartBoard settings`,
+    };
   const tier = () =>
     (cache.tier ??= ctx.email
       ? archive.deriveTeacherTier(ctx.db, ctx.email)
@@ -152,17 +172,12 @@ export async function canUseWidget(
 }
 
 export interface WidgetConfigSources {
-  /** The admin's per-building defaults, already resolved for the teacher's building. */
   buildingDefaults?: Doc;
-  /** The teacher's saved appearance for this widget type; only APPEARANCE_KEYS are used. */
   savedAppearance?: Doc;
-  /** Account-wide Materials picks, which addWidget seeds under Claude's settings. */
   materialsPreferences?: Doc;
-  /** The teacher's saved Time Tool starting length, layered over the building default. */
   timerStartSeconds?: number;
 }
 
-/** The two account layers for one widget type, read the same way addWidget reads them. */
 export function widgetConfigSources(
   ctx: Pick<
     WidgetAccessContext,
@@ -193,13 +208,11 @@ export function widgetConfigSources(
 export type BuiltWidgetConfig =
   { ok: true; config: Doc } | { ok: false; errors: string[] };
 
-/** Fields that only make sense together, kept consistent the way the app's own panels keep them. */
 export function reconcile(type: string, claude: Doc, config: Doc): Doc {
   if (type !== 'time-tool') return config;
   const touchesTimer = 'duration' in claude || 'mode' in claude;
   if (!touchesTimer || 'elapsedTime' in claude) return config;
   const duration = typeof config.duration === 'number' ? config.duration : 0;
-  // Like the app's setTime: a new length stops a running timer instead of resuming from its old start.
   return {
     ...config,
     elapsedTime: config.mode === 'stopwatch' ? 0 : duration,
@@ -208,7 +221,6 @@ export function reconcile(type: string, claude: Doc, config: Doc): Doc {
   };
 }
 
-/** Defaults → admin building defaults → saved appearance (allowlist only) → Claude's settings. */
 export function buildWidgetConfig(
   type: string,
   claudeSettings: unknown,

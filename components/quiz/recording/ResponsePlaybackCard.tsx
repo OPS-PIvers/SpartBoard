@@ -1,12 +1,4 @@
-/**
- * The student's own recorded answer on the published-results screen (Brief
- * 3.6). Renders only when the teacher has published; the bytes are fetched
- * lazily on the student's first press, through the server-verified playback
- * callable — the Drive file is the teacher's and is never public.
- *
- * A take that is still archiving, failed, or compliance-deleted renders an
- * honest state instead of a player that would never load.
- */
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Hourglass, Loader2, Play } from 'lucide-react';
@@ -30,7 +22,9 @@ import {
 import { TakeReviewPlayer } from './TakeReviewPlayer';
 import { WhiteboardPlaybackCard } from './WhiteboardPlaybackCard';
 import { RubricStrandPills } from '@/components/widgets/QuizWidget/components/RubricStrandChips';
+import { CommentBankPills } from '@/components/widgets/QuizWidget/components/CommentBankControls';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface ResponsePlaybackCardProps {
   sessionId: string;
@@ -38,15 +32,11 @@ export interface ResponsePlaybackCardProps {
   questionId: string;
   answers: readonly QuizResponseAnswer[];
   artifactArchive: Record<string, ArtifactArchiveEntry> | undefined;
-  /** Which take the teacher graded, when they pinned one. */
   gradedTakeIndex?: number;
-  /** Teacher timeline comments (ms offsets) on the graded take. */
   annotations?: readonly WrittenAnswerAnnotation[];
   light?: boolean;
-  /** Off hides whiteboard takes; the playback callable re-checks the flag for each file. */
   whiteboardEnabled?: boolean;
   startingPage?: WhiteboardStartingPage;
-  /** Injected by tests and the DEV harness only. */
   fetchPlayback?: FetchPlayback;
 }
 
@@ -62,7 +52,6 @@ export const ResponsePlaybackCard: React.FC<ResponsePlaybackCardProps> = ({
     props.gradedTakeIndex,
     props.artifactArchive
   );
-  // With the whiteboard off, a whiteboard take stays invisible rather than playing as bare audio.
   if (whiteboardTake) {
     const { light: _light, ...whiteboardProps } = props;
     return whiteboardEnabled ? (
@@ -97,7 +86,6 @@ const AudioPlaybackCard: React.FC<
     gradedTakeIndex,
     artifactArchive
   );
-  // Reset a stale comment seek when the pinned take changes underneath us.
   const [seekTakeKey, setSeekTakeKey] = useState<string | undefined>(
     take?.artifact.id
   );
@@ -109,7 +97,10 @@ const AudioPlaybackCard: React.FC<
     () =>
       [...(annotations ?? [])]
         .filter(
-          (a) => (a.comment ?? '').trim() || (a.rubricCriteria?.length ?? 0) > 0
+          (a) =>
+            (a.comment ?? '').trim() ||
+            (a.rubricCriteria?.length ?? 0) > 0 ||
+            (a.bankComments?.length ?? 0) > 0
         )
         .sort((a, b) => a.from - b.from),
     [annotations]
@@ -181,8 +172,6 @@ const AudioPlaybackCard: React.FC<
   const playerShowing = archiveState === 'playable' && state.phase === 'ready';
 
   const body = () => {
-    // Archive state comes off the student's own response doc, so the honest
-    // state renders without spending a Drive call on a take that can't play.
     if (archiveState === 'archiving') {
       return notice(
         <Hourglass aria-hidden className="h-4 w-4" />,
@@ -244,6 +233,7 @@ const AudioPlaybackCard: React.FC<
                     </span>
                     <span className="min-w-0 flex-1">
                       <RubricStrandPills tags={a.rubricCriteria} />
+                      <CommentBankPills tags={a.bankComments} />
                       {a.comment && (
                         <span className={`block text-xs ${bodyCls}`}>
                           {a.comment}
@@ -286,12 +276,14 @@ const AudioPlaybackCard: React.FC<
     }
 
     return (
-      <button
+      <Button
         {...tourAttr('student.quiz.playback-load')}
         type="button"
         onClick={load}
         disabled={state.phase === 'loading'}
-        className="mt-3 inline-flex items-center gap-2 rounded-2xl bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white transition hover:bg-brand-blue-dark focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary disabled:cursor-not-allowed disabled:opacity-60"
+        textCase="sentence"
+        shape="xl"
+        className="mt-3"
       >
         {state.phase === 'loading' ? (
           <Loader2 aria-hidden className="h-4 w-4 motion-safe:animate-spin" />
@@ -301,17 +293,21 @@ const AudioPlaybackCard: React.FC<
         {state.phase === 'loading'
           ? t('quizMediaResponse.playback.loading')
           : t('quizMediaResponse.playback.play')}
-      </button>
+      </Button>
     );
   };
 
   return (
     <div>
-      <p
-        className={`text-[10px] font-bold uppercase tracking-wider ${labelCls}`}
+      <SectionLabel
+        as="p"
+        size="micro"
+        tracking="wider"
+        tone={light ? 'muted' : 'onDarkSlate'}
+        space="none"
       >
         {t('quizMediaResponse.playback.label')}
-      </p>
+      </SectionLabel>
       {gradedTakeIndex !== undefined && (
         <p className={`mt-0.5 text-xs ${bodyCls}`}>
           {t('quizMediaResponse.playback.gradedTake', {

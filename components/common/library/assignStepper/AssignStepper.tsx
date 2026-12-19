@@ -1,52 +1,47 @@
-// Accordion assign dialog: optional top switch, one open step, Assign always in the footer (docs/plans/shipped/ASSIGN_STEPPER.md D1).
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Loader2, Rocket, UserPlus } from 'lucide-react';
+import { Rocket, UserPlus } from 'lucide-react';
 import { ModalHeader } from '@/components/common/ModalHeader';
 import { Modal } from '@/components/common/Modal';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { AssignStep } from './AssignStep';
 import type { AssignStepDef } from './assignSteps';
+import { AssignLiveAlert } from './AssignLiveAlert';
+import type { AssignLiveAlertValue } from './assignOpenCheck';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface AssignStepperProps {
   isOpen: boolean;
   onClose: () => void;
-  /** The item being assigned, shown under the "Assign" eyebrow. */
   title: string;
+  eyebrow?: string;
   topSwitch?: React.ReactNode;
   steps: AssignStepDef[];
   submitLabel: string;
-  /** Defaults to the rocket; Video live passes a play icon. */
   submitIcon?: React.ElementType;
   onSubmit: () => void | Promise<void>;
   submitting?: boolean;
   disabled?: boolean;
   disabledReason?: string;
-  /** Replaces the whole dialog content (its own header, scrolling body and footer), e.g. Modifications. */
   overlayView?: React.ReactNode;
   zIndex?: string;
-  /** Renders the steps and footer in place, without the dialog or its Cancel. */
   inline?: boolean;
-  /** A text button left of Assign that leaves the stepper for another flow, e.g. Assign on paper. */
   altAction?: {
     label: string;
     icon?: React.ElementType;
     onClick: () => void;
     anchor?: TourAnchorAttrs;
   };
-  /** Inline only: a Cancel button left of submit. */
   onCancel?: () => void;
   cancelLabel?: string;
   cancelAnchor?: TourAnchorAttrs;
   submitAnchor?: TourAnchorAttrs;
-  /** Inline only: pins Cancel and submit to the bottom of the scrolling parent. */
   stickyFooter?: boolean;
-  /** False when submit only saves a local draft, so View as neither locks nor confirms it. */
   viewAsGuard?: boolean;
-  /** A panel beside the steps, in a wider dialog. */
   aside?: React.ReactNode;
-  /** The picked classes join an open assignment: later steps grey out and submit says so. */
   joining?: boolean;
+  liveAlert?: AssignLiveAlertValue;
 }
 
 export const ADD_TO_ASSIGNMENT = 'Add to assignment';
@@ -56,6 +51,7 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
   isOpen,
   onClose,
   title,
+  eyebrow = 'Assign',
   topSwitch,
   steps: givenSteps,
   submitLabel: givenSubmitLabel,
@@ -76,6 +72,7 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
   stickyFooter = false,
   aside,
   joining = false,
+  liveAlert,
 }) => {
   const titleId = useId();
   const steps = joining
@@ -104,7 +101,6 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
       if (!steps[i].disabled) return i;
     return 0;
   };
-  // A step that turns disabled while open hands the open slot back to the step before it.
   const current = enabledAtOrBefore(openIndex);
   if (current !== openIndex && steps[openIndex]?.disabled)
     setOpenIndex(current);
@@ -119,7 +115,6 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
     setOpenIndex(index);
   };
 
-  // Scrolls the step a teacher just opened into view (D15).
   useEffect(() => {
     if (!scrollPending.current) return;
     scrollPending.current = false;
@@ -149,6 +144,16 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
 
   const close = submitting ? () => undefined : onClose;
 
+  if (liveAlert && !inline && isOpen && !submitting)
+    return (
+      <AssignLiveAlert
+        alert={liveAlert}
+        title={title}
+        onCancel={onClose}
+        {...(zIndex ? { zIndex } : {})}
+      />
+    );
+
   if (overlayView) {
     return (
       <Modal
@@ -168,7 +173,7 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
 
   const header = (
     <ModalHeader
-      eyebrow="Assign"
+      eyebrow={eyebrow}
       title={
         <h3
           id={titleId}
@@ -193,7 +198,7 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
   );
 
   const submitButton = (
-    <button
+    <Button
       {...submitAnchor}
       type="button"
       onClick={() => void handleSubmit()}
@@ -202,15 +207,16 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
         (viewAsGuard ? outward.lockedTitle : undefined) ??
         (disabled ? disabledReason : undefined)
       }
-      className="inline-flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+      textCase="sentence"
+      shape="xl"
     >
       {submitting ? (
-        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+        <Spinner size="sm" />
       ) : (
         <SubmitIcon className="w-4 h-4" aria-hidden="true" />
       )}
       {submitLabel}
-    </button>
+    </Button>
   );
 
   const AltIcon = altAction?.icon;
@@ -270,15 +276,17 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
           className={`flex items-center pt-3 ${onCancel ? 'justify-between' : 'justify-end'} ${stickyFooter ? 'sticky bottom-0 bg-white pb-1 mt-2 border-t border-slate-100' : ''}`}
         >
           {onCancel && (
-            <button
+            <Button
               {...cancelAnchor}
               type="button"
               onClick={onCancel}
               disabled={submitting}
-              className="px-4 py-2 text-sm font-bold text-slate-600 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition-colors disabled:opacity-50"
+              variant="outline"
+              textCase="sentence"
+              shape="xl"
             >
               {cancelLabel}
-            </button>
+            </Button>
           )}
           {submitButton}
         </div>
@@ -321,7 +329,6 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
       footer={footer}
       footerClassName=""
       maxWidth="max-w-xl"
-      // Fixed height so opening a step never resizes the dialog.
       className="h-[min(90dvh,52rem)] bg-white rounded-2xl shadow-2xl overflow-hidden"
       contentClassName="px-6 py-5"
       ariaLabelledby={titleId}

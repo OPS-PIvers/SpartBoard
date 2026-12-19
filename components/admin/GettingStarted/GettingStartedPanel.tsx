@@ -1,8 +1,8 @@
-// Admin card for `admin_settings/getting_started`: which tours, in what order and tier (D17).
+import { Button } from '@/components/common/Button';
 import { helpAudienceOf } from '@/types/helpCenter';
 import React, { useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
-import { ArrowDown, ArrowUp, Footprints, Loader2, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Footprints, Plus, X } from 'lucide-react';
 import { db } from '@/config/firebase';
 import {
   GETTING_STARTED_DONE_WHEN,
@@ -18,11 +18,9 @@ import { useAuth } from '@/context/useAuth';
 import { useGettingStartedSettings } from '@/hooks/useGettingStarted';
 import { useHelpResources } from '@/hooks/useHelpResources';
 import { useLiveTourSetIds } from '@/hooks/useGuidedLearning';
-
-const selectClass =
-  'rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
-const iconButtonClass =
-  'relative touch-target-expand p-1.5 rounded-sm text-slate-500 hover:bg-slate-100 disabled:opacity-40';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const TIER_LABELS: Record<GettingStartedTier, string> = {
   essentials: 'Essentials',
@@ -47,7 +45,6 @@ export const GettingStartedPanel: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Hidden guides stay listable so a draft can be lined up; teachers skip them until shown.
   const titleOf = (itemId: string): string | null => {
     const item = items.find((other) => other.id === itemId);
     if (!item) return null;
@@ -58,7 +55,6 @@ export const GettingStartedPanel: React.FC = () => {
     setSaving(true);
     setError(null);
     try {
-      // Merged so the sidebar switch on the Previews tab survives.
       await setDoc(
         doc(db, 'admin_settings', GETTING_STARTED_SETTINGS_DOC),
         {
@@ -115,8 +111,8 @@ export const GettingStartedPanel: React.FC = () => {
         >
           {itemsLoading ? '…' : name}
         </span>
-        <select
-          {...tourFieldAttr(
+        <Select
+          anchor={tourFieldAttr(
             'admin.getting-started.tier',
             'admin',
             entry.itemId
@@ -124,21 +120,21 @@ export const GettingStartedPanel: React.FC = () => {
           aria-label={`Tier for ${name}`}
           value={entry.tier}
           disabled={saving}
-          onChange={(e) =>
+          className="w-auto"
+          onChange={(next) =>
             update(entry.itemId, {
-              tier: e.target.value as GettingStartedTier,
+              tier: next,
             })
           }
-          className={selectClass}
         >
           {Object.entries(TIER_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>
           ))}
-        </select>
-        <select
-          {...tourFieldAttr(
+        </Select>
+        <Select
+          anchor={tourFieldAttr(
             'admin.getting-started.done-when',
             'admin',
             entry.itemId
@@ -147,67 +143,67 @@ export const GettingStartedPanel: React.FC = () => {
           title="What checks this tour off"
           value={entry.doneWhen}
           disabled={saving}
-          onChange={(e) =>
+          className="w-auto"
+          onChange={(next) =>
             update(entry.itemId, {
-              doneWhen: e.target.value as GettingStartedDoneWhen,
+              doneWhen: next,
             })
           }
-          className={selectClass}
         >
           {GETTING_STARTED_DONE_WHEN.map((value) => (
             <option key={value} value={value}>
               {DONE_WHEN_LABELS[value]}
             </option>
           ))}
-        </select>
-        <button
+        </Select>
+        <IconButton
+          icon={<ArrowUp className="w-4 h-4" />}
+          label={`Move ${name} up`}
+          variant="muted"
+          size="sm"
+          shape="tight"
           {...tourFieldAttr(
             'admin.getting-started.move-up',
             'admin',
             entry.itemId
           )}
-          type="button"
           disabled={saving}
           onClick={() =>
             void persist(moveGettingStartedEntry(tours, entry.itemId, -1))
           }
-          aria-label={`Move ${name} up`}
-          className={iconButtonClass}
-        >
-          <ArrowUp className="w-4 h-4" />
-        </button>
-        <button
+        />
+        <IconButton
+          icon={<ArrowDown className="w-4 h-4" />}
+          label={`Move ${name} down`}
+          variant="muted"
+          size="sm"
+          shape="tight"
           {...tourFieldAttr(
             'admin.getting-started.move-down',
             'admin',
             entry.itemId
           )}
-          type="button"
           disabled={saving}
           onClick={() =>
             void persist(moveGettingStartedEntry(tours, entry.itemId, 1))
           }
-          aria-label={`Move ${name} down`}
-          className={iconButtonClass}
-        >
-          <ArrowDown className="w-4 h-4" />
-        </button>
-        <button
+        />
+        <IconButton
+          icon={<X className="w-4 h-4" />}
+          label={`Remove ${name}`}
+          variant="muted"
+          size="sm"
+          shape="tight"
           {...tourFieldAttr(
             'admin.getting-started.remove',
             'admin',
             entry.itemId
           )}
-          type="button"
           disabled={saving}
           onClick={() =>
             void persist(tours.filter((other) => other.itemId !== entry.itemId))
           }
-          aria-label={`Remove ${name}`}
-          className={iconButtonClass}
-        >
-          <X className="w-4 h-4" />
-        </button>
+        />
       </li>
     );
   };
@@ -223,7 +219,7 @@ export const GettingStartedPanel: React.FC = () => {
 
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           Loading…
         </div>
       ) : (
@@ -256,12 +252,12 @@ export const GettingStartedPanel: React.FC = () => {
               add();
             }}
           >
-            <select
-              {...tourAttr('admin.getting-started.pick-tour')}
+            <Select
+              anchor={tourAttr('admin.getting-started.pick-tour')}
               aria-label="Tour to add"
               value={picked}
-              onChange={(e) => setPicked(e.target.value)}
-              className={`${selectClass} flex-1 min-w-48`}
+              onChange={(next) => setPicked(next)}
+              className="flex-1 min-w-48"
             >
               <option value="">Choose a live tour</option>
               {options.map((item) => (
@@ -269,16 +265,16 @@ export const GettingStartedPanel: React.FC = () => {
                   {titleOf(item.id)}
                 </option>
               ))}
-            </select>
-            <button
+            </Select>
+            <Button
               {...tourAttr('admin.getting-started.add')}
               type="submit"
               disabled={saving || !picked || full}
-              className="inline-flex items-center gap-1.5 rounded-md bg-brand-blue-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
             >
               <Plus className="w-4 h-4" />
               Add
-            </button>
+            </Button>
           </form>
 
           {error && (

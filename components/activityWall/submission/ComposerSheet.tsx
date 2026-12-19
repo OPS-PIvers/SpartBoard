@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   Suspense,
   lazy,
@@ -6,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Loader2, Send, X } from 'lucide-react';
+import { Send, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import type { ActivityWallSession, ActivityWallSubmission } from '@/types';
 import type { WallPlacement } from '@/components/activityWall/render';
@@ -32,6 +33,8 @@ import {
 } from './submitPost';
 import { tourAttr } from '@/config/tourAnchors';
 import { useStudentWallTour } from './studentWallTour';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const MapPinPicker = lazy(() => import('./MapPinPicker'));
 
@@ -39,9 +42,7 @@ const DEFAULT_MAP_CENTER = { lat: 39.5, lng: -98.35, zoom: 4 };
 
 export interface ComposerSheetProps {
   session: ActivityWallSession;
-  /** Prefilled by a hover-plus spot; prefilled fields hide their picker. */
   placement?: WallPlacement;
-  /** Post being edited; hides the type picker and file field. */
   editing?: ActivityWallSubmission;
   onSubmit: (draft: PostDraft, placement: WallPlacement) => void;
   onClose: () => void;
@@ -71,8 +72,7 @@ const structureFromPlacement = (
     sectionId:
       placement.sectionId ??
       (session.layout === 'timeline'
-        ? // An edited post keeps "No group" until the student picks one.
-          editing
+        ? editing
           ? ''
           : session.timelineGroups?.[0]?.id
         : session.sections?.[0]?.id) ??
@@ -84,7 +84,6 @@ const structureFromPlacement = (
   };
 };
 
-/** Bottom-sheet composer over the wall; builds the post draft and resolves placement from prefill or the structure pickers. */
 export const ComposerSheet: React.FC<ComposerSheetProps> = ({
   session,
   placement: prefill = EMPTY_PLACEMENT,
@@ -114,7 +113,6 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
   const isWordCloud = session.layout === 'wordcloud';
   const types = availableTypes(session);
   const isEditing = editing !== undefined;
-  // A new post starts on the first type the wall allows (text can be off).
   const draftType =
     isEditing || isWordCloud || types.some((t) => t === rawDraft.type)
       ? rawDraft.type
@@ -123,7 +121,6 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
     draftType === rawDraft.type ? rawDraft : { ...rawDraft, type: draftType };
   const type = effectiveType(session, draft.type);
 
-  // Only a hover-plus prefill hides its picker; an edit keeps them so the post can move.
   const sectionPrefilled = !isEditing && !!prefill.sectionId;
   const cellPrefilled = !isEditing && !!prefill.cellKey;
   const pinPrefilled =
@@ -139,13 +136,11 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
     () => (draft.file ? URL.createObjectURL(draft.file) : null),
     [draft.file]
   );
-  // Object URLs are an external browser resource; revoke the previous one on change.
   useEffect(() => {
     if (!previewUrl) return;
     return () => URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
 
-  // Focus lands on the sheet so keyboard users start inside it.
   useEffect(() => {
     panelRef.current?.focus();
   }, []);
@@ -157,7 +152,6 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
     const next: WallPlacement = {};
     if (session.layout === 'columns' && structure.sectionId)
       next.sectionId = structure.sectionId;
-    // Timeline groups only exist on dated walls that set them up.
     if (
       session.layout === 'timeline' &&
       session.timelineDates &&
@@ -180,13 +174,11 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
   };
 
   const dated = session.layout === 'timeline' && session.timelineDates === true;
-  // An undated post being edited may stay undated; new posts need a year.
   const keepUndated = isEditing && !structure.date.year.trim();
   const dateCheck =
     dated && !keepUndated
       ? validateSpanFields(
           structure.date,
-          // A blank end date counts as no end date.
           structure.endDate?.year.trim() ? structure.endDate : null
         )
       : null;
@@ -224,15 +216,14 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
       <h2 id="aw-composer-title" className="text-lg font-black text-slate-900">
         {heading}
       </h2>
-      <button
-        type="button"
+      <IconButton
+        icon={<X className="h-5 w-5" aria-hidden="true" />}
+        label="Close composer"
+        variant="muted"
+        size="sm"
         onClick={onClose}
-        aria-label="Close composer"
         {...tour(tourAttr('student.activity-wall.composer-close'))}
-        className="rounded-full p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
-      >
-        <X className="h-5 w-5" aria-hidden="true" />
-      </button>
+      />
     </div>
   );
 
@@ -355,19 +346,23 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
 
           {error && <p className="text-sm font-medium text-red-700">{error}</p>}
 
-          <button
+          <Button
             type="submit"
             disabled={busy || !valid}
             {...tour(tourAttr('student.activity-wall.post-submit'))}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2 font-bold text-white transition hover:bg-emerald-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60"
+            variant="success"
+            textCase="sentence"
+            size="sm"
+            shape="xl"
+            fullWidth
           >
             {busy ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <Spinner size="sm" />
             ) : (
               <Send className="h-4 w-4" aria-hidden="true" />
             )}
             {isEditing ? 'Save changes' : 'Post'}
-          </button>
+          </Button>
         </form>
       </div>
     </Modal>

@@ -16,6 +16,7 @@ import { Card } from '@/components/common/Card';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
+import { Select } from '@/components/common/Select';
 
 interface WorkSymbolsConfigurationPanelProps {
   config: WorkSymbolsGlobalConfig;
@@ -37,7 +38,6 @@ const TITLE_POSITION_OPTIONS: {
   { value: 'top', label: 'Top' },
 ];
 
-// Admin building-default panel for Work Symbols appearance fields (font family, text size, colour, title position); symbol library is configured separately in the surrounding modal.
 export const WorkSymbolsConfigurationPanel: React.FC<
   WorkSymbolsConfigurationPanelProps
 > = ({ config, onChange }) => {
@@ -45,7 +45,6 @@ export const WorkSymbolsConfigurationPanel: React.FC<
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     config.buildingDefaults ?? {}
@@ -59,9 +58,6 @@ export const WorkSymbolsConfigurationPanel: React.FC<
   const handleUpdateBuilding = (
     updates: Partial<BuildingWorkSymbolsDefaults>
   ) => {
-    // No building selected yet (buildings still loading, or the org has none):
-    // bail out rather than writing a `buildingDefaults['']` key that would
-    // pollute the persisted global config with an invalid empty building id.
     if (!selectedBuildingId) return;
     onChange({
       ...config,
@@ -97,24 +93,21 @@ export const WorkSymbolsConfigurationPanel: React.FC<
           >
             Default Font Family
           </label>
-          <select
+          <Select
             id={`ws-font-${selectedBuildingId}`}
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'work-symbols',
               'fontFamily'
             )}
             value={currentBuildingConfig.fontFamily ?? 'global'}
-            onChange={(e) => {
-              const selected = e.target.value;
+            onChange={(next) => {
+              const selected = next;
               handleUpdateBuilding({
-                // 'global' is the sentinel for "inherit the dashboard font" —
-                // persist it as undefined so saved configs only ever hold a
-                // concrete FONTS id (mirrors TypographySettings behaviour).
                 fontFamily: selected === 'global' ? undefined : selected,
               });
             }}
-            className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+            size="sm"
           >
             {FONTS.map((f) => (
               <option key={f.id} value={f.id}>
@@ -123,7 +116,7 @@ export const WorkSymbolsConfigurationPanel: React.FC<
                   : `${f.label} (${f.icon})`}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Default Text Size */}
@@ -134,27 +127,27 @@ export const WorkSymbolsConfigurationPanel: React.FC<
           >
             Default Text Size
           </label>
-          <select
+          <Select
             id={`ws-size-${selectedBuildingId}`}
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'work-symbols',
               'textSizePreset'
             )}
             value={currentBuildingConfig.textSizePreset ?? 'medium'}
-            onChange={(e) =>
+            onChange={(next) =>
               handleUpdateBuilding({
-                textSizePreset: e.target.value as TextSizePreset,
+                textSizePreset: next,
               })
             }
-            className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+            size="sm"
           >
             {TEXT_SIZE_PRESET_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Default Text Colour */}
@@ -190,28 +183,27 @@ export const WorkSymbolsConfigurationPanel: React.FC<
           >
             Default Title Position
           </label>
-          <select
+          <Select
             id={`ws-title-pos-${selectedBuildingId}`}
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'work-symbols',
               'titlePosition'
             )}
             value={currentBuildingConfig.titlePosition ?? 'bottom'}
-            onChange={(e) =>
+            onChange={(next) =>
               handleUpdateBuilding({
-                titlePosition: e.target
-                  .value as BuildingWorkSymbolsDefaults['titlePosition'],
+                titlePosition: next,
               })
             }
-            className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+            size="sm"
           >
             {TITLE_POSITION_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </Card>
     </div>

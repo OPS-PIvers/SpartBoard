@@ -22,9 +22,34 @@ export const SETTINGS_FIELD_LIST: Readonly<
       label: 'Behavior',
     },
     {
+      anchor: 'settings.field:dice#mode',
+      label: 'Mode',
+      kind: 'segmented',
+    },
+    {
       anchor: 'settings.field:dice#count',
       label: 'Number of dice',
       kind: 'segmented',
+    },
+    {
+      anchor: 'settings.field:dice#sides',
+      label: 'Sides on each die',
+      kind: 'select',
+    },
+    {
+      anchor: 'settings.field:dice#numberMin',
+      label: 'Lowest number',
+      kind: 'number',
+    },
+    {
+      anchor: 'settings.field:dice#numberMax',
+      label: 'Highest number',
+      kind: 'number',
+    },
+    {
+      anchor: 'settings.toggle:dice#showTally',
+      label: 'Show tally',
+      kind: 'toggle',
     },
     {
       anchor: 'settings.group:dice#display',
@@ -487,6 +512,11 @@ export const SETTINGS_FIELD_LIST: Readonly<
       kind: 'segmented',
     },
     {
+      anchor: 'settings.toggle:checklist#wrapRows',
+      label: 'Wrap long tasks',
+      kind: 'toggle',
+    },
+    {
       anchor: 'settings.field:checklist#textSizePreset',
       label: 'Text size',
       kind: 'textSizePreset',
@@ -824,6 +854,11 @@ export const SETTINGS_FIELD_LIST: Readonly<
       anchor: 'settings.field:scoreboard#pointValues',
       label: 'Point buttons',
       kind: 'select',
+    },
+    {
+      anchor: 'settings.field:scoreboard#quickAmounts',
+      label: 'Quick amounts',
+      kind: 'list',
     },
   ],
   calendar: [

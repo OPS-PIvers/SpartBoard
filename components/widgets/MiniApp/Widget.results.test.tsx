@@ -1,5 +1,3 @@
-// Mini App results v2 at assign (docs/plans/shipped/MINI_APP_RESULTS.md D18): only the preview flag plus
-// Mini App submissions on in Organization settings creates a v2 session; otherwise nothing changes.
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -63,7 +61,7 @@ vi.mock('@/hooks/useTeacherBellPeriods', () => ({
 const activeApp: MiniAppItem = {
   id: 'app-1',
   title: 'Fractions Practice',
-  html: '<html>app</html>',
+  html: '<script>SpartBoard.submit({})</script>',
   createdAt: 1,
   collectsResults: true,
 };
@@ -72,7 +70,7 @@ const createSession = vi.fn();
 const createAssignment = vi.fn();
 const KEY = { questions: { q1: { correct: 'B' } } };
 
-function setup(mode: AssignmentMode, flags: string[]) {
+function setup(mode: AssignmentMode) {
   vi.mocked(useDashboard).mockReturnValue({
     updateWidget: vi.fn(),
     addToast: vi.fn(),
@@ -85,7 +83,7 @@ function setup(mode: AssignmentMode, flags: string[]) {
   vi.mocked(useAuth).mockReturnValue({
     user: { uid: 'teacher-1' },
     getAssignmentMode: () => mode,
-    canAccessFeature: (id: string) => flags.includes(id),
+    canAccessFeature: () => false,
   } as unknown as ReturnType<typeof useAuth>);
   vi.mocked(useSavedWidgets).mockReturnValue({
     saveSavedWidget: vi.fn(),
@@ -112,9 +110,9 @@ function setup(mode: AssignmentMode, flags: string[]) {
   vi.mocked(useMiniAppSync).mockReturnValue({
     library: [activeApp],
     globalLibrary: [],
+    loaded: true,
   });
   const viewOnly = mode === 'view-only';
-  // View-only hides the toolbar Assign, so the share starts from the library card.
   const widget = {
     id: 'widget-1',
     type: 'miniApp',
@@ -127,12 +125,11 @@ function setup(mode: AssignmentMode, flags: string[]) {
   );
   if (viewOnly)
     fireEvent.click(screen.getAllByRole('button', { name: /share link/i })[0]);
-  else fireEvent.click(screen.getByTitle('Assign (copy student link)'));
-  fireEvent.click(
-    screen.getByRole('button', {
-      name: viewOnly ? /create share link/i : /^assign$/i,
-    })
-  );
+  else fireEvent.click(screen.getByRole('button', { name: /^assign$/i }));
+  const confirm = screen.getAllByRole('button', {
+    name: viewOnly ? /create share link/i : /^assign$/i,
+  });
+  fireEvent.click(confirm[confirm.length - 1]);
 }
 
 beforeEach(() => {
@@ -145,9 +142,9 @@ beforeEach(() => {
   });
 });
 
-describe('MiniAppWidget assign — results v2 gate', () => {
-  it('creates a v2 session with the key when the flag is on and submissions are on', async () => {
-    setup('submissions', ['mini-app-results']);
+describe('MiniAppWidget assign — results v2', () => {
+  it('creates a v2 session with the key when submissions are on', async () => {
+    setup('submissions');
     await waitFor(() => expect(createSession).toHaveBeenCalledOnce());
     expect(createSession.mock.calls[0][3]).toMatchObject({
       results: { attemptLimit: 1, showCorrectAnswers: true, key: KEY },
@@ -155,18 +152,11 @@ describe('MiniAppWidget assign — results v2 gate', () => {
     expect(loadKey).toHaveBeenCalledWith('teacher-1', 'app-1');
   });
 
-  it('changes nothing when Mini App assignments are view-only, even with the flag on', async () => {
-    setup('view-only', ['mini-app-results']);
+  it('changes nothing when Mini App assignments are view-only', async () => {
+    setup('view-only');
     await waitFor(() => expect(createSession).toHaveBeenCalledOnce());
     expect(createSession.mock.calls[0][3]).not.toHaveProperty('results');
     expect(createSession.mock.calls[0][3]).toMatchObject({ mode: 'view-only' });
-    expect(loadKey).not.toHaveBeenCalled();
-  });
-
-  it('changes nothing when the flag is off', async () => {
-    setup('submissions', []);
-    await waitFor(() => expect(createSession).toHaveBeenCalledOnce());
-    expect(createSession.mock.calls[0][3]).not.toHaveProperty('results');
     expect(loadKey).not.toHaveBeenCalled();
   });
 });

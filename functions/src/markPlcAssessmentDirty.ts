@@ -1,4 +1,3 @@
-// Marks PLC assessments dirty when linked quiz or Flashcards check sessions or their submissions change (plan §5.1).
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -12,7 +11,7 @@ import {
 type Firestore = admin.firestore.Firestore;
 
 export interface LinkedSession {
-  kind: 'quiz' | 'flashcard-check';
+  kind: 'quiz' | 'video-activity' | 'flashcard-check';
   plcId: string;
   syncGroupId: string;
   quizId: string;
@@ -26,7 +25,6 @@ function asString(v: unknown): string {
   return typeof v === 'string' ? v : '';
 }
 
-/** A client-written id the triggers may use as one document id under `plcs/{plcId}/assessments`. */
 export function isSingleDocId(id: string): boolean {
   return (
     id.length > 0 &&
@@ -38,7 +36,6 @@ export function isSingleDocId(id: string): boolean {
   );
 }
 
-/** Session fields the triggers need; `null` when the doc is absent or not PLC-linked. */
 export function parseLinkedSession(raw: unknown): LinkedSession | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
@@ -58,7 +55,18 @@ export function parseLinkedSession(raw: unknown): LinkedSession | null {
   };
 }
 
-/** A Flashcards check session's link fields; study sessions never reach a PLC. */
+export function parseLinkedVideoSession(raw: unknown): LinkedSession | null {
+  const linked = parseLinkedSession(raw);
+  if (!linked) return null;
+  const r = raw as Record<string, unknown>;
+  return {
+    ...linked,
+    kind: 'video-activity',
+    quizId: asString(r.activityId),
+    quizTitle: asString(r.activityTitle) || asString(r.assignmentName),
+  };
+}
+
 export function parseLinkedFlashcardSession(
   raw: unknown
 ): LinkedSession | null {
@@ -89,7 +97,6 @@ interface LiveAssessment {
   dirtyAt: unknown;
 }
 
-/** Lexicographically smallest live assessment for the group, or null. */
 async function findLiveAssessment(
   db: Firestore,
   plcId: string,
@@ -117,7 +124,6 @@ function isAlreadyExists(err: unknown): boolean {
   );
 }
 
-/** Creates `assessments/{syncGroupId}` already dirty (the winner on a lost race); null if the owner isn't an active member. */
 async function createAssessment(
   db: Firestore,
   plcId: string,
@@ -163,7 +169,6 @@ async function createAssessment(
   }
 }
 
-/** Returns the assessment id for the pair, creating it dirty when none is live; null if the owner isn't an active member. */
 export async function ensureAssessment(
   db: Firestore,
   plcId: string,
@@ -177,12 +182,10 @@ export async function ensureAssessment(
   return made && { id: made.id, created: made.created };
 }
 
-/** Always later than the stored mark, so a recompute's compare-and-clear sees a change. */
 function nextDirtyAt(prev: unknown, now: number): number {
   return typeof prev === 'number' && prev >= now ? prev + 1 : now;
 }
 
-/** A positive mark no recompute has claimed yet already covers this change. */
 export function markIsPending(prev: unknown): boolean {
   return typeof prev === 'number' && prev > 0;
 }
@@ -203,7 +206,6 @@ async function setDirtyAt(
     .update({ dirtyAt: nextDirtyAt(prev, now) });
 }
 
-/** Writes a fresh mark unless an unclaimed one is pending, so a recompute in flight cannot clear a newer change. */
 export async function markDirty(
   db: Firestore,
   plcId: string,
@@ -227,33 +229,41 @@ interface Change {
   after: { exists: boolean; data: () => Record<string, unknown> | undefined };
 }
 
-function responseNeedsRecheck(change: Change): boolean {
+function responseNeedsRecheck(change: Change, video: boolean): boolean {
   if (!change.before.exists || !change.after.exists) return true;
   const b = change.before.data() ?? {};
   const a = change.after.data() ?? {};
-  if (b.status !== a.status || b.score !== a.score) return true;
-  // A completed response is counted, so a rescan, regrade or manual grade must reach the PLC too.
+  const done = video ? a.completedAt != null : a.status === 'completed';
+  if (
+    (video
+      ? (b.completedAt ?? null) !== (a.completedAt ?? null)
+      : b.status !== a.status) ||
+    b.score !== a.score
+  )
+    return true;
   return (
-    a.status === 'completed' &&
+    done &&
     (JSON.stringify(b.answers) !== JSON.stringify(a.answers) ||
       JSON.stringify(b.grading) !== JSON.stringify(a.grading) ||
       JSON.stringify(b.countedChoices) !== JSON.stringify(a.countedChoices))
   );
 }
 
-/** Response handler body, exported so tests can call it without the trigger wrapper. */
 export async function handleResponseWrite(
   db: Firestore,
   sessionId: string,
-  change: Change | undefined
+  change: Change | undefined,
+  video = false
 ): Promise<void> {
-  if (!change || !responseNeedsRecheck(change)) return;
+  if (!change || !responseNeedsRecheck(change, video)) return;
   try {
     const sessionSnap = await db
-      .collection('quiz_sessions')
+      .collection(video ? 'video_activity_sessions' : 'quiz_sessions')
       .doc(sessionId)
       .get();
-    const session = parseLinkedSession(sessionSnap.data());
+    const session = (video ? parseLinkedVideoSession : parseLinkedSession)(
+      sessionSnap.data()
+    );
     if (!session) return;
     await markDirty(db, session.plcId, session.syncGroupId, session);
   } catch (err) {
@@ -267,7 +277,6 @@ export async function handleResponseWrite(
 function flashcardSubmissionChanged(change: Change): boolean {
   const b = change.before.exists ? (change.before.data() ?? {}) : {};
   const a = change.after.exists ? (change.after.data() ?? {}) : {};
-  // Study writes never touch these, so most progress writes stop here with no reads.
   return (
     (b.submittedAt ?? null) !== (a.submittedAt ?? null) ||
     (b.score ?? null) !== (a.score ?? null) ||
@@ -276,7 +285,6 @@ function flashcardSubmissionChanged(change: Change): boolean {
   );
 }
 
-/** Progress handler body: a submit, a regrade or a reset dirties the linked assessment. */
 export async function handleFlashcardProgressWrite(
   db: Firestore,
   sessionId: string,
@@ -299,7 +307,6 @@ export async function handleFlashcardProgressWrite(
   }
 }
 
-/** Set handler body: new set tags dirty every PLC result the set's checks feed, so standards catch up. */
 export async function handleFlashcardSetWrite(
   db: Firestore,
   uid: string,
@@ -321,7 +328,6 @@ export async function handleFlashcardSetWrite(
       const session = parseLinkedFlashcardSession(doc.data());
       if (!session || seen.has(pairKey(session))) continue;
       seen.add(pairKey(session));
-      // A tag edit adds no results, so it never recreates a deleted assessment.
       const live = await findLiveAssessment(
         db,
         session.plcId,
@@ -343,7 +349,6 @@ function pairKey(s: LinkedSession): string {
   return `${s.plcId}\0${s.syncGroupId}`;
 }
 
-/** Session handler body: dirty every affected pair; recompute now on publish, end, or link change. */
 export async function handleSessionWrite(
   db: Firestore,
   sessionId: string,
@@ -399,7 +404,6 @@ export async function handleSessionWrite(
       }
       if (immediate && assessmentId) {
         await recomputeOnePlcAssessment(db, session.plcId, assessmentId);
-        // A finished run resets the unfinished-attempt count so old killed runs can't park it early.
         await clearRecomputeFailures(db, session.plcId, assessmentId).catch(
           (err: unknown) =>
             logger.warn('markPlcAssessmentDirty: could not clear attempts', {
@@ -446,6 +450,38 @@ export const markPlcAssessmentDirtyOnResponse = onDocumentWritten(
       admin.firestore(),
       event.params.sessionId,
       event.data
+    );
+  }
+);
+
+export const markPlcAssessmentDirtyOnVideoSession = onDocumentWritten(
+  {
+    document: 'video_activity_sessions/{sessionId}',
+    memory: '256MiB',
+    maxInstances: 10,
+  },
+  async (event) => {
+    await handleSessionWrite(
+      admin.firestore(),
+      event.params.sessionId,
+      event.data,
+      parseLinkedVideoSession
+    );
+  }
+);
+
+export const markPlcAssessmentDirtyOnVideoResponse = onDocumentWritten(
+  {
+    document: 'video_activity_sessions/{sessionId}/responses/{responseKey}',
+    memory: '256MiB',
+    maxInstances: 10,
+  },
+  async (event) => {
+    await handleResponseWrite(
+      admin.firestore(),
+      event.params.sessionId,
+      event.data,
+      true
     );
   }
 );

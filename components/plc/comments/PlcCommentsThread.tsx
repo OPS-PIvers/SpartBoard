@@ -1,21 +1,4 @@
-/**
- * PlcCommentsThread — reusable, object-scoped comment thread with @mentions
- * (Decision 2.6, §3.5, §6.2 commentable data cards). Parameterized by
- * `targetType` + `targetId` so the same component serves Shared Data result
- * cards today and assessments/notes later.
- *
- * Surface: this renders inside PLC light-surface cards (white on slate-50), so
- * muted text uses the light-surface palette (`text-slate-500/600`) per the
- * project's contrast guidance. All interactive controls carry focus rings and
- * icon-only buttons carry aria-labels.
- *
- * Permissions: reading is open to any member; COMPOSING is gated behind
- * `canEditPlcContent` (viewers read, can't post). Soft-delete is allowed for
- * the author (own) and — per the rules' tidy-up posture — any member; the UI
- * exposes delete on a member's own comment and, for lead/co-lead, on any
- * comment.
- */
-
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MessageSquare, Trash2 } from 'lucide-react';
@@ -38,12 +21,13 @@ import {
   type MentionCandidate,
 } from './mentionUtils';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PlcCommentsThreadProps {
   plcId: string;
   targetType: PlcCommentTargetType;
   targetId: string;
-  /** Human label for the thread's subject, used in aria-labels. */
   targetLabel?: string;
 }
 
@@ -81,17 +65,18 @@ const CommentRow: React.FC<{
           </span>
         )}
         {canDelete && (
-          <button
-            {...tourFieldAttr('plc-comments.delete', 'plc', comment.id)}
-            type="button"
-            onClick={() => onDelete(comment)}
-            aria-label={t('plcDashboard.comments.delete', {
+          <IconButton
+            icon={<Trash2 className="w-3.5 h-3.5" />}
+            label={t('plcDashboard.comments.delete', {
               defaultValue: 'Delete comment',
             })}
-            className="ml-auto p-1 rounded-md text-slate-400 hover:text-brand-red-primary hover:bg-brand-red-primary/10 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-red-primary"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+            variant="danger-hover"
+            size="xs"
+            shape="rounded"
+            className="ml-auto"
+            {...tourFieldAttr('plc-comments.delete', 'plc', comment.id)}
+            onClick={() => onDelete(comment)}
+          />
         )}
       </div>
       <p className="text-xs text-slate-700 whitespace-pre-wrap wrap-break-word">
@@ -134,8 +119,6 @@ export const PlcCommentsThread: React.FC<PlcCommentsThreadProps> = ({
   const [activeIndex, setActiveIndex] = useState(0);
   const [posting, setPosting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  // useId guarantees a unique prefix even when two threads for the same
-  // (targetType, targetId) render on one page — a stable per-instance id.
   const baseId = React.useId();
   const idPrefix = `plc-comment-mention-${baseId}`;
 
@@ -147,7 +130,6 @@ export const PlcCommentsThread: React.FC<PlcCommentsThreadProps> = ({
     [members, mentionQuery, user?.uid]
   );
 
-  // Recompute the active @-query from the textarea's current value + caret.
   const refreshMentionQuery = useCallback((value: string, caret: number) => {
     const upToCaret = value.slice(0, caret);
     const match = MENTION_QUERY_RE.exec(upToCaret);
@@ -171,7 +153,6 @@ export const PlcCommentsThread: React.FC<PlcCommentsThreadProps> = ({
       const caret = el?.selectionStart ?? draft.length;
       const before = draft.slice(0, caret);
       const after = draft.slice(caret);
-      // Replace the trailing `@query` with `@DisplayName `.
       const replaced = before.replace(
         MENTION_QUERY_RE,
         (full) =>
@@ -183,7 +164,6 @@ export const PlcCommentsThread: React.FC<PlcCommentsThreadProps> = ({
         prev.some((m) => m.uid === candidate.uid) ? prev : [...prev, candidate]
       );
       setMentionQuery(null);
-      // Restore focus + place caret after the inserted mention.
       requestAnimationFrame(() => {
         const node = textareaRef.current;
         if (node) {
@@ -222,7 +202,6 @@ export const PlcCommentsThread: React.FC<PlcCommentsThreadProps> = ({
         return;
       }
     }
-    // Submit on Cmd/Ctrl+Enter when not navigating the picker.
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
       void handlePost();
@@ -282,8 +261,6 @@ export const PlcCommentsThread: React.FC<PlcCommentsThreadProps> = ({
       );
       if (!confirmed) return;
       try {
-        // Soft-delete with undo (Decision 3.1): tombstone the comment, log
-        // `item_deleted`, and pop an Undo toast that restores it.
         await softDelete({
           type: 'comment',
           id: comment.id,
@@ -333,12 +310,12 @@ export const PlcCommentsThread: React.FC<PlcCommentsThreadProps> = ({
     >
       <div className="flex items-center gap-1.5">
         <MessageSquare className="w-3.5 h-3.5 text-slate-400" aria-hidden />
-        <h4 className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="h4" tracking="wider" space="none">
           {heading}
           {comments.length > 0 && (
             <span className="ml-1 text-slate-400">({comments.length})</span>
           )}
-        </h4>
+        </SectionLabel>
       </div>
 
       {loading ? (
@@ -409,15 +386,16 @@ export const PlcCommentsThread: React.FC<PlcCommentsThreadProps> = ({
             </div>
           )}
           <div className="mt-1.5 flex items-center justify-end">
-            <button
+            <Button
               {...tourAttr('plc-comments.post')}
               type="button"
               onClick={() => void handlePost()}
               disabled={posting || draft.trim().length === 0}
-              className="px-3 py-1.5 rounded-lg bg-brand-blue-primary text-white text-xxs font-semibold hover:bg-brand-blue-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+              textCase="sentence"
+              size="sm"
             >
               {t('plcDashboard.comments.post', { defaultValue: 'Post' })}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (

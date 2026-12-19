@@ -9,7 +9,6 @@ const serviceAccount = JSON.parse(
   )
 );
 
-// Initialize Admin SDK
 initializeApp({
   credential: cert(serviceAccount),
 });
@@ -29,13 +28,6 @@ async function initGlobalPermissions() {
       id: 'smart-poll',
       config: { dailyLimit: 20, dailyLimitEnabled: true },
       accessLevel: 'public',
-      enabled: true,
-      betaUsers: [],
-    },
-    {
-      id: 'embed-mini-app',
-      config: { dailyLimit: 20, dailyLimitEnabled: true },
-      accessLevel: 'admin',
       enabled: true,
       betaUsers: [],
     },
@@ -65,9 +57,6 @@ async function initGlobalPermissions() {
       betaUsers: [],
     },
     {
-      // Phase 3: gates the Organization admin panel's write actions. Default
-      // to beta so a domain admin can't accidentally mutate org state until
-      // Paul's team has validated the flow end-to-end.
       id: 'org-admin-writes',
       accessLevel: 'beta',
       enabled: true,

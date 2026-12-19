@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { IconButton } from '@/components/common/IconButton';
-import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { WidgetBuildingToggle } from '@/components/common/WidgetBuildingToggle';
 import { Z_INDEX } from '@/config/zIndex';
 import { useHelpItemsForWidget } from '@/hooks/useHelpResources';
@@ -55,18 +55,14 @@ import { SearchField } from '@/components/common/SearchField';
 
 export type SettingsDrawerProps = {
   widget: WidgetData;
-  /** Fallback title; `widget.customTitle` wins when set. */
   title: string;
   placement: DrawerPlacement;
-  /** Drawer size in the placement's unit: px for left/right, vh for the bottom sheet. */
   width: number;
-  /** Called at the END of a resize interaction only; the host persists the value. */
   onWidthCommit: (size: number) => void;
   onClose: () => void;
   updateWidget: (id: string, updates: Partial<WidgetData>) => void;
   updateConfig: UpdateConfig;
   globalStyle: GlobalStyle;
-  /** `undefined` = still loading (skeleton); `null` = legacy widget (no schema). */
   schema?: WidgetSettingsSchema | null;
   legacySettingsContent?: React.ReactNode;
   legacyStyleContent?: React.ReactNode;
@@ -80,23 +76,19 @@ export type SettingsDrawerProps = {
   toolLabel?: (type: WidgetType) => string;
   followLeader?: WidgetData | null;
   defaults?: Record<string, unknown>;
-  /** Layers behind "my default" (D28); omit to hide the Style-tab defaults footer. */
   styleDefaults?: {
     widgetDefaults?: Record<string, unknown>;
     buildingConfig?: Record<string, unknown>;
     saved?: Record<string, unknown>;
     onSave: (config: Record<string, unknown>) => void;
   };
-  /** Layers behind the Settings-tab "my default"; omit to hide that footer. */
   settingsDefaults?: {
     widgetDefaults?: Record<string, unknown>;
     buildingConfig?: Record<string, unknown>;
     saved?: Record<string, unknown>;
-    /** Characters the profile can still take for this default. */
     budgetChars?: number;
     onSave: (config: Record<string, unknown>) => void;
   };
-  /** The focus hook (1b.2) targets this heading on open. */
   headingRef?: React.RefObject<HTMLHeadingElement | null>;
 };
 
@@ -153,7 +145,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
   const [query, setQuery] = useState('');
   const [isVisible, setIsVisible] = useState(false);
 
-  // Adjust local size while rendering when the host commits a new value or placement changes (no effect needed).
   const [size, setSize] = useState(() => clampDrawerSize(width, placement));
   const [lastWidthProp, setLastWidthProp] = useState(width);
   const [lastPlacement, setLastPlacement] = useState(placement);
@@ -265,7 +256,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
     e.stopPropagation();
   };
 
-  // Resize handle -------------------------------------------------------
   const bounds = drawerSizeBounds(placement);
   const dragRef = useRef<{ start: number; size: number } | null>(null);
   const keyCommitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -276,7 +266,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
     onWidthCommitRef.current = onWidthCommit;
   });
 
-  // Closing inside the debounce window still saves the keyboard-resized width.
   useEffect(
     () => () => {
       if (keyCommitTimerRef.current) clearTimeout(keyCommitTimerRef.current);
@@ -348,7 +337,6 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
     }, 250);
   };
 
-  // Layout --------------------------------------------------------------
   const isSheet = placement === 'bottom';
   const sheetHeight = Math.round(
     ((viewportHeight ||
@@ -645,33 +633,21 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
       )}
 
       {!isFiltering && (
-        <div
-          role="tablist"
-          onKeyDown={(e) =>
-            handleRadioGroupKeyDown(e, SETTINGS_TABS, setActiveTab)
-          }
-          className="flex bg-slate-100 p-1 mx-4 mt-3 rounded-xl shrink-0"
-        >
-          {SETTINGS_TABS.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              role="tab"
-              tabIndex={activeTab === tab ? 0 : -1}
-              aria-selected={activeTab === tab}
-              onClick={() => setActiveTab(tab)}
-              {...(tab === 'settings'
-                ? tourAttr('settings.tab-settings', widget.id, widget.type)
-                : tourAttr('settings.tab-style', widget.id, widget.type))}
-              className={`flex-1 py-1.5 text-xxs font-black uppercase tracking-widest rounded-lg transition-[color,background-color,box-shadow] ${
-                activeTab === tab
-                  ? 'bg-white shadow-xs text-slate-800'
-                  : 'text-slate-700 hover:text-slate-900'
-              }`}
-            >
-              {t(`widgetSettings.common.tabs.${tab}`)}
-            </button>
-          ))}
+        <div className="mx-4 mt-3 shrink-0">
+          <SegmentedControl
+            fullWidth
+            size="xxs"
+            value={activeTab}
+            onChange={setActiveTab}
+            options={SETTINGS_TABS.map((tab) => ({
+              value: tab,
+              label: t(`widgetSettings.common.tabs.${tab}`),
+              anchor:
+                tab === 'settings'
+                  ? tourAttr('settings.tab-settings', widget.id, widget.type)
+                  : tourAttr('settings.tab-style', widget.id, widget.type),
+            }))}
+          />
         </div>
       )}
 

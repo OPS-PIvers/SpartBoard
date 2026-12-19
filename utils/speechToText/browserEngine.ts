@@ -29,12 +29,10 @@ export interface RecognitionErrorEvent {
   readonly error: string;
 }
 
-/** The part of the Web Speech API's SpeechRecognition this engine uses. */
 export interface BrowserRecognition {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
-  /** Chrome 151+: the browser adds punctuation nobody spoke. */
   unspokenPunctuation?: boolean;
   onstart: (() => void) | null;
   onresult: ((event: RecognitionResultEvent) => void) | null;
@@ -52,7 +50,6 @@ interface SpeechWindow {
   webkitSpeechRecognition?: BrowserRecognitionConstructor;
 }
 
-/** Callbacks plus the moment the microphone is live. */
 export interface BrowserEngineCallbacks extends SpeechEngineCallbacks {
   onStart?: () => void;
 }
@@ -64,11 +61,8 @@ export interface BrowserSpeechEngine extends SpeechEngine {
   ) => void;
 }
 
-/** A session that ends sooner than this counts towards the restart guard. */
 export const QUICK_END_MS = 1_000;
-/** This many quick ends in a row stop the automatic restart. */
 export const MAX_QUICK_ENDS = 3;
-/** Wait before restarting after a quick end. */
 export const QUICK_RESTART_DELAY_MS = 300;
 
 function recognitionConstructor(): BrowserRecognitionConstructor | null {
@@ -79,12 +73,10 @@ function recognitionConstructor(): BrowserRecognitionConstructor | null {
   return typeof ctor === 'function' ? ctor : null;
 }
 
-/** True when this browser has built-in speech recognition (D6). */
 export function isBrowserEngineSupported(): boolean {
   return recognitionConstructor() !== null;
 }
 
-/** Engine error to ours; null means the browser's report is not a failure. */
 export function mapRecognitionError(error: string): DictationErrorCode | null {
   switch (error) {
     case 'no-speech':
@@ -107,11 +99,9 @@ export function mapRecognitionError(error: string): DictationErrorCode | null {
 interface Session {
   recognition: BrowserRecognition;
   callbacks: BrowserEngineCallbacks;
-  /** The student still wants to listen. */
   wanted: boolean;
   startedAt: number;
   quickEnds: number;
-  /** Results already sent as final in this browser session. */
   finalCount: number;
   interim: string;
   restartTimer: ReturnType<typeof setTimeout> | null;
@@ -120,7 +110,6 @@ interface Session {
 const transcriptOf = (result: RecognitionResult | undefined): string =>
   result?.[0]?.transcript ?? '';
 
-/** The browser's built-in recognition as a SpeechEngine (D5), or null without it. */
 export function createBrowserEngine(): BrowserSpeechEngine | null {
   const Recognition = recognitionConstructor();
   if (!Recognition) return null;
@@ -183,7 +172,6 @@ export function createBrowserEngine(): BrowserSpeechEngine | null {
   };
 
   const onEnd = (current: Session) => {
-    // Words the browser never marked final still count.
     if (current.interim) {
       const leftover = current.interim;
       current.interim = '';

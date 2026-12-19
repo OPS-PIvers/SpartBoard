@@ -23,13 +23,11 @@ import {
   randomBankSlots,
 } from '@/utils/questionBanks';
 
-/** Rows of `order` minus the given ids, for deletes. */
 const dropFromOrder = (
   order: QuizOrderEntry[],
   ids: ReadonlySet<string>
 ): QuizOrderEntry[] => order.filter((e) => !ids.has(e.id));
 
-/** Id of the row to select after removing `id` from `order` (same index, or the new tail). */
 const nextSelectionAfterRemove = (
   order: QuizOrderEntry[],
   id: string
@@ -40,7 +38,6 @@ const nextSelectionAfterRemove = (
   return next[Math.min(Math.max(idx, 0), next.length - 1)]?.id ?? null;
 };
 
-/** The slot with `stimulusId` attached or detached; the same object when nothing changes. */
 const withSlotStimulus = (
   slot: QuizBankSlot,
   stimulusId: string,
@@ -74,86 +71,62 @@ const blankQuestion = (): QuizQuestion => ({
 
 interface UseQuizEditorStateProps {
   quiz: QuizData | null;
-  /** Bank-level tags stamped onto AI-drafted questions (bank editor only). */
   inheritedTargets?: QuestionTargetTag[];
-  /** Review games keep the AI's per-question time limits; a Quiz draft gets none. */
   aiTimeLimits?: boolean;
 }
 
 export interface QuizEditorController {
-  // Form fields
   title: string;
   setTitle: (next: string) => void;
-  // Questions
   questions: QuizQuestion[];
   selectedId: string | null;
   setSelectedId: (id: string | null) => void;
   selectedQuestion: QuizQuestion | null;
   selectedIndex: number;
-  // Per-question handlers
   updateQuestion: (id: string, updates: Partial<QuizQuestion>) => void;
   addQuestion: () => void;
   deleteQuestion: (id: string) => void;
   duplicateQuestion: (id: string) => void;
   reorderQuestions: (next: QuizQuestion[]) => void;
-  // Bank slots + interleaved row order
   bankSlots: QuizBankSlot[];
-  /** Rows of the question list: fixed questions and random bank slots, interleaved. */
   order: QuizOrderEntry[];
-  /** `selectedId` may point at a slot row instead of a question. */
   selectedSlot: QuizBankSlot | null;
   addBankSlot: (slot: QuizBankSlot) => void;
   updateBankSlot: (id: string, patch: Partial<QuizBankSlot>) => void;
   removeBankSlot: (id: string) => void;
-  /** Reorder all rows (questions and slots) from the sortable list. */
   reorderEntries: (next: QuizOrderEntry[]) => void;
-  /** Section records the `section` rows of `order` point at (QUIZ_EXAMVIEW_IMPORT.md E12). */
   sections: QuizSection[];
   originalSections: QuizSection[];
-  /** Adds a section row above the selected row, or at the end. */
   addSection: () => void;
   updateSection: (id: string, patch: Partial<QuizSection>) => void;
-  /** Removes the heading; its questions stay where they are. */
   removeSection: (id: string) => void;
-  /** Append copies from the bank picker; stimuli merge by id. */
   insertQuestions: (questions: QuizQuestion[], stimuli: QuizStimulus[]) => void;
-  // Multi-select (checkbox mode) for bulk actions
   checkedIds: ReadonlySet<string>;
-  /** Toggle one row; with `range` (shift-click) selects from the last toggled row. */
   toggleChecked: (id: string, range?: boolean) => void;
   setAllChecked: (checked: boolean) => void;
   deleteChecked: () => void;
-  /** Add tags to (or replace tags on) a set of questions. Dedupes by tag id. */
   applyTargets: (
     ids: readonly string[],
     targets: QuestionTargetTag[],
     mode: 'add' | 'replace'
   ) => void;
-  // Read-aloud language (BCP-47); '' = unset
   language: string;
   setLanguage: (next: string) => void;
-  // Stimuli
   stimuli: QuizStimulus[];
   addStimulus: (stimulus: QuizStimulus) => void;
   updateStimulus: (id: string, updates: Partial<QuizStimulus>) => void;
-  /** Removes the entry AND strips its id from every question. */
   deleteStimulus: (id: string) => void;
-  /** Attach/detach one stimulus on one question, or on its modified version. */
   toggleStimulusOnQuestion: (
     stimulusId: string,
     questionId: string,
-    modified?: boolean
+    modified?: boolean | 'level2'
   ) => void;
-  /** Attach/detach one stimulus on every question a random bank slot draws. */
   toggleStimulusOnSlot: (stimulusId: string, slotId: string) => void;
-  /** Attach the stimulus to every question and bank slot (or detach from all). */
   setStimulusOnAllQuestions: (stimulusId: string, attached: boolean) => void;
-  // AI generation
   showAiPrompt: boolean;
   setShowAiPrompt: (next: boolean) => void;
   aiPrompt: string;
   setAiPrompt: (next: string) => void;
-  /** Per-type AI question budget (MC / FIB / Matching / Ordering). */
   aiTypeCounts: Record<QuizGenType, number>;
   setAiTypeCount: (type: QuizGenType, count: number) => void;
   aiTotalCount: number;
@@ -165,12 +138,10 @@ export interface QuizEditorController {
   aiFileExtracting: boolean;
   setAiFileExtracting: (next: boolean) => void;
   runAiGenerate: () => Promise<void>;
-  // Validation / save
   error: string | null;
   setError: (e: string | null) => void;
   saving: boolean;
   setSaving: (saving: boolean) => void;
-  // Snapshot for dirty check
   originalTitle: string;
   originalQuestions: QuizQuestion[];
   originalStimuli: QuizStimulus[];
@@ -188,10 +159,6 @@ export function useQuizEditorState({
     () => (quiz ? quiz.questions.map((q) => ({ ...q })) : []),
     [quiz]
   );
-  // Memoize alongside `originalQuestions` so a parent re-render that hands
-  // back an equivalent-but-not-referentially-stable value can't churn the
-  // dirty-check `useMemo` in the consumer (`QuizEditorModal`). The only
-  // legitimate source of change is a new `quiz` identity.
   const originalTitle = useMemo(() => quiz?.title ?? '', [quiz]);
   const originalStimuli = useMemo(
     () => (quiz?.stimuli ?? []).map((s) => ({ ...s })),
@@ -233,9 +200,6 @@ export function useQuizEditorState({
   const [aiFileName, setAiFileName] = useState<string | null>(null);
   const [aiFileExtracting, setAiFileExtracting] = useState(false);
 
-  // Reset draft state when the editor is pointed at a different quiz. Keyed on
-  // id, not object identity: autosave writes come back through the listener as
-  // a fresh object, and resetting on that would wipe keystrokes mid-edit.
   const [prevQuizId, setPrevQuizId] = useState<string | null>(quiz?.id ?? null);
   if ((quiz?.id ?? null) !== prevQuizId) {
     setPrevQuizId(quiz?.id ?? null);
@@ -274,9 +238,6 @@ export function useQuizEditorState({
     [bankSlots, selectedId]
   );
 
-  // An explicit `undefined` deletes the key rather than persisting it as a
-  // present-but-undefined field, so a question with no recording block saves
-  // exactly as it does today.
   const updateQuestion = useCallback(
     (id: string, updates: Partial<QuizQuestion>) => {
       setQuestions((prev) =>
@@ -312,9 +273,6 @@ export function useQuizEditorState({
     setSelectedId(q.id);
   }, []);
 
-  // Render-synced mirror of the selection so `deleteQuestion` can stay
-  // referentially stable (it's passed into memoized question rows) while
-  // still reading the selection at event time.
   const selectedIdRef = useRef(selectedId);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers
   selectedIdRef.current = selectedId;
@@ -330,7 +288,6 @@ export function useQuizEditorState({
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers
   orderRef.current = order;
 
-  // Shift-range follows the visible row order; slot rows are never checkable.
   const toggleChecked = useCallback((id: string, range?: boolean) => {
     setCheckedIds((prev) => {
       const next = new Set(prev);
@@ -399,14 +356,12 @@ export function useQuizEditorState({
       return next;
     });
     setQuestions((prev) => prev.filter((q) => q.id !== id));
-    // Advance the selection to the neighbouring row so the detail pane never goes blank.
     if (selectedIdRef.current === id) {
       setSelectedId(nextSelectionAfterRemove(orderRef.current, id));
     }
     setOrder((prev) => dropFromOrder(prev, new Set([id])));
   }, []);
 
-  // Deep copy with a fresh id, placed right after the original; the printed label stays with the original.
   const duplicateQuestion = useCallback((id: string) => {
     const source = questionsRef.current.find((q) => q.id === id);
     if (!source) return;
@@ -427,7 +382,6 @@ export function useQuizEditorState({
     setSelectedId(copy.id);
   }, []);
 
-  // Questions move among themselves; slot rows keep their positions.
   const reorderQuestions = useCallback((next: QuizQuestion[]) => {
     setQuestions(next);
     setOrder((prev) => {
@@ -440,7 +394,6 @@ export function useQuizEditorState({
     });
   }, []);
 
-  // `questions` follows the row order so consumers that ignore `order` still see it.
   const reorderEntries = useCallback((next: QuizOrderEntry[]) => {
     setOrder(next);
     setQuestions((prev) => {
@@ -504,8 +457,6 @@ export function useQuizEditorState({
     setOrder((prev) => dropFromOrder(prev, new Set([id])));
   }, []);
 
-  // ─── Sections (QUIZ_EXAMVIEW_IMPORT.md E12) ─────────────────────────────────
-
   const addSection = useCallback(() => {
     const section: QuizSection = {
       id: crypto.randomUUID(),
@@ -542,8 +493,6 @@ export function useQuizEditorState({
     setOrder((prev) => dropFromOrder(prev, new Set([id])));
   }, []);
 
-  // ─── Stimuli ───────────────────────────────────────────────────────────────
-
   const addStimulus = useCallback((stimulus: QuizStimulus) => {
     setStimuli((prev) => [...prev, stimulus]);
   }, []);
@@ -559,8 +508,6 @@ export function useQuizEditorState({
 
   const deleteStimulus = useCallback((id: string) => {
     setStimuli((prev) => prev.filter((s) => s.id !== id));
-    // Strip dangling pointers in the same gesture so no question ever
-    // references a deleted entry.
     setQuestions((qs) =>
       qs.map((q) => {
         let out = q;
@@ -569,6 +516,17 @@ export function useQuizEditorState({
           if (!ids?.includes(id)) continue;
           const kept = ids.filter((sid) => sid !== id);
           out = { ...out, [key]: kept.length > 0 ? kept : undefined };
+        }
+        const level2 = q.modifiedLevel2?.stimulusIds;
+        if (out.modifiedLevel2 && level2?.includes(id)) {
+          const kept = level2.filter((sid) => sid !== id);
+          out = {
+            ...out,
+            modifiedLevel2: {
+              ...out.modifiedLevel2,
+              stimulusIds: kept.length > 0 ? kept : undefined,
+            },
+          };
         }
         return out;
       })
@@ -596,11 +554,28 @@ export function useQuizEditorState({
   );
 
   const toggleStimulusOnQuestion = useCallback(
-    (stimulusId: string, questionId: string, modified = false) => {
+    (
+      stimulusId: string,
+      questionId: string,
+      modified: boolean | 'level2' = false
+    ) => {
       const key = modified ? 'modifiedStimulusIds' : 'stimulusIds';
       setQuestions((prev) =>
         prev.map((q) => {
           if (q.id !== questionId) return q;
+          if (modified === 'level2') {
+            const current = q.modifiedLevel2?.stimulusIds ?? [];
+            const nextIds = current.includes(stimulusId)
+              ? current.filter((sid) => sid !== stimulusId)
+              : [...current, stimulusId];
+            return {
+              ...q,
+              modifiedLevel2: {
+                ...q.modifiedLevel2,
+                stimulusIds: nextIds.length > 0 ? nextIds : undefined,
+              },
+            };
+          }
           const current = q[key] ?? [];
           const attached = current.includes(stimulusId);
           const nextIds = attached
@@ -623,14 +598,25 @@ export function useQuizEditorState({
           const current = q.stimulusIds ?? [];
           const has = current.includes(stimulusId);
           const modified = q.modifiedStimulusIds;
-          // A modified version with its own stimuli gets the shared one too.
           const nextModified =
             modified?.length && attached !== modified.includes(stimulusId)
               ? attached
                 ? [...modified, stimulusId]
                 : modified.filter((sid) => sid !== stimulusId)
               : modified;
-          if (attached === has && nextModified === modified) return q;
+          const level2 = q.modifiedLevel2?.stimulusIds;
+          const nextLevel2 =
+            level2?.length && attached !== level2.includes(stimulusId)
+              ? attached
+                ? [...level2, stimulusId]
+                : level2.filter((sid) => sid !== stimulusId)
+              : level2;
+          if (
+            attached === has &&
+            nextModified === modified &&
+            nextLevel2 === level2
+          )
+            return q;
           const nextIds = attached
             ? has
               ? current
@@ -644,6 +630,14 @@ export function useQuizEditorState({
                   modifiedStimulusIds: nextModified?.length
                     ? nextModified
                     : undefined,
+                }
+              : {}),
+            ...(q.modifiedLevel2 && level2
+              ? {
+                  modifiedLevel2: {
+                    ...q.modifiedLevel2,
+                    stimulusIds: nextLevel2?.length ? nextLevel2 : undefined,
+                  },
                 }
               : {}),
           };

@@ -1,9 +1,3 @@
-// A synced building_admin can't take over a Guided Learning session (teacherUid is immutable,
-// only the owner or a site admin updates or deletes it), so it never reaches the session's student data.
-//
-// Requires the Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

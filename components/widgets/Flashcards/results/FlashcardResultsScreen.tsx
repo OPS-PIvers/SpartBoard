@@ -7,7 +7,6 @@ import {
   EyeOff,
   ExternalLink,
   FileSpreadsheet,
-  Loader2,
   Lock,
   Printer,
   RefreshCw,
@@ -74,6 +73,8 @@ import {
   type StudentResultsActions,
 } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 import { cardLabel } from './flashcardRoster';
+import { Checkbox } from '@/components/common/Checkbox';
+import { Spinner } from '@/components/common/Spinner';
 
 type Screen = 'home' | 'cards' | 'students' | 'speaking';
 type StudentSort = 'score' | 'lastName';
@@ -84,36 +85,28 @@ export type FlashcardResultsRecord = FlashcardResultRecord &
 interface FlashcardResultsScreenProps {
   assignment: FlashcardAssignment;
   session: FlashcardSession;
-  /** Already narrowed to the picked class. */
   results: FlashcardResultsRecord[];
   nameFor: (studentUid: string) => string;
-  /** Family name first, for the Last name sort and the print order. */
   sortNameFor: (studentUid: string) => string;
   classLabelFor: (classId: string) => string;
-  /** Roster names for the sheet export, keyed by student uid. */
   exportNames: Map<string, { givenName: string; familyName: string }>;
   speakLanguage: SpeakLanguage | null;
   onBack: () => void;
   classControls: React.ReactNode;
   launchedBy: React.ReactNode;
+  pageViews?: React.ReactNode;
   addToast: (message: string, type?: Toast['type']) => void;
-  /** Per-student Show / Hide / Follow class; the controls render only when provided. */
   studentResultsActions?: StudentResultsActions;
-  /** The class-wide level, in Quiz's terms. */
   classVisibility?: QuizScoreVisibility;
-  /** Lets a student locked out of their results back in. */
   onUnlockResults?: (studentUid: string) => Promise<void>;
 }
 
-// Same header colour as the Flashcards library, so the widget reads as one piece.
 const FLASHCARDS_ACCENT = LIBRARY_HEADER_ACCENTS.flashcards ?? '#be185d';
-// Flashcards has no learning targets, written answers or passages to print.
 const HIDDEN_PRINT_OPTIONS: readonly ResultsPrintToggle[] = [
   'showTargets',
   'showWrittenFeedback',
   'includeStimuli',
 ];
-// Quiz's Show results pieces, tagged with Flashcards' own tour anchors.
 const SHOW_DIALOG_ANCHORS: ShowResultsDialogAnchors = {
   level: (level) =>
     tourFieldAttr('flashcards.results-show-level', 'flashcards', level),
@@ -171,7 +164,6 @@ const footerButtonStyle = {
 };
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** A Check assignment's Results screen, laid out like Quiz's: summary, distribution, card and student drill-downs, print and export. */
 export const FlashcardResultsScreen: React.FC<FlashcardResultsScreenProps> = (
   props
 ) => {
@@ -197,6 +189,7 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
   onBack,
   classControls,
   launchedBy,
+  pageViews,
   addToast,
   studentResultsActions,
   classVisibility = 'none',
@@ -260,7 +253,6 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
     () => new Map(results.map((r) => [r.studentUid, r.resultsOverride])),
     [results]
   );
-  // Students who left their protected results too often, with the count that locked them.
   const lockedByUid = useMemo(
     () =>
       new Map(
@@ -279,7 +271,6 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
     [results, session]
   );
 
-  // Numbered by real name, so "Student 3" is the same student on every screen.
   const maskedNames = useMemo(() => {
     const ordered = results
       .map((r) => r.studentUid)
@@ -289,7 +280,6 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
   const shownName = (uid: string): string =>
     hideNames ? (maskedNames.get(uid) ?? 'Student') : nameFor(uid);
 
-  // Hidden names sort by the masked label so the order can't hint at real last names.
   const studentRows = useMemo(() => {
     const key = (uid: string): string =>
       hideNames ? (maskedNames.get(uid) ?? '') : sortNameFor(uid);
@@ -319,7 +309,6 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
       !(await outward.confirm('Export to Sheets', VIEW_AS_WRITES.exportSheets))
     )
       return;
-    // A new sheet the teacher owns, so the login drive.file scope is enough.
     const token = await ensureGoogleScope('drive.file', { interactive: true });
     if (!token) {
       addToast(
@@ -378,23 +367,19 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
         fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
       }}
     >
-      <input
-        type="checkbox"
+      <Checkbox
         checked={allSelected}
-        ref={(el) => {
-          if (el) el.indeterminate = anySelected && !allSelected;
-        }}
-        aria-label={withLabel ? undefined : 'Select all'}
+        indeterminate={anySelected && !allSelected}
+        ariaLabel={withLabel ? undefined : 'Select all'}
         onChange={() =>
           allSelected
             ? selection?.clearSelection()
             : selection?.addToSelection(allKeys)
         }
-        {...tourTypeAttr(
+        anchor={tourTypeAttr(
           'flashcards.results-students-select-all',
           'flashcards'
         )}
-        className="accent-brand-blue-primary"
         style={checkboxStyle}
       />
       {withLabel && 'Select all'}
@@ -435,18 +420,16 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
             style={{ gap: 'min(6px, 1.5cqmin)' }}
           >
             {selection && resultsActions && (
-              <input
-                type="checkbox"
-                aria-label={`Select ${name}`}
+              <Checkbox
+                ariaLabel={`Select ${name}`}
                 checked={selection.selectedResponseKeys.has(uid)}
                 onChange={() => selection.toggle(uid)}
                 onClick={(e) => e.stopPropagation()}
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'flashcards.results-student-select',
                   'flashcards',
                   `row-${rowIndex + 1}`
                 )}
-                className="shrink-0 accent-brand-blue-primary"
                 style={checkboxStyle}
               />
             )}
@@ -528,7 +511,6 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
               )}
             </div>
             {resultsActions && (
-              // The menu and its dialog sit in the row; keep their clicks from toggling it.
               <span onClick={(e) => e.stopPropagation()}>
                 <StudentResultsControl
                   responseKey={uid}
@@ -678,16 +660,20 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
             <Eye aria-hidden style={headerIcon} />
           )}
         </button>
-        <span
-          className="shrink-0 rounded-full bg-white/20 font-sans font-semibold uppercase tracking-wider text-white"
-          style={{
-            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-          }}
-        >
-          Results
-        </span>
+        {!pageViews && (
+          <span
+            className="shrink-0 rounded-full bg-white/20 font-sans font-semibold uppercase tracking-wider text-white"
+            style={{
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+            }}
+          >
+            Results
+          </span>
+        )}
       </div>
+      {screen === 'home' && pageViews}
 
       {results.length === 0 && screen === 'home' ? (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -881,11 +867,7 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
                 style={{ padding: 'min(8px, 2cqmin)' }}
               >
                 {exporting ? (
-                  <Loader2
-                    aria-hidden
-                    className="animate-spin"
-                    style={footerIcon}
-                  />
+                  <Spinner size="ml" style={footerIcon} />
                 ) : (
                   <RefreshCw aria-hidden style={footerIcon} />
                 )}
@@ -914,11 +896,7 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
                 style={footerButtonStyle}
               >
                 {exporting ? (
-                  <Loader2
-                    aria-hidden
-                    className="animate-spin"
-                    style={footerIcon}
-                  />
+                  <Spinner size="ml" style={footerIcon} />
                 ) : (
                   <FileSpreadsheet aria-hidden style={footerIcon} />
                 )}

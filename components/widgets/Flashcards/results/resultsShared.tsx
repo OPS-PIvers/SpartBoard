@@ -1,5 +1,7 @@
 import React from 'react';
 import type { FlashcardStudyRow } from '@/utils/flashcardResults';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { RosterProgressBar } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 
 const BUCKET_BARS: {
   key: keyof FlashcardStudyRow['buckets'];
@@ -12,7 +14,6 @@ const BUCKET_BARS: {
   { key: 'new', label: 'New', className: 'bg-slate-300' },
 ];
 
-/** One line naming how many cards sit in each bucket. */
 export const BucketSummary: React.FC<{
   buckets: FlashcardStudyRow['buckets'];
 }> = ({ buckets }) => (
@@ -23,31 +24,16 @@ export const BucketSummary: React.FC<{
 
 export const BucketBar: React.FC<{ buckets: FlashcardStudyRow['buckets'] }> = ({
   buckets,
-}) => {
-  const total =
-    buckets.new + buckets.learning + buckets.familiar + buckets.mastered;
-  if (total === 0) return null;
-  return (
-    <div
-      className="flex w-full overflow-hidden rounded-full bg-slate-100"
-      style={{ height: 'min(8px, 2cqmin)' }}
-      role="img"
-      aria-label={BUCKET_BARS.map((b) => `${b.label} ${buckets[b.key]}`).join(
-        ', '
-      )}
-    >
-      {BUCKET_BARS.map((bar) =>
-        buckets[bar.key] === 0 ? null : (
-          <span
-            key={bar.key}
-            className={bar.className}
-            style={{ width: `${(buckets[bar.key] / total) * 100}%` }}
-          />
-        )
-      )}
-    </div>
-  );
-};
+}) => (
+  <RosterProgressBar
+    segments={BUCKET_BARS.map((bar) => ({
+      key: bar.key,
+      label: bar.label,
+      value: buckets[bar.key],
+      className: bar.className,
+    }))}
+  />
+);
 
 export const SectionEmpty: React.FC<{ message: string }> = ({ message }) => (
   <p
@@ -72,15 +58,18 @@ export const ResultsSection: React.FC<{
       className="flex items-center justify-between border-b border-slate-200/70"
       style={{ padding: 'min(10px, 2.2cqmin) min(12px, 2.6cqmin)' }}
     >
-      <h3
-        className="font-black uppercase tracking-widest text-slate-500"
+      <SectionLabel
+        as="h3"
+        size="inherit"
+        weight="black"
+        space="none"
         style={{
           fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {title}
         {count !== undefined && ` (${count})`}
-      </h3>
+      </SectionLabel>
       {actions}
     </header>
     {children}

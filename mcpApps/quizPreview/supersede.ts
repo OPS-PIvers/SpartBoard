@@ -1,8 +1,5 @@
-// Older cards for the same quiz or rubric grey out when a newer card shows it (no host API unmounts them).
-
 export interface Announcement {
   key: string;
-  /** Saved time of the item, so an edit beats a reload of an older card. */
   version: number;
   mountedAt: number;
   instance: string;
@@ -10,7 +7,6 @@ export interface Announcement {
 
 const CHANNEL = 'spartboard-preview-supersede';
 
-/** Newer saved version wins, then the later card, then instance id, so two cards never both stay live. */
 export function isNewer(a: Announcement, b: Announcement): boolean {
   if (a.version !== b.version) return a.version > b.version;
   if (a.mountedAt !== b.mountedAt) return a.mountedAt > b.mountedAt;

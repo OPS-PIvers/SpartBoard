@@ -17,9 +17,6 @@ import {
 } from './notebookPages';
 import { NotebookObjectLink } from '@/types';
 
-// xFrac/yFrac/wFrac/hFrac don't affect any assertion in this file (the
-// page-index rewrite is the only behavior under test) so they're defaulted
-// to small valid values to keep call sites focused on the indices.
 const link = (
   id: string,
   objectId: string,
@@ -40,7 +37,6 @@ const link = (
   hFrac,
 });
 
-// Pages p0..p4 across two lessons: A=[0,1,2], B=[3,4].
 const state = (): PageListState => ({
   pageUrls: ['u0', 'u1', 'u2', 'u3', 'u4'],
   pagePaths: ['p0', 'p1', 'p2', 'p3', 'p4'],
@@ -61,7 +57,7 @@ describe('insertBlankPage', () => {
   });
 
   it('inserting after the last page of a section appends to that section', () => {
-    const next = insertBlankPage(state(), 2, 'NEW', 'NEWP'); // after p2 (end of A)
+    const next = insertBlankPage(state(), 2, 'NEW', 'NEWP');
     expect(next.pageUrls[3]).toBe('NEW');
     expect(next.sections?.[0]).toEqual({
       title: 'A',
@@ -87,7 +83,7 @@ describe('insertBlankPage', () => {
   });
 
   it('appending after the very last page grows the last section', () => {
-    const next = insertBlankPage(state(), 4, 'NEW', 'NEWP'); // after last page (end of B)
+    const next = insertBlankPage(state(), 4, 'NEW', 'NEWP');
     expect(next.pageUrls[5]).toBe('NEW');
     expect(next.sections).toEqual([
       { title: 'A', startIndex: 0, pageCount: 3 },
@@ -96,7 +92,7 @@ describe('insertBlankPage', () => {
   });
 
   it('inserting before the first page shifts the first section', () => {
-    const next = insertBlankPage(state(), -1, 'NEW', 'NEWP'); // insertAt clamps to 0
+    const next = insertBlankPage(state(), -1, 'NEW', 'NEWP');
     expect(next.pageUrls[0]).toBe('NEW');
     expect(next.sections).toEqual([
       { title: 'A', startIndex: 1, pageCount: 3 },
@@ -143,7 +139,6 @@ describe('deletePage', () => {
 
   it('drops a section that becomes empty', () => {
     let s = state();
-    // delete both B pages (indices 3 then 3)
     s = deletePage(s, 3).state;
     s = deletePage(s, 3).state;
     expect(s.pageUrls).toEqual(['u0', 'u1', 'u2']);
@@ -153,15 +148,15 @@ describe('deletePage', () => {
 
 describe('canMovePage / movePage', () => {
   it('allows moves within a section', () => {
-    expect(canMovePage(state(), 0, 1)).toBe(true); // p0->p1 (both A)
+    expect(canMovePage(state(), 0, 1)).toBe(true);
     const next = movePage(state(), 0, 1);
     expect(next.pageUrls).toEqual(['u1', 'u0', 'u2', 'u3', 'u4']);
-    expect(next.sections).toEqual(state().sections); // unchanged
+    expect(next.sections).toEqual(state().sections);
   });
 
   it('blocks moves across a section boundary', () => {
-    expect(canMovePage(state(), 2, 1)).toBe(false); // p2 (A) -> p3 (B)
-    expect(movePage(state(), 2, 1)).toEqual(state()); // no-op
+    expect(canMovePage(state(), 2, 1)).toBe(false);
+    expect(movePage(state(), 2, 1)).toEqual(state());
   });
 
   it('blocks moves out of bounds', () => {
@@ -181,7 +176,6 @@ describe('objectLinks rewrite', () => {
   });
 
   it('insertBlankPage shifts link indices at or after the insert point', () => {
-    // Insert after index 1 -> insertAt = 2. Pages 2,3,4 shift to 3,4,5.
     const next = insertBlankPage(withLinks(), 1, 'NEW', 'NEWP');
     expect(next.objectLinks).toEqual([
       link('L0', 'obj0', 0, 5), // target 4 -> 5
@@ -191,22 +185,17 @@ describe('objectLinks rewrite', () => {
   });
 
   it('insertBlankPage leaves links untouched when inserting after them all', () => {
-    // Insert after index 4 -> insertAt = 5, past every page.
     const next = insertBlankPage(withLinks(), 4, 'NEW', 'NEWP');
     expect(next.objectLinks).toEqual(withLinks().objectLinks);
   });
 
   it('deletePage drops links whose source page is deleted', () => {
     const { state: next } = deletePage(withLinks(), 0);
-    // L0 (sourcePage 0) and L1 (targetPage 0) are both gone.
-    // L2 survives: 3 -> 2 (both indices shift left).
     expect(next.objectLinks).toEqual([link('L2', 'obj2', 2, 2)]);
   });
 
   it('deletePage drops links whose target page is deleted', () => {
     const { state: next } = deletePage(withLinks(), 4);
-    // L0 targeted page 4 -> dropped. L1 (2->0) survives unchanged.
-    // L2 (3->3) survives unchanged (both < 4).
     expect(next.objectLinks).toEqual([
       link('L1', 'obj1', 2, 0),
       link('L2', 'obj2', 3, 3),
@@ -214,7 +203,6 @@ describe('objectLinks rewrite', () => {
   });
 
   it('movePage swaps page indices on both source and target of every link', () => {
-    // Move p2 left to p1 (both in section A). Indices 1 and 2 swap.
     const next = movePage(withLinks(), 2, -1);
     expect(next.objectLinks).toEqual([
       link('L0', 'obj0', 0, 4), // unaffected
@@ -243,16 +231,14 @@ describe('helpers', () => {
   });
 
   it('clampPageIndex keeps the index in range', () => {
-    expect(clampPageIndex(2, 5)).toBe(2); // already valid
-    expect(clampPageIndex(7, 5)).toBe(4); // past the end -> last
-    expect(clampPageIndex(0, 0)).toBe(0); // empty notebook
-    expect(clampPageIndex(3, 0)).toBe(0); // empty notebook, stale index
-    expect(clampPageIndex(-1, 5)).toBe(0); // negative -> 0
-    expect(clampPageIndex(4, 5)).toBe(4); // last page (delete-last case)
+    expect(clampPageIndex(2, 5)).toBe(2);
+    expect(clampPageIndex(7, 5)).toBe(4);
+    expect(clampPageIndex(0, 0)).toBe(0);
+    expect(clampPageIndex(3, 0)).toBe(0);
+    expect(clampPageIndex(-1, 5)).toBe(0);
+    expect(clampPageIndex(4, 5)).toBe(4);
   });
 });
-
-// --- hidden pages -----------------------------------------------------------
 
 const hiddenState = (hiddenPages: number[]): PageListState => ({
   ...state(),
@@ -282,7 +268,6 @@ describe('toggleHiddenPage', () => {
 describe('hidden page index remapping', () => {
   it('shifts hidden pages right when a blank page is inserted before them', () => {
     const next = insertBlankPage(hiddenState([1, 3]), 1, 'NEW', 'NEWP');
-    // Insert lands at index 2; p3 becomes p4, p1 is unaffected.
     expect(next.hiddenPages).toEqual([1, 4]);
   });
 

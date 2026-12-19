@@ -7,7 +7,6 @@ const DOCS_HOST = 'docs.google.com';
 const toCanonicalDrivePlaybackUrl = (fileId: string): string =>
   `https://${DRIVE_HOST}/uc?id=${fileId}&export=download`;
 
-/** Returns true when the URL points to a Google Drive / Docs host. */
 export const isDriveUrl = (url: string): boolean => {
   try {
     const { hostname } = new URL(url.trim());
@@ -17,17 +16,9 @@ export const isDriveUrl = (url: string): boolean => {
   }
 };
 
-/** Extracts the Drive file ID from a Drive share/view/open URL. */
 export const extractDriveAudioFileId = (url: string): string | null =>
   extractGoogleFileId(url);
 
-/**
- * Downloads a Drive file via the authenticated API and returns a blob object
- * URL suitable for `new Audio(blobUrl)`.
- *
- * Callers are responsible for revoking the URL via `URL.revokeObjectURL()`
- * when playback finishes or on error.
- */
 export const fetchDriveAudioBlobUrl = async (
   fileId: string,
   accessToken: string
@@ -49,10 +40,6 @@ export const fetchDriveAudioBlobUrl = async (
   return URL.createObjectURL(blob);
 };
 
-/**
- * Normalizes a Google Drive URL to the canonical `uc?export=download` form.
- * Used as a fallback when no access token is available.
- */
 export const normalizeSoundboardAudioUrl = (url: string): string => {
   const trimmedUrl = url.trim();
   if (!trimmedUrl) return '';

@@ -1,12 +1,12 @@
 import React, { useId } from 'react';
-import { Share2 } from 'lucide-react';
-import { Toggle } from '@/components/common/Toggle';
 import {
   resolveSharingPlc,
   type SharingStepContext,
   type SharingStepValue,
 } from './SharingStep.format';
 import { tourAttr } from '@/config/tourAnchors';
+import { StepSubRows, StepToggleRow } from './QuizStepRows';
+import { Select } from '@/components/common/Select';
 
 interface SharingStepProps extends SharingStepContext {
   value: SharingStepValue;
@@ -29,35 +29,23 @@ export const SharingStep: React.FC<SharingStepProps> = ({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-3 min-h-8">
-        <span className="flex items-center gap-2 min-w-0">
-          <Share2
-            className="w-4 h-4 shrink-0 text-brand-blue-primary"
-            aria-hidden="true"
-          />
-          <span className="text-sm font-bold text-brand-blue-dark">
-            {label}
-          </span>
-        </span>
-        <Toggle
-          checked={value.plcMode}
-          onChange={(plcMode) => onChange({ ...value, plcMode })}
-          size="sm"
-          label={label}
-          anchor={tourAttr('sharing.plc-toggle')}
-        />
-      </div>
+      <StepToggleRow
+        label={label}
+        checked={value.plcMode}
+        onChange={(plcMode) => onChange({ ...value, plcMode })}
+        anchor={tourAttr('sharing.plc-toggle')}
+      />
       {value.plcMode && plcs.length > 1 && (
-        <div className="pl-6">
+        <StepSubRows>
           <label htmlFor={selectId} className="sr-only">
             PLC
           </label>
-          <select
+          <Select
             id={selectId}
             value={effectivePlcId}
-            onChange={(e) => onChange({ ...value, plcId: e.target.value })}
-            {...tourAttr('sharing.plc-select')}
-            className="h-8 w-56 px-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-hidden focus:border-brand-blue-primary"
+            onChange={(plcId) => onChange({ ...value, plcId })}
+            anchor={tourAttr('sharing.plc-select')}
+            className="w-56"
           >
             <option value="">Select a PLC…</option>
             {plcs.map((p) => (
@@ -65,8 +53,8 @@ export const SharingStep: React.FC<SharingStepProps> = ({
                 {p.name}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </StepSubRows>
       )}
     </div>
   );

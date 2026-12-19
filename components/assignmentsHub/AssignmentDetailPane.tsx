@@ -1,10 +1,4 @@
-// AssignmentDetailPane — per-student status roster (M17 spec §5 D2). Fills the
-// detail pane placeholder D1 left behind. Name resolution: teacher-side
-// getPseudonymsForAssignmentV1 via useAssignmentPseudonymsMulti. Response
-// matching: byStudentUid for quiz/VA/GL, byAssignmentPseudonym for mini-app
-// only (useAssignmentPseudonyms.ts contract) — mini-app doesn't need a name
-// map keyed by uid since its submissions ARE keyed by the resolved pseudonym.
-
+import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
   useLayoutEffect,
@@ -39,12 +33,12 @@ import type { AssignTargetingValue } from '@/utils/studentTargetRef';
 import type { WorkKind } from '@/utils/gradebook/gradebookCore';
 import {
   applyWindowEdit,
-  storedResourceAvailability,
+  storedWhenAvailability,
   closesBeforeOpens,
 } from '@/utils/assignAvailability';
 import { AssignmentStatusChip } from './AssignmentStatusChip';
 import { tourAttr } from '@/config/tourAnchors';
-import { StudentProgressLine } from '@/components/widgets/GuidedLearning/components/results/StudentProgressLine';
+import { StudentStepProgress } from '@/components/widgets/QuizWidget/components/results/StudentAnswerLine';
 import type { StudentProgressSummary } from '@/components/widgets/GuidedLearning/utils/progress';
 import {
   useGuidedLearningSessionShape,
@@ -58,7 +52,9 @@ import type {
   QuizPlcActions,
   UnifiedAssignmentRow,
 } from './useUnifiedAssignments';
+import { StatusBadge } from '@/components/common/StatusBadge';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 const SCHOOLOGY_PREFIX = 'schoology:';
 
 const STATUS_ORDER = [
@@ -76,7 +72,6 @@ interface GuidedProgress {
 
 const RosterRow: React.FC<{
   row: AssignmentRosterRow;
-  /** Guided Learning rows only, with the session read. */
   progress?: GuidedProgress;
 }> = ({ row, progress }) => {
   const { t } = useTranslation();
@@ -86,28 +81,30 @@ const RosterRow: React.FC<{
         <p className="text-sm font-medium text-slate-700 truncate">
           {row.displayName}
         </p>
-        {row.modifiedNote && (
-          <p className="text-xs text-slate-400">{row.modifiedNote}</p>
-        )}
         {progress?.byUid &&
           !row.skipped &&
           !row.removed &&
           !row.manual &&
           row.status !== 'not-started' && (
-            <StudentProgressLine
+            <StudentStepProgress
               progress={progress.byUid.get(row.key)}
-              playerV2={progress.playerV2}
+              tracked={progress.playerV2}
               stepCount={progress.stepCount}
               className="text-xs text-slate-500"
             />
           )}
       </div>
       {row.skipped ? (
-        <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
+        <StatusBadge
+          tone="warn"
+          size="xs"
+          uppercase={false}
+          className="shrink-0"
+        >
           {t('assignmentsHub.detail.skippedStatus', {
             defaultValue: 'Skipped',
           })}
-        </span>
+        </StatusBadge>
       ) : row.removed ? (
         <span className="shrink-0 text-xs font-medium text-slate-400">
           {t('assignmentsHub.detail.removedStatus', {
@@ -127,7 +124,6 @@ const RosterRow: React.FC<{
   );
 };
 
-/** Study rows, and GL or Mini App rows nothing closes, edit as a resource so no close is made up. */
 function rowWorkKind(row: UnifiedAssignmentRow): WorkKind | undefined {
   if (row.kind === 'flashcards')
     return row.flashcardKind === 'study' ? 'resource' : undefined;
@@ -141,7 +137,6 @@ function rowWorkKind(row: UnifiedAssignmentRow): WorkKind | undefined {
 
 export const AssignmentDetailPane: React.FC<{
   row: UnifiedAssignmentRow;
-  /** Quiz-only PLC results actions (D12); absent hides the controls. */
   quizPlcActions?: QuizPlcActions;
 }> = ({ row, quizPlcActions }) => {
   const { t } = useTranslation();
@@ -149,7 +144,6 @@ export const AssignmentDetailPane: React.FC<{
   const { rosters, addToast } = useDashboard();
   const { saveEdit, closeNow } = useAssignmentDetailActions();
   const { plcs } = usePlcs();
-  // Keyed by row id so a row switch can't carry the modal or busy state over.
   const [sharePlcRowId, setSharePlcRowId] = useState<string | null>(null);
   const [plcBusyRowId, setPlcBusyRowId] = useState<string | null>(null);
   const sharePlcOpen = sharePlcRowId === row.id;
@@ -184,12 +178,9 @@ export const AssignmentDetailPane: React.FC<{
     }
   };
 
-  // Edit-in-place (M17 §5 D3). "Adjusting state while rendering" (CLAUDE.md)
-  // resets the draft + closes the editor whenever the selected assignment
-  // changes, instead of an effect that would cause a redundant extra render.
   const toDraft = (r: UnifiedAssignmentRow): AssignTargetingValue => ({
     ...assignmentRowToTargetingValue(r),
-    availability: storedResourceAvailability(r, [], rowWorkKind(r)),
+    availability: storedWhenAvailability(r, [], rowWorkKind(r)),
   });
   const [prevRowId, setPrevRowId] = useState(row.id);
   const [editing, setEditing] = useState(false);
@@ -213,6 +204,7 @@ export const AssignmentDetailPane: React.FC<{
     editTokenRef.current += 1;
   }, [row.id]);
   const openEditor = () => {
+    if (row.kind === 'activity-wall') return;
     editTokenRef.current += 1;
     setEditing(true);
   };
@@ -287,13 +279,11 @@ export const AssignmentDetailPane: React.FC<{
     }
   };
 
-  // Schoology sections ride the session's `classIds` as `schoology:<contextId>`.
   const schoologyClassIds = useMemo(
     () => (row.classIds ?? []).filter((id) => id.startsWith(SCHOOLOGY_PREFIX)),
     [row.classIds]
   );
 
-  // A section resolves to a SpartBoard class when a roster mirrors its contextId.
   const sections = useMemo(
     () =>
       schoologyClassIds.map((classId) => {
@@ -315,8 +305,6 @@ export const AssignmentDetailPane: React.FC<{
     [sections]
   );
 
-  // Union the linked rosters into the rosterIds path; identical to the plain
-  // rosterIds result when no section resolves.
   const effectiveRosterIds = useMemo(() => {
     if (linkedSectionRosters.length === 0) return row.rosterIds;
     return Array.from(
@@ -352,9 +340,6 @@ export const AssignmentDetailPane: React.FC<{
     [rosters, effectiveRosterIds]
   );
 
-  // Only treat this as a class-mode edit when EVERY roster resolved. A roster
-  // that failed to load would otherwise look like an empty class and wipe the
-  // pointer docs the assignment already fanned out.
   const rostersFullyResolved =
     matchedRosters.length > 0 &&
     matchedRosters.length === (effectiveRosterIds ?? []).length;
@@ -378,7 +363,7 @@ export const AssignmentDetailPane: React.FC<{
     row.targetMode === 'students' ? row.targetStudents : undefined
   );
 
-  const { statusByUid, totalQuestions, loading } = useAssignmentRosterStatus(
+  const { statusByUid, loading } = useAssignmentRosterStatus(
     row.kind,
     row.sessionId
   );
@@ -404,8 +389,6 @@ export const AssignmentDetailPane: React.FC<{
         targetMode: row.targetMode,
         targetStudents: row.targetStudents ?? [],
         matchedRosters,
-        overridesBySourcedId: row.overridesBySourcedId,
-        totalQuestions,
         pseudonyms,
         statusByUid,
         removedStudentRefs: row.removedStudentRefs,
@@ -417,8 +400,6 @@ export const AssignmentDetailPane: React.FC<{
       row.targetMode,
       row.targetStudents,
       matchedRosters,
-      row.overridesBySourcedId,
-      totalQuestions,
       pseudonyms,
       statusByUid,
       row.removedStudentRefs,
@@ -433,15 +414,12 @@ export const AssignmentDetailPane: React.FC<{
     return map;
   }, [rosterRows]);
 
-  // Read-aloud manifest status (plan §6.1): only subscribed for quiz rows with the flag on.
   const readAloudAvailable =
     row.kind === 'quiz' && canAccessFeature('quiz-read-aloud');
   const [readAloudStatus, setReadAloudStatus] = useState<
     QuizReadAloudManifest['status'] | null
   >(null);
-  // Locales the live session actually serves — the §10 advisory's baseline.
   const [servedLocales, setServedLocales] = useState<string[] | null>(null);
-  // The next row's session starts blank instead of showing the last row's status.
   const [prevSessionId, setPrevSessionId] = useState(row.sessionId);
   if (prevSessionId !== row.sessionId) {
     setPrevSessionId(row.sessionId);
@@ -450,7 +428,6 @@ export const AssignmentDetailPane: React.FC<{
   }
   const translationAvailable =
     row.kind === 'quiz' && canAccessFeature('quiz-translation');
-  // Subscribed only when a flag needs it, so existing users open no new listener.
   const sessionWatchNeeded = readAloudAvailable || translationAvailable;
   useEffect(() => {
     if (!sessionWatchNeeded) return;
@@ -473,7 +450,6 @@ export const AssignmentDetailPane: React.FC<{
           setServedLocales(localesOf(data?.publicQuestions));
           return;
         }
-        // A per-period session keeps its questions in the content doc.
         getDoc(
           doc(
             db,
@@ -501,7 +477,6 @@ export const AssignmentDetailPane: React.FC<{
       unsubscribe();
     };
   }, [sessionWatchNeeded, row.sessionId]);
-  // A language this edit introduces that the live session does not serve (§10).
   const postPublishLocales = useMemo(
     () =>
       row.kind === 'quiz' && translationAvailable && servedLocales
@@ -540,7 +515,6 @@ export const AssignmentDetailPane: React.FC<{
     return c;
   }, [rosterRows]);
 
-  // Hold the roster until names resolve so students don't flash as "Not started".
   if (loading || pseudonyms.loading) {
     return (
       <div className="w-full h-full p-4 space-y-2" aria-busy="true">
@@ -577,14 +551,13 @@ export const AssignmentDetailPane: React.FC<{
                   defaultValue: 'Close now',
                 })}
               </button>
-              <button
-                type="button"
+              <TextLinkButton
                 onClick={openEditor}
-                {...tourAttr('assignments-hub.edit')}
-                className="text-xs font-semibold text-brand-blue-dark hover:text-brand-blue-primary transition-colors"
+                anchor={tourAttr('assignments-hub.edit')}
+                tone="brand"
               >
                 {t('assignmentsHub.detail.edit', { defaultValue: 'Edit' })}
-              </button>
+              </TextLinkButton>
             </div>
           )}
         </div>
@@ -717,7 +690,7 @@ export const AssignmentDetailPane: React.FC<{
             )}
           </div>
         )}
-        {editing && (
+        {editing && row.kind !== 'activity-wall' && (
           <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-3">
             <AssignTargetingSection
               rosters={matchedRosters}
@@ -765,8 +738,7 @@ export const AssignmentDetailPane: React.FC<{
               </p>
             )}
             <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
+              <TextLinkButton
                 onClick={() => {
                   editTokenRef.current += 1;
                   setEditing(false);
@@ -774,12 +746,12 @@ export const AssignmentDetailPane: React.FC<{
                   setSaveError(null);
                 }}
                 disabled={saving}
-                {...tourAttr('assignments-hub.edit-cancel')}
-                className="text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors disabled:opacity-40"
+                anchor={tourAttr('assignments-hub.edit-cancel')}
+                tone="quiet"
               >
                 {t('assignmentsHub.detail.cancel', { defaultValue: 'Cancel' })}
-              </button>
-              <button
+              </TextLinkButton>
+              <Button
                 type="button"
                 onClick={handleSave}
                 {...tourAttr('assignments-hub.save')}
@@ -788,14 +760,15 @@ export const AssignmentDetailPane: React.FC<{
                   (!!draft.availability &&
                     closesBeforeOpens(draft.availability.all, [], undefined))
                 }
-                className="rounded-md bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
+                textCase="sentence"
+                size="sm"
               >
                 {saving
                   ? t('assignmentsHub.detail.saving', {
                       defaultValue: 'Saving…',
                     })
                   : t('assignmentsHub.detail.save', { defaultValue: 'Save' })}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -816,16 +789,17 @@ export const AssignmentDetailPane: React.FC<{
                       'No students are targeted by this assignment yet.',
                   })}
                 </p>
-                <button
+                <Button
                   type="button"
                   onClick={openEditor}
                   {...tourAttr('assignments-hub.add-students')}
-                  className="rounded-md bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue-dark transition-colors"
+                  textCase="sentence"
+                  size="sm"
                 >
                   {t('assignmentsHub.detail.emptyRosterAddStudents', {
                     defaultValue: 'Add students',
                   })}
-                </button>
+                </Button>
               </div>
             )
           : rosterRows.map((r) => (

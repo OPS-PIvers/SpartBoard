@@ -1,5 +1,3 @@
-// Per-period Flashcards: the student is seated, sees a locked card until their period opens,
-// and a paused overlay that holds progress writes when it closes mid-study.
 import '@testing-library/jest-dom';
 import {
   act,

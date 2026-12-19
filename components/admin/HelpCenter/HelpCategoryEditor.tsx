@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { GripVertical, Plus, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -11,12 +12,10 @@ interface HelpCategoriesDialogProps {
   categories: HelpCategory[];
   items: HelpResourceItem[];
   onSave: (next: HelpCategory[]) => Promise<void>;
-  /** Removes the category and makes its items Unfiled. */
   onDelete: (category: HelpCategory, rest: HelpCategory[]) => Promise<void>;
   onClose: () => void;
 }
 
-/** Add, rename, reorder and delete Help Center categories (super admins). */
 export const HelpCategoriesDialog: React.FC<HelpCategoriesDialogProps> = ({
   categories,
   items,
@@ -140,14 +139,13 @@ export const HelpCategoriesDialog: React.FC<HelpCategoriesDialogProps> = ({
             void handleAdd();
           }}
         >
-          <input
-            type="text"
+          <TextField
             value={newName}
-            onChange={(e) => setNewName(e.target.value)}
+            onChange={setNewName}
             placeholder="New category"
             aria-label="New category name"
-            {...tourAttr('admin.help-center.category-name')}
-            className="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-sm focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30"
+            anchor={tourAttr('admin.help-center.category-name')}
+            className="h-11 min-w-0 flex-1"
           />
           <button
             type="submit"

@@ -1,5 +1,3 @@
-// Sync-or-copy picker for adding a PLC item to your own library.
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cloud, X } from 'lucide-react';
@@ -7,15 +5,13 @@ import { Modal } from '@/components/common/Modal';
 import { PlcImportModeOptions } from './PlcImportModeOptions';
 import type { SharedVideoActivityImportMode } from '@/hooks/useVideoActivityAssignments';
 import { tourAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PlcVideoActivityImportModalProps {
-  /** Title of the PLC video activity being imported. */
   activityTitle: string;
-  /** Optional originator name (the teacher who first shared the activity). */
   sharedByName?: string;
   onPick: (mode: SharedVideoActivityImportMode) => void;
   onClose: () => void;
-  /** False for a team viewer: only the copy option is offered. */
   canSync?: boolean;
 }
 
@@ -58,17 +54,18 @@ export const PlcVideoActivityImportModal: React.FC<
               </p>
             </div>
           </div>
-          <button
-            {...tourAttr('plc-import.close')}
-            type="button"
-            onClick={onClose}
-            aria-label={t('plcDashboard.videoActivityImportModal.close', {
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label={t('plcDashboard.videoActivityImportModal.close', {
               defaultValue: 'Close',
             })}
-            className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0"
+            {...tourAttr('plc-import.close')}
+            onClick={onClose}
+          />
         </div>
       }
     >

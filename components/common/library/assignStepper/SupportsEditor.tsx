@@ -1,11 +1,12 @@
-// A modification group's supports: text, links and files the student opens during the quiz.
+import { TextAreaField, TextField } from '@/components/common/TextField';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useId, useRef, useState } from 'react';
 import {
   ChevronDown,
   FileText,
   HardDrive,
   Link2,
-  Loader2,
   Paperclip,
   Plus,
   Upload,
@@ -26,6 +27,8 @@ import {
 import { usePasteFiles } from '@/components/common/fileAdd/usePasteFiles';
 import { usePickMenu } from './usePickMenu';
 import { MAX_SUPPORTS } from './modificationGroups';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const TITLE_MAX = 80;
 const TEXT_MAX = 1000;
@@ -62,16 +65,10 @@ const isHttpsUrl = (raw: string): boolean => {
   }
 };
 
-const inputCls =
-  'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden';
-
 export const SupportsEditor: React.FC<{
   supports: QuizSupport[];
-  /** Takes an updater so a slow Drive share applies to the latest list. */
   onChange: (update: (prev: QuizSupport[]) => QuizSupport[]) => void;
-  /** True while a Drive file is being copied and shared. */
   onSharingChange?: (sharing: boolean) => void;
-  /** Files that belong to someone else's list (class presets): removing one keeps the file. */
   keepFileIds?: ReadonlySet<string>;
 }> = ({ supports, onChange, onSharingChange, keepFileIds }) => {
   const { open, setOpen, rootRef, onKeyDown } = usePickMenu();
@@ -96,7 +93,6 @@ export const SupportsEditor: React.FC<{
     setDraft({ kind, title: '', body: '' });
   };
 
-  // Adds a Drive file as a support unless the list filled up meanwhile.
   const addDriveSupport = (fileId: string, title: string) =>
     onChange((prev) =>
       prev.length >= MAX_SUPPORTS
@@ -104,23 +100,22 @@ export const SupportsEditor: React.FC<{
         : [...prev, { kind: 'drive', title: title.slice(0, TITLE_MAX), fileId }]
     );
 
-  // Runs one Drive step with the busy state, and closes the file form when it worked.
-  const runBusy = async (work: () => Promise<boolean>) => {
+  const runBusy = async (work: () => Promise<boolean>): Promise<boolean> => {
     setBusy(true);
     onSharingChange?.(true);
     try {
-      if (await work()) setDraft(null);
+      const ok = await work();
+      if (ok) setDraft(null);
+      return ok;
     } finally {
       setBusy(false);
       onSharingChange?.(false);
     }
   };
 
-  // Shares a copy so the teacher's original keeps its own sharing.
   const shareCopy = async (fileId: string, name: string): Promise<boolean> => {
     if (!driveService) return false;
     try {
-      // Anyone with the link, like quiz stimuli, so every student can open it.
       const copy = await copyDriveAsset(driveService, {
         fileId,
         name,
@@ -167,9 +162,11 @@ export const SupportsEditor: React.FC<{
     const room = MAX_SUPPORTS - supports.length;
     await runBusy(async () => {
       let added = 0;
+      let problem = false;
       for (const f of usable.slice(0, room)) {
         if (f.size > MAX_FILE_BYTES) {
           setError(`"${f.name}" is too large (max 200 MB).`);
+          problem = true;
           continue;
         }
         try {
@@ -186,23 +183,25 @@ export const SupportsEditor: React.FC<{
           added += 1;
         } catch {
           setError('Couldn’t upload that file. Try again.');
+          problem = true;
         }
       }
-      return added > 0;
+      if (usable.length > room && !problem)
+        setError(`Only ${room} more can be added.`);
+      return added > 0 && !problem && usable.length <= room;
     });
   };
 
-  const addFromUrl = async (raw: string) => {
+  const addFromUrl = async (raw: string): Promise<boolean> => {
     setError(null);
     const url = raw.trim();
     if (!isHttpsUrl(url)) {
       setError('Paste a link that starts with https://');
-      return;
+      return false;
     }
     const isGoogle = /^https:\/\/(drive|docs)\.google\.com\//.test(url);
     const fileId = isGoogle ? extractGoogleFileId(url) : null;
     if (!fileId) {
-      // Any other web page goes in as a plain link support.
       const title = new URL(url).host.slice(0, TITLE_MAX);
       onChange((prev) =>
         prev.length >= MAX_SUPPORTS
@@ -210,13 +209,13 @@ export const SupportsEditor: React.FC<{
           : [...prev, { kind: 'link', title, url }]
       );
       setDraft(null);
-      return;
+      return true;
     }
     if (!driveService) {
       setError('Connect Google Drive to add files.');
-      return;
+      return false;
     }
-    await runBusy(async () => {
+    return runBusy(async () => {
       const name = await driveService
         .getFileMetadata(fileId)
         .then((m) => m.name)
@@ -227,7 +226,6 @@ export const SupportsEditor: React.FC<{
 
   const fileOpen = draft?.kind === 'file';
   const fileZoneRef = useRef<HTMLDivElement | null>(null);
-  // Focus lands on the zone so Ctrl+V works right after picking File.
   const setFileZone = useCallback((el: HTMLDivElement | null) => {
     el?.focus();
     fileZoneRef.current = el;
@@ -267,7 +265,7 @@ export const SupportsEditor: React.FC<{
         <span className="text-sm font-medium text-slate-700">Supports</span>
         {!full && !draft && (
           <div ref={rootRef} className="relative" onKeyDown={onKeyDown}>
-            <button
+            <Button
               type="button"
               disabled={busy}
               onClick={() => setOpen((v) => !v)}
@@ -275,21 +273,22 @@ export const SupportsEditor: React.FC<{
               aria-expanded={open}
               aria-controls={open ? menuId : undefined}
               {...tourAttr('assign-mods.supports-add')}
-              className="touch-target-expand inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-700 hover:border-slate-400 disabled:opacity-60"
+              variant="outline"
+              textCase="sentence"
+              className="touch-target-expand h-8"
             >
               {busy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                <Spinner size="xs" />
               ) : (
                 <Plus className="h-3.5 w-3.5" aria-hidden />
               )}
               Add
               <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden />
-            </button>
+            </Button>
             {open && (
-              <div
+              <MenuPanel
                 id={menuId}
-                role="menu"
-                className="absolute right-0 top-full z-10 mt-1 w-40 rounded-xl border border-slate-200 bg-white p-1 shadow-xl"
+                className="absolute right-0 top-full z-10 mt-1 w-40"
               >
                 {(
                   [
@@ -300,24 +299,20 @@ export const SupportsEditor: React.FC<{
                 ).map(([kind, label, onPick]) => {
                   const Icon = kind === 'drive' ? Paperclip : KIND_ICON[kind];
                   return (
-                    <button
+                    <MenuRow
                       key={kind}
-                      type="button"
-                      role="menuitem"
+                      icon={Icon}
+                      label={label}
                       onClick={onPick}
                       {...tourFieldAttr(
                         'assign-mods.supports-kind',
                         'assign',
                         kind
                       )}
-                      className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-slate-800 hover:bg-slate-50"
-                    >
-                      <Icon className="h-4 w-4 text-slate-500" aria-hidden />
-                      {label}
-                    </button>
+                    />
                   );
                 })}
-              </div>
+              </MenuPanel>
             )}
           </div>
         )}
@@ -340,26 +335,24 @@ export const SupportsEditor: React.FC<{
                     {detailOf(s)}
                   </span>
                 </span>
-                <button
-                  type="button"
+                <IconButton
+                  icon={<X className="h-4 w-4" aria-hidden />}
+                  label={`Remove ${s.title}`}
+                  size="xs"
+                  shape="rounded"
                   onClick={() => {
                     onChange((prev) => prev.filter((p) => p !== s));
-                    // The Drive file is our own shared copy, so it goes too.
                     if (s.kind === 'drive' && !keepFileIds?.has(s.fileId))
                       void driveService
                         ?.deleteFile(s.fileId)
                         .catch(() => undefined);
                   }}
-                  aria-label={`Remove ${s.title}`}
                   {...tourFieldAttr(
                     'assign-mods.support-remove',
                     'assign',
                     `support-${i + 1}`
                   )}
-                  className="touch-target-expand rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                >
-                  <X className="h-4 w-4" aria-hidden />
-                </button>
+                />
               </li>
             );
           })}
@@ -380,7 +373,7 @@ export const SupportsEditor: React.FC<{
           >
             <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-600">
               {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Spinner size="sm" />
               ) : (
                 <Upload className="h-4 w-4" aria-hidden />
               )}
@@ -409,15 +402,17 @@ export const SupportsEditor: React.FC<{
             }}
           />
           <div className="flex justify-end">
-            <button
+            <Button
               type="button"
               disabled={busy}
               onClick={() => setDraft(null)}
               {...tourAttr('assign-mods.support-cancel')}
-              className="h-9 rounded-lg px-3 text-sm font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-60"
+              variant="quiet"
+              textCase="sentence"
+              className="h-9"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -429,14 +424,13 @@ export const SupportsEditor: React.FC<{
           >
             Title
           </label>
-          <input
+          <TextField
             id={titleId}
             autoFocus
             value={draft.title}
             maxLength={TITLE_MAX}
-            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            {...tourAttr('assign-mods.support-title')}
-            className={inputCls}
+            onChange={(v) => setDraft({ ...draft, title: v })}
+            anchor={tourAttr('assign-mods.support-title')}
           />
           <label
             htmlFor={bodyId}
@@ -445,44 +439,45 @@ export const SupportsEditor: React.FC<{
             {draft.kind === 'text' ? 'Text' : 'Link'}
           </label>
           {draft.kind === 'text' ? (
-            <textarea
+            <TextAreaField
               id={bodyId}
               rows={4}
               value={draft.body}
               maxLength={TEXT_MAX}
-              onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-              {...tourAttr('assign-mods.support-body')}
-              className={inputCls}
+              onChange={(v) => setDraft({ ...draft, body: v })}
+              anchor={tourAttr('assign-mods.support-body')}
             />
           ) : (
-            <input
+            <TextField
               id={bodyId}
               type="url"
               inputMode="url"
               value={draft.body}
-              onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-              {...tourAttr('assign-mods.support-body')}
-              className={inputCls}
+              onChange={(v) => setDraft({ ...draft, body: v })}
+              anchor={tourAttr('assign-mods.support-body')}
             />
           )}
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => setDraft(null)}
               {...tourAttr('assign-mods.support-cancel')}
-              className="h-9 rounded-lg px-3 text-sm font-bold text-slate-600 hover:bg-slate-100"
+              variant="quiet"
+              textCase="sentence"
+              className="h-9"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               disabled={!draftValid}
               onClick={save}
               {...tourAttr('assign-mods.support-save')}
-              className="h-9 rounded-lg bg-brand-blue-primary px-3 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:cursor-not-allowed disabled:bg-slate-300"
+              textCase="sentence"
+              className="h-9"
             >
               Add
-            </button>
+            </Button>
           </div>
         </div>
       )}

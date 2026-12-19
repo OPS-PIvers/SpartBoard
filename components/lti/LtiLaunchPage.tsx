@@ -1,20 +1,10 @@
-/**
- * Schoology LTI 1.3 launch surface (Spike 0).
- *
- * Routes: /lti/student, /lti/teacher (and /lti/teacher?mode=deeplink).
- * The browser arrives here via a 302 from the ltiLaunch Cloud Function after the
- * OIDC handshake + id_token validation, carrying a one-time `?lc=<launchCode>`.
- *
- * This page exchanges that code (ltiExchange callable) for the validated launch
- * context. A Learner launch signs in with the studentRole custom token and
- * mounts the quiz runner; an Instructor launch of an attached quiz mounts the
- * in-iframe teacher review (responses, grading, publish, push to Schoology).
- */
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { signInWithCustomToken } from 'firebase/auth';
-import { AlertTriangle, Loader2, ExternalLink } from 'lucide-react';
+import { AlertTriangle, ExternalLink } from 'lucide-react';
 import { auth } from '@/config/firebase';
 import { ltiExchangeCallable } from './ltiExchangeCallable';
+import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const QuizStudentApp = lazy(() =>
   import('@/components/quiz/QuizStudentApp').then((m) => ({
@@ -39,7 +29,6 @@ interface LtiExchangeResult {
   email: string | null;
   studentRole: boolean;
   customToken?: string;
-  /** Content-item custom params replayed by Schoology (`kind`, `quiz_code`, `session_id`). */
   custom?: Record<string, unknown> | null;
 }
 
@@ -48,16 +37,9 @@ type Phase = 'working' | 'done' | 'error';
 const NO_CODE_MESSAGE =
   'No launch code found. Open SpartBoard from inside Schoology.';
 
-const PageLoader: React.FC = () => (
-  <div className="flex min-h-screen items-center justify-center bg-slate-50">
-    <Loader2 className="h-10 w-10 animate-spin text-brand-blue-primary" />
-  </div>
-);
+const LaunchLoading: React.FC = () => <PageLoader className="bg-slate-50" />;
 
 export const LtiLaunchPage: React.FC = () => {
-  // Derive the launch code during render (stable for this page load) so the
-  // "missing code" case is handled via initial state, not a synchronous
-  // setState inside the effect.
   const params = new URLSearchParams(window.location.search);
   const code = params.get('lc') ?? '';
   const quizCode = params.get('code') ?? '';
@@ -76,10 +58,6 @@ export const LtiLaunchPage: React.FC = () => {
       try {
         const exchange = ltiExchangeCallable<LtiExchangeResult>();
         const { data } = await exchange({ code });
-        // A Learner launch MUST carry a custom token. Without it, proceeding
-        // would mount the quiz runner as an anonymous/wrong identity instead of
-        // the SSO student — so treat a missing token as a hard failure rather
-        // than silently signing in as no one.
         if (data.studentRole) {
           if (!data.customToken) {
             throw new Error('Student sign-in token missing from launch.');
@@ -95,11 +73,9 @@ export const LtiLaunchPage: React.FC = () => {
     })();
   }, [code]);
 
-  // Student launch with a quiz attached: after sign-in, hand off to the quiz
-  // runner. It reads ?code= and SSO-auto-joins using the studentRole token.
   if (phase === 'done' && result?.studentRole && quizCode) {
     return (
-      <Suspense fallback={<PageLoader />}>
+      <Suspense fallback={<LaunchLoading />}>
         <QuizStudentApp
           embedded
           watermarkNameOverride={result.name ?? undefined}
@@ -108,8 +84,6 @@ export const LtiLaunchPage: React.FC = () => {
     );
   }
 
-  // Instructor resource-link launch: review the attached quiz right here. Only
-  // the /lti/teacher route mounts AuthProvider (the review needs useAuth).
   const isTeacherRoute = window.location.pathname.startsWith('/lti/teacher');
   if (
     phase === 'done' &&
@@ -124,7 +98,7 @@ export const LtiLaunchPage: React.FC = () => {
       typeof custom['quiz_code'] === 'string' ? custom['quiz_code'] : '';
     if (kind !== 'quiz' || attachedCode) {
       return (
-        <Suspense fallback={<PageLoader />}>
+        <Suspense fallback={<LaunchLoading />}>
           <TeacherReview kind={kind} code={attachedCode} platform="schoology" />
         </Suspense>
       );
@@ -136,7 +110,7 @@ export const LtiLaunchPage: React.FC = () => {
       <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl ring-1 ring-slate-100">
         {phase === 'working' && (
           <div className="flex flex-col items-center gap-3 py-6 text-center">
-            <Loader2 className="h-10 w-10 animate-spin text-brand-blue-primary" />
+            <Spinner size="xl" tone="brand" />
             <p className="text-base font-medium text-slate-700">
               Validating your Schoology launch…
             </p>

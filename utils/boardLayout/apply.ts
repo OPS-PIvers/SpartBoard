@@ -22,7 +22,6 @@ export interface AppliedTemplate<F extends TemplateFill> {
   issues: TemplateFillIssue[];
 }
 
-/** Places each fill on its template zone; unknown and repeated zones are reported, never guessed. */
 export const applyTemplate = <F extends TemplateFill>(
   template: BoardTemplate,
   fills: readonly F[],

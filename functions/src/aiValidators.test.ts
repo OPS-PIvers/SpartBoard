@@ -4,10 +4,6 @@ import {
   validateAndBucketQuizQuestions,
 } from './index';
 
-// ──────────────────────────────────────────────────────────────────────────
-// Video-activity validator
-// ──────────────────────────────────────────────────────────────────────────
-
 const baseVideoQ = (overrides: Record<string, unknown> = {}) => ({
   text: 'What did the speaker emphasize?',
   timestamp: 30,
@@ -110,7 +106,6 @@ describe('validateAndBucketVideoQuestions', () => {
     expect(out).toHaveLength(1);
     expect(out[0].type).toBe('FIB');
     expect(out[0].incorrectAnswers).toEqual([]);
-    // Empty-string variants are filtered.
     expect(out[0].acceptableVariants).toEqual(['colour']);
   });
 
@@ -186,10 +181,6 @@ describe('validateAndBucketVideoQuestions', () => {
   });
 });
 
-// ──────────────────────────────────────────────────────────────────────────
-// Quiz validator
-// ──────────────────────────────────────────────────────────────────────────
-
 const baseQuizQ = (overrides: Record<string, unknown> = {}) => ({
   text: 'Capital of France?',
   type: 'MC',
@@ -245,25 +236,21 @@ describe('validateAndBucketQuizQuestions', () => {
   it('Matching requires ≥3 pairs and rejects pipe-only payloads', () => {
     const out = validateAndBucketQuizQuestions(
       [
-        // Ordering-shape mislabeled as Matching: rejected
         baseQuizQ({
           type: 'Matching',
           correctAnswer: 'a|b|c|d',
           incorrectAnswers: [],
         }),
-        // Two pairs (≥3 required): rejected
         baseQuizQ({
           type: 'Matching',
           correctAnswer: 'a:1|b:2',
           incorrectAnswers: [],
         }),
-        // Valid 3 pairs: accepted
         baseQuizQ({
           type: 'Matching',
           correctAnswer: 'a:1|b:2|c:3',
           incorrectAnswers: [],
         }),
-        // Pair missing definition: rejected
         baseQuizQ({
           type: 'Matching',
           correctAnswer: 'a:1|b:|c:3',

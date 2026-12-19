@@ -60,8 +60,8 @@ import { useInSubShare } from '@/hooks/useShareContent';
 import { tourAttr } from '@/config/tourAnchors';
 import { timeToolClockReducer } from '@/utils/timeToolClock';
 import { usesLegacyToggles } from '@/utils/legacyConnections';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
-/** A stable reference, so a share does not re-derive the queue every render. */
 const EMPTY_QUEUE: NextUpQueueItem[] = [];
 
 interface JoinEntry {
@@ -84,23 +84,18 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
   const { user } = useAuth();
   const connectionsOn = useConnectionsEnabled();
   const useLegacy = usesLegacyToggles(connectionsOn, config);
-  // A sub reads the queue the teacher's client bundled into the share's names
-  // file: the live one lives in the teacher's Drive, which they cannot reach.
   const inShare = useInSubShare();
 
   const store = getNextUpQueueStore(widget.id);
   const queue = useSyncExternalStore(store.subscribe, store.getQueue);
   const [loading, setLoading] = useState(false);
 
-  // Firestore session ID is [teacherUid]_[widgetId] to ensure ownership and avoid collisions/permission issues
   const sessionId = useMemo(() => {
     if (!user || !widget.id) return null;
-    // Sanitize widget.id to prevent path traversal
     const safeWidgetId = widget.id.replace(/[^a-zA-Z0-9_-]/g, '');
     return `${user.uid}_${safeWidgetId}`;
   }, [user, widget.id]);
 
-  // The board this widget is on; the session record must bind the widget to it before any read or write.
   const boardId = activeDashboard?.id;
   const boardCreatedAt = activeDashboard?.createdAt;
   const boardShareId = activeDashboard?.linkedShareId;
@@ -127,7 +122,6 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     let cancelled = false;
     let attempt = 0;
     let retry: ReturnType<typeof setTimeout> | undefined;
-    // A failed check stays closed but is retried, so a network blip doesn't stop joins for the day.
     const check = () => {
       clearTimeout(retry);
       void isNextUpSessionOnBoard(sessionId, board)
@@ -150,28 +144,18 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
   }, [bindingKey, sessionId, board, inShare]);
   const sessionBound = !!bindingKey && boundKey === bindingKey;
 
-  // Tick every minute so the auto-expiry check below re-evaluates across a
-  // midnight boundary even when `config` never changes (e.g. a queue with no
-  // student activity left open on a classroom display overnight). Without
-  // this ticker the effect only re-runs when config.isActive/createdAt
-  // change identity, so a session active before midnight would stay
-  // "active" indefinitely until some unrelated config write happened to
-  // occur — same class of bug as CountdownWidget (#1774) and CalendarWidget
-  // (#1955).
   const [nowTick, setNowTick] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNowTick(Date.now()), 60_000);
     return () => clearInterval(id);
   }, []);
 
-  // Auto-expiry check: Deactivate session if it's from a previous day
   useEffect(() => {
     if (inShare || viewAsSuppressesBackgroundWrites()) return;
     if (!shouldExpireNextUpQueue(isActive, createdAt, new Date(nowTick))) {
       return;
     }
     updateWidget(widget.id, { config: { isActive: false } });
-    // Close the student join link too, so no one can join yesterday's queue; only a session bound to this board.
     if (sessionId && board) {
       void isNextUpSessionOnBoard(sessionId, board)
         .then((ok) =>
@@ -214,7 +198,6 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     return JSON.parse(await blob.text()) as NextUpQueueItem[];
   }, [driveService, activeDriveFileId, sessionId, board]);
 
-  // Sync from Drive when triggered by Firestore
   useEffect(() => {
     let isMounted = true;
     if (inShare) return;
@@ -258,7 +241,6 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     [driveService, sessionId, board]
   );
 
-  // Patch only lastUpdated, so a write finishing after End can't reopen the queue.
   const announceQueueChange = useCallback(() => {
     updateWidget(widget.id, { config: { lastUpdated: Date.now() } });
   }, [updateWidget, widget.id]);
@@ -266,7 +248,6 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
   const lastExternalTriggerRef = React.useRef(config.externalTrigger ?? 0);
   const claimTrigger = useBoardTriggerClaim(widget.id);
 
-  // Firestore "Buffer" Listener: one teacher tab moves student entries into the queue.
   useEffect(() => {
     if (
       inShare ||
@@ -297,7 +278,6 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
         };
       });
 
-    // Pick the tab id now, so this tab answers a duplicate's check before either claims.
     void getNextUpTabId();
     const untrack = trackNextUpController(sessionId);
     const controller = createNextUpDrainController<JoinEntry>({
@@ -306,7 +286,6 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
       drain: async (seen, acquired) => {
         let entries = seen;
         if (acquired) {
-          // Another tab may have drained before this one: start from what Drive and the server hold now.
           await store.load(downloadQueue);
           entries = toEntries((await getDocsFromServer(q)).docs);
           if (entries.length === 0) return;
@@ -314,7 +293,6 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
         await store.dispatch(
           {
             type: 'joined',
-            // Entries are keyed by student, so each join gets its own queue id.
             entries: entries.map(({ id, name, joinedAt }) => ({
               id: `${id}_${joinedAt}`,
               name,
@@ -323,7 +301,6 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
           },
           (updated) => writeQueue(activeDriveFileId, updated)
         );
-        // Cleanup entries from Firestore (PII Safety), only once Drive holds them.
         await Promise.all(entries.map((entry) => deleteDoc(entry.ref)));
         announceQueueChange();
       },
@@ -351,7 +328,6 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
       holdingRef.current = () => false;
       untrack();
       if (!held) return;
-      // A re-run effect starts its successor in the same commit; only a real leave hands the lease back.
       setTimeout(() => {
         if (nextUpControllerLive(sessionId)) return;
         void getNextUpTabId()
@@ -379,7 +355,6 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
         return;
       }
       try {
-        // Advance from what Drive holds now; a slow or failed read falls back to this tab's copy.
         if (action.type === 'advance' && !holdingRef.current()) {
           let timer: ReturnType<typeof setTimeout> | undefined;
           await Promise.race([
@@ -393,7 +368,6 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
         await store.dispatch(action, (updated) =>
           writeQueue(activeDriveFileId, updated)
         );
-        // Trigger real-time update for other instances (like teacher board)
         announceQueueChange();
       } catch (error) {
         console.error('Failed to sync queue:', error);
@@ -412,8 +386,6 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
   const advanceQueue = useCallback(async () => {
     const nextIdx = store.getQueue().findIndex((q) => q.status === 'waiting');
 
-    // Nexus: Auto-Start Timer integration (from #770)
-    // A migrated widget's auto-start became a Sequence.
     if (
       config.autoStartTimer &&
       useLegacy &&
@@ -424,7 +396,6 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
         (w) => w.type === 'time-tool'
       );
       if (activeTimer) {
-        // Unlock audio context on user gesture
         resumeAudio().catch(console.error);
 
         const timerConfig = activeTimer.config as TimeToolConfig;
@@ -459,14 +430,12 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     }
   }, [advanceQueue]);
 
-  // Nexus: External trigger (e.g., from Time Tool auto-advance)
   useEffect(() => {
     if (
       config.externalTrigger &&
       config.externalTrigger > lastExternalTriggerRef.current
     ) {
       lastExternalTriggerRef.current = config.externalTrigger;
-      // Every device with the board open sees the trigger; only the one that claims it advances.
       void claimTrigger(config.externalTrigger).then((won) => {
         if (won) void handleNextStudent();
       });
@@ -482,9 +451,6 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     await syncToDrive({ type: 'reset' });
   };
 
-  // ⚡ Bolt: Consolidate array passes into a single O(N) loop
-  // Instead of multiple passes (find, filter, slice, reduce), compute activeStudent,
-  // waitingStudents, and totalWaitingCount in one single iteration.
   const shownQueue = inShare ? (config.subShareQueue ?? EMPTY_QUEUE) : queue;
 
   const { activeStudent, waitingStudents, totalWaitingCount } = useMemo(() => {
@@ -623,8 +589,13 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
               borderColor: `${config.styling.themeColor}40`,
             }}
           >
-            <p
-              className="uppercase font-black tracking-widest opacity-60"
+            <SectionLabel
+              as="p"
+              size="inherit"
+              weight="black"
+              tone="inherit"
+              space="none"
+              className="opacity-60"
               style={{
                 fontSize:
                   'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
@@ -633,7 +604,7 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
               }}
             >
               Currently Helping
-            </p>
+            </SectionLabel>
             <p
               className="font-black truncate animate-in zoom-in duration-300"
               style={{
@@ -656,15 +627,19 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                 paddingRight: 'min(4px, 1cqmin)',
               }}
             >
-              <p
-                className="text-slate-400 font-bold uppercase tracking-wider"
+              <SectionLabel
+                as="p"
+                size="inherit"
+                tracking="wider"
+                tone="faint"
+                space="none"
                 style={{
                   fontSize:
                     'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 Up Next
-              </p>
+              </SectionLabel>
               <span
                 className="text-slate-300 font-bold"
                 style={{

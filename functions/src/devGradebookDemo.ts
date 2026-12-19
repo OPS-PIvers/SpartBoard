@@ -1,4 +1,3 @@
-// Dev-only: seeds or removes a demo Gradebook (two test classes, twelve assignments, marks, targets) in the caller's dev account.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { isLiveAdmin } from './authz';
 import * as admin from './firebaseAdmin';
@@ -10,25 +9,35 @@ import { DEV_PROJECT_ID, currentProjectId } from './devSyncFromProd';
 import {
   ASSIGNMENTS,
   CLASSES,
-  FR_ANSWERS,
   MARKS,
+  MOCK_STUDENT_EMAIL,
+  MOCK_STUDENT_NAME,
   PREFIX,
   TARGETS,
   demoEmail,
   tag,
+  type DemoAccommodation,
   type DemoAssignment,
-  type DemoClass,
   type DemoMark,
   type DemoTarget,
   type WorkState,
 } from './devGradebookDemo/data';
 import { assertViewAsAllowed } from './viewAsGuard';
+import {
+  fillSession,
+  type FillKeyQuestion,
+  type FillKind,
+  type FillResult,
+} from './devGradebookDemo/studentWork';
 import { SESSION_COLLECTION, recomputeSession } from './gradebook/gradeIndex';
+import { computeAssignmentPseudonym } from './assignmentPseudonym';
+import { writingGradingMax } from './writingResponseState';
 import { projectRow } from './gradebook/gradeProjection';
 import type { IndexRow } from './gradebook/types';
 
 type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
+type DocSnap = admin.firestore.QueryDocumentSnapshot;
 type Doc = Record<string, unknown>;
 
 const SETTINGS_ID = `${PREFIX}settings`;
@@ -38,9 +47,11 @@ const COLLECTION: Record<DemoAssignment['kind'], string> = {
   quiz: 'quiz_sessions',
   'video-activity': 'video_activity_sessions',
   'guided-learning': 'guided_learning_sessions',
+  flashcards: 'flashcard_sessions',
+  'mini-app': 'mini_app_sessions',
+  writing: 'writing_assignment_sessions',
+  'activity-wall': 'activity_wall_sessions',
 };
-
-// ── Deterministic randomness, so a rerun rewrites the same data ──────────
 
 function hashSeed(s: string): number {
   let h = 2166136261;
@@ -64,12 +75,9 @@ function rng(key: string): Rand {
   };
 }
 
-const clamp = (x: number, lo: number, hi: number): number =>
-  Math.min(hi, Math.max(lo, x));
 const sleep = (ms: number): Promise<void> =>
   new Promise((r) => setTimeout(r, ms));
 
-// Central time, so due dates land at 11:59 pm for the teacher.
 function endOfDay(now: number, offsetDays: number): number {
   const d = new Date(now + offsetDays * DAY - 5 * 3_600_000);
   d.setUTCHours(23, 59, 0, 0);
@@ -79,45 +87,12 @@ function endOfDay(now: number, offsetDays: number): number {
 const ymd = (ms: number): string =>
   new Date(ms - 5 * 3_600_000).toISOString().slice(0, 10);
 
-/** Same formula as computeStudentUid(`test:${email}`) in classlinkShared.ts. */
 export const demoStudentUid = (secret: string, email: string): string =>
   createHmac('sha256', secret)
     .update(`sid:test:${email.toLowerCase()}`)
     .digest('hex');
 
-// ── Student behaviour model ──────────────────────────────────────────────
-
-interface Profile {
-  ability: number;
-  growth: number;
-  diligence: number;
-  offsets: Record<string, number>;
-}
-
-function studentProfile(uid: string): Profile {
-  const r = rng(`profile:${uid}`);
-  const ability = 0.52 + r() * 0.44;
-  const growth = (r() - 0.35) * 0.02;
-  const diligence = r();
-  const offsets: Record<string, number> = {};
-  for (const t of TARGETS) offsets[t.code] = (r() - 0.5) * 0.24;
-  return { ability, growth, diligence, offsets };
-}
-
-function pCorrect(p: Profile, target: string, index: number, r: Rand): number {
-  return clamp(
-    p.ability +
-      (p.offsets[target] ?? 0) +
-      p.growth * index +
-      (r() - 0.5) * 0.18,
-    0.08,
-    0.98
-  );
-}
-
-// ── Content builders ─────────────────────────────────────────────────────
-
-interface KeyQuestion {
+export interface SampleQuestion {
   id: string;
   type: 'MC' | 'free-response';
   text: string;
@@ -128,19 +103,20 @@ interface KeyQuestion {
   timestamp?: number;
 }
 
-function keyQuestions(a: DemoAssignment): KeyQuestion[] {
-  const qs: KeyQuestion[] = (a.questions ?? []).map(
-    ([text, correct, wrong, target], i) => ({
-      id: `${a.key}-q${i + 1}`,
-      type: 'MC',
-      text,
-      correctAnswer: correct,
-      incorrectAnswers: wrong,
-      points: a.points ?? 1,
-      targets: [tag(target)],
-      ...(a.kind === 'video-activity' ? { timestamp: 30 + i * 45 } : {}),
-    })
-  );
+export function sampleQuestions(a: DemoAssignment): SampleQuestion[] {
+  const all = a.questions ?? [];
+  const others = (i: number): string[] =>
+    [1, 2, 3].map((k) => all[(i + k) % all.length][1]);
+  const qs: SampleQuestion[] = all.map(([text, correct, wrong, target], i) => ({
+    id: `${a.key}-q${i + 1}`,
+    type: 'MC',
+    text,
+    correctAnswer: correct,
+    incorrectAnswers: a.kind === 'flashcards' ? others(i) : wrong,
+    points: a.points ?? 1,
+    targets: [tag(target)],
+    ...(a.kind === 'video-activity' ? { timestamp: 30 + i * 45 } : {}),
+  }));
   if (a.freeResponse) {
     qs.push({
       id: `${a.key}-fr`,
@@ -155,343 +131,104 @@ function keyQuestions(a: DemoAssignment): KeyQuestion[] {
   return qs;
 }
 
-function publicQuestions(keyQs: KeyQuestion[], r: Rand): Doc[] {
-  return keyQs.map((q) => ({
+const fillKey = (a: DemoAssignment): FillKeyQuestion[] =>
+  sampleQuestions(a).map((q) => ({
     id: q.id,
     type: q.type,
-    text: q.text,
+    correctAnswer: q.correctAnswer,
+    incorrectAnswers: q.incorrectAnswers,
     points: q.points,
-    choices:
-      q.type === 'MC'
-        ? [q.correctAnswer, ...q.incorrectAnswers].sort(() => r() - 0.5)
-        : [],
-    ...(q.timestamp !== undefined ? { timestamp: q.timestamp } : {}),
-  }));
-}
-
-interface Answer {
-  questionId: string;
-  answer: string;
-  answeredAt: number;
-  isCorrect: boolean;
-}
-
-function answerQuestions(
-  keyQs: KeyQuestion[],
-  p: Profile,
-  index: number,
-  r: Rand,
-  submittedAt: number,
-  bonus = 0
-): Answer[] {
-  return keyQs
-    .filter((q) => q.type === 'MC')
-    .map((q, i) => {
-      const right =
-        r() < clamp(pCorrect(p, q.targets[0].code, index, r) + bonus, 0, 0.99);
-      return {
-        questionId: q.id,
-        answer: right
-          ? q.correctAnswer
-          : q.incorrectAnswers[Math.floor(r() * q.incorrectAnswers.length)],
-        answeredAt: submittedAt - (keyQs.length - i) * 45_000,
-        isCorrect: right,
-      };
-    });
-}
-
-const withoutCorrectness = (answers: Answer[]): Doc[] =>
-  answers.map(({ questionId, answer, answeredAt }) => ({
-    questionId,
-    answer,
-    answeredAt,
+    target: q.targets[0]?.code,
   }));
 
-// ── Plan: every doc the seed writes ──────────────────────────────────────
+export interface SampleItem {
+  key: string;
+  kind: FillKind;
+  title: string;
+  questions: SampleQuestion[];
+  attemptLimit: number;
+  dueAt: number;
+  openAt?: number;
+  modifications?: boolean;
+  youtubeUrl?: string;
+}
+
+const SAMPLE_VIDEO = 'https://www.youtube.com/watch?v=3lMl4bjrOh0';
+
+const isRealKind = (
+  a: DemoAssignment
+): a is DemoAssignment & { kind: FillKind } =>
+  a.kind === 'quiz' ||
+  a.kind === 'video-activity' ||
+  a.kind === 'guided-learning' ||
+  a.kind === 'flashcards' ||
+  a.kind === 'mini-app' ||
+  a.kind === 'writing' ||
+  a.kind === 'activity-wall';
+
+function sampleDates(
+  a: DemoAssignment,
+  now: number
+): { dueAt: number; openAt: number; createdAt: number } {
+  const dueAt = endOfDay(now, a.due);
+  const openAt =
+    a.live === 'scheduled'
+      ? endOfDay(now, (a.opens ?? 1) - 1) + 8 * 3_600_000 + 60_000
+      : Math.min(dueAt - 6 * DAY, now - DAY);
+  return { dueAt, openAt, createdAt: Math.min(openAt, now) - 3_600_000 };
+}
+
+export function sampleItems(now: number): SampleItem[] {
+  return ASSIGNMENTS.filter(isRealKind).map((a) => {
+    const { dueAt, openAt } = sampleDates(a, now);
+    return {
+      key: a.key,
+      kind: a.kind,
+      title: a.title,
+      questions: sampleQuestions(a),
+      attemptLimit: a.attemptLimit ?? 1,
+      dueAt,
+      ...(a.live === 'scheduled' ? { openAt } : {}),
+      ...(a.live === 'active' &&
+      (a.kind === 'quiz' ||
+        a.kind === 'video-activity' ||
+        a.kind === 'guided-learning')
+        ? { modifications: true }
+        : {}),
+      ...(a.kind === 'video-activity' ? { youtubeUrl: SAMPLE_VIDEO } : {}),
+    };
+  });
+}
 
 interface Student {
   uid: string;
   email: string;
 }
 
-interface PlannedSession {
+interface ClassWork {
   a: DemoAssignment;
   sid: string;
-  index: number;
   dueAt: number;
-  ref: DocRef;
-  session: Doc;
-  keyRef: DocRef | null;
-  key: Doc | null;
-  columnTargets: DemoTarget[];
-  docs: { ref: DocRef; data: Doc }[];
+  rosterId: string;
+  students: Student[];
   state: Record<string, WorkState>;
 }
 
-interface ClassPlan {
-  cls: DemoClass;
-  rosterId: string;
-  students: Student[];
-  sessions: PlannedSession[];
-  retakes: { sid: string; uid: string; ref: DocRef; data: Doc }[];
-}
-
-function planClass(
-  db: Firestore,
-  cls: DemoClass,
-  roster: { id: string; name: string },
-  teacherUid: string,
-  secret: string,
-  now: number
-): ClassPlan {
-  const students = cls.names.map((n) => {
-    const email = demoEmail(n);
-    return { email, uid: demoStudentUid(secret, email) };
-  });
-  const sessions: PlannedSession[] = [];
-  const retakes: ClassPlan['retakes'] = [];
-
-  ASSIGNMENTS.forEach((a, index) => {
-    const sid = `${cls.slug}-${a.key}`;
-    const dueAt = endOfDay(now, a.due);
-    const openAt = dueAt - 6 * DAY;
-    const createdAt = openAt - 3_600_000;
-    const past = dueAt < now;
-    const publishedAt =
-      a.unpublished || !past ? null : Math.min(now - 3_600_000, dueAt + DAY);
-    const r = rng(`session:${sid}`);
-    const base: Doc = {
-      id: sid,
-      teacherUid,
-      rosterIds: [roster.id],
-      classIds: [cls.slug],
-      classId: cls.slug,
-      periodNames: [roster.name],
-      createdAt,
-      openAt,
-      dueAt,
-      closeAt: null,
-      mode: 'assignment',
-      gbDemo: true,
-      ...(publishedAt ? { scorePublishedAt: publishedAt } : {}),
-    };
-    const ref = db.collection(COLLECTION[a.kind]).doc(sid);
-    const s: PlannedSession = {
-      a,
-      sid,
-      index,
-      dueAt,
-      ref,
-      session: base,
-      keyRef: null,
-      key: null,
-      columnTargets: [],
-      docs: [],
-      state: {},
-    };
-
-    const keyQs = keyQuestions(a);
-    let stepIds: string[] = [];
-    if (a.kind === 'quiz') {
-      s.session = {
-        ...base,
-        assignmentId: sid,
-        quizId: `${PREFIX}${a.key}`,
-        quizTitle: a.title,
-        status: past ? 'ended' : 'active',
-        sessionMode: 'student',
-        widgetKind: 'quiz',
-        currentQuestionIndex: 0,
-        startedAt: openAt,
-        endedAt: past ? dueAt : null,
-        code: String(100000 + Math.floor(r() * 899999)),
-        totalQuestions: keyQs.length,
-        publicQuestions: publicQuestions(keyQs, r),
-        attemptLimit: a.attemptLimit ?? 1,
-      };
-      s.keyRef = db.doc(
-        `users/${teacherUid}/quiz_assignments/${sid}/key/answers`
-      );
-      s.key = { questions: keyQs, updatedAt: createdAt };
-    } else if (a.kind === 'video-activity') {
-      s.session = {
-        ...base,
-        activityId: `${PREFIX}${a.key}`,
-        activityTitle: a.title,
-        assignmentName: a.title,
-        youtubeUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-        questions: [],
-        publicQuestions: publicQuestions(keyQs, r),
-        status: past ? 'ended' : 'active',
-        allowedPins: [],
-      };
-      s.keyRef = ref.collection('key').doc('answers');
-      s.key = { questions: keyQs, updatedAt: createdAt };
-    } else {
-      stepIds = Array.from(
-        { length: a.steps ?? 0 },
-        (_, i) => `${a.key}-s${i + 1}`
-      );
-      s.session = {
-        ...base,
-        title: a.title,
-        mode: 'guided',
-        imageUrls: [],
-        publicSteps: stepIds.map((id, i) => ({
-          id,
-          xPct: 20 + ((i * 13) % 60),
-          yPct: 25 + ((i * 17) % 50),
-          imageIndex: 0,
-          interactionType: 'question',
-          question: {
-            type: 'multiple-choice',
-            text: `Checkpoint ${i + 1}`,
-            choices: ['A', 'B', 'C', 'D'],
-          },
-        })),
-      };
-      s.columnTargets = (a.columnTargets ?? []).map(tag);
-    }
-
-    students.forEach((st, si) => {
-      const p = studentProfile(st.uid);
-      const sr = rng(`work:${sid}:${st.uid}`);
-      const roll = sr();
-      s.state[st.uid] = 'none';
-      const missingChance = 0.03 + (1 - p.diligence) * 0.1;
-      if (past && roll < missingChance) return;
-      if (!past && roll < 0.4) return;
-      const inProgress = past && roll < missingChance + 0.025;
-      const late = past && !inProgress && sr() < (1 - p.diligence) * 0.22;
-      const submittedAt = late
-        ? dueAt + Math.floor((1 + sr() * 2) * DAY)
-        : Math.min(
-            now - 600_000,
-            dueAt - Math.floor(sr() * 4 * DAY) - 3_600_000
-          );
-      const docRef = ref.collection('responses').doc(st.uid);
-      s.state[st.uid] = inProgress ? 'progress' : late ? 'late' : 'done';
-
-      if (a.kind === 'guided-learning') {
-        const answered = inProgress
-          ? stepIds.slice(0, Math.ceil(stepIds.length / 2))
-          : stepIds;
-        const target = a.columnTargets?.[0] ?? '';
-        s.docs.push({
-          ref: docRef,
-          data: {
-            studentUid: st.uid,
-            classId: cls.slug,
-            startedAt: submittedAt - 20 * 60_000,
-            answers: answered.map((stepId) => ({
-              stepId,
-              answer: 'A',
-              isCorrect: sr() < pCorrect(p, target, index, sr),
-              answeredAt: submittedAt,
-            })),
-            completedAt: inProgress ? null : submittedAt,
-          },
-        });
-        return;
-      }
-
-      let answers = answerQuestions(keyQs, p, index, sr, submittedAt);
-      if (inProgress) answers = answers.slice(0, Math.ceil(answers.length / 2));
-
-      if (a.kind === 'video-activity') {
-        s.docs.push({
-          ref: docRef,
-          data: {
-            studentUid: st.uid,
-            classId: cls.slug,
-            joinedAt: submittedAt - 25 * 60_000,
-            answers,
-            completedAt: inProgress ? null : submittedAt,
-          },
-        });
-        return;
-      }
-
-      const data: Doc = {
-        studentUid: st.uid,
-        classId: cls.slug,
-        joinedAt: submittedAt - 30 * 60_000,
-        status: inProgress ? 'in-progress' : 'completed',
-        answers: withoutCorrectness(answers),
-        submittedAt: inProgress ? null : submittedAt,
-        completedAttempts: inProgress ? 0 : 1,
-      };
-      if (a.freeResponse && !inProgress) {
-        (data.answers as Doc[]).push({
-          questionId: `${a.key}-fr`,
-          answer: FR_ANSWERS[Math.floor(sr() * FR_ANSWERS.length)],
-          answeredAt: submittedAt - 30_000,
-        });
-        // A few students per class wait on grading, so the column shows ungraded work.
-        if (si % 5 !== 2) {
-          data.grading = {
-            [`${a.key}-fr`]: {
-              pointsAwarded: clamp(
-                Math.round(p.ability * 5 + (sr() - 0.5) * 2),
-                1,
-                5
-              ),
-              gradedAt: Math.min(now - 1_800_000, submittedAt + DAY),
-              gradedBy: teacherUid,
-            },
-          };
-        }
-      }
-      s.docs.push({ ref: docRef, data });
-
-      // Weaker first attempts on a retake-enabled quiz try again and do better.
-      if ((a.attemptLimit ?? 1) > 1 && !inProgress) {
-        const pct =
-          answers.filter((x) => x.isCorrect).length /
-          Math.max(1, answers.length);
-        if (pct < 0.7 && sr() < 0.8) {
-          const retakeAt = Math.min(now - 600_000, submittedAt + 2 * DAY);
-          const retake = answerQuestions(keyQs, p, index, sr, retakeAt, 0.2);
-          retakes.push({
-            sid,
-            uid: st.uid,
-            ref: docRef,
-            data: {
-              ...data,
-              answers: withoutCorrectness(retake).map((x) => ({
-                ...x,
-                takeIndex: 1,
-              })),
-              submittedAt: retakeAt,
-              completedAttempts: 2,
-            },
-          });
-        }
-      }
-    });
-    sessions.push(s);
-  });
-  return { cls, rosterId: roster.id, students, sessions, retakes };
-}
-
 function pickStudent(
-  p: ClassPlan,
-  s: PlannedSession,
+  w: ClassWork,
   m: DemoMark,
   taken: Set<string>
 ): Student | null {
-  const n = p.students.length;
+  const n = w.students.length;
   for (const want of m.want) {
     for (let k = 0; k < n; k++) {
-      const st = p.students[(m.s + k) % n];
-      if (taken.has(`${s.sid}__${st.uid}`)) continue;
-      if (s.state[st.uid] === want) return st;
+      const st = w.students[(m.s + k) % n];
+      if (taken.has(`${w.sid}__${st.uid}`)) continue;
+      if (w.state[st.uid] === want) return st;
     }
   }
   return null;
 }
-
-// ── Writes ───────────────────────────────────────────────────────────────
 
 class Writer {
   private batch: admin.firestore.WriteBatch;
@@ -536,21 +273,192 @@ export interface DemoClassInfo {
   slug: string;
   title: string;
   students: { firstName: string; lastName: string; email: string }[];
+  teams: { name: string; emails: string[] }[];
+  accommodations: Record<string, DemoAccommodation>;
 }
 
-/** Test classes and flag rows; returns what the client needs to import the classes as rosters. */
+export interface CreatedItem {
+  key: string;
+  kind: FillKind;
+  sessionId: string;
+  libraryId: string;
+  driveFileId: string;
+}
+
+const MANIFEST = (uid: string) => `dev_sample_data/${uid}`;
+const ASSIGNMENT_COLLECTION: Record<FillKind, string> = {
+  quiz: 'quiz_assignments',
+  'video-activity': 'video_activity_assignments',
+  'guided-learning': 'guided_learning_assignments',
+  flashcards: 'flashcard_assignments',
+  'mini-app': 'miniapp_assignments',
+  writing: 'writing_assignment_records',
+  'activity-wall': 'activity_wall_assignments',
+};
+const LIBRARY_COLLECTION: Record<FillKind, string> = {
+  quiz: 'quizzes',
+  'video-activity': 'video_activities',
+  'guided-learning': 'guided_learning',
+  flashcards: 'flashcard_sets',
+  'mini-app': 'miniapps',
+  writing: 'writing_assignments',
+  'activity-wall': 'activity_wall_activities',
+};
+const SAMPLE_SLUGS = CLASSES.map((c) => c.slug);
+const DRIVE_KINDS: ReadonlySet<string> = new Set([
+  'quiz',
+  'video-activity',
+  'guided-learning',
+]);
+
+export const RUN_LOCK_MS = 15 * 60_000;
+
+export async function claimRunLock(
+  db: Firestore,
+  uid: string,
+  now: number
+): Promise<void> {
+  const ref = db.doc(MANIFEST(uid));
+  await db.runTransaction(async (tx) => {
+    const since = Number((await tx.get(ref)).get('runningSince')) || 0;
+    if (now - since < RUN_LOCK_MS)
+      throw new HttpsError(
+        'already-exists',
+        'Sample data is already being added.'
+      );
+    tx.set(ref, { runningSince: now }, { merge: true });
+  });
+}
+
+export async function releaseRunLock(
+  db: Firestore,
+  uid: string
+): Promise<void> {
+  await db
+    .doc(MANIFEST(uid))
+    .set(
+      { runningSince: admin.firestore.FieldValue.delete() },
+      { merge: true }
+    );
+}
+
+export async function recordCreatedItem(
+  db: Firestore,
+  uid: string,
+  item: CreatedItem
+): Promise<void> {
+  const ref = db.doc(MANIFEST(uid));
+  await db.runTransaction(async (tx) => {
+    const raw: unknown = (await tx.get(ref)).get('items');
+    const items = Array.isArray(raw) ? (raw as CreatedItem[]) : [];
+    tx.set(
+      ref,
+      { items: [...items.filter((i) => i.key !== item.key), item] },
+      { merge: true }
+    );
+  });
+}
+
+async function readManifest(
+  db: Firestore,
+  uid: string
+): Promise<CreatedItem[]> {
+  const items: unknown = (await db.doc(MANIFEST(uid)).get()).get('items');
+  return Array.isArray(items) ? (items as CreatedItem[]) : [];
+}
+
+export interface PrepareResult {
+  classes: DemoClassInfo[];
+  items: SampleItem[];
+  existing: CreatedItem[];
+}
+
+async function dropPerClassSessions(db: Firestore, uid: string): Promise<void> {
+  const w = new Writer(db);
+  for (const cls of CLASSES)
+    for (const a of ASSIGNMENTS) {
+      if (!isRealKind(a)) continue;
+      const sid = `${cls.slug}-${a.key}`;
+      const ref = db.collection(COLLECTION[a.kind]).doc(sid);
+      const snap = await ref.get();
+      if (!snap.exists || snap.get('teacherUid') !== uid) continue;
+      await db.recursiveDelete(ref);
+      await db.recursiveDelete(
+        db.doc(`users/${uid}/${ASSIGNMENT_COLLECTION[a.kind]}/${sid}`)
+      );
+      const rows = await db
+        .collection('grade_index')
+        .where('sessionId', '==', sid)
+        .get();
+      for (const d of rows.docs) await w.delete(d.ref);
+      await w.delete(db.doc(`gradebook_columns/${sid}`));
+      await w.delete(db.doc(`grade_index_sessions/${sid}`));
+      for (const kind of Object.keys(SESSION_COLLECTION))
+        await w.delete(db.doc(`grade_index_sessions/${kind}__${sid}`));
+    }
+  const marks = await db
+    .collection('gradebook_marks')
+    .where('ownerUid', '==', uid)
+    .get();
+  const legacy = new Set(
+    CLASSES.flatMap((c) =>
+      ASSIGNMENTS.filter(isRealKind).map((a) => `${c.slug}-${a.key}`)
+    )
+  );
+  for (const d of marks.docs)
+    if (legacy.has(String(d.get('sessionId')))) await db.recursiveDelete(d.ref);
+  await w.flush();
+}
+
+async function dropOrphanSession(
+  db: Firestore,
+  uid: string,
+  kind: FillKind,
+  sessionRef: DocRef
+): Promise<void> {
+  const sid = sessionRef.id;
+  const w = new Writer(db);
+  for (const ref of await assignmentRefs(db, uid, kind, sid))
+    await db.recursiveDelete(ref);
+  await db.recursiveDelete(sessionRef);
+  const rows = await db
+    .collection('grade_index')
+    .where('sessionId', '==', sid)
+    .get();
+  for (const d of rows.docs) await w.delete(d.ref);
+  const marks = await db
+    .collection('gradebook_marks')
+    .where('ownerUid', '==', uid)
+    .where('sessionId', '==', sid)
+    .get();
+  for (const d of marks.docs) await db.recursiveDelete(d.ref);
+  await w.delete(db.doc(`gradebook_columns/${sid}`));
+  await w.delete(db.doc(`grade_index_sessions/${sid}`));
+  for (const k of Object.keys(SESSION_COLLECTION))
+    await w.delete(db.doc(`grade_index_sessions/${k}__${sid}`));
+  await w.flush();
+}
+
 export async function prepareGradebookDemo(
   db: Firestore,
   orgId: string,
+  uid: string,
   teacherEmail: string,
   now: number
-): Promise<DemoClassInfo[]> {
+): Promise<PrepareResult> {
+  await claimRunLock(db, uid, now);
   const w = new Writer(db);
   for (const cls of CLASSES) {
     await w.set(db.doc(`organizations/${orgId}/testClasses/${cls.slug}`), {
       title: cls.title,
       subject: 'Science',
-      memberEmails: cls.names.map(demoEmail),
+      memberEmails: [...cls.names.map(demoEmail), MOCK_STUDENT_EMAIL],
+      memberNames: Object.fromEntries(
+        [...cls.names, MOCK_STUDENT_NAME].map((n) => [
+          n === MOCK_STUDENT_NAME ? MOCK_STUDENT_EMAIL : demoEmail(n),
+          { givenName: n[0], familyName: n[1] },
+        ])
+      ),
       createdAt: now,
       createdBy: teacherEmail,
     });
@@ -558,22 +466,54 @@ export async function prepareGradebookDemo(
   await w.flush();
   await ensureFlagRow(db, 'gradebook');
   await ensureFlagRow(db, 'student-gradebook');
-  return CLASSES.map((cls) => ({
-    slug: cls.slug,
-    title: cls.title,
-    students: cls.names.map((n) => ({
-      firstName: n[0],
-      lastName: n[1],
-      email: demoEmail(n),
+  await dropPerClassSessions(db, uid);
+  const existing: CreatedItem[] = [];
+  for (const item of await readManifest(db, uid)) {
+    const sessionRef = db.collection(COLLECTION[item.kind]).doc(item.sessionId);
+    if (!(await sessionRef.get()).exists) continue;
+    const libraryRef = db.doc(
+      `users/${uid}/${LIBRARY_COLLECTION[item.kind]}/${item.libraryId}`
+    );
+    if ((await libraryRef.get()).exists) existing.push(item);
+    // Its library item was deleted: drop the orphan so this run makes a fresh pair.
+    else await dropOrphanSession(db, uid, item.kind, sessionRef);
+  }
+  return {
+    classes: CLASSES.map((cls) => ({
+      slug: cls.slug,
+      title: cls.title,
+      students: [
+        ...cls.names.map((n) => ({
+          firstName: n[0],
+          lastName: n[1],
+          email: demoEmail(n),
+        })),
+        {
+          firstName: MOCK_STUDENT_NAME[0],
+          lastName: MOCK_STUDENT_NAME[1],
+          email: MOCK_STUDENT_EMAIL,
+        },
+      ],
+      teams: cls.teams.map((t) => ({
+        name: t.name,
+        emails: t.members.map(demoEmail),
+      })),
+      accommodations: Object.fromEntries(
+        cls.accommodations.map(([n, a]) => [demoEmail(n), a])
+      ),
     })),
-  }));
+    items: sampleItems(now),
+    existing,
+  };
 }
 
 export interface SeedResult {
   assignments: number;
   submissions: number;
   marks: number;
-  rowsBuilt: number;
+  end: { kind: FillKind; sessionId: string }[];
+  pause: string[];
+  studentPauses: { sessionId: string; keys: string[] }[];
 }
 
 export async function seedGradebookDemo(
@@ -581,6 +521,7 @@ export async function seedGradebookDemo(
   uid: string,
   orgId: string,
   secret: string,
+  created: CreatedItem[],
   now: number
 ): Promise<SeedResult> {
   const rosterSnap = await db.collection(`users/${uid}/rosters`).get();
@@ -593,6 +534,9 @@ export async function seedGradebookDemo(
       'Import the demo classes first.'
     );
   }
+  const rosterIdBySlug = new Map(
+    CLASSES.map((cls, i) => [cls.slug, (rosters[i] as DocSnap).id])
+  );
 
   const switchRef = db.doc('admin_settings/gradebook_index');
   if ((await switchRef.get()).get('enabled') !== true)
@@ -688,24 +632,9 @@ export async function seedGradebookDemo(
     isDefault: false,
     updatedAt: now,
   });
-
-  const secretKey = secret;
-  const plans = CLASSES.map((cls, i) => {
-    const r = rosters[i] as admin.firestore.QueryDocumentSnapshot;
-    const name: unknown = r.get('name');
-    return planClass(
-      db,
-      cls,
-      { id: r.id, name: typeof name === 'string' ? name : cls.title },
-      uid,
-      secretKey,
-      now
-    );
-  });
-
-  for (const p of plans) {
-    await w.set(db.doc(`users/${uid}/gradebook_classes/${p.rosterId}`), {
-      rosterId: p.rosterId,
+  for (const rosterId of rosterIdBySlug.values()) {
+    await w.set(db.doc(`users/${uid}/gradebook_classes/${rosterId}`), {
+      rosterId,
       ownerUid: uid,
       editorUids: [],
       configRef: { source: 'personal', configId: SETTINGS_ID },
@@ -715,49 +644,123 @@ export async function seedGradebookDemo(
       cardLayouts: {},
       updatedAt: now,
     });
-    for (const s of p.sessions) {
-      await w.set(s.ref, s.session);
-      if (s.keyRef && s.key) await w.set(s.keyRef, s.key);
-      await w.set(db.doc(`gradebook_columns/${s.sid}`), {
-        kind: s.a.kind,
-        sessionId: s.sid,
-        ownerUid: uid,
-        editorUids: [],
-        category: s.a.category,
-        countsTowardOverall: s.a.counts !== false,
-        maxPointsOverride: null,
-        attemptPolicy: s.a.attemptPolicy ?? 'latest',
-        targets: s.columnTargets,
-        hiddenInRosterIds: [],
-        updatedAt: now,
+  }
+  const column = (
+    a: DemoAssignment,
+    sid: string,
+    targets: DemoTarget[]
+  ): Promise<void> =>
+    w.set(db.doc(`gradebook_columns/${sid}`), {
+      kind: a.kind,
+      sessionId: sid,
+      ownerUid: uid,
+      editorUids: [],
+      category: a.category,
+      countsTowardOverall: a.counts !== false,
+      maxPointsOverride: null,
+      attemptPolicy: a.attemptPolicy ?? 'latest',
+      targets,
+      hiddenInRosterIds: [],
+      updatedAt: now,
+    });
+
+  const work: ClassWork[] = [];
+
+  const result: SeedResult = {
+    assignments: 0,
+    submissions: 0,
+    marks: 0,
+    end: [],
+    pause: [],
+    studentPauses: [],
+  };
+  const uidFor = (email: string) => demoStudentUid(secret, email);
+  for (const item of created) {
+    const a = ASSIGNMENTS.find((x) => x.key === item.key);
+    if (!a || a.kind !== item.kind) continue;
+    const sessionRef = db.collection(COLLECTION[item.kind]).doc(item.sessionId);
+    const session = (await sessionRef.get()).data();
+    if (!session || session.teacherUid !== uid) continue;
+    const { dueAt, openAt, createdAt } = sampleDates(a, now);
+    const past = dueAt < now;
+    const publishedAt =
+      a.unpublished || !past ? null : Math.min(now - 3_600_000, dueAt + DAY);
+    await sessionRef.update({
+      createdAt,
+      ...(item.kind === 'quiz' && a.live !== 'scheduled'
+        ? { startedAt: openAt }
+        : {}),
+      gbDemo: true,
+      ...(publishedAt ? { scorePublishedAt: publishedAt } : {}),
+    });
+    for (const ref of await assignmentRefs(db, uid, item.kind, item.sessionId))
+      await backdateIfExists(ref, createdAt);
+    await backdateIfExists(
+      db.doc(`users/${uid}/${LIBRARY_COLLECTION[item.kind]}/${item.libraryId}`),
+      createdAt
+    );
+    const filled: FillResult = await fillSession(db, {
+      kind: item.kind,
+      sessionId: item.sessionId,
+      teacherUid: uid,
+      orgId,
+      key: fillKey(a),
+      sampleSlugs: SAMPLE_SLUGS,
+      skipEmail: MOCK_STUDENT_EMAIL,
+      uidFor,
+      now,
+      overwrite: true,
+      ...studentDocIds(item.kind, secret),
+    });
+    result.assignments++;
+    result.submissions += filled.written;
+    await column(a, item.sessionId, (a.columnTargets ?? []).map(tag));
+    for (const cls of CLASSES) {
+      const rosterId = rosterIdBySlug.get(cls.slug) ?? '';
+      const mine = filled.states.filter((x) => x.classId === cls.slug);
+      work.push({
+        a,
+        sid: item.sessionId,
+        dueAt,
+        rosterId,
+        students: mine.map((x) => ({ uid: x.uid, email: x.email })),
+        state: Object.fromEntries(mine.map((x) => [x.uid, x.state])),
       });
     }
+    const ended = session.status === 'ended' || session.status === 'inactive';
+    if (past && !ended && item.kind !== 'guided-learning')
+      result.end.push({ kind: item.kind, sessionId: item.sessionId });
+    if (a.live === 'paused' && session.status !== 'paused')
+      result.pause.push(item.sessionId);
+    if (a.live === 'active' && item.kind === 'quiz')
+      result.studentPauses.push({
+        sessionId: item.sessionId,
+        keys: filled.inProgressKeys.slice(0, 3),
+      });
   }
   await w.flush();
-  // Sessions first so each response trigger finds its session.
-  for (const p of plans)
-    for (const s of p.sessions)
-      for (const d of s.docs) await w.set(d.ref, d.data);
-  await w.flush();
+  await db
+    .doc(MANIFEST(uid))
+    .set({ items: created, updatedAt: now }, { merge: true });
 
-  let marks = 0;
-  for (const p of plans) {
+  for (const cls of CLASSES) {
     const taken = new Set<string>();
-    for (const m of MARKS[p.cls.slug] ?? []) {
-      const s = p.sessions.find((x) => x.a.key === m.a);
-      const st = s ? pickStudent(p, s, m, taken) : null;
-      if (!s || !st) continue;
-      const markId = `${s.sid}__${st.uid}`;
+    const rosterId = rosterIdBySlug.get(cls.slug) ?? '';
+    for (const m of MARKS[cls.slug] ?? []) {
+      const cw = work.find((x) => x.a.key === m.a && x.rosterId === rosterId);
+      const st = cw ? pickStudent(cw, m, taken) : null;
+      if (!cw || !st) continue;
+      const markId = `${cw.sid}__${st.uid}`;
       taken.add(markId);
-      marks++;
-      const at = Math.min(now - 3_600_000, s.dueAt + DAY + m.s * 600_000);
+      result.marks++;
+      const at = Math.min(now - 3_600_000, cw.dueAt + DAY + m.s * 600_000);
       const mark = {
-        kind: s.a.kind,
-        sessionId: s.sid,
+        kind: cw.a.kind,
+        sessionId: cw.sid,
         studentUid: st.uid,
         ownerUid: uid,
         editorUids: [],
-        rosterIds: [p.rosterId],
+        rosterIds: [rosterId],
         override: m.override !== undefined ? { points: m.override, at } : null,
         comment: m.comment
           ? { text: m.comment[0], shared: m.comment[1], at }
@@ -819,18 +822,75 @@ export async function seedGradebookDemo(
       updatedAt: now,
     });
   }
+  return result;
+}
 
-  // Build rows here rather than waiting on the index triggers and the scheduled recompute.
-  const sessions = plans.flatMap((p) => p.sessions);
-  const rebuild = async (list: PlannedSession[]): Promise<void> => {
-    for (const s of list) await recomputeSession(db, s.a.kind, s.sid);
+export async function finishGradebookDemo(
+  db: Firestore,
+  uid: string,
+  now: number
+): Promise<{ rowsBuilt: number; retakes: number }> {
+  const items = await readManifest(db, uid);
+  const sessions: { kind: string; sid: string }[] = [];
+  const retakeSids: string[] = [];
+  const w = new Writer(db);
+  for (const item of items) {
+    const a = ASSIGNMENTS.find((x) => x.key === item.key);
+    if (!a) continue;
+    const coll = COLLECTION[item.kind];
+    const ref = db.collection(coll).doc(item.sessionId);
+    const snap = await ref.get();
+    if (!snap.exists) continue;
+    sessions.push({ kind: item.kind, sid: item.sessionId });
+    const { dueAt } = sampleDates(a, now);
+    if (dueAt < now && snap.get('status') === 'ended')
+      await ref.update({ endedAt: dueAt });
+    if (item.kind === 'quiz' && (a.attemptLimit ?? 1) > 1)
+      retakeSids.push(item.sessionId);
+  }
+  await w.flush();
+
+  const rebuild = async (list: { kind: string; sid: string }[]) => {
+    for (const s of list)
+      await recomputeSession(db, s.kind as DemoAssignment['kind'], s.sid);
   };
   await rebuild(sessions);
-  // Retakes land after the first attempt is on the row, so the row keeps both attempts.
-  const retakes = plans.flatMap((p) => p.retakes);
-  for (const x of retakes) await w.set(x.ref, x.data);
+
+  let retakes = 0;
+  for (const sid of retakeSids) {
+    const item = items.find((x) => x.sessionId === sid);
+    const a = ASSIGNMENTS.find((x) => x.key === item?.key);
+    if (!a) continue;
+    const key = fillKey(a);
+    const right = new Map(key.map((q) => [q.id, q.correctAnswer]));
+    const snap = await db.collection(`quiz_sessions/${sid}/responses`).get();
+    for (const d of snap.docs) {
+      const r = d.data();
+      if (r.status !== 'completed' || (r.completedAttempts ?? 0) > 1) continue;
+      const answers = (r.answers ?? []) as Doc[];
+      const pct =
+        answers.filter((x) => right.get(String(x.questionId)) === x.answer)
+          .length / Math.max(1, answers.length);
+      const rr = rng(`retake:${sid}:${d.id}`);
+      if (pct >= 0.7 || rr() >= 0.8) continue;
+      const submittedAt = Number(r.submittedAt) || now - DAY;
+      const retakeAt = Math.min(now - 600_000, submittedAt + 2 * DAY);
+      await w.set(d.ref, {
+        ...r,
+        answers: key.map((q, i) => ({
+          questionId: q.id,
+          answer: rr() < 0.85 ? q.correctAnswer : (q.incorrectAnswers[0] ?? ''),
+          answeredAt: retakeAt - (key.length - i) * 45_000,
+          takeIndex: 1,
+        })),
+        submittedAt: retakeAt,
+        completedAttempts: 2,
+      });
+      retakes++;
+    }
+  }
   await w.flush();
-  await rebuild(sessions.filter((s) => retakes.some((x) => x.sid === s.sid)));
+  await rebuild(sessions.filter((s) => retakeSids.includes(s.sid)));
 
   const sids = sessions.map((s) => s.sid);
   let rowsBuilt = 0;
@@ -842,25 +902,246 @@ export async function seedGradebookDemo(
     rowsBuilt += snap.size;
     for (const d of snap.docs) await projectRow(db, d.data() as IndexRow, null);
   }
-  return {
-    assignments: sids.length,
-    submissions: plans.reduce(
-      (n, p) => n + p.sessions.reduce((m, s) => m + s.docs.length, 0),
-      0
-    ),
-    marks,
-    rowsBuilt,
-  };
+  await releaseRunLock(db, uid);
+  return { rowsBuilt, retakes };
 }
 
-/** Deletes everything the seed wrote; returns the demo roster ids for the client to delete. */
+async function flashcardKey(
+  db: Firestore,
+  sessionId: string
+): Promise<FillKeyQuestion[]> {
+  const ref = db.collection(COLLECTION.flashcards).doc(sessionId);
+  const session = (await ref.get()).data() ?? {};
+  if (session.kind !== 'check') return [];
+  const raw: unknown = session.cardsInContent
+    ? (await ref.collection('content').doc('cards').get()).get('cards')
+    : session.cards;
+  const cards = (Array.isArray(raw) ? (raw as Doc[]) : []).filter(
+    (c) => typeof c.id === 'string'
+  );
+  const settings = (session.lockedSettings ?? {}) as Doc;
+  const side = settings.showFirst === 'definition' ? 'term' : 'definition';
+  const answers = cards.map((c) =>
+    typeof c[side] === 'string' ? c[side] : ''
+  );
+  const count =
+    typeof settings.testCount === 'number'
+      ? Math.min(settings.testCount, cards.length)
+      : cards.length;
+  return cards.slice(0, count).map((c, i) => ({
+    id: String(c.id),
+    type: 'MC',
+    correctAnswer: answers[i],
+    incorrectAnswers: [1, 2, 3]
+      .map((k) => answers[(i + k) % answers.length])
+      .filter((x) => x !== answers[i]),
+  }));
+}
+
+export async function backdateIfExists(
+  ref: DocRef,
+  createdAt: number
+): Promise<void> {
+  try {
+    await ref.update({ createdAt, updatedAt: createdAt });
+  } catch (err) {
+    const code: unknown =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? err.code
+        : undefined;
+    if (code !== 5 && code !== 'not-found') throw err;
+  }
+}
+
+async function assignmentRefs(
+  db: Firestore,
+  uid: string,
+  kind: FillKind,
+  sessionId: string
+): Promise<DocRef[]> {
+  const coll = db.collection(`users/${uid}/${ASSIGNMENT_COLLECTION[kind]}`);
+  if (kind !== 'activity-wall') return [coll.doc(sessionId)];
+  const snap = await coll.where('sessionId', '==', sessionId).get();
+  return snap.docs.map((d) => d.ref);
+}
+
+const studentDocIds = (
+  kind: FillKind,
+  secret: string
+): { docIdFor?: (uid: string, sessionId: string) => string } =>
+  kind === 'mini-app'
+    ? {
+        docIdFor: (uid, sessionId) =>
+          computeAssignmentPseudonym(uid, sessionId, secret),
+      }
+    : kind === 'activity-wall'
+      ? { docIdFor: (uid) => `${PREFIX}${uid.slice(0, 40)}` }
+      : {};
+
+const miniAppWrong = (type: unknown, correct: unknown): string[] => {
+  if (type === 'tf') return [String(correct) === 'true' ? 'false' : 'true'];
+  if (type === 'numeric' && typeof correct === 'number')
+    return [String(correct + 1)];
+  return ['not sure'];
+};
+
+async function miniAppKey(
+  db: Firestore,
+  sessionId: string
+): Promise<FillKeyQuestion[]> {
+  const ref = db.collection(COLLECTION['mini-app']).doc(sessionId);
+  const session = (await ref.get()).data() ?? {};
+  if (session.resultsVersion !== 2 || session.mode !== 'submissions') return [];
+  const manifest = (session.manifest ?? {}) as Doc;
+  const keyed: unknown = (await ref.collection('private').doc('key').get()).get(
+    'questions'
+  );
+  const keys = (keyed && typeof keyed === 'object' ? keyed : {}) as Record<
+    string,
+    Doc
+  >;
+  const questions = Array.isArray(manifest.questions)
+    ? (manifest.questions as Doc[])
+    : [];
+  return questions.flatMap((q) => {
+    const id = typeof q.id === 'string' ? q.id : '';
+    const k = keys[id];
+    if (!id || !k || q.type === 'other') return [];
+    const correct: unknown =
+      q.type === 'short' && Array.isArray(k.accepted)
+        ? (k.accepted as unknown[])[0]
+        : k.correct;
+    if (
+      typeof correct !== 'string' &&
+      typeof correct !== 'number' &&
+      typeof correct !== 'boolean'
+    )
+      return [];
+    return [
+      {
+        id,
+        type: 'MC',
+        correctAnswer: String(correct),
+        incorrectAnswers: miniAppWrong(q.type, correct),
+        points: typeof q.points === 'number' ? q.points : 1,
+      },
+    ];
+  });
+}
+
+export async function fillAssignment(
+  db: Firestore,
+  uid: string,
+  orgId: string,
+  secret: string,
+  input: { kind: FillKind; sessionId: string; key?: FillKeyQuestion[] },
+  now: number
+): Promise<FillResult> {
+  let key = input.key;
+  if (!key && input.kind === 'video-activity') {
+    const raw: unknown = (
+      await db
+        .doc(`${COLLECTION['video-activity']}/${input.sessionId}/key/answers`)
+        .get()
+    ).get('questions');
+    key = Array.isArray(raw) ? (raw as FillKeyQuestion[]) : [];
+  }
+  if (!key && input.kind === 'guided-learning') {
+    const raw: unknown = (
+      await db
+        .doc(`users/${uid}/guided_learning_assignments/${input.sessionId}`)
+        .get()
+    ).get('answerKeys');
+    key = Object.entries(
+      raw && typeof raw === 'object' ? (raw as Record<string, Doc>) : {}
+    ).flatMap(([id, k]) => {
+      const choices = Array.isArray(k.choices) ? k.choices.map(String) : [];
+      const correct =
+        typeof k.correctAnswer === 'string' ? k.correctAnswer : '';
+      return k.type === 'multiple-choice' && correct
+        ? [
+            {
+              id,
+              type: 'MC',
+              correctAnswer: correct,
+              incorrectAnswers: choices.filter((c) => c !== correct),
+            },
+          ]
+        : [];
+    });
+  }
+  if (!key && input.kind === 'flashcards') {
+    key = await flashcardKey(db, input.sessionId);
+  }
+  if (!key && input.kind === 'mini-app') {
+    key = await miniAppKey(db, input.sessionId);
+  }
+  if (!key && input.kind === 'activity-wall') {
+    key = [
+      {
+        id: 'post',
+        type: 'free-response',
+        correctAnswer: '',
+        incorrectAnswers: [],
+      },
+    ];
+  }
+  if (!key && input.kind === 'writing') {
+    const grading: unknown = (
+      await db.collection(COLLECTION.writing).doc(input.sessionId).get()
+    ).get('grading');
+    key = [
+      {
+        id: 'piece',
+        type: 'free-response',
+        correctAnswer: '',
+        incorrectAnswers: [],
+        points: writingGradingMax(grading) ?? 0,
+      },
+    ];
+  }
+  if (!key || key.length === 0) {
+    throw new HttpsError('failed-precondition', 'No questions to answer.');
+  }
+  try {
+    return await fillSession(db, {
+      kind: input.kind,
+      sessionId: input.sessionId,
+      teacherUid: uid,
+      orgId,
+      key: key.map((q) => ({
+        id: String(q.id),
+        type: String(q.type),
+        correctAnswer: String(q.correctAnswer ?? ''),
+        incorrectAnswers: Array.isArray(q.incorrectAnswers)
+          ? q.incorrectAnswers.map(String)
+          : [],
+        points: typeof q.points === 'number' ? q.points : 1,
+      })),
+      sampleSlugs: SAMPLE_SLUGS,
+      skipEmail: MOCK_STUDENT_EMAIL,
+      uidFor: (email) => demoStudentUid(secret, email),
+      now,
+      ...studentDocIds(input.kind, secret),
+    });
+  } catch (err) {
+    if (err instanceof Error && err.message === 'not-owner')
+      throw new HttpsError('permission-denied', 'Not your assignment.');
+    throw err;
+  }
+}
+
 export async function removeGradebookDemo(
   db: Firestore,
   uid: string,
   orgId: string,
   secret: string,
   sweepDelayMs = 20_000
-): Promise<{ sessions: number; rosterIds: string[] }> {
+): Promise<{
+  sessions: number;
+  rosterIds: string[];
+  library: { kind: FillKind; libraryId: string; driveFileId: string }[];
+}> {
   const w = new Writer(db);
   const studentUids = new Set<string>();
   for (const cls of CLASSES) {
@@ -870,8 +1151,11 @@ export async function removeGradebookDemo(
       if (typeof e === 'string') studentUids.add(demoStudentUid(secret, e));
     await w.delete(ref);
   }
+  await w.flush();
 
+  const items = await readManifest(db, uid);
   const sids: string[] = [];
+  const library = new Map(items.map((i) => [i.libraryId, i]));
   for (const [kind, coll] of Object.entries(COLLECTION)) {
     const snap = await db
       .collection(coll)
@@ -879,13 +1163,33 @@ export async function removeGradebookDemo(
       .where('gbDemo', '==', true)
       .get();
     for (const d of snap.docs) {
-      if (!d.id.startsWith(PREFIX)) continue;
       sids.push(d.id);
       await db.recursiveDelete(d.ref);
-      if (kind === 'quiz')
-        await db.recursiveDelete(
-          db.doc(`users/${uid}/quiz_assignments/${d.id}`)
-        );
+      if (isKind(kind))
+        for (const ref of await assignmentRefs(db, uid, kind, d.id)) {
+          const a = (await ref.get()).data() ?? {};
+          const libraryId: unknown =
+            a.quizId ?? a.activityId ?? a.setId ?? a.appId ?? a.itemId;
+          const driveFileId: unknown =
+            a.quizDriveFileId ??
+            a.activityDriveFileId ??
+            a.setDriveFileId ??
+            '';
+          if (
+            typeof libraryId === 'string' &&
+            typeof driveFileId === 'string' &&
+            (driveFileId || !DRIVE_KINDS.has(kind)) &&
+            !library.has(libraryId)
+          )
+            library.set(libraryId, {
+              key: '',
+              kind,
+              sessionId: d.id,
+              libraryId,
+              driveFileId,
+            });
+          await db.recursiveDelete(ref);
+        }
     }
   }
   const sweep = async (): Promise<void> => {
@@ -903,12 +1207,13 @@ export async function removeGradebookDemo(
   };
   await sweep();
 
+  const sidSet = new Set(sids);
   const marks = await db
     .collection('gradebook_marks')
     .where('ownerUid', '==', uid)
     .get();
   for (const d of marks.docs)
-    if (d.id.startsWith(PREFIX)) await db.recursiveDelete(d.ref);
+    if (sidSet.has(String(d.get('sessionId')))) await db.recursiveDelete(d.ref);
   for (const sid of sids) {
     await w.delete(db.doc(`gradebook_columns/${sid}`));
     await w.delete(db.doc(`grade_index_sessions/${sid}`));
@@ -926,6 +1231,7 @@ export async function removeGradebookDemo(
   }
   await w.delete(db.doc(`users/${uid}/gradebook_settings/${SETTINGS_ID}`));
   await w.delete(db.doc(`grading_period_sets/${PERIOD_SET_ID}`));
+  await w.delete(db.doc(MANIFEST(uid)));
   await w.flush();
 
   const ltRef = db.doc(`users/${uid}/userProfile/learningTargets`);
@@ -941,13 +1247,63 @@ export async function removeGradebookDemo(
       { merge: true }
     );
 
-  // Delete triggers can rewrite a row or projection moments later; sweep once more.
   await sleep(sweepDelayMs);
   await sweep();
-  return { sessions: sids.length, rosterIds };
+  return {
+    sessions: sids.length,
+    rosterIds,
+    library: [...library.values()].map(({ kind, libraryId, driveFileId }) => ({
+      kind,
+      libraryId,
+      driveFileId,
+    })),
+  };
 }
 
-type DemoRequest = { action?: unknown };
+type DemoRequest = {
+  action?: unknown;
+  created?: unknown;
+  item?: unknown;
+  kind?: unknown;
+  sessionId?: unknown;
+  key?: unknown;
+};
+
+const ID = /^[A-Za-z0-9_-]{1,128}$/;
+const isKind = (k: unknown): k is FillKind =>
+  k === 'quiz' ||
+  k === 'video-activity' ||
+  k === 'guided-learning' ||
+  k === 'flashcards' ||
+  k === 'mini-app' ||
+  k === 'writing' ||
+  k === 'activity-wall';
+
+function readCreated(raw: unknown): CreatedItem[] {
+  if (!Array.isArray(raw) || raw.length > ASSIGNMENTS.length) {
+    throw new HttpsError('invalid-argument', 'Bad item list.');
+  }
+  return raw.map((x: unknown) => {
+    const o = (x ?? {}) as Record<string, unknown>;
+    const ok =
+      typeof o.key === 'string' &&
+      isKind(o.kind) &&
+      [o.sessionId, o.libraryId].every(
+        (v) => typeof v === 'string' && ID.test(v)
+      ) &&
+      typeof o.driveFileId === 'string' &&
+      (ID.test(o.driveFileId) ||
+        (!DRIVE_KINDS.has(o.kind) && o.driveFileId === ''));
+    if (!ok) throw new HttpsError('invalid-argument', 'Bad item.');
+    return {
+      key: o.key as string,
+      kind: o.kind as FillKind,
+      sessionId: o.sessionId as string,
+      libraryId: o.libraryId as string,
+      driveFileId: o.driveFileId as string,
+    };
+  });
+}
 
 export const gradebookDemoV1 = onCall(
   {
@@ -980,14 +1336,57 @@ export const gradebookDemoV1 = onCall(
     const secret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
     if (!secret)
       throw new HttpsError('internal', 'Server configuration missing.');
-    const action = (request.data as DemoRequest | null)?.action;
+    const data = (request.data ?? {}) as DemoRequest;
+    const uid = request.auth.uid;
     const now = Date.now();
-    if (action === 'prepare')
-      return { classes: await prepareGradebookDemo(db, orgId, email, now) };
-    if (action === 'seed')
-      return seedGradebookDemo(db, request.auth.uid, orgId, secret, now);
-    if (action === 'remove')
-      return removeGradebookDemo(db, request.auth.uid, orgId, secret);
-    throw new HttpsError('invalid-argument', 'Unknown action.');
+    switch (data.action) {
+      case 'prepare':
+        return prepareGradebookDemo(db, orgId, uid, email, now);
+      case 'seed':
+        return seedGradebookDemo(
+          db,
+          uid,
+          orgId,
+          secret,
+          readCreated(data.created),
+          now
+        );
+      case 'record': {
+        const [item] = readCreated([data.item]);
+        await recordCreatedItem(db, uid, item);
+        return { recorded: true };
+      }
+      case 'finish':
+        return finishGradebookDemo(db, uid, now);
+      case 'release':
+        await releaseRunLock(db, uid);
+        return { released: true };
+      case 'fill': {
+        if (
+          !isKind(data.kind) ||
+          typeof data.sessionId !== 'string' ||
+          !ID.test(data.sessionId) ||
+          (data.key !== undefined &&
+            (!Array.isArray(data.key) || data.key.length > 500))
+        )
+          throw new HttpsError('invalid-argument', 'Bad fill request.');
+        return fillAssignment(
+          db,
+          uid,
+          orgId,
+          secret,
+          {
+            kind: data.kind,
+            sessionId: data.sessionId,
+            key: data.key as FillKeyQuestion[] | undefined,
+          },
+          now
+        );
+      }
+      case 'remove':
+        return removeGradebookDemo(db, uid, orgId, secret);
+      default:
+        throw new HttpsError('invalid-argument', 'Unknown action.');
+    }
   }
 );

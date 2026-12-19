@@ -1,1 +1,0 @@
-claude/project-thread-4imbfg (Release 2026.11.24 branch, merged in #6672)

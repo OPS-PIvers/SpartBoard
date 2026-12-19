@@ -1,12 +1,5 @@
-import React, { useState } from 'react';
-import {
-  Check,
-  CheckCircle2,
-  Loader2,
-  RotateCcw,
-  Trophy,
-  X as XIcon,
-} from 'lucide-react';
+import React from 'react';
+import { Check, CheckCircle2, Trophy, X as XIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type {
   FlashcardAnswerLogEntry,
@@ -20,14 +13,17 @@ import {
 } from '@/utils/flashcardResultsVisibility';
 import { ResultsProtectionGate } from '@/components/student/ResultsProtectionGate';
 import { getFlashcardSides } from './playerUtils';
+import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
+import type { AttemptsLeft } from '@/utils/studentAttempts';
 
 interface FlashcardCheckResultsProps {
   session: FlashcardSession;
   progress: FlashcardProgress;
-  /** The student's own progress doc, for the results tab-away count. */
   progressDocPath?: string | null;
-  /** Starts another attempt; absent when none is left. */
   onTryAgain?: () => Promise<void>;
+  attemptsLeft?: AttemptsLeft;
+  /** The results open only in a school Chrome profile. */
+  schoolProfile?: boolean;
 }
 
 const answered = (entry: FlashcardAnswerLogEntry): boolean =>
@@ -42,27 +38,13 @@ export const FlashcardCheckResults: React.FC<FlashcardCheckResultsProps> = (
     <LegacyResults {...props} />
   );
 
-/** Why the Check was submitted for the student, and Try again while attempts remain. */
 const AttemptActions: React.FC<{
   forced: FlashcardProgress['forcedSubmit'];
   onTryAgain?: () => Promise<void>;
-}> = ({ forced, onTryAgain }) => {
+  attemptsLeft?: AttemptsLeft;
+}> = ({ forced, onTryAgain, attemptsLeft = null }) => {
   const { t } = useTranslation();
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
   if (!forced && !onTryAgain) return null;
-  const tryAgain = async () => {
-    if (!onTryAgain) return;
-    setBusy(true);
-    setFailed(false);
-    try {
-      await onTryAgain();
-    } catch (err) {
-      console.error('[FlashcardCheckResults] Try again failed:', err);
-      setFailed(true);
-      setBusy(false);
-    }
-  };
   return (
     <div className="mt-5 flex flex-col items-center gap-3 text-center">
       {forced && (
@@ -76,36 +58,23 @@ const AttemptActions: React.FC<{
         </p>
       )}
       {onTryAgain && (
-        // no-tour-anchor: student page; live tours run in the teacher app
-        <button
-          type="button"
-          onClick={() => void tryAgain()}
-          disabled={busy}
-          className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700 disabled:opacity-60"
-        >
-          {busy ? (
-            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-          ) : (
-            <RotateCcw aria-hidden="true" className="h-4 w-4" />
-          )}
-          {t('flashcards.assignment.tryAgain')}
-        </button>
-      )}
-      {failed && (
-        <p role="alert" className="text-sm font-semibold text-rose-700">
-          {t('flashcards.assignment.tryAgainError')}
-        </p>
+        <AttemptsLeftNote
+          left={attemptsLeft}
+          onTryAgain={onTryAgain}
+          buttonClassName="bg-rose-600 text-white hover:bg-rose-700"
+        />
       )}
     </div>
   );
 };
 
-/** Quiz's submitted screen and full review, behind its results protection. */
 const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
   session,
   progress,
   progressDocPath = null,
   onTryAgain,
+  attemptsLeft,
+  schoolProfile = false,
 }) => {
   const { t } = useTranslation();
   const { visibility, protection, publishedAt } =
@@ -150,6 +119,7 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
           <AttemptActions
             forced={progress.forcedSubmit}
             onTryAgain={onTryAgain}
+            attemptsLeft={attemptsLeft}
           />
         </section>
       </div>
@@ -169,8 +139,8 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
       responseDocPath={progressDocPath}
       tabWarnings={progress.resultsTabWarnings ?? 0}
       lockedOut={progress.resultsLockedOut === true}
-      light
       backHref="/my-assignments"
+      schoolProfile={schoolProfile}
     >
       <div className="h-full overflow-y-auto bg-slate-100 px-4 py-6 sm:px-6">
         <div className="mx-auto max-w-2xl">
@@ -216,6 +186,7 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
             <AttemptActions
               forced={progress.forcedSubmit}
               onTryAgain={onTryAgain}
+              attemptsLeft={attemptsLeft}
             />
           </section>
 
@@ -246,7 +217,6 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
       </div>
     </ResultsProtectionGate>
   );
-  // The lock screen hides the page, so Try again sits below it.
   if (progress.resultsLockedOut !== true || !onTryAgain) return gate;
   return (
     <div className="flex h-full flex-col">
@@ -255,6 +225,7 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
         <AttemptActions
           forced={progress.forcedSubmit}
           onTryAgain={onTryAgain}
+          attemptsLeft={attemptsLeft}
         />
       </div>
     </div>
@@ -271,7 +242,6 @@ const ReviewItem: React.FC<{
   const { t } = useTranslation();
   const correct = entry.correct === true;
   const speak = entry.type === 'speak';
-  // A Speak card is the term said aloud, so the term is the prompt and the definition the answer.
   const sides = speak
     ? { prompt: card.term, answer: card.definition }
     : getFlashcardSides(card, showFirst);
@@ -320,7 +290,6 @@ const ReviewItem: React.FC<{
   );
 };
 
-/** Checks from before Quiz-style rules keep their score and missed-cards list. */
 const LegacyResults: React.FC<FlashcardCheckResultsProps> = ({
   session,
   progress,
@@ -391,7 +360,6 @@ const LegacyResults: React.FC<FlashcardCheckResultsProps> = ({
                       const card = cardsById.get(entry.cardId);
                       if (!card) return null;
                       const sides = getFlashcardSides(card, showFirst);
-                      // A Speak miss has no typed answer; the term is what to practice.
                       if (entry.type === 'speak') {
                         return (
                           <li

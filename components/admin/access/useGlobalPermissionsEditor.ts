@@ -12,6 +12,7 @@ import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { logError } from '@/utils/logError';
+import { lowercasedEmails } from '@/utils/betaAccess';
 import {
   PAPER_HANDWRITTEN_DEFAULT_DAILY_LIMIT,
   PAPER_HANDWRITTEN_FEATURE,
@@ -29,11 +30,9 @@ import type {
   SpeechToTextUsage,
 } from '@/types';
 
-/** Features with an AI daily usage limit. */
 export const GEMINI_FEATURES: GlobalFeature[] = [
   'gemini-functions',
   'smart-poll',
-  'embed-mini-app',
   'video-activity-audio-transcription',
   PAPER_HANDWRITTEN_FEATURE,
   'quiz',
@@ -56,13 +55,11 @@ export const GEMINI_FEATURES: GlobalFeature[] = [
   SPEECH_TIDY_UP_FEATURE,
 ];
 
-/** Daily limits the server applies to admins too. */
 export const ADMIN_LIMITED_FEATURES: GlobalFeature[] = [
   'quiz-translation',
   'help-center-ai',
 ];
 
-/** A second daily limit on a feature's row, saved beside `dailyLimit` in its config. */
 export interface ExtraDailyLimit {
   title: string;
   limitKey: string;
@@ -71,7 +68,6 @@ export interface ExtraDailyLimit {
   note: string;
 }
 
-/** Features with a second AI daily limit; the server reads the same config keys. */
 export const EXTRA_DAILY_LIMITS: Partial<
   Record<GlobalFeature, ExtraDailyLimit>
 > = {
@@ -84,25 +80,20 @@ export const EXTRA_DAILY_LIMITS: Partial<
   },
 };
 
-/** What a daily limit counts, where the default "per day" wording would mislead. */
 export const DAILY_LIMIT_NOTES: Partial<Record<GlobalFeature, string>> = {
   [SPEECH_AI_TRANSCRIPTION_FEATURE]: 'phrases per student, per day.',
   [SPEECH_TIDY_UP_FEATURE]: 'tidy-ups per student, per day.',
 };
 
-/** A district-wide monthly limit on a feature's row, saved in its config. */
 export interface MonthlyCap {
   capKey: string;
-  /** In stored units. */
   defaultValue: number;
-  /** Stored units per unit shown, e.g. 60 for seconds shown as minutes. */
   perUnit: number;
   unit: string;
   shortUnit: string;
   usageField: keyof SpeechToTextUsage;
 }
 
-/** Features with a monthly limit; the server reads the same config key. */
 export const MONTHLY_CAPS: Partial<Record<GlobalFeature, MonthlyCap>> = {
   [SPEECH_AI_TRANSCRIPTION_FEATURE]: {
     capKey: SPEECH_ROW_KEYS.monthlyCapSeconds,
@@ -122,7 +113,6 @@ export const MONTHLY_CAPS: Partial<Record<GlobalFeature, MonthlyCap>> = {
   },
 };
 
-/** Features whose admin card picks the Gemini model tier. */
 export const MODEL_TIER_FEATURES: GlobalFeature[] = [PAPER_HANDWRITTEN_FEATURE];
 
 export type AiModelTier = 'standard' | 'advanced';
@@ -142,7 +132,6 @@ export const defaultDailyLimit = (featureId: GlobalFeature): number => {
 
 const lower = (e: string) => e.trim().toLowerCase();
 
-/** The live Beta list with only this admin's adds and removes (against what the page loaded) applied. */
 export const mergeBetaEdits = (
   live: readonly string[],
   baseline: readonly string[],
@@ -159,14 +148,12 @@ export const mergeBetaEdits = (
   ];
 };
 
-/** Load, edit and save `global_permissions/*` docs for an admin page. */
 export const useGlobalPermissionsEditor = () => {
   const { user, isAdmin } = useAuth();
   const { addToast } = useDashboard();
   const [permissions, setPermissionsState] = useState<
     Map<string, GlobalFeaturePermission>
   >(new Map());
-  // Mirrors `permissions` synchronously so a save right after an edit sees it.
   const permissionsRef = useRef<Map<string, GlobalFeaturePermission>>(
     new Map()
   );
@@ -184,17 +171,13 @@ export const useGlobalPermissionsEditor = () => {
     },
     []
   );
-  // Last state read from or written to Firestore, for discarding unsaved edits.
   const [stored, setStored] = useState<Map<string, GlobalFeaturePermission>>(
     new Map()
   );
-  // Written with every setStored so a discard from a stale closure sees fresh saves.
   const storedRef = useRef<Map<string, GlobalFeaturePermission>>(new Map());
-  // Bumped per edit so a save can tell whether the user edited the feature while it was in flight.
   const editVersionsRef = useRef<Map<string, number>>(new Map());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<Set<string>>(new Set());
-  // In-flight save count per feature, so overlapping saves keep it marked saving.
   const inFlightRef = useRef<Map<string, number>>(new Map());
   const [unsavedChanges, setUnsavedChanges] = useState<Set<string>>(new Set());
 
@@ -213,7 +196,6 @@ export const useGlobalPermissionsEditor = () => {
     }
     if (isAdmin === null) return;
     let cancelled = false;
-    // Org-only admins can't read the original (beta rosters); they get the stripped mirror.
     getDocs(
       collection(
         db,
@@ -256,7 +238,6 @@ export const useGlobalPermissionsEditor = () => {
           betaUsers: [],
           enabled: defaults.defaultEnabled,
           buildings: [],
-          // Show the in-code tier floor the runtime already enforces on a missing doc.
           ...(defaults.defaultMinTier
             ? { minTier: defaults.defaultMinTier }
             : {}),
@@ -280,7 +261,6 @@ export const useGlobalPermissionsEditor = () => {
     [permissions, resolvePermission]
   );
 
-  /** The permission as last saved, ignoring unsaved edits. */
   const getSavedPermission = useCallback(
     (featureId: GlobalFeature) => resolvePermission(stored, featureId),
     [stored, resolvePermission]
@@ -297,7 +277,6 @@ export const useGlobalPermissionsEditor = () => {
         featureId,
         (editVersionsRef.current.get(featureId) ?? 0) + 1
       );
-      // Functional update so several changes in one tick all merge.
       setPermissions((prev) => {
         const current =
           prev.get(featureId) ?? resolvePermission(prev, featureId);
@@ -318,7 +297,6 @@ export const useGlobalPermissionsEditor = () => {
     [stored]
   );
 
-  /** Drop unsaved edits to these features, back to their stored state. */
   const discardChanges = useCallback(
     (featureIds: readonly GlobalFeature[]) => {
       setPermissions((prev) => {
@@ -355,12 +333,10 @@ export const useGlobalPermissionsEditor = () => {
         ...resolvePermission(permissionsRef.current, featureId),
         ...extra,
       };
-      // Opt-in only works at the Beta level; leaving Beta closes it.
       const optInFixed =
         draft.userOptIn && draft.accessLevel !== 'beta'
           ? { ...draft, userOptIn: false }
           : draft;
-      // A rollout only applies at Public; leaving Public clears it so a later Public means everyone.
       const edited =
         optInFixed.accessLevel !== 'public' &&
         optInFixed.rolloutPercent !== undefined
@@ -369,12 +345,10 @@ export const useGlobalPermissionsEditor = () => {
       const ref = doc(db, 'global_permissions', featureId);
       const storedPerm = storedRef.current.get(featureId);
       const baseline = storedPerm?.betaUsers ?? [];
-      // Firestore rejects `undefined`; "no minimum tier" is an absent field.
       const withoutUndefined = (p: GlobalFeaturePermission) => {
         const { minTier, ...rest } = p;
         return minTier === undefined ? rest : p;
       };
-      // Teachers may opt in or out while this page is open, so apply only this admin's Beta list edits.
       const permission = await runTransaction(db, async (tx) => {
         const live = await tx.get(ref);
         const liveBeta = live.exists()
@@ -383,6 +357,9 @@ export const useGlobalPermissionsEditor = () => {
         const next = {
           ...edited,
           betaUsers: mergeBetaEdits(liveBeta, baseline, edited.betaUsers),
+          ...(Array.isArray(edited.excludedUsers)
+            ? { excludedUsers: lowercasedEmails(edited.excludedUsers) }
+            : {}),
         };
         tx.set(ref, withoutUndefined(next));
         return next;
@@ -403,7 +380,6 @@ export const useGlobalPermissionsEditor = () => {
               (permission.config?.standardModel as string) || '(default)',
           });
         } catch (auditErr) {
-          // Non-blocking: the save succeeded; only the audit trail is missing.
           logError(
             'GlobalPermissionsManager.savePermission.auditLog',
             auditErr,
@@ -414,7 +390,6 @@ export const useGlobalPermissionsEditor = () => {
 
       storedRef.current = new Map(storedRef.current).set(featureId, permission);
       setStored(storedRef.current);
-      // An edit made during the save stays in state and stays unsaved.
       if ((editVersionsRef.current.get(featureId) ?? 0) === versionAtSave) {
         setPermissions((prev) => new Map(prev).set(featureId, permission));
         setUnsavedChanges((prev) => {
@@ -423,13 +398,15 @@ export const useGlobalPermissionsEditor = () => {
           return next;
         });
       } else {
-        // Keep the newer edit, rebased onto the Beta list that was just saved.
         setPermissions((prev) => {
           const cur = prev.get(featureId);
           return cur
             ? new Map(prev).set(featureId, {
                 ...cur,
                 ...extra,
+                ...(extra?.excludedUsers
+                  ? { excludedUsers: lowercasedEmails(extra.excludedUsers) }
+                  : {}),
                 betaUsers: mergeBetaEdits(
                   permission.betaUsers,
                   edited.betaUsers,

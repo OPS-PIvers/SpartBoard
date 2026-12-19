@@ -1,8 +1,10 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo } from 'react';
 import { GraduationCap, LogOut, School } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { BUILDINGS, canonicalBuildingId } from '@/config/buildings';
+import { OPERATOR_ORG_ID } from '@/config/organization';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SubsHelpButton } from './tours/SubsHelpButton';
 
@@ -13,16 +15,18 @@ interface BuildingPickerScreenProps {
 export const BuildingPickerScreen: React.FC<BuildingPickerScreenProps> = ({
   onPick,
 }) => {
-  const { user, signOut } = useAuth();
+  const { user, signOut, orgId } = useAuth();
   const adminBuildings = useAdminBuildings();
+  const otherDistrict = !!orgId && orgId !== OPERATOR_ORG_ID;
   const buildings = useMemo(() => {
-    const source = adminBuildings.length > 0 ? adminBuildings : BUILDINGS;
+    const source =
+      adminBuildings.length > 0 || otherDistrict ? adminBuildings : BUILDINGS;
     return source.map((b) => ({
       id: canonicalBuildingId(b.id),
       name: b.name,
       gradeLabel: b.gradeLabel,
     }));
-  }, [adminBuildings]);
+  }, [adminBuildings, otherDistrict]);
 
   return (
     <div className="h-screen h-dvh overflow-y-auto bg-slate-50 text-slate-900 flex flex-col">
@@ -46,15 +50,17 @@ export const BuildingPickerScreen: React.FC<BuildingPickerScreenProps> = ({
               {user?.email ?? 'unknown'}
             </span>
           </span>
-          <button
+          <Button
             type="button"
             onClick={() => void signOut()}
             {...tourAttr('subs.sign-out')}
-            className="inline-flex items-center gap-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 px-2.5 py-1 transition-colors cursor-pointer"
+            variant="outline"
+            textCase="sentence"
+            size="xs"
           >
             <LogOut className="w-3.5 h-3.5" />
             Sign out
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -64,6 +70,11 @@ export const BuildingPickerScreen: React.FC<BuildingPickerScreenProps> = ({
             Which building are you subbing in today?
           </h1>
 
+          {buildings.length === 0 && (
+            <p className="mt-8 text-sm text-slate-600">
+              Your district hasn&apos;t added any schools yet.
+            </p>
+          )}
           <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {buildings.map((b, i) => (
               <button

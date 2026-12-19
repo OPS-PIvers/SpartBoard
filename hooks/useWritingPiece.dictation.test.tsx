@@ -1,4 +1,3 @@
-// Speech to text in the Writing editor: an announced insert is logged as dictated, paste blocking or not.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readDeviceCopy } from '@/utils/writingDeviceCopy';
@@ -45,7 +44,6 @@ function mountEditor() {
   const root = document.createElement('div');
   const el = document.createElement('div');
   el.setAttribute('contenteditable', 'true');
-  // jsdom has no isContentEditable.
   Object.defineProperty(el, 'isContentEditable', { value: true });
   root.append(el);
   document.body.append(root);
@@ -67,7 +65,6 @@ async function holdPiece(allowPaste: boolean) {
   return { hook, ...editor };
 }
 
-/** What the tab recorded so far, read from the device copy a page hide writes. */
 function recorded() {
   act(() => {
     window.dispatchEvent(new Event('pagehide'));
@@ -124,7 +121,6 @@ describe('useWritingPiece dictation', () => {
 
   it('lets dictated text in while paste is blocked, and never calls it a paste', async () => {
     const { hook, el } = await holdPiece(false);
-    // With no announcement the guard still cancels a native paste.
     let blocked = false;
     act(() => {
       blocked = beforeInput(el, 'insertFromPaste').defaultPrevented;
@@ -135,7 +131,6 @@ describe('useWritingPiece dictation', () => {
 
     await act(async () => {
       hook.result.current.onDictationInsert('spoken words');
-      // Worst case: the editor's insert reaches the page looking like a paste, in two input events.
       const before = beforeInput(el, 'insertFromPaste');
       expect(before.defaultPrevented).toBe(false);
       el.textContent = 'spoken ';
@@ -175,6 +170,25 @@ describe('useWritingPiece dictation', () => {
     });
     const { summary, edits } = recorded();
     expect(edits.map((e) => e.kind)).toEqual(['dictated']);
+    expect(summary).toMatchObject({ dictatedCount: 1, untypedCount: 0 });
+  });
+
+  it('counts a revision or Tidy up as dictated text but not as a new passage', async () => {
+    const { hook, el } = await holdPiece(true);
+    await act(async () => {
+      hook.result.current.onDictationInsert('the cat sat');
+      el.textContent = 'the cat sat';
+      hook.result.current.onEditorChange('the cat sat');
+      await Promise.resolve();
+    });
+    await act(async () => {
+      hook.result.current.onDictationInsert('The cat sat down.', true);
+      el.textContent = 'The cat sat down.';
+      hook.result.current.onEditorChange('The cat sat down.');
+      await Promise.resolve();
+    });
+    const { summary, edits } = recorded();
+    expect(edits.map((e) => e.kind)).toEqual(['dictated', 'dictated']);
     expect(summary).toMatchObject({ dictatedCount: 1, untypedCount: 0 });
   });
 });

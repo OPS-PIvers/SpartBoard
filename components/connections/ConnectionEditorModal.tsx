@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -48,12 +49,12 @@ import {
   toCards,
   widgetNames,
   withAdvance,
-  type AdvanceChoice,
   type EditorCard,
 } from '@/utils/connectionEditorModel';
 import { tourAttr } from '@/config/tourAnchors';
 import { StepParamPicker } from './StepParamPicker';
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
+import { Select } from '@/components/common/Select';
 
 const MAX_PAUSE_SECONDS = 600;
 const MAX_REPEAT = 99;
@@ -69,7 +70,6 @@ const menuItem =
 
 const toolFor = new Map(TOOLS.map((t) => [t.type, t]));
 
-// An action on a widget with its step choice prefilled from what the widget shows now.
 const withDefaults = (w: WidgetData, action: string): ConnectionAction => {
   const params = connectionDefFor(w.type)
     ?.actions.find((a) => a.id === action)
@@ -77,7 +77,6 @@ const withDefaults = (w: WidgetData, action: string): ConnectionAction => {
   return { widgetId: w.id, action, ...(params && { params }) };
 };
 
-// Drops missing widgets and empty steps, and clears any Run so an edited Sequence starts clean.
 const cleanForSave = (
   c: WidgetConnection,
   widgets: WidgetData[]
@@ -92,20 +91,17 @@ const cleanForSave = (
     .filter((s) => s.actions.length > 0 || (s.waitSeconds ?? 0) > 0);
   const seq: SequenceConnection = { ...c, steps, run: null };
   const acting = steps.filter((s) => s.actions.length > 0);
-  // One step still does something when it moves two widgets at once.
   const worthKeeping =
     acting.length >= 2 || (acting.length === 1 && acting[0].actions.length > 1);
   return worthKeeping && isConnectionLive(seq, widgets) ? seq : null;
 };
 
-// A small menu pinned to the button that opened it, above the modal.
 const PopMenu: React.FC<{
   at: DOMRect;
   onClose: () => void;
   alignRight?: boolean;
   children: React.ReactNode;
 }> = ({ at, onClose, alignRight, children }) => {
-  // Escape closes just this menu, not the editor under it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -173,7 +169,6 @@ export const ConnectionEditorModal: React.FC<{
     (c): c is SequenceConnection => c.kind === 'sequence'
   );
   const [seq, setSeq] = useState(initialSeq);
-  // A deleted widget's actions drop out, so a step's next live action leads its card and an emptied step goes.
   const [initial] = useState(() =>
     toCards(initialSeq ? liveSteps(initialSeq, board.widgets) : [])
   );
@@ -237,7 +232,6 @@ export const ConnectionEditorModal: React.FC<{
 
   const mainOf = (card: EditorCard) =>
     widgetsById.get(card.step.actions[0]?.widgetId ?? '');
-  // A Follow shows beside the first card its leader starts.
   const followCard = (f: FollowConnection) =>
     cards.findIndex((c) => c.step.actions[0]?.widgetId === f.leaderId);
   const looseFollows = follows.filter((f) => followCard(f) === -1);
@@ -269,7 +263,6 @@ export const ConnectionEditorModal: React.FC<{
       const next = cleanForSave(c, board.widgets);
       return next ? [next] : [];
     });
-    // A widget plays along with one leader per slot, so a new side card replaces its other Follow there.
     const savedFollows = cleaned.filter(
       (c): c is FollowConnection => c.kind === 'follow'
     );
@@ -342,7 +335,6 @@ export const ConnectionEditorModal: React.FC<{
         });
   };
 
-  // A pause after a Timer waits for it to end first, so the option says so.
   const pauseLabel = (card: EditorCard) => {
     const wait = stepWait(card.step, board.widgets);
     if (!wait) {
@@ -368,7 +360,6 @@ export const ConnectionEditorModal: React.FC<{
   };
 
   const runsOut = loopRunsOut({ steps: stepsOf(cards) }, board.widgets);
-  // A Sequence where nothing waits runs once, so the repeat choice only shows when a step waits.
   const canRepeat =
     !!seq &&
     liveSteps({ ...seq, steps: stepsOf(cards) }, board.widgets).some((s) =>
@@ -391,7 +382,6 @@ export const ConnectionEditorModal: React.FC<{
     ? cleanForSave({ ...seq, steps: stepsOf(cards) }, board.widgets)
     : null;
 
-  // One widget's line: icon, name, what it does, and its own choice if it takes one.
   const actionLine = (
     w: WidgetData,
     a: ConnectionAction,
@@ -406,22 +396,22 @@ export const ConnectionEditorModal: React.FC<{
           {name}
         </span>
         {def && def.actions.length > 1 ? (
-          <select
+          <Select
             value={a.action}
-            {...tourAttr('connections.editor.step-action')}
+            anchor={tourAttr('connections.editor.step-action')}
             aria-label={t('connections.editor.actionFor', {
               name,
               defaultValue: 'What {{name}} does',
             })}
-            onChange={(e) => onChange(withDefaults(w, e.target.value))}
-            className={control}
+            onChange={(value) => onChange(withDefaults(w, value))}
+            className="w-auto min-w-0"
           >
             {def.actions.map((opt) => (
               <option key={opt.id} value={opt.id}>
                 {actionLabel(w, opt.id)}
               </option>
             ))}
-          </select>
+          </Select>
         ) : (
           <span className="min-w-0 text-sm text-slate-600">
             {actionLabel(w, a.action)}
@@ -441,7 +431,6 @@ export const ConnectionEditorModal: React.FC<{
     );
   };
 
-  // A widget that runs alongside the step: an indented hairline row under it.
   const sideRow = (
     key: string,
     widgetId: string,
@@ -499,7 +488,6 @@ export const ConnectionEditorModal: React.FC<{
   const arrow = (card: EditorCard, i: number) => {
     const choice = advanceChoice(card);
     const waits = !!stepWait(card.step, board.widgets);
-    // Tagged with the step's widget type so a tour can reach the arrow after a given widget.
     const stepType = mainOf(card)?.type;
     return (
       <div className="flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t border-slate-100 bg-slate-50 py-1.5 pl-4 pr-3 text-sm text-slate-600">
@@ -507,17 +495,15 @@ export const ConnectionEditorModal: React.FC<{
           className="h-4 w-4 shrink-0 text-slate-400"
           aria-hidden="true"
         />
-        <select
+        <Select
           value={choice}
-          {...tourAttr('connections.editor.advance', undefined, stepType)}
+          anchor={tourAttr('connections.editor.advance', undefined, stepType)}
           aria-label={t('connections.editor.advanceFor', {
             n: i + 1,
             defaultValue: 'What moves on from step {{n}}',
           })}
-          onChange={(e) =>
-            setCard(i, withAdvance(card, e.target.value as AdvanceChoice))
-          }
-          className={control}
+          onChange={(value) => setCard(i, withAdvance(card, value))}
+          className="w-auto min-w-0"
         >
           <option value="finish">{finishLabel(card)}</option>
           {waits && (
@@ -533,7 +519,7 @@ export const ConnectionEditorModal: React.FC<{
             })}
           </option>
           <option value="pause">{pauseLabel(card)}</option>
-        </select>
+        </Select>
         {choice === 'pause' && (
           <label className="flex items-center gap-1.5">
             <DraftNumberField
@@ -634,17 +620,18 @@ export const ConnectionEditorModal: React.FC<{
         {t('common.save', { defaultValue: 'Save' })}
       </button>
       {savedSeq && (
-        <button
+        <Button
           type="button"
           {...tourAttr('connections.editor.save-start')}
           onClick={() => save(true)}
-          className="flex items-center gap-1.5 rounded-full bg-brand-blue-primary px-5 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark"
+          textCase="sentence"
+          shape="pill"
         >
           <Play className="h-4 w-4" aria-hidden="true" />
           {t('connections.editor.saveStart', {
             defaultValue: 'Save and start',
           })}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -815,23 +802,22 @@ export const ConnectionEditorModal: React.FC<{
                   className="mx-1 h-4 w-4 shrink-0 text-slate-400"
                   aria-hidden="true"
                 />
-                <select
+                <Select
                   value={seq.repeat}
-                  {...tourAttr('connections.editor.repeat')}
+                  anchor={tourAttr('connections.editor.repeat')}
                   aria-label={t('connections.editor.repeat', {
                     defaultValue: 'Repeat',
                   })}
-                  onChange={(e) =>
+                  onChange={(value) =>
                     setSeq({
                       ...seq,
-                      repeat: e.target.value as SequenceConnection['repeat'],
-                      // Save the 2 the box shows, so the Run repeats as many times as it says.
-                      ...(e.target.value === 'count' && {
+                      repeat: value,
+                      ...(value === 'count' && {
                         repeatCount: seq.repeatCount ?? 2,
                       }),
                     })
                   }
-                  className={control}
+                  className="w-auto min-w-0"
                 >
                   <option value="until-done">{untilLabel}</option>
                   <option value="count">
@@ -844,7 +830,7 @@ export const ConnectionEditorModal: React.FC<{
                       defaultValue: "Don't repeat",
                     })}
                   </option>
-                </select>
+                </Select>
                 {seq.repeat === 'count' && (
                   <label className="flex items-center gap-2 text-sm text-slate-600">
                     <DraftNumberField

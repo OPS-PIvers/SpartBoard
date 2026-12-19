@@ -4,16 +4,12 @@ import { X, Link2 } from 'lucide-react';
 
 import { ShortLinkCreateForm } from './LinkShortenerManager';
 import { Modal } from '@/components/common/Modal';
+import { IconButton } from '@/components/common/IconButton';
 
 interface ShortLinkQuickCreateProps {
   onClose: () => void;
 }
 
-/**
- * Lightweight modal opened from the Sidebar admin quick-action. Reuses the
- * create form from `LinkShortenerManager` so the field set, validation, and
- * Firestore write all stay in one place.
- */
 export const ShortLinkQuickCreate: React.FC<ShortLinkQuickCreateProps> = ({
   onClose,
 }) => {
@@ -40,15 +36,15 @@ export const ShortLinkQuickCreate: React.FC<ShortLinkQuickCreateProps> = ({
               Shorten a URL
             </h3>
           </div>
-          <button
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label="Close"
+            variant="muted"
+            size="sm"
+            shape="square"
             {...tourAttr('admin.links.modal-close')}
-            type="button"
             onClick={onClose}
-            aria-label="Close"
-            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
 
         <ShortLinkCreateForm compact />

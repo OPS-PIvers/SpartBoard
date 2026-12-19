@@ -7,7 +7,6 @@ import {
 import { BANKS_COLLECTION } from './useQuestionBanks';
 
 export interface UsePlcQuestionBankEntriesResult {
-  /** Live headers under `plcs/{plcId}/question_banks`, tombstones dropped, newest share first. */
   entries: PlcQuestionBankEntry[];
   loading: boolean;
   error: Error | null;
@@ -20,7 +19,6 @@ function parsePlcQuestionBankHeader(
   return data as unknown as PlcQuestionBankEntry;
 }
 
-// Headers are shared and removed by useQuestionBanks (synced doc + header), so only the listener is used here.
 const QUESTION_BANK_LIBRARY: PlcLibrarySpec<PlcQuestionBankEntry> = {
   kind: 'questionBank',
   subcollection: BANKS_COLLECTION,

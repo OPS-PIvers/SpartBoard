@@ -1,8 +1,3 @@
-/**
- * useFlashcardResults — teacher-side view of one flashcard assignment
- * (docs/plans/shipped/FLASHCARDS.md §6 "Teacher results"). Subscribes to the session
- * doc and its `progress` subcollection while a results view is open.
- */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   collection,
@@ -42,28 +37,21 @@ export interface UseFlashcardResultsResult {
   results: FlashcardStudentResult[];
   loading: boolean;
   error: string | null;
-  /** Deletes one student's progress so they can start over. */
   resetStudent: (studentUid: string) => Promise<void>;
-  /** Accepts or dismisses a student's "I think this is right" flag. */
   resolveFlag: (
     studentUid: string,
     cardId: string,
     accept: boolean
   ) => Promise<void>;
-  /** Writes (or, with null, clears) these students' own results setting. */
   setResultsOverride: (
     studentUids: readonly string[],
     override: QuizResultsOverride | null
   ) => Promise<void>;
-  /** Lets a locked-out student back into their results; one more tab-away locks them again. */
   unlockResults: (studentUid: string) => Promise<void>;
-  /** Reopens a submitted Check so the student picks up with their saved answers. */
   unlockAttempt: (studentUid: string) => Promise<void>;
-  /** Lowers a student's raised hand. */
   clearHand: (studentUid: string) => Promise<void>;
 }
 
-// Firestore caps a batch at 500 writes.
 const BATCH_LIMIT = 450;
 
 interface ResolveFlagInput {
@@ -82,12 +70,10 @@ export const useFlashcardResults = (
   const [results, setResults] = useState<FlashcardStudentResult[]>(EMPTY);
   const [sessionLoading, setLoading] = useState(Boolean(assignmentId));
   const [error, setError] = useState<string | null>(null);
-  // undefined until the content listener has fired once or errored.
   const [content, setContent] = useState<
     FlashcardSessionContent | null | undefined
   >(undefined);
 
-  // Reset during render when the selected assignment changes.
   const [prevId, setPrevId] = useState(assignmentId);
   if (prevId !== assignmentId) {
     setPrevId(assignmentId);
@@ -98,7 +84,6 @@ export const useFlashcardResults = (
     setContent(undefined);
   }
 
-  // Per-period sessions keep their cards in content/cards.
   const inContent = rawSession?.cardsInContent === true;
   useEffect(() => {
     if (!assignmentId || !inContent) return undefined;

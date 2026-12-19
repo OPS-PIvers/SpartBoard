@@ -1,18 +1,3 @@
-/**
- * PlcMeetingRecordView — the READ-ONLY view of a saved `PlcMeeting`, mounted at
- * `/plc/:id/meeting/:meetingId` (PRD §6.2 — "a saved/loaded meeting record
- * renders read-only with an export button").
- *
- * It loads the record from the meetings slice (`usePlcMeetings`), renders the
- * agenda, attendees, reviewed-assessment summaries (anonymized, from the
- * aggregate rollups — never student names), decisions (with their linked data
- * card), action items (assignee / due / to-do-created), and notes — then offers
- * Sheet / PDF export via the shared `MeetingExportButtons`.
- *
- * Surface: PLC light surface. Muted text uses the light palette
- * (`text-slate-500/600`).
- */
-
 import { plainPromptText } from '@/utils/promptMath';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,7 +10,6 @@ import {
   Lightbulb,
   Link2,
   ListChecks,
-  Loader2,
   UserCircle2,
   Users,
   Video,
@@ -40,6 +24,8 @@ import {
 import { usePlcMeetings } from '@/hooks/usePlcMeetings';
 import { weakestQuestions } from '@/components/plc/sharedData/sharedDataSelectors';
 import { MeetingExportButtons } from './MeetingExportButtons';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 function scoreToneClass(percent: number): string {
   if (percent >= 80) return 'text-emerald-600';
@@ -96,7 +82,7 @@ export const PlcMeetingRecordView: React.FC<PlcMeetingRecordViewProps> = ({
   if (loading && !meeting) {
     return (
       <div className="flex items-center justify-center h-full min-h-[240px] text-slate-400">
-        <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" />
+        <Spinner size="ml" />
         <span className="sr-only">
           {t('plcDashboard.meeting.loading', {
             defaultValue: 'Loading meeting data…',
@@ -439,10 +425,17 @@ const RecordSection: React.FC<{
   children: React.ReactNode;
 }> = ({ icon: Icon, title, children }) => (
   <section className="bg-white border border-slate-200 rounded-3xl shadow-xs px-5 lg:px-6 py-5">
-    <h2 className="text-sm font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2 mb-3">
+    <SectionLabel
+      as="h2"
+      size="sm"
+      tracking="wider"
+      tone="secondary"
+      block={false}
+      className="flex items-center gap-2 mb-3"
+    >
       <Icon className="w-4 h-4 text-brand-blue-primary" aria-hidden={true} />
       {title}
-    </h2>
+    </SectionLabel>
     {children}
   </section>
 );

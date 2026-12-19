@@ -1,19 +1,4 @@
-/**
- * SubmissionsModal — teacher's view of student submissions for a single
- * MiniApp assignment session.
- *
- * Reads `mini_app_sessions/{sessionId}/submissions/*` in real time. Submission
- * doc IDs are opaque — either an opaque per-assignment pseudonym (studentRole
- * launches) or an anonymous Firebase Auth UID (legacy shared-link launches).
- * No PII is persisted; the payload is arbitrary JSON forwarded from the
- * sandboxed mini-app iframe's postMessage.
- *
- * When the session was class-targeted (`classIds` non-empty), we call
- * `getPseudonymsForAssignmentV1` per class to build a pseudonym -> name
- * reverse map in teacher-browser memory so grading shows real names.
- * Unmatched doc IDs (legacy shared-link launches) fall back to the opaque id.
- */
-
+import { useStudentPause } from '@/hooks/useStudentPause';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   collection,
@@ -22,7 +7,7 @@ import {
   orderBy,
   query,
 } from 'firebase/firestore';
-import { Loader2 } from 'lucide-react';
+
 import { db } from '@/config/firebase';
 import {
   useAssignmentPseudonymsMulti,
@@ -33,6 +18,7 @@ import { useDashboard } from '@/context/useDashboard';
 import type {
   MiniAppBestAttempt,
   MiniAppSession,
+  QuizResultsOverride,
   StaffResponseFields,
 } from '@/types';
 import { staffResultsLabel } from '@/utils/staffAudience';
@@ -41,10 +27,20 @@ import {
   type MiniAppAttemptView,
 } from './MiniAppResultsView';
 import { exportMiniAppResults } from '@/utils/miniAppResultsExport';
-import { usePeriodAccess } from '@/hooks/usePeriodAccess';
+import { setMiniAppStudentResults } from '@/utils/miniAppResults';
+import type { StudentResultsActions } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
+import { EXTEND_MS, usePeriodAccess } from '@/hooks/usePeriodAccess';
+import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import { hasPeriodAccess } from '@/utils/periodAccess';
-import { PeriodAccessControls } from '@/components/common/sessionViews/PeriodAccessControls';
+import { resumePassUntil } from '@/utils/perClassConversion';
+import { getServerNow } from '@/utils/serverTime';
+import { PeriodAccessStrip } from '@/components/widgets/QuizWidget/components/monitor/PeriodAccessStrip';
 import { MiniAppSubmissionsMonitor } from './MiniAppSubmissionsMonitor';
+import {
+  AssignmentPageViews,
+  type AssignmentPageView,
+} from '@/components/common/library/assigned/AssignmentPageViews';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SubmissionRow extends StaffResponseFields {
   id: string;
@@ -53,17 +49,17 @@ interface SubmissionRow extends StaffResponseFields {
   attemptCount?: number;
   best?: MiniAppBestAttempt | null;
   lastSubmittedAt?: number;
+  resultsOverride?: QuizResultsOverride;
 }
 
 interface SubmissionsModalProps {
   sessionId: string;
   assignmentName: string;
   classIds?: string[];
-  /** The live session, for the per-period chips. */
   session: MiniAppSession;
-  /** Monitor shows the live roster view even for scored apps. */
   view?: 'monitor' | 'results';
   onClose: () => void;
+  onView?: (view: 'monitor' | 'results') => void;
 }
 
 export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
@@ -73,11 +69,17 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
   session,
   view = 'results',
   onClose,
+  onView,
 }) => {
-  const { user, orgId, ensureGoogleScope, refreshGoogleToken, isExternalUser } =
-    useAuth();
-  const { rosters } = useDashboard();
-  // No Let in now here: a student shows up only once they submit.
+  const {
+    user,
+    orgId,
+    ensureGoogleScope,
+    refreshGoogleToken,
+    isExternalUser,
+    canAccessFeature,
+  } = useAuth();
+  const { rosters, addToast } = useDashboard();
   const perPeriod = hasPeriodAccess(session) && session.status === 'active';
   const periodActions = usePeriodAccess(
     perPeriod ? session : null,
@@ -89,13 +91,22 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     },
     rosters
   );
+  const runPeriod = usePeriodRunner('MiniAppSubmissionsModal.periodAccess');
+  const handlePause = useStudentPause({
+    sessionCollection: 'mini_app_sessions',
+    session,
+    letIn: perPeriod ? periodActions.letIn : undefined,
+    logTag: 'MiniAppSubmissionsModal',
+  });
+  const pauseOn =
+    canAccessFeature('student-let-in') && session.status !== 'ended';
   const {
     byAssignmentPseudonym: rosterNames,
     loading: namesLoading,
     error: namesError,
+    studentUidByAssignmentPseudonym,
   } = useAssignmentPseudonymsMulti(sessionId, classIds ?? null, orgId);
   const [allSubmissions, setSubmissions] = useState<SubmissionRow[]>([]);
-  // Staff-audience submissions carry their own name and email.
   const byAssignmentPseudonym = useMemo(() => {
     const staff = allSubmissions.filter((s) => s.staffEmail);
     if (staff.length === 0) return rosterNames;
@@ -108,7 +119,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     }
     return merged;
   }, [allSubmissions, rosterNames]);
-  // Submissions carry no class, so a removed class is found by its students' pseudonyms.
   const removedClassIds = session.removedClasses?.classIds ?? null;
   const removedNames = useAssignmentPseudonymsMulti(
     removedClassIds?.length ? sessionId : null,
@@ -117,7 +127,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
   );
   const submissions = useMemo(() => {
     const removed = removedNames.byAssignmentPseudonym;
-    // Without a complete kept-class lookup a shared student could be hidden, so show everyone.
     if (removed.size === 0 || namesLoading || namesError) return allSubmissions;
     return allSubmissions.filter(
       (s) => !removed.has(s.id) || byAssignmentPseudonym.has(s.id)
@@ -130,7 +139,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     namesError,
   ]);
   const [listLoading, setLoading] = useState(true);
-  // Hold the list until both lookups land so a removed class never flashes in.
   const loading =
     listLoading ||
     (!!removedClassIds?.length && (removedNames.loading || namesLoading));
@@ -160,6 +168,9 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
                 typeof data.lastSubmittedAt === 'number'
                   ? data.lastSubmittedAt
                   : undefined,
+              ...(data.resultsOverride
+                ? { resultsOverride: data.resultsOverride }
+                : {}),
               ...(typeof data.staffEmail === 'string'
                 ? { staffEmail: data.staffEmail, staffName: data.staffName }
                 : {}),
@@ -169,9 +180,6 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
         setLoading(false);
       },
       (err) => {
-        // FirestoreError carries a structured `code` (permission-denied,
-        // unavailable, etc.) — more diagnostic than .message under minified
-        // builds, and does not leak PII.
         const code =
           err &&
           typeof err === 'object' &&
@@ -187,12 +195,45 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     return unsub;
   }, [sessionId]);
 
+  const studentResultsActions: StudentResultsActions = {
+    publish: (keys, visibility, expiresAt) =>
+      setMiniAppStudentResults({
+        sessionId,
+        keys,
+        action: 'show',
+        visibility,
+        expiresAt,
+      }),
+    hide: async (keys) => {
+      await setMiniAppStudentResults({ sessionId, keys, action: 'hide' });
+    },
+    clear: async (keys) => {
+      await setMiniAppStudentResults({ sessionId, keys, action: 'clear' });
+    },
+  };
+
   const periodControls =
     perPeriod && session.periodAccess ? (
-      <PeriodAccessControls
+      <PeriodAccessStrip
         periodAccess={session.periodAccess}
-        actions={periodActions}
-        logTag="MiniAppSubmissionsModal.periodAccess"
+        onStart={(key) => runPeriod(() => periodActions.startPeriod(key))}
+        onPause={(key) => runPeriod(() => periodActions.pausePeriod(key))}
+        onExtend={(key, by) =>
+          runPeriod(() => periodActions.extendPeriod(key, by))
+        }
+        extendMs={EXTEND_MS}
+      />
+    ) : undefined;
+
+  const pageViews = (current: AssignmentPageView) =>
+    onView && isV2 ? (
+      <AssignmentPageViews
+        view={current}
+        onView={(next) => {
+          if (next !== current)
+            onView(next === 'students' ? 'monitor' : 'results');
+        }}
+        tourWidgetType="miniApp"
       />
     ) : undefined;
 
@@ -201,7 +242,12 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
       <MiniAppSubmissionsMonitor
         session={session}
         assignmentName={assignmentName}
-        submissions={submissions}
+        submissions={submissions.map((s) => ({
+          id: s.id,
+          submittedAt: s.submittedAt,
+          payload: s.payload,
+          best: s.best ?? null,
+        }))}
         loading={loading}
         error={error}
         names={byAssignmentPseudonym}
@@ -210,6 +256,21 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
         periodActions={perPeriod ? periodActions : undefined}
         orgId={orgId}
         onClose={onClose}
+        pageViews={pageViews('students')}
+        uidOf={(id) => studentUidByAssignmentPseudonym?.get(id) ?? null}
+        onPause={
+          pauseOn
+            ? (uid, paused, classId) => void handlePause(uid, paused, classId)
+            : undefined
+        }
+        onLetIn={
+          pauseOn && perPeriod
+            ? (uid) =>
+                void runPeriod(() =>
+                  periodActions.letIn(uid, resumePassUntil(getServerNow()))
+                )
+            : undefined
+        }
       />
     );
   }
@@ -222,7 +283,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
         </p>
       ) : loading ? (
         <div className="h-full flex items-center justify-center text-brand-blue-primary">
-          <Loader2 className="w-5 h-5 animate-spin" />
+          <Spinner size="md" />
         </div>
       ) : (
         <MiniAppResultsView
@@ -275,6 +336,19 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
                 }
           }
           periodControls={periodControls}
+          pageViews={pageViews('results')}
+          studentResults={
+            session.status === 'ended' &&
+            canAccessFeature('mini-app-student-results')
+              ? {
+                  actions: studentResultsActions,
+                  classVisibility: session.scoreVisibility ?? 'none',
+                  overrideFor: (id) =>
+                    submissions.find((s) => s.id === id)?.resultsOverride,
+                  addToast,
+                }
+              : undefined
+          }
         />
       )}
     </div>

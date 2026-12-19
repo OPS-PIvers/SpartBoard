@@ -1,7 +1,7 @@
 import React, { useContext, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+
 import type { GuidedLearningStep, WidgetType } from '@/types';
 import { Z_INDEX } from '@/config/zIndex';
 import { chromeSurface } from '@/components/common/lightChrome';
@@ -24,8 +24,8 @@ import {
 import type { RecordedFrame } from '@/components/widgets/GuidedLearning/components/recorder/buildRecordedSet';
 import type { TourRecording } from '@/components/widgets/GuidedLearning/components/recorder/useTourCapture';
 import { recordedTourSteps } from './recordedSteps';
+import { Spinner } from '@/components/common/Spinner';
 
-/** Longest wait for the frames before the steps go in without pictures. */
 export const UPLOAD_TIMEOUT_MS = 30_000;
 
 const withTimeout = <T,>(work: Promise<T>, ms: number) =>
@@ -35,15 +35,12 @@ const withTimeout = <T,>(work: Promise<T>, ms: number) =>
   });
 
 interface Props {
-  /** Tour slot to widget id on the stage. */
   slots: TourSlots;
-  /** The tour title, as the goal for drafted step text. */
   goal?: string;
   onDone: (steps: GuidedLearningStep[], imagePaths: string[]) => void;
   onCancel: () => void;
 }
 
-/** Records real clicks on the board and turns each into a step, its frame uploaded as the thumbnail. */
 export const RecordFromHere: React.FC<Props> = ({
   slots,
   goal,
@@ -57,13 +54,11 @@ export const RecordFromHere: React.FC<Props> = ({
     canAccessFeature('guided-learning-ai');
   const dashboard = useContext(DashboardContext);
   const { uploadGuidedLearningImage } = useStorage();
-  // Built once; the roster names never leave this matcher.
   const [matcher] = useState(() =>
     buildNameMatcher((dashboard?.rosters ?? []).flatMap((r) => r.students))
   );
   const { showConfirm } = useDialog();
   const [busy, setBusy] = useState<string | null>(null);
-  // Set while the teacher checks frames that picked up automatic blur.
   const [review, setReview] = useState<TourRecording | null>(null);
   const uploaded = useRef(new Map<Blob, UploadedFrame>());
 
@@ -77,7 +72,6 @@ export const RecordFromHere: React.FC<Props> = ({
           type: frame.type || 'image/png',
         });
         const prepared = await prepareImageForUpload(file);
-        // Recordings are district content, so they live on Storage.
         return uploadGuidedLearningImage(
           user.uid,
           prepared,
@@ -101,7 +95,6 @@ export const RecordFromHere: React.FC<Props> = ({
       return;
     }
     setBusy(t('glRecorder.uploading', { current: 1, total: 1 }));
-    // Steps still bind without pictures, so a failed upload never loses the recording.
     const frames = await withTimeout(
       uploadFrames(recording.frames),
       UPLOAD_TIMEOUT_MS
@@ -168,10 +161,7 @@ export const RecordFromHere: React.FC<Props> = ({
           top: 'calc(1rem + env(safe-area-inset-top, 0px))',
         }}
       >
-        <Loader2
-          className="h-4 w-4 animate-spin text-brand-blue-primary"
-          aria-hidden="true"
-        />
+        <Spinner size="sm" tone="brand" />
         {busy}
       </div>,
       document.body
@@ -182,7 +172,6 @@ export const RecordFromHere: React.FC<Props> = ({
     <TourRecorder
       matcher={matcher}
       onFinish={(recording) =>
-        // Only a recording that blurred something stops for review.
         recording.redactions.some((boxes) => boxes.length > 0)
           ? setReview(recording)
           : void finish(recording)

@@ -38,8 +38,6 @@ describe('VideoActivityPreview', () => {
     );
   });
 
-  // A sub cannot launch the activity, so the questions are only useful to them
-  // with the answers beside them.
   it('lists each question at its timestamp with the answer', () => {
     render(
       <VideoActivityPreview
@@ -69,8 +67,6 @@ describe('VideoActivityPreview', () => {
     expect(items[1]).toHaveTextContent('Second');
   });
 
-  // MA keys are `|`-encoded and FIB carries variants; both have to read as
-  // separate accepted answers, not as one string with a pipe in it.
   it('splits a multiple-answer key into its selections', () => {
     render(
       <VideoActivityPreview

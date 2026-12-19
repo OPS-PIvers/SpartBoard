@@ -1,23 +1,6 @@
-/**
- * The Guided Learning widget a substitute sees.
- *
- * The teacher's library is metadata in their own `users/` tree with the set
- * itself in their Drive, and the widget's folders, assignments and live
- * sessions are all theirs, so a sub reads none of it. What they get is the set
- * the widget had open in its player, bundled at share time into the share's
- * `keys/` collection, which only the subs the share names may read (plan §3.1
- * A2). It renders in the same player the teacher previews with, so the sub can
- * step through the activity and see the answers; nothing is recorded, because
- * no `onAnswer` or `onStepEvent` is passed. A sub can also start it for one of
- * the shared classes, which runs in the teacher's own account (plan §3.6, D8).
- *
- * A building set is bundled too, because a sub with no district member doc
- * cannot read that collection. Shares made before that still read it directly.
- */
-
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
-import { Compass, Loader2, Lock } from 'lucide-react';
+import { Compass, Lock } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -30,12 +13,14 @@ import type {
   SubShareGuidedLearningPayload,
   WidgetData,
 } from '@/types';
+import { Spinner } from '@/components/common/Spinner';
 
 const LazySpinner: React.FC = () => (
   <div className="h-full flex items-center justify-center">
-    <Loader2
-      className="text-indigo-400 animate-spin"
+    <Spinner
+      size="ml"
       style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
+      className="text-indigo-400"
     />
   </div>
 );
@@ -46,7 +31,6 @@ const GuidedLearningPlayer = lazy(() =>
   }))
 );
 
-/** The building set this widget points at, read straight from Firestore. */
 function useBuildingSet(setId: string | null | undefined, when: boolean) {
   const wanted = when && setId ? setId : null;
   const [state, setState] = useState<{
@@ -55,8 +39,6 @@ function useBuildingSet(setId: string | null | undefined, when: boolean) {
     loading: boolean;
   }>({ id: null, set: null, loading: false });
 
-  // Reset while rendering rather than in an effect, so the widget never paints
-  // one frame of the previous set's answer under the new set's id.
   if (state.id !== wanted) {
     setState({ id: wanted, set: null, loading: wanted !== null });
   }
@@ -99,9 +81,6 @@ export const SubShareGuidedLearningWidget: React.FC<{ widget: WidgetData }> = ({
     'guidedLearning',
     config.playerSetId
   );
-  // No key of our own is the building-set case: either the share carried none
-  // (`missing`) or it does not name this reader (`denied`), and a building set
-  // is readable by any signed-in user either way.
   const building = useBuildingSet(
     config.playerSetId,
     status === 'missing' || status === 'denied'

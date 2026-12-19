@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { QuizConfig, QuizData, QuizResponse, QuizSession } from '@/types';
 
-// Hook stubs mirror QuizResults.unlock.test.tsx.
 const addToast = vi.fn();
 const updateWidget = vi.fn();
 const addWidget = vi.fn();
@@ -15,7 +14,6 @@ vi.mock('@/context/useDashboard', () => ({
     rosters: [],
   }),
 }));
-// The quiz final-score overlay reads Firestore; these tests don't cover it.
 vi.mock('@/hooks/gradebook/useFinalScoreOverlay', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/hooks/gradebook/useFinalScoreOverlay')
@@ -60,7 +58,6 @@ vi.mock('@/utils/quizDriveService', async (importOriginal) => {
 
 import { QuizResults } from '@/components/widgets/QuizWidget/components/QuizResults';
 
-// Duplicate question id, as written by the Drive-sync/arrayUnion race.
 function makeQuizWithDuplicateQuestion(): QuizData {
   const q1 = {
     id: 'q1',

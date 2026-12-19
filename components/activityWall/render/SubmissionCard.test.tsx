@@ -40,6 +40,19 @@ describe('SubmissionCard', () => {
     expect(screen.getByText('A great answer')).toBeInTheDocument();
   });
 
+  it('wraps a long unbroken title inside the card', () => {
+    render(
+      <SubmissionCard
+        submission={makeSubmission({ title: 'W'.repeat(80) })}
+        mode="gallery"
+        showNames={false}
+      />
+    );
+    expect(screen.getByRole('heading', { level: 3 })).toHaveClass(
+      'wrap-anywhere'
+    );
+  });
+
   it('hides the author name unless showNames is on', () => {
     const { rerender } = render(
       <SubmissionCard
@@ -179,7 +192,6 @@ describe('SubmissionCard', () => {
   });
 
   it('caps photo dimensions in every layout mode, not just widget', () => {
-    // jsdom drops CSS min(), so the widget's cqmin caps are asserted on the helper.
     expect(wallImageDimensions('medium', true).maxHeight).toContain('cqmin');
     for (const mode of ['gallery', 'teacher'] as const) {
       const { unmount } = render(

@@ -1,5 +1,8 @@
-// Admin side of the District library (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M29): list, upload, target, publish, delete.
 import { useEffect, useState } from 'react';
+import {
+  sessionDistrictStamp,
+  uploadDistrictMetadata,
+} from '@/utils/sessionDistrict';
 import {
   collection,
   deleteField,
@@ -56,7 +59,6 @@ const SYNCED_BANK_OWNERS = 'synced_bank_owners';
 
 const itemRef = (id: string) => doc(db, DISTRICT_LIBRARY_COLLECTION, id);
 
-/** Every library item, newest first; admins only. */
 export function useDistrictLibraryItems(enabled: boolean): {
   items: DistrictLibraryItem[];
   loading: boolean;
@@ -89,14 +91,12 @@ export function useDistrictLibraryItems(enabled: boolean): {
 const indexRef = () =>
   doc(db, DISTRICT_LIBRARY_INDEX_COLLECTION, DISTRICT_LIBRARY_INDEX_DOC);
 
-/** Rewrites the published-targeting index from every item; the repair path if it ever drifts. */
 export async function rebuildDistrictLibraryIndex(): Promise<void> {
   const snap = await getDocs(collection(db, DISTRICT_LIBRARY_COLLECTION));
   const items = snap.docs.map((d) => d.data() as DistrictLibraryItem);
   await setDoc(indexRef(), buildDistrictLibraryIndex(items, Date.now()));
 }
 
-/** Index entry for one item: present while published, removed otherwise; other items' entries are untouched. */
 function indexPatch(
   itemId: string,
   item: DistrictLibraryItem | null,
@@ -108,7 +108,6 @@ function indexPatch(
   return { items: { [itemId]: entry ?? deleteField() }, updatedAt: now };
 }
 
-/** Updates one item's fields and its index entry in one transaction, so the two never disagree. */
 async function updateItemAndIndex(
   itemId: string,
   change: (current: DistrictLibraryItem) => Partial<DistrictLibraryItem> | null
@@ -139,13 +138,15 @@ async function uploadPictures(
   for (const path of paths) {
     const blob = await pkg.picture(path);
     const target = ref(storage, pictureStoragePath(itemId, folder, path));
-    const snap = await uploadBytes(target, blob, { contentType: blob.type });
+    const snap = await uploadBytes(target, blob, {
+      contentType: blob.type,
+      ...(await uploadDistrictMetadata()),
+    });
     urls.set(path, await getDownloadURL(snap.ref));
   }
   return urls;
 }
 
-/** Optional keys the new content lacks are cleared with deleteField. */
 function withClearedKeys(
   payload: Record<string, unknown>,
   keys: readonly string[]
@@ -157,7 +158,6 @@ function withClearedKeys(
   return out;
 }
 
-/** Creates the canonical at the item's recorded id, or updates it when an earlier attempt already made it. */
 async function writeBankCanonical(
   groupId: string,
   itemId: string,
@@ -217,12 +217,12 @@ async function writeQuizCanonical(
   now: number
 ): Promise<{ groupId: string; version: number }> {
   const groupRef = doc(db, SYNCED_QUIZZES, groupId);
+  const district = await sessionDistrictStamp();
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(groupRef);
     if (!snap.exists()) {
-      tx.set(
-        groupRef,
-        syncedQuizDocFor(quiz, {
+      tx.set(groupRef, {
+        ...syncedQuizDocFor(quiz, {
           groupId,
           itemId,
           version: 1,
@@ -231,8 +231,9 @@ async function writeQuizCanonical(
           createdAt: now,
           now,
           behavior,
-        })
-      );
+        }),
+        ...district,
+      });
       return { groupId, version: 1 };
     }
     const current = snap.data() as SyncedQuizGroup;
@@ -250,7 +251,6 @@ async function writeQuizCanonical(
       now,
       behavior: behavior ?? current.behavior,
     });
-    // Participants stay as they are; the rules refuse any change to them.
     const rest: Record<string, unknown> = { ...full };
     delete rest.participants;
     const { removed } = diffQuestionIds(
@@ -259,7 +259,6 @@ async function writeQuizCanonical(
     );
     const translations = pruneTranslations(current.translations, removed);
     if (translations) rest.translations = translations;
-    // The package is the whole quiz and carries no paper-sheet pictures, so a replace clears them.
     tx.update(
       groupRef,
       withClearedKeys(rest, [
@@ -277,7 +276,6 @@ async function writeQuizCanonical(
   });
 }
 
-/** The item's header, created first as a draft with a random canonical id so a retry reuses that id. */
 async function ensureDraftHeader(
   entry: DistrictPackageEntry,
   uid: string
@@ -288,7 +286,6 @@ async function ensureDraftHeader(
       const header = snap.data() as DistrictLibraryItem;
       return { header, isNew: header.contentVersion === 0 };
     }
-    // Never derived from the item id: staff who can't read the header must not be able to find the content.
     const header = draftHeaderFor(entry, {
       syncGroupId: crypto.randomUUID(),
       uid,
@@ -299,7 +296,6 @@ async function ensureDraftHeader(
   });
 }
 
-/** Writes only the fields the upload owns, read and merged inside the transaction so a concurrent publish or retarget survives. */
 async function finishHeader(
   itemId: string,
   fields: Partial<DistrictLibraryItem>,
@@ -328,7 +324,6 @@ export interface PublishProgress {
 
 export interface PublishPackageResult {
   added: string[];
-  /** Item ids of `added`, for filing new items in a folder. */
   addedIds: string[];
   updated: string[];
   failed: UploadProblem[];
@@ -339,7 +334,6 @@ export type QuestionChanges = Record<
   { removed: string[]; added: string[] }
 >;
 
-/** Question ids each update removes and adds, read from the current canonicals for the review step. */
 export async function previewPackageChanges(
   pkg: ReadDistrictPackage,
   existing: ReadonlyMap<string, DistrictLibraryItem>
@@ -362,7 +356,6 @@ export async function previewPackageChanges(
   return out;
 }
 
-/** Checks every entry before the first write, then adds or updates each (or only `onlyIds`); one entry failing never stops the rest. */
 export async function publishDistrictPackage(
   pkg: ReadDistrictPackage,
   uid: string,
@@ -393,7 +386,6 @@ export async function publishDistrictPackage(
     (e) => !options.onlyIds || options.onlyIds.has(e.id)
   );
   const banks = new Map<string, LibraryBankRef>();
-  // Quizzes may draw from banks published earlier, not only in this upload.
   for (const e of manifest.entries.filter((x) => x.kind === 'questionBank')) {
     const item = existing.get(e.id);
     if (!item) continue;
@@ -482,13 +474,11 @@ export async function publishDistrictPackage(
   return result;
 }
 
-/** Saves who an item reaches, field by field, with its index entry. */
 export async function saveDistrictLibraryTargeting(
   itemId: string,
   targeting: DistrictLibraryTargeting,
   buildings: readonly TargetingBuilding[],
   uid: string,
-  /** True for an item in a folder that now keeps its own audience. */
   ownTargeting = false
 ): Promise<void> {
   const clean = normalizeTargeting(targeting, buildings);
@@ -500,7 +490,6 @@ export async function saveDistrictLibraryTargeting(
   }));
 }
 
-/** Publishes or unpublishes an item, with its index entry. */
 export async function setDistrictLibraryStatus(
   itemId: string,
   status: DistrictLibraryStatus,
@@ -508,7 +497,6 @@ export async function setDistrictLibraryStatus(
 ): Promise<void> {
   await updateItemAndIndex(itemId, (current) => {
     if (current.status === status) return null;
-    // A draft whose first upload never finished has no content to send anyone.
     if (status === 'published' && !(current.contentVersion > 0)) {
       throw new Error('Upload this item again before publishing it.');
     }
@@ -516,7 +504,6 @@ export async function setDistrictLibraryStatus(
   });
 }
 
-/** Removes an item from the library and the index. Its content and pictures stay so teachers' copies and assigned quizzes keep working. */
 export async function deleteDistrictLibraryItem(itemId: string): Promise<void> {
   await runTransaction(db, (tx) => {
     tx.delete(itemRef(itemId));

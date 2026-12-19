@@ -1,14 +1,3 @@
-// Firestore security-rules tests for the Next Up widget's student-submitted
-// queue-join requests (nextup_sessions/{sessionId}/entries/{entryId}).
-//
-// Contract under test:
-//   - entries/{entryId}: any authed (incl. anonymous) user may create ONLY
-//     while the parent session exists and is active, with exactly
-//     {name, joinedAt}: name a non-empty string capped at 100 chars,
-//     joinedAt an int. Read/delete stay teacher(path-prefix)/admin-only.
-//
-// Requires a running Firestore emulator. Invoke via: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -29,6 +18,8 @@ import {
   updateDoc,
   deleteDoc,
 } from 'firebase/firestore';
+
+import { STUDENT_GOOGLE_EMAIL, seedDistrictStaff } from './districtStaffSeed';
 
 const PROJECT_ID = 'spartboard-nextup-entries-test';
 const TEACHER_UID = 'teacher-nextup';
@@ -51,21 +42,20 @@ const asAnonStudent = (uid = STUDENT_UID) =>
     })
     .firestore();
 
-const asTeacher = () =>
+const TEACHER_EMAIL = 'teacher@orono.k12.mn.us';
+const OTHER_TEACHER_EMAIL = 'other@orono.k12.mn.us';
+const asGoogle = (uid: string, email: string) =>
   testEnv
-    .authenticatedContext(TEACHER_UID, {
-      email: 'teacher@school.edu',
+    .authenticatedContext(uid, {
+      email,
+      email_verified: true,
       firebase: { sign_in_provider: 'google.com' },
     })
     .firestore();
-
-const asOtherTeacher = () =>
-  testEnv
-    .authenticatedContext('teacher-other', {
-      email: 'other@school.edu',
-      firebase: { sign_in_provider: 'google.com' },
-    })
-    .firestore();
+const asTeacher = () => asGoogle(TEACHER_UID, TEACHER_EMAIL);
+const asOtherTeacher = () => asGoogle('teacher-other', OTHER_TEACHER_EMAIL);
+const asStudentGoogle = (uid = 'kid-google') =>
+  asGoogle(uid, STUDENT_GOOGLE_EMAIL);
 
 const asUnauthed = () => testEnv.unauthenticatedContext().firestore();
 
@@ -90,6 +80,7 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
+    await seedDistrictStaff(db, [TEACHER_EMAIL, OTHER_TEACHER_EMAIL]);
     await setDoc(doc(db, `nextup_sessions/${ACTIVE_SESSION_ID}`), {
       isActive: true,
       createdAt: 1000,
@@ -105,7 +96,6 @@ const entriesRef = (
   db: ReturnType<typeof asAnonStudent>,
   sessionId = ACTIVE_SESSION_ID
 ) => collection(db, `nextup_sessions/${sessionId}/entries`);
-// One entry per caller, keyed by uid (9A9X).
 const myEntry = (
   db: ReturnType<typeof asAnonStudent>,
   uid: string,
@@ -220,7 +210,6 @@ describe('nextup entries — create', () => {
   });
 });
 
-// Start, End and the midnight close are teacher-only transitions on the session doc.
 describe('nextup session doc — reads and teacher-only transitions', () => {
   const sessionDoc = (db: ReturnType<typeof asAnonStudent>) =>
     doc(db, `nextup_sessions/${ACTIVE_SESSION_ID}`);
@@ -332,7 +321,6 @@ describe('nextup entries — reads and deletes', () => {
   });
 });
 
-// The session id is the join link's secret (9A9X).
 describe('nextup sessions — listing, writers and one entry per caller', () => {
   const asStudentRole = () =>
     testEnv
@@ -363,7 +351,6 @@ describe('nextup sessions — listing, writers and one entry per caller', () => 
   it('lets only the teacher write the session, with the expected fields', async () => {
     const mine = (db: ReturnType<typeof asTeacher>, uid: string) =>
       doc(db, `nextup_sessions/${uid}_widget-2`);
-    // The shape settingsFields.tsx writes when a teacher starts a queue.
     const session = {
       id: 'widget-2',
       teacherUid: TEACHER_UID,
@@ -414,7 +401,6 @@ describe('nextup sessions — listing, writers and one entry per caller', () => 
         joinedAt: 2000,
       })
     );
-    // "Join again with a different name" rewrites the caller's own entry.
     await assertSucceeds(
       setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
         name: 'Alex again',
@@ -435,5 +421,81 @@ describe('nextup sessions — listing, writers and one entry per caller', () => 
       })
     );
     await assertFails(getDoc(myEntry(asAnonStudent(), STUDENT_UID)));
+  });
+});
+
+describe('nextup sessions — staff gate', () => {
+  const KID = 'kid-google';
+  const kidSession = `nextup_sessions/${KID}_w1`;
+  const session = (teacherUid: string) => ({
+    id: 'w1',
+    teacherUid,
+    sessionName: 'Period 1',
+    activeDriveFileId: 'f1',
+    isActive: true,
+    createdAt: 1,
+    lastUpdated: 1,
+  });
+
+  it('refuses a student district account creating a session under its own uid', async () => {
+    await assertFails(setDoc(doc(asStudentGoogle(), kidSession), session(KID)));
+  });
+
+  it('refuses a student district account updating a session it already owns', async () => {
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), kidSession), session(KID))
+    );
+    await assertFails(
+      updateDoc(doc(asStudentGoogle(), kidSession), { sessionName: 'Fake' })
+    );
+  });
+
+  it('refuses a student district account reading or deleting joins on its own session', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), kidSession), session(KID));
+      await setDoc(
+        doc(ctx.firestore(), `${kidSession}/entries/${STUDENT_UID}`),
+        {
+          name: 'Alex',
+          joinedAt: 1,
+        }
+      );
+    });
+    await assertFails(
+      getDocs(collection(asStudentGoogle(), `${kidSession}/entries`))
+    );
+    await assertFails(
+      deleteDoc(doc(asStudentGoogle(), `${kidSession}/entries/${STUDENT_UID}`))
+    );
+  });
+
+  it('pins teacherUid to the caller on create and update', async () => {
+    const mine = doc(asTeacher(), `nextup_sessions/${TEACHER_UID}_w9`);
+    await assertFails(setDoc(mine, session('teacher-other')));
+    await assertSucceeds(setDoc(mine, session(TEACHER_UID)));
+    await assertFails(updateDoc(mine, { teacherUid: 'teacher-other' }));
+  });
+
+  it('lets an admin with no member doc host their own queue and read its joins', async () => {
+    const email = 'admin.only@example.org';
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), `admins/${email}`), {})
+    );
+    const db = asGoogle('admin-uid', email);
+    const ref = doc(db, 'nextup_sessions/admin-uid_w1');
+    await assertSucceeds(setDoc(ref, session('admin-uid')));
+    await assertSucceeds(updateDoc(ref, { isActive: false }));
+    await assertSucceeds(
+      getDocs(collection(db, 'nextup_sessions/admin-uid_w1/entries'))
+    );
+  });
+
+  it('still lets a student join a staff queue', async () => {
+    await assertSucceeds(
+      setDoc(myEntry(asStudentGoogle(), 'kid-google'), {
+        name: 'Alex',
+        joinedAt: 2000,
+      })
+    );
   });
 });

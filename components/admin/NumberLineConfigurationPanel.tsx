@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useId, useState } from 'react';
 import { Plus, X, ArrowRightCircle } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
@@ -10,26 +12,19 @@ import { BuildingSelector } from './BuildingSelector';
 import {
   NumberLineGlobalConfig,
   BuildingNumberLineDefaults,
-  NumberLineMode,
   NumberLineMarker,
   NumberLineJump,
   GlobalFontFamily,
 } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { GLOBAL_FONT_FAMILY_OPTIONS } from '@/config/fonts';
 import { WIDGET_PALETTE } from '@/config/colors';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { DraftNumberField } from './DraftNumberField';
 
-/**
- * Hex color text input with debounced commit. Keeps user keystrokes in
- * local state and only writes the (validated, non-empty) value back to
- * the parent's Firestore-backed config on blur — without this, every
- * character of "#334155" would trigger a Firestore write AND persist
- * intermediate invalid values ("#3", "#33", ...) that the validator
- * downstream then has to defensively paper over. Cost-conscious for
- * school-district Firestore budgets.
- */
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 const HexColorTextInput: React.FC<{
   value: string | undefined;
   onCommit: (next: string | undefined) => void;
@@ -38,10 +33,6 @@ const HexColorTextInput: React.FC<{
   fieldKey: string;
 }> = ({ value, onCommit, placeholder, className, fieldKey }) => {
   const [draft, setDraft] = useState(value ?? '');
-  // Resync when the committed value changes externally (e.g. the color
-  // picker writes a new value, or the admin switches buildings). Uses
-  // the "adjust state during render" pattern with useState rather than
-  // useEffect (extra commit) or useRef (react-hooks/refs lint).
   const [prevValue, setPrevValue] = useState(value);
   if (prevValue !== value) {
     setPrevValue(value);
@@ -55,11 +46,6 @@ const HexColorTextInput: React.FC<{
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
         const trimmed = draft.trim();
-        // Validate on blur: empty → clear the field; valid hex → commit;
-        // invalid (e.g. `#banana`, `#12`, `notahex`) → revert the draft
-        // to the previously committed value rather than persisting
-        // garbage that the server validator would otherwise pass through
-        // and downstream consumers would have to defensively re-validate.
         if (trimmed === '') {
           onCommit(undefined);
         } else if (isValidHex(trimmed)) {
@@ -82,16 +68,10 @@ const FONT_FAMILY_OPTIONS: {
   ...GLOBAL_FONT_FAMILY_OPTIONS,
 ];
 
-// Accept the three CSS-valid hex forms an HTML color picker / Tailwind
-// palette may emit: 3-digit shortform, 6-digit standard, 8-digit alpha.
-// Matches the server-side `isHexColor` validator in
-// `utils/adminBuildingConfig.ts` so the panel and validator agree on
-// what counts as a valid persistable color.
 const isValidHex = (color?: string): boolean =>
   typeof color === 'string' &&
   /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(color);
 
-// Buffers local draft; commits on blur to avoid a Firestore write per pointer-move during drag.
 const MarkerColorSwatch: React.FC<{
   color: string;
   onCommit: (color: string) => void;
@@ -129,7 +109,6 @@ export const NumberLineConfigurationPanel: React.FC<
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     config.buildingDefaults ?? {}
@@ -160,7 +139,6 @@ export const NumberLineConfigurationPanel: React.FC<
   const jumpEndId = useId();
   const jumpLabelId = useId();
 
-  // Clear add-form fields on building switch (adjust-state-while-rendering).
   const [prevBuildingId, setPrevBuildingId] = useState(selectedBuildingId);
   if (prevBuildingId !== selectedBuildingId) {
     setPrevBuildingId(selectedBuildingId);
@@ -288,43 +266,41 @@ export const NumberLineConfigurationPanel: React.FC<
           <label className="block text-sm font-medium text-slate-700 mb-1">
             Default Display Mode
           </label>
-          <select
-            {...tourFieldAttr(
+          <Select
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'numberLine',
               'displayMode'
             )}
             value={currentBuildingConfig.displayMode}
-            onChange={(e) =>
+            onChange={(next) =>
               handleUpdateBuilding({
-                displayMode: e.target.value as NumberLineMode,
+                displayMode: next,
               })
             }
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
           >
             <option value="integers">Integers</option>
             <option value="decimals">Decimals</option>
             <option value="fractions">Fractions</option>
-          </select>
+          </Select>
         </div>
 
-        <div className="flex items-center justify-between pt-2">
-          <span className="block text-sm font-medium text-slate-700">
-            Show Arrows on Ends
-          </span>
-          <Toggle
-            anchor={tourFieldAttr(
+        <SettingsRow
+          className="pt-2"
+          labelClassName="text-sm font-medium text-slate-700"
+          label="Show Arrows on Ends"
+          toggle={{
+            checked: currentBuildingConfig.showArrows,
+            onChange: (checked) =>
+              handleUpdateBuilding({ showArrows: checked }),
+            size: 'md',
+            anchor: tourFieldAttr(
               'admin.widget-config.field',
               'numberLine',
               'showArrows'
-            )}
-            checked={currentBuildingConfig.showArrows}
-            onChange={(checked) =>
-              handleUpdateBuilding({ showArrows: checked })
-            }
-            label="Show Arrows on Ends"
-          />
-        </div>
+            ),
+          }}
+        />
 
         <div className="border-t border-slate-200 pt-4 space-y-4">
           <div>
@@ -367,18 +343,16 @@ export const NumberLineConfigurationPanel: React.FC<
               >
                 Label
               </label>
-              <input
+              <TextField
                 id={markerLabelId}
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'numberLine',
                   'newMarkerLabel'
                 )}
-                type="text"
                 value={newMarkerLabel}
-                onChange={(e) => setNewMarkerLabel(e.target.value)}
+                onChange={setNewMarkerLabel}
                 placeholder="e.g. Start"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
             <button
@@ -427,8 +401,11 @@ export const NumberLineConfigurationPanel: React.FC<
                 <div className="flex-1 text-slate-500 text-sm">
                   {marker.label}
                 </div>
-                <button
-                  type="button"
+                <IconButton
+                  icon={<X className="w-4 h-4" />}
+                  label="Remove default marker"
+                  variant="danger-hover"
+                  size="xs"
                   {...tourFieldAttr(
                     'admin.widget-config.field',
                     'numberLine',
@@ -439,12 +416,7 @@ export const NumberLineConfigurationPanel: React.FC<
                       markers: markers.filter((m) => m.id !== marker.id),
                     })
                   }
-                  aria-label="Remove default marker"
-                  title="Remove default marker"
-                  className="text-slate-400 hover:text-red-500 p-1 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                />
               </div>
             ))}
           </div>
@@ -508,21 +480,19 @@ export const NumberLineConfigurationPanel: React.FC<
               >
                 Label
               </label>
-              <input
+              <TextField
                 id={jumpLabelId}
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'numberLine',
                   'newJumpLabel'
                 )}
-                type="text"
                 value={newJumpLabel}
-                onChange={(e) => setNewJumpLabel(e.target.value)}
+                onChange={setNewJumpLabel}
                 placeholder="+5"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
-            <button
+            <Button
               type="button"
               {...tourFieldAttr(
                 'admin.widget-config.field',
@@ -537,10 +507,12 @@ export const NumberLineConfigurationPanel: React.FC<
               }
               aria-label="Add default jump"
               title="Add default jump"
-              className="bg-emerald-600 text-white p-2 rounded-lg hover:bg-emerald-700 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              variant="success"
+              textCase="sentence"
+              size="sm"
             >
               <Plus className="w-5 h-5" />
-            </button>
+            </Button>
           </div>
 
           <div className="space-y-2 max-h-40 overflow-y-auto">
@@ -562,8 +534,11 @@ export const NumberLineConfigurationPanel: React.FC<
                 <div className="flex-1 font-bold text-slate-700">
                   {jump.label}
                 </div>
-                <button
-                  type="button"
+                <IconButton
+                  icon={<X className="w-4 h-4" />}
+                  label="Remove default jump"
+                  variant="danger-hover"
+                  size="xs"
                   {...tourFieldAttr(
                     'admin.widget-config.field',
                     'numberLine',
@@ -574,12 +549,7 @@ export const NumberLineConfigurationPanel: React.FC<
                       jumps: jumps.filter((j) => j.id !== jump.id),
                     })
                   }
-                  aria-label="Remove default jump"
-                  title="Remove default jump"
-                  className="text-slate-400 hover:text-red-500 p-1 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                />
               </div>
             ))}
           </div>
@@ -594,30 +564,26 @@ export const NumberLineConfigurationPanel: React.FC<
             <label className="block text-sm font-medium text-slate-700 mb-1">
               Default Font Family
             </label>
-            <select
-              {...tourFieldAttr(
+            <Select
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'numberLine',
                 'fontFamily'
               )}
               value={currentBuildingConfig.fontFamily ?? 'global'}
-              onChange={(e) => {
-                const selected = e.target.value;
+              onChange={(next) => {
+                const selected = next;
                 handleUpdateBuilding({
-                  fontFamily:
-                    selected === 'global'
-                      ? undefined
-                      : (selected as GlobalFontFamily),
+                  fontFamily: selected === 'global' ? undefined : selected,
                 });
               }}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
               {FONT_FAMILY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>
@@ -651,18 +617,17 @@ export const NumberLineConfigurationPanel: React.FC<
                 className="flex-1 px-2 py-1.5 text-xs font-mono border border-slate-300 rounded-sm focus:ring-1 focus:ring-blue-500 outline-hidden"
               />
               {currentBuildingConfig.fontColor && (
-                <button
-                  type="button"
-                  {...tourFieldAttr(
+                <TextLinkButton
+                  onClick={() => handleUpdateBuilding({ fontColor: undefined })}
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'numberLine',
                     'clearFontColor'
                   )}
-                  onClick={() => handleUpdateBuilding({ fontColor: undefined })}
-                  className="text-xs text-slate-500 hover:text-red-500 font-semibold transition-colors"
+                  tone="danger-hover"
                 >
                   Clear
-                </button>
+                </TextLinkButton>
               )}
             </div>
           </div>
@@ -698,18 +663,17 @@ export const NumberLineConfigurationPanel: React.FC<
                 className="flex-1 px-2 py-1.5 text-xs font-mono border border-slate-300 rounded-sm focus:ring-1 focus:ring-blue-500 outline-hidden"
               />
               {currentBuildingConfig.cardColor && (
-                <button
-                  type="button"
-                  {...tourFieldAttr(
+                <TextLinkButton
+                  onClick={() => handleUpdateBuilding({ cardColor: undefined })}
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'numberLine',
                     'clearCardColor'
                   )}
-                  onClick={() => handleUpdateBuilding({ cardColor: undefined })}
-                  className="text-xs text-slate-500 hover:text-red-500 font-semibold transition-colors"
+                  tone="danger-hover"
                 >
                   Clear
-                </button>
+                </TextLinkButton>
               )}
             </div>
           </div>

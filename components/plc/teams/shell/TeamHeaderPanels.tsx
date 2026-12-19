@@ -1,5 +1,3 @@
-// Team gear menu, Members popover, What's new / My items drawer and the live meeting banner (T7, T8, T10).
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,17 +13,18 @@ import type { PlcActivityEvent } from '@/types';
 import { PlcActivityRow } from '@/components/plc/activity/PlcActivityFeed';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Button } from '@/components/common/Button';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { initials } from '@/components/plc/home/avatarInitials';
 import {
-  EYEBROW,
-  MENU_ITEM,
-  MENU_PANEL,
+  POPOVER_PANEL,
   META,
   RowList,
   StatusLabel,
   TextLink,
 } from '@/components/plc/redesignMockup/ui';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const GearMenuView: React.FC<{
   isLead: boolean;
@@ -35,45 +34,32 @@ export const GearMenuView: React.FC<{
 }> = ({ isLead, onMembers, onSettings, onLayout }) => {
   const { t } = useTranslation();
   return (
-    <div
-      role="menu"
+    <MenuPanel
       aria-label={t('teams.header.teamMenu', { defaultValue: 'Team menu' })}
       data-team-overlay
-      className={`absolute right-14 top-full z-popover mt-1 w-48 text-slate-700 ${MENU_PANEL}`}
+      className="absolute right-14 top-full z-popover mt-1 w-48"
     >
-      <button
-        type="button"
-        role="menuitem"
-        className={MENU_ITEM}
-        {...tourAttr('teams.menu.members')}
+      <MenuRow
+        icon={Users2}
+        label={t('plcDashboard.tabs.members', { defaultValue: 'Members' })}
         onClick={onMembers}
-      >
-        <Users2 className="h-3.5 w-3.5" aria-hidden="true" />
-        {t('plcDashboard.tabs.members', { defaultValue: 'Members' })}
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        className={MENU_ITEM}
-        {...tourAttr('teams.menu.settings')}
+        {...tourAttr('teams.menu.members')}
+      />
+      <MenuRow
+        icon={Settings}
+        label={t('plcDashboard.tabs.settings', { defaultValue: 'Settings' })}
         onClick={onSettings}
-      >
-        <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-        {t('plcDashboard.tabs.settings', { defaultValue: 'Settings' })}
-      </button>
+        {...tourAttr('teams.menu.settings')}
+      />
       {isLead && (
-        <button
-          type="button"
-          role="menuitem"
-          className={MENU_ITEM}
-          {...tourAttr('teams.menu.edit-layout')}
+        <MenuRow
+          icon={LayoutTemplate}
+          label={t('teams.header.editLayout', { defaultValue: 'Edit layout' })}
           onClick={onLayout}
-        >
-          <LayoutTemplate className="h-3.5 w-3.5" aria-hidden="true" />
-          {t('teams.header.editLayout', { defaultValue: 'Edit layout' })}
-        </button>
+          {...tourAttr('teams.menu.edit-layout')}
+        />
       )}
-    </div>
+    </MenuPanel>
   );
 };
 
@@ -96,7 +82,7 @@ export const MembersPopoverView: React.FC<{
       role="dialog"
       aria-label={t('plcDashboard.tabs.members', { defaultValue: 'Members' })}
       data-team-overlay
-      className={`absolute left-4 top-full z-popover mt-1 flex max-h-[70vh] w-80 flex-col px-4 md:left-6 ${MENU_PANEL}`}
+      className={`absolute left-4 top-full z-popover mt-1 flex max-h-[70vh] w-80 flex-col px-4 md:left-6 ${POPOVER_PANEL}`}
     >
       <div className="flex shrink-0 items-center py-2">
         <span className="text-sm font-bold text-slate-800">
@@ -265,21 +251,21 @@ export const TeamDrawerView: React.FC<{
           ]}
         />
         <span className="flex-1" />
-        <button
-          type="button"
+        <IconButton
+          icon={<X className="h-5 w-5" aria-hidden="true" />}
+          label={t('plcDashboard.close', { defaultValue: 'Close' })}
+          size="xs"
           onClick={onClose}
-          aria-label={t('plcDashboard.close', { defaultValue: 'Close' })}
           {...tourAttr('teams.drawer.close')}
-          className="rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-100"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
+        />
       </div>
       <div className="flex-1 overflow-y-auto px-2 pb-8">
         {tab === 'whatsnew' ? (
           <>
             <div className="flex items-center px-3 pb-1 pt-4">
-              <h3 className={EYEBROW}>{sinceLabel}</h3>
+              <SectionLabel as="h3" size="xs" space="none">
+                {sinceLabel}
+              </SectionLabel>
               <span className="flex-1" />
               {since.length > 0 && onMarkAllSeen && (
                 <TextLink
@@ -312,11 +298,16 @@ export const TeamDrawerView: React.FC<{
             )}
             {older.length > 0 && (
               <>
-                <h3 className={`${EYEBROW} px-3 pb-1 pt-5`}>
+                <SectionLabel
+                  as="h3"
+                  size="xs"
+                  space="none"
+                  className="px-3 pb-1 pt-5"
+                >
                   {t('plcDashboard.activity.olderHeading', {
                     defaultValue: 'Earlier',
                   })}
-                </h3>
+                </SectionLabel>
                 <ul className="space-y-0.5 opacity-75">
                   {older.map((event) => (
                     <PlcActivityRow

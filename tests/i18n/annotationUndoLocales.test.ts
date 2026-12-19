@@ -1,10 +1,3 @@
-/**
- * The annotation clear-all confirm, the "switch back to that board" undo toast,
- * and the board undo/redo entries in the Help center's Shortcuts tab were all
- * hardcoded English. They now go through t(), so every locale needs the keys —
- * a missing one renders the English string for a German/Spanish/French teacher.
- */
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
@@ -63,10 +56,7 @@ describe('non-EN annotation strings are actually translated', () => {
     { code: 'fr', locale: fr },
   ])('$code: does not copy the EN clear-all confirm', ({ locale }) => {
     expect(at(locale, 'annotation.clearConfirmBody')).not.toBe(
-      at(
-        en as unknown as Record<string, unknown>,
-        'annotation.clearConfirmBody'
-      )
+      at(en, 'annotation.clearConfirmBody')
     );
   });
 });

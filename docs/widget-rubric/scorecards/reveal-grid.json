@@ -1,37 +1,37 @@
 {
   "$schema": "../scorecard.schema.json",
   "widgetType": "reveal-grid",
-  "rubricVersion": "1.1.0",
-  "gradedAt": "2026-11-16T05:12:51.492Z",
+  "rubricVersion": "1.2.0",
+  "gradedAt": "2026-12-07T05:06:11.002Z",
   "stale": false,
   "criteria": {
     "I5": {
       "score": null,
       "source": "script",
       "note": "N/A by rule",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "S1": {
-      "score": 1,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 1
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/envelope-min__empty.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/envelope-min__typical.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/envelope-min__stress.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/envelope-min__empty.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/envelope-min__stress.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "At 150×100 the header and oversized OFF toggle keep their size while the card text shrinks to about 1 px and cannot be read, and the empty state's Add cards button runs into the bottom edge.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
-      "stale": true
+      "note": "At 150×100 the header and Show Answers toggle stay full size and the Add cards button overflows the card, while the card labels shrink to tiny text (1.24 px in the stress fixture).",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
+      "stale": false
     },
     "S2": {
       "score": 3,
@@ -42,15 +42,15 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/large-1400x900__typical.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/large-1400x900__stress.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/large-1400x900__typical.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/large-1400x900__stress.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "At 1400×900 the six cards and their text grow about 2.3× and fill 97% of the card, and the 24-card stress set stays readable in a 5-column grid, but nothing is added beyond the zoom.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "note": "At 1400×900 the cards and their text grow in proportion and fill 97% of the card, but the layout only zooms and shows no extra detail.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "S3": {
@@ -62,17 +62,17 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/widest-aspect__typical.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/widest-aspect__stress.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/tallest-aspect__typical.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/tallest-aspect__stress.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/widest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/widest-aspect__stress.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/tallest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/tallest-aspect__stress.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "The grid reflows from 3 columns (5 in stress) at the widest shape to 2 columns at the tallest with under 10% empty area, though the tall typical cards hold small text in long empty tiles.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
-      "stale": true
+      "note": "The grid reflows from 3×2 at the widest aspect to 2×3 at the tallest (and from 5 columns to 2 in stress), though the tall typical view leaves terms tiny inside oversized cards.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
+      "stale": false
     },
     "S4": {
       "score": 3,
@@ -82,12 +82,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "S5": {
@@ -98,14 +98,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__empty.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__stress.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__empty.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__stress.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "S6": {
@@ -116,14 +116,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/envelope-min__stress.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__stress.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/widest-aspect__stress.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/envelope-min__stress.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__stress.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/widest-aspect__stress.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "S7": {
@@ -135,14 +135,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/envelope-min__typical.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "The envelope goes down to the global 150×100 floor, so it is not set too high, but the card grid is not usable that small, so it does not earn a 4.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "note": "The global 150×100 floor suits a grid of short terms, and the cards still render at that size.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "S8": {
@@ -154,15 +154,15 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/maximized-1920x1080__empty.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/maximized-1920x1080__typical.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/maximized-1920x1080__stress.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/maximized-1920x1080__empty.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/maximized-1920x1080__typical.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/maximized-1920x1080__stress.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "Maximized fills the screen with large card text, but it is the same grid and small header as the default card, enlarged.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "note": "Maximized fills the screen with the same 3×2 grid at larger type and the same tiny header, so it reads as an enlarged card rather than a presenting layout.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "I1": {
@@ -173,12 +173,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "I2": {
@@ -189,12 +189,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "I3": {
@@ -206,12 +206,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "I4": {
@@ -222,12 +222,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "I6": {
@@ -239,13 +239,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "The revealed card turns green and the toggle shows OFF, but the unrevealed cards show no visible pressed or hover state in the screenshot.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "note": "A revealed card turns green, but the screenshots show no pressed or hover state on the cards or the header toggle.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "I7": {
@@ -256,16 +256,16 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/envelope-min__typical__selected.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical__selected.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/large-1400x900__typical__selected.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/widest-aspect__typical__selected.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/tallest-aspect__typical__selected.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/envelope-min__typical__selected.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical__selected.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/large-1400x900__typical__selected.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/widest-aspect__typical__selected.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/tallest-aspect__typical__selected.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "V1": {
@@ -277,14 +277,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "Clean pastel tiles with consistent radii, readable dark text and no gradients, emoji or browser-default controls on the face.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
-      "stale": true
+      "note": "Soft pastel cards with consistent radii and no gradients, banners or emoji make a clean modern face, even though every card is bordered and centred.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
+      "stale": false
     },
     "V2": {
       "score": 3,
@@ -295,14 +295,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png",
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__stress.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png",
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__stress.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "The purpose and the action (tap a card to reveal) read at a glance, and the face holds only the title, one toggle and the cards, though the title and toggle could arguably go.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "note": "At a glance it reads as a grid of terms to tap, and the face is just a title, a toggle and the cards with no extra chrome.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "V3": {
@@ -314,14 +314,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "The card grid is clearly primary and the title and Show Answers toggle step down to small header text.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
-      "stale": true
+      "note": "The cards are clearly primary, and the small title and Show Answers toggle step well down in size and weight.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
+      "stale": false
     },
     "V4": {
       "score": 2,
@@ -332,13 +332,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "The face uses the shared empty state and toggle, but the script counts 2 raw controls and 8 one-off colors in the card styling.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "note": "The script found only two shared components (Toggle, ScaledEmptyState) alongside eight one-off colours and two raw controls on the face.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "V5": {
@@ -349,12 +349,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "V6": {
@@ -366,14 +366,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "Labels are short and plain (Show Answers, Add cards, Memory mode) with one icon library and no copy guard violations, though \"Reveal Grid set generator\" is clumsy.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
-      "stale": true
+      "note": "Face labels such as Show Answers, Add cards and No cards yet are short and plain, using only Lucide icons, though the drawer title shows the raw id \"Reveal-grid\".",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
+      "stale": false
     },
     "C1": {
       "score": 3,
@@ -384,13 +384,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "The set name, cards, import paths, memory mode and reveal animation are all configurable, with a separate Style tab and no obvious bloat.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "note": "Set name, cards, import from sheet or CSV, an AI generator, memory mode, reveal mode and a Style tab cover the plausible choices without bloat.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "C2": {
@@ -412,21 +412,21 @@
       "stale": false
     },
     "C3": {
-      "score": 1,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 1
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__empty.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__empty.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "A fresh widget shows only a \"No cards yet\" empty state and cannot be used until the teacher adds cards.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "note": "With no cards the widget shows only an empty state, so nothing is usable until the teacher adds content.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "C5": {
@@ -438,13 +438,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__empty.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__empty.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "The empty state has a title, one sentence and an Add cards button on the face that leads to settings.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "note": "ScaledEmptyState gives a title, one sentence and an Add cards button that leads to settings.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "R1": {
@@ -474,12 +474,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "R4": {
@@ -491,13 +491,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "The face shows only teacher-written vocabulary cards and no student data.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "note": "The face shows only teacher-authored vocabulary, with no student data, and answers stay hidden behind an explicit toggle or tap.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "E1": {
@@ -509,13 +509,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "The face and drawer show no connection to other widgets, so candidates such as sending a revealed card to a timer or scoreboard-style Review are missing.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "note": "Drive save and share-URL connections exist, but useful links such as sending a set to Flashcards or Quiz, or tying it to a class, are missing.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     },
     "E3": {
@@ -527,13 +527,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-reveal-grid-after-2026-11-16/screenshots/reveal-grid/default__typical.png"
+          "scripts/widget-grader/out/loop-reveal-grid-2026-12-07/screenshots/reveal-grid/default__typical.png"
         ],
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "note": "The folder has a test file, four source files with the largest at 569 lines, and zero any, useDashboard or derived-state effect violations.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-11-16T05:12:51.492Z",
+      "note": "There is a folder test, files are under 600 lines, and there are no any types, useDashboard calls or derived-state effects.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-07T05:06:11.002Z",
       "stale": false
     }
   },
@@ -541,30 +541,30 @@
     "G1": {
       "pass": true,
       "evidence": {
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "gradedAt": "2026-11-16T05:12:51.492Z"
+      "gradedAt": "2026-12-07T05:06:11.002Z"
     },
     "G2": {
       "pass": true,
       "evidence": {
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "gradedAt": "2026-11-16T05:12:51.492Z"
+      "gradedAt": "2026-12-07T05:06:11.002Z"
     },
     "G3": {
       "pass": true,
       "evidence": {
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "gradedAt": "2026-11-16T05:12:51.492Z"
+      "gradedAt": "2026-12-07T05:06:11.002Z"
     },
     "G4": {
       "pass": true,
       "evidence": {
-        "runId": "loop-reveal-grid-after-2026-11-16"
+        "runId": "loop-reveal-grid-2026-12-07"
       },
-      "gradedAt": "2026-11-16T05:12:51.492Z"
+      "gradedAt": "2026-12-07T05:06:11.002Z"
     }
   }
 }

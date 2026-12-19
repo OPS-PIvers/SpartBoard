@@ -1,13 +1,15 @@
-// The window part of an assignment Settings save, shared by Quiz and Flashcards.
 import type { ClassRoster, PeriodAccess } from '@/types';
 import {
   type availabilityFromStored,
   changedWindow,
   closesBeforeOpens,
+  closesWhenEnded,
+  keepCushion,
   periodAccessWindowEdits,
   resolveAvailability,
   specForRoster,
   storedResourceAvailability,
+  storedWhenAvailability,
   type AssignAvailability,
   type PeriodAccessWindowEdits,
   type ResolvedAvailability,
@@ -21,13 +23,15 @@ export interface WindowBaseline {
   resolved: ResolvedAvailability;
 }
 
-/** The window as saved, resolved the same way as the edit so unchanged fields are never rewritten. */
 export function windowBaselineFor(
   stored: Parameters<typeof availabilityFromStored>[0],
   rosters: readonly ClassRoster[],
-  workKind?: WorkKind
+  workKind?: WorkKind,
+  readsWhenEnded = true
 ): WindowBaseline {
-  const value = storedResourceAvailability(
+  const value = (
+    readsWhenEnded ? storedWhenAvailability : storedResourceAvailability
+  )(
     stored,
     rosters.map((r) => r.id),
     workKind
@@ -38,11 +42,11 @@ export function windowBaselineFor(
   };
 }
 
-/** True when any checked class closes at or before it opens. */
 export function windowBackwards(
   availability: AssignAvailability,
   rosters: readonly ClassRoster[]
 ): boolean {
+  if (closesWhenEnded(availability, rosters.length)) return false;
   return rosters.length > 1 && availability.byRoster
     ? rosters.some((r) =>
         closesBeforeOpens(specForRoster(availability, r.id), [r], undefined)
@@ -50,15 +54,26 @@ export function windowBackwards(
     : closesBeforeOpens(availability.all, rosters, undefined);
 }
 
+export function untouchedClassDrop(
+  baseline: WindowBaseline,
+  resolved: ResolvedAvailability,
+  availability: AssignAvailability
+): boolean {
+  return (
+    !resolved.periodPlan &&
+    !!baseline.resolved.periodPlan &&
+    availability.allowLate === baseline.value.allowLate &&
+    JSON.stringify(availability.all) === JSON.stringify(baseline.value.all)
+  );
+}
+
 export interface AssignmentWindowEdit {
   openAt?: number | null;
   closeAt?: number | null;
   periodAccessEdits?: PeriodAccessWindowEdits;
-  /** Present only when the due date changed. */
   due?: { dueAt: number | null; perClass?: Record<string, number> };
 }
 
-/** What a Settings save writes for the window; a per-class session edits its rows instead of a shared window. */
 export function assignmentWindowEdit({
   periodAccess,
   perPeriod,
@@ -72,7 +87,6 @@ export function assignmentWindowEdit({
   baseline: WindowBaseline;
   availability: AssignAvailability;
   rosters: readonly ClassRoster[];
-  /** Must match the baseline's. */
   workKind?: WorkKind;
 }): AssignmentWindowEdit {
   const resolved = resolveAvailability(
@@ -81,13 +95,14 @@ export function assignmentWindowEdit({
     undefined,
     workKind
   );
-  const changed = changedWindow(baseline.resolved, resolved);
+  const changed = untouchedClassDrop(baseline, resolved, availability)
+    ? {}
+    : changedWindow(baseline.resolved, resolved);
   const out: AssignmentWindowEdit = {};
   if (perPeriod) {
     const rowEdits: PeriodAccessWindowEdits = resolved.periodPlan
       ? periodAccessWindowEdits(periodAccess ?? {}, baseline.resolved, resolved)
       : {};
-    // Down to one class there is no per-class plan, so the shared window moves the kept rows.
     if (!resolved.periodPlan) {
       const edit: PeriodAccessWindowEdits[string] = {};
       if ('openAt' in changed) edit.openAt = changed.openAt ?? null;
@@ -99,7 +114,19 @@ export function assignmentWindowEdit({
               (r) => r.id === row.rosterId || key === periodKeyForRoster(r)
             )
           )
-            rowEdits[key] = edit;
+            rowEdits[key] = {
+              ...edit,
+              ...(edit.closeAt != null
+                ? {
+                    closeAt: keepCushion(
+                      edit.closeAt,
+                      row.closeAt,
+                      baseline.resolved.periodPlan?.rows?.[row.rosterId ?? '']
+                        ?.closeAt ?? baseline.resolved.closeAt
+                    ),
+                  }
+                : {}),
+            };
         }
       }
     }

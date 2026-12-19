@@ -1,22 +1,8 @@
-/**
- * Tests for the Schoology class↔course linking callables (Item D part 2):
- *
- *   linkLtiCourseV1            — trust anchor (session ownership + context seen),
- *                                owned-class check, transactional no-hijack write.
- *   ltiSuggestClassLinkMatchV1 — transient NRPS∩OneRoster email overlap → the
- *                                best-match class id (emails never returned).
- *
- * firebase-admin (sessions, the per-context membership doc, the link doc +
- * runTransaction), NRPS, OneRoster, AGS token, and the platform config are all
- * mocked so the gating + matching logic is exercised without a live backend.
- */
-
 /* eslint-disable @typescript-eslint/require-await -- mock async handlers mirror
    the async Admin-SDK / network surface without awaiting anything. */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Staff is decided by an org member doc (districtStaff.ts); here any verified non-student token is staff.
 const districtStaffMock = vi.hoisted(() =>
   vi.fn(
     (
@@ -53,14 +39,10 @@ vi.mock('firebase-functions/params', () => ({
   }),
 }));
 
-// ── Configurable Firestore state ────────────────────────────────────────────
 let sessionDoc: { exists: boolean; data: () => unknown };
 let contextDoc: { exists: boolean; data: () => unknown };
-// The caller's own ClassLink rosters' classlinkClassIds (suggest ownership gate).
 let ownedRosters: string[] = [];
-// The caller's own admin test-class slugs (mock ClassLink rosters).
 let ownedTestClasses: string[] = [];
-// The caller's own seen-section docs, keyed by contextId.
 const seenSections = new Map<string, { sessionId: string }>();
 const courseLinks = new Map<string, Record<string, unknown>>();
 const linkQuery = { fail: false };
@@ -210,6 +192,30 @@ vi.mock('../classroomAddonAuth', () => ({
   classroomAddonNet: { fetchClassStudents: fetchClassStudentsMock },
 }));
 
+const taught = vi.hoisted(() => ({
+  ids: null as Set<string> | null,
+  uncertain: false,
+}));
+const taughtMock = vi.hoisted(() =>
+  vi.fn(
+    async (
+      _db: unknown,
+      _uid: string,
+      _email: string | undefined,
+      ids: readonly string[]
+    ) => ({
+      taught: new Set(
+        ids.filter((id) => (taught.ids ?? new Set(ownedRosters)).has(id))
+      ),
+      uncertain: taught.uncertain,
+    })
+  )
+);
+vi.mock('../verifiedClasses', () => ({
+  loadAuthorizedTestClassIds: vi.fn(async () => ownedTestClasses),
+}));
+vi.mock('./taughtClasses', () => ({ taughtClassLinkClassIds: taughtMock }));
+
 import {
   linkLtiCourseV1,
   ltiSuggestClassLinkMatchV1,
@@ -258,7 +264,6 @@ const seenSession = () => {
     }),
   };
 };
-/** Simulates a privacy-stripped relaunch where the LMS omits the context title. */
 const seenSessionNullTitle = () => {
   sessionDoc = { exists: true, data: () => ({ teacherUid: 'teacher-1' }) };
   contextDoc = {
@@ -274,14 +279,14 @@ const seenSessionNullTitle = () => {
 beforeEach(() => {
   sessionDoc = { exists: false, data: () => undefined };
   contextDoc = { exists: false, data: () => undefined };
-  // Classes the caller owns (link verifies ownership; suggest intersects). Covers
-  // both the link tests' ids (cl-1, cl-new) and the suggest candidates (cl-A/B).
   ownedRosters = ['cl-1', 'cl-new', 'cl-A', 'cl-B'];
   ownedTestClasses = ['mock-p1'];
+  taught.ids = null;
+  taught.uncertain = false;
+  taughtMock.mockClear();
   seenSections.clear();
   courseLinks.clear();
   fetchNrpsMembersMock.mockReset();
-  // Schoology lists the caller as the section's teacher unless a test says otherwise.
   fetchNrpsMembersMock.mockResolvedValue([TEACHER_MEMBER]);
   fetchClassStudentsMock.mockReset();
   dropLinkedSectionPeriodMock.mockReset();
@@ -364,6 +369,30 @@ describe('linkLtiCourseV1', () => {
     ).rejects.toThrow(/your own ClassLink classes/);
   });
 
+  it('rejects a class on a roster doc that ClassLink says the caller does not teach', async () => {
+    seenSession();
+    ownedRosters = ['cl-1', 'cl-foreign'];
+    taught.ids = new Set(['cl-1']);
+    await expect(
+      callLink({
+        auth: TEACHER,
+        data: { ...base, classlinkClassId: 'cl-foreign' },
+      })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(taughtMock.mock.calls[0][2]).toBe('t@orono.k12.mn.us');
+    expect(courseLinks.size).toBe(0);
+  });
+
+  it('asks to try again when ClassLink cannot confirm the class', async () => {
+    seenSession();
+    taught.ids = new Set();
+    taught.uncertain = true;
+    await expect(callLink({ auth: TEACHER, data: base })).rejects.toMatchObject(
+      { code: 'unavailable' }
+    );
+    expect(courseLinks.size).toBe(0);
+  });
+
   it('links an owned admin test class, storing classlinkClassId: null for the bridge', async () => {
     seenSession();
     const res = await callLink({
@@ -396,7 +425,7 @@ describe('linkLtiCourseV1', () => {
     );
   });
 
-  it('rejects a testClassId the caller does not own, and both ids at once', async () => {
+  it('rejects a testClassId the caller is not authorized for, and both ids at once', async () => {
     seenSession();
     await expect(
       callLink({
@@ -634,15 +663,7 @@ describe('linkLtiCourseV1', () => {
   });
 
   it('preserves a stored contextTitle when a privacy-stripped relaunch yields null (#null-clobber)', async () => {
-    // Regression: a Schoology deployment with privacy configuration may omit the
-    // context title on relaunches. nrpsStore.ts stores null for the title in the
-    // NEW session's membership doc (there's no prior doc for that session to
-    // fall back on). linkLtiCourseV1 was writing `contextTitle: null` directly
-    // to lti_course_links, silently clearing the section name captured from an
-    // earlier launch — the same clobber pattern fixed in nrpsStore.ts and
-    // launchEndpoints.ts. The fix: prefer the stored title over null, matching
-    // the pattern `contextTitle ?? storedTitle`.
-    seenSessionNullTitle(); // session membership doc has contextTitle: null
+    seenSessionNullTitle();
     courseLinks.set('ctx-1', {
       teacherUid: 'teacher-1',
       classlinkClassId: 'cl-old',
@@ -653,7 +674,6 @@ describe('linkLtiCourseV1', () => {
       auth: TEACHER,
       data: { ...base, classlinkClassId: 'cl-new' },
     });
-    // The stored title must survive the relink — it must NOT be overwritten with null.
     expect(courseLinks.get('ctx-1')).toMatchObject({
       teacherUid: 'teacher-1',
       classlinkClassId: 'cl-new',
@@ -716,6 +736,46 @@ describe('ltiUnlinkSectionV1', () => {
     expect(courseLinks.has('ctx-1')).toBe(true);
   });
 
+  it('removes an owner-less legacy link for a teacher NRPS lists as Instructor', async () => {
+    courseLinks.set('1234567', { rosterId: 'r-1' });
+    await expect(
+      callUnlink({ auth: TEACHER, data: { contextId: '1234567' } })
+    ).resolves.toEqual({ ok: true, contextId: '1234567' });
+    expect(courseLinks.has('1234567')).toBe(false);
+  });
+
+  it('keeps an owner-less legacy link when NRPS does not list the caller', async () => {
+    courseLinks.set('1234567', { rosterId: 'r-1' });
+    fetchNrpsMembersMock.mockResolvedValue([
+      { ...TEACHER_MEMBER, email: 'someone@orono.k12.mn.us' },
+    ]);
+    await expect(
+      callUnlink({ auth: TEACHER, data: { contextId: '1234567' } })
+    ).rejects.toThrow(/Only the teacher who linked/);
+    expect(courseLinks.has('1234567')).toBe(true);
+  });
+
+  it('keeps a link that gains an owner while NRPS is checked', async () => {
+    courseLinks.set('1234567', { rosterId: 'r-1' });
+    fetchNrpsMembersMock.mockImplementation(async () => {
+      courseLinks.set('1234567', { teacherUid: 'other', rosterId: 'r-1' });
+      return [TEACHER_MEMBER];
+    });
+    await expect(
+      callUnlink({ auth: TEACHER, data: { contextId: '1234567' } })
+    ).rejects.toThrow(/Only the teacher who linked/);
+    expect(courseLinks.get('1234567')).toMatchObject({ teacherUid: 'other' });
+  });
+
+  it('keeps an owner-less legacy link when the NRPS check fails', async () => {
+    courseLinks.set('1234567', { rosterId: 'r-1' });
+    fetchNrpsMembersMock.mockRejectedValue(new Error('nrps down'));
+    await expect(
+      callUnlink({ auth: TEACHER, data: { contextId: '1234567' } })
+    ).rejects.toThrow(/Only the teacher who linked/);
+    expect(courseLinks.has('1234567')).toBe(true);
+  });
+
   it('is a no-op for a missing link and rejects a bad id or student', async () => {
     await expect(
       callUnlink({ auth: TEACHER, data: { contextId: 'gone' } })
@@ -772,8 +832,8 @@ describe('ltiSuggestClassLinkMatchV1', () => {
     fetchClassStudentsMock.mockImplementation(
       async (_t, _i, _s, classId: string) =>
         classId === 'cl-A'
-          ? [{ email: 'a@s.edu' }, { email: 'z@s.edu' }] // overlap 1
-          : [{ email: 'a@s.edu' }, { email: 'b@s.edu' }, { email: 'c@s.edu' }] // overlap 3
+          ? [{ email: 'a@s.edu' }, { email: 'z@s.edu' }]
+          : [{ email: 'a@s.edu' }, { email: 'b@s.edu' }, { email: 'c@s.edu' }]
     );
 
     const res = await callSuggest({ auth: TEACHER, data: base });
@@ -804,10 +864,6 @@ describe('ltiSuggestClassLinkMatchV1', () => {
     ]);
     fetchClassStudentsMock.mockImplementation(
       async (_t, _i, _s, classId: string) =>
-        // cl-A's OneRoster response lists the SAME student 3x (a data-quality
-        // duplicate, e.g. a merged/cross-listed enrollment) — 1 true unique
-        // match. cl-B has 2 distinct students, both matching — the genuinely
-        // better class.
         classId === 'cl-A'
           ? [{ email: 'a@s.edu' }, { email: 'a@s.edu' }, { email: 'a@s.edu' }]
           : [{ email: 'a@s.edu' }, { email: 'b@s.edu' }]
@@ -832,9 +888,7 @@ describe('ltiSuggestClassLinkMatchV1', () => {
     ]);
     const res = await callSuggest({ auth: TEACHER, data: base });
     expect(res.suggestion).toBeNull();
-    // Without emails Schoology can't show the caller teaches the section.
     expect(res.reason).toBe('not-instructor');
-    // Never even reaches OneRoster when there's nothing to match on.
     expect(fetchClassStudentsMock).not.toHaveBeenCalled();
   });
 
@@ -889,8 +943,8 @@ describe('ltiSuggestClassLinkMatchV1', () => {
     fetchClassStudentsMock.mockImplementation(
       async (_t, _i, _s, classId: string) =>
         classId === 'cl-A'
-          ? [{ email: 'a@s.edu' }, { email: 'b@s.edu' }, { email: 'c@s.edu' }] // 3
-          : [{ email: 'a@s.edu' }, { email: 'b@s.edu' }] // 2 — within one
+          ? [{ email: 'a@s.edu' }, { email: 'b@s.edu' }, { email: 'c@s.edu' }]
+          : [{ email: 'a@s.edu' }, { email: 'b@s.edu' }]
     );
     const res = await callSuggest({ auth: TEACHER, data: base });
     expect(res.suggestion?.classlinkClassId).toBe('cl-A');
@@ -905,16 +959,41 @@ describe('ltiSuggestClassLinkMatchV1', () => {
     expect(fetchNrpsMembersMock).not.toHaveBeenCalled();
   });
 
+  it('says ClassLink was unavailable when it could not confirm any candidate', async () => {
+    seenSession();
+    taught.ids = new Set();
+    taught.uncertain = true;
+    const res = await callSuggest({ auth: TEACHER, data: base });
+    expect(res.suggestion).toBeNull();
+    expect(res.reason).toBe('classlink-unavailable');
+    expect(fetchNrpsMembersMock).not.toHaveBeenCalled();
+  });
+
   it('ignores candidates the caller does NOT own (no OneRoster fetch fishing)', async () => {
     seenSession();
-    // The teacher owns neither cl-A nor cl-B — they passed foreign class ids.
     ownedRosters = ['cl-mine'];
     const res = await callSuggest({ auth: TEACHER, data: base });
     expect(res.suggestion).toBeNull();
     expect(res.reason).toBe('no-owned-candidates');
-    // Crucially, no roster fetch (or even NRPS) runs for the foreign classes.
     expect(fetchClassStudentsMock).not.toHaveBeenCalled();
     expect(fetchNrpsMembersMock).not.toHaveBeenCalled();
+  });
+
+  it('never fetches a roster-doc class ClassLink says the caller does not teach', async () => {
+    seenSession();
+    ownedRosters = ['cl-A', 'cl-B'];
+    taught.ids = new Set(['cl-A']);
+    fetchNrpsMembersMock.mockResolvedValue([
+      TEACHER_MEMBER,
+      { ...TEACHER_MEMBER, userId: 's1', email: 'a@s.edu', roles: [] },
+    ]);
+    fetchClassStudentsMock.mockResolvedValue([{ email: 'a@s.edu' }]);
+    const res = await callSuggest({ auth: TEACHER, data: base });
+    expect(res.suggestion?.classlinkClassId).toBe('cl-A');
+    const fetched = fetchClassStudentsMock.mock.calls.map(
+      (c) => c[3] as string
+    );
+    expect(fetched).toEqual(['cl-A']);
   });
 
   it('degrades to null (not a thrown error) when the NRPS token mint fails', async () => {

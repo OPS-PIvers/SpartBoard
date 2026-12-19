@@ -1,4 +1,3 @@
-// District library folders: the staff-readable folder tree, admin-only folder audiences, and admin edits.
 import { useEffect, useState } from 'react';
 import {
   deleteField,
@@ -53,7 +52,6 @@ const itemRef = (id: string) => doc(db, DISTRICT_LIBRARY_COLLECTION, id);
 const NO_FOLDERS: FolderMap = {};
 const NO_AUDIENCES: DistrictLibraryFolderAudiences['folders'] = {};
 
-/** The folder tree; any district staff member may read it. Empty when `enabled` is false. */
 export function useDistrictFolders(enabled: boolean): FolderMap {
   const [folders, setFolders] = useState<FolderMap>(NO_FOLDERS);
   useEffect(() => {
@@ -72,7 +70,6 @@ export function useDistrictFolders(enabled: boolean): FolderMap {
   return enabled ? folders : NO_FOLDERS;
 }
 
-/** Each folder's audience; site admins only. */
 export function useDistrictFolderAudiences(
   enabled: boolean
 ): DistrictLibraryFolderAudiences['folders'] {
@@ -132,7 +129,6 @@ export async function renameDistrictFolder(
   });
 }
 
-/** Throws when another admin deleted the folder, so a merge write cannot bring it back nameless. */
 async function requireFolder(
   tx: Transaction,
   folderId: string
@@ -145,7 +141,6 @@ async function requireFolder(
   return folders;
 }
 
-/** Deletes an empty folder; a folder with items or subfolders is refused. */
 export async function deleteDistrictFolder(
   folders: FolderMap,
   items: readonly DistrictLibraryItem[],
@@ -172,13 +167,11 @@ export async function deleteDistrictFolder(
   await batch.commit();
 }
 
-/** Index entry patch for one item after its targeting changed. */
 const indexPatchFor = (item: DistrictLibraryItem, now: number) => {
   const entry = buildDistrictLibraryIndex([item], now).items[item.id];
   return { items: { [item.id]: entry ?? deleteField() }, updatedAt: now };
 };
 
-/** Writes one item's folder, audience flag and targeting with its index entry in one transaction. */
 async function writeItem(
   itemId: string,
   fields: {
@@ -224,7 +217,6 @@ async function writeItem(
   });
 }
 
-/** Gives every item that follows a folder under `rootId` (or anywhere when null) that folder's audience. */
 async function applyFolderAudiences(
   items: readonly DistrictLibraryItem[],
   folders: FolderMap,
@@ -253,7 +245,6 @@ async function applyFolderAudiences(
   if (failures.length > 0) throw failures[0];
 }
 
-/** Saves who a folder reaches, then gives it to every item in it that follows its folder. */
 export async function saveDistrictFolderAudience(
   folderId: string,
   targeting: DistrictLibraryTargeting,
@@ -280,7 +271,6 @@ export async function saveDistrictFolderAudience(
   );
 }
 
-/** Moves items into a folder (null for the top level); items that follow their folder take its audience. */
 export async function moveDistrictItems(
   itemIds: readonly string[],
   folderId: string | null,
@@ -305,7 +295,6 @@ export async function moveDistrictItems(
   }
 }
 
-/** Moves a folder under another folder (null for the top level), then refreshes audiences inside it. */
 export async function moveDistrictFolder(
   folderId: string,
   parentId: string | null,
@@ -348,7 +337,6 @@ export async function moveDistrictFolder(
   );
 }
 
-/** Switches an item between its folder's audience and its own; going back to the folder takes the folder's audience now. */
 export async function setDistrictItemFollowsFolder(
   item: DistrictLibraryItem,
   follows: boolean,

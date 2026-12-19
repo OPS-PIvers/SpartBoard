@@ -18,6 +18,7 @@ import { iconBtn, secondaryBtn } from '@/components/tours/tourButtons';
 import { TOUR_MATERIAL_KINDS, isSandboxId } from '@/utils/tourSandbox';
 import { logError } from '@/utils/logError';
 import { authorFreeSnapshot } from '@/components/tours/tourMaterialSeed';
+import { Select } from '@/components/common/Select';
 
 const SOURCES: readonly TourMaterialSource[] = ['sample', 'teacher', 'created'];
 const inputClass = `w-full rounded-lg px-2.5 py-1.5 text-sm font-normal ${inputLight}`;
@@ -92,7 +93,6 @@ const useMiniAppSource = (): SourceList => {
   };
 };
 
-/** Picks one of the author's items and copies it into the tour. */
 const SamplePicker: React.FC<{
   label: string;
   value?: string;
@@ -116,11 +116,10 @@ const SamplePicker: React.FC<{
   return (
     <label className={labelClass}>
       {label}
-      <select
+      <Select
         value={value ?? ''}
         disabled={busy}
-        onChange={(e) => void pick(e.target.value)}
-        className={inputClass}
+        onChange={(value) => void pick(value)}
       >
         <option value="" disabled>
           {source.items.length > 0
@@ -132,7 +131,7 @@ const SamplePicker: React.FC<{
             {item.title.trim() || t('tours.untitledItem')}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 };
@@ -179,7 +178,6 @@ const MiniAppPicker: React.FC<PickerProps> = (p) => (
   <SamplePicker {...p} source={useMiniAppSource()} />
 );
 
-/** Settings > Materials: the library items the tour works on, and where each comes from. */
 export const TourMaterialsSection: React.FC<{
   materials: readonly TourMaterial[];
   onChange: (materials: TourMaterial[]) => void;
@@ -246,43 +244,39 @@ export const TourMaterialsSection: React.FC<{
           <div className="flex gap-2">
             <label className={`${labelClass} flex-1`}>
               {t('tours.materials.kind')}
-              <select
+              <Select
                 value={m.kind}
-                onChange={(e) =>
+                onChange={(value) =>
                   update(m.id, {
-                    kind: e.target.value as TourMaterialKind,
+                    kind: value,
                     sample: undefined,
                   })
                 }
-                className={inputClass}
               >
                 {TOUR_MATERIAL_KINDS.map((kind) => (
                   <option key={kind} value={kind}>
                     {t(`tours.materials.kind_${kind}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className={`${labelClass} flex-1`}>
               {t('tours.materials.source')}
-              <select
+              <Select
                 value={m.source}
-                onChange={(e) =>
+                onChange={(value) =>
                   update(m.id, {
-                    source: e.target.value as TourMaterialSource,
-                    ...(e.target.value === 'created'
-                      ? { sample: undefined }
-                      : {}),
+                    source: value,
+                    ...(value === 'created' ? { sample: undefined } : {}),
                   })
                 }
-                className={inputClass}
               >
                 {SOURCES.map((source) => (
                   <option key={source} value={source}>
                     {t(`tours.materials.source_${source}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           {m.source !== 'created' && (

@@ -1,18 +1,3 @@
-/**
- * SettingsModal — the teacher-facing Settings surface.
- *
- * Replaces the three in-sidebar drill-in panels (Style, Preferences, Language)
- * with one focused modal whose own left rail switches between sections, so the
- * user never bounces back to the sidebar to reach the next setting.
- *
- * Structure mirrors the proven AdminSettings rail (rail → icon-only at md →
- * mobile drill-in below md, roving-tabindex a11y), but recolored LIGHT: the
- * dark rail stays reserved for the admin surface as its visual differentiator.
- *
- * Self-contained — it reads board/account state from context directly; the
- * sidebar only mounts it and supplies onClose.
- */
-
 import React, { useState } from 'react';
 import {
   ChevronLeft,
@@ -41,7 +26,9 @@ import { ConnectedAppsSection } from './sections/ConnectedAppsSection';
 import { PreviewsSection } from './sections/PreviewsSection';
 import { usePreviewOptIns } from '@/hooks/usePreviewOptIns';
 import { Modal } from '@/components/common/Modal';
+import { EditorTabs } from '@/components/common/EditorTabs';
 import { tourAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 export type SettingsSectionId =
   | 'profile'
@@ -55,7 +42,6 @@ export type SettingsSectionId =
 
 interface SettingsModalProps {
   onClose: () => void;
-  /** Section to open on; defaults to the first (profile). */
   initialSection?: SettingsSectionId;
 }
 
@@ -128,36 +114,6 @@ const SECTIONS: readonly SectionConfig[] = [
   },
 ];
 
-// One nav entry in the light vertical rail. Collapses to icon-only between md
-// and lg (label hidden, icon centered); `title` carries the accessible name.
-const RailTab: React.FC<{
-  id: SectionId;
-  isActive: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  label: string;
-  tour: ReturnType<typeof tourAttr>;
-}> = ({ id, isActive, onClick, icon, label, tour }) => (
-  <button
-    {...tour}
-    id={`settings-tab-${id}`}
-    role="tab"
-    aria-selected={isActive}
-    aria-controls={`settings-panel-${id}`}
-    tabIndex={isActive ? 0 : -1}
-    onClick={onClick}
-    title={label}
-    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors justify-center lg:justify-start focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${
-      isActive
-        ? 'bg-brand-blue-primary text-white font-semibold shadow-xs'
-        : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
-    }`}
-  >
-    {icon}
-    <span className="hidden lg:inline truncate">{label}</span>
-  </button>
-);
-
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose,
   initialSection = 'profile',
@@ -165,7 +121,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const { t } = useTranslation();
   const editor = useGlobalStyleEditor();
   const { canAccessFeature } = useAuth();
-  // The Previews tab shows only while an admin has opened at least one preview to this teacher.
   const hasPreviews = usePreviewOptIns().items.length > 0;
   const sections = SECTIONS.filter((s) => {
     if (s.id === 'previews') return hasPreviews;
@@ -176,8 +131,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     );
   });
   const [activeSection, setActiveSection] = useState<SectionId>(initialSection);
-  // Mobile only: the drill-in list (true) vs. the selected panel (false). The
-  // rail is always visible on md+, so this flag is inert there.
   const [showMobileMenu, setShowMobileMenu] = useState(true);
 
   const label = (s: SectionConfig) =>
@@ -226,14 +179,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <div className="h-14 md:h-16 px-4 flex items-center justify-between border-b border-slate-200 shrink-0 bg-white">
           <div className="flex items-center gap-2 overflow-hidden min-w-0">
             {!showMobileMenu && (
-              <button
+              <IconButton
+                icon={<ChevronLeft className="w-6 h-6" />}
+                label={t('sidebar.header.back', { defaultValue: 'Back' })}
+                variant="muted"
+                shape="square"
+                className="md:hidden shrink-0 -ml-2"
                 {...tourAttr('profile.mobile-back')}
                 onClick={() => setShowMobileMenu(true)}
-                className="md:hidden p-2 hover:bg-slate-100 rounded-lg transition-colors shrink-0 -ml-2 text-slate-600"
-                aria-label={t('sidebar.header.back', { defaultValue: 'Back' })}
-              >
-                <ChevronLeft className="w-6 h-6" />
-              </button>
+              />
             )}
             <Settings className="w-4 h-4 text-slate-400 shrink-0 hidden md:block" />
             <h2
@@ -249,40 +203,40 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </h2>
           </div>
 
-          <button
-            {...tourAttr('profile.close')}
-            onClick={onClose}
-            className="p-2 md:p-1.5 hover:bg-slate-100 rounded-lg transition-colors shrink-0 -mr-2 md:mr-0 text-slate-500"
-            aria-label={t('sidebar.header.closeMenu', {
+          <IconButton
+            icon={<X className="w-6 h-6 md:w-5 md:h-5" />}
+            label={t('sidebar.header.closeMenu', {
               defaultValue: 'Close settings',
             })}
-          >
-            <X className="w-6 h-6 md:w-5 md:h-5" />
-          </button>
+            variant="muted"
+            shape="square"
+            className="md:p-1.5 shrink-0 -mr-2 md:mr-0"
+            {...tourAttr('profile.close')}
+            onClick={onClose}
+          />
         </div>
 
         {/* Body — light rail (md+) + content panel */}
         <div className="flex-1 flex overflow-hidden">
-          <nav
-            role="tablist"
-            aria-orientation="vertical"
-            aria-label={t('settings.profileAndSettings', {
-              defaultValue: 'Profile & Settings',
-            })}
-            className="hidden md:flex flex-col md:w-[76px] lg:w-56 shrink-0 bg-slate-50 border-r border-slate-200 overflow-y-auto p-2 gap-0.5"
-          >
-            {sections.map((section) => (
-              <RailTab
-                key={section.id}
-                id={section.id}
-                isActive={activeSection === section.id}
-                onClick={() => setActiveSection(section.id)}
-                icon={<section.icon className="w-5 h-5 shrink-0" />}
-                label={label(section)}
-                tour={section.tour}
-              />
-            ))}
-          </nav>
+          <div className="hidden md:flex flex-col md:w-[76px] lg:w-56 shrink-0 bg-slate-50 border-r border-slate-200 overflow-y-auto p-2">
+            <EditorTabs
+              variant="side"
+              collapse
+              ariaLabel={t('settings.profileAndSettings', {
+                defaultValue: 'Profile & Settings',
+              })}
+              tabs={sections.map((section) => ({
+                key: section.id,
+                label: label(section),
+                icon: section.icon,
+                anchor: section.tour,
+              }))}
+              value={activeSection}
+              onChange={setActiveSection}
+              tabId={(id) => `settings-tab-${id}`}
+              panelId={(id) => `settings-panel-${id}`}
+            />
+          </div>
 
           {/* Content column */}
           <div className="flex-1 min-w-0 overflow-y-auto bg-white">

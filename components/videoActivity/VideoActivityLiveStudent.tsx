@@ -1,10 +1,10 @@
+import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import React, { useMemo, useState } from 'react';
 import { PromptText } from '@/components/common/PromptText';
 import {
   CheckCircle2,
   Hourglass,
-  Loader2,
   Lock,
   MonitorPlay,
   PlayCircle,
@@ -30,10 +30,11 @@ import {
 import { questionOptions } from '@/utils/videoActivityOptions';
 import { StudentPeriodPausedOverlay } from '@/components/student/StudentPeriodPausedOverlay';
 import { StopPicture } from './StopPicture';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface VideoActivityLiveStudentProps {
   session: VideoActivitySession;
-  /** Public questions sorted by timestamp. */
   questions: VideoActivityPublicQuestion[];
   answers: VideoActivityAnswer[];
   checkAnswer: (
@@ -45,12 +46,9 @@ interface VideoActivityLiveStudentProps {
     answer: string,
     isCorrect?: boolean
   ) => Promise<void>;
-  /** True when the caller handled a failed check (a shut class period). */
   onCheckError: (err: unknown) => boolean;
-  /** View-only shares grade but never write. */
   readOnly: boolean;
   paused: boolean;
-  /** Tab-away and unlock overlays from the app shell. */
   children?: React.ReactNode;
 }
 
@@ -67,15 +65,12 @@ export const VideoActivityLiveStudent: React.FC<
   paused,
   children,
 }) => {
-  // Verdicts from this tab's checks; after a refresh the response's isCorrect stands in.
   const [results, setResults] = useState<
     Record<string, VideoActivityCheckResult>
   >({});
-  // Answers the server accepted before the response snapshot caught up.
   const [pending, setPending] = useState<Record<string, string>>({});
   const [closedQuestionId, setClosedQuestionId] = useState<string | null>(null);
 
-  // A new pacing step clears a local "closed" verdict, so a reopened question can be answered.
   const phaseKey = `${session.live?.currentQuestionId ?? ''}|${session.live?.questionPhase ?? ''}`;
   const [prevPhaseKey, setPrevPhaseKey] = useState(phaseKey);
   if (prevPhaseKey !== phaseKey) {
@@ -124,7 +119,6 @@ export const VideoActivityLiveStudent: React.FC<
     }
     setResults((prev) => ({ ...prev, [question.id]: result }));
     setPending((prev) => ({ ...prev, [question.id]: answer }));
-    // The check already recorded the answer server-side; this write is a no-op backstop.
     if (!readOnly) {
       await submitAnswer(
         question.id,
@@ -164,9 +158,7 @@ export const VideoActivityLiveStudent: React.FC<
     case 'ended':
       body = (
         <StatusCard
-          icon={
-            <Loader2 className="w-10 h-10 text-brand-blue-primary animate-spin" />
-          }
+          icon={<Spinner size="xl" tone="brand" />}
           title="Finishing…"
         />
       );
@@ -215,7 +207,6 @@ export const VideoActivityLiveStudent: React.FC<
         break;
       }
       const local = results[question.id];
-      // A short answer is marked later by the teacher, never right or wrong here.
       const verdict =
         question.type === 'SA'
           ? undefined
@@ -284,8 +275,6 @@ export const VideoActivityLiveStudent: React.FC<
   );
 };
 
-// ─── Parts ─────────────────────────────────────────────────────────────────────
-
 const StatusCard: React.FC<{
   icon: React.ReactNode;
   title: string;
@@ -327,9 +316,15 @@ const QuestionShell: React.FC<{
 }> = ({ question, number, children }) => (
   <div className="w-full rounded-2xl border border-slate-200 shadow-xs overflow-hidden bg-white">
     <div className="bg-brand-blue-primary px-5 py-3">
-      <span className="text-white text-xs font-bold uppercase tracking-wider">
+      <SectionLabel
+        as="span"
+        size="xs"
+        tracking="wider"
+        tone="white"
+        block={false}
+      >
         Question {number}
-      </span>
+      </SectionLabel>
     </div>
     <div className="px-5 pt-5 pb-3">
       <p className="text-base font-semibold text-slate-900 leading-snug whitespace-pre-line wrap-break-word">
@@ -437,16 +432,19 @@ const LiveQuestionCard: React.FC<{
         </p>
       )}
       <div className="px-5 pb-5">
-        <button
+        <Button
           {...tourAttr('student.video-activity.live-submit')}
           type="button"
           onClick={handleSubmit}
           disabled={!canSubmit}
           aria-busy={sending}
-          className="w-full bg-brand-blue-primary hover:bg-brand-blue-dark disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl py-3 text-base transition-colors shadow-xs"
+          textCase="sentence"
+          size="lg"
+          shape="xl"
+          fullWidth
         >
           {sending ? 'Sending…' : 'Submit'}
-        </button>
+        </Button>
       </div>
     </QuestionShell>
   );
@@ -455,10 +453,8 @@ const LiveQuestionCard: React.FC<{
 const LockedAnswerCard: React.FC<{
   question: VideoActivityPublicQuestion;
   number: number;
-  /** Null when the student missed it. */
   answer: string | null;
   verdict?: boolean;
-  /** The key the teacher revealed on the board. */
   correctAnswer?: string | null;
   banner: React.ReactNode;
 }> = ({
@@ -471,7 +467,6 @@ const LockedAnswerCard: React.FC<{
 }) => {
   const type = question.type ?? 'MC';
   const options = useMemo(() => questionOptions(question), [question]);
-  // A missed choice question still shows the revealed key.
   const showChoices = answer !== null || key !== null;
   return (
     <QuestionShell question={question} number={number}>

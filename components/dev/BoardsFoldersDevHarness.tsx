@@ -1,5 +1,3 @@
-// Real Boards window on in-memory fixture boards and collections at /boards-folders-dev (auth-bypass only), for layout checks.
-
 import React, { useMemo, useState } from 'react';
 import {
   DashboardContext,

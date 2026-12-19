@@ -22,6 +22,7 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useFeaturePermissions } from '@/hooks/useFeaturePermissions';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { matchTemperatureRanges } from '@/utils/temperatureRange';
 
 interface GearItem {
   label: string;
@@ -31,6 +32,7 @@ interface GearItem {
 }
 
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
@@ -50,16 +52,13 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
   const adminConfig = adminPermission?.config as
     RecessGearGlobalConfig | undefined;
 
-  // If using admin proxy, fetch the shared weather data
   useEffect(() => {
     if (adminConfig?.fetchingStrategy === 'admin_proxy') {
-      // The admin weather proxy stores data in a known location in Firestore: global_weather/current
       const unsubscribe = onSnapshot(
         doc(db, 'global_weather', 'current'),
         (snapshot) => {
           if (snapshot.exists()) {
             const data = snapshot.data() as GlobalWeatherData;
-            // Map GlobalWeatherData to WeatherConfig
             if (data) {
               setAdminWeatherData({
                 temp: data.temp,
@@ -78,7 +77,6 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
   }, [adminConfig?.fetchingStrategy]);
 
   const widgets = activeDashboard?.widgets;
-  // A Followed Weather wins; otherwise the old linked-widget setting applies unless this widget was migrated.
   const connectionsOn = useConnectionsEnabled();
   const linkedWeatherId =
     (connectionsOn
@@ -88,7 +86,6 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
       ? config.linkedWeatherWidgetId
       : undefined);
 
-  // Find linked or first available weather widget (Fallback)
   const localWeatherWidget = useMemo(() => {
     if (!widgets) return null;
     if (linkedWeatherId) {
@@ -101,13 +98,11 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
   const localWeatherConfig = localWeatherWidget?.config as
     WeatherConfig | undefined;
 
-  // Determine which weather data to use
   const activeWeatherConfig =
     adminConfig?.fetchingStrategy === 'admin_proxy'
       ? adminWeatherData
       : localWeatherConfig;
 
-  // Admin only overrides the teacher's toggle when explicitly set, not just when adminConfig exists.
   const resolvedUseFeelsLike =
     adminConfig?.useFeelsLike ?? config.useFeelsLike ?? true;
 
@@ -121,42 +116,22 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
         : activeWeatherConfig.temp;
     const condition = activeWeatherConfig.condition?.toLowerCase() ?? 'sunny';
 
-    // If admin has defined custom ranges, use them
     if (
       adminConfig?.temperatureRanges &&
       adminConfig.temperatureRanges.length > 0
     ) {
-      const gear: GearItem[] = [];
-
-      adminConfig.temperatureRanges.forEach((range) => {
-        let matches = false;
-        const type = range.type ?? 'range';
-
-        if (type === 'range') {
-          matches = temp >= range.min && temp <= range.max;
-        } else if (type === 'above') {
-          matches = temp > range.min;
-        } else if (type === 'below') {
-          matches = temp < range.max;
-        }
-
-        if (matches) {
-          gear.push({
-            label: range.label,
-            icon: range.icon,
-            imageUrl: range.imageUrl,
-            category: range.category,
-          });
-        }
-      });
-
-      return gear;
+      return matchTemperatureRanges(adminConfig.temperatureRanges, temp).map(
+        (range): GearItem => ({
+          label: range.label,
+          icon: range.icon,
+          imageUrl: range.imageUrl,
+          category: range.category,
+        })
+      );
     }
 
-    // Fallback to legacy hardcoded logic
     const gear: GearItem[] = [];
 
-    // Temperature-based clothing
     if (temp < 32) {
       gear.push({ label: 'Heavy Coat', icon: '🧥', category: 'clothing' });
       gear.push({ label: 'Hat & Gloves', icon: '🧤', category: 'accessory' });
@@ -170,7 +145,6 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
       gear.push({ label: 'Short Sleeves', icon: '👕', category: 'clothing' });
     }
 
-    // Condition-based gear
     if (
       condition.includes('rain') ||
       condition.includes('drizzle') ||
@@ -239,15 +213,19 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
                 }}
               />
             </div>
-            <span
-              className="font-black uppercase tracking-widest text-slate-400"
+            <SectionLabel
+              as="span"
+              size="inherit"
+              weight="black"
+              tone="faint"
+              block={false}
               style={{
                 fontSize:
                   'calc(min(12px, 5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               Recess Gear
-            </span>
+            </SectionLabel>
           </div>
           <div
             className="flex items-center bg-emerald-50 rounded-full border border-emerald-100 shadow-xs"
@@ -329,8 +307,11 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
                     >
                       {item.label}
                     </span>
-                    <span
-                      className="font-bold text-slate-300 uppercase tracking-widest"
+                    <SectionLabel
+                      as="span"
+                      size="inherit"
+                      tone="onDarkSlate"
+                      block={false}
                       style={{
                         fontSize:
                           'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
@@ -338,7 +319,7 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
                       }}
                     >
                       {item.category}
-                    </span>
+                    </SectionLabel>
                   </div>
                 </div>
               ))}

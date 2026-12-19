@@ -3,11 +3,9 @@ import { roleOf } from '@/components/tours/resolveTourAnchor';
 import { scrubCapturedText } from '@/components/tours/web/studentData';
 import { nearestHeading, stableAttrsOf, UNSTABLE } from '../playback/clues';
 
-/** What one recorded click captured in its own frame, before the service worker adds frames and the picture. */
 export interface CapturedTarget {
   action: WebTourAction;
   locator: Omit<WebTourLocator, 'frames' | 'box'>;
-  /** CSS px in this frame's viewport. */
   rect: { x: number; y: number; width: number; height: number };
   viewport: { w: number; h: number };
 }
@@ -16,7 +14,6 @@ const CLICKABLE =
   'a[href], button, input, select, textarea, summary, label, [role], [tabindex], [onclick], [contenteditable="true"]';
 const MAX_CSS_DEPTH = 4;
 
-/** The control a click landed on: the nearest clickable ancestor, else the element itself. */
 export function targetOf(el: Element): Element {
   return el.closest(CLICKABLE) ?? el;
 }
@@ -51,7 +48,6 @@ const stepSelector = (el: Element): string => {
   return sel;
 };
 
-/** A short CSS path: stops at a stable id or after a few levels. */
 export function shortCssPath(el: Element): string {
   const parts: string[] = [];
   for (
@@ -68,7 +64,6 @@ export function shortCssPath(el: Element): string {
 
 const FIELD_ROLES = new Set(['textbox', 'searchbox', 'combobox', 'listbox']);
 
-/** Inputs, editors and anything whose content is what someone typed or chose. */
 const isField = (el: Element): boolean =>
   el instanceof HTMLInputElement ||
   el instanceof HTMLTextAreaElement ||
@@ -100,14 +95,12 @@ const actionOf = (el: Element): WebTourAction => {
   return 'click';
 };
 
-// Typed and chosen values are the learner's, never part of a tour.
 const visibleText = (el: Element): string => {
   if (isField(el)) return '';
   return (el as HTMLElement).innerText ?? el.textContent ?? '';
 };
 
 const nameOf = (el: Element): string => {
-  // A field's own name comes from its label, never its contents.
   if (isField(el))
     return (
       el.getAttribute('aria-label') ||
@@ -116,7 +109,6 @@ const nameOf = (el: Element): string => {
       el.getAttribute('aria-placeholder') ||
       ''
     );
-  // Same order as the playback resolver's accessible name, keeping case for the editor.
   const labelledBy = el.getAttribute('aria-labelledby');
   const byIds = labelledBy
     ? labelledBy
@@ -135,7 +127,6 @@ const nameOf = (el: Element): string => {
   );
 };
 
-/** Locator clues for the clicked control, already scrubbed of emails, ids and long text. */
 export function captureTarget(clicked: Element): CapturedTarget {
   const el = targetOf(clicked);
   const view = el.ownerDocument.defaultView;

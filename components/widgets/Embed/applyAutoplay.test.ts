@@ -26,8 +26,6 @@ describe('applyAutoplay', () => {
   });
 
   it('does not append autoplay for Google Drive preview URLs', () => {
-    // Drive /preview routes ?autoplay=1 through accounts.google.com, which
-    // can't be framed cross-origin — so autoplay must be a no-op for Drive.
     const url = 'https://drive.google.com/file/d/fileId123/preview';
     expect(applyAutoplay(url, true)).toBe(url);
   });

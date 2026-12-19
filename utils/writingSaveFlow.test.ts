@@ -170,6 +170,7 @@ describe('DictationTracker (Speech to text)', () => {
     expect(t.settle('I say Hello there. ')).toEqual({
       prev: 'I say ',
       next: 'I say Hello there. ',
+      replacing: false,
     });
     expect(t.landing).toBe(false);
     expect(t.active(1_001)).toBe(false);
@@ -186,6 +187,14 @@ describe('DictationTracker (Speech to text)', () => {
     expect(
       t.claim('a x the cat sat ', 'a x the cat sat the cat sat', 1_300)
     ).toBe(false);
+  });
+
+  it('marks a revision or Tidy up as replacing dictated text', () => {
+    const t = new DictationTracker();
+    t.announce('The cat sat.', 'the cat sat', 1_000, true);
+    expect(t.replacing).toBe(true);
+    expect(t.settle('The cat sat.')).toMatchObject({ replacing: true });
+    expect(t.replacing).toBe(false);
   });
 
   it('drops an announcement nothing followed', () => {

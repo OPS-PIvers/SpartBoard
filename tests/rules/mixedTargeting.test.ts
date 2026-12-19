@@ -1,7 +1,3 @@
-// Rules regression for mixed class + student targeting (ASSIGN_STEPPER D5b).
-// A session's `studentTargetClassIds` is a delivery hint written by setAssignmentTargetsV1;
-// access still runs through class match or pointer. Requires `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -123,7 +119,6 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await testEnv.clearFirestore();
-  // Quiz sessions are created only by staff (an active, non-student member doc).
   await testEnv.withSecurityRulesDisabled((ctx) =>
     seedDistrictStaff(ctx.firestore(), [
       `${TEACHER_UID}@example.com`,

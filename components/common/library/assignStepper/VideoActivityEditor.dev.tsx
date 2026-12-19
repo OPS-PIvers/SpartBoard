@@ -1,4 +1,3 @@
-// DEV-only: the Video Activity editor on a fixture activity for /assign-stepper-dev screenshots.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React from 'react';
 import { VideoActivityEditorModal } from '@/components/widgets/VideoActivityWidget/components/VideoActivityEditorModal';
@@ -89,6 +88,18 @@ const ACTIVITY: VideoActivityData = {
       points: 1,
     },
   ],
+  notes: [
+    {
+      id: 'n1',
+      timestamp: 70,
+      text: 'Watch for the spindle fibers forming in the next part.',
+    },
+    {
+      id: 'n2',
+      timestamp: 200,
+      text: 'Pause here and sketch the four phases in your notebook.',
+    },
+  ],
 };
 
 const Preview: React.FC = () => (
@@ -97,7 +108,6 @@ const Preview: React.FC = () => (
     activity={ACTIVITY}
     onClose={() => undefined}
     onSave={() => Promise.resolve()}
-    autosave={false}
   />
 );
 

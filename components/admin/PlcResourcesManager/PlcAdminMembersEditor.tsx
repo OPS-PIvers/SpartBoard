@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UserPlus, UserMinus } from 'lucide-react';
@@ -5,6 +6,7 @@ import { useOrgMembers } from '@/hooks/useOrgMembers';
 import { getPlcMembers } from '@/utils/plc';
 import type { Plc, PlcMember, PlcRole } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 export type AdminMemberRole = Exclude<PlcRole, 'lead'>;
 
@@ -24,7 +26,6 @@ interface PlcAdminMembersEditorProps {
 
 const ROLES: AdminMemberRole[] = ['coLead', 'member', 'viewer'];
 
-/** Admin-only member list for one PLC: add an org teacher, change a role, or remove. */
 export const PlcAdminMembersEditor: React.FC<PlcAdminMembersEditorProps> = ({
   plc,
   orgId,
@@ -40,7 +41,6 @@ export const PlcAdminMembersEditor: React.FC<PlcAdminMembersEditorProps> = ({
   const plcMembers = useMemo(() => getPlcMembers(plc), [plc]);
   const nonLead = plcMembers.filter((m) => m.uid !== plc.leadUid);
 
-  // Only teachers who have signed in (uid linked) and aren't already members.
   const addable = useMemo(() => {
     const activeUids = new Set(plcMembers.map((m) => m.uid));
     return orgMembers
@@ -109,25 +109,26 @@ export const PlcAdminMembersEditor: React.FC<PlcAdminMembersEditorProps> = ({
               <label className="sr-only" htmlFor={`role-${plc.id}-${m.uid}`}>
                 {t('admin.plc.recovery.roleLabel', { defaultValue: 'Role' })}
               </label>
-              <select
-                {...tourFieldAttr('admin-plc.member-role', 'plc', m.uid)}
+              <Select
+                anchor={tourFieldAttr('admin-plc.member-role', 'plc', m.uid)}
                 id={`role-${plc.id}-${m.uid}`}
                 value={m.role}
                 disabled={busy}
-                onChange={(e) =>
+                onChange={(next) =>
                   onSetMember(
                     { uid: m.uid, email: m.email, displayName: m.displayName },
-                    e.target.value as AdminMemberRole
+                    next as AdminMemberRole
                   )
                 }
-                className="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                size="sm"
+                className="w-auto"
               >
                 {ROLES.map((role) => (
                   <option key={role} value={role}>
                     {roleLabel(role)}
                   </option>
                 ))}
-              </select>
+              </Select>
               <button
                 {...tourFieldAttr('admin-plc.member-remove', 'plc', m.uid)}
                 type="button"
@@ -153,13 +154,13 @@ export const PlcAdminMembersEditor: React.FC<PlcAdminMembersEditorProps> = ({
             defaultValue: 'Teacher to add',
           })}
         </label>
-        <select
-          {...tourAttr('admin-plc.member-add-person')}
+        <Select
+          anchor={tourAttr('admin-plc.member-add-person')}
           id={`add-member-${plc.id}`}
           value={selectedEmail}
-          onChange={(e) => setSelectedEmail(e.target.value)}
+          onChange={(next) => setSelectedEmail(next)}
           disabled={busy || loading}
-          className="min-w-0 flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+          className="min-w-0 flex-1"
         >
           <option value="">
             {loading
@@ -175,34 +176,35 @@ export const PlcAdminMembersEditor: React.FC<PlcAdminMembersEditorProps> = ({
               {m.name ? `${m.name} · ${m.email}` : m.email}
             </option>
           ))}
-        </select>
+        </Select>
         <label className="sr-only" htmlFor={`add-role-${plc.id}`}>
           {t('admin.plc.recovery.roleLabel', { defaultValue: 'Role' })}
         </label>
-        <select
-          {...tourAttr('admin-plc.member-add-role')}
+        <Select
+          anchor={tourAttr('admin-plc.member-add-role')}
           id={`add-role-${plc.id}`}
           value={selectedRole}
-          onChange={(e) => setSelectedRole(e.target.value as AdminMemberRole)}
+          onChange={(next) => setSelectedRole(next)}
           disabled={busy}
-          className="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+          className="w-auto"
         >
           {ROLES.map((role) => (
             <option key={role} value={role}>
               {roleLabel(role)}
             </option>
           ))}
-        </select>
-        <button
+        </Select>
+        <Button
           {...tourAttr('admin-plc.member-add')}
           type="button"
           onClick={handleAdd}
           disabled={busy || !selectedEmail}
-          className="flex items-center gap-1 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-60 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors"
+          textCase="sentence"
+          size="sm"
         >
           <UserPlus className="w-4 h-4" aria-hidden="true" />
           {t('admin.plc.recovery.addMember', { defaultValue: 'Add' })}
-        </button>
+        </Button>
       </div>
       {!loading && addable.length === 0 && (
         <p className="text-xs text-slate-400 italic">

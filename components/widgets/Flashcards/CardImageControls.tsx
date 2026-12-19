@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { ImagePlus, Loader2, Trash2 } from 'lucide-react';
+import { ImagePlus, Trash2 } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { ImageLightbox } from '@/components/common/ImageLightbox';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import type { CardImageState, CardImageUploader } from './useCardImage';
+import { Spinner } from '@/components/common/Spinner';
 
 const ICON = { width: 'min(15px, 4cqmin)', height: 'min(15px, 4cqmin)' };
 const THUMB = 'min(26px, 6.5cqmin)';
@@ -20,10 +21,8 @@ interface ButtonProps {
 }
 
 const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
-// Photos are shrunk before they save, so the picker takes any size like the old button did.
 const NO_SIZE_CAP = Number.MAX_SAFE_INTEGER;
 
-/** Inside the field: picks a picture, or shows it small and opens a preview. */
 export const CardImageButton: React.FC<ButtonProps> = ({
   image,
   url,
@@ -126,7 +125,7 @@ export const CardImageButton: React.FC<ButtonProps> = ({
         {...anchor}
       >
         {image.uploading ? (
-          <Loader2 style={ICON} className="animate-spin" aria-hidden />
+          <Spinner size="ml" style={ICON} />
         ) : (
           <ImagePlus style={ICON} aria-hidden />
         )}

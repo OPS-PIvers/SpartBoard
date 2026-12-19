@@ -1,5 +1,7 @@
+import type { StudentOverride } from '@/types';
 import { describe, it, expect } from 'vitest';
 import {
+  rebaseOverrides,
   applyGroupOverride,
   isEmptyStudentOverride,
   setRosterDefaultOverride,
@@ -162,5 +164,37 @@ describe('group supports', () => {
     });
     const removed = applyGroupOverride(added, ['x', 'y'], { supports: [c] });
     expect(removed).toEqual({ x: { supports: [b, c] }, y: { supports: [c] } });
+  });
+});
+
+describe('rebaseOverrides', () => {
+  it('takes each arriving setting the draft did not change', () => {
+    const base: Record<string, StudentOverride> = {
+      s1: { timeMultiplier: 2, language: 'es' },
+    };
+    const latest: Record<string, StudentOverride> = {
+      s1: { timeMultiplier: 2, language: 'fr' },
+    };
+    const draft: Record<string, StudentOverride> = { s1: { language: 'es' } };
+    expect(rebaseOverrides(latest, base, draft)).toEqual({
+      s1: { language: 'fr' },
+    });
+  });
+
+  it('keeps a setting the draft changed over the arrival', () => {
+    const base: Record<string, StudentOverride> = { s1: { timeMultiplier: 2 } };
+    const latest: Record<string, StudentOverride> = {
+      s1: { timeMultiplier: 'unlimited' },
+    };
+    const draft: Record<string, StudentOverride> = {
+      s1: { timeMultiplier: 1.5 },
+    };
+    expect(rebaseOverrides(latest, base, draft)).toEqual(draft);
+  });
+
+  it('adds new students and drops removed ones the draft left alone', () => {
+    const base: Record<string, StudentOverride> = { s1: { readAloud: true } };
+    const latest: Record<string, StudentOverride> = { s2: { readAloud: true } };
+    expect(rebaseOverrides(latest, base, base)).toEqual(latest);
   });
 });

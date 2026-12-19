@@ -204,7 +204,6 @@ describe('playback controller', () => {
       type: 'wt:acted',
       token: seek.token as string,
     });
-    // The frame already moved on, so it gets the same token and no stop.
     const after = h.sent.slice(before);
     expect(after.some((s) => s.frameId === 0 && s.msg.type === 'wt:stop')).toBe(
       false
@@ -320,7 +319,6 @@ describe('playback controller', () => {
     await c.committed(7, 0, 'https://a.example/home');
     const seek = h.lastSeek();
     expect(seek.frameId).toBe(4);
-    // The frame's overlay is loaded and mounted, unlit, while it searches.
     expect(h.injected.at(-1)).toEqual({ frameIds: [4], overlay: true });
     expect(h.lastRender(4)).toMatchObject({
       role: 'target',
@@ -340,7 +338,6 @@ describe('playback controller', () => {
       status: 'shown',
     });
     expect(h.lastRender(4)).toMatchObject({ role: 'target', targetHere: true });
-    // A frame that says its overlay already runs isn't injected again.
     const injections = h.injected.length;
     await c.frameReport(7, 4, {
       type: 'wt:found',
@@ -350,13 +347,11 @@ describe('playback controller', () => {
       overlay: true,
     });
     expect(h.injected).toHaveLength(injections);
-    // An action reported by another frame doesn't count.
     await c.frameReport(7, 0, {
       type: 'wt:acted',
       token: seek.msg.token as string,
     });
     expect(h.lastRender(0)).toMatchObject({ current: 1 });
-    // Moving on to a step in the top frame clears the frame's overlay.
     await c.frameReport(7, 4, {
       type: 'wt:acted',
       token: seek.msg.token as string,
@@ -385,7 +380,6 @@ describe('playback controller', () => {
     expect(h.injected).not.toContainEqual({ frameIds: [5], overlay: true });
     const before = h.injected.length;
     await c.committed(7, 0, 'https://a.example/home');
-    // The seek injects only the locator, since frame 4 already runs the overlay.
     expect(
       h.injected
         .slice(before)
@@ -745,6 +739,38 @@ describe('playback controller, check mode (C12)', () => {
     expect(h.lastRender()).toMatchObject({ current: 2 });
   });
 
+  it('carries press and hurry to the step a frame seeks next by itself', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    const start = autoStart();
+    start.tour.steps[1] = {
+      ...start.tour.steps[1],
+      urlPattern: 'https://a.example/home',
+      action: 'click',
+    };
+    await c.start({ ...start, fastTo: 2 });
+    await c.committed(7, 0, 'https://a.example/home');
+    const next = (h.lastSeek().msg as { next?: Record<string, unknown> }).next;
+    expect(next).toMatchObject({ press: '', hurry: true });
+  });
+
+  it('says a check waits for the author when the frame could not do a press', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    await c.start(autoStart());
+    await c.committed(7, 0, 'https://a.example/home');
+    const token = h.lastSeek().msg.token as string;
+    await c.frameReport(7, 0, {
+      type: 'wt:found',
+      token,
+      weak: false,
+      url: '',
+    });
+    expect(h.lastRender().checkWait).toBeUndefined();
+    await c.frameReport(7, 0, { type: 'wt:stuck', token });
+    expect(h.lastRender()).toMatchObject({ current: 1, checkWait: 'press' });
+  });
+
   it('never moves a learner tour, or a check the author drives, on wt:auto', async () => {
     for (const start of [parsed(), checkStart()]) {
       const h = fakeHost();
@@ -785,6 +811,16 @@ describe('playback controller, check mode (C12)', () => {
     expect(h.focused).toContain(4);
   });
 
+  it('does not bring the editor back when a new check replaces a running one', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    await c.start(autoStart());
+    await c.committed(7, 0, 'https://a.example/home');
+    await c.start(autoStart());
+    await flush();
+    expect(h.focused).not.toContain(4);
+  });
+
   it('says on the tip why a check that runs itself stopped on a found step', async () => {
     const h = fakeHost();
     const c = createPlaybackController(h.host);
@@ -822,7 +858,6 @@ describe('playback controller, check mode (C12)', () => {
     await flush();
     expect(picks).toEqual([[7, 'set1', 'a', 1]]);
     expect(await c.isPlaying(7)).toBe(false);
-    // The author is picking on the site, so SpartBoard is not brought forward.
     expect(h.focused).not.toContain(4);
   });
 
@@ -898,12 +933,10 @@ describe('playback controller, check mode (C12)', () => {
       url: '',
     });
     await c.frameReport(7, 0, { type: 'wt:auto', token });
-    // Step 2 is on another page: nothing is handed over until the site is there.
     expect(arrived).toEqual([]);
     await c.committed(7, 0, 'https://a.example/course/1');
     expect(arrived).toEqual([[7, 'set1']]);
     expect(await c.isPlaying(7)).toBe(false);
-    // The run was never a check the editor is waiting on.
     expect(h.posts.some((p) => p.type === 'web-tour/check-end')).toBe(false);
   });
 
@@ -916,7 +949,6 @@ describe('playback controller, check mode (C12)', () => {
       'https://a.example/course/1'
     );
     expect(h.navigated).toEqual([]);
-    // It is already looking for step 2 on the page it found the tab on.
     expect(h.lastSeek().msg).toMatchObject({ stepId: 'b', hurry: true });
     expect(await c.isPlaying(7)).toBe(true);
   });
@@ -1150,7 +1182,6 @@ describe('playback controller, check mode (C12)', () => {
       state: { status: string };
     };
     await c.overlayAction(7, 0, 'exit');
-    // A record left behind as exited (a forget that never finished) is not a live run.
     h.store.set('wt:tab:7', {
       ...before,
       state: { ...before.state, status: 'exited' },
@@ -1312,7 +1343,6 @@ describe('playback controller, suggested fixes (C14)', () => {
       'web-tour/step',
       'web-tour/suggest',
     ]);
-    // A teacher's run keeps the step's own name; the site's clues are the candidate's.
     expect(h.posts[1]).toEqual({
       type: 'web-tour/suggest',
       setId: 'set1',
@@ -1429,7 +1459,6 @@ describe('playback controller, waiting through sign-in (H1-H3)', () => {
     await c.committed(7, 0, 'https://a.example/home');
     expect(h.lastRender()).toMatchObject({ status: 'seeking', current: 1 });
     expect(h.lastSeek().frameId).toBe(0);
-    // The site came straight back to the start page, so no extra trip.
     expect(navigationsTo(h, 'https://a.example/home')).toBe(1);
   });
 
@@ -1540,7 +1569,6 @@ describe('playback controller, waiting through sign-in (H1-H3)', () => {
     expect(await c.isPlaying(9)).toBe(true);
     expect(h.store.has('wt:pic:9:b')).toBe(true);
     expect(h.store.has('wt:pic:7:b')).toBe(false);
-    // The new tab landed on a home page, so it goes to the start once.
     expect(h.navigated.at(-1)).toMatchObject({
       tabId: 9,
       url: 'https://a.example/home',
@@ -1633,7 +1661,6 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 const GEMINI = 'https://gemini.google.com/app';
 const CLAUDE = 'https://claude.ai/customize/skills';
 
-/** Gemini > Claude > Gemini, with a picture on the Claude step. */
 const crossSite = (
   steps: ParsedStart['tour']['steps'],
   check = false
@@ -1678,7 +1705,6 @@ describe('playback across sites (WEB_TOURS_CROSS_SITE.md)', () => {
       type: 'wt:acted',
       token: h.lastSeek().msg.token as string,
     });
-    // Finishing the last Gemini step offers the switch, not a wrong page.
     expect(h.lastRenderIn(7)).toMatchObject({
       status: 'switch',
       go: 'claude.ai',
@@ -1702,7 +1728,6 @@ describe('playback across sites (WEB_TOURS_CROSS_SITE.md)', () => {
       status: 'switch',
       go: 'gemini.google.com',
     });
-    // The Gemini tab is still on its page, so the run moves back and plays there without loading it again.
     h.tabUrls.set(7, GEMINI);
     const opened = h.opened.length;
     await c.overlayAction(8, 0, 'go');
@@ -1779,7 +1804,6 @@ describe('playback across sites (WEB_TOURS_CROSS_SITE.md)', () => {
     await c.committed(9, 0, 'https://www.google.com/search?q=claude');
     expect(await c.isPlaying(9)).toBe(false);
     expect(await c.isPlaying(7)).toBe(true);
-    // Nor does a Claude tab before the tour reaches the switch.
     const h2 = fakeHost();
     const c2 = createPlaybackController(h2.host);
     await c2.start(crossSite(threeSites()));
@@ -1804,7 +1828,6 @@ describe('playback across sites (WEB_TOURS_CROSS_SITE.md)', () => {
       current: 1,
     });
     expect(h.lastRenderIn(7)).not.toHaveProperty('go');
-    // A message is never sought.
     expect(h.sent.filter((s) => s.msg.type === 'wt:seek')).toHaveLength(0);
     await c.overlayAction(7, 0, 'next');
     expect(h.lastRenderIn(7)).toMatchObject({ status: 'seeking', current: 2 });
@@ -1828,7 +1851,6 @@ describe('playback across sites (WEB_TOURS_CROSS_SITE.md)', () => {
       message: true,
       current: 2,
     });
-    // Another page doesn't turn a message into a wrong page.
     await c.historyChanged(7, 0, 'https://gemini.google.com/settings');
     expect(h.lastRenderIn(7)).toMatchObject({ status: 'shown', message: true });
     await c.overlayAction(7, 0, 'next');
@@ -1843,7 +1865,6 @@ describe('playback across sites (WEB_TOURS_CROSS_SITE.md)', () => {
     await c.overlayAction(7, 0, 'next');
     expect(h.lastRenderIn(7)).toMatchObject({ status: 'done' });
     expect(h.posts.map((p) => p.type)).toContain('web-tour/done');
-    // A finished tour still lets go once the learner leaves the last targeted step's page.
     await c.historyChanged(7, 0, 'https://gemini.google.com/elsewhere');
     expect(await c.isPlaying(7)).toBe(false);
   });
@@ -1891,7 +1912,6 @@ describe('playback across sites (WEB_TOURS_CROSS_SITE.md)', () => {
         result: 'found',
       })
     );
-    // Next on the message lands on the switch, which a check run makes without a click.
     await c.overlayAction(7, 0, 'next');
     expect(h.navigated.at(-1)).toMatchObject({ tabId: 8, url: CLAUDE });
     await c.committed(8, 0, CLAUDE);
@@ -1946,7 +1966,6 @@ describe('playback across sites (WEB_TOURS_CROSS_SITE.md)', () => {
     );
     await c.committed(7, 0, GEMINI);
     await found(h, c, 7);
-    // The new page commits before the click report arrives.
     await c.committed(7, 0, 'https://gemini.google.com/gems/123');
     expect(h.lastRenderIn(7)).toMatchObject({
       status: 'shown',
@@ -1965,7 +1984,6 @@ describe('playback across sites (WEB_TOURS_CROSS_SITE.md)', () => {
     await found(h, c, 7);
     await c.committed(7, 0, CLAUDE);
     expect(h.lastRenderIn(7)).toMatchObject({ message: true, current: 2 });
-    // Already on claude.ai, so the message keeps plain Next.
     expect(h.lastRenderIn(7)).not.toHaveProperty('go');
     await c.overlayAction(7, 0, 'next');
     expect(h.lastRenderIn(7)).toMatchObject({ status: 'seeking', current: 3 });

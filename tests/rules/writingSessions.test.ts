@@ -1,6 +1,3 @@
-// Firestore rules for Writing sessions, responses, log chunks and frozen copies (WRITING_ASSIGNMENT.md PR B1).
-// Requires the Firestore emulator: `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -17,6 +14,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -102,7 +100,6 @@ const response = (o: Record<string, unknown> = {}) => ({
   ...o,
 });
 
-/** A normal save from the holding tab; saveKey names the tab and the counter (D23). */
 const save = (o: Record<string, unknown> = {}) => {
   const out: Record<string, unknown> = {
     html: '<p>more</p>',
@@ -115,7 +112,6 @@ const save = (o: Record<string, unknown> = {}) => {
   return out;
 };
 
-/** A log chunk write batched with the response save it rides on (D25). */
 const logWrite = (
   db: ReturnType<typeof asStudent>,
   n: number,
@@ -287,7 +283,6 @@ describe('responses: student writes', () => {
     await assertSucceeds(
       updateDoc(doc(asStudent(STUDENT), RESP), save({ summary: full }))
     );
-    // Speech to text: the dictated counts are optional numbers.
     await assertSucceeds(
       updateDoc(
         doc(asStudent(STUDENT), RESP),
@@ -345,7 +340,6 @@ describe('responses: student writes', () => {
         save({ tabId: 'tab-b', tabAt: serverTimestamp() })
       )
     );
-    // The old tab's next save is now stale.
     await assertFails(
       updateDoc(
         doc(asStudent(STUDENT), RESP),
@@ -356,7 +350,6 @@ describe('responses: student writes', () => {
 
   it('refuses a partial save that leaves out the tab (D23)', async () => {
     await seed(RESP, response({ tabId: 'tab-b' }));
-    // The old tab omits tabId, so the stored tab-b stands; its key still names tab-a.
     await assertFails(
       updateDoc(doc(asStudent(STUDENT), RESP), {
         html: '<p>old tab</p>',
@@ -412,11 +405,47 @@ describe('responses: student writes', () => {
     await assertSucceeds(updateDoc(doc(asStudent(STUDENT), RESP), save()));
     await seed(
       SESSION,
+      session({
+        accessMode: 'assessment',
+        periodAccess: pa('paused'),
+        studentAccess: { [STUDENT]: Date.now() + 3_600_000 },
+        studentAccessFrom: { [STUDENT]: Date.now() + 1_800_000 },
+      })
+    );
+    await assertFails(
+      updateDoc(doc(asStudent(STUDENT), RESP), save({ saveCount: 4 }))
+    );
+    await seed(
+      SESSION,
       session({ accessMode: 'assessment', periodAccess: pa('open') })
     );
     await assertSucceeds(
       updateDoc(doc(asStudent(STUDENT), RESP), save({ saveCount: 5 }))
     );
+  });
+
+  it('refuses saves from a student paused alone, after the 15 s grace', async () => {
+    const pa = (state: string) => ({
+      [CLASS_A]: { state, openAt: null, closeAt: null },
+    });
+    await seed(
+      SESSION,
+      session({
+        accessMode: 'assessment',
+        periodAccess: pa('open'),
+        pausedStudents: { [STUDENT]: Date.now() - 60_000 },
+      })
+    );
+    await assertFails(updateDoc(doc(asStudent(STUDENT), RESP), save()));
+    await seed(
+      SESSION,
+      session({
+        accessMode: 'assessment',
+        periodAccess: pa('open'),
+        pausedStudents: { [STUDENT]: Date.now() },
+      })
+    );
+    await assertSucceeds(updateDoc(doc(asStudent(STUDENT), RESP), save()));
   });
 
   it('a classmate cannot write my response, nor can the teacher', async () => {
@@ -439,7 +468,6 @@ describe('responses: student writes', () => {
       teacherUid: OTHER_TEACHER,
       closeAt: later,
     });
-    // Another teacher's pointer extends nothing.
     await assertFails(updateDoc(doc(asStudent(STUDENT), RESP), save()));
     await seed(`student_assignments/${STUDENT}/items/${SID}`, {
       kind: 'writing',
@@ -448,7 +476,6 @@ describe('responses: student writes', () => {
     });
     await assertSucceeds(updateDoc(doc(asStudent(STUDENT), RESP), save()));
     await assertSucceeds(getDoc(doc(asStudent(STUDENT), RESP)));
-    // A pointer close that has passed keeps it closed.
     await seed(`student_assignments/${STUDENT}/items/${SID}`, {
       kind: 'writing',
       teacherUid: TEACHER,
@@ -606,7 +633,6 @@ describe('log chunks (D25)', () => {
     );
     await assertFails(getDoc(doc(asTeacher(OTHER_TEACHER), chunk(0))));
     await assertSucceeds(getDoc(doc(asTeacher(TEACHER), chunk(0))));
-    // Reading never lets the student write a chunk outside a save.
     await assertFails(
       setDoc(doc(asStudent(STUDENT), chunk(0)), { log: 'x', closed: false })
     );
@@ -763,7 +789,6 @@ describe('frozen copies', () => {
   });
 
   it('before Return a student reads no grade: it sits on the copy, and the response has none', async () => {
-    // As saveWritingFeedbackV1 leaves them: score on the copy, nothing on the response.
     await seed(draft, {
       number: 1,
       html: 'x',
@@ -778,6 +803,117 @@ describe('frozen copies', () => {
     await assertFails(
       getDocs(collection(asStudent(STUDENT), `${RESP}/drafts`))
     );
+  });
+
+  describe('a per-student results override', () => {
+    const returned = { number: 1, html: 'x', turnedInAt: 1, returnedAt: 2 };
+    const unreturned = { number: 2, html: 'y', turnedInAt: 3 };
+    const withOverride = (resultsOverride: Record<string, unknown>) =>
+      seed(RESP, response({ status: 'returned', resultsOverride }));
+    const returnedOnly = (uid: string) =>
+      getDocs(
+        query(
+          collection(asStudent(uid), `${RESP}/drafts`),
+          where('returnedAt', '>', 0)
+        )
+      );
+
+    beforeEach(async () => {
+      await seed(draft, returned);
+      await seed(`${RESP}/drafts/2`, unreturned);
+    });
+
+    it('hidden: the student reads no copy, returned or not; the teacher still does', async () => {
+      await withOverride({ mode: 'hidden', publishedAt: 1 });
+      await assertFails(getDoc(doc(asStudent(STUDENT), draft)));
+      await assertFails(returnedOnly(STUDENT));
+      await assertSucceeds(getDoc(doc(asTeacher(TEACHER), draft)));
+      await assertSucceeds(
+        getDocs(collection(asTeacher(TEACHER), `${RESP}/drafts`))
+      );
+      await assertFails(getDoc(doc(asTeacher(OTHER_TEACHER), draft)));
+    });
+
+    it('shown score only: the score sits on the response, and no copy is readable', async () => {
+      await withOverride({
+        mode: 'shown',
+        visibility: 'score-only',
+        publishedAt: 1,
+        expiresAt: null,
+        grade: { draftId: '2', pointsAwarded: 8 },
+      });
+      const mine = await assertSucceeds(getDoc(doc(asStudent(STUDENT), RESP)));
+      const shown = mine.data() as {
+        resultsOverride?: { grade?: { pointsAwarded?: number } };
+      };
+      expect(shown.resultsOverride?.grade?.pointsAwarded).toBe(8);
+      await assertFails(getDoc(doc(asStudent(STUDENT), `${RESP}/drafts/2`)));
+      await assertFails(getDoc(doc(asStudent(STUDENT), draft)));
+      await assertFails(returnedOnly(STUDENT));
+    });
+
+    it('shown with feedback: the student lists every copy; a classmate reads none', async () => {
+      await withOverride({
+        mode: 'shown',
+        visibility: 'score-and-responses',
+        publishedAt: 1,
+        expiresAt: null,
+      });
+      const all = await assertSucceeds(
+        getDocs(
+          query(
+            collection(asStudent(STUDENT), `${RESP}/drafts`),
+            orderBy('number', 'desc')
+          )
+        )
+      );
+      expect(all.docs.map((d) => d.id)).toEqual(['2', '1']);
+      await assertSucceeds(getDoc(doc(asStudent(STUDENT), `${RESP}/drafts/2`)));
+      await assertFails(getDoc(doc(asStudent(CLASSMATE), `${RESP}/drafts/2`)));
+      await assertFails(
+        getDocs(collection(asStudent(CLASSMATE), `${RESP}/drafts`))
+      );
+    });
+
+    it('an expired override follows Return again', async () => {
+      await withOverride({
+        mode: 'shown',
+        visibility: 'score-and-responses',
+        publishedAt: 1,
+        expiresAt: 5,
+      });
+      await assertSucceeds(getDoc(doc(asStudent(STUDENT), draft)));
+      await assertFails(getDoc(doc(asStudent(STUDENT), `${RESP}/drafts/2`)));
+      await assertSucceeds(returnedOnly(STUDENT));
+      await assertFails(
+        getDocs(collection(asStudent(STUDENT), `${RESP}/drafts`))
+      );
+      await withOverride({ mode: 'hidden', publishedAt: 1, expiresAt: 5 });
+      await assertSucceeds(getDoc(doc(asStudent(STUDENT), draft)));
+    });
+
+    it('neither the student nor the teacher writes it from the client', async () => {
+      await seed(RESP, response());
+      await assertFails(
+        updateDoc(doc(asStudent(STUDENT), RESP), {
+          resultsOverride: {
+            mode: 'shown',
+            visibility: 'score-and-responses',
+            publishedAt: 1,
+            expiresAt: null,
+          },
+        })
+      );
+      await assertFails(
+        updateDoc(doc(asTeacher(TEACHER), RESP), {
+          resultsOverride: { mode: 'hidden', publishedAt: 1 },
+        })
+      );
+      await withOverride({ mode: 'hidden', publishedAt: 1 });
+      await assertFails(
+        updateDoc(doc(asStudent(STUDENT), RESP), { resultsOverride: null })
+      );
+    });
   });
 
   it('no client writes them, feedback included', async () => {

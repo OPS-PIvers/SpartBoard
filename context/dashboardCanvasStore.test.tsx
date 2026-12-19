@@ -1,25 +1,3 @@
-/**
- * Contract tests for the canvas hot-path store + stable actions surface
- * (context/dashboardCanvasStore.ts) against the REAL DashboardProvider.
- *
- * These pin the four guarantees the hot-path shells (DraggableWindow /
- * WidgetRenderer / BoardCanvas) were migrated onto:
- *
- *   1. Actions identity stability — `useDashboardActions()` returns the same
- *      object (and same methods) across every provider commit after mount.
- *   2. Latest-closure dispatch — a method captured at mount still executes
- *      the freshest provider closure (no stale-closure hazard).
- *   3. Untouched-subscriber isolation — a component subscribed via
- *      `useDashboardCanvasSelector` re-renders ONLY when its own selection
- *      changes, not on foreign widget mutations. (The parent-driven half of
- *      this metric is asserted in tests/perf/dashboardPerf.test.tsx.)
- *   4. Legacy fallback — under a bare DashboardContext.Provider (the
- *      subs/student/test hosts), all three hooks resolve off the legacy
- *      value without throwing.
- *
- * Plus StrictMode safety for (1) and (3a).
- */
-
 import React, { useEffect } from 'react';
 import { render, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -37,10 +15,6 @@ import {
   type DashboardContextValue,
 } from './DashboardContextValue';
 import { Dashboard, WidgetData } from '@/types';
-
-// ---------------------------------------------------------------------------
-// Mocks (mirrors context/DashboardContext.bringToFront.test.tsx)
-// ---------------------------------------------------------------------------
 
 vi.mock('./useAuth', () => ({
   useAuth: () => ({
@@ -149,11 +123,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
-// ---------------------------------------------------------------------------
-// Probes
-// ---------------------------------------------------------------------------
-
-/** Captures the actions object on EVERY render so identity can be compared. */
 const ActionsProbe: React.FC<{ captured: DashboardActions[] }> = ({
   captured,
 }) => {
@@ -162,7 +131,6 @@ const ActionsProbe: React.FC<{ captured: DashboardActions[] }> = ({
   return null;
 };
 
-/** Captures the full legacy context (to drive addWidget and read state). */
 interface ContextSnapshot {
   activeDashboard: Dashboard | null;
   addWidget: ReturnType<typeof useDashboard>['addWidget'];
@@ -181,12 +149,6 @@ const ContextProbe: React.FC<{
   return null;
 };
 
-/**
- * Replicates the DraggableWindow shell subscription: a per-widget selection
- * flag plus the read-only flag, with a render counter in the body. In
- * StrictMode the body runs twice per actual render — the assertions below
- * therefore check for ZERO delta (0 is 0 doubled) on untouched probes.
- */
 const shellProbeRenders = new Map<string, number>();
 
 const ShellProbe: React.FC<{ id: string }> = ({ id }) => {
@@ -204,10 +166,6 @@ function probeRenderDelta(
 ): number {
   return (shellProbeRenders.get(id) ?? 0) - (baseline.get(id) ?? 0);
 }
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 function makeWidget(
   id: string,
@@ -290,10 +248,6 @@ const THREE_WIDGETS = (): WidgetData[] => [
   makeWidget('w-3', 3),
 ];
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 beforeEach(() => {
   vi.clearAllMocks();
   capturedSnapshotCb = null;
@@ -328,11 +282,9 @@ describe('useDashboardActions identity stability', () => {
       expect(config.text).toBe('edited');
     });
 
-    // The OBJECT identity never changed across any of the four mutations…
     for (const snapshot of captured) {
       expect(Object.is(snapshot, first)).toBe(true);
     }
-    // …and neither did the individual methods.
     const last = latestActions(captured);
     expect(Object.is(last.updateWidget, first.updateWidget)).toBe(true);
     expect(Object.is(last.bringToFront, first.bringToFront)).toBe(true);
@@ -345,8 +297,6 @@ describe('useDashboardActions identity stability', () => {
   it('dispatches to the LATEST closure, not the mount-time one', async () => {
     const { captured, stateRef } = setup();
 
-    // Capture bringToFront BEFORE any board exists — the mount-time closure
-    // sees no active dashboard, so a stale-closure wrapper would no-op.
     const earlyBringToFront = captured[0]?.bringToFront;
     if (!earlyBringToFront) throw new Error('Actions never captured');
 
@@ -357,7 +307,6 @@ describe('useDashboardActions identity stability', () => {
     });
 
     await waitFor(() => {
-      // maxZ was 3, so the raise proves the live closure ran.
       expect(getWidget(stateRef, 'w-1').z).toBe(4);
     });
   });
@@ -390,7 +339,6 @@ describe('useDashboardCanvasSelector untouched-subscriber isolation', () => {
       latestActions(captured).setSelectedWidgetId('w-3');
     });
 
-    // w-1 sheds the selection, w-3 gains it — w-2 must stay untouched.
     expect(probeRenderDelta(baseline, 'w-1')).toBeGreaterThan(0);
     expect(probeRenderDelta(baseline, 'w-3')).toBeGreaterThan(0);
     expect(probeRenderDelta(baseline, 'w-2')).toBe(0);
@@ -413,9 +361,6 @@ describe('useDashboardCanvasSelector untouched-subscriber isolation', () => {
 describe('legacy fallback mode (subs/student/test hosts)', () => {
   it('resolves all three hooks off a bare DashboardContext.Provider', () => {
     const dashboard = makeDashboard(THREE_WIDGETS());
-    // Minimal legacy value covering exactly what the hooks read. Alternate
-    // hosts (SubsDashboardProvider, StudentContexts) supply the full value;
-    // structurally the hooks only touch the hot slice + action fields.
     const legacyValue = {
       activeDashboard: dashboard,
       selectedWidgetId: 'w-2',
@@ -457,8 +402,6 @@ describe('legacy fallback mode (subs/student/test hosts)', () => {
       )
     ).not.toThrow();
 
-    // The legacy value structurally satisfies DashboardActions — the hook
-    // hands it back as-is (no wrapping, no casts).
     expect(result.actions).toBe(legacyValue);
     expect(result.isSelected).toBe(true);
     expect(result.slice?.activeDashboard).toBe(dashboard);
@@ -480,12 +423,9 @@ describe('StrictMode safety', () => {
       latestActions(captured).bringToFront('w-2');
     });
 
-    // (1) Identity stability holds through StrictMode's double rendering.
     for (const snapshot of captured) {
       expect(Object.is(snapshot, first)).toBe(true);
     }
-    // (3a) Untouched probes did not re-render (double-notify from the
-    // doubled post-commit effect bails on the unchanged snapshot).
     expect(probeRenderDelta(baseline, 'w-1')).toBe(0);
     expect(probeRenderDelta(baseline, 'w-3')).toBe(0);
   });

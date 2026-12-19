@@ -17,7 +17,6 @@ export const useEmbedConfig = (widgetBuildingId?: string) => {
     const buildingId = validatedBuildingId ?? selectedBuildings?.[0];
 
     const unsubscribe = subscribeToPermission('embed', (perm) => {
-      // When no building is selected, use neutral defaults (no restrictions)
       if (!buildingId) {
         setConfig({ buildingId: '', hideUrlField: false, whitelistUrls: [] });
         return;

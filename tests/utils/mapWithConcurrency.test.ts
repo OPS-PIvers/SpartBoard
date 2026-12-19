@@ -2,17 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { mapWithConcurrency } from '@/utils/mapWithConcurrency';
 import { ROSTER_DRIVE_CONCURRENCY } from '@/hooks/useRosters';
 
-/**
- * Guards the bounded Drive fan-out in buildRosters: the pool must cap how many
- * mapper calls run at once (so we don't burst-fire every roster's Drive
- * download in one tick and trip a 429) while preserving Promise.all's contract
- * — same-order results, one result per input.
- */
-
-/**
- * A controllable async mapper that lets the test hold every in-flight call open
- * until it explicitly releases it, so the peak concurrency is observable.
- */
 function makeTrackingMapper() {
   let active = 0;
   let peak = 0;
@@ -22,9 +11,6 @@ function makeTrackingMapper() {
     active++;
     peak = Math.max(peak, active);
     return new Promise<number>((resolve) => {
-      // Resolve on the next microtask so multiple workers can ramp up to the
-      // cap before any single task completes — this is what makes `peak`
-      // meaningful rather than always 1.
       pending.push(() => {
         active--;
         resolve(value * 2);
@@ -32,13 +18,10 @@ function makeTrackingMapper() {
     });
   };
 
-  // Drain the queue repeatedly until no tasks remain in flight, letting the
-  // pool refill behind each completion.
   const drain = async (): Promise<void> => {
     while (pending.length > 0) {
       const next = pending.splice(0);
       next.forEach((release) => release());
-      // Yield so freed workers can claim the next index before we loop.
       await Promise.resolve();
     }
   };
@@ -89,8 +72,6 @@ describe('mapWithConcurrency', () => {
     await resultPromise;
 
     expect(getPeak()).toBeLessThanOrEqual(ROSTER_DRIVE_CONCURRENCY);
-    // Sanity-check the pool actually ramps up to the cap rather than running
-    // serially (which would also satisfy the ≤ assertion vacuously).
     expect(getPeak()).toBe(ROSTER_DRIVE_CONCURRENCY);
   });
 
@@ -113,9 +94,6 @@ describe('mapWithConcurrency', () => {
   });
 
   it('still maps every item when the limit is non-finite (NaN/Infinity clamp)', async () => {
-    // A NaN limit must not silently no-op: Math.min(NaN, n) === NaN would make
-    // workerCount NaN and Array.from({ length: NaN }) empty, returning an
-    // unfilled array. The clamp falls back to a single (serial) worker.
     const items = [1, 2, 3, 4];
     for (const badLimit of [NaN, Infinity, 0, -3]) {
       const result = await mapWithConcurrency(items, badLimit, (n) =>

@@ -94,7 +94,6 @@ describe('CountdownWidget', () => {
     expect(
       container.querySelectorAll('.rounded-lg.border-2').length
     ).toBeLessThan(500);
-    // Apr 3 2026 through Dec 31 2099 is 26,936 days; the first cell carries the full count.
     expect(screen.getByText('26936')).toBeInTheDocument();
   });
 
@@ -123,7 +122,6 @@ describe('CountdownWidget', () => {
       />
     );
 
-    // 26,936 days = 3,848 whole weeks, so 3,848 x 5 weekdays.
     expect(screen.getByText('19240')).toBeInTheDocument();
   });
 
@@ -166,19 +164,13 @@ describe('CountdownWidget', () => {
   });
 
   it('recalculates the count when midnight passes without a config change', () => {
-    // Start on April 3. Event is April 6. countToday=true, includeWeekends=true.
-    // Days remaining: Apr 3, Apr 4, Apr 5 → 3
     render(<CountdownWidget widget={buildWidget({ countToday: true })} />);
     expect(screen.getByText('3')).toBeInTheDocument();
 
-    // Advance 25 hours so the system clock crosses midnight into April 4.
-    // Days remaining: Apr 4, Apr 5 → 2
     act(() => {
       vi.advanceTimersByTime(25 * 60 * 60 * 1000);
     });
 
-    // The widget must re-render and show the updated count.
-    // Without an internal ticker that re-triggers the useMemo, this fails.
     expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.queryByText('3')).not.toBeInTheDocument();
   });
@@ -186,11 +178,6 @@ describe('CountdownWidget', () => {
 
 describe('parseConfigDate (bare-date UTC-midnight parsing regression)', () => {
   it('anchors a bare YYYY-MM-DD string at local noon, not UTC midnight', () => {
-    // Timezone-independent: `new Date(year, month, day, 12)`'s own local
-    // getters always echo back what was constructed, in any process TZ.
-    // The pre-fix `new Date('2026-12-25')` parses as UTC midnight, which
-    // reads back as hour 0 (not 12) under this suite's TZ=UTC pin regardless
-    // of the host machine's real timezone.
     const result = parseConfigDate('2026-12-25');
     expect(result.getFullYear()).toBe(2026);
     expect(result.getMonth()).toBe(11);
@@ -212,7 +199,6 @@ describe('CountdownWidget bare-date config (UTC-midnight parsing regression)', (
       fontFamily: 'sans',
     });
     vi.useFakeTimers();
-    // 8:00 AM CST, Dec 20 2026 (14:00 UTC). December avoids DST ambiguity.
     vi.setSystemTime(new Date('2026-12-20T14:00:00.000Z'));
   });
 
@@ -233,7 +219,6 @@ describe('CountdownWidget bare-date config (UTC-midnight parsing regression)', (
       />
     );
 
-    // Dec 20 (today, CST) through Dec 24 counted, event lands on Dec 25 → 5.
     expect(screen.getByText('5')).toBeInTheDocument();
   });
 });

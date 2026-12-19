@@ -12,7 +12,6 @@ function carriesRequestData(err: object, depth = 0): boolean {
   );
 }
 
-/** Log-safe form of a caught error: HTTP and token errors collapse to name, code and status; others pass through. */
 export function safeErr(err: unknown): unknown {
   if (typeof err !== 'object' || err === null) return err;
   if (!carriesRequestData(err)) return err;

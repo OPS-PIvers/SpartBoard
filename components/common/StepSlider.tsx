@@ -5,7 +5,6 @@ export interface StepSliderStep<V extends string> {
 
 interface StepSliderProps<V extends string> {
   steps: ReadonlyArray<StepSliderStep<V>>;
-  /** Undefined parks the thumb on `unsetIndex`; `unsetLabel` is announced instead of that stop. */
   value: V | undefined;
   onChange: (value: V) => void;
   unsetIndex?: number;
@@ -15,7 +14,6 @@ interface StepSliderProps<V extends string> {
   disabled?: boolean;
 }
 
-// Discrete slider over named stops; the live widget is the preview.
 export const StepSlider = <V extends string>({
   steps,
   value,

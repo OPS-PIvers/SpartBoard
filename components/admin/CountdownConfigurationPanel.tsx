@@ -1,4 +1,5 @@
 import React from 'react';
+import { TextField } from '@/components/common/TextField';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -7,8 +8,9 @@ import {
 } from '@/config/buildings';
 import { BuildingSelector } from './BuildingSelector';
 import { CountdownGlobalConfig, BuildingCountdownDefaults } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface CountdownConfigurationPanelProps {
   config: CountdownGlobalConfig;
@@ -21,9 +23,6 @@ export const CountdownConfigurationPanel: React.FC<
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can hand back a legacy long-form id (e.g.
-  // `orono-high-school`) when an org's building doc predates the short-id
-  // migration, so buildingDefaults reads/writes must key off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
@@ -69,7 +68,6 @@ export const CountdownConfigurationPanel: React.FC<
     return date;
   };
 
-  // Convert stored date values to YYYY-MM-DD for date inputs using local time
   const formatDateForInput = (storedValue?: string) => {
     if (!storedValue) return '';
     if (/^\d{4}-\d{2}-\d{2}$/.test(storedValue)) return storedValue;
@@ -120,28 +118,33 @@ export const CountdownConfigurationPanel: React.FC<
         </h3>
 
         <div>
-          <label className="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">
+          <SectionLabel size="xs" tracking="wider" tone="secondary" space="xs">
             Event Title
-          </label>
-          <input
-            type="text"
-            {...tourFieldAttr(
+          </SectionLabel>
+          <TextField
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'countdown',
               'title'
             )}
             value={currentBuildingConfig.title ?? ''}
-            onChange={(e) => handleUpdateBuilding({ title: e.target.value })}
-            className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-blue-primary outline-hidden font-bold"
+            onChange={(v) => handleUpdateBuilding({ title: v })}
             placeholder="e.g. Summer Break"
+            size="sm"
+            className="font-bold"
           />
         </div>
 
         <div className="flex space-x-4">
           <div className="flex-1">
-            <label className="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+            >
               Start Date
-            </label>
+            </SectionLabel>
             <input
               type="date"
               {...tourFieldAttr(
@@ -155,9 +158,14 @@ export const CountdownConfigurationPanel: React.FC<
             />
           </div>
           <div className="flex-1">
-            <label className="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">
+            <SectionLabel
+              size="xs"
+              tracking="wider"
+              tone="secondary"
+              space="xs"
+            >
               Event Date
-            </label>
+            </SectionLabel>
             <input
               type="date"
               {...tourFieldAttr(
@@ -173,9 +181,9 @@ export const CountdownConfigurationPanel: React.FC<
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wider">
+          <SectionLabel size="xs" tracking="wider" tone="secondary" space="md">
             View Mode
-          </label>
+          </SectionLabel>
           <div className="flex bg-white p-1 rounded-xl border border-slate-200">
             <button
               {...tourFieldAttr(
@@ -212,60 +220,36 @@ export const CountdownConfigurationPanel: React.FC<
         </div>
 
         <div className="space-y-3 pt-4 border-t border-slate-200">
-          <div className="flex items-center justify-between">
-            <button
-              // no-tour-anchor: label text for the anchored switch beside it
-              type="button"
-              className="text-sm font-bold text-slate-700 cursor-pointer text-left"
-              onClick={() =>
-                handleUpdateBuilding({
-                  includeWeekends: !(
-                    currentBuildingConfig.includeWeekends ?? true
-                  ),
-                })
-              }
-            >
-              Include weekends
-            </button>
-            <Toggle
-              label="Include weekends"
-              checked={currentBuildingConfig.includeWeekends ?? true}
-              onChange={(checked) =>
-                handleUpdateBuilding({ includeWeekends: checked })
-              }
-              anchor={tourFieldAttr(
+          <SettingsRow
+            label="Include weekends"
+            labelClassName="text-sm font-bold text-slate-700"
+            toggle={{
+              checked: currentBuildingConfig.includeWeekends ?? true,
+              onChange: (checked) =>
+                handleUpdateBuilding({ includeWeekends: checked }),
+              size: 'md',
+              anchor: tourFieldAttr(
                 'admin.widget-config.field',
                 'countdown',
                 'includeWeekends'
-              )}
-            />
-          </div>
-          <div className="flex items-center justify-between">
-            <button
-              // no-tour-anchor: label text for the anchored switch beside it
-              type="button"
-              className="text-sm font-bold text-slate-700 cursor-pointer text-left"
-              onClick={() =>
-                handleUpdateBuilding({
-                  countToday: !(currentBuildingConfig.countToday ?? false),
-                })
-              }
-            >
-              Count today
-            </button>
-            <Toggle
-              label="Count today"
-              checked={currentBuildingConfig.countToday ?? false}
-              onChange={(checked) =>
-                handleUpdateBuilding({ countToday: checked })
-              }
-              anchor={tourFieldAttr(
+              ),
+            }}
+          />
+          <SettingsRow
+            label="Count today"
+            labelClassName="text-sm font-bold text-slate-700"
+            toggle={{
+              checked: currentBuildingConfig.countToday ?? false,
+              onChange: (checked) =>
+                handleUpdateBuilding({ countToday: checked }),
+              size: 'md',
+              anchor: tourFieldAttr(
                 'admin.widget-config.field',
                 'countdown',
                 'countToday'
-              )}
-            />
-          </div>
+              ),
+            }}
+          />
         </div>
       </div>
     </div>

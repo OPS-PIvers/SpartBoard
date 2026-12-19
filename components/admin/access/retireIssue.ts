@@ -21,7 +21,6 @@ const buildingNames = (ids: readonly string[]): string =>
     .map((id) => `${BUILDINGS_BY_ID.get(id)?.name ?? id} (\`${id}\`)`)
     .join(', ');
 
-/** Prefilled GitHub issue asking Claude for the PR that deletes a flag's gate and keeps its saved reach. */
 export const retireIssueUrl = (
   featureId: GlobalFeature,
   permission: GlobalFeaturePermission,
@@ -87,7 +86,6 @@ export const retireIssueUrl = (
   ]);
 };
 
-/** Prefilled GitHub issue asking Claude to delete a district switch and keep its current state. */
 export const retireSwitchIssueUrl = (
   sw: RolloutSwitch,
   enabled: boolean

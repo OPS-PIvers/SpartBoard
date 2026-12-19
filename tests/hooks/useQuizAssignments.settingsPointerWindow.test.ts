@@ -1,5 +1,3 @@
-/** A Settings window edit must reach accommodated students' pointer docs, not only the assignment and session. */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { collection, doc, onSnapshot, writeBatch } from 'firebase/firestore';

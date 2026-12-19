@@ -16,14 +16,12 @@ const VERB: Record<WebTourAction, string> = {
   select: 'Choose from',
 };
 
-/** Drops icon-font glyphs (private-use characters) that show as boxes, and tidies spaces. */
 export const withoutIconGlyphs = (s: string): string =>
   s
     .replace(/[\p{Co}\uFFFD]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
-/** A starter step title from what was clicked; the admin rewrites it in the editor. */
 export function draftLabel(
   action: WebTourAction,
   locator: WebTourLocator
@@ -33,7 +31,6 @@ export function draftLabel(
   return what ? `${VERB[action]} ${what}` : VERB[action];
 }
 
-// The extension already scrubbed these; the page does it again rather than trust it.
 export const scrubLocator = (l: WebTourLocator): WebTourLocator => {
   const out: WebTourLocator = { ...l };
   for (const key of ['name', 'text', 'heading', 'pageTitle'] as const) {
@@ -58,7 +55,6 @@ export const scrubLocator = (l: WebTourLocator): WebTourLocator => {
   return out;
 };
 
-/** A recorded click as a Guided Learning step with a web binding and no `tour`. */
 export function toWebStep(
   recorded: Omit<RecordedWebStep, 'picture'>,
   picture?: WebTourPicture
@@ -83,7 +79,6 @@ export function toWebStep(
   };
 }
 
-/** Decodes a picture data URL from the extension; null unless it is a JPEG. */
 export function pictureBlob(dataUrl: string): Blob | null {
   const prefix = 'data:image/jpeg;base64,';
   if (!dataUrl.startsWith(prefix)) return null;
@@ -97,7 +92,6 @@ export function pictureBlob(dataUrl: string): Blob | null {
   }
 }
 
-/** A new, empty web tour draft. */
 export function newWebTour(): GuidedLearningSet {
   const now = Date.now();
   return {

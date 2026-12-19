@@ -1,5 +1,3 @@
-// Typed keyboard-shortcut and gesture data for the Help center's Shortcuts tab — see the P1-1 PR description's audit table. Keep in sync with the actual bindings, not the reverse.
-
 export type HelpShortcutGroup = 'board' | 'widget';
 
 export interface HelpShortcut {

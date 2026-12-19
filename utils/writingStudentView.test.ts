@@ -248,6 +248,35 @@ describe('writingClosed with a time for each class', () => {
     ).toBe(false);
   });
 
+  it('closes a class the teacher closed by hand, with the run still active', () => {
+    const held: WritingSessionFacts = {
+      ...classTimes,
+      periodAccess: {
+        c1: { ...row(NOW + 3_600_000), state: 'closed', closedAt: NOW - 1000 },
+        c2: row(NOW + 3_600_000),
+      },
+    };
+    expect(writingClosed(held, { classId: 'c1' }, NOW)).toBe(true);
+    expect(writingClosed(held, { classId: 'c2' }, NOW)).toBe(false);
+    expect(
+      writingClosed(held, { classId: 'c1', letInUntil: NOW + 60_000 }, NOW)
+    ).toBe(false);
+  });
+
+  it('shows a student scheduled for tomorrow as closed today', () => {
+    const day = 86_400_000;
+    const pass = { classId: 'c1', letInUntil: NOW + day + 3_600_000 };
+    expect(
+      writingClosed(classTimes, { ...pass, letInFrom: NOW + day }, NOW)
+    ).toBe(true);
+    expect(
+      writingClosed(classTimes, { ...pass, letInFrom: NOW + 60_000 }, NOW)
+    ).toBe(false);
+    expect(writingClosed(classTimes, { ...pass, letInFrom: null }, NOW)).toBe(
+      false
+    );
+  });
+
   it('ignores class rows on a Manual session', () => {
     expect(
       writingClosed(

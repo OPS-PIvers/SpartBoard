@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useContext,
   useEffect,
@@ -38,7 +39,7 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { ImportAttributionLine } from '@/components/import/ImportAttributionLine';
 import { useDialog } from '@/context/useDialog';
 import { tourTypeAttr } from '@/config/tourAnchors';
-import { metaLabelClass } from '@/components/widgets/QuizWidget/components/QuestionFields';
+import { SectionLabel } from '@/components/common/SectionLabel';
 import { FlashcardLanguageField } from './FlashcardLanguageField';
 import { FlashcardSetTargetsField } from './FlashcardSetTargetsField';
 import {
@@ -61,15 +62,12 @@ import { useFlashcardAiDraft } from './useFlashcardAiDraft';
 
 interface FlashcardSetEditorModalProps {
   set: FlashcardSet;
-  /** Not saved yet: an untouched new set is never written, a prefilled one (paste, import) is. */
   isNew: boolean;
-  /** Writes the set. `final` is the write on Close, which also refreshes open Study assignments. */
   onPersist: (set: FlashcardSet, options: { final: boolean }) => Promise<void>;
   onClose: () => void;
-  /** Offers Draft with AI. */
   aiEnabled: boolean;
-  /** Tests inject the reference lookup. */
   speakLookup?: SpeakLookupCall;
+  asPage?: { backLabel: string };
 }
 
 const DETECT_DELAY_MS = 800;
@@ -79,10 +77,9 @@ const COLUMN_ICON = {
   height: 'min(17px, 4.5cqmin)',
 } as const;
 
-/** The Flashcards set editor in Quiz's dialog: inline term and definition rows, saved as you type. */
 export const FlashcardSetEditorModal: React.FC<
   FlashcardSetEditorModalProps
-> = ({ set, isNew, onPersist, onClose, aiEnabled, speakLookup }) => {
+> = ({ set, isNew, onPersist, onClose, aiEnabled, speakLookup, asPage }) => {
   const { t } = useTranslation();
   const state = useFlashcardEditorState(set, speakLookup);
   const {
@@ -117,7 +114,6 @@ export const FlashcardSetEditorModal: React.FC<
   const auth = useContext(AuthContext);
   const driveToken = auth?.googleAccessToken;
   const refreshDriveToken = auth?.refreshGoogleToken;
-  // Pictures live in the teacher's Drive, so the picker needs Drive connected.
   const uploadImage: CardImageUploader | null =
     driveToken && refreshDriveToken
       ? async (file) => {
@@ -141,7 +137,6 @@ export const FlashcardSetEditorModal: React.FC<
         ),
       }))
     );
-  // A column is guessed at most once, and never after the teacher picks its language.
   const [settledLanguage, setSettledLanguage] = useState({
     term: false,
     definition: false,
@@ -159,7 +154,6 @@ export const FlashcardSetEditorModal: React.FC<
     () => set.cards.map((card) => card.definition).join('\n'),
     [set.cards]
   );
-  // A set saved with enough cards already had its languages chosen.
   const startedFilled = cleanFlashcards(set.cards).length >= DETECT_MIN_CARDS;
   const canDetect = !startedFilled && checkingCount === 0;
   const detectTerm =
@@ -204,7 +198,6 @@ export const FlashcardSetEditorModal: React.FC<
   }, [detectDefinition, definitionTexts, setDefinitionLanguage]);
   const persistedRef = useRef(false);
   const closingRef = useRef(false);
-  // Set once Close starts, so the unmount flush doesn't write the set a second time.
   const finishingRef = useRef(false);
   const { showConfirm } = useDialog();
 
@@ -282,9 +275,7 @@ export const FlashcardSetEditorModal: React.FC<
 
   const hasContent = title.trim() !== '' || cleanFlashcards(cards).length > 0;
 
-  // Persist only; Speak lookups wait for Close so typing never starts one.
   const persistDraft = async (): Promise<void> => {
-    // A new set is only written once it has a title or a card.
     if (finishingRef.current || (isNew && !hasContent && !persistedRef.current))
       return;
     setError(null);
@@ -292,11 +283,9 @@ export const FlashcardSetEditorModal: React.FC<
     persistedRef.current = true;
   };
 
-  // The shell has already flushed autosave; this runs the lookups and the last write.
   const finishAndClose = async (): Promise<void> => {
     if (closingRef.current) return;
     const cleaned = cleanFlashcards(cards);
-    // An untouched set (even one missing Speak references) closes without a write.
     const prefilledNew = isNew && set.cards.length > 0 && hasContent;
     if (!persistedRef.current && !prefilledNew) {
       onClose();
@@ -365,33 +354,42 @@ export const FlashcardSetEditorModal: React.FC<
     </div>
   );
 
-  const quietButton =
-    'inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-slate-700 transition-colors hover:bg-slate-100 hover:text-brand-blue-primary disabled:opacity-50';
-
   const cardSources = (
     <div className="flex min-h-8 items-center gap-3">
-      <span className={`${metaLabelClass} w-36`}>Cards</span>
+      <SectionLabel
+        as="span"
+        size="xs"
+        tracking="wider"
+        block={false}
+        className="shrink-0 w-36"
+      >
+        Cards
+      </SectionLabel>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-        <button
+        <Button
           type="button"
           onClick={() => setPasteOpen(true)}
-          className={quietButton}
+          variant="quiet"
+          textCase="sentence"
+          size="xs"
           {...tourTypeAttr('flashcards.editor-paste', 'flashcards')}
         >
           <ClipboardPaste className="h-3.5 w-3.5" aria-hidden />
           Paste cards
-        </button>
+        </Button>
         {aiEnabled && (
-          <button
+          <Button
             type="button"
             onClick={() => ai.setOpen(true)}
-            className={quietButton}
+            variant="quiet"
+            textCase="sentence"
+            size="xs"
             title="Generate cards with AI"
             {...tourTypeAttr('flashcards-editor.draft-ai', 'flashcards')}
           >
             <Wand2 className="h-3.5 w-3.5" aria-hidden />
             Draft with AI
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -402,7 +400,9 @@ export const FlashcardSetEditorModal: React.FC<
       <div className="border-y border-slate-200 py-1">
         <div className="flex min-h-8 items-center gap-3">
           <label htmlFor={descriptionId} className="w-36 shrink-0">
-            <span className={`${metaLabelClass} block`}>Description</span>
+            <SectionLabel as="span" size="xs" tracking="wider" space="none">
+              Description
+            </SectionLabel>
             <span className="block text-xs text-slate-400">Optional</span>
           </label>
           <input
@@ -434,7 +434,7 @@ export const FlashcardSetEditorModal: React.FC<
       )}
       <div>
         <div
-          className="grid grid-cols-[auto_auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center"
+          className="grid grid-cols-[auto_auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center [@container(max-width:520px)]:grid-cols-[auto_auto_minmax(0,1fr)_auto]"
           style={{
             gap: 'min(8px, 2cqmin)',
             padding: '0 min(4px, 1cqmin) min(6px, 1.5cqmin)',
@@ -457,48 +457,50 @@ export const FlashcardSetEditorModal: React.FC<
           >
             0
           </span>
-          <div className="flex min-w-0 justify-center">
-            <FlashcardLanguageField
-              key={`term-${swapCount}`}
-              label="Term language"
-              heading="Term"
-              value={termLanguage}
-              onChange={(tag) => {
-                setSettledLanguage((p) => ({ ...p, term: true }));
-                setTermLanguage(tag);
-              }}
-              tourField="term"
-            />
-          </div>
-          <div className="relative flex min-w-0 justify-center">
-            <button
-              type="button"
-              onClick={() => {
-                swapSides();
-                setSwapCount((n) => n + 1);
-              }}
-              aria-label="Swap terms and definitions"
-              title="Swap terms and definitions"
-              {...tourTypeAttr('flashcards.swap-sides', 'flashcards')}
-              className="touch-target-expand absolute top-1/2 left-0 rounded-lg text-slate-500 hover:bg-slate-200/60 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-rose-500/30 outline-hidden"
-              style={{
-                padding: 'min(4px, 1cqmin)',
-                transform: 'translate(calc(-50% - min(4px, 1cqmin)), -50%)',
-              }}
-            >
-              <ArrowLeftRight style={COLUMN_ICON} />
-            </button>
-            <FlashcardLanguageField
-              key={`definition-${swapCount}`}
-              label="Definition language"
-              heading="Definition"
-              value={definitionLanguage}
-              onChange={(tag) => {
-                setSettledLanguage((p) => ({ ...p, definition: true }));
-                setDefinitionLanguage(tag);
-              }}
-              tourField="definition"
-            />
+          <div className="contents [@container(max-width:520px)]:flex [@container(max-width:520px)]:min-w-0 [@container(max-width:520px)]:flex-col [@container(max-width:520px)]:gap-2">
+            <div className="flex min-w-0 justify-center">
+              <FlashcardLanguageField
+                key={`term-${swapCount}`}
+                label="Term language"
+                heading="Term"
+                value={termLanguage}
+                onChange={(tag) => {
+                  setSettledLanguage((p) => ({ ...p, term: true }));
+                  setTermLanguage(tag);
+                }}
+                tourField="term"
+              />
+            </div>
+            <div className="relative flex min-w-0 justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  swapSides();
+                  setSwapCount((n) => n + 1);
+                }}
+                aria-label="Swap terms and definitions"
+                title="Swap terms and definitions"
+                {...tourTypeAttr('flashcards.swap-sides', 'flashcards')}
+                className="touch-target-expand absolute top-1/2 left-0 rounded-lg text-slate-500 hover:bg-slate-200/60 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-rose-500/30 outline-hidden"
+                style={{
+                  padding: 'min(4px, 1cqmin)',
+                  transform: 'translate(calc(-50% - min(4px, 1cqmin)), -50%)',
+                }}
+              >
+                <ArrowLeftRight style={COLUMN_ICON} />
+              </button>
+              <FlashcardLanguageField
+                key={`definition-${swapCount}`}
+                label="Definition language"
+                heading="Definition"
+                value={definitionLanguage}
+                onChange={(tag) => {
+                  setSettledLanguage((p) => ({ ...p, definition: true }));
+                  setDefinitionLanguage(tag);
+                }}
+                tourField="definition"
+              />
+            </div>
           </div>
           <span
             aria-hidden
@@ -555,10 +557,10 @@ export const FlashcardSetEditorModal: React.FC<
       onClose={() => void finishAndClose()}
       bodyClassName="p-0! overflow-hidden! relative flex flex-col"
       headerAccent={LIBRARY_HEADER_ACCENTS.flashcards}
+      asPage={asPage}
     >
       <div
         className="min-h-0 flex-1 overflow-y-auto custom-scrollbar bg-slate-50 pb-6"
-        // Edits made during the lookup would be overwritten by its result.
         inert={checkingCount > 0}
         style={{ containerType: 'inline-size' }}
       >

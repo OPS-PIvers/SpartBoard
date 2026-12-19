@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Link2,
@@ -7,7 +9,6 @@ import {
   Check,
   Copy,
   Upload,
-  Loader2,
   StopCircle,
   Info,
 } from 'lucide-react';
@@ -24,11 +25,11 @@ import { EmbedConfig } from '@/types';
 import { Toggle } from '@/components/common/Toggle';
 import { ShortenUrlButton } from '@/components/admin/ShortenUrlButton';
 import { copyText } from '@/utils/copyText';
+import { Spinner } from '@/components/common/Spinner';
 
 export const EmbedConfigEditor: React.FC<{
   config: Partial<EmbedConfig>;
   onChange: (config: Partial<EmbedConfig>) => void;
-  /** Surrounding context (e.g. announcement title) used as the short-link label. */
   label?: string;
 }> = ({ config, onChange, label }) => {
   const [activeTab, setActiveTab] = useState<EmbedTab>(() => {
@@ -38,9 +39,6 @@ export const EmbedConfigEditor: React.FC<{
   const { driveService, userDomain } = useGoogleDrive();
   const { addToast } = useDashboard();
 
-  // Keep raw URL in local state so the input remains editable while typing.
-  // The converted (embeddable) URL is flushed to config on blur (applyUrl)
-  // or when switching tabs (setTab), avoiding a useEffect sync loop.
   const [rawUrl, setRawUrl] = useState(config.url ?? '');
   const [copied, setCopied] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
@@ -52,8 +50,6 @@ export const EmbedConfigEditor: React.FC<{
     };
   }, []);
 
-  // Keep rawUrl in sync when config.url changes from the parent (e.g. on edit open)
-  // avoiding useEffect for deriving state to prevent extra re-renders.
   const [prevConfigUrl, setPrevConfigUrl] = useState(config.url);
   if (config.url !== prevConfigUrl) {
     setPrevConfigUrl(config.url);
@@ -99,7 +95,6 @@ export const EmbedConfigEditor: React.FC<{
     const finalUrl = embedUrl || rawUrl.trim();
     if (finalUrl !== config.url) {
       const next: Partial<EmbedConfig> = { ...config, url: finalUrl };
-      // Drop startAtSeconds if the new URL isn't YouTube — only YouTube honors it.
       if (extractYouTubeId(finalUrl) === null) {
         delete next.startAtSeconds;
       }
@@ -107,9 +102,6 @@ export const EmbedConfigEditor: React.FC<{
     }
   };
 
-  // Replace the field with a freshly-created short URL. A `/r/:code` link is
-  // never a YouTube watch URL, so drop any start-at offset to stay consistent
-  // with `applyUrl`.
   const applyShortUrl = (shortUrl: string) => {
     setRawUrl(shortUrl);
     const next: Partial<EmbedConfig> = { ...config, url: shortUrl };
@@ -124,7 +116,6 @@ export const EmbedConfigEditor: React.FC<{
     copiedTimerRef.current = setTimeout(() => setCopied(false), 2000);
   };
 
-  // Screen recording — upload result to Google Drive
   const [recordingUploadState, setRecordingUploadState] = useState<
     'idle' | 'uploading' | 'done' | 'error'
   >('idle');
@@ -158,7 +149,6 @@ export const EmbedConfigEditor: React.FC<{
       },
     });
 
-  // Video file upload via Drive
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -188,7 +178,6 @@ export const EmbedConfigEditor: React.FC<{
   const setTab = (tab: EmbedTab) => {
     setActiveTab(tab);
 
-    // Flush any pending URL edit when switching tabs
     const finalUrl = embedUrl || rawUrl.trim();
     const newConfig: Partial<EmbedConfig> = { ...config };
 
@@ -205,7 +194,6 @@ export const EmbedConfigEditor: React.FC<{
       newConfig.mode = 'url';
     }
 
-    // Start-at only applies to URL-tab YouTube embeds.
     if (tab !== 'url') {
       delete newConfig.startAtSeconds;
     }
@@ -248,20 +236,16 @@ export const EmbedConfigEditor: React.FC<{
             URL to Embed
           </label>
           <div className="flex items-start gap-2">
-            <input
-              {...tourAttr('admin.announcements.embed-url')}
+            <TextField
+              anchor={tourAttr('admin.announcements.embed-url')}
               type="url"
               value={rawUrl}
-              onChange={(e) => setRawUrl(e.target.value)}
+              onChange={setRawUrl}
               onBlur={applyUrl}
-              className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
               placeholder="YouTube, Google Drive, Docs, Slides, Forms…"
+              className="flex-1"
             />
             <ShortenUrlButton
-              // Shorten the embeddable form (same as applyUrl/onBlur), not the
-              // raw input — otherwise clicking before blurring would capture a
-              // YouTube watch URL (which YouTube blocks from embedding) and the
-              // /r/code redirect would render a blank iframe.
               url={embedUrl || rawUrl.trim()}
               label={label}
               onShortened={applyShortUrl}
@@ -344,14 +328,16 @@ export const EmbedConfigEditor: React.FC<{
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               Custom HTML / iframe Embed Code
             </label>
-            <textarea
+            <TextAreaField
               value={config.html ?? ''}
-              {...tourAttr('admin.announcements.embed-html')}
-              onChange={(e) => onChange({ ...config, html: e.target.value })}
-              className="w-full h-32 px-3 py-2 text-xs font-mono bg-slate-900 text-emerald-400 border border-slate-700 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+              anchor={tourAttr('admin.announcements.embed-html')}
+              onChange={(v) => onChange({ ...config, html: v })}
               placeholder={
                 '<iframe src="..."></iframe>\nor\n<video src="..."></video>'
               }
+              size="sm"
+              variant="mono"
+              className="h-32"
             />
           </div>
           <div className="relative">
@@ -369,7 +355,7 @@ export const EmbedConfigEditor: React.FC<{
           </div>
           <label className="flex items-center justify-center w-full px-4 py-3 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:bg-slate-50 transition-colors gap-2 group">
             {uploadingVideo ? (
-              <Loader2 className="w-4 h-4 text-brand-blue-primary animate-spin" />
+              <Spinner size="sm" tone="brand" />
             ) : (
               <Upload className="w-4 h-4 text-slate-400 group-hover:text-brand-blue-primary" />
             )}
@@ -403,15 +389,18 @@ export const EmbedConfigEditor: React.FC<{
           )}
           <div className="flex flex-col items-center gap-3">
             {!isRecording && recordingUploadState === 'idle' && (
-              <button
+              <Button
                 {...tourAttr('admin.announcements.embed-start-recording')}
                 onClick={() => void startRecording()}
                 disabled={!driveService}
-                className="flex items-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-colors"
+                type="button"
+                variant="danger-solid"
+                textCase="sentence"
+                shape="xl"
               >
                 <Video className="w-4 h-4" />
                 Start Screen Recording
-              </button>
+              </Button>
             )}
             {isRecording && (
               <div className="flex flex-col items-center gap-2 w-full">
@@ -431,7 +420,7 @@ export const EmbedConfigEditor: React.FC<{
             )}
             {recordingUploadState === 'uploading' && (
               <div className="flex items-center gap-2 text-sm text-slate-600">
-                <Loader2 className="w-4 h-4 animate-spin text-brand-blue-primary" />
+                <Spinner size="sm" tone="brand" />
                 Uploading to Google Drive…
               </div>
             )}
@@ -497,14 +486,13 @@ export const EmbedConfigEditor: React.FC<{
             <label className="block text-xs font-semibold text-slate-700">
               YouTube Live URL
             </label>
-            <input
-              {...tourAttr('admin.announcements.embed-live-url')}
+            <TextField
+              anchor={tourAttr('admin.announcements.embed-live-url')}
               type="url"
               value={rawUrl}
-              onChange={(e) => setRawUrl(e.target.value)}
+              onChange={setRawUrl}
               onBlur={applyUrl}
               placeholder="https://www.youtube.com/live/…"
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
             />
           </div>
 

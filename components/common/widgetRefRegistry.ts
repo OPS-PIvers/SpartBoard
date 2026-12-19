@@ -1,25 +1,5 @@
-/**
- * Shared registry of widget DOM refs — all DraggableWindow instances register here
- * so group drag/resize can manipulate sibling widgets' DOM elements directly.
- */
 export const widgetRefRegistry = new Map<string, HTMLDivElement>();
 
-/**
- * Transient render-time position/size override for siblings during an active
- * group drag or resize. The leader writes per-sibling overrides each RAF tick;
- * each sibling's DraggableWindow subscribes to its own entry and renders from
- * the override instead of widget.x/y so React re-renders (e.g. bringToFront
- * raising every group member's z) don't snap siblings back to their stale
- * prop positions.
- *
- * Identity invariant: every set() replaces the Override object rather than
- * mutating it in place, so useSyncExternalStore snapshot equality works.
- *
- * Shape invariant: w/h must be set together (group resize) or both omitted
- * (group drag — position-only). The discriminated union prevents callers
- * from accidentally setting one dimension without the other, which would
- * break aspect ratio with no runtime signal.
- */
 export type WidgetOverride =
   | { x: number; y: number; w?: undefined; h?: undefined }
   | { x: number; y: number; w: number; h: number };

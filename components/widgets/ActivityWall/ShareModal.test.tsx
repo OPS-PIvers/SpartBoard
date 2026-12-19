@@ -5,10 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActivityWallShareModal } from './ShareModal';
 import type { ActivityWallLibraryEntry } from '@/types';
 
-// The share modal's form state is reset by remounting (a `key` on the call
-// site), NOT by a props->state useEffect. These tests pin that behavior:
-// every fresh open / activity switch must restore the default form values.
-
 const { mockAddToast, mockSetDoc, mockUpdateDoc, mockCreateShortLink } =
   vi.hoisted(() => ({
     mockAddToast: vi.fn(),
@@ -17,7 +13,6 @@ const { mockAddToast, mockSetDoc, mockUpdateDoc, mockCreateShortLink } =
     mockCreateShortLink: vi.fn(),
   }));
 
-// ShareModal is on the canvas hot path, so it takes addToast from the canvas store.
 vi.mock('@/context/dashboardCanvasStore', () => ({
   useDashboardActions: () => ({
     addToast: mockAddToast,
@@ -40,9 +35,6 @@ vi.mock('@/hooks/useShortLinks', () => ({
   createShortLinkAtomic: mockCreateShortLink,
 }));
 
-// Render a lightweight stand-in for the shared Modal so the test exercises the
-// modal's own form state in isolation, without the portal / scroll-lock /
-// Escape machinery. Mirrors `isOpen` gating + customHeader passthrough.
 vi.mock('@/components/common/Modal', () => ({
   Modal: ({
     isOpen,
@@ -84,11 +76,6 @@ const makeActivity = (
   ...overrides,
 });
 
-/**
- * Harness that reproduces the production call site (Widget.tsx): the modal is
- * always mounted, shown/hidden via `isOpen`, and force-remounted by a `key`
- * that changes on the open-edge / activity change.
- */
 const Harness: React.FC<{ activity: ActivityWallLibraryEntry }> = ({
   activity,
 }) => {
@@ -114,9 +101,6 @@ const Harness: React.FC<{ activity: ActivityWallLibraryEntry }> = ({
   );
 };
 
-// The expiration checkbox is wrapped in a <label> that also contains the
-// heading/body text, so multiple controls share that accessible region.
-// Target it directly by its stable id to get an unambiguous, single node.
 const openGalleryTab = () =>
   fireEvent.click(screen.getByRole('tab', { name: 'Public gallery' }));
 
@@ -143,24 +127,16 @@ describe('ActivityWallShareModal remount-reset', () => {
     render(<Harness activity={makeActivity()} />);
     openGalleryTab();
 
-    // Mutate: turn the expiration toggle on (default is off). Use fireEvent for
-    // a single, deterministic click — the checkbox is nested inside its own
-    // <label htmlFor=...>, so userEvent.click double-toggles it.
     fireEvent.click(expirationCheckbox());
     expect(expirationCheckbox()).toBeChecked();
-    // The datetime-local input only renders once expiration is enabled,
-    // confirming the form actually reflected the mutation.
     expect(screen.getByDisplayValue('')).toHaveAttribute(
       'type',
       'datetime-local'
     );
 
-    // Close then reopen. The key goes 'activity-1' -> 'closed' -> 'activity-1',
-    // forcing a fresh mount with default state.
     fireEvent.click(screen.getByRole('button', { name: 'close' }));
     fireEvent.click(screen.getByRole('button', { name: 'open' }));
 
-    // Field is back to its default (off) — proves remount-driven reset.
     openGalleryTab();
     expect(expirationCheckbox()).not.toBeChecked();
   });
@@ -174,8 +150,6 @@ describe('ActivityWallShareModal remount-reset', () => {
     fireEvent.click(expirationCheckbox());
     expect(expirationCheckbox()).toBeChecked();
 
-    // Switching to a different activity id changes the modal's key and remounts
-    // it (same edge the production call site keys on).
     rerender(<Harness activity={makeActivity({ id: 'activity-2' })} />);
 
     openGalleryTab();

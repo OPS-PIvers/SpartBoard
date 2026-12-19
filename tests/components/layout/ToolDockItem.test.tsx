@@ -1,33 +1,3 @@
-/**
- * Regression test for a missing-Escape-handler bug in ToolDockItem's
- * "restore minimized widgets" popover.
- *
- * BUG: The popover (opened by clicking a dock icon that has minimized
- * widgets) only dismissed via useClickOutside — there was no Escape
- * handler, unlike every other click-to-dismiss popover in this codebase
- * (e.g. SidebarPlcs's PlcRow, FolderTree's overflow menu — see #2228).
- *
- * That absence isn't just a missing convenience: the dock lives OUTSIDE
- * any `.widget` DraggableWindow, so an unhandled Escape here bubbles all
- * the way up to DashboardView's global `window`-level Escape handler.
- * That handler finds no typing field and no `.widget` ancestor for the
- * dock button, so it falls back to targeting the topmost z-index widget
- * on the board and dispatches a 'widget-keyboard-action' Escape event —
- * which DraggableWindow's handler interprets as "minimize this widget".
- * Net effect: a teacher opens the dock's restore-widget popover, presses
- * Escape to dismiss it, and an unrelated widget on their live board
- * (e.g. a running timer) silently minimizes instead.
- *
- * FIX: ToolDockItem now closes the popover on Escape AND calls
- * `stopPropagation()`, so the keydown never reaches the window-level
- * listener that DashboardView installs.
- *
- * This test simulates that window-level listener directly (rather than
- * mounting the full DashboardView, which pulls in nearly the entire app)
- * to prove both halves of the fix: the popover closes, and the event
- * does not leak past the popover's own handler.
- */
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import type { ToolMetadata, WidgetData, GlobalStyle } from '@/types';
@@ -45,9 +15,6 @@ vi.mock('@dnd-kit/sortable', () => ({
 vi.mock('@dnd-kit/utilities', () => ({
   CSS: { Translate: { toString: () => undefined } },
 }));
-// DockLabel reads global dock styling from the dashboard canvas store, which
-// requires a DashboardProvider ancestor. Stub it out — irrelevant to this
-// Escape-dismissal regression.
 vi.mock('@/context/dashboardCanvasStore', () => ({
   useGlobalStyle: () => ({
     fontFamily: 'sans',
@@ -98,8 +65,6 @@ function renderPopover(): void {
       globalStyle={globalStyle}
     />
   );
-  // The dock button toggles the "restorable" popover open since there's a
-  // minimized widget for this tool.
   fireEvent.click(screen.getByRole('button', { name: /timer/i }));
 }
 
@@ -115,16 +80,11 @@ describe('ToolDockItem — restore popover Escape dismissal', () => {
 
   it('restores keyboard focus to the dock button after Escape closes the popover', () => {
     renderPopover();
-    // The dock trigger and the popover's restore entry both label as "Timer";
-    // target the dock button by its stable data attribute.
     const button = document.querySelector('[data-tool-id="time-tool"]');
     expect(screen.getByText('Restorable')).toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: 'Escape', bubbles: true });
 
-    // Keyboard-only teachers rely on focus returning to the dock button so
-    // they can continue sequential dock navigation after dismissing the
-    // popover. The handler calls buttonRef.current?.focus() — assert it lands.
     expect(document.activeElement).toBe(button);
   });
 
@@ -132,9 +92,6 @@ describe('ToolDockItem — restore popover Escape dismissal', () => {
     renderPopover();
     expect(screen.getByText('Restorable')).toBeInTheDocument();
 
-    // Stand-in for DashboardView's `window.addEventListener('keydown', ...)`
-    // global handler, which (with nothing else to guide it) would dispatch
-    // a 'widget-keyboard-action' Escape event at the topmost widget.
     const windowKeydownSpy = vi.fn();
     window.addEventListener('keydown', windowKeydownSpy);
 

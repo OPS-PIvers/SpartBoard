@@ -3,14 +3,13 @@ import { useDroppable } from '@dnd-kit/core';
 import { UserMinus } from 'lucide-react';
 import { StudentChip } from './StudentChip';
 import { UNASSIGNED_ZONE_ID } from './randomEditHelpers';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface UnassignedTrayProps {
   names: string[];
   lockedNames: string[];
   onToggleLock: (name: string) => void;
-  /** Hint text shown when the tray is empty but still rendered (e.g. drop target). */
   emptyHint?: string;
-  /** When true, render an empty tray as a drop hint (used while dragging). */
   alwaysVisible?: boolean;
 }
 
@@ -37,15 +36,16 @@ export const UnassignedTray: React.FC<UnassignedTrayProps> = ({
       style={{
         padding: 'clamp(6px, 1.5cqmin, 12px) clamp(8px, 2cqmin, 16px)',
         marginTop: 'clamp(4px, 1cqmin, 10px)',
-        // Cap tray height so a large unassigned pool doesn't crowd out the
-        // groups grid. Above the cap, pills wrap and the tray scrolls — but
-        // pills are compact, so a 30-student pool still fits in ~3-4 rows.
         maxHeight: 'clamp(70px, 22cqmin, 180px)',
         overflowY: 'auto',
       }}
     >
-      <div
-        className="flex items-center text-slate-500 uppercase tracking-widest font-black"
+      <SectionLabel
+        as="div"
+        size="inherit"
+        weight="black"
+        block={false}
+        className="flex items-center"
         style={{
           fontSize:
             'calc(clamp(9px, 2.6cqmin, 13px) * var(--widget-text-scale, 1))',
@@ -61,7 +61,7 @@ export const UnassignedTray: React.FC<UnassignedTrayProps> = ({
           }}
         />
         <span>Unassigned{names.length > 0 ? ` (${names.length})` : ''}</span>
-      </div>
+      </SectionLabel>
       {names.length === 0 ? (
         <div
           className="italic text-slate-400"

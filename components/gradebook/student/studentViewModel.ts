@@ -15,7 +15,6 @@ import {
   type ProficiencyScale,
 } from '@/utils/gradebook/gradebookCore';
 
-/** The slice of the grid's column the student view reads. */
 export interface SvColumn {
   sessionId: string;
   kind: GradebookKind;
@@ -55,7 +54,6 @@ const DAY_MS = 86_400_000;
 const isCardId = (id: string): id is StudentCardId =>
   (STUDENT_CARD_IDS as readonly string[]).includes(id);
 
-/** Saved order with unknown ids dropped and new cards appended. */
 export function resolveCardOrder(saved: string[] | undefined): StudentCardId[] {
   const out: StudentCardId[] = [];
   for (const id of saved ?? []) {
@@ -131,7 +129,6 @@ export interface TrendPoint {
   title: string;
   at: number;
   pct: number | null;
-  /** The score came from a flag value (Missing counted as 0). */
   fromFlag: boolean;
   median: number | null;
 }
@@ -167,7 +164,6 @@ export interface WhatIfInput {
   max: number;
 }
 
-/** D26 what-if: the overall grade with one more scored assignment added. */
 export function whatIfOverall(
   columns: SvColumn[],
   getCell: SvCellGetter,
@@ -257,9 +253,7 @@ export interface WorkHabits {
   late: number;
   missing: number;
   excused: number;
-  /** Percent of due work turned in, on time or late; null with nothing due. */
   completionRate: number | null;
-  /** Mean days submitted before the due date; negative means after. */
   meanLeadDays: number | null;
   retakes: number;
 }
@@ -308,7 +302,6 @@ export interface ComparisonRow {
   excused: boolean;
 }
 
-/** Scored, due columns with classmates' counted percents; no names leave this function. */
 export function comparisonRows(
   columns: SvColumn[],
   getCell: SvCellGetter,
@@ -335,7 +328,6 @@ export function comparisonRows(
     .filter((r) => r.classmates.length > 0 || r.pct !== null);
 }
 
-/** Count of targets at the top level, and of targets with any evidence. */
 export function proficientCount(rows: TargetRow[]): {
   proficient: number;
   total: number;

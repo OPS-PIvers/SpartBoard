@@ -1,5 +1,6 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { Eye, Loader2, X } from 'lucide-react';
+import { Eye, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import {
   tourAttr,
@@ -19,6 +20,9 @@ import {
   resultsExpiryFromPreset,
   type ResultsExpiryPreset,
 } from '@/utils/quizResultsVisibility';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 type ShownVisibility = Exclude<QuizScoreVisibility, 'none'>;
 
@@ -29,7 +33,6 @@ const EXPIRY_OPTIONS: { id: ResultsExpiryPreset; label: string }[] = [
   { id: '1week', label: '1 week' },
 ];
 
-/** Live-tour anchors for another widget's copy of this dialog; Quiz's are the default. */
 export interface ShowResultsDialogAnchors {
   level: (level: string) => TourAnchorAttrs;
   expiry: (preset: string) => TourAnchorAttrs;
@@ -38,7 +41,6 @@ export interface ShowResultsDialogAnchors {
 }
 
 interface ShowResultsDialogProps {
-  /** One name, or "3 students", for the heading. */
   targetLabel: string;
   initialVisibility?: QuizScoreVisibility;
   initialProtection?: ResultsProtection;
@@ -49,6 +51,13 @@ interface ShowResultsDialogProps {
     protection: ResultsProtection | undefined
   ) => Promise<void>;
   anchors?: ShowResultsDialogAnchors;
+  levels?: ShowResultsLevel[];
+  allowProtection?: boolean;
+}
+
+export interface ShowResultsLevel {
+  id: ShownVisibility;
+  title: string;
 }
 
 export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
@@ -58,16 +67,18 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
   onClose,
   onConfirm,
   anchors,
+  levels = PUBLISH_LEVEL_OPTIONS as ShowResultsLevel[],
+  allowProtection = true,
 }) => {
   const { canAccessFeature } = useAuth();
-  const showProtection = canAccessFeature('gradebook');
+  const showProtection = allowProtection && canAccessFeature('gradebook');
   const [protection, setProtection] = useState<ResultsProtection>(
     () => initialProtection ?? RESULTS_PROTECTION_DEFAULTS
   );
   const [visibility, setVisibility] = useState<ShownVisibility>(
-    initialVisibility && initialVisibility !== 'none'
-      ? initialVisibility
-      : 'score-only'
+    initialVisibility && levels.some((l) => l.id === initialVisibility)
+      ? (initialVisibility as ShownVisibility)
+      : (levels[0]?.id ?? 'score-only')
   );
   const [expiry, setExpiry] = useState<ResultsExpiryPreset>('none');
   const [submitting, setSubmitting] = useState(false);
@@ -108,26 +119,27 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label="Close"
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0"
             onClick={onClose}
             disabled={submitting}
-            aria-label="Close"
             {...tourAttr('modal.close')}
-            className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors disabled:opacity-50"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
       }
     >
       <div className="px-5 pb-5 pt-4 space-y-4">
         <fieldset className="space-y-2">
-          <legend className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">
+          <SectionLabel as="legend" size="xs" tracking="wide" space="xs">
             What they see
-          </legend>
-          {PUBLISH_LEVEL_OPTIONS.map((opt) => {
-            const id = opt.id as ShownVisibility;
+          </SectionLabel>
+          {levels.map((opt) => {
+            const id = opt.id;
             const active = visibility === id;
             return (
               <label
@@ -164,9 +176,9 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
         </fieldset>
 
         <fieldset>
-          <legend className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">
+          <SectionLabel as="legend" size="xs" tracking="wide" space="md">
             Stop showing
-          </legend>
+          </SectionLabel>
           <div className="flex flex-wrap gap-2">
             {EXPIRY_OPTIONS.map((opt) => (
               <label
@@ -211,27 +223,28 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
         </p>
 
         <div className="flex justify-end gap-2 pt-1">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             disabled={submitting}
             {...(anchors?.cancel ??
               tourTypeAttr('quiz-results.show-results-cancel', 'quiz'))}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            variant="outline"
+            textCase="sentence"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => void handleConfirm()}
             disabled={submitting}
             {...(anchors?.confirm ??
               tourTypeAttr('quiz-results.show-results-confirm', 'quiz'))}
-            className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-light disabled:opacity-60"
+            textCase="sentence"
           >
-            {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+            {submitting && <Spinner size="sm" />}
             Show results
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

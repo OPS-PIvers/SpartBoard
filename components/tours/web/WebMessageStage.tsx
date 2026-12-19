@@ -11,10 +11,8 @@ import type { GuidedLearningStep } from '@/types';
 const WIDTH = 380;
 const BAR_H = 60;
 const PAD = 48;
-// A short message grows to fill the stage, never past this multiple of its real size.
 const MAX_SCALE = 2;
 
-/** A Message step as the learner sees it: the step bar over a centred tip, scaled up to fill the stage, with no picture behind it. */
 export const WebMessageStage: React.FC<{
   step: GuidedLearningStep;
   index: number;

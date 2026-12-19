@@ -1,4 +1,3 @@
-// What a student's extension gets from focusStatusV1 and how focusReportV1 updates its state (CHROME_EXTENSION.md F3-F5, F7).
 import {
   FOCUS_REPORT_MIN_INTERVAL_MS,
   type FocusActiveSession,
@@ -26,11 +25,8 @@ const fail = (status: number, message: string) =>
 const SESSION_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const MAX_PROTOCOL = 10_000;
 const MAX_BLOCKED_TRIES = 100_000;
-/** A report inside this gap after the last one is dropped unless its status changed. */
 export const FOCUS_REPORT_BURST_MS = 5_000;
-/** Slack under the once-a-minute report so a slightly early alarm still lands. */
 const REPORT_SLACK_MS = 10_000;
-// Chrome's Web Push service; any other endpoint would let a client point FS5's sends anywhere.
 const PUSH_HOSTS = new Set(['fcm.googleapis.com', 'android.googleapis.com']);
 const PUSH_KEY = /^[A-Za-z0-9_-]+={0,2}$/;
 const HOST = /^(?=.{1,253}$)[a-z0-9-]+(\.[a-z0-9-]+)*$/;
@@ -38,7 +34,6 @@ const HOST = /^(?=.{1,253}$)[a-z0-9-]+(\.[a-z0-9-]+)*$/;
 const isInt = (v: unknown, max: number): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max;
 
-/** A subscription as `PushSubscription.toJSON()` gives it, or null when it isn't one we would send to. */
 export function parsePushSubscription(
   raw: unknown
 ): FocusPushSubscription | null {
@@ -75,9 +70,15 @@ export function parsePushSubscription(
 
 export interface ParsedStatusRequest {
   protocol: number;
-  /** undefined leaves the stored subscription alone, null removes it. */
   push: FocusPushSubscription | null | undefined;
 }
+
+export const STUDENT_DEVICES_OFF = 'Focus is off for student devices.';
+
+export const isStudentDeviceRequest = (body: unknown): boolean =>
+  !!body &&
+  typeof body === 'object' &&
+  (body as { studentDevice?: unknown }).studentDevice === true;
 
 export function parseStatusRequest(body: unknown): ParsedStatusRequest {
   const b = (body && typeof body === 'object' ? body : {}) as Record<
@@ -85,7 +86,6 @@ export function parseStatusRequest(body: unknown): ParsedStatusRequest {
     unknown
   >;
   if (!isInt(b.protocol, MAX_PROTOCOL)) throw fail(400, 'Malformed request.');
-  // A subscription we can't use is ignored rather than failing the check.
   const push =
     b.push === null
       ? null
@@ -95,7 +95,6 @@ export function parseStatusRequest(body: unknown): ParsedStatusRequest {
   return { protocol: b.protocol, push };
 }
 
-/** Lowercased host without a trailing dot, or null for anything that isn't a host name. */
 export function normalizeReportedHost(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const host = raw.trim().toLowerCase().replace(/\.$/, '');
@@ -124,21 +123,18 @@ export function parseReportRequest(body: unknown): FocusReportRequest {
   };
 }
 
-/** A running session: not ended and not past its end on the server clock. */
 export const isSessionRunning = (s: FocusSessionDoc, now: number): boolean =>
   s.endedAt === null && typeof s.endsAt === 'number' && s.endsAt > now;
 
 export interface SessionCandidate {
   id: string;
   session: FocusSessionDoc;
-  /** This student's doc in it, or null when the server hasn't written one yet. */
   student: Pick<FocusStudentDoc, 'status'> | null;
 }
 
 const byStart = (a: SessionCandidate, b: SessionCandidate) =>
   a.session.startedAt - b.session.startedAt || (a.id < b.id ? -1 : 1);
 
-/** F7: the earliest running session holding the student (not released), else the earliest that left them waiting (`promote`). */
 export function pickSession(
   candidates: SessionCandidate[],
   now: number
@@ -174,7 +170,6 @@ export function toActiveSession(
   };
 }
 
-/** The fields focusReportV1 writes on the student's doc. */
 export type ReportWrite = Pick<
   FocusStudentDoc,
   | 'status'
@@ -186,7 +181,6 @@ export type ReportWrite = Pick<
   | 'liveHost'
 >;
 
-/** F4/F5: folds one report into the student's state; `write` is null when it is dropped. */
 export function applyReport(
   prev: FocusStudentDoc | null,
   req: FocusReportRequest,
@@ -209,7 +203,6 @@ export function applyReport(
       blockedTries !== prevTries ||
       liveHost !== (prev?.liveHost ?? null);
     const gap = now - last;
-    // A status change always lands, or away time would be lost or counted twice.
     if (
       prevStatus === req.status &&
       (gap < FOCUS_REPORT_BURST_MS ||
@@ -240,11 +233,8 @@ export function applyReport(
   };
 }
 
-/** Firestore behind the two endpoints, so the handlers can be tested without it. */
 export interface FocusStudentStore {
-  /** Sessions listing this student that haven't been marked ended and haven't run out. */
   openSessionsFor: (uid: string, now: number) => Promise<SessionCandidate[]>;
-  /** F7 hand-over in a transaction; true when the student is (now) in the running session, also after a concurrent hand-over. */
   promote: (sessionId: string, uid: string, now: number) => Promise<boolean>;
   savePush: (
     uid: string,
@@ -252,7 +242,6 @@ export interface FocusStudentStore {
     now: number
   ) => Promise<void>;
   showLiveSite: () => Promise<boolean>;
-  /** Runs `apply` on the session and the student's doc in one transaction and writes what it returns. */
   report: (
     sessionId: string,
     uid: string,
@@ -273,7 +262,6 @@ export async function focusStatus(
   const [candidates, showLiveSite] = await Promise.all([
     store.openSessionsFor(uid, now),
     store.showLiveSite(),
-    // A failed save only delays push wake-ups; the check itself still answers.
     req.push === undefined
       ? null
       : store.savePush(uid, req.push, now).catch((err: unknown) => {

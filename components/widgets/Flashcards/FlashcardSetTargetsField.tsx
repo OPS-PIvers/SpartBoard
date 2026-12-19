@@ -6,15 +6,13 @@ import {
   MetaChevron,
   MetaItem,
   metaValueClass,
-} from '@/components/widgets/QuizWidget/components/QuestionFields';
+} from '@/components/common/MetaField';
 
 interface FlashcardSetTargetsFieldProps {
   targets: QuestionTargetTag[] | undefined;
-  /** Receives undefined when the last tag is removed, so an untagged set stays free of the key. */
   onChange: (targets: QuestionTargetTag[] | undefined) => void;
 }
 
-/** Set-level learning targets as a row of the Quiz-style metadata list, applied to every card. */
 export const FlashcardSetTargetsField: React.FC<
   FlashcardSetTargetsFieldProps
 > = ({ targets, onChange }) => {

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { Station } from '@/types';
 import {
   ChevronDown,
@@ -11,6 +12,8 @@ import { WIDGET_PALETTE } from '@/config/colors';
 import { renderCatalystIcon } from '@/components/widgets/Catalyst/catalystHelpers';
 import { IconOrImageInput } from './IconOrImageInput';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface StationEditorProps {
   station: Station;
@@ -65,41 +68,39 @@ export const StationEditor: React.FC<StationEditorProps> = ({
           >
             {station.title || 'Untitled station'}
           </div>
-          <div className="text-xxs font-bold text-slate-400 uppercase tracking-widest">
+          <SectionLabel as="div" tone="faint" space="none">
             Station {index + 1} of {total}
             {station.maxStudents != null && ` · max ${station.maxStudents}`}
-          </div>
+          </SectionLabel>
         </div>
-        <button
-          type="button"
+        <IconButton
+          icon={<ArrowUp size={14} />}
+          label="Move up"
+          size="sm"
+          shape="rounded"
           onClick={onMoveUp}
           disabled={index === 0}
-          className="p-1.5 rounded-md text-slate-400 enabled:hover:text-slate-700 enabled:hover:bg-slate-100 disabled:opacity-30 transition-colors"
-          aria-label="Move up"
           {...tourFieldAttr(
             'widget-settings.stations.move-up',
             widgetType ?? 'stations',
             fieldKey
           )}
           data-tour-widget={widgetId}
-        >
-          <ArrowUp size={14} />
-        </button>
-        <button
-          type="button"
+        />
+        <IconButton
+          icon={<ArrowDown size={14} />}
+          label="Move down"
+          size="sm"
+          shape="rounded"
           onClick={onMoveDown}
           disabled={index === total - 1}
-          className="p-1.5 rounded-md text-slate-400 enabled:hover:text-slate-700 enabled:hover:bg-slate-100 disabled:opacity-30 transition-colors"
-          aria-label="Move down"
           {...tourFieldAttr(
             'widget-settings.stations.move-down',
             widgetType ?? 'stations',
             fieldKey
           )}
           data-tour-widget={widgetId}
-        >
-          <ArrowDown size={14} />
-        </button>
+        />
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
@@ -114,69 +115,57 @@ export const StationEditor: React.FC<StationEditorProps> = ({
         >
           {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
         </button>
-        <button
-          type="button"
+        <IconButton
+          icon={<Trash2 size={14} />}
+          label="Delete station"
+          variant="danger-hover"
+          size="sm"
+          shape="rounded"
           onClick={onDelete}
-          className="p-1.5 rounded-md text-slate-400 hover:text-brand-red-primary hover:bg-red-50 transition-colors"
-          aria-label="Delete station"
           {...tourFieldAttr(
             'widget-settings.stations.delete-station',
             widgetType ?? 'stations',
             fieldKey
           )}
           data-tour-widget={widgetId}
-        >
-          <Trash2 size={14} />
-        </button>
+        />
       </div>
 
       {expanded && (
         <div className="p-3 space-y-3 border-t border-slate-100">
           <div>
-            <label className="block text-xxs font-bold text-slate-500 uppercase tracking-widest mb-1">
-              Title
-            </label>
-            <input
-              type="text"
+            <SectionLabel space="xs">Title</SectionLabel>
+            <TextField
               value={station.title}
-              onChange={(e) => onChange({ title: e.target.value })}
+              onChange={(v) => onChange({ title: v })}
               placeholder="e.g. Reading Corner"
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'widget-settings.stations.title',
                 widgetType ?? 'stations',
                 fieldKey
               )}
               data-tour-widget={widgetId}
-              className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
             />
           </div>
 
           <div>
-            <label className="block text-xxs font-bold text-slate-500 uppercase tracking-widest mb-1">
-              Description (optional)
-            </label>
-            <input
-              type="text"
+            <SectionLabel space="xs">Description (optional)</SectionLabel>
+            <TextField
               value={station.description ?? ''}
-              onChange={(e) =>
-                onChange({ description: e.target.value || undefined })
-              }
+              onChange={(v) => onChange({ description: v || undefined })}
               placeholder="Short instruction for students"
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'widget-settings.stations.description',
                 widgetType ?? 'stations',
                 fieldKey
               )}
               data-tour-widget={widgetId}
-              className="w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xxs font-bold text-slate-500 uppercase tracking-widest mb-1">
-                Max students
-              </label>
+              <SectionLabel space="xs">Max students</SectionLabel>
               <input
                 type="number"
                 min={1}
@@ -200,9 +189,7 @@ export const StationEditor: React.FC<StationEditorProps> = ({
             </div>
 
             <div>
-              <label className="block text-xxs font-bold text-slate-500 uppercase tracking-widest mb-1">
-                Color
-              </label>
+              <SectionLabel space="xs">Color</SectionLabel>
               <div className="flex items-center gap-1.5 flex-wrap">
                 {WIDGET_PALETTE.map((c) => (
                   // no-tour-anchor: one swatch per palette color, repeated
@@ -237,9 +224,7 @@ export const StationEditor: React.FC<StationEditorProps> = ({
           </div>
 
           <div>
-            <label className="block text-xxs font-bold text-slate-500 uppercase tracking-widest mb-1">
-              Icon or image
-            </label>
+            <SectionLabel space="xs">Icon or image</SectionLabel>
             <IconOrImageInput
               iconName={station.iconName}
               imageUrl={station.imageUrl}

@@ -1,4 +1,3 @@
-// Props-driven sections of the PLC Data overview (T18, T19), drawn with the mockup's SVG chart kit (T20).
 
 import { plainPromptText } from '@/utils/promptMath';
 import React, { useMemo, useState } from 'react';
@@ -25,7 +24,6 @@ import { ChartLegend } from '@/components/plc/redesignMockup/charts/ChartTooltip
 import { TrendLine } from '@/components/plc/redesignMockup/charts/TrendLine';
 import {
   Figure,
-  MenuSelect,
   META,
   Section,
   SectionHead,
@@ -39,6 +37,7 @@ import type {
 import { ITEM_COLUMNS, buildItemRows, itemLegend } from './itemAnalysisRows';
 import { useBandLabel, useDateFormat } from './format';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 const COMPACT_QUESTIONS = 8;
 
@@ -47,7 +46,6 @@ const useToggle = () => {
   return [on, () => setOn((v) => !v)] as const;
 };
 
-/** Empty line for a hero or card with no scored data yet. */
 export const NoResults: React.FC = () => {
   const { t } = useTranslation();
   return (
@@ -63,15 +61,12 @@ export interface AssessmentHeroViewProps {
   featured: FeaturedAssessment;
   newer: { title: string; date: number } | null;
   isLead: boolean;
-  /** Opens the layout editor's hero picker; hidden when absent. */
   onChange?: () => void;
   onOpenResults: () => void;
   onShowLatest?: () => void;
-  /** Name of whoever pinned this hero. */
   pinnedBy?: string;
 }
 
-/** T19 item-analysis hero: headline numbers, then percent correct per question with the dominant wrong answer. */
 export const AssessmentHeroView: React.FC<AssessmentHeroViewProps> = ({
   featured,
   newer,
@@ -239,13 +234,13 @@ export const AssessmentHeroView: React.FC<AssessmentHeroViewProps> = ({
         >
           {ordered.length > 0 && (
             <>
-              <MenuSelect
-                label={t('plcDashboard.assessmentDetail.sortQuestions', {
+              <Select
+                aria-label={t('plcDashboard.assessmentDetail.sortQuestions', {
                   defaultValue: 'Sort questions',
                 })}
                 value={sort}
                 anchor={tourAttr('teams.data.sort-questions')}
-                onChange={(v) => setSort(v as 'low' | 'order')}
+                onChange={(v) => setSort(v)}
                 options={[
                   {
                     value: 'low',
@@ -260,6 +255,8 @@ export const AssessmentHeroView: React.FC<AssessmentHeroViewProps> = ({
                     }),
                   },
                 ]}
+                look="quiet"
+                size="sm"
               />
               <ChartLegend items={itemLegend(t)} />
               <TableToggle
@@ -570,7 +567,6 @@ export interface MasteryViewProps {
   onManageTargets?: () => void;
 }
 
-/** Mastery on one assessment's tagged questions. */
 export const MasteryView: React.FC<MasteryViewProps> = ({
   layer,
   isLead,
@@ -695,7 +691,6 @@ export const MasteryView: React.FC<MasteryViewProps> = ({
   );
 };
 
-/** T18: the lead's quiet prompt when nothing is tagged; members never see it. */
 export const TagPrompt: React.FC<{ onTag: () => void }> = ({ onTag }) => {
   const { t } = useTranslation();
   return (
@@ -715,7 +710,6 @@ export const TagPrompt: React.FC<{ onTag: () => void }> = ({ onTag }) => {
 export const RecentAssessmentsView: React.FC<{
   rows: RecentAssessmentRow[];
   onOpen: (assessmentId: string) => void;
-  /** Undefined hides "All assessments" (the Assessments page is off). */
   onAll?: () => void;
 }> = ({ rows, onOpen, onAll }) => {
   const { t } = useTranslation();
@@ -783,10 +777,8 @@ export const RecentAssessmentsView: React.FC<{
 };
 
 export interface MeetingStripProps {
-  /** Formatted "Thu, Oct 9 · 3:15 PM"; null hides the meeting entry. */
   nextMeeting: string | null;
   openItems: { total: number; mine: number } | null;
-  /** Decided decisions with a revisit date ahead; null hides the entry. */
   revisit?: { count: number; next: number } | null;
   onOpenNote: () => void;
   onViewItems: () => void;

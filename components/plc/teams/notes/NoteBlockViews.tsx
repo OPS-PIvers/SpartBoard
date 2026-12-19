@@ -1,5 +1,3 @@
-// Presentational Data, Decision and agenda blocks for a meeting note (TEAMS_REDESIGN T13, T14, T24).
-
 import React, { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BarChart3, Link2, Scale, Trash2, X } from 'lucide-react';
@@ -10,6 +8,7 @@ import { META, Row, TextLink } from '@/components/plc/redesignMockup/ui';
 import { NoteItemAnalysisChart } from './NoteItemAnalysisChart';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { openFieldPicker } from '@/utils/datePicker';
+import { Select } from '@/components/common/Select';
 
 const BLOCK = 'rounded-xl border border-slate-200 p-4';
 
@@ -18,7 +17,6 @@ export interface SelectGroup {
   options: { value: string; label: string }[];
 }
 
-/** A native select that reads as a quiet text link. */
 export const QuietSelect: React.FC<{
   label: string;
   value: string;
@@ -27,13 +25,15 @@ export const QuietSelect: React.FC<{
   onChange: (value: string) => void;
   tourProps?: Record<string, string>;
 }> = ({ label, value, groups, noneLabel, onChange, tourProps }) => (
-  <select
-    {...tourProps}
+  <Select
+    anchor={tourProps}
     aria-label={label}
     title={label}
     value={value}
-    onChange={(e) => onChange(e.target.value)}
-    className="max-w-[16rem] truncate rounded-md border-0 bg-transparent py-0.5 pl-1 pr-6 text-xs font-semibold text-slate-600 hover:bg-slate-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40"
+    onChange={(value) => onChange(value)}
+    size="xs"
+    look="quiet"
+    className="max-w-[16rem]"
   >
     {noneLabel !== undefined && <option value="">{noneLabel}</option>}
     {groups.map((g) =>
@@ -53,7 +53,7 @@ export const QuietSelect: React.FC<{
         ))
       )
     )}
-  </select>
+  </Select>
 );
 
 export interface DataBlockViewProps {
@@ -63,7 +63,6 @@ export interface DataBlockViewProps {
   totalStudents: number;
   questions: ItemAnalysisQuestion[];
   onOpenData?: () => void;
-  /** Editors: switch the assessment. */
   picker?: React.ReactNode;
   onRemove?: () => void;
   anchorKey?: string;
@@ -154,13 +153,11 @@ export const DataBlockView: React.FC<DataBlockViewProps> = ({
 
 export interface DecisionBlockViewProps {
   text: string;
-  /** Decided date, or the open label. */
   dateLabel: string;
   linkLabel?: string | null;
   linkDetail?: string | null;
   onOpenLink?: () => void;
   revisitLabel?: string | null;
-  /** Editors only. */
   edit?: {
     onText: (text: string) => void;
     statusAction: { label: string; run: () => void };
@@ -331,7 +328,6 @@ export const DecisionBlockView: React.FC<DecisionBlockViewProps> = ({
   );
 };
 
-/** One agenda item row: text, and who added it. */
 export const AgendaRow: React.FC<{
   text: string;
   who: string;

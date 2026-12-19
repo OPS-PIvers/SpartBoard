@@ -1,0 +1,1 @@
+- AB-482 Group Maker Jigsaw drags are not recorded as recent partners (moved 2026-12-08): Avoid recent partners shows only in Groups mode and the Jigsaw pick never reads the history, so recording would do nothing; reopen if the setting comes to Jigsaw.

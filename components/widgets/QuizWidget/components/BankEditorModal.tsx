@@ -15,8 +15,8 @@ interface BankEditorModalProps {
   folders?: LibraryFolder[];
   folderId?: string | null;
   onFolderChange?: (folderId: string | null) => void;
-  /** `question-bank-ai` && `gemini-functions`; gates "Draft with AI". */
   aiAllowed: boolean;
+  asPage?: { backLabel: string };
 }
 
 const toQuizData = (bank: QuestionBankData): QuizData => ({
@@ -34,7 +34,6 @@ const sameTargetIds = (
   b: QuestionTargetTag[]
 ): boolean => a.length === b.length && a.every((t, i) => t.id === b[i]?.id);
 
-/** Question-bank editor: the quiz editor in bank mode plus bank-level targets. */
 export const BankEditorModal: React.FC<BankEditorModalProps> = ({
   isOpen,
   bank,
@@ -44,11 +43,11 @@ export const BankEditorModal: React.FC<BankEditorModalProps> = ({
   folderId,
   onFolderChange,
   aiAllowed,
+  asPage,
 }) => {
   const originalTargets = useMemo(() => bank?.targets ?? [], [bank]);
   const [bankTargets, setBankTargets] =
     useState<QuestionTargetTag[]>(originalTargets);
-  // Re-seed targets when a different bank opens (adjust state during render).
   const [prevBank, setPrevBank] = useState(bank);
   if (prevBank !== bank) {
     setPrevBank(bank);
@@ -66,6 +65,7 @@ export const BankEditorModal: React.FC<BankEditorModalProps> = ({
       folderId={folderId}
       onFolderChange={onFolderChange}
       aiAllowed={aiAllowed}
+      asPage={asPage}
       bankTargets={bankTargets}
       onBankTargetsChange={setBankTargets}
       bankTargetsDirty={!sameTargetIds(bankTargets, originalTargets)}

@@ -1,8 +1,8 @@
-// District Speak defaults in admin_settings/flashcardsSpeak (plan §4.3, F22).
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { doc, setDoc } from 'firebase/firestore';
-import { Loader2, Mic, Save } from 'lucide-react';
+import { Mic, Save } from 'lucide-react';
 import { db } from '@/config/firebase';
 import type { FlashcardsSpeakAdminConfig, SpeakLanguage } from '@/types';
 import {
@@ -19,9 +19,9 @@ import {
 } from '@/config/pronunciationGroups';
 import { useFlashcardsSpeakAdminConfig } from '@/hooks/useFlashcardsSpeakAdminConfig';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-
-const fieldClass =
-  'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const ATTEMPT_OPTIONS = Array.from(
   { length: SPEAK_ATTEMPTS_MAX - SPEAK_ATTEMPTS_MIN + 1 },
@@ -30,7 +30,6 @@ const ATTEMPT_OPTIONS = Array.from(
 
 type EditedField = SpeakLanguage | 'attempts' | 'unclearConfidence';
 
-// Applies only the fields this admin changed, so another admin's newer save survives.
 const applyEdits = (
   base: FlashcardsSpeakAdminConfig,
   draft: FlashcardsSpeakAdminConfig,
@@ -77,7 +76,6 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
   const [failed, setFailed] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
 
-  // Seed the draft from the first snapshot only; later snapshots never clobber edits.
   if (saved && !seeded) {
     setDraft(saved);
     setSeeded(true);
@@ -130,9 +128,15 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
           <Mic className="h-5 w-5" aria-hidden="true" />
         </div>
         <div>
-          <h3 className="text-sm font-black uppercase tracking-widest text-slate-700">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            weight="black"
+            tone="strong"
+            space="none"
+          >
             {t('flashcards.speak.admin.title')}
-          </h3>
+          </SectionLabel>
           <p className="mt-1 text-sm text-slate-600">
             {t('flashcards.speak.admin.intro')}
           </p>
@@ -141,7 +145,7 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
 
       {!seeded ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           {t('common.loading')}
         </div>
       ) : (
@@ -160,25 +164,22 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
                   <span className="block text-sm font-bold text-slate-700">
                     {label}
                   </span>
-                  <select
+                  <Select
                     title={t(`flashcards.speak.editor.presets.${preset}Help`)}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'flashcards',
                       `speak-preset-${language}`
                     )}
-                    className={fieldClass}
                     value={preset}
-                    onChange={(e) =>
-                      setPreset(language, e.target.value as SpeakPresetId)
-                    }
+                    onChange={(next) => setPreset(language, next)}
                   >
                     {SPEAK_PRESET_IDS.map((id) => (
                       <option key={id} value={id}>
                         {t(`flashcards.speak.editor.presets.${id}`)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               );
             })}
@@ -187,18 +188,17 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
               <span className="block text-sm font-bold text-slate-700">
                 {t('flashcards.speak.admin.attempts')}
               </span>
-              <select
-                {...tourFieldAttr(
+              <Select
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'flashcards',
                   'speak-attempts'
                 )}
-                className={fieldClass}
-                value={view.attempts}
-                onChange={(e) => {
+                value={String(view.attempts)}
+                onChange={(next) => {
                   markEdited('attempts');
                   const attempts = clampSpeakAttempts(
-                    Number.parseInt(e.target.value, 10)
+                    Number.parseInt(next, 10)
                   );
                   setDraft((d) => ({ ...d, attempts }));
                 }}
@@ -208,7 +208,7 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
                     {n}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="grid gap-2 py-3 sm:grid-cols-[1fr_14rem] sm:items-center">
@@ -255,20 +255,20 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
                 {t('flashcards.speak.admin.saved')}
               </span>
             )}
-            <button
+            <Button
               type="button"
               {...tourTypeAttr('admin.widget-config.save', 'flashcards')}
               onClick={() => void handleSave()}
               disabled={!dirty || saving || readFailed}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white hover:bg-brand-blue-dark disabled:opacity-40"
+              textCase="sentence"
             >
               {saving ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Spinner size="sm" />
               ) : (
                 <Save className="h-4 w-4" aria-hidden />
               )}
               {t('flashcards.speak.admin.save')}
-            </button>
+            </Button>
           </div>
         </>
       )}

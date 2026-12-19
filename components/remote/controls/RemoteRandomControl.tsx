@@ -3,6 +3,7 @@ import { Shuffle, RotateCcw } from 'lucide-react';
 import { WidgetData, RandomConfig } from '@/types';
 import { combineRosterNames } from '@/utils/rosterNameLists';
 import { getRandomInt } from '@/utils/randomHelpers';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteRandomControlProps {
   widget: WidgetData;
@@ -15,13 +16,9 @@ export const RemoteRandomControl: React.FC<RemoteRandomControlProps> = ({
 }) => {
   const config = widget.config as RandomConfig;
   const [isPicking, setIsPicking] = useState(false);
-  // Local-only animated name shown during the picking animation.
-  // We only call updateWidget once (with the final pick) to avoid spamming
-  // Firestore and triggering re-renders on all connected clients.
   const [animatedName, setAnimatedName] = useState<string | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Clean up any in-flight interval on unmount
   useEffect(() => {
     return () => {
       if (intervalRef.current !== null) {
@@ -52,13 +49,11 @@ export const RemoteRandomControl: React.FC<RemoteRandomControlProps> = ({
         const ref = intervalRef.current;
         if (ref !== null) clearInterval(ref);
         intervalRef.current = null;
-        // A fresh round never opens with the name that closed the last one.
         const fresh =
           remaining.length > 0 ? pool : pool.filter((n) => n !== picked);
         const candidates = fresh.length > 0 ? fresh : pool;
         const finalPick = candidates[getRandomInt(candidates.length)];
         const newRemaining = pool.filter((n) => n !== finalPick);
-        // Single write to shared state — the final result only
         updateWidget(widget.id, {
           config: {
             ...config,
@@ -91,9 +86,9 @@ export const RemoteRandomControl: React.FC<RemoteRandomControlProps> = ({
 
   return (
     <div className="flex flex-col items-center gap-6 p-6 h-full justify-center">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="div" size="xs" tone="onDark" space="none">
         Random Picker
-      </div>
+      </SectionLabel>
 
       {/* Result display — shows local animation frame during picking, final result otherwise */}
       <div className="w-full min-h-24 flex items-center justify-center rounded-2xl bg-white/5 border border-white/10 px-4 py-6">

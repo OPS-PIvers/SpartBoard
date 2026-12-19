@@ -9,7 +9,7 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { ExternalLink, Loader2, Plus } from 'lucide-react';
+import { ExternalLink, Plus } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { GETTING_STARTED_SETTINGS_DOC } from '@/config/gettingStarted';
 import { useAuth } from '@/context/useAuth';
@@ -25,7 +25,6 @@ import { useOrganizations } from '@/hooks/useOrganizations';
 import {
   Btn,
   CellPopover,
-  Select,
 } from '@/components/admin/Organization/components/primitives';
 import { Modal } from '@/components/common/Modal';
 import { TourStepList } from '@/components/tours/TourStepList';
@@ -87,6 +86,8 @@ import {
   type HelpItemFieldPatch,
 } from './helpCenterAdmin';
 import { SearchField } from '@/components/common/SearchField';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 type ShowFilter = 'all' | 'hidden' | 'published' | 'attention' | 'unmapped';
 
@@ -102,17 +103,16 @@ export const HelpCenterManager: React.FC = () => {
   const { user, orgId, roleId, isAdmin, canAccessFeature } = useAuth();
   const { showAlert, showConfirm } = useDialog();
   const isSuperAdmin = isSuperAdminActor(user?.email, roleId, orgId);
-  const subsTours = canAccessFeature('subs-live-tours');
   const studentTours = canAccessFeature('student-live-tours');
   const canLiveFreshservice = useCanLiveTourFreshservice();
   const aiDetails =
     canAccessFeature('gemini-functions') && canAccessFeature('help-center-ai');
   const audiences = useMemo(
     (): HelpAudience[] => [
-      ...(subsTours ? (['subs'] as const) : []),
+      'subs',
       ...(studentTours ? (['students'] as const) : []),
     ],
-    [subsTours, studentTours]
+    [studentTours]
   );
   const {
     items,
@@ -146,11 +146,9 @@ export const HelpCenterManager: React.FC = () => {
   const [viewing, setViewing] = useState<GuidedLearningSet | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  // Sets filed during this Studio session, so an autosave never files one twice.
   const filedRef = useRef(new Map<string, Promise<HelpResourceItem>>());
   const seededRef = useRef(false);
 
-  // Seed the shared category list once, so the first super admin to open the tab creates the config doc.
   useEffect(() => {
     if (!isSuperAdmin || !user || seededRef.current) return;
     seededRef.current = true;
@@ -196,7 +194,6 @@ export const HelpCenterManager: React.FC = () => {
     : null;
   const webToursOn = isAdmin === true && canAccessFeature('web-tours');
   const orderedCategories = sortCategories(categories);
-  // Rules allow a global item only for super admins and an org item only for that org's admins.
   const canWriteItem = (item: HelpResourceItem): boolean =>
     isSuperAdmin || (item.orgId !== null && item.orgId === orgId);
 
@@ -276,10 +273,8 @@ export const HelpCenterManager: React.FC = () => {
     const next = { ...patch };
     if (next.categoryId !== undefined && next.categoryId !== item.categoryId) {
       next.order = nextOrderInCategory(items, next.categoryId);
-      // An Unfiled item can't be Published, so filing it away hides it.
       if (next.categoryId === '' && item.visible) next.visible = false;
     }
-    // Publish writes the audience into the tour snapshot, so a change needs a new Publish.
     const was = helpAudienceOf(item);
     if (
       item.visible &&
@@ -298,7 +293,6 @@ export const HelpCenterManager: React.FC = () => {
       await clearStudentTourMarker(item.setId);
   };
 
-  // orgId is fixed once written, so a scope change recreates the item and drops the old one.
   const handleScopeChange = async (
     item: HelpResourceItem,
     nextOrgId: string | null
@@ -316,7 +310,6 @@ export const HelpCenterManager: React.FC = () => {
       buildScopeMovePayload(item, { id: ref.id, orgId: nextOrgId, user })
     );
     batch.delete(doc(db, HELP_RESOURCES_COLLECTION, item.id));
-    // Getting Started points at items by id, so its entries follow the new one.
     const gsRef = doc(db, 'admin_settings', GETTING_STARTED_SETTINGS_DOC);
     const gs = (await getDoc(gsRef)).data() as
       { tours?: { itemId?: unknown }[] } | undefined;
@@ -331,8 +324,6 @@ export const HelpCenterManager: React.FC = () => {
     setSelectedId(ref.id);
   };
 
-  // Order values are shared with read-only items from other scopes, so the new
-  // numbers come from the merged category sequence, not the own-items index.
   const handleMove = async (
     itemId: string,
     categoryId: string,
@@ -384,7 +375,6 @@ export const HelpCenterManager: React.FC = () => {
     );
   };
 
-  // Its items become Unfiled first, so none is left Published under a missing category.
   const deleteCategory = async (
     category: HelpCategory,
     rest: HelpCategory[]
@@ -431,7 +421,6 @@ export const HelpCenterManager: React.FC = () => {
   const handleEdit = async (item: HelpResourceItem) => {
     if (!item.setId) return;
     if (infoOf(item).kind === 'live-tour') {
-      // A substitute tour's controls are on /subs, so its editor opens there.
       if (helpAudienceOf(item) === 'subs')
         window.open(subsEditTourUrl(item.setId), '_blank', 'noopener');
       else requestEditTour({ setId: item.setId, origin: 'help-center' });
@@ -452,7 +441,6 @@ export const HelpCenterManager: React.FC = () => {
     setNotice('Copied to your library.');
   };
 
-  // A new Picture guide is filed on its first save, so closing an empty one leaves nothing behind.
   const handleStudioSave = async (set: GuidedLearningSet) => {
     await library.saveBuildingSet(set);
     if (!author) return;
@@ -461,7 +449,6 @@ export const HelpCenterManager: React.FC = () => {
     if (!filing) {
       filing = createHiddenHelpItem(set, author);
       filedRef.current.set(set.id, filing);
-      // A failed filing is forgotten, so the next save tries again.
       const item = await filing.catch((err: unknown) => {
         filedRef.current.delete(set.id);
         throw err;
@@ -484,18 +471,14 @@ export const HelpCenterManager: React.FC = () => {
         requestRecordTour('help-center');
       },
     },
-    ...(subsTours
-      ? [
-          {
-            label: 'Record a Live tour for subs',
-            anchor: tourAttr('admin.help-center.new-record-subs-tour'),
-            onClick: () => {
-              setNewOpen(false);
-              window.open(subsRecordTourUrl(), '_blank', 'noopener');
-            },
-          },
-        ]
-      : []),
+    {
+      label: 'Record a Live tour for subs',
+      anchor: tourAttr('admin.help-center.new-record-subs-tour'),
+      onClick: () => {
+        setNewOpen(false);
+        window.open(subsRecordTourUrl(), '_blank', 'noopener');
+      },
+    },
     ...(studentTours
       ? [
           {
@@ -598,9 +581,9 @@ export const HelpCenterManager: React.FC = () => {
             <Select
               aria-label="Show"
               value={show}
-              onChange={(e) => setShow(e.target.value as ShowFilter)}
-              {...tourAttr('admin.help-center.show')}
-              className="h-11! w-auto!"
+              onChange={(next) => setShow(next)}
+              anchor={tourAttr('admin.help-center.show')}
+              className="w-auto!"
             >
               <option value="all">All</option>
               <option value="hidden">Hidden</option>
@@ -653,7 +636,7 @@ export const HelpCenterManager: React.FC = () => {
         </div>
       ) : loading ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          <Spinner size="sm" />
           Loading help items...
         </div>
       ) : (

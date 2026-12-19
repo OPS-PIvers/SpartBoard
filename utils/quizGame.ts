@@ -7,7 +7,6 @@ import type {
 import { seededShuffle } from '@/utils/quizShuffle';
 import { sectionOfQuestion } from '@/utils/quizSections';
 
-/** Timestamp or epoch ms; null when absent. Mirrors stampMillis in functions/src/checkQuizGameAnswer.ts. */
 export function gameStampMillis(
   value: GameClockStamp | null | undefined
 ): number | null {
@@ -20,11 +19,9 @@ export type GameClockPhase = 'waiting' | 'running' | 'paused' | 'over';
 
 export interface GameClock {
   phase: GameClockPhase;
-  /** Time left on the game clock, frozen while paused. */
   remainingMs: number;
 }
 
-/** Where the self-paced game clock stands at `nowMs` (server-offset time, plan D22). */
 export function readGameClock(
   session: Pick<
     QuizSession,
@@ -44,7 +41,6 @@ export function readGameClock(
   return { phase: 'running', remainingMs };
 }
 
-/** m:ss for a countdown, rounding up so 0:00 means time is really up. */
 export function formatGameClock(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const minutes = Math.floor(total / 60);
@@ -52,7 +48,6 @@ export function formatGameClock(ms: number): string {
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
 
-/** An empty score, for a device whose first answer hasn't landed yet. */
 export const EMPTY_GAME_STATE: QuizGameState = {
   points: 0,
   streak: 0,
@@ -63,10 +58,6 @@ export const EMPTY_GAME_STATE: QuizGameState = {
   last: null,
 };
 
-/**
- * Questions this student plays, in pass-1 order: choose-N sections keep only
- * their picks once made (D18). Sections without picks yet keep every question.
- */
 export function gamePlayOrder(
   passOneIds: readonly string[],
   sections: readonly QuizSessionSection[] | undefined,
@@ -79,7 +70,6 @@ export function gamePlayOrder(
   });
 }
 
-/** Reorders `ids` so no question follows itself, starting away from `lastId`; drops what can't fit. */
 export function avoidBackToBack(
   ids: readonly string[],
   lastId: string | null
@@ -97,7 +87,6 @@ export function avoidBackToBack(
   return out;
 }
 
-/** A later pass (D23): this student's misses first, then every question, reshuffled. */
 export function buildRepeatCycle(
   order: readonly string[],
   game: Pick<QuizGameState, 'lastCorrect'>,
@@ -115,18 +104,11 @@ export function buildRepeatCycle(
 }
 
 export interface GameStep {
-  /** Next question, or null when nothing can be served without a back-to-back repeat. */
   questionId: string | null;
-  /** The later-pass queue left after this question. */
   queue: string[];
-  /** Later passes built so far; seeds the next reshuffle. */
   cycles: number;
 }
 
-/**
- * Next question for a student (D23). Pass 1 walks `order`; afterwards the
- * device keeps a queue of misses-then-everything and refills it when empty.
- */
 export function nextGameQuestion(
   order: readonly string[],
   game: Pick<QuizGameState, 'firstTry' | 'lastCorrect' | 'last'>,
@@ -151,7 +133,6 @@ export function nextGameQuestion(
   return { questionId: questionId ?? null, queue: rest, cycles: built };
 }
 
-/** Rank and points for this device from the teacher's broadcast, or null before one lands. */
 export function findMyGameRank(
   entries: QuizSession['liveLeaderboard'],
   me: { pin?: string; studentUid?: string }
@@ -167,7 +148,6 @@ export function findMyGameRank(
     : null;
 }
 
-/** Session fields that start the game clock now (teacher side). */
 export function startGamePatch(
   session: Pick<QuizSession, 'gameDurationMs'>,
   nowMs: number,
@@ -180,7 +160,6 @@ export function startGamePatch(
   };
 }
 
-/** The end time after resuming: pushed out by however long the game sat paused. */
 export function resumedEndsAt(
   session: Pick<QuizSession, 'gameEndsAt' | 'gamePausedAt'>,
   nowMs: number
@@ -191,7 +170,6 @@ export function resumedEndsAt(
   return pausedAt === null ? endsAt : endsAt + Math.max(0, nowMs - pausedAt);
 }
 
-/** +1 min: extends the clock, or restarts a clock that already ran out. */
 export function addGameTimePatch(
   session: Pick<
     QuizSession,
@@ -210,22 +188,18 @@ export function addGameTimePatch(
   };
 }
 
-/** Game points on screen: a full-credit question is worth 100 before bonuses. */
 export function gameDisplayPoints(points: number): number {
   return Math.round(points * 100);
 }
 
-/** A device counts as active if it answered within this window. */
 export const GAME_ACTIVE_WINDOW_MS = 30_000;
 
 export interface GameBoardStats {
   joined: number;
   active: number;
-  /** First-try accuracy across the class, 0–100; null before any first try. */
   firstTryPct: number | null;
 }
 
-/** Joined/active counts and live first-try accuracy for the game board (D25, D26). */
 export function summarizeGameBoard(
   responses: readonly {
     status?: string;

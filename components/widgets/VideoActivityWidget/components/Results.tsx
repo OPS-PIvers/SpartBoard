@@ -1,11 +1,7 @@
-/**
- * Results — aggregated results view for a video activity session.
- * Adapted from QuizResults. Shows per-student scores and per-question accuracy.
- */
-
 import { plainPromptText } from '@/utils/promptMath';
 import { tourAttr } from '@/config/tourAnchors';
 import React, { useMemo, useState } from 'react';
+import { Button } from '@/components/common/Button';
 import { staffResultsLabel } from '@/utils/staffAudience';
 import {
   ExternalLink,
@@ -49,7 +45,7 @@ import {
   liveScoredResponse,
   firstVaAnswers,
 } from '@/utils/videoActivityGrading';
-import { VaShortAnswerMarking } from './results/VaShortAnswerMarking';
+import { VaGrader } from './results/VaGrader';
 import {
   computeQuestionAccuracy,
   countCorrectAnswers,
@@ -82,10 +78,10 @@ import {
 import { useLtiSessionNames } from '@/hooks/useLtiSessionNames';
 import { ltiSectionsKey } from '@/utils/ltiSectionsKey';
 import { logError } from '@/utils/logError';
+import { lastFirst } from '@/utils/studentName';
 import {
   SessionBadge,
   ScorePill,
-  SessionRow,
   LaunchedBySubTag,
 } from '@/components/common/sessionViews';
 import { scoreColorClasses } from '@/utils/scoreColor';
@@ -123,11 +119,17 @@ import { readLmsLink, schoologyLinkedTargets } from '@/utils/gradebook/lmsPush';
 import { buildToolColumnGrades } from '@/utils/schoologyToolColumns';
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { isVaResponseCompleted } from '@/utils/videoActivityState';
+import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
+import { MonitorFooterButton } from '@/components/widgets/QuizWidget/components/monitor/MonitorFooterButton';
+import { RosterRow } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import {
-  FooterButton,
-  ParityHeader,
-  ParityOverview,
-} from './results/VaResultsParity';
+  ResultsDrillRow,
+  ResultsSummaryCard,
+  ScoreDistributionBars,
+} from '@/components/widgets/QuizWidget/components/results/ResultsHome';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const KEY_LOADING_TOAST =
   'Still loading the answer key — try again in a moment.';
@@ -138,14 +140,9 @@ interface ResultsProps {
   session: VideoActivitySession;
   responses: VideoActivityResponse[];
   onBack: () => void;
-  /**
-   * PLC linkage for this assignment, if any. Unused at render time — kept
-   * on the props shape so callers don't have to drop the prop. VA session
-   * pooling is out of scope for PR 1 of docs/plans/shipped/PLC_ASSESSMENT_DATA.md.
-   */
   plc?: PlcLinkage;
-  /** Opens a self-paced make-up for an ended live session, pre-targeted at students with no answers. */
   onAssignMakeUp?: (targetStudents: StudentTargetRef[]) => void;
+  pageViews?: React.ReactNode;
 }
 
 const MARK_ICON_STYLE = {
@@ -159,6 +156,7 @@ export const Results: React.FC<ResultsProps> = ({
   onBack,
   plc: _plc,
   onAssignMakeUp,
+  pageViews,
 }) => {
   const outward = useViewAsOutward();
   const {
@@ -172,11 +170,6 @@ export const Results: React.FC<ResultsProps> = ({
   const tabAwayTimerOn = canAccessFeature('tab-away-timer');
   const { showConfirm } = useDialog();
   const { addToast, rosters } = useDashboard();
-  // Use the multi-class variant — `session.classId` is a transitional
-  // mirror of `classIds[0]` only, so the single-class hook would miss
-  // SSO students from `classIds[1+]` on multi-class assignments and
-  // their export rows would fall back to the generic "Student" label.
-  // Mirrors the QuizLiveMonitor pattern.
   const sessionClassIds = useMemo(() => {
     if (session.classIds && session.classIds.length > 0)
       return session.classIds;
@@ -187,10 +180,6 @@ export const Results: React.FC<ResultsProps> = ({
     targetRefKeyByStudentUid,
     loading: namesLoading,
   } = useAssignmentPseudonymsMulti(session.id, sessionClassIds, orgId);
-  // Schoology LTI students aren't in any ClassLink roster — resolve their names
-  // on-read via NRPS and merge in (ClassLink wins on the rare uid collision).
-  // Gated on `ltiNrps` so non-LTI sessions never make the call. `kind: 'va'`
-  // namespaces the resolver/cache away from the quiz path. Mirrors QuizResults.
   const ltiNames = useLtiSessionNames(
     session.id,
     session.ltiNrps === true,
@@ -213,8 +202,7 @@ export const Results: React.FC<ResultsProps> = ({
   const [activeTab, setActiveTab] = useState<
     'overview' | 'questions' | 'students'
   >('overview');
-  // The short-answer question whose marking list is open.
-  const [markingId, setMarkingId] = useState<string | null>(null);
+  const [grading, setGrading] = useState<{ questionId?: string } | null>(null);
 
   const {
     questions,
@@ -302,12 +290,6 @@ export const Results: React.FC<ResultsProps> = ({
     );
   };
 
-  /**
-   * Compute correctness from the authoritative activity question data.
-   * Routes through the shared `gradeVideoActivityAnswer` so MA / FIB
-   * variants / partial-credit semantics stay aligned with the student
-   * client and the post-completion summary.
-   */
   const answerMark = (
     r: VideoActivityResponse,
     questionId: string,
@@ -320,7 +302,6 @@ export const Results: React.FC<ResultsProps> = ({
     return g.isCorrect ? 'correct' : 'incorrect';
   };
 
-  // A live run scores only answers the check callable recorded.
   const getStudentScore = (r: VideoActivityResponse): number =>
     computeVideoActivityScorePct(
       scoredQuestions,
@@ -328,7 +309,6 @@ export const Results: React.FC<ResultsProps> = ({
       r.grading
     );
 
-  // Answered short answers still to mark, across completed responses.
   const toMarkCount = useMemo(
     () =>
       countVideoActivityAnswersToMark(
@@ -337,40 +317,27 @@ export const Results: React.FC<ResultsProps> = ({
       ),
     [scoredQuestions, responses]
   );
-  const responseName = (r: VideoActivityResponse): string =>
+  const graderName = (r: VideoActivityResponse): string =>
     [
       staffResultsLabel(r),
-      formatStudentName(byStudentUid.get(r.studentUid)),
+      lastFirst(byStudentUid.get(r.studentUid)),
       r.name,
       r.pin,
     ].find((s) => typeof s === 'string' && s.length > 0) ?? 'Student';
 
-  // ⚡ Bolt: Consolidate multiple O(N) array passes inside render
-  // Calculate completed count and average score in a single loop
   const { completed, avgScore, scores } = React.useMemo(() => {
     if (responses.length === 0) {
-      // No responses → nothing is scoreable, so the average is undefined, not a
-      // real 0. Return `null` (not `0`) so the Avg Score tile renders "—",
-      // matching the no-scoreable-responses path below — otherwise an empty
-      // session would show a phantom "0%" that reads as a class that failed.
       return { completed: 0, avgScore: null, scores: [] as number[] };
     }
 
     let completedCount = 0;
     let scoreSum = 0;
-    // Average only over responses we can actually score. A completed response
-    // whose questions haven't loaded yet (or whose answers map to no loaded
-    // question) would score a phantom 0 and drag the class average down as if
-    // everyone failed — exclude it from the mean rather than seating it at 0.
-    // See `canScoreVideoActivityResponse`. `completedCount` still counts every
-    // completion (that's a real headcount), so only the denominator narrows.
     let scoredCount = 0;
     const scorePcts: number[] = [];
 
     for (const r of responses) {
       if (isVaResponseCompleted(r)) {
         completedCount++;
-        // An unmarked short answer leaves the score; nothing marked yet sits out.
         const parts = computeVideoActivityScoreParts(
           scoredQuestions,
           (isLive ? liveScoredResponse(r) : r).answers,
@@ -391,10 +358,6 @@ export const Results: React.FC<ResultsProps> = ({
 
     return {
       completed: completedCount,
-      // `null` when nothing is scoreable yet (question set not loaded, or every
-      // completed response drifted) — the tile renders "—" rather than a
-      // phantom "0%" that reads as a class that failed. A genuine empty
-      // submission still counts as a real 0, so it keeps the average defined.
       avgScore: scoredCount > 0 ? Math.round(scoreSum / scoredCount) : null,
       scores: scorePcts,
     };
@@ -411,10 +374,6 @@ export const Results: React.FC<ResultsProps> = ({
 
   const handleExport = async () => {
     if (outward.active && !(await outward.confirm('Export to Sheets'))) return;
-    // VA results export always CREATES a new sheet (solo branch — no plcMode
-    // passed below), so the non-sensitive `drive.file` login scope suffices —
-    // no `spreadsheets`. Silent for all signed-in users (drive.file is the
-    // login scope); this is a user gesture so it stays interactive.
     const token = await ensureGoogleScope('drive.file', {
       interactive: true,
     });
@@ -431,9 +390,7 @@ export const Results: React.FC<ResultsProps> = ({
     try {
       const drive = new QuizDriveService(token, refreshGoogleToken);
 
-      // Map VideoActivityResponses to QuizResponse shape for reuse
       const quizResponses = responses.map((raw) => {
-        // Export the answers the scorers use: live-recorded, first per question.
         const r = {
           ...raw,
           answers: [
@@ -444,8 +401,6 @@ export const Results: React.FC<ResultsProps> = ({
         };
         return {
           studentUid: r.studentUid,
-          // Anon responses always carry a PIN; SSO responses don't. Fall back
-          // to empty string so the export shape stays string-typed.
           pin: r.pin ?? '',
           joinedAt: r.joinedAt,
           status: isVaResponseCompleted(r)
@@ -468,30 +423,13 @@ export const Results: React.FC<ResultsProps> = ({
         };
       });
 
-      // Pass `byStudentUid` so SSO `studentRole` rows (no PIN) export with
-      // their resolved ClassLink names instead of falling back to the
-      // generic "Student" label.
-      //
-      // PR3b: pass `gradeFn: gradeVideoActivityAnswer` so the exporter
-      // grades VA's MA / FIB-with-variants questions correctly. Without
-      // this override the Quiz default grader has no `'MA'` case and
-      // returns 0 points for those columns (the TODO PR2a left here).
-      // Cast away the QuizQuestion / QuizResponse / typeof-gradeAnswer
-      // shapes — the lifted `buildResultsSheetData` is generic enough to
-      // accept VA's variants but the public `exportResultsToSheet`
-      // signature is still typed as Quiz-shaped. PR3 documents the cast
-      // boundary; a future refactor that splits the Quiz-specific
-      // question-stats block out into a generic helper would let this
-      // function become generic too and remove the cast.
       type ExporterOptions = Parameters<typeof drive.exportResultsToSheet>[3];
       const url = await drive.exportResultsToSheet(
         session.assignmentName,
         quizResponses,
-        // Short answer is VA-only; the VA grader below handles it.
         questions as unknown as QuizQuestion[],
         {
           byStudentUid,
-          // The third argument is the response; its `grading` holds short-answer marks.
           gradeFn: ((
             q: VideoActivityQuestion,
             answer: string,
@@ -516,27 +454,12 @@ export const Results: React.FC<ResultsProps> = ({
     }
   };
 
-  // Push the SpartBoard video-activity scores into the linked Google Classroom
-  // gradebook as DRAFT grades. Only available when this assignment was attached
-  // to one or more Classroom coursework items via the add-on (which writes
-  // `session.classroomAttachments`, back-compat singular `classroomAttachment`).
-  // VA grades are a 0–100 percentage on screen, so we scale that displayed
-  // percentage onto the frozen Classroom point total (`maxPoints`) — matching
-  // the per-student score the Students tab shows. Students map to their
-  // Classroom grade by `r.studentUid` (the ClassLink SSO pseudonym the batch CF
-  // resolves to a Classroom userId). Linked to multiple courses, the SAME
-  // payload fans out to each (Item D multi-course).
   const classroomAttachments = getClassroomAttachments(session);
   const handlePushGrades = async () => {
     if (keyLoading || keyFailed) {
       addToast(keyFailed ? KEY_FAILED_TOAST : KEY_LOADING_TOAST, 'info');
       return;
     }
-    // Guard the grade scale FIRST (a malformed/stale attachment could carry
-    // NaN/0 maxPoints, scaling every grade to 0/NaN), then the eligible list —
-    // completed responses with a resolvable pseudonym — so we never pop a
-    // consent dialog when there's nothing to push. All linked courses share this
-    // assignment's frozen denominator, so we validate + build once and fan out.
     const validAttachments = classroomAttachments.filter((a) =>
       hasValidMaxPoints(a.maxPoints)
     );
@@ -545,10 +468,6 @@ export const Results: React.FC<ResultsProps> = ({
       return;
     }
     const maxPoints = validAttachments[0].maxPoints;
-    // Build the PII-free entries once via the shared helper (same filter +
-    // scaling the Publish=Push chaining uses, so the two paths can't drift).
-    // Unscoreable/incomplete responses are excluded so we never pop a consent
-    // dialog for nothing — or PATCH a phantom 0 into the real gradebook.
     const grades = withFinalScores(
       buildVideoActivityGradeEntries(
         responses,
@@ -563,9 +482,6 @@ export const Results: React.FC<ResultsProps> = ({
       return;
     }
 
-    // Shared push flow (token mint → CF → result toast). The entries were built
-    // from the responses captured when the teacher clicked (this closure), so a
-    // mid-dialog Firestore edit can't bake in stale scores.
     const courseCount = validAttachments.length;
     await runClassroomGradePush({
       functions,
@@ -577,7 +493,6 @@ export const Results: React.FC<ResultsProps> = ({
       })),
       requestToken: () =>
         requestClassroomTeacherToken(user?.email ?? undefined),
-      // The server sends each student's gradebook final score (AB-389).
       finalScores: { sessionId: session.id, kind: 'va' },
       confirm: () =>
         showConfirm(
@@ -600,19 +515,6 @@ export const Results: React.FC<ResultsProps> = ({
     });
   };
 
-  // Push the SpartBoard video-activity scores into the linked Schoology
-  // gradebook over LTI AGS. Only available when this assignment was launched
-  // from a Schoology resource link — the first student launch sets
-  // `session.ltiAttachment` (presence ⇒ Schoology assignment). The server
-  // derives the resource link + clamps; we scale the displayed 0–100 percentage
-  // onto the SAME point total the deep-link froze into the Schoology line item
-  // (the activity's summed question points), so the pushed score's denominator
-  // matches the gradebook column exactly — mirroring the quiz path (which posts
-  // against quizMaxPoints) and the Classroom VA push (which scales onto the
-  // frozen attachment points). Students map to their Schoology grade by
-  // `r.studentUid` — whichever pseudonym their launch minted (`schoology-sub`,
-  // or their ClassLink uid when the section is linked); the launch writes the
-  // grade-sync key under that same uid, so either resolves.
   const ltiAttachment = session?.ltiAttachment ?? null;
   const handlePushSchoologyGrades = async () => {
     if (!ltiAttachment) return;
@@ -656,9 +558,6 @@ export const Results: React.FC<ResultsProps> = ({
     }
   };
 
-  // Visible primary push: Classroom when this assignment is add-on-attached
-  // (and the admin gate permits), otherwise Schoology when LTI-launched. Same
-  // gating conditions/handlers as before — only the placement changes.
   const showClassroomPush =
     classroomAttachments.length > 0 && canAccessFeature('google-classroom');
   const schoologyTargets = useMemo(
@@ -666,7 +565,6 @@ export const Results: React.FC<ResultsProps> = ({
     [rosters]
   );
   const lmsLink = readLmsLink(session, schoologyTargets);
-  // SpartBoard makes the Schoology column itself (SCHOOLOGY_TOOL_COLUMNS.md D9).
   const toolColumnMode =
     lmsLink?.lms === 'schoology' && lmsLink.mode === 'tool-column';
   const toolColumnPush = useSchoologyToolColumnPush({
@@ -720,7 +618,6 @@ export const Results: React.FC<ResultsProps> = ({
   const showSchoologyPush = !!ltiAttachment || toolColumnMode;
 
   const showExport = !exportUrl && !isExternalUser;
-  // The footer button replaces the single ⋯ menu item, so it keeps that item's anchor.
   const moreItemAnchor = tourFieldAttr(
     'video-activity.results-more-item',
     'video-activity',
@@ -729,7 +626,7 @@ export const Results: React.FC<ResultsProps> = ({
   return (
     <div className="flex flex-col h-full font-sans bg-white text-brand-gray-dark">
       {/* Header */}
-      <ParityHeader
+      <MonitorHeader
         title={
           activeTab === 'questions'
             ? 'Question results'
@@ -737,13 +634,17 @@ export const Results: React.FC<ResultsProps> = ({
               ? 'Students'
               : session.assignmentName
         }
-        status={session.status === 'ended' ? 'Results' : 'Live'}
+        status={session.status === 'ended' ? 'ended' : 'live'}
+        label={session.status === 'ended' ? 'Results' : undefined}
+        hidePill={!!pageViews}
+        accent={LIBRARY_HEADER_ACCENTS['video-activity']}
         onBack={() =>
           activeTab === 'overview' ? onBack() : setActiveTab('overview')
         }
         backAnchor={tourAttr('video-activity.results-back')}
         actions={toolColumnPush.dialog}
       />
+      {activeTab === 'overview' && pageViews}
 
       {session.launchedBy && (
         <div
@@ -786,8 +687,10 @@ export const Results: React.FC<ResultsProps> = ({
           <button
             {...tourAttr('video-activity.results-to-mark')}
             type="button"
-            onClick={() => setActiveTab('questions')}
-            className="w-full flex items-center rounded-xl border border-amber-200 bg-amber-50 text-amber-800 font-bold hover:bg-amber-100 transition-colors"
+            onClick={() => setGrading({})}
+            disabled={outward.locked}
+            title={outward.lockedTitle}
+            className="w-full flex items-center rounded-xl border border-amber-200 bg-amber-50 text-amber-800 font-bold hover:bg-amber-100 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             style={{
               gap: 'min(8px, 2cqmin)',
               padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
@@ -806,27 +709,39 @@ export const Results: React.FC<ResultsProps> = ({
           </button>
         )}
         {activeTab === 'overview' && (
-          <ParityOverview
-            avgScore={avgScore}
-            completed={completed}
-            total={totalStudents}
-            scores={scores}
-            questionCount={questions.length}
-            onOpenQuestions={() => setActiveTab('questions')}
-            onOpenStudents={() => setActiveTab('students')}
-            anchors={{
-              questions: tourFieldAttr(
-                'video-activity.results-tab',
-                'video-activity',
-                'questions'
-              ),
-              students: tourFieldAttr(
-                'video-activity.results-tab',
-                'video-activity',
-                'students'
-              ),
-            }}
-          />
+          <div className="flex flex-col" style={{ gap: 'min(10px, 2.5cqmin)' }}>
+            <ResultsSummaryCard
+              label="Class average"
+              value={avgScore === null ? '—' : `${avgScore}%`}
+              detail={`${completed} of ${totalStudents} students finished`}
+            />
+            <ScoreDistributionBars scores={scores} />
+            <div
+              className="flex flex-col"
+              style={{ gap: 'min(6px, 1.5cqmin)' }}
+            >
+              <ResultsDrillRow
+                label="Question results"
+                detail={plural(questions.length, 'question')}
+                onClick={() => setActiveTab('questions')}
+                anchor={tourFieldAttr(
+                  'video-activity.results-tab',
+                  'video-activity',
+                  'questions'
+                )}
+              />
+              <ResultsDrillRow
+                label="Students"
+                detail={plural(totalStudents, 'student')}
+                onClick={() => setActiveTab('students')}
+                anchor={tourFieldAttr(
+                  'video-activity.results-tab',
+                  'video-activity',
+                  'students'
+                )}
+              />
+            </div>
+          </div>
         )}
         {/* Questions tab */}
         {activeTab === 'questions' &&
@@ -847,7 +762,10 @@ export const Results: React.FC<ResultsProps> = ({
               }
             />
           ) : (
-            <div className="bg-white/70 border border-slate-200/60 rounded-2xl backdrop-blur-xs shadow-xs overflow-hidden">
+            <div
+              className="flex flex-col"
+              style={{ gap: 'min(6px, 1.5cqmin)' }}
+            >
               {questions.map((q, idx) => {
                 const skipped = notAsked.has(q.id);
                 const shortAnswer = q.type === 'SA';
@@ -859,127 +777,75 @@ export const Results: React.FC<ResultsProps> = ({
                       responses.filter((r) => isVaResponseCompleted(r))
                     )
                   : 0;
-                const marking = markingId === q.id;
                 return (
-                  <React.Fragment key={q.id}>
-                    <SessionRow
-                      anchor={tourFieldAttr(
-                        'video-activity.results-question-row',
-                        'video-activity',
-                        `row-${idx + 1}`
-                      )}
-                      trailing={
-                        skipped ? (
-                          <SessionBadge tone="neutral" label="Not asked" />
-                        ) : shortAnswer ? (
-                          <button
-                            {...tourFieldAttr(
-                              'video-activity.results-mark-toggle',
-                              'video-activity',
-                              `row-${idx + 1}`
-                            )}
-                            type="button"
-                            aria-expanded={marking}
-                            onClick={() => setMarkingId(marking ? null : q.id)}
-                            className={`inline-flex items-center shrink-0 rounded-lg border font-bold transition-colors ${
-                              toMark > 0
-                                ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                            }`}
-                            style={{
-                              gap: 'min(4px, 1cqmin)',
-                              padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
-                              fontSize:
-                                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
-                            }}
-                          >
-                            <PenLine
-                              aria-hidden="true"
-                              style={MARK_ICON_STYLE}
-                            />
-                            {marking
-                              ? 'Done'
-                              : toMark > 0
-                                ? `Mark (${toMark})`
-                                : 'Marks'}
-                          </button>
-                        ) : (
-                          <div className="shrink-0 text-right">
-                            <p
-                              className={`font-black tabular-nums ${colors.text}`}
-                              style={{
-                                fontSize:
-                                  'calc(min(16px, 5cqmin) * var(--widget-text-scale, 1))',
-                              }}
-                            >
-                              {accuracy}%
-                            </p>
-                            <p
-                              className="text-slate-400"
-                              style={{
-                                fontSize:
-                                  'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
-                              }}
-                            >
-                              accuracy
-                            </p>
-                          </div>
-                        )
-                      }
-                    >
-                      <div
-                        className="flex items-center"
-                        style={{
-                          gap: 'min(6px, 1.5cqmin)',
-                          marginBottom: 'min(4px, 1cqmin)',
-                        }}
-                      >
-                        <SessionBadge
-                          tone="info"
-                          label={formatTimestamp(q.timestamp)}
-                        />
-                        <p
-                          className="text-slate-700 font-medium truncate"
-                          style={{
-                            fontSize:
-                              'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
-                          }}
-                        >
-                          {idx + 1}. {plainPromptText(q.text)}
-                        </p>
-                      </div>
-
-                      {/* Accuracy bar */}
-                      {!skipped && !shortAnswer && (
+                  <RosterRow
+                    key={q.id}
+                    name={`${idx + 1}. ${plainPromptText(q.text)}`}
+                    wrapName
+                    nameNote={
+                      <SessionBadge
+                        tone="info"
+                        label={formatTimestamp(q.timestamp)}
+                      />
+                    }
+                    rowAttrs={tourFieldAttr(
+                      'video-activity.results-question-row',
+                      'video-activity',
+                      `row-${idx + 1}`
+                    )}
+                    below={
+                      !skipped && !shortAnswer ? (
                         <div
-                          className="bg-slate-100 rounded-full overflow-hidden"
                           style={{
-                            height: 'min(6px, 1.5cqmin)',
-                            marginTop: 'min(6px, 1.5cqmin)',
+                            padding: '0 min(10px, 2.5cqmin) min(8px, 2cqmin)',
                           }}
                         >
                           <div
-                            className={`h-full rounded-full transition-[width] ${colors.bar}`}
-                            style={{ width: `${accuracy}%` }}
-                          />
+                            className="bg-brand-gray-lightest rounded-full overflow-hidden"
+                            style={{ height: 'min(6px, 1.5cqmin)' }}
+                          >
+                            <div
+                              className={`h-full rounded-full transition-[width] ${colors.bar}`}
+                              style={{ width: `${accuracy}%` }}
+                            />
+                          </div>
                         </div>
-                      )}
-                    </SessionRow>
-                    {shortAnswer && marking && (
-                      <VaShortAnswerMarking
-                        sessionId={session.id}
-                        question={q}
-                        questionRow={idx + 1}
-                        responses={responses.filter((r) =>
-                          isVaResponseCompleted(r)
-                        )}
-                        nameFor={responseName}
-                        graderUid={user?.uid}
+                      ) : undefined
+                    }
+                  >
+                    {skipped ? (
+                      <SessionBadge tone="neutral" label="Not asked" />
+                    ) : shortAnswer ? (
+                      <Button
+                        type="button"
+                        variant={toMark > 0 ? 'primary' : 'outline'}
+                        size="xs"
+                        textCase="sentence"
+                        onClick={() => setGrading({ questionId: q.id })}
                         disabled={outward.locked}
-                        onError={(message) => addToast(message, 'error')}
-                      />
+                        title={outward.lockedTitle}
+                        {...tourFieldAttr(
+                          'video-activity.results-mark-toggle',
+                          'video-activity',
+                          `row-${idx + 1}`
+                        )}
+                        icon={<PenLine aria-hidden style={MARK_ICON_STYLE} />}
+                      >
+                        {toMark > 0 ? `Grade (${toMark})` : 'Grade'}
+                      </Button>
+                    ) : (
+                      <span
+                        className={`font-sans font-semibold tabular-nums ${colors.text}`}
+                        title="Accuracy"
+                        style={{
+                          fontSize:
+                            'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                        }}
+                      >
+                        {accuracy}% accuracy
+                      </span>
                     )}
-                  </React.Fragment>
+                  </RosterRow>
                 );
               })}
             </div>
@@ -990,12 +856,13 @@ export const Results: React.FC<ResultsProps> = ({
           (responses.length === 0 ? (
             <ScaledEmptyState icon={Users} title="No students yet" />
           ) : (
-            <div className="bg-white/70 border border-slate-200/60 rounded-2xl backdrop-blur-xs shadow-xs overflow-hidden">
+            <div
+              className="flex flex-col"
+              style={{ gap: 'min(6px, 1.5cqmin)' }}
+            >
               {responses
                 .slice()
                 .sort((a, b) => {
-                  // Unscorable responses (answer key not loaded) sink to the
-                  // bottom instead of intermixing with genuine 0% students.
                   const sa = canScoreVideoActivityResponse(
                     scoredQuestions,
                     a.answers
@@ -1012,10 +879,6 @@ export const Results: React.FC<ResultsProps> = ({
                 })
                 .map((r, responseIndex) => {
                   const score = getStudentScore(r);
-                  // When the question set hasn't loaded (or the response's
-                  // answers map to no loaded question), the score is a phantom
-                  // 0 rather than a real result — show a neutral "—" instead of
-                  // "0%". See `canScoreVideoActivityResponse`.
                   const scoreable =
                     canScoreVideoActivityResponse(scoredQuestions, r.answers) &&
                     !hasNoMarkedVideoActivityScore(
@@ -1041,7 +904,6 @@ export const Results: React.FC<ResultsProps> = ({
                       : null;
                   const finalPct = finalPillPct(final);
                   const warnings = r.tabSwitchWarnings ?? 0;
-                  // `formatStudentName` returns '' on roster miss and legacy rows may carry '' for `r.name`.
                   const displayName =
                     [
                       staffResultsLabel(r),
@@ -1050,244 +912,241 @@ export const Results: React.FC<ResultsProps> = ({
                       r.pin,
                     ].find((s) => typeof s === 'string' && s.length > 0) ?? '';
                   return (
-                    <SessionRow
+                    <RosterRow
                       key={r._responseKey ?? r.studentUid ?? r.pin}
-                      anchor={tourFieldAttr(
+                      rowAttrs={tourFieldAttr(
                         'video-activity.results-student-row',
                         'video-activity',
                         r.studentUid
                       )}
-                      trailing={
-                        <>
-                          <div
-                            className="flex items-center shrink-0"
-                            style={{ gap: 'min(6px, 1.5cqmin)' }}
-                          >
-                            {/* Iterate in canonical question order (not
-                                submission order) so the icon strip matches the
-                                Live Monitor for self-paced revisits. */}
-                            {isLive
-                              ? questions.map((q) => {
-                                  const a = r.answers.find(
-                                    (x) => x.questionId === q.id
-                                  );
-                                  if (notAsked.has(q.id))
-                                    return (
-                                      <CircleDashed
-                                        key={q.id}
-                                        role="img"
-                                        aria-label="Not asked"
-                                        className="text-slate-300"
-                                        style={MARK_ICON_STYLE}
-                                      >
-                                        <title>Not asked</title>
-                                      </CircleDashed>
-                                    );
-                                  if (!a)
-                                    return (
-                                      <MinusCircle
-                                        key={q.id}
-                                        role="img"
-                                        aria-label="Missed"
-                                        className="text-amber-500"
-                                        style={MARK_ICON_STYLE}
-                                      >
-                                        <title>Missed</title>
-                                      </MinusCircle>
-                                    );
-                                  const mark = answerMark(r, q.id, a.answer);
-                                  if (mark === 'to-mark')
-                                    return (
-                                      <PenLine
-                                        key={q.id}
-                                        role="img"
-                                        aria-label="Needs marking"
-                                        className="text-amber-500"
-                                        style={MARK_ICON_STYLE}
-                                      >
-                                        <title>Needs marking</title>
-                                      </PenLine>
-                                    );
-                                  return mark === 'correct' ? (
-                                    <CheckCircle2
-                                      key={q.id}
-                                      role="img"
-                                      aria-label="Correct"
-                                      className="text-emerald-500"
-                                      style={MARK_ICON_STYLE}
-                                    />
-                                  ) : (
-                                    <XCircle
-                                      key={q.id}
-                                      role="img"
-                                      aria-label="Incorrect"
-                                      className="text-brand-red-primary"
-                                      style={MARK_ICON_STYLE}
-                                    />
-                                  );
-                                })
-                              : questions
-                                  .map((q) =>
-                                    r.answers.find((a) => a.questionId === q.id)
-                                  )
-                                  .filter(
-                                    (a): a is (typeof r.answers)[number] =>
-                                      a !== undefined
-                                  )
-                                  .map((a) =>
-                                    answerMark(r, a.questionId, a.answer) ===
-                                    'to-mark' ? (
-                                      <PenLine
-                                        key={a.questionId}
-                                        role="img"
-                                        aria-label="Needs marking"
-                                        className="text-amber-500"
-                                        style={MARK_ICON_STYLE}
-                                      >
-                                        <title>Needs marking</title>
-                                      </PenLine>
-                                    ) : answerMark(
-                                        r,
-                                        a.questionId,
-                                        a.answer
-                                      ) === 'correct' ? (
-                                      <CheckCircle2
-                                        key={a.questionId}
-                                        className="text-emerald-500"
-                                        style={{
-                                          width: 'min(14px, 3.5cqmin)',
-                                          height: 'min(14px, 3.5cqmin)',
-                                        }}
-                                      />
-                                    ) : (
-                                      <XCircle
-                                        key={a.questionId}
-                                        className="text-brand-red-primary"
-                                        style={{
-                                          width: 'min(14px, 3.5cqmin)',
-                                          height: 'min(14px, 3.5cqmin)',
-                                        }}
-                                      />
-                                    )
-                                  )}
-                          </div>
-                          {final && finalOverlay && (
-                            <FinalScoreNote
-                              final={final}
-                              flagDefs={finalOverlay.flagDefs}
-                            />
-                          )}
-                          {finalPct !== null ? (
-                            <ScorePill score={finalPct} display="percent" />
-                          ) : scoreable ? (
-                            <ScorePill score={score} display="percent" />
-                          ) : (
-                            <span
-                              className="font-black tabular-nums shrink-0 text-slate-400"
-                              style={{
-                                fontSize:
-                                  'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
-                              }}
-                            >
-                              —
-                            </span>
-                          )}
-                          {resultsActions && r._responseKey && (
-                            <StudentResultsControl
-                              responseKey={r._responseKey}
-                              tourRow={responseIndex + 1}
-                              override={r.resultsOverride}
-                              completed={isVaResponseCompleted(r)}
-                              displayName={displayName || 'this student'}
-                              classVisibility={classVisibility}
-                              actions={resultsActions}
-                              addToast={addToast}
-                              onUnlock={
-                                r.resultsLockedOut
-                                  ? () =>
-                                      unlockResultsForStudent(
-                                        VA_SESSIONS_COLLECTION,
-                                        session.id,
-                                        r._responseKey as string
-                                      )
-                                  : undefined
-                              }
-                            />
-                          )}
-                          <ViewAsStudentButton
-                            kind="video-activity"
-                            sessionId={session.id}
-                            studentKey={r._responseKey ?? r.studentUid}
-                          />
-                        </>
-                      }
-                    >
-                      <p
-                        className="font-bold text-slate-800 truncate"
-                        style={{
-                          fontSize:
-                            'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
-                        }}
-                      >
-                        {displayName}
-                      </p>
-                      <div
-                        className="flex items-center"
-                        style={{
-                          gap: 'min(6px, 1.5cqmin)',
-                          marginTop: 'min(3px, 0.8cqmin)',
-                        }}
-                      >
-                        <SessionBadge
-                          tone={isVaResponseCompleted(r) ? 'success' : 'warn'}
-                          label={
-                            isVaResponseCompleted(r)
-                              ? 'Completed'
-                              : 'In progress'
-                          }
-                        />
-                        {resultsActions && (
-                          <ResultsOverrideBadge override={r.resultsOverride} />
-                        )}
-                        {resultsActions && r.resultsLockedOut && (
-                          <SessionBadge tone="warn" label="Locked" />
-                        )}
-                        {awaitingMark && (
-                          <SessionBadge tone="warn" label="Needs marking" />
-                        )}
-                        <span
-                          className="text-slate-400"
+                      name={displayName}
+                      below={
+                        <div
                           style={{
-                            fontSize:
-                              'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+                            padding: '0 min(10px, 2.5cqmin) min(7px, 1.8cqmin)',
                           }}
                         >
-                          {correct}/{scoredQuestions.length} correct
-                        </span>
-                        {(tabAwayTimerOn || isLive) &&
-                          warnings > 0 &&
-                          session.sessionOptions?.tabWarningsEnabled !==
-                            false && (
-                            <TabExitsPopover
-                              exits={r.tabExits}
-                              warnings={warnings}
-                              studentName={displayName}
-                              completed={isVaResponseCompleted(r)}
-                              sessionEnded={session.status === 'ended'}
-                            >
-                              <SessionBadge
-                                tone="danger"
-                                icon={AlertTriangle}
-                                label={
-                                  isLive && r.tabExits?.length
-                                    ? `${warnings} · ${formatTabAwayTotal(r.tabExits)}`
-                                    : `${warnings}`
-                                }
+                          <div
+                            className="flex items-center"
+                            style={{
+                              gap: 'min(6px, 1.5cqmin)',
+                              marginTop: 'min(3px, 0.8cqmin)',
+                            }}
+                          >
+                            <SessionBadge
+                              tone={
+                                isVaResponseCompleted(r) ? 'success' : 'warn'
+                              }
+                              label={
+                                isVaResponseCompleted(r)
+                                  ? 'Completed'
+                                  : 'In progress'
+                              }
+                            />
+                            {resultsActions && (
+                              <ResultsOverrideBadge
+                                override={r.resultsOverride}
                               />
-                            </TabExitsPopover>
-                          )}
+                            )}
+                            {resultsActions && r.resultsLockedOut && (
+                              <SessionBadge tone="warn" label="Locked" />
+                            )}
+                            {awaitingMark && (
+                              <SessionBadge tone="warn" label="Needs marking" />
+                            )}
+                            <span
+                              className="text-slate-400"
+                              style={{
+                                fontSize:
+                                  'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+                              }}
+                            >
+                              {correct}/{scoredQuestions.length} correct
+                            </span>
+                            {(tabAwayTimerOn || isLive) &&
+                              warnings > 0 &&
+                              session.sessionOptions?.tabWarningsEnabled !==
+                                false && (
+                                <TabExitsPopover
+                                  exits={r.tabExits}
+                                  warnings={warnings}
+                                  studentName={displayName}
+                                  completed={isVaResponseCompleted(r)}
+                                  sessionEnded={session.status === 'ended'}
+                                >
+                                  <SessionBadge
+                                    tone="danger"
+                                    icon={AlertTriangle}
+                                    label={
+                                      isLive && r.tabExits?.length
+                                        ? `${warnings} · ${formatTabAwayTotal(r.tabExits)}`
+                                        : `${warnings}`
+                                    }
+                                  />
+                                </TabExitsPopover>
+                              )}
+                          </div>
+                        </div>
+                      }
+                    >
+                      <div
+                        className="flex items-center shrink-0"
+                        style={{ gap: 'min(6px, 1.5cqmin)' }}
+                      >
+                        {/* Iterate in canonical question order (not
+                                submission order) so the icon strip matches the
+                                Live Monitor for self-paced revisits. */}
+                        {isLive
+                          ? questions.map((q) => {
+                              const a = r.answers.find(
+                                (x) => x.questionId === q.id
+                              );
+                              if (notAsked.has(q.id))
+                                return (
+                                  <CircleDashed
+                                    key={q.id}
+                                    role="img"
+                                    aria-label="Not asked"
+                                    className="text-slate-300"
+                                    style={MARK_ICON_STYLE}
+                                  >
+                                    <title>Not asked</title>
+                                  </CircleDashed>
+                                );
+                              if (!a)
+                                return (
+                                  <MinusCircle
+                                    key={q.id}
+                                    role="img"
+                                    aria-label="Missed"
+                                    className="text-amber-500"
+                                    style={MARK_ICON_STYLE}
+                                  >
+                                    <title>Missed</title>
+                                  </MinusCircle>
+                                );
+                              const mark = answerMark(r, q.id, a.answer);
+                              if (mark === 'to-mark')
+                                return (
+                                  <PenLine
+                                    key={q.id}
+                                    role="img"
+                                    aria-label="Needs marking"
+                                    className="text-amber-500"
+                                    style={MARK_ICON_STYLE}
+                                  >
+                                    <title>Needs marking</title>
+                                  </PenLine>
+                                );
+                              return mark === 'correct' ? (
+                                <CheckCircle2
+                                  key={q.id}
+                                  role="img"
+                                  aria-label="Correct"
+                                  className="text-emerald-500"
+                                  style={MARK_ICON_STYLE}
+                                />
+                              ) : (
+                                <XCircle
+                                  key={q.id}
+                                  role="img"
+                                  aria-label="Incorrect"
+                                  className="text-brand-red-primary"
+                                  style={MARK_ICON_STYLE}
+                                />
+                              );
+                            })
+                          : questions
+                              .map((q) =>
+                                r.answers.find((a) => a.questionId === q.id)
+                              )
+                              .filter(
+                                (a): a is (typeof r.answers)[number] =>
+                                  a !== undefined
+                              )
+                              .map((a) =>
+                                answerMark(r, a.questionId, a.answer) ===
+                                'to-mark' ? (
+                                  <PenLine
+                                    key={a.questionId}
+                                    role="img"
+                                    aria-label="Needs marking"
+                                    className="text-amber-500"
+                                    style={MARK_ICON_STYLE}
+                                  >
+                                    <title>Needs marking</title>
+                                  </PenLine>
+                                ) : answerMark(r, a.questionId, a.answer) ===
+                                  'correct' ? (
+                                  <CheckCircle2
+                                    key={a.questionId}
+                                    className="text-emerald-500"
+                                    style={{
+                                      width: 'min(14px, 3.5cqmin)',
+                                      height: 'min(14px, 3.5cqmin)',
+                                    }}
+                                  />
+                                ) : (
+                                  <XCircle
+                                    key={a.questionId}
+                                    className="text-brand-red-primary"
+                                    style={{
+                                      width: 'min(14px, 3.5cqmin)',
+                                      height: 'min(14px, 3.5cqmin)',
+                                    }}
+                                  />
+                                )
+                              )}
                       </div>
-                    </SessionRow>
+                      {final && finalOverlay && (
+                        <FinalScoreNote
+                          final={final}
+                          flagDefs={finalOverlay.flagDefs}
+                        />
+                      )}
+                      {finalPct !== null ? (
+                        <ScorePill score={finalPct} display="percent" />
+                      ) : scoreable ? (
+                        <ScorePill score={score} display="percent" />
+                      ) : (
+                        <span
+                          className="font-black tabular-nums shrink-0 text-slate-400"
+                          style={{
+                            fontSize:
+                              'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                          }}
+                        >
+                          —
+                        </span>
+                      )}
+                      {resultsActions && r._responseKey && (
+                        <StudentResultsControl
+                          responseKey={r._responseKey}
+                          tourRow={responseIndex + 1}
+                          override={r.resultsOverride}
+                          completed={isVaResponseCompleted(r)}
+                          displayName={displayName || 'this student'}
+                          classVisibility={classVisibility}
+                          actions={resultsActions}
+                          addToast={addToast}
+                          onUnlock={
+                            r.resultsLockedOut
+                              ? () =>
+                                  unlockResultsForStudent(
+                                    VA_SESSIONS_COLLECTION,
+                                    session.id,
+                                    r._responseKey as string
+                                  )
+                              : undefined
+                          }
+                        />
+                      )}
+                      <ViewAsStudentButton
+                        kind="video-activity"
+                        sessionId={session.id}
+                        studentKey={r._responseKey ?? r.studentUid}
+                      />
+                    </RosterRow>
                   );
                 })}
             </div>
@@ -1303,8 +1162,8 @@ export const Results: React.FC<ResultsProps> = ({
           }}
         >
           {showClassroomPush && (
-            <FooterButton
-              primary
+            <MonitorFooterButton
+              tone="primary"
               label="Push Grades"
               icon={GraduationCap}
               anchor={tourAttr('video-activity.results-push-classroom')}
@@ -1314,8 +1173,8 @@ export const Results: React.FC<ResultsProps> = ({
             />
           )}
           {showSchoologyPush && (
-            <FooterButton
-              primary
+            <MonitorFooterButton
+              tone="primary"
               label="Push to Schoology"
               icon={Send}
               anchor={tourAttr('video-activity.results-push-schoology')}
@@ -1331,7 +1190,7 @@ export const Results: React.FC<ResultsProps> = ({
             />
           )}
           {showMakeUp && (
-            <FooterButton
+            <MonitorFooterButton
               label="Assign make-up (self-paced)"
               icon={UserPlus}
               anchor={tourAttr('video-activity.results-assign-makeup')}
@@ -1343,7 +1202,7 @@ export const Results: React.FC<ResultsProps> = ({
             style={{ gap: 'min(6px, 1.5cqmin)' }}
           >
             {exportUrl && (
-              <FooterButton
+              <MonitorFooterButton
                 label="Open Sheet"
                 icon={ExternalLink}
                 anchor={moreItemAnchor}
@@ -1353,7 +1212,7 @@ export const Results: React.FC<ResultsProps> = ({
               />
             )}
             {showExport && (
-              <FooterButton
+              <MonitorFooterButton
                 label="Export to Sheets"
                 icon={FileSpreadsheet}
                 anchor={moreItemAnchor}
@@ -1370,6 +1229,17 @@ export const Results: React.FC<ResultsProps> = ({
             )}
           </div>
         </div>
+      )}
+      {grading && user?.uid && !outward.locked && (
+        <VaGrader
+          session={session}
+          questions={questions}
+          responses={responses}
+          nameFor={graderName}
+          teacherUid={user.uid}
+          initialQuestionId={grading.questionId}
+          onClose={() => setGrading(null)}
+        />
       )}
     </div>
   );

@@ -1,9 +1,3 @@
-// Schoology LTI 1.3 — AGS line-item client for SpartBoard-created gradebook columns.
-//
-// A column SpartBoard creates is a line item in the section's container. Every URL
-// is built from the section id or returned by Schoology, and each one must pass
-// `isSchoologyServiceUrl` before a bearer token is sent to it.
-
 import {
   OPAQUE_REDIRECT_TYPE,
   SCHOOLOGY_LTI_SERVICE_HOST,
@@ -18,7 +12,6 @@ const LINEITEM_CONTAINER_TYPE =
 const SERVICES_PATH = `/lti-service/tool/${SCHOOLOGY_TOOL_ID}/services/`;
 const SECTION_ID_RE = /^\d{1,20}$/;
 
-/** Tag on every column SpartBoard creates, so a list call can find its own. */
 export const TOOL_COLUMN_TAG = 'spartboard';
 
 export interface SchoologySectionUrls {
@@ -26,12 +19,10 @@ export interface SchoologySectionUrls {
   membershipUrl: string;
 }
 
-/** True for a Schoology section id (digits only), the only shape a URL is built from. */
 export function isSchoologySectionId(contextId: string): boolean {
   return SECTION_ID_RE.test(contextId);
 }
 
-/** The AGS line-item container and NRPS membership URLs for a section. */
 export function schoologySectionUrls(contextId: string): SchoologySectionUrls {
   if (!isSchoologySectionId(contextId)) {
     throw new Error('Invalid Schoology section id.');
@@ -43,7 +34,6 @@ export function schoologySectionUrls(contextId: string): SchoologySectionUrls {
   };
 }
 
-/** True only for an https URL on Schoology's LTI service under SpartBoard's tool id. */
 export function isSchoologyServiceUrl(url: string): boolean {
   let parsed: URL;
   try {
@@ -61,7 +51,6 @@ export function isSchoologyServiceUrl(url: string): boolean {
   );
 }
 
-/** Schoology's REST id for a line item: the segment after `lineitems/` (a linked section's URL adds `/csm/<section>`). */
 export function lineItemColumnId(lineitemUrl: string): string | null {
   try {
     const m = /\/lineitems\/(\d{1,20})(?:\/|$)/.exec(
@@ -73,7 +62,6 @@ export function lineItemColumnId(lineitemUrl: string): string | null {
   }
 }
 
-/** True for a line item a linked section shares with its parent (`/csm/<section>` URL). */
 export function isLinkedSectionLineItem(lineitemUrl: string): boolean {
   try {
     return /\/lineitems\/\d{1,20}\/csm\/\d{1,20}\/?$/.test(
@@ -85,7 +73,6 @@ export function isLinkedSectionLineItem(lineitemUrl: string): boolean {
 }
 
 export interface LineItem {
-  /** The line item's own URL. */
   id: string;
   label: string;
   scoreMaximum: number;
@@ -94,7 +81,6 @@ export interface LineItem {
   [key: string]: unknown;
 }
 
-/** A non-2xx (or refused-redirect, or network) failure from the AGS service. */
 export class AgsRequestError extends Error {
   constructor(
     message: string,
@@ -130,7 +116,6 @@ async function agsFetch(
       },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       signal: AbortSignal.timeout(NET_TIMEOUT_MS),
-      // SSRF guard, as in ags.ts: never follow a redirect with the bearer token.
       redirect: 'manual',
     });
   } catch (err) {
@@ -174,7 +159,6 @@ function toLineItem(raw: unknown): LineItem | null {
   };
 }
 
-/** The section's SpartBoard columns, optionally filtered by `resource_id` or `tag`. */
 export async function listLineItems(
   lineitemsUrl: string,
   accessToken: string,
@@ -196,7 +180,6 @@ export interface NewLineItem {
   scoreMaximum: number;
 }
 
-/** Create a column. Schoology ignores due dates and categories sent here. */
 export async function createLineItem(
   lineitemsUrl: string,
   accessToken: string,
@@ -218,7 +201,6 @@ export async function createLineItem(
   return created;
 }
 
-/** Read one column; null when Schoology no longer has it. */
 export async function getLineItem(
   lineitemUrl: string,
   accessToken: string
@@ -234,10 +216,6 @@ export async function getLineItem(
   }
 }
 
-/**
- * Set a column's total. Reads it first and PUTs the full body back with only
- * `scoreMaximum` changed, so a title the teacher edited in Schoology survives.
- */
 export async function updateLineItemMaximum(
   lineitemUrl: string,
   accessToken: string,
@@ -260,7 +238,6 @@ export async function updateLineItemMaximum(
   return 'updated';
 }
 
-/** Remove a column; a column that's already gone counts as removed. */
 export async function deleteLineItem(
   lineitemUrl: string,
   accessToken: string

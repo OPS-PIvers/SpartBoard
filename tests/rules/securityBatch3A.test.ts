@@ -1,6 +1,3 @@
-// Security batch 3A: who can create sessions and public pages, and read poll sessions.
-// Requires the Firestore emulator: `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -45,7 +42,6 @@ const asTeacher = () =>
     })
     .firestore();
 
-// A studentRole SSO/LTI token: non-anonymous, carries classIds.
 const asStudent = (uid = STUDENT_UID) =>
   testEnv
     .authenticatedContext(uid, {
@@ -362,7 +358,6 @@ describe('member status changes go through orgAdminV1 only', () => {
   });
 });
 
-// Poll codes resolve only through the server; batch 4B closed the direct reads (AB-113).
 describe('poll codes and sessions resolve only through the server', () => {
   const session = {
     id: 'K3F9Q',

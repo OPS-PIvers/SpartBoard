@@ -1,16 +1,12 @@
-// Builds one SMART goal sentence from the goal editor's pieces.
-
 export const GOAL_SENTENCE_MAX = 600;
 
 export interface GoalSentenceParts {
-  /** YYYY-MM-DD */
   dueDate?: string;
   students?: string;
   outcome?: string;
   baseline?: number;
   target?: number;
   measure?: string;
-  /** Practice wording, routine names already resolved. */
   practices?: string[];
 }
 
@@ -35,7 +31,6 @@ export function joinList(items: string[]): string {
   return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
 }
 
-/** Null until the outcome ("will ...") is filled in. */
 export function buildGoalSentence(parts: GoalSentenceParts): string | null {
   const outcome = dropLead(trimEnd(parts.outcome ?? ''), 'will');
   if (!outcome) return null;

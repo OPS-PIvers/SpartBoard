@@ -2,7 +2,6 @@ import { canonicalizeBuildingIds } from '@/config/buildings';
 import { useAuth } from '@/context/useAuth';
 import type { GlobalFeature } from '@/types';
 
-/** Details need the release flag and one of the teacher's buildings on the admin's allow list. */
 export function weatherDetailsAllowed(input: {
   canAccessFeature: (id: GlobalFeature) => boolean;
   adminConfig: Record<string, unknown> | undefined;

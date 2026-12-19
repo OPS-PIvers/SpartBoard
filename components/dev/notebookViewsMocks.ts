@@ -1,7 +1,3 @@
-// Builds a tiny in-memory .olf file, converts it with the real
-// convertOlfToBundle + parseNotebookFile pipeline, and turns the resulting
-// page blobs into object URLs — so the dev harness screenshots real
-// converted SVG output instead of hand-drawn placeholders.
 import JSZip from 'jszip';
 import { convertOlfToBundle } from '@/utils/olfConverter';
 import { parseNotebookFile } from '@/utils/notebookParser';
@@ -96,7 +92,6 @@ export interface MockNotebook {
   importSummaryText: string;
 }
 
-/** Converts the sample .olf and turns page blobs into object URLs. */
 export const buildMockNotebook = async (): Promise<MockNotebook> => {
   const file = await buildSampleOlfFile();
   const converted = await convertOlfToBundle(file);
@@ -122,7 +117,6 @@ export const buildMockNotebook = async (): Promise<MockNotebook> => {
   };
 };
 
-/** A second library card with no real pages (image-free preview state). */
 export const makeEmptyNotebookItem = (): NotebookItem => ({
   id: 'mock-notebook-2',
   title: 'Unit 3 Review',

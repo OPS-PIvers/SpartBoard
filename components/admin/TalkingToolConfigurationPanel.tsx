@@ -1,10 +1,9 @@
-import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { tourFieldAttr } from '@/config/tourAnchors';
 import React from 'react';
-import { Plus, Trash2, MessageSquare } from 'lucide-react';
-import { TalkingToolGlobalConfig, TalkingToolCategory } from '@/types';
+import { BuildingTalkingToolContent, TalkingToolGlobalConfig } from '@/types';
+import { TalkingToolDiscourseEditor } from './TalkingToolDiscourseEditor';
+import { TalkingToolCategoriesEditor } from './TalkingToolCategoriesEditor';
 import { DEFAULT_TALKING_TOOL_CATEGORIES } from '@/config/talkingToolData';
-import { IconPicker } from '@/components/widgets/InstructionalRoutines/IconPicker';
-import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -13,6 +12,7 @@ import {
 } from '@/config/buildings';
 import { BuildingSelector } from './BuildingSelector';
 import { HexColorField } from './HexColorField';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface TalkingToolConfigurationPanelProps {
   config: Partial<TalkingToolGlobalConfig>;
@@ -21,14 +21,18 @@ interface TalkingToolConfigurationPanelProps {
 
 export const TalkingToolConfigurationPanel: React.FC<
   TalkingToolConfigurationPanelProps
-> = ({ config, onChange }) => {
+> = ({ config, onChange: emitChange }) => {
+  const onChange = (next: TalkingToolGlobalConfig) =>
+    emitChange({
+      ...(config.buildingContent !== undefined
+        ? { buildingContent: config.buildingContent }
+        : {}),
+      ...next,
+    });
   const categories = config.categories ?? DEFAULT_TALKING_TOOL_CATEGORIES;
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can hand back a legacy long-form id (e.g.
-  // `schumann-elementary`) when an org's building doc predates the short-id
-  // migration, so buildingDefaults reads/writes must key off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     config.buildingDefaults ?? {}
@@ -37,14 +41,31 @@ export const TalkingToolConfigurationPanel: React.FC<
     buildingId: canonicalId,
   };
 
+  const buildingContent = canonicalizeBuildingKeyedRecord(
+    config.buildingContent ?? {}
+  );
+  const updateBuildingContent = (
+    next: BuildingTalkingToolContent | undefined
+  ) => {
+    if (!canonicalId) return;
+    const { [canonicalId]: _removed, ...rest } = buildingContent;
+    void _removed;
+    emitChange({
+      ...(config.categories !== undefined
+        ? { categories: config.categories }
+        : {}),
+      ...(config.buildingDefaults !== undefined
+        ? { buildingDefaults: config.buildingDefaults }
+        : {}),
+      buildingContent: next ? { ...rest, [canonicalId]: next } : rest,
+    });
+  };
+
   const updateBuildingDefaults = (
     updates: Partial<typeof currentBuildingConfig>
   ) => {
     if (!canonicalId) return;
     onChange({
-      // Pass through only what was already persisted — never force the
-      // DEFAULT_TALKING_TOOL_CATEGORIES fallback into storage just because
-      // an admin touched the (unrelated) appearance section.
       ...(config.categories !== undefined
         ? { categories: config.categories }
         : {}),
@@ -55,218 +76,50 @@ export const TalkingToolConfigurationPanel: React.FC<
     });
   };
 
-  const updateCategory = (
-    id: string,
-    updates: Partial<TalkingToolCategory>
-  ) => {
-    const next = categories.map((c) =>
-      c.id === id ? { ...c, ...updates } : c
-    );
-    onChange({ categories: next, buildingDefaults });
-  };
-
-  const addCategory = () => {
-    const newCat: TalkingToolCategory = {
-      id: crypto.randomUUID(),
-      label: 'New Category',
-      color: '#3b82f6',
-      icon: 'MessageSquare',
-      stems: [{ id: crypto.randomUUID(), text: 'New sentence stem...' }],
-    };
-    onChange({ categories: [...categories, newCat], buildingDefaults });
-  };
-
-  const removeCategory = (id: string) => {
-    const next = categories.filter((c) => c.id !== id);
-    onChange({ categories: next, buildingDefaults });
-  };
-
-  const addStem = (catId: string) => {
-    const next = categories.map((c) =>
-      c.id === catId
-        ? {
-            ...c,
-            stems: [...c.stems, { id: crypto.randomUUID(), text: '' }],
-          }
-        : c
-    );
-    onChange({ categories: next, buildingDefaults });
-  };
-
-  const updateStem = (catId: string, stemId: string, value: string) => {
-    const next = categories.map((c) => {
-      if (c.id === catId) {
-        const nextStems = c.stems.map((s) =>
-          s.id === stemId ? { ...s, text: value } : s
-        );
-        return { ...c, stems: nextStems };
-      }
-      return c;
-    });
-    onChange({ categories: next, buildingDefaults });
-  };
-
-  const removeStem = (catId: string, stemId: string) => {
-    const next = categories.map((c) => {
-      if (c.id === catId) {
-        const nextStems = c.stems.filter((s) => s.id !== stemId);
-        return { ...c, stems: nextStems };
-      }
-      return c;
-    });
-    onChange({ categories: next, buildingDefaults });
-  };
-
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest">
-          Categories & Sentence Stems
-        </h4>
-        <button
-          onClick={addCategory}
-          {...tourTypeAttr('admin.widget-config.add', 'talking-tool')}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary text-white rounded-lg text-xxs font-black uppercase tracking-wider hover:bg-brand-blue-dark transition-all shadow-xs"
+      <SectionLabel as="h4" size="xs" weight="black" tone="faint" space="none">
+        Categories & Sentence Stems
+      </SectionLabel>
+
+      <TalkingToolCategoriesEditor
+        categories={categories}
+        onChange={(next) => onChange({ categories: next, buildingDefaults })}
+      />
+
+      <div className="border-t border-slate-200 pt-6">
+        <SectionLabel as="h4" size="xs" weight="black" tone="faint" space="lg">
+          Student Discourse Set
+        </SectionLabel>
+        <BuildingSelector
+          selectedId={selectedBuildingId}
+          onSelect={setSelectedBuildingId}
+          idPrefix="talking-tool-discourse-building"
+          ariaLabel="Select building for its Student Discourse set"
+        />
+        <div
+          role="tabpanel"
+          aria-labelledby={`talking-tool-discourse-building-tab-${selectedBuildingId}`}
+          className="bg-slate-50 p-5 rounded-2xl border border-slate-200 mt-3"
         >
-          <Plus className="w-3.5 h-3.5" /> Add Category
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4">
-        {categories.map((cat) => (
-          <div
-            key={cat.id}
-            className="bg-white border-2 border-slate-200 rounded-2xl overflow-hidden shadow-xs"
-          >
-            {/* Category Header */}
-            <div className="px-4 py-3 border-b border-slate-100 bg-slate-50 flex items-center gap-3">
-              <IconPicker
-                currentIcon={cat.icon}
-                onSelect={(icon) => updateCategory(cat.id, { icon })}
-                color="blue"
-              />
-              <input
-                type="text"
-                {...tourFieldAttr(
-                  'admin.widget-config.field',
-                  'talking-tool',
-                  `label-${cat.id}`
-                )}
-                value={cat.label}
-                onChange={(e) =>
-                  updateCategory(cat.id, { label: e.target.value })
-                }
-                className="flex-1 bg-transparent border-none focus:ring-0 font-bold text-slate-800 p-0 text-sm"
-                placeholder="Category Label"
-              />
-              <input
-                type="color"
-                {...tourFieldAttr(
-                  'admin.widget-config.field',
-                  'talking-tool',
-                  `color-${cat.id}`
-                )}
-                value={cat.color}
-                onChange={(e) =>
-                  updateCategory(cat.id, { color: e.target.value })
-                }
-                className="w-6 h-6 rounded-sm cursor-pointer border-none bg-transparent"
-              />
-              <button
-                onClick={() => removeCategory(cat.id)}
-                {...tourFieldAttr(
-                  'admin.widget-config.field',
-                  'talking-tool',
-                  `remove-${cat.id}`
-                )}
-                className="p-1.5 text-slate-400 hover:text-red-500 transition-colors"
-                title="Remove Category"
-                aria-label="Remove category"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Stems List */}
-            <div
-              className="p-4 space-y-2"
-              role="group"
-              aria-labelledby={`talking-tool-stems-label-${cat.id}`}
-            >
-              <SettingsLabel
-                as="span"
-                id={`talking-tool-stems-label-${cat.id}`}
-              >
-                Sentence Stems
-              </SettingsLabel>
-              {cat.stems.map((stem) => (
-                <div key={stem.id} className="flex items-center gap-2 group">
-                  <input
-                    type="text"
-                    {...tourFieldAttr(
-                      'admin.widget-config.field',
-                      'talking-tool',
-                      `stem-${stem.id}`
-                    )}
-                    value={stem.text}
-                    onChange={(e) =>
-                      updateStem(cat.id, stem.id, e.target.value)
-                    }
-                    className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:border-brand-blue-primary focus:bg-white outline-hidden transition-all"
-                    placeholder="Enter sentence stem..."
-                  />
-                  <button
-                    onClick={() => removeStem(cat.id, stem.id)}
-                    {...tourFieldAttr(
-                      'admin.widget-config.field',
-                      'talking-tool',
-                      `remove-stem-${stem.id}`
-                    )}
-                    className="p-1.5 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
-                    aria-label="Remove stem"
-                    title="Remove stem"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
-              <button
-                onClick={() => addStem(cat.id)}
-                {...tourFieldAttr(
-                  'admin.widget-config.field',
-                  'talking-tool',
-                  `add-stem-${cat.id}`
-                )}
-                className="w-full py-2 mt-2 border-2 border-dashed border-slate-100 rounded-xl text-slate-400 hover:border-brand-blue-light hover:text-brand-blue-primary transition-all flex items-center justify-center gap-2 text-xxs font-bold uppercase"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Stem
-              </button>
-            </div>
-          </div>
-        ))}
-
-        {categories.length === 0 && (
-          <div className="py-12 flex flex-col items-center justify-center bg-white border-2 border-dashed border-slate-200 rounded-3xl text-slate-400">
-            <MessageSquare className="w-12 h-12 mb-4 opacity-20" />
-            <p className="font-black uppercase tracking-widest text-xs">
-              No categories defined
-            </p>
-            <p className="text-xs mt-1">
-              Add your first category to get started.
-            </p>
-          </div>
-        )}
+          <TalkingToolDiscourseEditor
+            key={canonicalId}
+            content={buildingContent[canonicalId]}
+            onChange={updateBuildingContent}
+            defaultCategories={categories}
+          />
+        </div>
       </div>
 
       <div className="border-t border-slate-200 pt-6">
-        <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">
+        <SectionLabel as="h4" size="xs" weight="black" tone="faint" space="lg">
           Appearance Defaults
-        </h4>
+        </SectionLabel>
         <BuildingSelector
           selectedId={selectedBuildingId}
           onSelect={setSelectedBuildingId}
           idPrefix="talking-tool-building"
-          ariaLabel="Select building for Talking Tool appearance defaults"
+          ariaLabel="Select building for Student Discourse appearance defaults"
         />
         <div
           role="tabpanel"
@@ -274,7 +127,7 @@ export const TalkingToolConfigurationPanel: React.FC<
           className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4 mt-3"
         >
           <p className="text-xs text-slate-500 font-bold">
-            Set the default surface colour and opacity for new Talking Tool
+            Set the default surface colour and opacity for new Student Discourse
             widgets in this building. Teachers can still change these per
             widget.
           </p>
@@ -297,7 +150,7 @@ export const TalkingToolConfigurationPanel: React.FC<
                 value={currentBuildingConfig.cardColor}
                 onChange={(cardColor) => updateBuildingDefaults({ cardColor })}
                 fallback="#ffffff"
-                ariaLabel="Pick default Talking Tool surface colour"
+                ariaLabel="Pick default Student Discourse surface colour"
               />
             </div>
           </div>
@@ -327,7 +180,7 @@ export const TalkingToolConfigurationPanel: React.FC<
                 })
               }
               className="w-full accent-brand-blue-primary"
-              aria-label="Default Talking Tool surface opacity"
+              aria-label="Default Student Discourse surface opacity"
             />
           </div>
         </div>

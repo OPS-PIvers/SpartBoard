@@ -19,7 +19,6 @@ const longRoutine: RoutineGuideRoutine = {
   })),
 };
 
-// Admin-defined routines the widget reads through feature_permissions/routineGuide.
 const permission: FeaturePermission = {
   widgetType: 'routineGuide',
   accessLevel: 'public',

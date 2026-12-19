@@ -10,13 +10,18 @@ import {
 import { AttemptLimitRow } from '../AssignmentSettingsToggleGroup';
 import { useQuizRuleGates } from './QuizRuleStepGates';
 import { patchQuizSessionOptions } from './QuizRuleStepValues';
-import { StepNumberField, StepToggleRow, StepSegmented } from './QuizStepRows';
+import {
+  StepNumberField,
+  StepRow,
+  StepSegmented,
+  StepSubRows,
+  StepToggleRow,
+} from './QuizStepRows';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 export interface QuizRuleStepProps {
   value: QuizBehaviorSettings;
   onChange: (next: QuizBehaviorSettings) => void;
-  /** Flashcards Check: cards for questions, and no rows that need a quiz (final score, passages, targets). */
   flashcards?: boolean;
 }
 
@@ -29,17 +34,22 @@ const FINAL_SCORE_OPTIONS: {
   { value: 'average', label: 'Average' },
 ];
 
-/** "Attempts and order": attempts, time limit, shuffle questions, shuffle answer options (D8). */
 export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
   value,
   onChange,
   flashcards = false,
 }) => {
   const { t } = useTranslation();
-  const { timeLimitOn } = useQuizRuleGates();
+  const { timeLimitOn, previousAnswersOn } = useQuizRuleGates();
   const o = value.sessionOptions;
   const minutes = clampQuizTimeLimitMinutes(o.timeLimitMinutes);
   const timeLabel = t('quizTimeLimit.label', 'Time limit');
+  const previousRows =
+    previousAnswersOn === true &&
+    !flashcards &&
+    value.sessionMode === 'student' &&
+    value.attemptLimit !== 1;
+  const previousOn = o.showPreviousAnswers === true;
 
   return (
     <div className="space-y-1.5">
@@ -51,10 +61,7 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
         />
       </div>
       {!flashcards && value.attemptLimit !== 1 && (
-        <div className="flex min-h-8 items-center justify-between gap-3">
-          <span className="text-sm font-bold text-brand-blue-dark">
-            Final score
-          </span>
+        <StepRow label="Final score" wrap>
           <StepSegmented
             label="Final score"
             options={FINAL_SCORE_OPTIONS}
@@ -64,7 +71,83 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
               tourFieldAttr('assign-rule.final-score', 'assign', finalScore)
             }
           />
-        </div>
+        </StepRow>
+      )}
+      {previousRows && (
+        <StepToggleRow
+          label={t(
+            'quizPreviousAnswers.label',
+            'Show responses from previous attempts'
+          )}
+          hint={t(
+            'quizPreviousAnswers.hint',
+            'Students can show their response from the last attempt on each question.'
+          )}
+          anchor={tourFieldAttr(
+            'assign-rule.toggle',
+            'assign',
+            'previous-answers'
+          )}
+          checked={previousOn}
+          onChange={(showPreviousAnswers) =>
+            onChange(
+              patchQuizSessionOptions(
+                value,
+                showPreviousAnswers
+                  ? { showPreviousAnswers }
+                  : {
+                      showPreviousAnswers,
+                      showPreviousVerdicts: false,
+                      allowPreviousAnswerCopy: false,
+                    }
+              )
+            )
+          }
+        />
+      )}
+      {previousRows && previousOn && (
+        <StepSubRows>
+          <StepToggleRow
+            label={t(
+              'quizPreviousAnswers.marksLabel',
+              'Include correct or incorrect marks'
+            )}
+            hint={t(
+              'quizPreviousAnswers.marksHint',
+              'Students can see if their response to this question was right or wrong when viewing previous attempts. Typed answers show a score once graded.'
+            )}
+            anchor={tourFieldAttr(
+              'assign-rule.toggle',
+              'assign',
+              'previous-answer-marks'
+            )}
+            checked={o.showPreviousVerdicts === true}
+            onChange={(showPreviousVerdicts) =>
+              onChange(patchQuizSessionOptions(value, { showPreviousVerdicts }))
+            }
+          />
+          <StepToggleRow
+            label={t(
+              'quizPreviousAnswers.copyLabel',
+              'Let students copy their previous responses'
+            )}
+            hint={t(
+              'quizPreviousAnswers.copyHint',
+              'Students can copy their last response even when copy and paste is blocked.'
+            )}
+            anchor={tourFieldAttr(
+              'assign-rule.toggle',
+              'assign',
+              'previous-answer-copy'
+            )}
+            checked={o.allowPreviousAnswerCopy === true}
+            onChange={(allowPreviousAnswerCopy) =>
+              onChange(
+                patchQuizSessionOptions(value, { allowPreviousAnswerCopy })
+              )
+            }
+          />
+        </StepSubRows>
       )}
       {timeLimitOn && (
         <StepToggleRow

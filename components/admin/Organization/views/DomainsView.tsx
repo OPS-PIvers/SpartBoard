@@ -19,11 +19,12 @@ import {
   Field,
   Input,
   RowMenu,
-  Select,
   StatusPill,
   ViewHeader,
   LocalModal,
 } from '@/components/admin/Organization/components/primitives';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const AUTH_LABEL: Record<AuthMethod, string> = {
   google: 'Google SSO',
@@ -57,11 +58,8 @@ const DOMAIN_ROLE_META = {
   student: { color: 'sky', label: 'Student' },
 } as const;
 
-// Mirrors the `domain.matches(...)` check in firestore.rules — keep in sync.
 const NORMALIZED_DOMAIN_RE = /^@[a-z0-9.-]+[.][a-z]{2,}$/;
 
-// Lowercased so it exact-matches the lowercased email/hd candidate
-// resolveOrgIdForDomain() queries against.
 const normalizeDomainInput = (raw: string): string => {
   const normalized = raw.trim().toLowerCase();
   return normalized.startsWith('@') ? normalized : `@${normalized}`;
@@ -173,7 +171,7 @@ export const DomainsView: React.FC<Props> = ({ domains, onAdd, onRemove }) => {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-sm font-mono text-slate-800 truncate">
+                          <div className="text-sm font-mono text-slate-800 break-all">
                             {d.domain}
                           </div>
                           <div className="mt-0.5">
@@ -248,10 +246,17 @@ const Stat: React.FC<{
   value: React.ReactNode;
 }> = ({ icon, label, value }) => (
   <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-[0_1px_2px_rgba(29,42,93,.06)]">
-    <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+    <SectionLabel
+      as="div"
+      size="mini"
+      weight="semibold"
+      tracking="wide"
+      block={false}
+      className="flex items-center gap-2"
+    >
       <span className="text-slate-400">{icon}</span>
       {label}
-    </div>
+    </SectionLabel>
     <div className="mt-2 text-2xl font-bold text-slate-900">{value}</div>
   </div>
 );
@@ -331,9 +336,9 @@ const AddDomainModal: React.FC<{
         </Field>
         <Field label="Auth method">
           <Select
-            {...tourAttr('admin.org.add-domain-method')}
+            anchor={tourAttr('admin.org.add-domain-method')}
             value={method}
-            onChange={(e) => setMethod(e.target.value as AuthMethod)}
+            onChange={(next) => setMethod(next)}
           >
             <option value="google">Google SSO</option>
             <option value="microsoft">Microsoft SSO</option>

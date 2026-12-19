@@ -1,9 +1,9 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { AuthShell } from './AuthShell';
 
-/** Shown when a district user has no member record and the roster check failed, so we can't tell a student from a teacher. */
 export const RoleUnconfirmedScreen: React.FC = () => {
   const { signOut } = useAuth();
 
@@ -22,12 +22,17 @@ export const RoleUnconfirmedScreen: React.FC = () => {
       <p className="mt-1 text-xs text-slate-500">Try again in a few minutes.</p>
 
       {/* no-tour-anchor: shown only during a roster outage, before the app loads */}
-      <button
+      <Button
         onClick={() => window.location.reload()}
-        className="mt-7 w-full rounded-xl bg-brand-blue-primary py-3 text-sm font-medium text-white transition hover:bg-brand-blue-dark active:scale-[0.99]"
+        type="button"
+        textCase="sentence"
+        size="lg"
+        shape="xl"
+        fullWidth
+        className="mt-7"
       >
         Try again
-      </button>
+      </Button>
       {/* no-tour-anchor: shown only during a roster outage, before the app loads */}
       <button
         onClick={() => {

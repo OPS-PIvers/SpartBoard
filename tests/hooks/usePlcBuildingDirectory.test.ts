@@ -1,20 +1,3 @@
-/**
- * Tests for usePlcBuildingDirectory — the "PLCs in my building" discovery feed
- * (Wave 1, T5; PRD §2.1, Decision 1.1).
- *
- * Focus:
- *   - Query scoping: filters by `orgId`; adds the `buildingId` equality filter
- *     when the user has a building; bounds with `limit`.
- *   - Exclusion: PLCs the user is already a member of are dropped (they live in
- *     "Your PLCs" instead).
- *   - Metadata projection: each entry is name + active member count only.
- *   - Gating: no org → no listener (empty, settled).
- *
- * Mocking strategy mirrors usePlcs.test.ts — firebase/firestore is fully
- * mocked so `query`/`collection`/`where`/`limit` calls are observable and the
- * snapshot callback is captured to drive the parser.
- */
-
 import {
   describe,
   it,
@@ -75,7 +58,6 @@ const USER_EMAIL = 'me@example.com';
 const ORG_ID = 'org-orono';
 const BUILDING_ID = 'bldg-oms';
 
-/** Build a fake QuerySnapshot from an array of `{ id, data }` records. */
 function fakeSnap(docs: Array<{ id: string; data: Record<string, unknown> }>) {
   return {
     forEach: (fn: (d: { id: string; data: () => unknown }) => void) => {
@@ -84,7 +66,6 @@ function fakeSnap(docs: Array<{ id: string; data: Record<string, unknown> }>) {
   };
 }
 
-/** Capture the snapshot onNext so a test can push a snapshot synchronously. */
 function captureSnapshot(): { push: (snap: unknown) => void } {
   let cb: (snap: unknown) => void = () => {
     throw new Error('snapshot callback not captured');
@@ -203,7 +184,6 @@ describe('usePlcBuildingDirectory — result filtering', () => {
       snapshot.push(
         fakeSnap([
           {
-            // The user IS a member here → excluded (lives in "Your PLCs").
             id: 'plc-mine',
             data: {
               name: 'My Team',
@@ -213,7 +193,6 @@ describe('usePlcBuildingDirectory — result filtering', () => {
             },
           },
           {
-            // The user is NOT a member → included.
             id: 'plc-neighbor',
             data: {
               name: 'Neighbor Team',
@@ -245,7 +224,6 @@ describe('usePlcBuildingDirectory — result filtering', () => {
               orgId: ORG_ID,
               buildingId: BUILDING_ID,
               memberUids: ['u1', 'u2', 'u3'],
-              // PII-ish membership map must NOT leak into the projection.
               memberEmails: { u1: 'a@x.com', u2: 'b@x.com', u3: 'c@x.com' },
             },
           },
@@ -277,7 +255,6 @@ describe('usePlcBuildingDirectory — result filtering', () => {
             data: {
               name: 'Map-only PLC',
               orgId: ORG_ID,
-              // No memberUids index — count active members map entries.
               members: {
                 u1: { uid: 'u1', role: 'lead', status: 'active' },
                 u2: { uid: 'u2', role: 'member', status: 'active' },
@@ -371,10 +348,6 @@ describe('usePlcBuildingDirectory — error path', () => {
       errorCb(err);
     });
 
-    // Every sibling usePlc* hook routes its snapshot-error path through the
-    // shared `logError` seam (single point where a future Sentry/Bugsnag
-    // backend gets wired in — see utils/logError.ts). A bare `console.error`
-    // here means this hook's failures are invisible to that pipeline.
     expect(mockLogError).toHaveBeenCalledWith(
       'usePlcBuildingDirectory.snapshot',
       err,
@@ -387,7 +360,6 @@ describe('usePlcBuildingDirectory — error path', () => {
 });
 
 describe('usePlcBuildingDirectory — scope-change stale-data clear (regression)', () => {
-  // Sibling-drift regression: mirrors the useOrgBuildings/#2374 fix — staying subscribed while orgId/buildingId changes must still clear stale entries.
   it('clears stale entries when staying subscribed but the orgId changes', () => {
     const snapshot = captureSnapshot();
     const { result, rerender } = renderHook(() => usePlcBuildingDirectory());
@@ -417,8 +389,6 @@ describe('usePlcBuildingDirectory — scope-change stale-data clear (regression)
     });
     rerender();
 
-    // Before org-other's first snapshot lands, the old org's entries must
-    // NOT still be showing under the new orgId.
     expect(result.current.entries).toEqual([]);
   });
 

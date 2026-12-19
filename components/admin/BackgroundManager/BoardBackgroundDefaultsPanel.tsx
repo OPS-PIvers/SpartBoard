@@ -13,6 +13,7 @@ import {
   type BoardBackgroundDefaults,
 } from '@/utils/boardBackgroundDefaults';
 import { logError } from '@/utils/logError';
+import { Select } from '@/components/common/Select';
 
 const settingsRef = () =>
   doc(db, 'admin_settings', BOARD_BACKGROUNDS_SETTINGS_DOC);
@@ -22,7 +23,6 @@ interface Props {
   onError: (text: string) => void;
 }
 
-/** Admin Settings > Backgrounds: the background new boards start on, for the district and each building (D24). */
 export const BoardBackgroundDefaultsPanel: React.FC<Props> = ({
   presets,
   onError,
@@ -58,7 +58,6 @@ export const BoardBackgroundDefaultsPanel: React.FC<Props> = ({
       forgetBoardBackgroundDefaults();
     } catch (err) {
       logError('BoardBackgroundDefaultsPanel.save', err);
-      // Nothing changed on the server, so no snapshot will put the old choice back.
       setDefaults(before);
       onError("Couldn't save the default background. Try again.");
     }
@@ -83,12 +82,12 @@ export const BoardBackgroundDefaultsPanel: React.FC<Props> = ({
     label: string,
     inheritLabel: string
   ) => (
-    <select
-      {...anchor}
+    <Select
+      anchor={anchor}
       aria-label={label}
       value={value ?? ''}
-      onChange={(e) => onChange(e.target.value)}
-      className="min-w-0 sm:flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800"
+      onChange={(next) => onChange(next)}
+      className="min-w-0 sm:flex-1 w-auto"
     >
       <option value="">{inheritLabel}</option>
       {options.map((o) => (
@@ -96,7 +95,7 @@ export const BoardBackgroundDefaultsPanel: React.FC<Props> = ({
           {o.label}
         </option>
       ))}
-    </select>
+    </Select>
   );
 
   return (

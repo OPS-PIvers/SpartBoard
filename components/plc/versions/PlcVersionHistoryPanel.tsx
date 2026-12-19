@@ -1,37 +1,7 @@
-/**
- * PlcVersionHistoryPanel — version-history + restore surface for the synced
- * quiz / video-activity library cards (Wave-4 T3, PRD §5.1 / §3.10, Decision
- * 5.1).
- *
- * Opened from the "Version history" affordance on a synced row (quiz or video
- * activity). Lists the bounded snapshots captured by the publish path
- * (`listSyncedVersions` / `listSyncedVideoActivityVersions`, already
- * newest-first) and exposes a "Restore this version" action that re-publishes
- * the snapshot's content through the version-precondition publish path
- * (`restoreSyncedVersion` / `restoreSyncedVideoActivityVersion`).
- *
- * Permissions: this panel is only mounted for participants (callers gate the
- * trigger behind `canEditPlcContent`, hiding it for viewers). It does not
- * re-check the role itself — the rules layer hard-denies a viewer's restore
- * write regardless.
- *
- * Concurrency: a restore is itself a publish, so a teammate's concurrent edit
- * throws `SyncedQuizVersionConflictError` / `SyncedVideoActivityVersionConflictError`.
- * We catch it, surface the calm "another teacher just published" toast, and
- * reload the snapshot list (the pre-restore content is itself snapshotted, so
- * nothing is lost) — the same conflict-toast + reload pattern the editor save
- * paths use.
- *
- * Surface: this renders inside the PLC light-surface library (white card on
- * slate), so muted text uses the light-surface palette (`text-slate-500/600`)
- * per the project's contrast guidance — dark-surface 300/200 rules do NOT
- * apply here. Interactive controls carry focus rings and icon-only buttons
- * carry aria-labels.
- */
-
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { History, Loader2, RotateCcw } from 'lucide-react';
+import { History, RotateCcw } from 'lucide-react';
 import type { Plc, SyncedVersionSnapshot } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -49,16 +19,14 @@ import {
   restoreSyncedVideoActivityVersion,
 } from '@/hooks/useSyncedVideoActivityGroups';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 export type PlcVersionKind = 'quiz' | 'video-activity';
 
 interface PlcVersionHistoryPanelProps {
   plc: Plc;
-  /** Canonical synced-group id whose history this panel lists. */
   groupId: string;
-  /** Which synced collection the group lives in (routes list/restore calls). */
   kind: PlcVersionKind;
-  /** Human title of the assessment, shown in the header + aria-labels. */
   title: string;
   onClose: () => void;
 }
@@ -94,8 +62,6 @@ export const PlcVersionHistoryPanel: React.FC<PlcVersionHistoryPanelProps> = ({
   const [loadError, setLoadError] = useState(false);
   const [restoringVersion, setRestoringVersion] = useState<number | null>(null);
 
-  // Resolve a snapshot's savedBy uid → display name from the PLC members map,
-  // falling back to a generic teammate label for legacy/absent members.
   const displayNameFor = useCallback(
     (uid: string): string => {
       const member = getPlcMembers(plc).find((m) => m.uid === uid);
@@ -125,7 +91,6 @@ export const PlcVersionHistoryPanel: React.FC<PlcVersionHistoryPanelProps> = ({
     }
   }, [groupId, kind, plc.id]);
 
-  // External system (Firestore one-shot read) — effect is the right tool here.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
     void load();
@@ -156,9 +121,6 @@ export const PlcVersionHistoryPanel: React.FC<PlcVersionHistoryPanelProps> = ({
           err instanceof SyncedQuizVersionConflictError ||
           err instanceof SyncedVideoActivityVersionConflictError
         ) {
-          // Concurrent peer publish — surface the calm conflict toast and
-          // reload the (now-extended) snapshot list. Nothing is lost: the
-          // pre-restore content was snapshotted before this restore failed.
           addToast(
             t('plcDashboard.versions.conflict', {
               defaultValue:
@@ -267,7 +229,7 @@ export const PlcVersionHistoryPanel: React.FC<PlcVersionHistoryPanelProps> = ({
             role="status"
             className="flex items-center justify-center gap-2 py-10 text-slate-500"
           >
-            <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+            <Spinner size="md" />
             <span>
               {t('plcDashboard.versions.loading', {
                 defaultValue: 'Loading version history…',
@@ -281,16 +243,18 @@ export const PlcVersionHistoryPanel: React.FC<PlcVersionHistoryPanelProps> = ({
                 defaultValue: 'Couldn’t load version history.',
               })}
             </p>
-            <button
+            <Button
               {...tourAttr('plc-versions.reload')}
               type="button"
               onClick={() => void load()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition-colors focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+              variant="secondary"
+              textCase="sentence"
+              size="sm"
             >
               {t('plcDashboard.versions.retry', {
                 defaultValue: 'Try again',
               })}
-            </button>
+            </Button>
           </div>
         ) : snapshots.length === 0 ? (
           <div className="py-10 text-center">
@@ -358,10 +322,7 @@ export const PlcVersionHistoryPanel: React.FC<PlcVersionHistoryPanelProps> = ({
                     className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-blue-lighter hover:bg-brand-blue-light/30 text-brand-blue-primary text-xxs font-bold uppercase tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
                   >
                     {isRestoring ? (
-                      <Loader2
-                        className="w-3 h-3 animate-spin"
-                        aria-hidden="true"
-                      />
+                      <Spinner size="xxs" />
                     ) : (
                       <RotateCcw className="w-3 h-3" aria-hidden="true" />
                     )}

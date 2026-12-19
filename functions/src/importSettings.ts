@@ -1,23 +1,24 @@
-// Mirrors config/importConversion.ts for the server: AI per widget and what each import offers.
-export type ImportAiTarget = 'flashcards' | 'activityWall' | 'board';
+export type ImportAiTarget = 'flashcards' | 'activityWall' | 'board' | 'rubric';
 
-/** The import kinds that can make each widget with AI (a spreadsheet is read as rows, never by AI). */
 export const IMPORT_AI_TARGET_SOURCES: Record<ImportAiTarget, string[]> = {
   flashcards: ['web', 'youtube', 'document', 'slides', 'course', 'text'],
   activityWall: ['web', 'youtube', 'document', 'slides', 'course', 'text'],
   board: ['web', 'youtube', 'document', 'slides', 'text'],
+  rubric: ['web', 'document', 'picture', 'text'],
 };
 
 export const IMPORT_AI_USAGE_KEYS: Record<ImportAiTarget, string> = {
   flashcards: 'import-ai-flashcards',
   activityWall: 'import-ai-activity-wall',
   board: 'import-ai-board',
+  rubric: 'import-ai-rubric',
 };
 
 const LABELS: Record<ImportAiTarget, string> = {
   flashcards: 'Flashcards',
   activityWall: 'Activity Wall',
   board: 'New board',
+  rubric: 'Rubric',
 };
 
 export const DEFAULT_IMPORT_AI_DAILY_LIMIT = 20;
@@ -31,7 +32,6 @@ const validLimit = (v: unknown): number | undefined =>
     ? v
     : undefined;
 
-/** The Import flag's org limits and whether the caller is outside the org. */
 export interface ImportFlagLimits {
   external: boolean;
   externalDailyLimit?: unknown;
@@ -47,7 +47,6 @@ export interface ImportAiAccess {
   limitMessage: string;
 }
 
-/** The widget's own AI switch (or the old single one), only while some import that offers it is on and checked. */
 export function importAiAccess(
   settings: unknown,
   target: ImportAiTarget,
@@ -58,7 +57,9 @@ export function importAiAccess(
   const ai = isObject(doc.ai) && isObject(doc.ai[target]) ? doc.ai[target] : {};
   const sources = isObject(doc.sources) ? doc.sources : {};
   const switchOn =
-    typeof ai.enabled === 'boolean' ? ai.enabled : doc.enabled === true;
+    typeof ai.enabled === 'boolean'
+      ? ai.enabled
+      : target !== 'rubric' && doc.enabled === true;
   const offered = IMPORT_AI_TARGET_SOURCES[target].some((kind) => {
     const s = sources[kind];
     if (!isObject(s)) return true;
@@ -72,7 +73,6 @@ export function importAiAccess(
     : (validLimit(legacyLimit) ?? DEFAULT_IMPORT_AI_DAILY_LIMIT);
   const uncapped = flag?.dailyLimitEnabled === false;
   const own = validLimit(ai.dailyLimit);
-  // An outside caller never exceeds the external limit, as pickOverallLimit does.
   const externalCap =
     flag?.external && !uncapped
       ? (validLimit(flag.externalDailyLimit) ??

@@ -1,5 +1,3 @@
-/** Teacher-owned Writing assignment library at `/users/{uid}/writing_assignments/{id}`. */
-
 import { useCallback, useEffect, useState } from 'react';
 import {
   collection,
@@ -22,7 +20,7 @@ import {
 
 export const WRITING_ASSIGNMENTS_COLLECTION = 'writing_assignments';
 
-interface UseWritingAssignmentLibraryResult {
+export interface UseWritingAssignmentLibraryResult {
   assignments: WritingAssignmentDefinition[];
   loading: boolean;
   error: string | null;
@@ -127,7 +125,6 @@ export function useWritingAssignmentLibrary(
   const reorderAssignments = useCallback(
     async (orderedIds: string[]) => {
       if (!userId) throw new Error('Sign in to reorder.');
-      // No updatedAt bump: reordering is a display choice, not an edit.
       const batch = writeBatch(db);
       orderedIds.forEach((id, index) => {
         batch.update(itemRef(userId, id), { order: index });

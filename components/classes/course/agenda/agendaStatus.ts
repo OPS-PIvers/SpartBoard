@@ -1,13 +1,10 @@
-// Agenda setup's busy and error state, kept per first class so it survives the remount when a class gets its first Course.
 import { useCallback, useSyncExternalStore } from 'react';
 
 export interface AgendaStatus {
   busy: boolean;
   error: string | null;
   open: boolean;
-  /** The Course `updatedAt` a save started from; controls stay busy until the saved Course arrives. */
   savedFrom: number | null;
-  /** A save created this class's Course, which has not arrived yet. */
   creating: boolean;
 }
 
@@ -45,7 +42,6 @@ export function useAgendaStatus(
   return [status, patch];
 }
 
-/** Tests start each case idle. */
 export function clearAgendaStatuses() {
   statuses.clear();
 }

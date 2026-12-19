@@ -20,6 +20,7 @@ import {
   zoomToSlider,
 } from '@/utils/zoomMapping';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface BoardActionsFabProps {
   onOpenHelp: () => void;
@@ -36,8 +37,6 @@ export const BoardActionsFab: FC<BoardActionsFabProps> = ({ onOpenHelp }) => {
   const { t } = useTranslation();
   const { zoom, setZoom, annotationActive, annotationState } = useDashboard();
 
-  // A pen/shape tool is armed: ink, not the FAB, owns the pointer so a stroke
-  // over this corner reaches the canvas. Switching to Select re-arms it.
   const inkingOwnsPointer =
     annotationActive && annotationState?.activeTool !== 'select';
 
@@ -58,8 +57,6 @@ export const BoardActionsFab: FC<BoardActionsFabProps> = ({ onOpenHelp }) => {
 
   useClickOutside(containerRef, handleClickOutside);
 
-  // When the popup opens, drop focus into the slider so keyboard users land
-  // on the primary control immediately.
   useEffect(() => {
     if (!isSliderOpen) return;
     const slider = popupRef.current?.querySelector<HTMLInputElement>(
@@ -75,10 +72,6 @@ export const BoardActionsFab: FC<BoardActionsFabProps> = ({ onOpenHelp }) => {
     setZoom(sliderToZoom(rawValue));
   };
 
-  // Explicit "go back to canonical view" actions: also reset pan to center.
-  // Listened for in DashboardView, which owns panOffset state. Wheel-zoom
-  // landing on z=1 deliberately does NOT fire this event so the cursor
-  // anchor stays intact when the user zooms back through 100%.
   const requestCameraReset = () => {
     window.dispatchEvent(new CustomEvent('camera-reset'));
   };
@@ -97,15 +90,11 @@ export const BoardActionsFab: FC<BoardActionsFabProps> = ({ onOpenHelp }) => {
   const handlePopupKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Escape') {
       e.preventDefault();
-      // Stop the bubble to DashboardView's global Escape handler, which would otherwise minimize an unrelated widget.
       e.stopPropagation();
       closeSlider();
       return;
     }
     if (e.key === 'Tab') {
-      // Tab takes focus out of the popup — close it so the open state stays
-      // consistent with where focus actually is (mirrors BoardNavFab's menu).
-      // Don't return focus to the trigger; let Tab proceed naturally.
       closeSlider(false);
     }
   };
@@ -117,15 +106,11 @@ export const BoardActionsFab: FC<BoardActionsFabProps> = ({ onOpenHelp }) => {
       ref={containerRef}
       data-screenshot="exclude"
       data-tour-obstacle=""
-      // inert (not aria-disabled on a div) so the faded FAB is unreachable by
-      // keyboard too while the pen owns the pointer.
       inert={inkingOwnsPointer}
-      // Faded so the dead pointer target reads as deliberate, not broken.
       className={`fixed bottom-6 right-4 z-dock transition-opacity ${
         inkingOwnsPointer ? 'pointer-events-none opacity-40' : ''
       }`}
       style={{
-        // Above #dashboard-ink-layer so the FAB stays clickable in Select mode.
         zIndex: annotationActive ? Z_INDEX.annotationChromeLift : undefined,
       }}
     >
@@ -138,12 +123,15 @@ export const BoardActionsFab: FC<BoardActionsFabProps> = ({ onOpenHelp }) => {
           className="absolute bottom-full right-0 mb-2 w-64 rounded-2xl border border-white/20 bg-slate-900/80 backdrop-blur-xl shadow-2xl px-3.5 py-3 animate-in fade-in slide-in-from-bottom-2 duration-150"
         >
           <div className="flex items-center justify-between mb-2">
-            <span
+            <SectionLabel
+              as="span"
+              tracking="wider"
+              tone="onDarkFaint"
+              block={false}
               id={headerId}
-              className="text-xxs font-bold uppercase tracking-wider text-white/40"
             >
               {t('boardZoom.zoomLevel', { defaultValue: 'Zoom' })}
-            </span>
+            </SectionLabel>
             <span className="text-xs font-black text-white tabular-nums">
               {percentage}%
             </span>
@@ -157,11 +145,6 @@ export const BoardActionsFab: FC<BoardActionsFabProps> = ({ onOpenHelp }) => {
             value={zoomToSlider(zoom)}
             onChange={(e) => handleSliderChange(Number(e.target.value))}
             aria-label={t('boardZoom.slider', { defaultValue: 'Zoom level' })}
-            // The native input drives valuemin/valuemax/valuenow from
-            // min/max/value automatically — the underlying range is 0–100
-            // (raw slider units), and aria-valuetext conveys the meaningful
-            // zoom percentage to assistive tech without conflicting with
-            // the implicit range.
             aria-valuetext={`${percentage}%`}
             {...tourAttr('board-actions.zoom-slider')}
             className="w-full accent-brand-blue-primary cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary rounded-sm"

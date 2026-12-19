@@ -7,7 +7,6 @@ import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
-// Image URL field on the shared image picker (5 MB cap).
 export const ImageUpload: React.FC<
   FieldProps<ImageUploadFieldSchema<string>>
 > = ({ field, value, onChange, id, describedBy, labelId, disabled, ctx }) => {

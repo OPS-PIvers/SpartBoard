@@ -4,7 +4,6 @@ import { sanitizeHtml } from './security';
 describe('sanitizeHtml', () => {
   it('should pass through safe HTML', () => {
     const input = '<b>Hello</b> <i>World</i><br/>';
-    // DOMParser/DOMPurify normalizes <br/> to <br>
     expect(sanitizeHtml(input)).toBe('<b>Hello</b> <i>World</i><br>');
   });
 

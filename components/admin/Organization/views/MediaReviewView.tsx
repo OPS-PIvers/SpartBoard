@@ -15,7 +15,6 @@ import {
   Field,
   Input,
   LocalModal,
-  Select,
   ViewHeader,
   type AccentColor,
 } from '@/components/admin/Organization/components/primitives';
@@ -33,13 +32,10 @@ import {
   countDeletableFiles,
   countDeletableTakes,
 } from '@/components/admin/Organization/lib/mediaTakes';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
-// The console lists whatever `artifactArchive` entries exist and deletes them
-// as a set (every take of one question for one student). It is compliance
-// tooling, so it is deliberately NOT gated on the `quiz-media-response`
-// feature flag — it must still clean up media recorded before it was turned off.
-
-/** Row id the server gives a response's kept scan pages (`deleteQuizMediaForOrgAdmin.ts`). */
 const KEPT_PAGES_QUESTION_ID = '__kept-scan-pages__';
 
 const STATUS_COLOR: Record<string, AccentColor> = {
@@ -85,12 +81,10 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
   onDelete,
 }) => {
   const { t } = useTranslation();
-  // Prompt text where the session still has it; the raw id is the fallback.
   const questionLabel = (row: MediaResponseRow) =>
     row.questionText?.trim() ? row.questionText : row.questionId;
   const isKeptPages = (row: MediaResponseRow) =>
     row.questionId === KEPT_PAGES_QUESTION_ID;
-  // Kept pages count as pages; every other row counts attempts.
   const countLabel = (row: MediaResponseRow, count: number) =>
     t(
       isKeptPages(row)
@@ -180,10 +174,10 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
           htmlFor="mr-teacher"
         >
           <Select
-            {...tourAttr('admin.org.media-teacher-filter')}
+            anchor={tourAttr('admin.org.media-teacher-filter')}
             id="mr-teacher"
             value={filters.teacherUid}
-            onChange={(e) => setFilter({ teacherUid: e.target.value })}
+            onChange={(next) => setFilter({ teacherUid: next })}
           >
             <option value="">{t('admin.mediaReview.allTeachers')}</option>
             {teachers.map((teacher) => (
@@ -245,9 +239,9 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
               </div>
               {failures.length > 0 && (
                 <ul className="mt-2 space-y-1 text-xs text-rose-900">
-                  {failures.map((failure) => (
+                  {failures.map((failure, index) => (
                     <li
-                      key={`${failure.responseKey}-${failure.artifactId}`}
+                      key={`${failure.responseKey}-${failure.questionId}-${failure.artifactId}-${index}`}
                       className="flex items-start gap-1.5"
                     >
                       <XCircle
@@ -332,9 +326,15 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <SectionLabel
+              as="div"
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              space="none"
+            >
               {t('admin.mediaReview.rowCount', { count: rows.length })}
-            </div>
+            </SectionLabel>
             <Btn
               {...tourAttr('admin.org.media-delete-selected')}
               variant="danger"
@@ -362,14 +362,12 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
                 <thead>
                   <tr className="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                     <th scope="col" className="px-4 py-3 w-10">
-                      <input
-                        {...tourAttr('admin.org.media-select-all')}
-                        type="checkbox"
-                        className="h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
+                      <Checkbox
+                        anchor={tourAttr('admin.org.media-select-all')}
                         checked={allSelected}
                         onChange={toggleAll}
                         disabled={selectableRows.length === 0}
-                        aria-label={t('admin.mediaReview.selectAll')}
+                        ariaLabel={t('admin.mediaReview.selectAll')}
                       />
                     </th>
                     <th scope="col" className="px-4 py-3">
@@ -382,7 +380,7 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
                       {t('admin.mediaReview.colTeacher')}
                     </th>
                     <th scope="col" className="px-4 py-3">
-                      {t('admin.mediaReview.colTakes')}
+                      {t('admin.mediaReview.colCount')}
                     </th>
                     <th scope="col" className="px-4 py-3">
                       {t('admin.mediaReview.colStatus')}
@@ -402,14 +400,12 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
                         className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50 transition-colors"
                       >
                         <td className="px-4 py-3 align-top">
-                          <input
-                            {...tourAttr('admin.org.media-select-row')}
-                            type="checkbox"
-                            className="h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
+                          <Checkbox
+                            anchor={tourAttr('admin.org.media-select-row')}
                             checked={selected.has(key)}
                             disabled={deletable === 0 || deleting}
                             onChange={() => toggleRow(key)}
-                            aria-label={t('admin.mediaReview.selectRow', {
+                            ariaLabel={t('admin.mediaReview.selectRow', {
                               student: row.studentLabel,
                               question: questionLabel(row),
                             })}
@@ -549,7 +545,6 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
   );
 };
 
-/** Container: owns the callable-backed hook so the view stays presentational. */
 export const MediaReviewSection: React.FC<{ orgId: string | null }> = ({
   orgId,
 }) => {

@@ -1,4 +1,5 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { TextField } from '@/components/common/TextField';
 import React, { useMemo, useState } from 'react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
@@ -24,7 +25,11 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { getLucideIconNames, useLucideIconMap } from '@/utils/lucideIconMap';
 import { SearchField } from '@/components/common/SearchField';
+import { Checkbox } from '@/components/common/Checkbox';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 interface MaterialsConfigurationPanelProps {
   config: MaterialsGlobalConfig;
   onChange: (newConfig: MaterialsGlobalConfig) => void;
@@ -47,7 +52,6 @@ export const MaterialsConfigurationPanel: React.FC<
   const [editingId, setEditingId] = useState<string | null>(null);
   const [iconQuery, setIconQuery] = useState('');
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     config.buildingDefaults ?? {}
@@ -198,18 +202,17 @@ export const MaterialsConfigurationPanel: React.FC<
     <div className="space-y-6">
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
         <label className="flex items-start gap-3 cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={allowTeacherMaterials}
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'materials',
               'allowTeacherMaterials'
             )}
-            onChange={(e) =>
-              onChange({ ...config, allowTeacherMaterials: e.target.checked })
+            onChange={(checked) =>
+              onChange({ ...config, allowTeacherMaterials: checked })
             }
-            className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue-primary"
+            className="mt-0.5"
           />
           <span>
             <span className="text-xs font-bold text-slate-700 block">
@@ -249,32 +252,26 @@ export const MaterialsConfigurationPanel: React.FC<
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4">
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
               <div className="space-y-2">
-                <label className="text-xxs font-bold uppercase tracking-widest text-slate-500 block">
-                  Material Name
-                </label>
-                <input
-                  type="text"
+                <SectionLabel space="none">Material Name</SectionLabel>
+                <TextField
                   value={draft.label}
-                  onChange={(e) =>
+                  onChange={(v) =>
                     setDraft((current) => ({
                       ...current,
-                      label: e.target.value,
+                      label: v,
                     }))
                   }
                   placeholder="Glue sticks"
-                  {...tourFieldAttr(
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'materials',
                     'materialName'
                   )}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-hidden focus:border-brand-blue-primary"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-xxs font-bold uppercase tracking-widest text-slate-500 block">
-                  Icon
-                </label>
+                <SectionLabel space="none">Icon</SectionLabel>
                 <div className="flex items-center gap-2">
                   <IconPicker
                     anchor={tourFieldAttr(
@@ -296,9 +293,7 @@ export const MaterialsConfigurationPanel: React.FC<
             </div>
 
             <div className="space-y-2">
-              <label className="text-xxs font-bold uppercase tracking-widest text-slate-500 block">
-                Suggested Icons
-              </label>
+              <SectionLabel space="none">Suggested Icons</SectionLabel>
               <div className="flex flex-wrap gap-2">
                 {MATERIAL_ICON_OPTIONS.map((iconName) => {
                   const Icon = resolveMaterialIcon(iconName);
@@ -330,9 +325,7 @@ export const MaterialsConfigurationPanel: React.FC<
             </div>
 
             <div className="space-y-2">
-              <label className="text-xxs font-bold uppercase tracking-widest text-slate-500 block">
-                Search Full Lucide Set
-              </label>
+              <SectionLabel space="none">Search Full Lucide Set</SectionLabel>
               <SearchField
                 value={iconQuery}
                 onChange={setIconQuery}
@@ -378,9 +371,7 @@ export const MaterialsConfigurationPanel: React.FC<
             </div>
 
             <div className="space-y-2">
-              <label className="text-xxs font-bold uppercase tracking-widest text-slate-500 block">
-                Color
-              </label>
+              <SectionLabel space="none">Color</SectionLabel>
               <div className="flex flex-wrap items-center gap-2">
                 {MATERIAL_COLOR_OPTIONS.map((color) => (
                   <button
@@ -439,9 +430,7 @@ export const MaterialsConfigurationPanel: React.FC<
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <label className="text-xxs font-bold uppercase tracking-widest text-slate-500 block">
-                Admin-Created Materials
-              </label>
+              <SectionLabel space="none">Admin-Created Materials</SectionLabel>
               <span className="text-xxs text-slate-400">
                 {customMaterials.length} custom
               </span>
@@ -495,20 +484,18 @@ export const MaterialsConfigurationPanel: React.FC<
                       >
                         Edit
                       </Button>
-                      <button
-                        type="button"
+                      <IconButton
+                        icon={<Trash2 className="h-4 w-4" />}
+                        label={`Remove ${material.label}`}
+                        variant="danger-hover"
+                        shape="square"
                         onClick={() => removeCustomMaterial(material.id)}
                         {...tourFieldAttr(
                           'admin.widget-config.field',
                           'materials',
                           `remove-${material.id}`
                         )}
-                        className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
-                        aria-label={`Remove ${material.label}`}
-                        title={`Remove ${material.label}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      />
                     </div>
                   );
                 })}
@@ -541,18 +528,18 @@ export const MaterialsConfigurationPanel: React.FC<
             Available Materials ({selectedItems.size}/{materialsCatalog.length}{' '}
             selected)
           </label>
-          <button
-            type="button"
+          <TextLinkButton
             onClick={toggleAll}
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'materials',
               'toggleAll'
             )}
-            className="text-xxs font-bold text-brand-blue-primary hover:text-brand-blue-dark transition-colors"
+            tone="brand"
+            size="xxs"
           >
             {isAllSelected ? 'Deselect All' : 'Select All'}
-          </button>
+          </TextLinkButton>
         </div>
 
         <div className="grid grid-cols-2 gap-2">

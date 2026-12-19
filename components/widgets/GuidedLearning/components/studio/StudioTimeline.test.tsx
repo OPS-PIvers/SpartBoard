@@ -30,7 +30,6 @@ const showConfirm = vi.hoisted(() => vi.fn());
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm }),
 }));
-// Exposes each list's onReorder as a button that reverses the items.
 vi.mock('@/components/common/SortableList', () => ({
   SortableList: <T,>({
     items,
@@ -204,7 +203,6 @@ describe('smart insert', () => {
 });
 
 describe('moving a slide asks about its steps', () => {
-  // Reverse drags slide 1 to the end, so its steps a and b move to slide 2.
   it('Yes: the slide’s steps follow it in play order, as one undo entry', async () => {
     showConfirm.mockResolvedValue(true);
     render(<Harness strip="filmstrip" />);

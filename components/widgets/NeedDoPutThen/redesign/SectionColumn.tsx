@@ -15,7 +15,6 @@ import { getContrastingTextColor } from '@/components/widgets/MaterialsWidget/co
 
 const CONTROL_SIZE = '0.95em';
 
-// Only scroll when rows overflow, since a scroller blocks touch drags on the window.
 const useOverflow = (deps: unknown) => {
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const [overflows, setOverflows] = useState(false);
@@ -45,12 +44,9 @@ interface ColumnShellProps {
   note?: string;
   rowCount: number;
   divider: boolean;
-  /** Last column: keep the close button clear of the corner resize grip. */
   last?: boolean;
-  /** Column surface, such as its tint. */
   surface?: React.CSSProperties;
   headerSurface?: React.CSSProperties;
-  /** Pinned under the rows, such as the Materials tray. */
   footer?: React.ReactNode;
   children: React.ReactNode;
 }
@@ -78,7 +74,6 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
   const [setScroller, overflows] = useOverflow(rowCount);
   const [menuAnchor, setMenuAnchor] = useState<DOMRect | null>(null);
   const showHeader = style.showTitle || editing;
-  // Long titles shrink to fit a narrow column instead of clipping.
   const titleChars = Math.max(4, style.title.length);
   const reserve = editing ? (canClose ? 6.5 : 4.5) : 2;
   const titleSize = `min(1.05em, ${(100 / (titleChars * 0.68 + reserve)).toFixed(2)}cqi)`;
@@ -248,7 +243,6 @@ const RemoveButton: React.FC<{ label: string; onClick: () => void }> = ({
     type="button"
     // no-tour-anchor: per-row remove; tours point at the column, not one row
     onClick={onClick}
-    // Keep focus in the row so the button stays shown until the click lands.
     onPointerDown={(e) => e.preventDefault()}
     aria-label={label}
     className="touch-target-expand hidden shrink-0 rounded-full group-focus-within/row:block text-slate-400 transition-colors hover:bg-slate-900/5 hover:text-slate-700"
@@ -328,7 +322,6 @@ export const TileList: React.FC<TileListProps> = ({
     <ul className="flex flex-col">
       {items.map((item, index) => {
         const Icon = getNamedLucideIcon(item.icon, Package);
-        // Colored icon circles, as before the redesign.
         const badge = (
           <span
             aria-hidden

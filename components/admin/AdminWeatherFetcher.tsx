@@ -46,7 +46,6 @@ export const AdminWeatherFetcher: React.FC = () => {
   const config = weatherPermission?.config as WeatherGlobalConfig | undefined;
 
   useEffect(() => {
-    // Only run if admin proxy is enabled
     if (config?.fetchingStrategy !== 'admin_proxy') return;
 
     const abortController = new AbortController();
@@ -76,7 +75,6 @@ export const AdminWeatherFetcher: React.FC = () => {
     const fetchWeather = async () => {
       let storedUv: WeatherDetails['uvHours'] = null;
       let stored: Record<string, unknown> | undefined;
-      // A failed freshness read falls through to a normal fetch.
       try {
         const [snap, checkedSnap] = await Promise.all([
           getDoc(weatherRef),
@@ -113,7 +111,6 @@ export const AdminWeatherFetcher: React.FC = () => {
         let details: WeatherDetails | undefined;
 
         if (source === 'earth_networks') {
-          // Earth Networks Fetch Logic
           const queryParams = new URLSearchParams({
             ...EARTH_NETWORKS_API.PARAMS,
             si: STATION_CONFIG.id,
@@ -122,7 +119,6 @@ export const AdminWeatherFetcher: React.FC = () => {
 
           const url = `${EARTH_NETWORKS_API.BASE_URL}?${queryParams}`;
 
-          // Use our own Cloud Function proxy to avoid CORS issues entirely
           const fetchProxy = httpsCallable<
             { url: string },
             EarthNetworksResponse
@@ -156,7 +152,6 @@ export const AdminWeatherFetcher: React.FC = () => {
               temp = reading.temp;
               feelsLike = reading.feelsLike;
             } else {
-              // Station sensor reports no temperature; never store null (shows as 0°).
               const fallback = await fetchOpenWeather();
               temp = fallback.main.temp;
               feelsLike = fallback.main.feels_like;
@@ -182,7 +177,6 @@ export const AdminWeatherFetcher: React.FC = () => {
           details = parseOpenWeatherDetails(data);
         }
 
-        // Write to Firestore
         if (abortController.signal.aborted) return;
         const next = {
           temp,
@@ -193,7 +187,6 @@ export const AdminWeatherFetcher: React.FC = () => {
           city: cityKey,
           ...(details ? { details } : {}),
         };
-        // Unchanged values only stamp lastCheckedAt, so open widgets aren't woken.
         if (isWeatherUnchanged(stored, next)) {
           await setDoc(checkedRef, { lastCheckedAt: Date.now() });
           return;
@@ -209,10 +202,8 @@ export const AdminWeatherFetcher: React.FC = () => {
       }
     };
 
-    // Initial fetch
     void fetchWeather();
 
-    // Interval
     const intervalId = setInterval(
       () => {
         void fetchWeather();
@@ -231,5 +222,5 @@ export const AdminWeatherFetcher: React.FC = () => {
     config?.city,
   ]);
 
-  return null; // Headless component
+  return null;
 };

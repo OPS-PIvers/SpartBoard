@@ -14,7 +14,30 @@ service firebase.storage {
              request.auth.token.get('email_verified', false) == true &&
              request.auth.token.get('viewAs', null) == null &&
              liveToken() &&
-             firestore.exists(/databases/(default)/documents/admins/$(request.auth.token.email.lower()));
+             firestore.exists(/databases/(default)/documents/admins/$(request.auth.token.email.lower())) &&
+             (fileInMyDistrict() && claimedOrOrono() ||
+              globalAdminRecord(firestore.get(/databases/(default)/documents/admins/$(request.auth.token.email.lower())).data));
+    }
+    // A file's district is its orgId metadata (none = Orono); the caller's is the orgId claim (none = Orono).
+    function fileOrg(f) {
+      return f == null || f.metadata == null ? 'orono' : f.metadata.get('orgId', 'orono');
+    }
+    function fileInMyDistrict() {
+      return fileOrg(resource != null ? resource : request.resource) == request.auth.token.get('orgId', 'orono');
+    }
+    // A token with no orgId claim counts as Orono's admin only on an Orono address (AB-524).
+    function claimedOrOrono() {
+      return request.auth.token.get('orgId', '') != '' ||
+             request.auth.token.email.lower().matches('^[^@]+@orono[.]k12[.]mn[.]us$');
+    }
+    // Only a super admin or a hand-made /admins doc reaches another district's files (Paul, Dec 12).
+    function globalAdminRecord(adminDoc) {
+      return adminDoc.get('source', '') != 'organizationMembersSync' ||
+             (adminDoc.get('orgId', '') == 'orono' && adminDoc.get('roleId', '') == 'super_admin');
+    }
+    // An upload outside Orono carries its uploader's district, so other districts' admins never reach it.
+    function uploadStampOk() {
+      return fileOrg(request.resource) == request.auth.token.get('orgId', 'orono');
     }
 
     // Site-wide admin: a hand-made /admins doc, or one organizationMembersSync mirrored from an orono super/domain admin.
@@ -34,10 +57,16 @@ service firebase.storage {
       return request.auth.token.get('viewAs', null) == null ||
              request.time.toMillis() < request.auth.token.viewAs.get('exp', 0);
     }
+    // Ending the session (endedAt) cuts writes off before exp, as firestore.rules viewAsOk(); only view-as tokens pay this read.
     function viewAsWriteOk() {
       return request.auth.token.get('viewAs', null) == null ||
              (request.time.toMillis() < request.auth.token.viewAs.get('exp', 0) &&
-              request.auth.token.viewAs.get('ro', true) == false);
+              request.auth.token.viewAs.get('ro', true) == false &&
+              firestore.get(/databases/(default)/documents/view_as_sessions/$(request.auth.token.viewAs.sid)).data.get('endedAt', null) == null);
+    }
+    // Writes whose rule already reads two Firestore docs: the session read would be a third, so view-as never writes there.
+    function noViewAs() {
+      return request.auth.token.get('viewAs', null) == null;
     }
 
     // A pinLoginV1 token is its student only in its own session, as firestore.rules.
@@ -48,12 +77,22 @@ service firebase.storage {
     }
 
     // District staff, as firestore.rules isDistrictStaff(): students share the domain, so staff needs an active, non-student Orono member doc.
+    // Stays Orono-only: the tour pictures it guards carry no district. A teacher's own uploads use ownDistrictStaff().
     function isDistrictStaff() {
       return request.auth != null &&
              request.auth.token.get('email_verified', false) == true &&
              request.auth.token.get('email', '').lower().matches('^[^@]+@orono[.]k12[.]mn[.]us$') &&
              request.auth.token.get('studentRole', false) != true &&
              districtStaffMember(firestore.get(/databases/(default)/documents/organizations/orono/members/$(request.auth.token.email.lower())));
+    }
+    // Staff of the caller's own district (orgId claim); a token without one, or an Orono one, passes only as isDistrictStaff() does.
+    function ownDistrictStaff() {
+      return request.auth != null &&
+             request.auth.token.get('email_verified', false) == true &&
+             (request.auth.token.get('orgId', 'orono') != 'orono' ||
+              request.auth.token.get('email', '').lower().matches('^[^@]+@orono[.]k12[.]mn[.]us$')) &&
+             request.auth.token.get('studentRole', false) != true &&
+             districtStaffMember(firestore.get(/databases/(default)/documents/organizations/$(request.auth.token.get('orgId', 'orono'))/members/$(request.auth.token.email.lower())));
     }
     // As firestore.rules isTourAuthor(); list check first so no path makes more than two Firestore reads.
     function isTourAuthor() {
@@ -63,14 +102,15 @@ service firebase.storage {
               isDistrictStaff()) ||
              isAdmin();
     }
-    // As firestore.rules notDeactivated(): false only for an operator-org member whose status revokes access.
+    // As firestore.rules notDeactivated(): false only for a member of the caller's own district (Orono without an orgId claim) whose status revokes access.
     function notDeactivated() {
       return liveToken() && (request.auth.token.get('email', '') == '' ||
-             liveMember(firestore.get(/databases/(default)/documents/organizations/orono/members/$(request.auth.token.email.lower()))));
+             liveMember(firestore.get(/databases/(default)/documents/organizations/$(request.auth.token.get('orgId', 'orono'))/members/$(request.auth.token.email.lower()))));
     }
-    // No `deactivated` claim: the account is not a deactivated operator-org member, whatever its email.
+    // No `deactivated` or `unlicensed` claim: not a deactivated operator-org member nor an unlicensed district, whatever its email.
     function liveToken() {
-      return request.auth.token.get('deactivated', false) != true;
+      return request.auth.token.get('deactivated', false) != true &&
+             request.auth.token.get('unlicensed', false) != true;
     }
     function liveMember(member) {
       return member == null || member.data.get('status', 'active') in ['active', 'invited'];
@@ -102,7 +142,8 @@ service firebase.storage {
     // Students share the staff domain, so the owner must also be district staff (162fP); no active web content.
     function userFileUpload(userId, maxBytes, typePattern) {
       return request.auth != null &&
-             ((request.auth.uid == userId && liveToken() && isDistrictStaff()) || isSiteAdmin()) &&
+             ((request.auth.uid == userId && liveToken() && ownDistrictStaff()) || isSiteAdmin()) &&
+             uploadStampOk() &&
              viewAsWriteOk() &&
              !(request.resource.contentType is string &&
                request.resource.contentType.lower().matches('(text/html|application/xhtml[+]xml|.*javascript.*)(;.*)?')) &&
@@ -213,7 +254,8 @@ service firebase.storage {
     // District library pictures (QUIZ_MCA_PRACTICE.md M31): site admins upload, one folder per item version;
     // quizzes load them by download URL, so students in a session see them without a staff account.
     match /district_library/{itemId}/{allPaths=**} {
-      allow get: if request.auth != null;
+      // Each district's pictures load only in that district (Paul, Dec 12); quizzes keep loading them by download URL.
+      allow get: if request.auth != null && (fileInMyDistrict() || isSiteAdmin());
       allow list: if isSiteAdmin();
       allow create, update: if isSiteAdmin() &&
         request.resource.size <= 10 * 1024 * 1024 &&
@@ -272,20 +314,17 @@ service firebase.storage {
                awSession().get('allowGuests', false) == true ||
                isSiteAdmin();
       }
-      // Storage mirror of firestore.rules passesStudentClassGateCompat: a
-      // studentRole caller must be enrolled in one of the session's classes.
-      // Non-student callers (teachers, admins, anonymous guests) pass, exactly
-      // as they do on the Firestore submission-create gate.
+      // Storage mirror of firestore.rules passesStudentClassGateList: a
+      // studentRole caller must be enrolled in one of the session's classIds;
+      // an untargeted session (empty/missing list) is open. Non-student callers
+      // (teachers, admins, anonymous guests) pass, as on the Firestore gate.
       function awStudentClassOk() {
         let sessionClassIds = awSession().get('classIds', []);
-        let sessionClassId = awSession().get('classId', '');
         let claimed = request.auth.token.get('classIds', []);
         return request.auth.token.get('studentRole', false) != true ||
                (sessionClassIds is list && sessionClassIds.size() > 0
                  ? (claimed is list && sessionClassIds.hasAny(claimed))
-                 : (!(sessionClassId is string) ||
-                    sessionClassId.size() == 0 ||
-                    (claimed is list && sessionClassId in claimed)));
+                 : true);
       }
       function awTypeEnabled(kind) {
         return awSession().get('allowedTypes', {}).get(kind, false) == true;
@@ -318,7 +357,9 @@ service firebase.storage {
       // No per-student object cap here:
       // the Firestore submission cap is the enforcement point and the 7-day
       // sweeper reclaims orphaned objects.
-      allow create: if request.auth != null && viewAsWriteOk() && pinScopeOk(sessionId) &&
+      // A joiner without the district claim (anonymous) stamps the wall's district instead.
+      allow create: if (uploadStampOk() || fileOrg(request.resource) == awSession().get('orgId', 'orono')) &&
+        request.auth != null && viewAsWriteOk() && pinScopeOk(sessionId) &&
         (submissionId == request.auth.uid ||
          submissionId.matches('^' + request.auth.uid + '__.*')) &&
         firestore.exists(
@@ -330,7 +371,9 @@ service firebase.storage {
          awSession().get('acceptingResponses', true) != false ||
          isSiteAdmin()) &&
         // Uploads come before the post; nobody else adds media to a post already written.
-        (sessionId.matches(request.auth.uid + '_.*') || !awSubmissionExists()) &&
+        // View as stays on the target's own walls: the post check here would be a third read.
+        (sessionId.matches(request.auth.uid + '_.*') ||
+         (noViewAs() && !awSubmissionExists())) &&
         awCallerAllowed() &&
         awStudentClassOk() &&
         (
@@ -357,7 +400,7 @@ service firebase.storage {
          ((submissionId == request.auth.uid ||
            submissionId.matches('^' + request.auth.uid + '__.*')) &&
           (!awSubmissionExists() ||
-           (awSession().get('allowStudentDelete', false) == true &&
+           (noViewAs() && awSession().get('allowStudentDelete', false) == true &&
             awSession().get('acceptingResponses', true) != false))) ||
          isSiteAdmin());
     }
@@ -378,7 +421,11 @@ service firebase.storage {
         );
       // Create only (no update): the caller must own the response doc at this key.
       // Audio takes, plus a whiteboard take's PNG picture and JSON drawing log.
-      allow create: if request.auth != null && viewAsWriteOk() && pinScopeOk(sessionId) &&
+      // A joiner without the district claim (anonymous) stamps the session's district instead.
+      allow create: if (uploadStampOk() || fileOrg(request.resource) == firestore.get(
+          /databases/(default)/documents/quiz_sessions/$(sessionId)
+        ).data.get('orgId', 'orono')) &&
+        request.auth != null && viewAsWriteOk() && pinScopeOk(sessionId) &&
         (
           (request.resource.contentType.matches('audio/.*') &&
             request.resource.size < 5 * 1024 * 1024) ||
@@ -391,7 +438,7 @@ service firebase.storage {
           /databases/(default)/documents/quiz_sessions/$(sessionId)/responses/$(responseKey)
         ).data.get('studentUid', '') == request.auth.uid;
       // Teacher first: Storage rules may read only two Firestore docs.
-      allow delete: if request.auth != null && viewAsWriteOk() &&
+      allow delete: if request.auth != null && noViewAs() &&
         (
           (firestore.get(
             /databases/(default)/documents/quiz_sessions/$(sessionId)
@@ -415,7 +462,7 @@ service firebase.storage {
         request.resource.size <= 2 * 1024 * 1024 &&
         request.resource.contentType in ['image/webp', 'image/png'] &&
         paperScanPathOk(scanId, seat) && fileName.matches('^[^/]{1,128}[.](webp|png)$') &&
-        (isDistrictStaff() || isAdmin());
+        (ownDistrictStaff() || isAdmin());
     }
 
     // Kept scanned sheet pages (paper-kept-pages): same contract as crops; only the server reads or deletes.
@@ -428,7 +475,7 @@ service firebase.storage {
         request.resource.size <= 2 * 1024 * 1024 &&
         request.resource.contentType in ['image/webp', 'image/png'] &&
         paperScanPathOk(scanId, seat) && fileName.matches('^[1-9][0-9]?[.]webp$') &&
-        (isDistrictStaff() || isAdmin());
+        (ownDistrictStaff() || isAdmin());
     }
 
     // Schoology quiz import pictures: only schoologyImportInboxV1 writes; the owning teacher reads them on the review screen.
@@ -460,7 +507,7 @@ service firebase.storage {
     }
     match /plc_meeting_audio/{plcId}/{recordingId}/{partIndex}/{fileName} {
       // liveToken() only: the recording and PLC reads use both Firestore docs, so no member-doc read fits.
-      allow create: if request.auth != null && viewAsWriteOk() && liveToken()
+      allow create: if request.auth != null && noViewAs() && liveToken()
         && partIndex.matches('[0-9]{1,4}')
         && fileName.matches('[0-9]{1,5}[.]webm')
         && request.resource.size < 5 * 1024 * 1024
@@ -537,23 +584,37 @@ service firebase.storage {
           /databases/(default)/documents/project_runs/$(runId)/groups/$(groupId)
         ).data.get('submittedAt', 0) == 0;
       }
-      allow create: if viewAsWriteOk() && request.resource.size < 25 * 1024 * 1024 &&
+      // A member without the district claim (anonymous) stamps the run's district instead.
+      allow create: if (uploadStampOk() || fileOrg(request.resource) == firestore.get(
+          /databases/(default)/documents/project_runs/$(runId)
+        ).data.get('orgId', 'orono')) &&
+        noViewAs() && request.resource.size < 25 * 1024 * 1024 &&
         pjAllowedType() &&
         (pjIsRunTeacher() || (pjIsGroupMember() && pjRunAccepting() && pjGroupOpen()));
       // A closed run freezes what each group handed in; only the teacher or a site admin deletes then.
-      allow delete: if viewAsWriteOk() &&
+      allow delete: if noViewAs() &&
         (pjIsRunTeacher() || isSiteAdmin() || (pjIsGroupMember() && pjRunAccepting() && pjGroupOpen()));
     }
 
-    // Web tour step pictures (CHROME_EXTENSION.md T6): district staff and admins get through the SDK; admins and tour authors list and write.
+    // Web tour step pictures (CHROME_EXTENSION.md T6): staff of the picture's district and admins get through the SDK; admins and tour authors list and write.
     match /web_tour_pictures/{setId}/{fileName} {
-      allow get: if (isDistrictStaff() && viewAsReadOk()) || isAdmin();
+      allow get: if (fileInMyDistrict() && ownDistrictStaff() && viewAsReadOk()) || isAdmin();
       allow list, delete: if isTourAuthor();
       // Create only: a live tour's picture is never replaced in place, so changes go through publish.
-      allow create: if isTourAuthor() &&
+      allow create: if uploadStampOk() && isTourAuthor() &&
         request.resource.size <= 5 * 1024 * 1024 &&
         request.resource.contentType is string &&
         request.resource.contentType.matches('image/(png|jpeg|webp)');
+    }
+
+    // Playground Sketch pictures (UI_PLAYGROUND.md D10): one PNG per Sketch, admins only, deleted with its Sketch; Drive's drive.file would hide one admin's picture from another.
+    match /playground_sketches/{sketchId}/{fileName} {
+      allow get: if isAdmin();
+      allow create, update: if isAdmin() &&
+        fileName == 'picture.png' &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType == 'image/png';
+      allow delete: if isAdmin() && fileName == 'picture.png';
     }
 
     // On-device pronunciation model (F27): anyone may download it, even signed out;

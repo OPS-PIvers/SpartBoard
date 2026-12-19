@@ -2,25 +2,14 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { CalculatorTool } from './CalculatorTool';
 
-/**
- * Return the calculator's main numeric display element.
- * Digits like '0', '7', etc. appear in BOTH the display div and button labels,
- * so all assertions about current value should use this helper, not getByText.
- */
 function getDisplay(container: HTMLElement): HTMLElement {
-  // The display is the only .font-bold.font-mono div; buttons are <button> elements
   return container.querySelector('.font-bold.font-mono') as HTMLElement;
 }
 
-/**
- * Return the small expression preview line above the main display.
- * Uses the distinctive text-slate-500 + font-mono combination.
- */
 function getExpression(container: HTMLElement): HTMLElement {
   return container.querySelector('.text-slate-500.font-mono') as HTMLElement;
 }
 
-/** Click a calculator button by its accessible label. */
 function clickBtn(name: string) {
   fireEvent.click(screen.getByRole('button', { name }));
 }
@@ -79,20 +68,11 @@ describe('CalculatorTool', () => {
     expect(getDisplay(container).textContent).toBe('0.05');
   });
 
-  // -------------------------------------------------------------------
-  // Sign toggle — the core Copilot bug fix
-  //
-  // Before the fix: pressToggleSign stored Unicode '−' in display.
-  //   parseFloat('−5') === NaN, so all arithmetic after a sign toggle
-  //   silently produced wrong results or 'Error'.
-  // After the fix: display stores ASCII '-'; UI renders it as '−'.
-  // -------------------------------------------------------------------
   describe('+/− (sign toggle)', () => {
     it('renders Unicode minus glyph (−) in the display, not ASCII (-)', () => {
       const { container } = render(<CalculatorTool />);
       clickBtn('7');
       clickBtn('+/−');
-      // Display must show Unicode '−7', not ASCII '-7'
       expect(getDisplay(container).textContent).toBe('−7');
     });
 
@@ -107,14 +87,11 @@ describe('CalculatorTool', () => {
     it('does not toggle the sign of 0', () => {
       const { container } = render(<CalculatorTool />);
       clickBtn('+/−');
-      // Should stay '0', not become '−0'
       expect(getDisplay(container).textContent).toBe('0');
     });
 
     it('produces the correct numeric result after toggling — not NaN', () => {
-      // Before fix: parseFloat('−5') was NaN → result would be NaN or Error
       const { container } = render(<CalculatorTool />);
-      // −5 + 3 = −2
       clickBtn('5');
       clickBtn('+/−');
       clickBtn('+');
@@ -125,9 +102,7 @@ describe('CalculatorTool', () => {
     });
 
     it('does not show Error after toggling sign and multiplying', () => {
-      // Before fix: 4 +/− × 3 would result in NaN or Error
       const { container } = render(<CalculatorTool />);
-      // −4 × 3 = −12
       clickBtn('4');
       clickBtn('+/−');
       clickBtn('×');
@@ -138,7 +113,6 @@ describe('CalculatorTool', () => {
 
     it('chains multiple operations correctly after a sign toggle', () => {
       const { container } = render(<CalculatorTool />);
-      // −2 × 5 = −10
       clickBtn('2');
       clickBtn('+/−');
       clickBtn('×');
@@ -149,7 +123,6 @@ describe('CalculatorTool', () => {
 
     it('division after toggling sign produces correct result', () => {
       const { container } = render(<CalculatorTool />);
-      // −10 ÷ 2 = −5
       clickBtn('1');
       clickBtn('0');
       clickBtn('+/−');
@@ -160,13 +133,6 @@ describe('CalculatorTool', () => {
     });
   });
 
-  // -------------------------------------------------------------------
-  // Expression preview sync
-  //
-  // The small expression line above the display must always reflect the
-  // current operand value, including after +/−, %, and ⌫.  Before this
-  // fix these operations updated only display, leaving expression stale.
-  // -------------------------------------------------------------------
   describe('expression preview sync', () => {
     it('expression matches display after typing digits', () => {
       const { container } = render(<CalculatorTool />);
@@ -179,7 +145,6 @@ describe('CalculatorTool', () => {
       const { container } = render(<CalculatorTool />);
       clickBtn('7');
       clickBtn('+/−');
-      // Expression should reflect the negated value with Unicode minus
       expect(getExpression(container).textContent).toBe('−7');
     });
 
@@ -204,7 +169,6 @@ describe('CalculatorTool', () => {
       clickBtn('5');
       clickBtn('3');
       clickBtn('⌫');
-      // display and expression should both be '5'
       expect(getDisplay(container).textContent).toBe('5');
       expect(getExpression(container).textContent).toBe('5');
     });
@@ -214,7 +178,6 @@ describe('CalculatorTool', () => {
       clickBtn('3');
       clickBtn('+');
       clickBtn('4');
-      // expression should be '3 + 4' at this point
       expect(getExpression(container).textContent).toBe('3 + 4');
     });
 
@@ -224,7 +187,6 @@ describe('CalculatorTool', () => {
       clickBtn('+');
       clickBtn('4');
       clickBtn('+/−');
-      // The second operand was toggled, expression tail should update
       expect(getExpression(container).textContent).toBe('3 + −4');
     });
 
@@ -235,27 +197,12 @@ describe('CalculatorTool', () => {
       clickBtn('+');
       clickBtn('3');
       clickBtn('=');
-      // fullExpr built from expression at press-equals time: '−5 + 3 ='
       expect(getExpression(container).textContent).toBe('−5 + 3 =');
     });
 
-    // -------------------------------------------------------------------
-    // Decimal entry — expression must mirror the display.
-    //
-    // Before the fix: pressDecimal simply appended '.' to `expression`
-    // (`expression: prev.expression + '.'`).  When the display was "0"
-    // (initial state), the expression became "." while the display was
-    // "0." — they were out of sync.  Subsequent digit entry corrected the
-    // expression on the next pressDigit call, but during the window when
-    // the user had only typed "." the expression preview was wrong.
-    //
-    // After the fix: pressDecimal replaces the display-portion of the
-    // expression with newDisplay (same strategy as pressDigit).
-    // -------------------------------------------------------------------
     it('expression matches display immediately after pressing decimal on a fresh calculator', () => {
       const { container } = render(<CalculatorTool />);
       clickBtn('.');
-      // display = '0.' → expression must also be '0.', not '.'
       expect(getDisplay(container).textContent).toBe('0.');
       expect(getExpression(container).textContent).toBe('0.');
     });
@@ -264,7 +211,6 @@ describe('CalculatorTool', () => {
       const { container } = render(<CalculatorTool />);
       clickBtn('5');
       clickBtn('.');
-      // display = '5.' → expression must also be '5.'
       expect(getDisplay(container).textContent).toBe('5.');
       expect(getExpression(container).textContent).toBe('5.');
     });
@@ -273,7 +219,6 @@ describe('CalculatorTool', () => {
       const { container } = render(<CalculatorTool />);
       clickBtn('.');
       clickBtn('7');
-      // display = '0.7' → expression must be '0.7'
       expect(getDisplay(container).textContent).toBe('0.7');
       expect(getExpression(container).textContent).toBe('0.7');
     });
@@ -283,8 +228,6 @@ describe('CalculatorTool', () => {
       clickBtn('3');
       clickBtn('+');
       clickBtn('.');
-      // After the operator, waitingForOperand = true; decimal should start '0.'
-      // expression must be '3 + 0.' not '3 + .'
       expect(getDisplay(container).textContent).toBe('0.');
       expect(getExpression(container).textContent).toBe('3 + 0.');
     });
@@ -356,6 +299,24 @@ describe('CalculatorTool', () => {
     expect(getExpression(container).textContent).toBe('5 × 0.05');
     clickBtn('=');
     expect(getDisplay(container).textContent).toBe('0.25');
+  });
+
+  it('replaces the % result with the next digit, with or without a typed operand', () => {
+    const { container } = render(<CalculatorTool />);
+    ['5', '+', '3', '%', '2'].forEach(clickBtn);
+    expect(getExpression(container).textContent).toBe('5 + 2');
+    clickBtn('AC');
+    ['5', '+', '%', '2'].forEach(clickBtn);
+    expect(getExpression(container).textContent).toBe('5 + 2');
+    clickBtn('AC');
+    ['3', '%', '2'].forEach(clickBtn);
+    expect(getDisplay(container).textContent).toBe('2');
+  });
+
+  it('keeps the sign through +/− after a % with no operator', () => {
+    const { container } = render(<CalculatorTool />);
+    ['3', '%', '+/−', '2'].forEach(clickBtn);
+    expect(getDisplay(container).textContent).toBe('−2');
   });
 
   it('replaces a % or +/− operand 2 with the next digit, keeping the sign', () => {

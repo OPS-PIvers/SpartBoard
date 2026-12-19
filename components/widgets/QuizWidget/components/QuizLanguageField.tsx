@@ -1,4 +1,4 @@
-// Read-aloud language picker for the quiz editor's Settings tab (docs/plans/shipped/QUIZ_READ_ALOUD.md §6.1).
+import { TextField } from '@/components/common/TextField';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,8 +6,10 @@ import {
   DEFAULT_QUIZ_LANGUAGE,
   QUIZ_READ_ALOUD_LANGUAGES,
 } from '@/config/quizReadAloud';
-import { inputClass, labelClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { ReadAloudPreviewButton } from '@/components/quiz/readAloud/ReadAloudPreviewButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const OTHER = '__other__';
 
@@ -15,12 +17,10 @@ const isPreset = (tag: string) =>
   QUIZ_READ_ALOUD_LANGUAGES.some((l) => l.tag === tag);
 
 export const QuizLanguageField: React.FC<{
-  /** BCP-47 tag; '' means unset (read as en-US). */
   value: string;
   onChange: (next: string) => void;
 }> = ({ value, onChange }) => {
   const { t } = useTranslation();
-  // A saved custom tag opens in "Other"; picking Other with no tag yet keeps the free input visible.
   const [otherOpen, setOtherOpen] = useState(
     () => value !== '' && !isPreset(value)
   );
@@ -28,26 +28,26 @@ export const QuizLanguageField: React.FC<{
 
   return (
     <div className="space-y-2">
-      <p className="text-xxs font-bold text-brand-blue-primary/60 uppercase tracking-widest">
+      <SectionLabel as="p" tone="brandSoft" space="none">
         {t('quizReadAloud.sectionLabel', 'Read aloud')}
-      </p>
+      </SectionLabel>
       <label className="block">
         <span className={labelClass}>
           {t('quizReadAloud.languageLabel', 'Language')}
         </span>
-        <select
-          className={inputClass}
+        <Select
           value={selectValue}
-          {...tourTypeAttr('quiz-library.language-read-aloud-select', 'quiz')}
-          onChange={(e) => {
-            if (e.target.value === OTHER) {
+          anchor={tourTypeAttr(
+            'quiz-library.language-read-aloud-select',
+            'quiz'
+          )}
+          onChange={(value) => {
+            if (value === OTHER) {
               setOtherOpen(true);
               return;
             }
             setOtherOpen(false);
-            onChange(
-              e.target.value === DEFAULT_QUIZ_LANGUAGE ? '' : e.target.value
-            );
+            onChange(value === DEFAULT_QUIZ_LANGUAGE ? '' : value);
           }}
         >
           {QUIZ_READ_ALOUD_LANGUAGES.map((l) => (
@@ -58,21 +58,19 @@ export const QuizLanguageField: React.FC<{
           <option value={OTHER}>
             {t('quizReadAloud.languageOther', 'Other…')}
           </option>
-        </select>
+        </Select>
       </label>
       {otherOpen && (
         <label className="block">
           <span className={labelClass}>
             {t('quizReadAloud.languageTagLabel', 'Language tag')}
           </span>
-          <input
-            type="text"
-            className={inputClass}
+          <TextField
             value={isPreset(value) ? '' : value}
-            {...tourTypeAttr('quiz-library.language-tag-input', 'quiz')}
+            anchor={tourTypeAttr('quiz-library.language-tag-input', 'quiz')}
             placeholder="pt-BR"
             spellCheck={false}
-            onChange={(e) => onChange(e.target.value.trim())}
+            onChange={(v) => onChange(v.trim())}
           />
         </label>
       )}

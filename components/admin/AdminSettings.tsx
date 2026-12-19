@@ -28,6 +28,7 @@ import {
   History,
   ShieldBan,
   HandHeart,
+  PencilRuler,
 } from 'lucide-react';
 
 import { useAuth } from '@/context/useAuth';
@@ -46,6 +47,7 @@ import { OrganizationPanel } from './Organization/OrganizationPanel';
 import { AnalyticsManager } from './Analytics/AnalyticsManager';
 import { DashboardTemplatesManager } from './DashboardTemplatesManager';
 import { LinkShortenerManager } from './LinkShortenerManager';
+import { PlaygroundTab } from './Playground/PlaygroundTab';
 import { PresetSubEmailsManager } from './PresetSubEmailsManager';
 import { PlcResourcesManager } from './PlcResourcesManager/PlcResourcesManager';
 import { BuildingGroupsManager } from './PlcResourcesManager/BuildingGroupsManager';
@@ -61,17 +63,21 @@ import { ViewAsLogPanel } from './ViewAsLog/ViewAsLogPanel';
 import { ImportBlockListPanel } from './ImportBlockList/ImportBlockListPanel';
 import { DistrictLibraryPanel } from './DistrictLibrary/DistrictLibraryPanel';
 import { SupportStaffAdminPanel } from './SupportStaff/SupportStaffAdminPanel';
+import { ProfessionalLearningAdminPanel } from './ProfessionalLearning/ProfessionalLearningAdminPanel';
 import type { GlobalFeature } from '@/types';
+import {
+  DistrictFeaturesPanel,
+  DistrictWidgetsPanel,
+} from './District/DistrictSwitchesPanel';
+import { DISTRICT_SETTINGS_FEATURE } from '@/config/districtSettings';
+import { OPERATOR_ORG_ID } from '@/config/organization';
+import { EditorTabs } from '@/components/common/EditorTabs';
 
 interface AdminSettingsProps {
   onClose: () => void;
-  /** Opens on this tab; a new request switches an open Admin Settings to it. */
   tabRequest?: AdminSettingsTabRequest;
 }
 
-// Tabs are grouped into labelled sections so the vertical rail reads as
-// organized clusters rather than nine flat entries. The flat `TABS` list
-// (derived below) still drives panel rendering and the active-tab state.
 const TAB_GROUPS = [
   {
     id: 'access',
@@ -169,7 +175,6 @@ const TAB_GROUPS = [
         label: 'Organization',
         icon: Building2,
         component: OrganizationPanel,
-        // Fills the viewport and scrolls its own column.
         fillHeight: true,
       },
       {
@@ -193,6 +198,14 @@ const TAB_GROUPS = [
         feature: 'support-staff',
       },
       {
+        id: 'professional-learning',
+        label: 'Professional Learning',
+        icon: GraduationCap,
+        component: ProfessionalLearningAdminPanel,
+        feature: 'professional-learning',
+        siteAdminOnly: true,
+      },
+      {
         id: 'sub-presets',
         label: 'Sub Presets',
         icon: GraduationCap,
@@ -214,6 +227,26 @@ const TAB_GROUPS = [
     ],
   },
   {
+    id: 'district',
+    label: 'District',
+    tabs: [
+      {
+        id: 'district-widgets',
+        label: 'Widgets',
+        icon: Zap,
+        component: DistrictWidgetsPanel,
+        districtOnly: true,
+      },
+      {
+        id: 'district-features',
+        label: 'Features',
+        icon: Sparkles,
+        component: DistrictFeaturesPanel,
+        districtOnly: true,
+      },
+    ],
+  },
+  {
     id: 'tools',
     label: 'Tools',
     tabs: [
@@ -222,6 +255,12 @@ const TAB_GROUPS = [
         label: 'Links',
         icon: Link2,
         component: LinkShortenerManager,
+      },
+      {
+        id: 'playground',
+        label: 'Playground',
+        icon: PencilRuler,
+        component: PlaygroundTab,
       },
       {
         id: 'import-block-list',
@@ -241,7 +280,6 @@ const TAB_GROUPS = [
         label: 'PLC Resources',
         icon: Sparkles,
         component: PlcResourcesManager,
-        // Rules let only super admins write plc_resources.
         superAdminOnly: true,
       },
       {
@@ -262,7 +300,6 @@ const TAB_GROUPS = [
 
 type TabId = (typeof TAB_GROUPS)[number]['tabs'][number]['id'];
 
-/** A fresh object per request, so asking for the same tab again still switches to it. */
 export interface AdminSettingsTabRequest {
   tab: TabId;
 }
@@ -274,17 +311,15 @@ interface TabConfig {
   component: React.FC;
   fillHeight?: boolean;
   superAdminOnly?: boolean;
-  /** Hidden from building admins; the rules let only site admins write it. */
   siteAdminOnly?: boolean;
-  /** Hidden until this preview feature is on for the admin. */
   feature?: GlobalFeature;
+  districtOnly?: boolean;
 }
 
 const TABS: readonly TabConfig[] = TAB_GROUPS.flatMap<TabConfig>(
   (group) => group.tabs
 );
 
-/** The groups and tabs this admin can open; empty groups drop out. */
 const visibleGroups = (
   isSuperAdmin: boolean,
   isSiteAdmin: boolean,
@@ -295,6 +330,7 @@ const visibleGroups = (
     label: group.label,
     tabs: (group.tabs as readonly TabConfig[]).filter(
       (tab) =>
+        !tab.districtOnly &&
         (isSuperAdmin || !tab.superAdminOnly) &&
         (isSiteAdmin || !tab.siteAdminOnly) &&
         (!tab.feature || canAccessFeature(tab.feature))
@@ -303,7 +339,6 @@ const visibleGroups = (
 
 const LAST_TAB_KEY = 'spart.adminSettings.lastTab';
 
-/** Reopen on the last-used tab (plan D15), falling back to Widgets. */
 const readLastTab = (): TabId => {
   try {
     const stored = window.localStorage.getItem(LAST_TAB_KEY);
@@ -315,36 +350,6 @@ const readLastTab = (): TabId => {
   return 'widgets';
 };
 
-// One nav entry in the dark vertical rail (desktop). Collapses to icon-only
-// when the rail is narrow (md → lg): the label is hidden and the icon centers,
-// with `title` carrying the accessible name via tooltip.
-const RailTab: React.FC<{
-  id: TabId;
-  isActive: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  label: string;
-}> = ({ id, isActive, onClick, icon, label }) => (
-  <button
-    id={`tab-${id}`}
-    role="tab"
-    aria-selected={isActive}
-    aria-controls={`panel-${id}`}
-    tabIndex={isActive ? 0 : -1}
-    onClick={onClick}
-    title={label}
-    {...tourFieldAttr('admin.settings.tab', 'admin', id)}
-    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors justify-center lg:justify-start focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 ${
-      isActive
-        ? 'bg-white text-brand-blue-dark font-semibold shadow-xs'
-        : 'text-white/70 hover:bg-white/10 hover:text-white'
-    }`}
-  >
-    {icon}
-    <span className="hidden lg:inline truncate">{label}</span>
-  </button>
-);
-
 export const AdminSettings: React.FC<AdminSettingsProps> = ({
   onClose,
   tabRequest,
@@ -353,31 +358,53 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
     useAuth();
   const isSuperAdmin = isSuperAdminActor(user?.email, roleId, orgId);
   const orgOnly = isOrgOnlyAdmin(isAdmin, roleId, orgId);
-  const groups = orgOnly
+  const districtAdmin =
+    orgOnly &&
+    roleId === 'domain_admin' &&
+    orgId !== OPERATOR_ORG_ID &&
+    canAccessFeature(DISTRICT_SETTINGS_FEATURE);
+  const groups = districtAdmin
     ? [
         {
-          id: 'organization',
-          label: 'Organization',
-          tabs: TABS.filter((t) => t.id === 'organization'),
+          id: 'district',
+          label: 'District',
+          tabs: TABS.filter(
+            (t) => t.id === 'organization' || t.districtOnly === true
+          ),
         },
       ]
-    : visibleGroups(
-        isSuperAdmin,
-        isSiteAdminActor(isAdmin, adminDoc),
-        canAccessFeature
-      );
+    : orgOnly
+      ? [
+          {
+            id: 'organization',
+            label: 'Organization',
+            tabs: TABS.filter((t) => t.id === 'organization'),
+          },
+        ]
+      : visibleGroups(
+          isSuperAdmin,
+          isSiteAdminActor(isAdmin, adminDoc),
+          canAccessFeature
+        );
   const tabs = groups.flatMap((group) => group.tabs);
+  const railTabs = groups.flatMap((group) =>
+    group.tabs.map((tab) => ({
+      key: tab.id,
+      label: tab.label,
+      icon: tab.icon,
+      section: group.label,
+      anchor: tourFieldAttr('admin.settings.tab', 'admin', tab.id),
+    }))
+  );
   const [storedTab, setActiveTabState] = useState<TabId>(
     () => tabRequest?.tab ?? readLastTab()
   );
-  // A remembered tab this admin can't open falls back to their first tab.
   const activeTab: TabId = tabs.some((t) => t.id === storedTab)
     ? storedTab
     : orgOnly
       ? 'organization'
       : 'widgets';
   const setActiveTab = (tab: TabId) => setActiveTabState(tab);
-  // Remembered with the tab, so a reload after the Help Center round trip lands back here.
   React.useEffect(() => {
     try {
       window.localStorage.setItem(LAST_TAB_KEY, storedTab);
@@ -385,8 +412,6 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
       // Storage can be blocked; the tab still switches.
     }
   }, [storedTab]);
-  // Mobile only: the drill-in list (true) vs. the selected panel (false).
-  // The desktop rail is always visible, so this flag is inert there.
   const [showMobileMenu, setShowMobileMenu] = useState(!tabRequest);
   const [seenRequest, setSeenRequest] = useState(tabRequest);
   if (tabRequest !== seenRequest) {
@@ -399,16 +424,10 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
   const activeTabFills =
     TABS.find((t) => t.id === activeTab)?.fillHeight === true;
 
-  // Close modal on Escape key press. Guard: if Escape originates from an input
-  // inside a DraggableWindow and reaches this listener (e.g. the widget's own
-  // handler stopped React propagation before DraggableWindow could call
-  // stopImmediatePropagation), don't close — the user was cancelling an inline
-  // edit, not dismissing this panel.
   React.useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       if (isEscapeFromWidgetInput(event)) return;
-      // A dialog opened from a panel (a help item, an activity editor) owns Escape.
       if (
         getOpenModalCount() > 0 ||
         document.querySelector('[data-testid="gl-studio"]')
@@ -491,36 +510,19 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
                 Admin Settings
               </span>
             </div>
-            <nav
-              role="tablist"
-              aria-orientation="vertical"
-              aria-label="Admin sections"
-              className="flex flex-col flex-1 overflow-y-auto py-2"
-            >
-              {groups.map((group) => (
-                <div key={group.id} className="mb-1">
-                  <div className="px-4 pt-3 pb-1">
-                    <span className="hidden lg:block text-[10px] font-bold uppercase tracking-[0.18em] text-white/35">
-                      {group.label}
-                    </span>
-                    {/* Icon-only mode: a hairline keeps groups visually distinct */}
-                    <div className="lg:hidden mx-auto w-7 border-t border-white/10" />
-                  </div>
-                  <div className="flex flex-col gap-0.5 px-2">
-                    {group.tabs.map((tab) => (
-                      <RailTab
-                        key={tab.id}
-                        id={tab.id}
-                        isActive={activeTab === tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        icon={<tab.icon className="w-5 h-5 shrink-0" />}
-                        label={tab.label}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </nav>
+            <div className="flex flex-col flex-1 overflow-y-auto px-2 pt-2 pb-3">
+              <EditorTabs
+                variant="side"
+                tone="onDark"
+                collapse
+                ariaLabel="Admin sections"
+                tabs={railTabs}
+                value={activeTab}
+                onChange={setActiveTab}
+                tabId={(id) => `tab-${id}`}
+                panelId={(id) => `panel-${id}`}
+              />
+            </div>
           </div>
 
           {/* Content column */}

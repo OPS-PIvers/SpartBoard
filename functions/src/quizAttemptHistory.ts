@@ -1,4 +1,3 @@
-// Keeps a read-only copy of every finished quiz attempt and a teacher-only score list (docs/plans/shipped/QUIZ_ATTEMPT_HISTORY.md).
 import * as admin from './firebaseAdmin';
 import * as logger from 'firebase-functions/logger';
 import './functionsInit';
@@ -24,10 +23,8 @@ type Doc = Record<string, unknown>;
 
 export const QUIZ_ATTEMPTS_SUBCOLLECTION = 'attempts';
 export const QUIZ_ATTEMPT_SCORES_COLLECTION = 'attemptScores';
-// An archive this close to the delete (either way, for clock skew) is the removal's own; older ones belong to an earlier occupant.
 const ARCHIVE_MATCH_MS = 10 * 60_000;
 
-/** Response fields an attempt copy keeps; everything else is live-session state. */
 const COPIED_FIELDS = [
   'studentUid',
   'pin',
@@ -52,7 +49,6 @@ const COPIED_FIELDS = [
   'paperWrittenBatchId',
 ] as const;
 
-/** Changes to a finished attempt that its copy must follow (grading, publish, finalize). */
 const WATCHED_WHILE_DONE = [
   'status',
   'completedAttempts',
@@ -72,7 +68,6 @@ export interface AttemptWrite {
   responseKey: string;
   before: Doc | undefined;
   after: Doc | undefined;
-  /** Event time in ms; orders out-of-order deliveries for the same attempt. */
   eventAt: number;
 }
 
@@ -84,7 +79,6 @@ export type AttemptAction =
 
 const isCompleted = (d: Doc | undefined): boolean => d?.status === 'completed';
 
-/** The attempt number a completed response holds; legacy docs count as attempt 1. */
 export function attemptNumberOf(d: Doc): number {
   const n = d.completedAttempts;
   return typeof n === 'number' && Number.isFinite(n) && n >= 1
@@ -92,7 +86,6 @@ export function attemptNumberOf(d: Doc): number {
     : 1;
 }
 
-/** What one response write means for the attempt history. */
 export function attemptActionFor(w: AttemptWrite): AttemptAction {
   const { before, after } = w;
   if (!after) return before ? { kind: 'removed' } : { kind: 'none' };
@@ -106,14 +99,12 @@ export function attemptActionFor(w: AttemptWrite): AttemptAction {
       ? { kind: 'copy', data: after, n: attemptNumberOf(after) }
       : { kind: 'none' };
   }
-  // A teacher reopen keeps the answers and sets `unlocked`; only a real retake resets.
   if (before && isCompleted(before) && after.unlocked !== true) {
     return { kind: 'retake', data: before, n: attemptNumberOf(before) };
   }
   return { kind: 'none' };
 }
 
-/** The stored copy of one attempt. */
 export function attemptCopy(data: Doc, n: number, eventAt: number): Doc {
   const copy: Doc = { n, eventAt };
   for (const f of COPIED_FIELDS) {
@@ -142,7 +133,6 @@ export interface CopyStamp {
   submittedAt: unknown;
 }
 
-/** Which copy an attempt belongs to; legacy docs whose count lags reuse a closed number, so they move past it. */
 export function pickAttemptNumber(
   copies: CopyStamp[],
   n: number,
@@ -162,7 +152,6 @@ export function pickAttemptNumber(
 
 export type SaveResult = 'written' | 'newer' | 'skipped';
 
-/** Writes an attempt's copy and score entry unless a later event already did; a retake also closes the copy. */
 async function saveAttempt(
   db: Firestore,
   w: AttemptWrite,
@@ -171,7 +160,6 @@ async function saveAttempt(
   close: boolean
 ): Promise<SaveResult> {
   const ctx = await loadSessionContext(db, 'quiz', w.sessionId);
-  // Review games and resource sessions are not graded attempts.
   if (!ctx) return 'skipped';
   const studentUid = typeof data.studentUid === 'string' ? data.studentUid : '';
   const score = ctx.score(studentUid, data, w.responseKey);
@@ -186,7 +174,6 @@ async function saveAttempt(
       submittedAt: trustedTurnInMs(c, 'submittedAt'),
     };
   });
-  // Copies match on the server's turn-in time, so a reused client time can't fold a retake into an earlier copy.
   const target = pickAttemptNumber(
     copies,
     n,
@@ -202,9 +189,7 @@ async function saveAttempt(
       tx.get(attemptRef),
       tx.get(listRef),
     ]);
-    // A late event for a response already removed must not leave an orphan copy.
     if (!live.exists) return 'skipped';
-    // A late event for a blank attempt the live doc has since replaced (a restore) must not land on a copy.
     if (
       !close &&
       !attemptHasAnswers(data) &&
@@ -212,7 +197,6 @@ async function saveAttempt(
     )
       return 'newer';
     const prev: Doc | undefined = existing.data();
-    // A closed copy is frozen; only a teacher grade on it changes it afterwards.
     if (prev?.closed === true) return 'newer';
     if (typeof prev?.eventAt === 'number' && prev.eventAt > w.eventAt)
       return 'newer';
@@ -237,7 +221,6 @@ async function saveAttempt(
   });
 }
 
-/** A retake leaves the last attempt's teacher grades behind; they now live only on its copy. */
 async function clearCarriedGrades(
   db: Firestore,
   w: AttemptWrite,
@@ -255,7 +238,6 @@ async function clearCarriedGrades(
   });
 }
 
-/** A retake starts its paper answers fresh, so attempt 1's teacher edits and held rescans must not block attempt 2's scan. */
 async function clearCarriedPaperEdits(
   db: Firestore,
   w: AttemptWrite,
@@ -272,20 +254,17 @@ async function clearCarriedPaperEdits(
       const p = d.data();
       if (!p) continue;
       if (p.editedAt === undefined && p.newerScan === undefined) continue;
-      // An edit after this event belongs to the new attempt.
       if (typeof p.updatedAt === 'number' && p.updatedAt > w.eventAt) continue;
       tx.update(d.ref, { editedAt: del, editedBy: del, newerScan: del });
     }
   });
 }
 
-/** A removed student's attempts follow their `archived_responses` copy; otherwise they go. */
 async function moveRemovedAttempts(
   db: Firestore,
   w: AttemptWrite
 ): Promise<void> {
   const session = db.collection('quiz_sessions').doc(w.sessionId);
-  // A doc re-created at the key since is a new occupancy: only copies saved before this removal move.
   const rejoined = (await responseRef(db, w.sessionId, w.responseKey).get())
     .exists;
   const all = await responseRef(db, w.sessionId, w.responseKey)
@@ -303,8 +282,7 @@ async function moveRemovedAttempts(
     attempts.docs.map((d) => Number(d.data()?.n) || Number(d.id))
   );
   const list = await scoresRef(db, w.sessionId, w.responseKey).get();
-  if (attempts.docs.length === 0 && (rejoined || !list.exists)) return;
-  // Sorted here rather than with orderBy, which would need a composite index.
+  if (attempts.docs.length === 0 && !list.exists) return;
   const archive = (
     await session
       .collection('archived_responses')
@@ -314,6 +292,15 @@ async function moveRemovedAttempts(
     .map((d) => ({ d, at: Number(d.data()?.archivedAt) || 0 }))
     .filter((a) => Math.abs(a.at - w.eventAt) <= ARCHIVE_MATCH_MS)
     .sort((a, b) => b.at - a.at)[0]?.d;
+  const retry = attempts.docs.length === 0 && rejoined;
+  if (retry) {
+    if (!archive) return;
+    const saved = await archive.ref
+      .collection(QUIZ_ATTEMPTS_SUBCOLLECTION)
+      .get();
+    for (const d of saved.docs)
+      movedNs.add(Number(d.data()?.n) || Number(d.id));
+  }
   for (const d of attempts.docs) {
     if (archive) {
       await archive.ref
@@ -326,15 +313,16 @@ async function moveRemovedAttempts(
   if (list.exists) {
     const raw: unknown = list.data()?.attempts;
     const scores = Array.isArray(raw) ? (raw as IndexAttempt[]) : [];
-    // On a rejoined key only the moved attempts' entries go; the new occupant's stay.
-    const moved = rejoined ? scores.filter((s) => movedNs.has(s.n)) : scores;
-    if (archive) {
+    const isMoved = (s: IndexAttempt) =>
+      movedNs.has(s.n) && (typeof s.at !== 'number' || s.at <= w.eventAt);
+    const moved = rejoined ? scores.filter(isMoved) : scores;
+    if (archive && (!retry || moved.length > 0)) {
       await archive.ref.set({ attemptScores: moved }, { merge: true });
     }
     if (!rejoined) await list.ref.delete();
     else if (moved.length > 0)
       await list.ref.update({
-        attempts: scores.filter((s) => !movedNs.has(s.n)),
+        attempts: scores.filter((s) => !isMoved(s)),
       });
   }
 }
@@ -347,7 +335,6 @@ export interface AttemptGradeWrite {
   after: Doc | undefined;
 }
 
-/** A teacher grade on an earlier attempt's copy rescores that attempt's entry. */
 export async function applyAttemptGradeWrite(
   db: Firestore,
   w: AttemptGradeWrite
@@ -363,20 +350,16 @@ export async function applyAttemptGradeWrite(
       .collection(QUIZ_ATTEMPTS_SUBCOLLECTION)
       .doc(String(w.n));
     const listRef = scoresRef(db, w.sessionId, w.responseKey);
-    // The index kill switch also covers this row write; the score list doesn't depend on it.
     const indexOn = await isGradeIndexEnabled(db);
     const rowRescored = await db.runTransaction(async (tx) => {
       const [copySnap, list] = await Promise.all([
         tx.get(copyRef),
         tx.get(listRef),
       ]);
-      // Score the copy as it is now, so out-of-order events settle on the latest grade.
       const fresh: Doc | undefined = copySnap.data();
-      // No list means the response was removed or never scored.
       if (!fresh || !list.exists) return false;
       const studentUid =
         typeof fresh.studentUid === 'string' ? fresh.studentUid : '';
-      // The Gradebook row keeps its own attempt list, so it takes the same rescore.
       const indexRef =
         indexOn && studentUid
           ? db
@@ -384,7 +367,6 @@ export async function applyAttemptGradeWrite(
               .doc(rowId('quiz', w.sessionId, studentUid))
           : null;
       const newSnap = indexRef ? await tx.get(indexRef) : null;
-      // A row still at its pre-kind id takes the rescore until the recompute migrates it.
       const legacyRef =
         indexRef && !newSnap?.exists
           ? db.collection(GRADE_INDEX).doc(legacyRowId(w.sessionId, studentUid))
@@ -392,14 +374,12 @@ export async function applyAttemptGradeWrite(
       const legacySnap = legacyRef ? await tx.get(legacyRef) : null;
       const indexSnap = newSnap?.exists ? newSnap : legacySnap;
       const targetRef = newSnap?.exists ? indexRef : legacyRef;
-      // A stored (published) score would mask the new grade.
       const score = ctx.score(
         studentUid,
         {
           ...fresh,
           score: null,
           status: 'completed',
-          // Score the copy as its own attempt so the teacher's pick for it still applies.
           completedAttempts: w.n,
         },
         w.responseKey
@@ -417,7 +397,6 @@ export async function applyAttemptGradeWrite(
         updatedAt: now,
       });
       if (targetRef && indexSnap?.exists) {
-        // Another kind's row at this id never takes quiz scores; the requeued recompute rewrites it.
         if ((indexSnap.data()?.kind ?? 'quiz') !== 'quiz') return true;
         const rowAttempts: unknown = indexSnap.data()?.attempts;
         tx.update(targetRef, {
@@ -431,7 +410,6 @@ export async function applyAttemptGradeWrite(
       }
       return indexRef !== null;
     });
-    // Requeue the session so a recompute this update would skip still runs and the cell catches up.
     if (rowRescored) await markSessionDirty(db, 'quiz', w.sessionId);
   } catch (err) {
     logger.error('quizAttemptHistory: grade rescore failed', {
@@ -444,7 +422,6 @@ export async function applyAttemptGradeWrite(
   }
 }
 
-/** True when an attempt holds anything the student answered; blank text or an abandoned question doesn't count. */
 export function attemptHasAnswers(d: Doc | undefined): boolean {
   const answers: unknown = d?.answers;
   if (!Array.isArray(answers)) return false;
@@ -452,7 +429,6 @@ export function attemptHasAnswers(d: Doc | undefined): boolean {
     if (!a || typeof a !== 'object') return false;
     const entry = a as Doc;
     if (entry.unresponded) return false;
-    // A paper box waiting on its scan is still an answer.
     if (entry.paperTranscript !== undefined) return true;
     if (Array.isArray(entry.artifacts) && entry.artifacts.length > 0)
       return true;
@@ -460,13 +436,11 @@ export function attemptHasAnswers(d: Doc | undefined): boolean {
   });
 }
 
-/** A retake that was submitted with nothing answered; it must not replace the attempt before it. */
 export function isEmptyRetakeSubmit(w: AttemptWrite): boolean {
   const { before, after } = w;
   return (
     !!before &&
     !!after &&
-    // Only the Submit itself; a later teacher write on a blank attempt leaves it be.
     !isCompleted(before) &&
     isCompleted(after) &&
     !attemptHasAnswers(after) &&
@@ -474,7 +448,6 @@ export function isEmptyRetakeSubmit(w: AttemptWrite): boolean {
   );
 }
 
-// Identity, archive and tab-exit history stay on the live doc; the rest of the attempt comes back from its copy.
 const KEPT_ON_RESTORE = new Set<string>([
   'studentUid',
   'pin',
@@ -486,10 +459,8 @@ const KEPT_ON_RESTORE = new Set<string>([
   'tabExits',
 ]);
 
-/** Server-written count of blank retakes dropped by the restore; the rules' retake cap adds it to completedAttempts. */
 export const DISCARDED_ATTEMPTS_FIELD = 'discardedAttempts';
 
-/** The live-doc patch that puts a saved attempt back as the current one. */
 export function restorePatch(copy: Doc, n: number): Doc {
   const del = admin.firestore.FieldValue.delete();
   const patch: Doc = {
@@ -501,12 +472,10 @@ export function restorePatch(copy: Doc, n: number): Doc {
     if (KEPT_ON_RESTORE.has(f)) continue;
     patch[f] = copy[f] !== undefined ? copy[f] : del;
   }
-  // The copy's score predates grades given on it since; scoring reads its grading instead.
   patch.score = null;
   return patch;
 }
 
-/** Puts the last answered attempt back when a retake is submitted blank; 'none' leaves the blank attempt to be saved as usual. */
 export async function restoreEarlierAttempt(
   db: Firestore,
   w: AttemptWrite
@@ -517,7 +486,6 @@ export async function restoreEarlierAttempt(
   const restored = await db.runTransaction(async (tx) => {
     const liveSnap = await tx.get(liveRef);
     const live: Doc | undefined = liveSnap.data();
-    // The live doc moved on (a retry after the restore, or a rejoin whose own event saves this attempt).
     if (
       !live ||
       !isCompleted(live) ||
@@ -536,7 +504,6 @@ export async function restoreEarlierAttempt(
     );
     if (!keep) return 'none' as const;
     const later = copies.filter((c) => c.n > keep.n);
-    // Only blank attempts are ever dropped.
     if (later.some((c) => attemptHasAnswers(c.data))) return 'none' as const;
     const list = await tx.get(listRef);
     const studentUid =
@@ -556,17 +523,13 @@ export async function restoreEarlierAttempt(
 
     const count = (v: unknown): number =>
       typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
-    // Only a submit that raised completedAttempts used a slot; a sweep's blank finalize doesn't.
     const discarded =
       count(live[DISCARDED_ATTEMPTS_FIELD]) +
       Math.max(0, count(live.completedAttempts) - keep.n);
     tx.update(liveRef, {
       ...restorePatch(keep.data, keep.n),
-      // The dropped retake still used a slot.
       [DISCARDED_ATTEMPTS_FIELD]: discarded,
     });
-    // The copy is the live attempt's again, so later grades follow it.
-    // One past this event, so a retry of it can't write the blank attempt over the copy.
     tx.update(keep.ref, {
       closed: admin.firestore.FieldValue.delete(),
       eventAt: w.eventAt + 1,
@@ -612,7 +575,6 @@ export async function restoreEarlierAttempt(
   return 'restored';
 }
 
-/** Response trigger body; failures are logged and rethrown so the trigger retries (the copy writes are idempotent). */
 export async function applyAttemptWrite(
   db: Firestore,
   w: AttemptWrite
@@ -631,7 +593,6 @@ export async function applyAttemptWrite(
         await saveAttempt(db, w, action.data, action.n, false);
         return;
       case 'retake':
-        // Grades leave the live doc only once a copy holds them.
         if (
           (await saveAttempt(db, w, action.data, action.n, true)) !== 'skipped'
         ) {

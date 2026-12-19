@@ -25,23 +25,18 @@ import { freshArticleOf } from './freshserviceArticles';
 
 export const FRESHSERVICE_FEATURE = 'freshservice-sync';
 export const LIVE_TOUR_FRESHSERVICE_FEATURE = 'live-tour-freshservice';
-/** The folder a live tour's first article goes to when one with this name exists. */
 export const LIVE_TOUR_FOLDER_NAME = 'SpartBoard';
 
-/** Web tours (the default) or Help Center live tours. */
 export type FreshserviceTourKind = 'web' | 'live';
 
-/** The saved site and folder, and whether the API key secret is set. */
 export interface FreshserviceStatus {
   domain: string;
   folderId: string;
   hasKey: boolean;
 }
 
-/** Who can see a new folder: 1 everyone, 2 signed-in users, 3 agents only. */
 export type FreshserviceVisibility = 1 | 2 | 3;
 
-/** Where one tour's article goes and how it is labelled. */
 export interface ArticleOptions {
   folderId: string;
   tags: string[];
@@ -60,7 +55,6 @@ export interface FreshserviceCategory {
   folders: FreshserviceFolder[];
 }
 
-/** The site's categories and folders, plus what this tour last used. */
 export interface FreshserviceCatalog {
   ready: boolean;
   categories: FreshserviceCategory[];
@@ -88,7 +82,6 @@ type Request =
       options?: ArticleOptions;
     } & Live);
 
-/** Only a live tour request names its kind, so web tour requests stay as they were. */
 const liveOf = (kind: FreshserviceTourKind): Live =>
   kind === 'live' ? { kind: 'live' } : {};
 
@@ -97,13 +90,11 @@ const call = <T>(data: Request) =>
     timeout: 130_000,
   })(data).then((r) => r.data);
 
-/** May this person send tours to FreshService: an admin with the flag, or a tour author while it is on. */
 export function useCanFreshservice(): boolean {
   const access = useTourAuthor();
   return access.author && access.passes(FRESHSERVICE_FEATURE);
 }
 
-/** Live tours are admin-made, so only an admin with the flag sends them. */
 export function useCanLiveTourFreshservice(): boolean {
   const auth = useContext(AuthContext);
   return (
@@ -112,7 +103,6 @@ export function useCanLiveTourFreshservice(): boolean {
   );
 }
 
-/** The saved site and folder stay with admins (WEB_TOUR_AUTHORS.md B5); false outside an auth provider. */
 export function useCanFreshserviceSettings(): boolean {
   const auth = useContext(AuthContext);
   return !!auth?.isAdmin && auth.canAccessFeature(FRESHSERVICE_FEATURE);
@@ -124,7 +114,6 @@ export const loadFreshserviceStatus = () =>
 export const saveFreshserviceSettings = (domain: string, folderId: string) =>
   call<FreshserviceStatus>({ action: 'save', domain, folderId });
 
-/** Comma-separated words as a list, blanks dropped. */
 export const termsOf = (text: string): string[] =>
   text
     .split(',')
@@ -160,7 +149,6 @@ export const createFreshserviceFolder = (
     ...liveOf(kind),
   });
 
-/** The folder named SpartBoard, in any category; the first match wins. */
 export function liveTourFolderOf(
   categories: readonly FreshserviceCategory[]
 ): string | null {
@@ -174,20 +162,17 @@ export function liveTourFolderOf(
 export type SendResult =
   { kind: 'sent'; missing: number } | { kind: 'not-set-up' };
 
-/** Sends the published steps to the tour's FreshService article; without options it keeps the tour's last folder and labels. */
 export async function sendTourToFreshservice(
   setId: string,
   labels: StepsLabels,
   published?: GuidedLearningSet,
   options?: ArticleOptions
 ): Promise<SendResult> {
-  // Ask first, so a site with no FreshService setup never downloads the pictures.
   const status = await loadFreshserviceStatus();
   if (!status.hasKey || !status.domain || !status.folderId)
     return { kind: 'not-set-up' };
   const set = published ?? (await loadPublishedTour(setId))?.set;
   if (!set) throw new Error('The tour is not published');
-  // JPEG keeps a long tour under the callable's 10 MB request limit.
   const { steps, pictures, missing } = await webTourExportParts(
     setId,
     set,
@@ -202,7 +187,6 @@ export async function sendTourToFreshservice(
   return res.sent ? { kind: 'sent', missing } : { kind: 'not-set-up' };
 }
 
-/** Sends a published live tour's steps to its FreshService article; without options it keeps the last folder and labels. */
 export async function sendLiveTourToFreshservice(
   setId: string,
   labels: StepsLabels,
@@ -227,7 +211,6 @@ export async function sendLiveTourToFreshservice(
   return res.sent ? { kind: 'sent', missing } : { kind: 'not-set-up' };
 }
 
-/** After a live tour is published again, its article follows; a tour never sent, or a web tour, is left alone. */
 export async function refreshLiveTourArticle(setId: string): Promise<void> {
   try {
     const snap = await getDoc(doc(db, 'freshservice_articles', setId));

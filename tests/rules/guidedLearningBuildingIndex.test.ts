@@ -1,8 +1,3 @@
-// Firestore security-rules regression for `/building_guided_learning_index/{setId}`:
-// staff-only reads (same as the full building sets), writable by no client.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

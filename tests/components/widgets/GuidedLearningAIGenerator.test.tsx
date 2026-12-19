@@ -13,12 +13,6 @@ import {
 } from '@testing-library/react';
 import type { GuidedLearningSet } from '@/types';
 
-// Generator hand-off and container-query sizing.
-
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
-
 const generateGuidedLearningMock = vi.fn();
 const storageUpload = vi.hoisted(() =>
   vi.fn().mockResolvedValue({
@@ -60,8 +54,6 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 
-// The Drive pickers pull in Google APIs — stub them so the generator
-// renders without a real gapi/GIS SDK loaded.
 vi.mock('@/components/common/DriveImagePicker', () => ({
   DriveImagePicker: () => null,
 }));
@@ -69,16 +61,8 @@ vi.mock('@/components/common/DriveFileAttachment', () => ({
   DriveFileAttachment: () => null,
 }));
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 import { GuidedLearningAIGenerator } from '@/components/widgets/GuidedLearning/components/GuidedLearningAIGenerator';
 
-/**
- * Seed the generator's `images` state by driving the hidden file input.
- * This is the same code path teachers use when picking files from disk.
- */
 async function seedOneImage() {
   const file = new File(['fake-image-bytes'], 'diagram.png', {
     type: 'image/png',
@@ -93,10 +77,6 @@ async function seedOneImage() {
     expect(screen.getByText(/1 image/i)).toBeInTheDocument();
   });
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('GuidedLearningAIGenerator — generate', () => {
   beforeEach(() => {
@@ -178,10 +158,6 @@ describe('GuidedLearningAIGenerator — media home', () => {
 
 describe('GuidedLearningAIGenerator — cqmin scaling', () => {
   it('sizes text and icons with cqmin source, never cqh/cqw', () => {
-    // Same jsdom limitation as GuidedLearningResults.test.tsx: the CSS
-    // parser doesn't recognize `min()`/`clamp()`, so React never writes
-    // those inline-style values to the DOM here — assert on the source
-    // instead of the rendered output.
     const source = readFileSync(
       resolve(
         __dirname,
@@ -193,9 +169,6 @@ describe('GuidedLearningAIGenerator — cqmin scaling', () => {
     expect(cqminMatches.length).toBeGreaterThan(20);
     expect(source).not.toMatch(/\bcqh\b/);
     expect(source).not.toMatch(/\bcqw\b/);
-    // The per-image caption textarea is text a teacher types into, not
-    // display text — it should floor at a readable size rather than
-    // shrinking unbounded with `min()` on a narrowed widget.
     expect(source).toMatch(/clamp\(10px, 4cqmin, 11px\)/);
   });
 });

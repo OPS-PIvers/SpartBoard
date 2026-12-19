@@ -21,12 +21,10 @@ type Cutoffs = { proficient: number; approaching: number };
 
 interface State {
   plcId: string | null;
-  /** undefined while loading, null when the PLC has no set. */
   body: GradebookSettingsBody | null | undefined;
   cutoffs: Cutoffs | null;
 }
 
-/** D16 PLC Gradebook subsection: `meta/gradebookSettings` plus the cutoffs on `meta/learningTargets`. */
 export function usePlcGradebookSettings(plcId: string, plcName: string) {
   const { user } = useAuth();
   const uid = user?.uid ?? null;

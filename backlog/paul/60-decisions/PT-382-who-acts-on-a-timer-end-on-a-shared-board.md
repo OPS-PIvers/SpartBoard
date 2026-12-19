@@ -1,0 +1,2 @@
+- [ ] **PT-382 🤖 Who acts on a timer end on a shared board?** (AB-138). On a synced shared board, the host's and a co-teacher's copies can both act on one timer end (pick, advance or rotate twice). Fix A claims it once on the shared board (a rules change). Fix B lets only the host's copy act, so nothing happens while the host is offline. Recommended: A.
+  > Ask me on a decision card. Write my answer into AB-138 and move it to Ready.

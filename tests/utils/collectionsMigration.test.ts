@@ -72,6 +72,6 @@ describe('migrateBoardForCollections', () => {
   it('returns the exact same reference when no migration is needed', () => {
     const board = mkBoard({ collectionId: 'c1', isPinned: false });
     const result = migrateBoardForCollections(board);
-    expect(result).toBe(board); // strict reference equality
+    expect(result).toBe(board);
   });
 });

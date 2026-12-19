@@ -3,7 +3,6 @@ import { WIDGET_DEFAULTS } from './widgetDefaults';
 
 export interface WidgetEnvelope {
   minSize: { w: number; h: number };
-  /** Supported width / height range. */
   aspectRange: { min: number; max: number };
 }
 
@@ -22,15 +21,11 @@ export const GENERIC_ASPECT_RANGE = { min: 0.25, max: 4 } as const;
 export const LARGE_SIZE = { w: 1400, h: 900 } as const;
 export const MAXIMIZED_SIZE = { w: 1920, h: 1080 } as const;
 
-// Floors that differ from the generic default; only these lift a stored size on render.
 const EXPLICIT_MIN_SIZES: Partial<
   Record<WidgetType, { w: number; h: number }>
 > = {
-  // Small on purpose: a bookmark that reads like a floating icon.
   url: { w: 80, h: 80 },
-  // min(w,h) must stay above ~240 so the pyramid's cqmin clamp() floors never bind.
   'blooms-taxonomy': { w: 280, h: 300 },
-  // Four tabs and the level switcher need room to stay tappable.
   'ai-responsible-use': { w: 220, h: 300 },
 };
 
@@ -51,7 +46,6 @@ export const WIDGET_ENVELOPES: Record<WidgetType, WidgetEnvelope> =
     ])
   ) as Record<WidgetType, WidgetEnvelope>;
 
-// Falls back for a stored type with no envelope (e.g. an internal tool saved as a widget), so it can't crash the board.
 export const getWidgetMinSize = (type: WidgetType): { w: number; h: number } =>
   (WIDGET_ENVELOPES as Partial<Record<string, WidgetEnvelope>>)[type]
     ?.minSize ?? GENERIC_MIN_SIZE;
@@ -59,7 +53,6 @@ export const getWidgetMinSize = (type: WidgetType): { w: number; h: number } =>
 export const hasExplicitMinSize = (type: WidgetType): boolean =>
   WIDGET_TYPES_WITH_EXPLICIT_MIN.has(type);
 
-// Largest box of the given aspect that fits inside the large size, raised to the min size.
 const fitAspect = (
   aspect: number,
   min: { w: number; h: number }

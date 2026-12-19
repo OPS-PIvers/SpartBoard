@@ -1,10 +1,3 @@
-/**
- * Mid-attempt window close (M17 §3a-D): when `session.closeAt` passes while
- * a student has an attempt open, the client auto-submits what's answered
- * with a brief non-blocking notice — never a silent rules rejection.
- * Comparisons use the server-offset clock (`utils/serverTime.getServerNow`),
- * mocked here so the test controls "now" directly.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
@@ -48,7 +41,6 @@ const {
   };
 });
 
-// M17 C3/F2 — the student's own pointer doc; null for an untargeted assignment.
 vi.mock('@/hooks/useStudentAssignmentPointer', () => ({
   useStudentAssignmentPointer: () => hookState.pointer,
 }));
@@ -207,9 +199,6 @@ describe('QuizStudentApp — mid-attempt window close', () => {
 
     render(<QuizStudentApp />);
 
-    // Completed status short-circuits ActiveQuiz to a different screen, but
-    // regardless of which screen renders, completeQuiz must not be called
-    // again for an already-completed response.
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(mockCompleteQuiz).not.toHaveBeenCalled();
   });
@@ -233,7 +222,6 @@ describe('QuizStudentApp — mid-attempt window close', () => {
       screen.queryByText(/assignment closed\. Your answers were submitted/i)
     ).not.toBeInTheDocument();
 
-    // The trigger ref must be reset on failure so a retry can succeed.
     mockCompleteQuiz.mockResolvedValueOnce(undefined);
     const retryButton = screen.getByRole('button', { name: /retry/i });
     retryButton.click();
@@ -269,8 +257,6 @@ describe('QuizStudentApp — mid-attempt window close', () => {
     expect(
       await screen.findByText(/couldn.t submit\. Check your connection/i)
     ).toBeInTheDocument();
-    // Honest copy: work is not submitted, and points to the existing
-    // teacher-unlock/extension flow rather than implying success.
     expect(screen.getByText(/ask your teacher/i)).toBeInTheDocument();
     expect(
       screen.queryByText(/assignment closed\. Your answers were submitted/i)
@@ -278,8 +264,6 @@ describe('QuizStudentApp — mid-attempt window close', () => {
   });
 });
 
-// M17 F2 — the pointer's top-level `closeAt` is this student's effective
-// close, so an extension must outrank the session's own bound here.
 describe('QuizStudentApp — per-student window shift', () => {
   function buildPointer(
     closeAt: number

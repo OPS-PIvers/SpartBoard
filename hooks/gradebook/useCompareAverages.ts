@@ -8,11 +8,10 @@ import {
   type GradebookSettingsBody,
   type ProficiencyScale,
 } from '@/utils/gradebook/gradebookCore';
-import { countedPct, mean } from '@/utils/gradebook/gradebookAnalysis';
+import { countedPct, mean } from '@/utils/analysis/analysisData';
 
 const NO_BUILDINGS: string[] = [];
 
-/** D32 Compare classes: another of the teacher's rosters' assignment averages; null while loading. */
 export function useCompareAverages(
   rosterId: string | null,
   configs: ReadonlyMap<string, GradebookColumnConfig | null>,
@@ -20,14 +19,12 @@ export function useCompareAverages(
   settings: GradebookSettingsBody,
   scale: ProficiencyScale
 ): Map<string, number | null> | null {
-  // Read without throwing so the fixture harness (no auth provider) still renders.
   const auth = useContext(AuthContext);
   const source = useGradebookSource(
     rosterId ? (auth?.user?.uid ?? null) : null,
     rosterId,
     auth?.orgId ?? null,
     auth?.selectedBuildings ?? NO_BUILDINGS,
-    // Scores resolve with this class's flag settings so both columns count flags alike.
     { settings, scale, loading: false }
   );
   return useMemo(() => {

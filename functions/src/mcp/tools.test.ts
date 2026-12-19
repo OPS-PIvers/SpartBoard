@@ -17,6 +17,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   writingOn: vi.fn(),
+  learningOn: vi.fn(),
   speakGranted: vi.fn(() => Promise.resolve(false)),
   compute: vi.fn(),
   isAdmin: vi.fn(),
@@ -63,6 +64,10 @@ vi.mock('./writingTools', async (importOriginal) => ({
         "The Writing widget isn't turned on for this account yet."
       );
   },
+}));
+vi.mock('./learningTools', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./learningTools')>()),
+  learningOn: mocks.learningOn,
 }));
 vi.mock('../flashcardRescore', () => ({
   handleRescoreFlashcardCheck: mocks.rescore,
@@ -222,7 +227,14 @@ function fakeDb(seed: Record<string, Data> = {}, hooks: FakeHooks = {}) {
           );
           if (stale)
             return Promise.reject(
-              Object.assign(new Error('precondition'), { code: 9 })
+              Object.assign(new Error('precondition'), {
+                code: staged.some(
+                  ([r, d]) =>
+                    typeof d === 'function' && !docs.has(r.path as string)
+                )
+                  ? 5
+                  : 9,
+              })
             );
           staged.forEach(([r, d]) => {
             const path = r.path as string;
@@ -551,7 +563,6 @@ describe('flashcard Speak (S10)', () => {
     tokens: ['o', 'l', 'a'],
     stress: [0],
   });
-  // Echoes each term; a term containing "?" comes back flagged for the teacher.
   const fakeLookup = (input: {
     dialects: string[];
     terms: { cardId: string; term: string }[];
@@ -782,7 +793,6 @@ describe('flashcard Speak (S10)', () => {
     const refs = (saved.cards as { speak: { refs: unknown[] } }[]).map(
       (c) => c.speak.refs.length
     );
-    // Both district accents keep their espeak refs; the last cards lose their voices.
     expect(refs[0]).toBe(10);
     expect(refs[499]).toBe(2);
   });
@@ -864,7 +874,6 @@ describe('flashcard Speak (S10)', () => {
     )[0].speak as { refs: unknown[]; confirmedAt?: number };
     expect(speak.refs).toHaveLength(2);
     expect(speak.confirmedAt).toBe(5);
-    // Voice refs don't make the card look stale for its dialects.
     await call('update_flashcard_set', { set_id: 's1', title: 'Animales 3' });
     expect(mocks.compute).toHaveBeenCalledTimes(1);
   });
@@ -1324,12 +1333,46 @@ describe('restore_revision', () => {
       set_id: id,
       title: 'Renamed',
     });
-    expect(res.error).toMatch(/Sharing for this set changed/);
+    expect(res.error).toMatch(/share link is broken/);
     expect(fx.docs.has(share)).toBe(false);
     expect(fx.docs.get(setPath(id))).toMatchObject({
       title: 'Mine',
       publicShareId: null,
     });
+  });
+
+  it('refuses when the share is revoked between the check and the commit', async () => {
+    const share = 'public_flashcard_sets/my-share';
+    let revoke = false;
+    const fx = fakeDb(
+      {},
+      {
+        beforeCommit: () => {
+          if (!revoke) return;
+          revoke = false;
+          fx.docs.delete(share);
+        },
+      }
+    );
+    const call = await connect(fx.db);
+    const made = await call('create_flashcard_set', {
+      title: 'Mine',
+      cards: [card(1)],
+    });
+    const id = made.set_id as string;
+    fx.docs.set(share, { teacherUid: 'u1', setId: id, title: 'Mine' });
+    fx.docs.set(setPath(id), {
+      ...(fx.docs.get(setPath(id)) as Data),
+      publicShareId: 'my-share',
+    });
+    revoke = true;
+    const res = await call('update_flashcard_set', {
+      set_id: id,
+      title: 'Renamed',
+    });
+    expect(res.error).toMatch(/changed in SpartBoard/);
+    expect(fx.docs.has(share)).toBe(false);
+    expect(fx.docs.get(setPath(id))).toMatchObject({ title: 'Mine' });
   });
 
   it('refuses to overwrite a set changed in SpartBoard mid-save', async () => {
@@ -1414,18 +1457,38 @@ describe('hiddenToolsFor', () => {
     mocks.isAdmin.mockResolvedValue(false);
     mocks.resultsOn.mockResolvedValue(false);
     mocks.writingOn.mockResolvedValue(false);
+    mocks.learningOn.mockResolvedValue(false);
     const hidden = await hiddenToolsFor(ctxFor(fakeDb().db));
     expect([...hidden].sort()).toEqual([
+      'add_component_to_sketch',
+      'create_learning_module',
+      'create_learning_path',
       'create_live_tour',
+      'create_sketch',
       'create_web_tour',
       'create_writing_assignment',
+      'delete_sketch_component',
+      'get_learning_module',
+      'get_learning_path',
       'get_live_tour',
       'get_mini_app_results_summary',
+      'get_sketch',
       'get_web_tour',
       'get_web_tour_step_picture',
       'get_writing_assignment',
+      'list_learning_modules',
+      'list_sketch_components',
+      'list_sketches',
       'list_web_tours',
       'list_writing_assignments',
+      'mark_sketch_built',
+      'open_sketch_canvas',
+      'save_sketch_canvas',
+      'save_sketch_component',
+      'save_sketch_component_canvas',
+      'update_learning_module',
+      'update_learning_path',
+      'update_sketch',
       'update_web_tour_settings',
       'update_web_tour_steps',
       'update_web_tour_text',
@@ -1437,6 +1500,7 @@ describe('hiddenToolsFor', () => {
     mocks.isAdmin.mockResolvedValue(true);
     mocks.resultsOn.mockResolvedValue(true);
     mocks.writingOn.mockResolvedValue(true);
+    mocks.learningOn.mockResolvedValue(true);
     expect((await hiddenToolsFor(ctxFor(fakeDb().db))).size).toBe(0);
   });
 
@@ -1444,10 +1508,12 @@ describe('hiddenToolsFor', () => {
     mocks.isAdmin.mockRejectedValue(new Error('boom'));
     mocks.resultsOn.mockRejectedValue(new Error('boom'));
     mocks.writingOn.mockRejectedValue(new Error('boom'));
+    mocks.learningOn.mockRejectedValue(new Error('boom'));
     const hidden = await hiddenToolsFor(ctxFor(fakeDb().db));
     expect(hidden.has('create_live_tour')).toBe(true);
     expect(hidden.has('get_mini_app_results_summary')).toBe(true);
     expect(hidden.has('get_mini_app_spec')).toBe(false);
     expect(hidden.has('create_writing_assignment')).toBe(true);
+    expect(hidden.has('create_learning_module')).toBe(true);
   });
 });

@@ -1,12 +1,3 @@
-/**
- * Returns a text-safe variant of `accent` so titles colored with the station's
- * accent stay legible over a near-white background. Light accents (yellow,
- * lime, sky, etc.) get pushed darker via HSL until the relative luminance
- * gives ≥ 4.5:1 contrast against white (the WCAG AA threshold for body text).
- *
- * Returns the original color when its contrast against white already passes.
- */
-
 const TARGET_CONTRAST = 4.5;
 const WHITE_LUMINANCE = 1;
 
@@ -96,24 +87,16 @@ export function getAccessibleAccentText(accent: string): string {
   const rgb = parseHex(accent);
   if (!rgb) return accent;
 
-  // Already passes the contrast check? Preserve the original color.
   if (contrastVsWhite(rgb) >= TARGET_CONTRAST) {
-    // Always re-emit normalized #rrggbb so callers don't see a mix of formats.
     return toHex(rgb);
   }
 
   const [h, s, origL] = rgbToHsl(...rgb);
-  // Step lightness down from the original value until contrast clears the
-  // 4.5:1 bar (or we hit black). Starting from the original lightness rather
-  // than a hard-coded 0.5 preserves the lightest accessible variant of the
-  // color — starting from 0.5 would overshoot for colors whose accessible
-  // range lies above l=0.5 (blue-violets, purples, desaturated reds).
   let l = origL;
   for (let i = 0; i < 50; i++) {
-    const candidate = hslToRgb(h, s, l);
-    if (contrastVsWhite(candidate) >= TARGET_CONTRAST) {
-      return toHex(candidate);
-    }
+    const hex = toHex(hslToRgb(h, s, l));
+    const quantized = parseHex(hex);
+    if (quantized && contrastVsWhite(quantized) >= TARGET_CONTRAST) return hex;
     l -= 0.02;
     if (l <= 0) break;
   }

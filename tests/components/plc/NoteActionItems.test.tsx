@@ -10,8 +10,6 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-// dnd-kit needs a layout engine jsdom doesn't have, so the list is stubbed to
-// render the rows it was given plus a button that fires `onReorder` reversed.
 vi.mock('@/components/common/SortableList', () => ({
   SortableList: <T,>({
     items,

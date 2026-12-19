@@ -24,7 +24,10 @@ import {
   type TimeToolVisualType,
   type TimeToolClockStyle,
 } from '@/config/timeTool';
+import { Checkbox } from '@/components/common/Checkbox';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Select } from '@/components/common/Select';
 interface TimeToolConfigurationPanelProps {
   config: TimeToolGlobalConfig;
   onChange: (newConfig: TimeToolGlobalConfig) => void;
@@ -43,8 +46,6 @@ const COLOR_CLASSES: Record<string, string> = {
   red: 'bg-red-500 text-white border-red-500',
 };
 
-// Labelled option lists derived from the shared canonical value sets so a new
-// mode/style added in config/timeTool.ts surfaces here automatically.
 const MODE_LABELS: Record<TimeToolMode, string> = {
   timer: 'Timer',
   stopwatch: 'Stopwatch',
@@ -97,7 +98,6 @@ export const TimeToolConfigurationPanel: React.FC<
   const defaultAlertSoundLabelId = useId();
   const defaultFontSelectId = useId();
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
@@ -130,9 +130,6 @@ export const TimeToolConfigurationPanel: React.FC<
   const durationRemainingSeconds = durationSeconds % 60;
 
   const handleDurationChange = (minutes: number, seconds: number) => {
-    // Clamp to the shared ceiling: the minutes field only advises max via
-    // HTML, so keyboard entry above it would otherwise persist a value the
-    // validator later clamps — making the saved field re-display differently.
     const total = Math.min(
       TIME_TOOL_MAX_DURATION_SECONDS,
       Math.max(0, minutes * 60 + seconds)
@@ -422,17 +419,19 @@ export const TimeToolConfigurationPanel: React.FC<
               })}
             </div>
             {currentBuildingConfig.themeColor && (
-              <button
-                {...tourFieldAttr(
+              <TextLinkButton
+                onClick={() => handleUpdateBuilding({ themeColor: undefined })}
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'time-tool',
                   'clearThemeColor'
                 )}
-                onClick={() => handleUpdateBuilding({ themeColor: undefined })}
-                className="mt-1.5 text-xxs text-slate-400 hover:text-red-500 font-bold transition-colors"
+                tone="danger-hover"
+                size="xxs"
+                className="mt-1.5"
               >
                 Clear accent color
-              </button>
+              </TextLinkButton>
             )}
           </div>
           <button
@@ -455,21 +454,20 @@ export const TimeToolConfigurationPanel: React.FC<
           <SettingsLabel className="mb-1" htmlFor={defaultFontSelectId}>
             Default Font
           </SettingsLabel>
-          <select
+          <Select
             id={defaultFontSelectId}
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'time-tool',
               'fontFamily'
             )}
             value={currentBuildingConfig.fontFamily ?? 'global'}
-            onChange={(e) =>
+            onChange={(next) =>
               handleUpdateBuilding({
-                fontFamily:
-                  e.target.value === 'global' ? undefined : e.target.value,
+                fontFamily: next === 'global' ? undefined : next,
               })
             }
-            className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+            size="sm"
           >
             {FONTS.map((f) => (
               <option key={f.id} value={f.id}>
@@ -478,7 +476,7 @@ export const TimeToolConfigurationPanel: React.FC<
                   : `${f.label} (${f.icon})`}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Timer End Traffic Light Color */}
@@ -545,17 +543,16 @@ export const TimeToolConfigurationPanel: React.FC<
           </p>
         </div>
         <div className="flex items-center">
-          <input
-            type="checkbox"
-            {...tourFieldAttr(
+          <Checkbox
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'time-tool',
               'timerEndTriggerRandom'
             )}
-            aria-labelledby="time-tool-trigger-random-label"
+            ariaLabelledBy="time-tool-trigger-random-label"
             checked={currentBuildingConfig.timerEndTriggerRandom ?? false}
-            onChange={(e) =>
-              handleUpdateBuilding({ timerEndTriggerRandom: e.target.checked })
+            onChange={(checked) =>
+              handleUpdateBuilding({ timerEndTriggerRandom: checked })
             }
           />
         </div>
@@ -571,17 +568,16 @@ export const TimeToolConfigurationPanel: React.FC<
           </p>
         </div>
         <div className="flex items-center">
-          <input
-            type="checkbox"
-            {...tourFieldAttr(
+          <Checkbox
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'time-tool',
               'timerEndTriggerNextUp'
             )}
-            aria-labelledby="time-tool-trigger-nextup-label"
+            ariaLabelledBy="time-tool-trigger-nextup-label"
             checked={currentBuildingConfig.timerEndTriggerNextUp ?? false}
-            onChange={(e) =>
-              handleUpdateBuilding({ timerEndTriggerNextUp: e.target.checked })
+            onChange={(checked) =>
+              handleUpdateBuilding({ timerEndTriggerNextUp: checked })
             }
           />
         </div>
@@ -597,20 +593,19 @@ export const TimeToolConfigurationPanel: React.FC<
           </p>
         </div>
         <div className="flex items-center">
-          <input
-            type="checkbox"
-            {...tourFieldAttr(
+          <Checkbox
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'time-tool',
               'timerEndTriggerStationsRotate'
             )}
-            aria-labelledby="time-tool-trigger-stations-label"
+            ariaLabelledBy="time-tool-trigger-stations-label"
             checked={
               currentBuildingConfig.timerEndTriggerStationsRotate ?? false
             }
-            onChange={(e) =>
+            onChange={(checked) =>
               handleUpdateBuilding({
-                timerEndTriggerStationsRotate: e.target.checked,
+                timerEndTriggerStationsRotate: checked,
               })
             }
           />

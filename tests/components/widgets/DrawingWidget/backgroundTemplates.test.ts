@@ -32,9 +32,6 @@ describe('getBackgroundStyle', () => {
 
 describe('paintBackground', () => {
   const makeCtx = (): CanvasRenderingContext2D => {
-    // jsdom canvases' getContext is stubbed in `tests/setup.ts`; we wrap that
-    // stub with method spies so we can assert call counts. Cast through
-    // `unknown` because the stub is a partial implementation.
     const canvas = document.createElement('canvas');
     canvas.width = 100;
     canvas.height = 100;
@@ -55,8 +52,6 @@ describe('paintBackground', () => {
     const ctx = makeCtx();
     const fillRectSpy = vi.spyOn(ctx, 'fillRect');
     paintBackground(ctx, 'grid', 100, 100);
-    // 24px spacing on 100px canvas → 5 vertical lines (x=0,24,48,72,96)
-    // + 5 horizontal lines. Total = 10 fillRect calls.
     expect(fillRectSpy.mock.calls.length).toBeGreaterThan(0);
   });
 

@@ -1,9 +1,9 @@
-// Icon-only 44×44 speaker (R6: always visible), D2 prominent / ghost variants.
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Square, Volume2 } from 'lucide-react';
+import { Square, Volume2 } from 'lucide-react';
 import type { ReadAloudStatus } from './useQuizReadAloud';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 const VARIANT: Record<'prominent' | 'ghost', string> = {
   prominent:
@@ -46,10 +46,7 @@ export const ReadAloudButton: React.FC<{
       } ${className}`}
     >
       {status === 'loading' ? (
-        <Loader2
-          className="h-5 w-5 animate-spin motion-reduce:animate-none"
-          aria-hidden
-        />
+        <Spinner size="md" className="motion-reduce:animate-none" />
       ) : status === 'playing' ? (
         <Square className="h-4 w-4 fill-current" aria-hidden />
       ) : (

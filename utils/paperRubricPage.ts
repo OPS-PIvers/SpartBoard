@@ -1,8 +1,3 @@
-/**
- * Rubric pages on paper tests (docs/plans/QUIZ_PAPER_RUBRIC_PAGES.md D2-D6).
- * The planner, printer and reader all take positions from here, so they cannot drift.
- */
-
 import type {
   PaperPageItem,
   PaperPageMap,
@@ -35,14 +30,11 @@ import { orderRubricLevels, paperRubricOf } from './rubricPoints';
 
 export type RubricItem = Extract<PaperPageItem, { kind: 'rubric' }>;
 
-/** US Letter landscape: the portrait page turned, so its corner marks land where the portrait marks are (D2). */
 export const LANDSCAPE_WIDTH_MM = PAGE_HEIGHT_MM;
 export const LANDSCAPE_HEIGHT_MM = PAGE_WIDTH_MM;
 
-/** How a landscape page lies on a portrait scan: its top edge along the portrait right edge (`cw`) or left edge (`ccw`). */
 export type LandscapeTurn = 'cw' | 'ccw';
 
-/** A landscape-page point in portrait-page millimetres, so the portrait registration fit maps it to pixels. */
 export function landscapeToPortraitMm(
   p: PointMm,
   turn: LandscapeTurn
@@ -52,7 +44,6 @@ export function landscapeToPortraitMm(
     : { x: p.y, y: PAGE_HEIGHT_MM - p.x };
 }
 
-/** Marker grid keeps the portrait one's inset from the top-right corner. */
 const MARKER_RIGHT_INSET_MM =
   PAGE_WIDTH_MM -
   (MARKER_ORIGIN_MM.x +
@@ -68,7 +59,6 @@ export const LANDSCAPE_MARKER_ORIGIN_MM: PointMm = {
   y: MARKER_ORIGIN_MM.y,
 };
 
-/** Marker cell `index` on a landscape page, in landscape millimetres, filled row-major like the portrait grid. */
 export function landscapeMarkerCellRectMm(index: number): RectMm {
   if (index < 0 || index >= MARKER_CELL_COUNT) {
     throw new RangeError(`marker cell ${index} out of range`);
@@ -83,7 +73,6 @@ export function landscapeMarkerCellRectMm(index: number): RectMm {
   };
 }
 
-/** Student name, test title, class and page, left of the marker. */
 export const LANDSCAPE_HEADER_RECT_MM: RectMm = {
   x: 20,
   y: 20,
@@ -91,7 +80,6 @@ export const LANDSCAPE_HEADER_RECT_MM: RectMm = {
   h: 20,
 };
 
-/** Bottom-centre Spartron band, between the bottom corner windows. */
 export const LANDSCAPE_FOOTER_RECT_MM: RectMm = {
   x: 60,
   y: LANDSCAPE_HEIGHT_MM - 13,
@@ -99,7 +87,6 @@ export const LANDSCAPE_FOOTER_RECT_MM: RectMm = {
   h: 9,
 };
 
-/** Corner windows the reader searches for registration marks, in landscape millimetres. */
 export function landscapeCornerWindowsMm(): RectMm[] {
   const w = CORNER_WINDOW_H_MM;
   const h = CORNER_WINDOW_W_MM;
@@ -111,7 +98,6 @@ export function landscapeCornerWindowsMm(): RectMm[] {
   ];
 }
 
-/** The table's room: under the header, above the bottom corner windows. */
 export const RUBRIC_TABLE_RECT_MM: RectMm = {
   x: 20,
   y: 46,
@@ -119,27 +105,19 @@ export const RUBRIC_TABLE_RECT_MM: RectMm = {
   h: LANDSCAPE_HEIGHT_MM - CORNER_WINDOW_W_MM - 1.5 - 46,
 };
 
-/** Same 5 mm bubble as the MC rows, so the reader's thresholds carry over. */
 export const RUBRIC_BUBBLE_MM = BUBBLE_DIAMETER_MM;
-/** Guide rows print their bubbles side by side at this pitch. */
 export const RUBRIC_BUBBLE_PITCH_MM = 6.5;
-/** Bubble centre's distance in from a cell's right and bottom edges (D3: bottom-right corner). */
 export const RUBRIC_BUBBLE_INSET_X_MM = 2.2 + RUBRIC_BUBBLE_MM / 2;
 export const RUBRIC_BUBBLE_INSET_Y_MM = 1.8 + RUBRIC_BUBBLE_MM / 2;
 export const RUBRIC_CELL_PAD_MM = 2.4;
-/** Room a cell keeps under its text for the bubble. */
 const BUBBLE_ZONE_MM = RUBRIC_BUBBLE_MM + 1.8 + 1;
 const MIN_ROW_MM = 14;
 const MIN_HEADER_MM = 9;
-/** Level text sizes tried, largest first; the smallest also splits the table across pages. */
 export const RUBRIC_TEXT_PT = [9, 8.5, 8, 7.5] as const;
-/** Category name prints this much larger than level text, bold; its description this much smaller. */
 export const RUBRIC_NAME_PT_DELTA = 1;
 export const RUBRIC_DESC_PT_DELTA = -0.5;
-/** The "N pts" line under the category. */
 export const RUBRIC_MAX_PT_DELTA = -1;
 
-/** Lines `text` wraps to in `widthMm` at `pt`, estimated by the sheet's average glyph width so server and client agree. */
 export function rubricTextLines(
   text: string | undefined,
   widthMm: number,
@@ -161,7 +139,6 @@ export function rubricTextLines(
         count += 1;
         used = len;
       }
-      // A word longer than the line breaks across lines.
       while (used > perLine) {
         count += 1;
         used -= perLine;
@@ -173,7 +150,6 @@ export function rubricTextLines(
 
 const lineMm = (pt: number): number => pt * PT_LINE_MM;
 
-/** Level labels the header row prints, when every category has the same ones in the same order; null otherwise. */
 export function sharedLevelLabels(
   rows: readonly (readonly RubricLevel[])[]
 ): string[] | null {
@@ -188,14 +164,12 @@ export function sharedLevelLabels(
     : null;
 }
 
-/** Category column width: narrower as levels add columns; a guide-only rubric gives guidelines the rest. */
 export function rubricCriteriaColMm(columns: number): number {
   return columns >= 5 ? 44 : columns >= 4 ? 48 : 56;
 }
 
 export interface RubricPageInput {
   questionId: string;
-  /** Printed question number. */
   label: string;
   rubric: Rubric;
   order: RubricLevelOrder;
@@ -282,10 +256,6 @@ function bubblesFor(
   });
 }
 
-/**
- * One rubric's page items, one per landscape page. Picks the largest text size that fits one page;
- * at the smallest it splits between categories, repeating the header (D4).
- */
 export function planRubricPages(input: RubricPageInput): RubricItem[] {
   const table = RUBRIC_TABLE_RECT_MM;
   const ordered = input.rubric.criteria.map((c) =>
@@ -382,7 +352,6 @@ export function rubricItemsOf(map: PaperPageMap): RubricItem[] {
   return map.items.filter((i): i is RubricItem => i.kind === 'rubric');
 }
 
-/** Each bubble as a rect, for sampling its fill. */
 export function rubricBubbleRectMm(bubble: PaperRubricLevelBubble): RectMm {
   const r = RUBRIC_BUBBLE_MM / 2;
   return {
@@ -393,7 +362,6 @@ export function rubricBubbleRectMm(bubble: PaperRubricLevelBubble): RectMm {
   };
 }
 
-/** The level a category's fills (one per printed bubble, same order) pick; a blank row is null. */
 export function readRubricCriterion(
   criterion: PaperRubricCriterionItem,
   fills: readonly number[]
@@ -406,7 +374,6 @@ export function readRubricCriterion(
   return { levelId: criterion.levels[read.choice].levelId };
 }
 
-/** Server-side check that the batch map printed this level's bubble for this category on this page (D6). */
 export function isPrintedRubricLevel(
   map: PaperPageMap | undefined,
   questionId: string,
@@ -425,7 +392,6 @@ export function isPrintedRubricLevel(
   );
 }
 
-/** The words each rubric page prints: the rubric of the question its map item names. */
 export function rubricsForPageMaps(
   pageMaps: readonly PaperPageMap[] | undefined,
   rubricOf: (questionId: string) => Rubric | undefined
@@ -442,7 +408,6 @@ export function rubricsForPageMaps(
   );
 }
 
-/** A print job's `rubrics` field, absent when no page prints a rubric. */
 export function rubricsJobField(
   pageMaps: readonly PaperPageMap[] | undefined,
   rubricOf: (questionId: string) => Rubric | undefined
@@ -451,7 +416,6 @@ export function rubricsJobField(
   return rubrics ? { rubrics } : {};
 }
 
-/** The rubric a question's rubric page prints. */
 export const rubricOfQuestion = (
   question: { rubricSnapshot?: Rubric } | undefined
 ): Rubric | undefined => paperRubricOf(question?.rubricSnapshot) ?? undefined;

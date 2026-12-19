@@ -1,11 +1,15 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
-import { Bookmark, X, Check, Loader2 } from 'lucide-react';
+import { Bookmark, X, Check } from 'lucide-react';
 import {
   CUSTOM_WIDGET_ICON_OPTIONS,
   getCustomWidgetIcon,
 } from '@/config/customWidgetIcons';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const COLOR_PRESETS: ReadonlyArray<{ label: string; value: string }> = [
   { label: 'Blue', value: 'bg-blue-500' },
@@ -35,9 +39,6 @@ export const SaveAsWidgetModal: React.FC<SaveAsWidgetModalProps> = ({
   onSave,
   onClose,
 }) => {
-  // Parent renders this modal conditionally on `showSaveAsWidget`, so each
-  // open is a fresh mount and useState initializers naturally re-derive from
-  // the current `defaultTitle` without any reset effect or setState-in-render.
   const [title, setTitle] = useState(defaultTitle);
   const [icon, setIcon] = useState(CUSTOM_WIDGET_ICON_OPTIONS[0].key);
   const [color, setColor] = useState(COLOR_PRESETS[0].value);
@@ -96,21 +97,21 @@ export const SaveAsWidgetModal: React.FC<SaveAsWidgetModalProps> = ({
 
           {/* Title */}
           <div className="space-y-1.5">
-            <label
+            <SectionLabel
+              size="xs"
+              weight="black"
+              space="none"
               htmlFor="save-as-widget-title"
-              className="block text-xs font-black uppercase tracking-widest text-slate-500"
             >
               Title
-            </label>
-            <input
+            </SectionLabel>
+            <TextField
               id="save-as-widget-title"
-              {...tourTypeAttr('mini-app.save-as-widget-title', 'miniApp')}
-              type="text"
+              anchor={tourTypeAttr('mini-app.save-as-widget-title', 'miniApp')}
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={setTitle}
               placeholder="My Mini App"
               autoFocus
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 outline-hidden focus:border-brand-blue-primary"
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && canSave) handleSubmit();
               }}
@@ -119,9 +120,9 @@ export const SaveAsWidgetModal: React.FC<SaveAsWidgetModalProps> = ({
 
           {/* Icon */}
           <div className="space-y-2">
-            <label className="block text-xs font-black uppercase tracking-widest text-slate-500">
+            <SectionLabel size="xs" weight="black" space="none">
               Icon
-            </label>
+            </SectionLabel>
             <div className="grid grid-cols-6 gap-1.5">
               {CUSTOM_WIDGET_ICON_OPTIONS.map((option) => {
                 const Icon = option.icon;
@@ -154,9 +155,9 @@ export const SaveAsWidgetModal: React.FC<SaveAsWidgetModalProps> = ({
 
           {/* Color */}
           <div className="space-y-2">
-            <label className="block text-xs font-black uppercase tracking-widest text-slate-500">
+            <SectionLabel size="xs" weight="black" space="none">
               Color
-            </label>
+            </SectionLabel>
             <div className="flex flex-wrap gap-2">
               {COLOR_PRESETS.map((preset) => {
                 const active = preset.value === color;
@@ -189,28 +190,30 @@ export const SaveAsWidgetModal: React.FC<SaveAsWidgetModalProps> = ({
 
         {/* Footer */}
         <div className="px-5 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             {...tourTypeAttr('mini-app.save-as-widget-cancel', 'miniApp')}
-            className="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition-colors"
+            variant="quiet"
+            textCase="sentence"
+            shape="xl"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={handleSubmit}
             disabled={!canSave}
             {...tourTypeAttr('mini-app.save-as-widget-save', 'miniApp')}
-            className="px-4 py-2 rounded-xl text-sm font-black uppercase tracking-widest bg-brand-blue-primary hover:bg-brand-blue-dark text-white transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-xs"
+            shape="xl"
           >
             {isSaving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Spinner size="sm" />
             ) : (
               <Bookmark className="w-4 h-4" />
             )}
             <span>{isSaving ? 'Saving…' : 'Save Widget'}</span>
-          </button>
+          </Button>
         </div>
       </div>
     </div>

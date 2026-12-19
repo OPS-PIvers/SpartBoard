@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { tourAttr } from '@/config/tourAnchors';
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { Btn } from '@/components/admin/Organization/components/primitives';
-import { Toggle } from '@/components/common/Toggle';
 import {
   GradebookSettingsEditor,
   SECTION,
@@ -18,6 +18,7 @@ import {
   defaultsToClear,
   type DistrictConfig,
 } from '@/utils/gradebook/settingsConfig';
+import { Select } from '@/components/common/Select';
 
 type Saved = Omit<DistrictConfig, 'id'>;
 
@@ -44,7 +45,6 @@ const savedOf = (c: DistrictConfig): Saved => ({
   isDefault: c.isDefault,
 });
 
-/** D16 district configurations: the teacher settings editor, named and targeted to buildings. */
 export const DistrictConfigsCard: React.FC<DistrictConfigsCardProps> = ({
   configs,
   buildings,
@@ -66,7 +66,6 @@ export const DistrictConfigsCard: React.FC<DistrictConfigsCardProps> = ({
     notify(message, { run: () => onSave(c.id, prev) });
   };
 
-  /** Writes `next`, dropping the default from any config it now overlaps. */
   const saveWithDefault = (c: DistrictConfig, next: Saved, message: string) => {
     const cleared = next.isDefault
       ? defaultsToClear(configs, c.id, next.buildingIds)
@@ -178,22 +177,22 @@ export const DistrictConfigsCard: React.FC<DistrictConfigsCardProps> = ({
               }}
             />
           ) : (
-            <select
-              {...tourAttr('admin.gradebook-settings.configuration-select')}
+            <Select
+              anchor={tourAttr('admin.gradebook-settings.configuration-select')}
               id="gb-admin-cfg"
               value={shown.id}
-              className={`${FIELD} flex-1 min-w-0 max-w-[320px]`}
-              onChange={(e) => {
-                setPickedId(e.target.value);
+              onChange={(next) => {
+                setPickedId(next);
                 setConfirmDelete(false);
               }}
+              className="flex-1 min-w-0 max-w-[320px]"
             >
               {configs.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.body.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
           <span className="flex gap-0.5">
             <button
@@ -293,27 +292,25 @@ export const DistrictConfigsCard: React.FC<DistrictConfigsCardProps> = ({
             }}
           />
         </div>
-        <div className="flex items-center gap-3">
-          <span className={ROW_LABEL} id="gb-admin-default">
-            Default for new classes
-          </span>
-          <Toggle
-            anchor={tourAttr('admin.gradebook-settings.default-configuration')}
-            checked={shown.isDefault}
-            onChange={(isDefault) =>
-              saveWithDefault(
-                shown,
-                { ...savedOf(shown), isDefault },
-                isDefault
-                  ? `New classes in these buildings start on ${shown.body.name}`
-                  : `${shown.body.name} is no longer a default`
-              )
-            }
-            size="xs"
-            showLabels={false}
-            label="Default for new classes"
-          />
-        </div>
+        <ToggleRow
+          layout="inline"
+          flush
+          labelClassName={ROW_LABEL}
+          label="Default for new classes"
+          checked={shown.isDefault}
+          onChange={(isDefault) =>
+            saveWithDefault(
+              shown,
+              { ...savedOf(shown), isDefault },
+              isDefault
+                ? `New classes in these buildings start on ${shown.body.name}`
+                : `${shown.body.name} is no longer a default`
+            )
+          }
+          size="xs"
+          showLabels={false}
+          anchor={tourAttr('admin.gradebook-settings.default-configuration')}
+        />
       </section>
 
       <GradebookSettingsEditor

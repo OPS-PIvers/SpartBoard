@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import type { GuidedLearningSet } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { loadBuildingSet, useGuidedLearning } from '@/hooks/useGuidedLearning';
@@ -7,6 +7,7 @@ import { useGuidedLearningAssignments } from '@/hooks/useGuidedLearningAssignmen
 import { normalizeGuidedLearningSet } from '@/components/widgets/GuidedLearning/utils/setMigration';
 import { withFrozenAnswerKeys } from '@/components/widgets/GuidedLearning/utils/resultsScoring';
 import { logError } from '@/utils/logError';
+import { Spinner } from '@/components/common/Spinner';
 
 const GuidedLearningResults = lazy(() =>
   import('@/components/widgets/GuidedLearning/components/GuidedLearningResults').then(
@@ -25,7 +26,6 @@ const Centered: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
-/** GL Results for one assignment, loading its set the way the GL widget does. */
 export const GradebookGuidedLearningResultsContent: React.FC<Props> = ({
   sessionId,
   onClose,
@@ -95,7 +95,7 @@ export const GradebookGuidedLearningResultsContent: React.FC<Props> = ({
   if (!set) {
     return (
       <Centered>
-        <Loader2 className="w-5 h-5 animate-spin" aria-hidden />
+        <Spinner size="md" />
       </Centered>
     );
   }
@@ -103,7 +103,7 @@ export const GradebookGuidedLearningResultsContent: React.FC<Props> = ({
     <Suspense
       fallback={
         <Centered>
-          <Loader2 className="w-5 h-5 animate-spin" aria-hidden />
+          <Spinner size="md" />
         </Centered>
       }
     >

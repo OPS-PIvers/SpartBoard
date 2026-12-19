@@ -1,7 +1,8 @@
-// Registry of every global feature: runtime defaults plus its admin row (docs/plans/shipped/ADMIN_ACCESS_PAGES.md D5).
 import type React from 'react';
 import {
   CircleDot,
+  KeyRound,
+  DoorOpen,
   Clock,
   ClipboardList,
   MonitorPlay,
@@ -48,6 +49,7 @@ import {
   AudioLines,
   StickyNote,
   Table2,
+  ChartColumn,
   Target,
   MousePointerClick,
   TextCursorInput,
@@ -58,7 +60,6 @@ import {
   Wand2,
   Zap,
   Quote,
-  Strikethrough,
   Calculator,
   ListPlus,
   Utensils,
@@ -70,7 +71,9 @@ import {
   Settings2,
   Users,
   UserCheck,
+  History,
   ListTodo,
+  Dices,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -93,7 +96,6 @@ export const FEATURE_CATEGORY_LABELS: Record<FeatureCategory, string> = {
   look: 'Look & feel',
 };
 
-/** Sections of a widget's admin config modal that graduated switches sort into. */
 export type FeatureGroup = 'building' | 'questions' | 'assigning' | 'languages';
 
 export const FEATURE_GROUP_LABELS: Record<FeatureGroup, string> = {
@@ -104,76 +106,25 @@ export const FEATURE_GROUP_LABELS: Record<FeatureGroup, string> = {
 };
 
 export interface FeatureDefault {
-  /** Row name on the admin Access pages. */
   label: string;
-  /** Shorter name inside the owning widget's config modal, which already names the widget. */
   modalLabel?: string;
-  /** Section inside the owning widget's config modal. */
   group?: FeatureGroup;
-  /** Add-on that only works with this feature; nests under it in the config modal. */
   requires?: GlobalFeature;
   icon: React.ElementType;
-  /** One short line under the name. */
   description: string;
-  /** `preview` rows live on the Previews tab until Paul opens them. */
   stage: FeatureStage;
-  /** What happens once it is public: delete the gate, or keep it as a switch. */
   afterLaunch: 'retire' | 'keep';
-  /** Owning widget: once permanent, the switch sits on that widget's card. */
   widget?: WidgetType;
-  /** More widgets whose Settings tab offers this preview's teacher opt-in switch. */
   previewWidgets?: readonly WidgetType[];
-  /** Section on the Features tab; required for permanent rows with no widget or home. */
   category?: FeatureCategory;
-  /** Controlled somewhere other than Features or Previews. */
   home?: 'organization' | 'dock-tool';
-  /** Access level used by the admin UI when no permission doc exists yet. */
   defaultAccessLevel: AccessLevel;
-  /** Enabled value used by the admin UI when no permission doc exists yet. */
   defaultEnabled: boolean;
-  /**
-   * When TRUE, `canAccessFeature(...)` returns true when no permission
-   * doc exists (default-public — the historical baseline). When FALSE,
-   * returns false (default-off).
-   *
-   * Use FALSE for features that depend on external configuration
-   * (OAuth secrets, redirect URIs, API keys) and would surface a
-   * broken UX if the code defaulted to enabled without an explicit
-   * admin opt-in. `personal-spotify` is the current example: shipping
-   * the code is not the same as shipping the OAuth setup.
-   */
   missingDocPublic: boolean;
-  /**
-   * Default minimum tier applied by `canAccessFeature(...)` when NO permission
-   * doc exists (docs/wide-distro-plan.md Phase 3). This is the in-code default
-   * for the wide-distribution Google-API gate: an external/free-tier user is
-   * denied while org + internal pass, without needing a hand-authored admin
-   * doc. Undefined ⇒ no tier floor (the historical baseline; every feature
-   * written before the tier model behaves exactly as before).
-   *
-   * Note: this default ONLY applies to the missing-doc path. Once an admin
-   * persists a `global_permissions/{featureId}` doc, that doc's own `minTier`
-   * field (which may be unset) is authoritative — the admin can loosen or
-   * tighten it, and an explicitly-unset `minTier` on a real doc means "no
-   * floor", matching the pre-tier back-compat contract.
-   *
-   * Admins always bypass tier checks (same as accessLevel), so this never
-   * affects an admin's own access.
-   */
   defaultMinTier?: UserTier;
-  /** Deny admins too while no doc exists: setup or privacy must be confirmed first. */
   failClosedForAdmins?: boolean;
 }
 
-/**
- * Required defaults for every global feature.
- *
- * The `Record<GlobalFeature, FeatureDefault>` (NOT `Partial`) is
- * load-bearing: TypeScript will reject any new `GlobalFeature` union
- * member that doesn't declare its defaults here. Keep this honest —
- * don't add features to the union without adding a corresponding
- * entry, even if the entry is just the "all public, all on" baseline.
- */
 export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
   'live-session': {
     label: 'Live Sessions',
@@ -208,7 +159,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: true,
   },
-  // Admin kill switch for every substitute feature: Share with a sub and the /subs portal.
   'substitute-sharing': {
     label: 'Substitute sharing',
     icon: UserCheck,
@@ -216,6 +166,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'permanent',
     afterLaunch: 'keep',
     category: 'sharing',
+    defaultAccessLevel: 'public',
+    defaultEnabled: true,
+    missingDocPublic: true,
+  },
+  'sharp-video-backgrounds': {
+    label: 'Sharp video backgrounds',
+    icon: MonitorPlay,
+    description: 'YouTube backgrounds play in 1080p on smaller screens.',
+    stage: 'permanent',
+    afterLaunch: 'keep',
+    category: 'look',
     defaultAccessLevel: 'public',
     defaultEnabled: true,
     missingDocPublic: true,
@@ -286,28 +247,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: true,
   },
-  'embed-mini-app': {
-    label: 'Embed: Generate Mini App',
-    icon: Wand2,
-    description: 'Turns an embed into a mini app.',
-    stage: 'preview',
-    afterLaunch: 'keep',
-    widget: 'embed',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'mini-app-share-link': {
-    label: 'Mini Apps: Share',
-    icon: Share2,
-    description: "Share links that copy an app into a colleague's library.",
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'miniApp',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   'video-activity-audio-transcription': {
     label: 'Video Activity Audio Transcription',
     icon: Wand2,
@@ -320,11 +259,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: false,
     failClosedForAdmins: true,
   },
-  // Google-API-backed (attaches Google Drive files as AI context). Default
-  // tier floor of `org` denies external/free-tier users — they have only the
-  // basic OAuth scopes and no Drive integration — while org + internal pass
-  // (docs/wide-distro-plan.md Phase 3: free tier "excludes all Google-API
-  // features"). The `useFeaturePermission`-gated affordances hide cleanly.
   'ai-file-context': {
     label: 'AI File Context (Drive)',
     icon: FileUp,
@@ -368,7 +302,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     category: 'sharing',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
-    // Each card runs a view-count read, so teachers wait for an admin to open it.
     missingDocPublic: false,
   },
   'personal-spotify': {
@@ -383,15 +316,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: false,
     failClosedForAdmins: true,
   },
-  // Google-API-backed (assign quizzes/video activities to Google Classroom +
-  // push grades). Default-public keeps the historical missing-doc convention
-  // for the accessLevel, but a default tier floor of `org` denies
-  // external/free-tier users (basic scopes only) while org + internal pass
-  // (docs/wide-distro-plan.md Phase 3: free tier "excludes all Google-API
-  // features"). An admin can still tighten to `internal` via a persisted doc;
-  // that doc's own `minTier` then takes over. The `canAccessFeature
-  // ('google-classroom')`-gated affordances (VideoActivity assign + results,
-  // quiz Classroom push) hide cleanly.
   'google-classroom': {
     label: 'Google Classroom integration',
     icon: Send,
@@ -404,10 +328,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: true,
     defaultMinTier: 'org',
   },
-  // Default-public preserves today's behavior: every teacher keeps the
-  // no-sign-in (anonymous) join link until an admin creates a restricting
-  // doc (docs/wide-distro-plan.md Phase 3b). Gates the TEACHER's ability to
-  // offer the link, not the participant join experience.
   'anonymous-join': {
     label: 'Anonymous join links (no sign-in)',
     icon: Link2,
@@ -419,10 +339,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: true,
   },
-  // Student audio responses. Fail-closed on purpose: no permission record
-  // means denied, matching `isQuizMediaResponseGranted` in
-  // `functions/src/quizMediaArchive.ts`. Read it through
-  // `canAccessQuizMediaResponse`, never `canAccessFeature`.
   'quiz-media-response': {
     label: 'Spoken quiz responses (audio)',
     icon: Mic,
@@ -437,8 +353,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: false,
     failClosedForAdmins: true,
   },
-  // Student whiteboard responses (QUIZ_WHITEBOARD_RESPONSE D22). Fail-closed like
-  // spoken answers; read it through `canAccessQuizWhiteboardResponse`.
   'quiz-whiteboard-response': {
     label: 'Whiteboard quiz responses',
     icon: PenLine,
@@ -454,8 +368,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: false,
     failClosedForAdmins: true,
   },
-  // Quiz read-aloud (Cloud TTS). Admin-only while the player ships in
-  // stacked PRs; every teacher-side affordance hides until it is opened up.
   'quiz-read-aloud': {
     label: 'Quiz read-aloud (text-to-speech)',
     icon: Volume2,
@@ -481,7 +393,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Paid Speech to text extras; each is checked against the assigning teacher on the server.
   'speech-to-text-ai-transcription': {
     label: 'Speech to text: AI transcription',
     icon: AudioLines,
@@ -508,8 +419,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Quiz translation for multilingual learners. Admin-only while the Languages
-  // tab ships in stacked PRs; fail-closed so a missing doc grants nobody.
   'quiz-translation': {
     label: 'Quiz translation (multilingual learners)',
     icon: Languages,
@@ -523,7 +432,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // "Draft with AI" in the question-bank editor; also requires gemini-functions.
   'question-bank-ai': {
     label: 'Question bank AI drafting',
     icon: Library,
@@ -552,8 +460,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // AI reading of an imported test document; also requires quiz-document-import
-  // and gemini-functions. Fail-closed, so nobody gets it until it is saved.
   'quiz-document-ai-reader': {
     label: 'AI reader for quiz document import',
     icon: FileText,
@@ -568,7 +474,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Version split without AI (F24). Admin-only until Paul has imported with it.
   'quiz-import-versions-plain': {
     label: 'Split versions without AI',
     icon: Layers,
@@ -580,8 +485,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Print/scan paper answer sheets. Admin-only until opened up; the district
-  // switch (admin_settings/paper_answer_sheets) must also be on.
   'paper-answer-sheets': {
     label: 'Paper response sheets (Scantron replacement)',
     icon: Printer,
@@ -595,9 +498,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Saved class groups inside board widgets. Admin-only until the projector
-  // privacy check passes; the district switch
-  // (admin_settings/roster_groups_integration) must also be on.
   'roster-groups': {
     label: 'Class groups in widgets',
     icon: UsersRound,
@@ -610,9 +510,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Import a quiz from a PDF, Word file or Google Doc. Admin-only while the
-  // readers ship in stacked PRs; the district switch
-  // (admin_settings/quiz_document_import) must also be on.
   'quiz-document-import': {
     label: 'Build a quiz from a test document',
     icon: FileText,
@@ -626,7 +523,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Tab-away clock and exit log. Admin-only until Paul has tested it in prod.
   'tab-away-timer': {
     label: 'Tab-away timer',
     icon: Timer,
@@ -639,31 +535,29 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Analog and combined clock faces. Admin-only until Paul has tested it in prod.
   'clock-analog-face': {
     label: 'Analog clock face',
     icon: Clock,
     description: 'The Clock widget can show a dial with hands.',
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     widget: 'clock',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // PDF Viewer drawing pinned to the page. Admin-only until Paul has tested it in prod.
-  'pdf-page-drawing': {
-    label: 'Draw on PDF pages',
-    icon: FileText,
-    description: 'Drawing on a PDF stays on its page as you scroll.',
+  'student-discourse': {
+    label: 'Student Discourse',
+    icon: MessageSquare,
+    description:
+      'Student Discourse can show a building’s own starters and signal pictures.',
     stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'pdf',
+    afterLaunch: 'keep',
+    widget: 'talking-tool',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Quote from passages in written answers. Admin-only until Paul has tested it in prod.
   'quiz-stimulus-quotes': {
     label: 'Quote from passages',
     icon: Quote,
@@ -677,21 +571,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Cross out answer choices. Admin-only until Paul has tested it in prod.
-  'quiz-cross-out': {
-    label: 'Cross out answer choices',
-    icon: Strikethrough,
+  'quiz-passage-tools': {
+    label: 'Stimulus highlights and guide bar',
+    icon: Highlighter,
     description:
-      'Students cross out multiple-choice options they have ruled out.',
+      'Students can highlight stimulus text, add notes and use a guide bar on every quiz.',
     previewWidgets: ['quiz'],
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     category: 'students',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Desmos calculator stimulus on quiz questions. Admin-only until Paul has tested it in prod.
   'quiz-calculator-stimulus': {
     label: 'Calculator stimulus',
     icon: Calculator,
@@ -704,7 +596,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Tap-to-fill word bank stimulus on quiz questions. Admin-only until Paul has tested it in prod.
   'quiz-word-bank': {
     label: 'Word bank stimulus',
     icon: ListPlus,
@@ -717,7 +608,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Live tour editing v2 and tour materials. Admin-only until Paul has edited tours with it in prod.
   'live-tour-editing-v2': {
     label: 'Live tour editing v2',
     icon: Footprints,
@@ -740,7 +630,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: false,
     failClosedForAdmins: true,
   },
-  // Team action items push to the assignee's Google Tasks; each person turns it on in Connected apps.
   'google-tasks-sync': {
     label: 'Google Tasks sync',
     icon: ListChecks,
@@ -752,7 +641,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Handwritten answer boxes on paper sheets; AND-ed with the paper-answer-sheets gate.
   'paper-handwritten-responses': {
     label: 'Handwritten answers on paper sheets',
     icon: TextCursorInput,
@@ -768,7 +656,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // AI transcription of scanned handwriting. Off for everyone, admins too, until saved on; off grades the crop.
   'paper-handwriting-ai': {
     label: 'Transcribe handwritten answers',
     icon: Sparkles,
@@ -785,7 +672,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: false,
     failClosedForAdmins: true,
   },
-  // Rewording a choice on a scanned paper test also updates the saved answers.
   'paper-reword-sync': {
     label: 'Keep scanned answers when rewording',
     icon: TextCursorInput,
@@ -801,7 +687,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Device quiz with written answers on paper; also needs paper-handwritten-responses.
   'paper-written-hybrid': {
     label: 'Written answers on paper',
     icon: TextCursorInput,
@@ -817,7 +702,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Kept scanned pages (QUIZ_PAPER_KEPT_PAGES.md K5); admin-only until the privacy review (PT-149).
   'paper-kept-pages': {
     label: "Keep students' scanned pages",
     icon: ScanLine,
@@ -833,7 +717,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Students see their own kept pages with their returned results (lifts K1).
   'paper-pages-student-view': {
     label: 'Students see their scanned pages',
     icon: ScanLine,
@@ -849,7 +732,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Markup on handwritten answer images (QUIZ_PAPER_KEPT_PAGES.md §3.3).
   'paper-image-markup': {
     label: 'Mark up handwritten answers',
     icon: Highlighter,
@@ -865,7 +747,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Score bubbles under written boxes, read on scan import (docs/plans/QUIZ_PAPER_SCORE_BUBBLES.md).
   'paper-score-bubbles': {
     label: 'Score bubbles on paper',
     icon: CircleDot,
@@ -881,7 +762,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Rubric pages with level bubbles on paper tests, read on scan import (docs/plans/QUIZ_PAPER_RUBRIC_PAGES.md).
   'paper-rubric-pages': {
     label: 'Rubric pages on paper',
     icon: ClipboardCheck,
@@ -897,48 +777,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // One "Print paper copies" item on an assigned quiz's menu: named copies for picked students and blank copies.
-  'paper-copies-menu': {
-    label: 'Print paper copies',
-    icon: Printer,
+  'rubric-ai-import': {
+    label: 'Import rubrics with AI',
+    icon: Sparkles,
     description:
-      'Teachers print paper copies of an assigned quiz for selected students. Blank copies print with no name. Each scanned copy is matched to a student on import.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'quiz',
-    modalLabel: 'Print paper copies',
-    group: 'questions',
-    requires: 'paper-answer-sheets',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Print button on the full rubric table.
-  'rubric-print': {
-    label: 'Print rubrics',
-    icon: Printer,
-    description: 'Teachers print a rubric from the full rubric table.',
+      'Teachers import a rubric in any layout from a PDF, Word file, picture or page with AI.',
     previewWidgets: ['quiz'],
-    stage: 'preview',
-    afterLaunch: 'retire',
+    stage: 'permanent',
+    afterLaunch: 'keep',
+    category: 'ai',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Attach rubric in the grader for a written question assigned without one.
-  'rubric-attach-after-assign': {
-    label: 'Attach a rubric after assigning',
-    icon: ClipboardCheck,
-    description:
-      'Teachers attach a rubric in the grader to a written question that was assigned without one.',
-    previewWidgets: ['quiz'],
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Total points and Scale controls in the rubric editor, and the connector's fields for them.
   'rubric-score-scaling': {
     label: 'Rubric total points and scale',
     icon: ClipboardCheck,
@@ -953,7 +804,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Web tours played on other websites by the Chrome extension (CHROME_EXTENSION.md T12); will gate authoring and /tour/{setId}.
   'web-tours': {
     label: 'Web tours',
     icon: Globe,
@@ -989,7 +839,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Claude connector sign-in and tools; the server checks the same gate on every request (CC-D7).
   'claude-connector': {
     label: 'Claude connector',
     icon: Bot,
@@ -1002,7 +851,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Teacher-paced (live) Video Activity: the Assign dialog's live option (docs/plans/shipped/VA_TEACHER_PACED.md).
   'video-activity-live': {
     label: 'Video Activity live mode',
     icon: Cast,
@@ -1015,7 +863,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Quiz library "Student view": the real student player with focus-mode toggles, local-only.
   'quiz-student-view': {
     label: 'Quiz student view',
     icon: Eye,
@@ -1029,7 +876,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Quiz Monitor "Live view": one student's in-progress attempt, redrawn from saved data.
   'quiz-live-view': {
     label: 'Quiz Live view',
     icon: MonitorPlay,
@@ -1089,7 +935,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: false,
     requires: 'quiz-live-view',
   },
-  // Quiz "Show score on submit" setting. Admin-only until Paul has used it with a class.
   'quiz-score-on-submit': {
     label: 'Quiz score on submit',
     icon: Gauge,
@@ -1103,22 +948,21 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Roster grading: change any score, grade students with no work (QUIZ_ROSTER_GRADING_AND_REOPEN.md D16).
-  'quiz-roster-grading': {
-    label: 'Quiz roster grading',
-    icon: ClipboardCheck,
-    description: 'Change the score on any question.',
+  'choose-all-extra-picks': {
+    label: 'Stricter choose-all scoring',
+    icon: ListChecks,
+    description:
+      'Each extra pick on a choose-all question costs a point. Selecting every option scores 0.',
     stage: 'preview',
-    afterLaunch: 'keep',
+    afterLaunch: 'retire',
     widget: 'quiz',
-    modalLabel: 'Roster grading',
-    group: 'assigning',
+    modalLabel: 'Stricter choose-all scoring',
+    group: 'questions',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
   },
 
-  // Gradebook route and its data layer (docs/plans/shipped/GRADEBOOK.md D5).
   gradebook: {
     label: 'Gradebook',
     icon: Table2,
@@ -1131,7 +975,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Student Grades tab in My Assignments (docs/plans/shipped/GRADEBOOK.md D38).
+  analysis: {
+    label: 'Analysis',
+    icon: ChartColumn,
+    description: 'A private page of charts for what to reteach and who.',
+    previewWidgets: ['flashcards', 'writing', 'projects', 'miniApp'],
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'students',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'student-gradebook': {
     label: 'Student Grades tab',
     icon: GraduationCap,
@@ -1142,7 +997,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // My Classes "View Student Page". Admin-only until Paul has used it in prod.
   'class-student-page': {
     label: 'View Student Page',
     icon: Eye,
@@ -1154,7 +1008,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Course and Agenda setup in My Classes (docs/plans/COURSE_AND_AGENDA.md D19). Admin-only until Paul has used it in prod.
   'course-agenda': {
     label: 'Courses and Agenda',
     icon: Presentation,
@@ -1188,7 +1041,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Per-step access for the class group editor; public until an admin narrows it.
   'group-symbols': {
     label: 'Group symbols',
     icon: Shapes,
@@ -1222,7 +1074,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: true,
   },
-  // Share content binding (H2): opt-in sub-share calendars, no legacy pick seed. Admin-only until Paul has tested it.
   'share-content-safeguards': {
     label: 'Share content safeguards',
     icon: Share2,
@@ -1234,7 +1085,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Quiz overall time limit per attempt. Admin-only until Paul has used it with a class.
   'quiz-time-limit': {
     label: 'Quiz time limit',
     icon: Timer,
@@ -1249,26 +1099,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'student-times-assign': {
-    label: 'Different time for each student',
-    icon: CalendarClock,
-    description:
-      'Give each picked student their own Opens and Closes when you assign. A quiz lets each student in at their own time.',
-    previewWidgets: [
-      'quiz',
-      'video-activity',
-      'guided-learning',
-      'miniApp',
-      'flashcards',
-      'writing',
-    ],
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Per-widget AI switches: hide and meter each widget's AI; `gemini-functions` is the hard server gate.
   quiz: {
     label: 'Quiz: AI',
     icon: Sparkles,
@@ -1293,7 +1123,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: true,
   },
-  // Admin-only until saved; the server denies non-admins while no doc exists.
   'guided-learning-ai': {
     label: 'Guided Learning: AI',
     icon: Sparkles,
@@ -1394,7 +1223,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: true,
   },
-  // Server also requires gemini-functions and a saved doc (enforceAiFeatureAccess, missingDocAllowed: false).
   'plc-meeting-ai-notes': {
     label: 'AI meeting notes',
     icon: Sparkles,
@@ -1406,7 +1234,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Server also requires gemini-functions and a saved doc (enforceAiFeatureAccess, missingDocAllowed: false).
   'plc-goal-coach': {
     label: 'Goal coach',
     icon: Sparkles,
@@ -1418,7 +1245,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Server also requires gemini-functions; its daily limit applies to admins too (helpCenterDetails.ts).
   'help-center-ai': {
     label: 'Help Center: Generate with AI',
     icon: Sparkles,
@@ -1426,17 +1252,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'permanent',
     afterLaunch: 'keep',
     category: 'ai',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'video-activity-share-sync': {
-    label: 'Video Activity: Synced share links',
-    icon: Video,
-    description:
-      'A shared Video Activity link can import as Synced or as a copy.',
-    stage: 'preview',
-    afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
@@ -1452,12 +1267,11 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Who gets Mini App submissions; Assignment modes must also allow them.
-  'mini-app-results': {
-    label: 'Mini App submissions',
+  'mini-app-student-results': {
+    label: 'Mini App results per student',
     icon: ListChecks,
     description:
-      'Lets these teachers collect Mini App submissions. Needs Submissions in Assignment modes.',
+      "Teachers show or hide one student's Mini App results apart from the class.",
     stage: 'preview',
     afterLaunch: 'retire',
     widget: 'miniApp',
@@ -1465,7 +1279,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Dropdown and Drag blank types.
+  // The Mini App AI generator writes questions and an answer key so submissions are graded.
+  'mini-app-ai-graded': {
+    label: 'Mini Apps: AI answer keys',
+    icon: Sparkles,
+    description:
+      'Mini Apps drafted with AI include an answer key. Student answers are graded.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'miniApp',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'quiz-blank-types': {
     label: 'Fill in the blank: dropdown and drag',
     icon: SquareChevronDown,
@@ -1476,18 +1302,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     widget: 'quiz',
     modalLabel: 'Dropdown and drag blanks',
     group: 'questions',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Lunch Count redesign. Admin-only until Paul has used it in prod.
-  'lunch-count-redesign': {
-    label: 'Lunch Count redesign',
-    icon: Utensils,
-    description: 'Big counts, layouts for every size and clearer empty states.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'lunchCount',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
@@ -1515,6 +1329,20 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'previous-attempt-answers': {
+    label: 'Previous responses on retakes',
+    icon: History,
+    description:
+      'Students can show their responses from the last attempt during a retake. Teachers turn it on when assigning.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'quiz',
+    modalLabel: 'Previous responses on retakes',
+    group: 'assigning',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'weather-details': {
     label: 'Weather details',
     icon: CloudSun,
@@ -1534,6 +1362,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'seating-chart',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'seating-chart-v2': {
+    label: 'Seating Chart: new room editor',
+    icon: LayoutGrid,
+    description:
+      'Easier room editing, student photos on seats, seats for each class and a one-page print.',
+    stage: 'preview',
+    previewWidgets: ['seating-chart'],
+    afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
@@ -1574,7 +1414,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Fail-closed for admins until Paul saves the row (espeak counsel hold, G19).
   'flashcards-speak': {
     label: 'Flashcards: Speak',
     icon: Mic,
@@ -1587,7 +1426,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: false,
     failClosedForAdmins: true,
   },
-  // Admin-only until saved, like Guided Learning AI; the server denies non-admins while no doc exists.
   'flashcards-ai': {
     label: 'Flashcards: AI',
     icon: Sparkles,
@@ -1610,7 +1448,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Focus on SpartBoard pages (CHROME_EXTENSION.md F14, F15). Admin-only until Paul has tested it in prod.
   'focus-sessions': {
     label: 'Focus: page protections',
     icon: Target,
@@ -1624,7 +1461,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Unusual-input flags on quizzes. Admin-only until Paul has tested it in prod.
   'input-signals': {
     label: 'Unusual input flags',
     icon: MousePointerClick,
@@ -1638,7 +1474,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Only useful where the district pushes the extension to student profiles.
   'managed-profile-check': {
     label: 'Managed profile check',
     icon: MousePointerClick,
@@ -1651,7 +1486,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Blocks students who can't pass, so it stays admin-only until the extension reaches student accounts.
   'require-school-profile': {
     label: 'Require school Chrome profile',
     icon: Target,
@@ -1664,7 +1498,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Assign to Staff: the link needs district Google sign-in and results show each person's name and email.
+  // Admin-only until Paul has published results with it in prod.
+  'results-fullscreen': {
+    label: 'Fullscreen for published results',
+    icon: Target,
+    description: 'Teachers can require fullscreen when they publish results.',
+    previewWidgets: ['quiz', 'video-activity', 'flashcards', 'guided-learning'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'staff-audience': {
     label: 'Assign to staff',
     icon: UsersRound,
@@ -1673,6 +1518,31 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'sharing',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'professional-learning': {
+    label: 'Professional Learning',
+    icon: GraduationCap,
+    description:
+      'Staff take professional learning modules, track their progress and print certificates.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'groups',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'pl-reminder-emails': {
+    label: 'Professional Learning: reminder emails',
+    icon: BellRing,
+    description:
+      'Emails staff when a module is assigned, 3 days before it is due and every Monday. Adds Email a reminder to module reports.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'groups',
+    requires: 'professional-learning',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
@@ -1690,7 +1560,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Per-type Import rollout; each also needs universal-import.
   'import-extension-send': {
     label: 'Import: send from the Chrome extension',
     icon: Send,
@@ -1731,18 +1600,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ClipboardList,
     description:
       'Offers Quiz or Poll for a Google Form sent from the extension.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    requires: 'universal-import',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'import-rubric': {
-    label: 'Import: Rubric',
-    icon: Table2,
-    description:
-      'Offers Rubric for a Schoology rubric sent from the extension.',
     stage: 'preview',
     afterLaunch: 'retire',
     requires: 'universal-import',
@@ -1932,7 +1789,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       'A multiple choice question can keep its answer options in order. The other questions still shuffle.',
     group: 'questions',
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     widget: 'quiz',
     defaultAccessLevel: 'admin',
@@ -1957,23 +1814,31 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'writing-peer-review': {
-    label: 'Writing peer review',
-    icon: Users,
+  'assignment-page': {
+    label: 'Assignment page',
+    icon: ClipboardList,
     description:
-      "Teachers pair students to read, comment on or suggest edits to each other's writing.",
-    previewWidgets: ['writing'],
+      'The Assigned tab can be viewed by assignment or by class. Each assignment opens its own page with Students and Results. A reminder appears when a class ends.',
+    previewWidgets: [
+      'quiz',
+      'video-activity',
+      'guided-learning',
+      'miniApp',
+      'flashcards',
+      'writing',
+    ],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'subs-live-tours': {
-    label: 'Live tours for subs',
-    icon: UserCheck,
+  'writing-peer-review': {
+    label: 'Writing peer review',
+    icon: Users,
     description:
-      'Subs get a Help button with live tours. Admins record them on the sub page.',
+      "Teachers pair students to read, comment on or suggest edits to each other's writing.",
+    previewWidgets: ['writing'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -2018,6 +1883,29 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'modification-levels': {
+    label: 'Quiz: modified versions at two levels',
+    icon: Layers,
+    description:
+      'Quiz questions can have a Level 1 and a Level 2 modified version. Teachers select the level for each group of students when they assign.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'student-results-overview': {
+    label: 'Results on the student Overview',
+    icon: GraduationCap,
+    description:
+      'Students see published results on their Overview. Work with attempts left shows View results.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'student-live-tours': {
     label: 'Live tours for students',
     icon: GraduationCap,
@@ -2029,11 +1917,22 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'quiz-section-order': {
-    label: 'Quiz: section question order',
-    icon: ListChecks,
+  'library-page': {
+    label: 'Library page',
+    icon: Library,
     description:
-      'A quiz section can keep its questions in order when the assignment shuffles questions.',
+      'A Library page in the sidebar menu. Teachers manage their rubrics there.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'quiz-export': {
+    label: 'Export quiz',
+    icon: Download,
+    description:
+      'Teachers export a quiz as a PDF or CSV from its menu. The answer key can be included.',
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
@@ -2041,22 +1940,57 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'annotation-click-through': {
-    label: 'Use widgets while annotating',
-    icon: MousePointerClick,
+  'district-admins': {
+    label: 'District admins',
+    icon: Building2,
     description:
-      'While annotating, the Select tool lets you use the widgets under your ink.',
+      "Another district's admins get a District page in Admin Settings. They turn widgets and features on or off for their teachers. Their substitutes can use the Substitute Portal.",
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'quiz-teacher-audio-upload': {
-    label: 'Quiz: upload audio for a student',
-    icon: FileUp,
+  'writing-student-results': {
+    label: 'Writing results for one student',
+    icon: Eye,
     description:
-      "An Upload audio button on recording questions in quiz results. The file becomes the student's answer.",
+      "Teachers show or hide one student's Writing score and feedback from the Results page. Return still shows them as before.",
+    previewWidgets: ['writing'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'scoreboard-face-edit': {
+    label: 'Scoreboard: rename teams on the widget',
+    icon: PenLine,
+    description: 'Teachers click a team name on the Scoreboard to rename it.',
+    previewWidgets: ['scoreboard'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'dice-modes': {
+    label: 'Dice modes',
+    icon: Dices,
+    description:
+      'The Dice widget gets a new look. It adds a coin flip, a spinner and a random number. Teachers add or remove dice on the widget. A tally can show the results so far.',
+    previewWidgets: ['dice'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'comment-bank': {
+    label: 'Comment bank',
+    icon: MessageSquare,
+    description:
+      'Teachers keep a list of named comments in their Library and add them to highlights while grading written, spoken and paper answers. Students see the names on their feedback.',
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
@@ -2064,11 +1998,11 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'class-read-aloud': {
-    label: 'Quiz: read aloud for the whole class',
-    icon: Volume2,
+  'paper-copies-choice': {
+    label: 'Paper print switches',
+    icon: Printer,
     description:
-      'A Read aloud switch in the quiz Assign steps. It reads the quiz aloud to every student.',
+      'Quiz paper print dialogs use on and off switches. Print paper copies has separate switches for blank copies and specific students.',
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
@@ -2076,11 +2010,11 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'results-final-score': {
-    label: 'Quiz: Final score in results',
-    icon: ListChecks,
+  'assignment-passwords': {
+    label: 'Quiz passwords',
+    icon: KeyRound,
     description:
-      'A Final score row in Quiz results. Teachers can change it after the quiz ends.',
+      'Teachers can set a password for a quiz. A student can have their own password. Their own password replaces the class password.',
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
@@ -2088,12 +2022,31 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'group-maker-looks': {
-    label: 'Group Maker: group colors and names',
-    icon: Users,
+  'student-let-in': {
+    label: 'One Let in now for a student',
+    icon: DoorOpen,
     description:
-      'Each group starts with its own color and an animal name. Adds a Display name setting.',
-    previewWidgets: ['random', 'scoreboard'],
+      "A student's row in every assignment monitor shows Unlock, Unsubmit, Reopen or Let in now, whichever fits. Each one lets the student back in to work. A Pause button stops one student.",
+    previewWidgets: [
+      'quiz',
+      'video-activity',
+      'flashcards',
+      'writing',
+      'miniApp',
+      'guided-learning',
+    ],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'widget-links': {
+    label: 'Links in To-Dos and Text',
+    icon: Link2,
+    description:
+      'Teachers link words in To-Dos tasks and Text notes. A link opens a web page, a widget or an item from their library.',
+    previewWidgets: ['checklist', 'text'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -2113,14 +2066,12 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
   },
 };
 
-/** Retired global ids the Dock reads until a Widgets-page doc exists (plan D3). */
 export const LEGACY_TOOL_FEATURES: Record<InternalToolType, GlobalFeature> = {
   record: 'screen-recording',
   magic: 'magic-layout',
   remote: 'remote-control',
 };
 
-/** Default-off flags that admins get before any doc is saved (plan D7). */
 export const isAdminPreviewFeature = (featureId: GlobalFeature): boolean => {
   const def = FEATURE_DEFAULTS[featureId];
   return !def.missingDocPublic && !def.failClosedForAdmins;
@@ -2130,49 +2081,21 @@ export const ALL_GLOBAL_FEATURES = Object.keys(
   FEATURE_DEFAULTS
 ) as GlobalFeature[];
 
-/**
- * In-code default minimum tier per widget, applied by `canAccessWidget(...)`
- * when NO `feature_permissions/{widgetType}` doc exists yet
- * (docs/wide-distro-plan.md Phase 3).
- *
- * Mirrors `FeatureDefault.defaultMinTier` but for the widget gate: a
- * Google-API-backed widget defaults to `'org'` so external/free-tier users
- * (basic OAuth scopes, no Google integration) are denied while org + internal
- * pass — without an admin needing to hand-author a permission doc. The Dock /
- * widget library already hide widgets where `canAccessWidget` is false, so the
- * affordance disappears cleanly rather than erroring.
- *
- * Only widgets that actually need a tier floor are listed; an absent entry
- * means "no floor" (the historical public-by-default behavior for widgets with
- * no permission doc). Once an admin persists a `feature_permissions/{widgetType}`
- * doc, that doc's own `minTier` is authoritative and this default no longer
- * applies (matching the doc-wins precedence of the feature path).
- *
- *   - `calendar` (label "Events") renders Google Calendar events via
- *     `GoogleCalendarService` — a Google-API surface, so org-and-up only.
- */
 export const WIDGET_DEFAULT_MIN_TIER: Partial<Record<WidgetType, UserTier>> = {
   calendar: 'org',
 };
 
-/**
- * Missing-document access defaults for widget rollouts that must fail closed.
- * All unlisted widgets retain the historical public default.
- */
 export const WIDGET_DEFAULT_ACCESS_LEVEL: Partial<
   Record<WidgetType, AccessLevel>
 > = {
   flashcards: 'admin',
-  // D46 — off the teacher dock until an admin opens it.
   projects: 'admin',
   review: 'admin',
   routineGuide: 'admin',
   'arts-letters-agenda': 'admin',
   focus: 'admin',
-  // Writing assignment plan D19: admins first.
   writing: 'admin',
   agenda: 'admin',
-  // AB-44: admins first; district reviews the term definitions before it opens (PT-342).
   'ai-responsible-use': 'admin',
 };
 
@@ -2181,7 +2104,6 @@ export const getWidgetDefaultAccessLevel = (
 ): AccessLevel =>
   WIDGET_DEFAULT_ACCESS_LEVEL[widgetType as WidgetType] ?? 'public';
 
-/** Widgets whose Settings tab offers a preview's opt-in switch: its owner plus `previewWidgets`. */
 export const previewOptInWidgets = (
   id: GlobalFeature
 ): readonly WidgetType[] => {

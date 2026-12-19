@@ -1,6 +1,7 @@
 import React from 'react';
 import type { FieldProps } from '../FieldProps';
 import type { TextField as TextFieldSchema } from '@/components/settings/schema/types';
+import { TextField as CommonTextField } from '@/components/common/TextField';
 import { resolveLabel } from '../resolveLabel';
 
 export const TextField: React.FC<FieldProps<TextFieldSchema<string>>> = ({
@@ -17,11 +18,10 @@ export const TextField: React.FC<FieldProps<TextFieldSchema<string>>> = ({
     : undefined;
 
   return (
-    <input // no-tour-anchor: covered by the settings.field row anchor
+    <CommonTextField
       id={id}
-      type="text"
       value={typeof value === 'string' ? value : ''}
-      onChange={(e) => onChange(e.target.value)}
+      onChange={onChange}
       onBlur={(e) => {
         const normalized = field.normalizeOnBlur?.(e.target.value);
         if (normalized !== undefined && normalized !== e.target.value) {
@@ -32,7 +32,7 @@ export const TextField: React.FC<FieldProps<TextFieldSchema<string>>> = ({
       maxLength={field.maxLength}
       disabled={disabled}
       aria-describedby={describedBy}
-      className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+      size="sm"
     />
   );
 };

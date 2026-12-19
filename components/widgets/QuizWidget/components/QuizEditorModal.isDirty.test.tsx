@@ -1,9 +1,3 @@
-/**
- * Focused tests for the QuizEditorModal isDirty check on question edits.
- *
- * Mocking strategy mirrors tests/components/widgets/QuizEditorModal.test.tsx.
- */
-
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
@@ -19,7 +13,6 @@ vi.mock('@/context/useAuth', () => ({
   })),
 }));
 
-// The stimulus attach section pulls dialog + Drive hooks that need providers.
 vi.mock('@/context/useDialog', () => ({
   useDialog: vi.fn(() => ({
     showAlert: vi.fn(),
@@ -43,8 +36,6 @@ vi.mock('@/hooks/useRubrics', () => ({
   }),
 }));
 
-// Minimal EditorWorkspace mock: renders both panes and exposes isDirty via a
-// data attribute for assertions.
 vi.mock('@/components/common/EditorWorkspace', () => ({
   EditorWorkspace: vi.fn(
     ({
@@ -131,8 +122,6 @@ const rubricQuiz: QuizData = {
       correctAnswer: '',
       incorrectAnswers: [],
       timeLimit: 60,
-      // Matches the rubric's criteria max-sum (3 + 4), so a rubric edit that
-      // preserves the level points leaves `points` untouched.
       points: 7,
       rubricId: 'rub-1',
       rubricSnapshot: RUBRIC,
@@ -153,7 +142,6 @@ const wordLimitQuiz: QuizData = {
       correctAnswer: '',
       incorrectAnswers: [],
       timeLimit: 0,
-      // maxWords pre-set so the "Enforce limit" toggle is visible from render.
       maxWords: 200,
     },
   ],
@@ -183,9 +171,7 @@ describe('QuizEditorModal isDirty', () => {
     const detail = () => within(screen.getByTestId('detail-pane'));
     fireEvent.click(detail().getByRole('button', { name: 'Edit' }));
 
-    // Rename a criterion — the level points (and so the question's points)
-    // are untouched, so only the snapshot itself differs.
-    fireEvent.change(screen.getByLabelText('Criterion 1 name'), {
+    fireEvent.change(screen.getByLabelText('Category 1 name'), {
       target: { value: 'Thesis Statement' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Attach to question' }));
@@ -214,7 +200,6 @@ describe('QuizEditorModal isDirty', () => {
     });
     expect(dirtyAttr()).toBe('true');
 
-    // Revert to the original (unset) minimum — back to clean.
     fireEvent.change(detail().getByLabelText('Minimum words'), {
       target: { value: '' },
     });
@@ -257,7 +242,7 @@ describe('QuizEditorModal isDirty', () => {
       />
     );
     const context = within(screen.getByTestId('context-pane'));
-    expect(context.getByText('· printed 2·3')).toBeTruthy();
+    expect(context.getByText('2·3')).toBeTruthy();
 
     const field = within(screen.getByTestId('detail-pane')).getByLabelText(
       'Printed number'
@@ -266,7 +251,8 @@ describe('QuizEditorModal isDirty', () => {
 
     fireEvent.change(field, { target: { value: '' } });
     expect(dirtyAttr()).toBe('true');
-    expect(context.queryByText(/printed/)).toBeNull();
+    expect(context.queryByText('2·3')).toBeNull();
+    expect(context.getByText('1')).toBeTruthy();
 
     fireEvent.change(field, { target: { value: '2·3' } });
     expect(dirtyAttr()).toBe('false');

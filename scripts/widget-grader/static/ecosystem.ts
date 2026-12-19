@@ -11,7 +11,6 @@ export interface TourAnchorIndex {
   ids: ReadonlySet<string>;
 }
 
-/** Registered ids from config/tourAnchors.ts, read from source so nothing executes. */
 export function parseTourAnchorIds(text: string): TourAnchorIndex {
   const sf = parseSource('config/tourAnchors.ts', text);
   const ids = new Set<string>();
@@ -43,7 +42,6 @@ export function parseTourAnchorIds(text: string): TourAnchorIndex {
   return { ids };
 }
 
-/** Registered anchor ids referenced as string literals in the given files. */
 export function anchorsIn(
   files: SourceFileText[],
   index: TourAnchorIndex
@@ -62,7 +60,6 @@ export interface HelpEntry {
   liveTour?: boolean;
 }
 
-/** Help Center content lives in Firestore, so a widget's entry comes from an exported index or stays unknown. */
 export type HelpIndex = Record<string, HelpEntry>;
 
 export function impliedHelpLevel(

@@ -1,9 +1,8 @@
-// The When body and the Quiz or Video Activity rule bodies laid out flat for pages without the stepper shell (D22).
 import React, { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ClassRoster, QuizBehaviorSettings } from '@/types';
 import { useQuizHandRaiseMode } from '@/hooks/useQuizHandRaiseMode';
-import { Toggle } from '@/components/common/Toggle';
+import { StepToggleRow } from './QuizStepRows';
 import { AssignWhenStep } from './AssignWhenStep';
 import type { AssignWhenValue } from './assignWhenValue';
 import { getAssignStepTitle } from './assignSteps';
@@ -18,16 +17,12 @@ export interface InlineAssignStepBodiesProps {
   activity: 'quiz' | 'video';
   when: AssignWhenValue;
   onWhenChange: (next: AssignWhenValue) => void;
-  /** The classes the assignment goes to. */
   rosters: ClassRoster[];
-  /** Quiz only: the rule settings behind Attempts, Integrity and What students see. */
   behavior?: QuizBehaviorSettings;
   onBehaviorChange?: (next: QuizBehaviorSettings) => void;
-  /** Video only: the assignment's rules; omit to leave the rule bodies out. */
   videoRules?: VideoAssignRules | null;
   onVideoRulesChange?: (next: VideoAssignRules) => void;
   disabled?: boolean;
-  /** With onWindowOnChange, the When body shows only while the Schedule switch is on. */
   windowOn?: boolean;
   onWindowOnChange?: (on: boolean) => void;
 }
@@ -67,8 +62,7 @@ export const InlineAssignStepBodies: React.FC<InlineAssignStepBodiesProps> = ({
           gates,
           handRaiseMode,
           readAloudAvailable:
-            auth?.canAccessFeature('quiz-read-aloud') === true &&
-            auth.canAccessFeature('class-read-aloud'),
+            auth?.canAccessFeature('quiz-read-aloud') === true,
         })
       : activity === 'video' && videoRules && onVideoRulesChange
         ? videoRuleStepDefs({
@@ -86,18 +80,12 @@ export const InlineAssignStepBodies: React.FC<InlineAssignStepBodiesProps> = ({
     >
       <Section title={getAssignStepTitle('when', activity, { kind: 'work' })}>
         {onWindowOnChange && (
-          <div className="flex min-h-8 items-center justify-between gap-3">
-            <span className="text-sm font-medium text-slate-700">
-              {scheduleLabel}
-            </span>
-            <Toggle
-              size="sm"
-              checked={windowOn}
-              onChange={onWindowOnChange}
-              label={scheduleLabel}
-              anchor={tourAttr('assign-when.window')}
-            />
-          </div>
+          <StepToggleRow
+            label={scheduleLabel}
+            checked={windowOn}
+            onChange={onWindowOnChange}
+            anchor={tourAttr('assign-when.window')}
+          />
         )}
         {windowOn && (
           <AssignWhenStep
@@ -117,7 +105,6 @@ export const InlineAssignStepBodies: React.FC<InlineAssignStepBodiesProps> = ({
   );
 };
 
-/** The Video Activity rule bodies alone, for a page that has its own date fields. */
 export const InlineVideoRuleBodies: React.FC<{
   value: VideoAssignRules;
   onChange: (next: VideoAssignRules) => void;

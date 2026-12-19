@@ -1,30 +1,21 @@
-/**
- * SharePlcResultsModal — retroactively pool an existing assignment's results
- * with a PLC (docs/plans/shipped/PLC_ASSESSMENT_DATA.md D12).
- *
- * Step 1 picks the PLC (skipped when the teacher belongs to exactly one).
- * Step 2 picks the pool: the PLC's live quiz assessments ranked by source
- * quiz, then exact title, plus a "Create new pool" option keyed on the
- * assignment's own sync group (or quiz id).
- */
-
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
-import { Loader2, Plus, Users2, X } from 'lucide-react';
+import { Plus, Users2, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import type { Plc, PlcCommonAssessment } from '@/types';
 import { usePlcAssessments } from '@/hooks/usePlcAssessments';
 import { getPlcMembers } from '@/utils/plc';
 import { rankPoolCandidates } from '@/utils/plcPooling';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SharePlcResultsModalProps {
-  /** PLCs the teacher belongs to; the caller only opens this with ≥ 1. */
   plcs: Plc[];
   assignment: {
     id: string;
     quizId: string;
     quizTitle: string;
-    /** The assignment's own synced group; seeds the "Create new pool" key. */
     syncGroupId?: string;
   };
   onConfirm: (plc: Plc, poolSyncGroupId: string) => Promise<void>;
@@ -64,7 +55,6 @@ export const SharePlcResultsModal: React.FC<SharePlcResultsModalProps> = ({
   );
 
   const newPoolKey = assignment.syncGroupId ?? assignment.quizId;
-  // A pool that already exists under the new-pool key is the same choice.
   const existingForNewKey = ranked.find((a) => a.syncGroupId === newPoolKey);
 
   const resolvedPoolKey =
@@ -111,16 +101,17 @@ export const SharePlcResultsModal: React.FC<SharePlcResultsModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label="Close"
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0"
             onClick={onClose}
             disabled={submitting}
-            aria-label="Close"
             {...tourTypeAttr('plc-results-pool.close', 'quiz')}
-            className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors disabled:opacity-40"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
       }
     >
@@ -166,23 +157,26 @@ export const SharePlcResultsModal: React.FC<SharePlcResultsModalProps> = ({
               ))}
             </div>
             <div className="flex items-center justify-end gap-2 pt-1">
-              <button
+              <Button
                 type="button"
                 onClick={onClose}
                 {...tourTypeAttr('plc-results-pool.cancel', 'quiz')}
-                className="px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                variant="quiet"
+                textCase="sentence"
+                size="sm"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => setStep('pool')}
                 {...tourTypeAttr('plc-results-pool.next', 'quiz')}
                 disabled={!selectedPlc}
-                className="px-4 py-2 text-xs font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-colors"
+                textCase="sentence"
+                size="sm"
               >
                 Next
-              </button>
+              </Button>
             </div>
           </>
         )}
@@ -197,10 +191,7 @@ export const SharePlcResultsModal: React.FC<SharePlcResultsModalProps> = ({
                 className="flex items-center gap-2 text-xs text-slate-500"
                 role="status"
               >
-                <Loader2
-                  className="w-3.5 h-3.5 animate-spin"
-                  aria-hidden="true"
-                />
+                <Spinner size="xs" />
                 Loading assessments…
               </div>
             ) : (
@@ -284,43 +275,43 @@ export const SharePlcResultsModal: React.FC<SharePlcResultsModalProps> = ({
 
             <div className="flex items-center justify-between gap-2 pt-1">
               {plcs.length > 1 ? (
-                <button
+                <Button
                   type="button"
                   onClick={() => setStep('plc')}
                   {...tourTypeAttr('plc-results-pool.back', 'quiz')}
                   disabled={submitting}
-                  className="px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-40"
+                  variant="quiet"
+                  textCase="sentence"
+                  size="sm"
                 >
                   Back
-                </button>
+                </Button>
               ) : (
                 <span />
               )}
               <div className="flex items-center gap-2">
-                <button
+                <Button
                   type="button"
                   onClick={onClose}
                   disabled={submitting}
                   {...tourTypeAttr('plc-results-pool.cancel', 'quiz')}
-                  className="px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-40"
+                  variant="quiet"
+                  textCase="sentence"
+                  size="sm"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => void handleSubmit()}
                   {...tourTypeAttr('plc-results-pool.submit', 'quiz')}
                   disabled={!canSubmit}
-                  className="px-4 py-2 text-xs font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-colors flex items-center gap-2"
+                  textCase="sentence"
+                  size="sm"
                 >
-                  {submitting && (
-                    <Loader2
-                      className="w-3.5 h-3.5 animate-spin"
-                      aria-hidden="true"
-                    />
-                  )}
+                  {submitting && <Spinner size="xs" />}
                   Share results
-                </button>
+                </Button>
               </div>
             </div>
           </>

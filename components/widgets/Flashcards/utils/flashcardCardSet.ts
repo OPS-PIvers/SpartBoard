@@ -1,4 +1,3 @@
-// A card set a Platform reader sent (docs/plans/IMPORT.md D38) as Flashcards cards and languages.
 import type { FlashcardCard } from '@/types';
 import type {
   ImportCardSet,
@@ -12,7 +11,6 @@ export interface CardSetImport {
   termLanguage?: string;
   definitionLanguage?: string;
   warnings: string[];
-  /** What didn't come over; absent when everything did. */
   note?: string;
 }
 

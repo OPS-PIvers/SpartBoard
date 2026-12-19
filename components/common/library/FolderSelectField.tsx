@@ -1,32 +1,17 @@
-/**
- * FolderSelectField — labeled folder chooser for editor modals.
- *
- * Presents the current folder as an inline button. Clicking opens a
- * `FolderPickerPopover` (dialog variant) so the teacher can reassign the
- * item while editing — no need to save, close, open the kebab, and move.
- *
- * Controlled: caller owns the `value` and handles `onChange`. Pairs with
- * `useFolders()` on the manager side to persist.
- */
-
 import React, { useMemo, useRef, useState } from 'react';
 import { Folder as FolderIcon, Inbox, ChevronDown } from 'lucide-react';
 import type { LibraryFolder } from '@/types';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { FolderPickerPopover } from './FolderPickerPopover';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface FolderSelectFieldProps {
-  /** All folders for this (user, widget) pair. */
   folders: LibraryFolder[];
-  /** Currently-selected folder id (`null` = root / unfoldered). */
   value: string | null;
   onChange: (folderId: string | null) => void;
-  /** Field label, e.g. "Folder". Defaults to "Folder". */
   label?: string;
-  /** Disables the field and tooltips with `disabledReason`. */
   disabled?: boolean;
   disabledReason?: string;
-  /** `header` drops the visible label for a compact button in an editor header. */
   variant?: 'field' | 'header';
   anchor?: TourAnchorAttrs;
 }
@@ -62,9 +47,9 @@ export const FolderSelectField: React.FC<FolderSelectFieldProps> = ({
   return (
     <div className={isHeader ? 'min-w-0' : 'flex flex-col gap-1.5'}>
       {!isHeader && (
-        <label className="text-xs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel size="xs" block={false}>
           {label}
-        </label>
+        </SectionLabel>
       )}
       <button
         ref={buttonRef}

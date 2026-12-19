@@ -1,5 +1,3 @@
-// Fixture team data for the Teams redesign harness; aggregates run through the real Data overview selectors.
-
 import type {
   LearningTarget,
   PlcActivityEvent,
@@ -146,8 +144,6 @@ export const MENT_TEAM: MockTeam = {
   ],
 };
 
-// Common assessments
-
 const TEACHERS = ['t1', 't2', 't3', 't4', 't5'];
 const STUDENTS = 140;
 
@@ -186,7 +182,6 @@ export const SHORT_TITLES: Record<string, string> = {
   u4: 'Unit 4 QC',
 };
 
-// [question text, % correct, most common wrong answer, its %, target]
 const U3_QUESTIONS: [string, number, string, number, string][] = [
   ['Ratio language', 92, '5 to 3', 5, '7.RP.1'],
   ['Equivalent ratios table', 88, 'Added 4 to each row', 7, '7.RP.2a'],
@@ -331,7 +326,6 @@ const untag = (a: PlcAssessmentAggregate): PlcAssessmentAggregate => {
   return copy;
 };
 
-/** Real selector output for the PLC Data overview. */
 export function plcOverviewData(tagged: boolean) {
   const aggregates = tagged ? AGGREGATES : AGGREGATES.map(untag);
   const u3 = aggregates.find((a) => a.assessmentId === 'u3') ?? U3_AGGREGATE;

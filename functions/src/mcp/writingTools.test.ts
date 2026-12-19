@@ -154,6 +154,14 @@ describe('normalizeWriting', () => {
     );
   });
 
+  it('keeps learning targets set in the editor', () => {
+    const targets = [{ id: 'a', kind: 'standard', label: 'A' }];
+    expect(normalizeWriting(base({ targets }), 5).targets).toEqual(targets);
+    expect(normalizeWriting(base({ targets: [] }), 5)).not.toHaveProperty(
+      'targets'
+    );
+  });
+
   it('caps stimuli at 10', () => {
     const stimuli = Array.from({ length: 12 }, (_, i) => ({
       ...TEXT,

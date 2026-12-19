@@ -1,4 +1,3 @@
-// Admin-only web tour tools: create drafts, read them and their pictures, set the title, goal and start page, rewrite words, add Message or written steps, and move or remove steps; never publish.
 import { randomUUID } from 'node:crypto';
 import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -11,7 +10,12 @@ import {
   snapshotRevision,
   type ToolContext,
 } from './activity';
-import { assertAccess, MAX_SLIDE_BYTES } from './glTools';
+import {
+  assertAccess,
+  buildingDistrict,
+  MAX_SLIDE_BYTES,
+  setDistrict,
+} from './glTools';
 import { LOG_TTL_MS } from './config';
 import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
 import { isWebTour, isWebTourSnapshot } from './webTours';
@@ -23,16 +27,13 @@ import {
   type StepFix,
 } from './webTourFixes';
 
-// Must match components/tours/webTours.ts and functions/src/glTours.ts.
 export const WEB_TOURS = 'building_web_tours';
 const PICTURES_PREFIX = 'web_tour_pictures';
 const SNAPSHOTS = 'building_guided_learning_tours';
 export const WEB_TOURS_FEATURE_ID = 'web-tours';
-// Tip cap matches MAX_TIP_CHARS in components/tours/web/recorderProtocol.ts; titles match the extension's playback clip.
 export const MAX_WEB_TIP = 500;
 export const MAX_WEB_STEP_TITLE = 200;
 export const MAX_WEB_TOUR_TITLE = 200;
-// Matches MAX_GOAL_CHARS in components/tours/web/recorderProtocol.ts; page addresses match isOpenableUrl's cap.
 export const MAX_WEB_GOAL = 500;
 export const MAX_PAGE_URL = 2048;
 const MAX_WEB_STEPS = 200;
@@ -80,6 +81,7 @@ interface WebBinding {
   pickAny?: unknown;
   noPress?: unknown;
   checkValue?: unknown;
+  written?: unknown;
 }
 type StoredCondition = { kind: 'target' } | { kind: 'url'; pattern: string };
 export interface WebStep {
@@ -107,7 +109,6 @@ export interface WebTourDoc {
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-/** Admins with Guided Learning through Claude and the web-tours flag. */
 export async function assertWebTourAccess(ctx: ToolContext): Promise<void> {
   await assertAccess(ctx, 'building');
   const { isGlobalFeatureGranted } = await import('../featureGrant');
@@ -122,7 +123,6 @@ export async function assertWebTourAccess(ctx: ToolContext): Promise<void> {
     throw new ToolError('Web tours are not turned on for this account yet.');
 }
 
-/** True when a path is a picture file inside this set's own folder. */
 export function isWebTourPicturePath(setId: string, path: string): boolean {
   const prefix = `${PICTURES_PREFIX}/${setId}/`;
   return (
@@ -143,7 +143,6 @@ const sortKeys = (_key: string, value: unknown): unknown =>
       )
     : value;
 
-/** What teachers see of a web tour; the goal, notes, Claude's questions and check settings never count. */
 export function publishedFingerprint(set: unknown): string | null {
   const s = (set ?? {}) as Record<string, unknown>;
   if (!Array.isArray(s.steps)) return null;
@@ -153,6 +152,11 @@ export function publishedFingerprint(set: unknown): string | null {
     delete web?.claudeQuestion;
     delete web?.noPress;
     delete web?.checkValue;
+    delete web?.written;
+    if (web?.picture) {
+      web.picture = { ...web.picture };
+      delete web.picture.original;
+    }
     return { id: step.id, label: str(step.label), text: str(step.text), web };
   });
   return JSON.stringify(
@@ -171,7 +175,6 @@ export interface PublishedWebTour {
   set: unknown;
 }
 
-/** Changed only when the draft was saved after publishing and what teachers see differs. */
 export function publishState(
   draft: { updatedAt?: unknown; [key: string]: unknown },
   published: PublishedWebTour | null
@@ -187,7 +190,6 @@ export function publishState(
 
 const ATTR_KEYS = ['testId', 'ariaLabel', 'name', 'href'] as const;
 
-/** The clues Claude may read: never the CSS path or the box. */
 function readableClues(loc: WebLocator, withTitle = true) {
   const locator: Record<string, string | Record<string, string>> = {};
   for (const key of ['role', 'name', 'text', 'heading', 'pageTitle'] as const)
@@ -212,7 +214,6 @@ const CLUE_NAMES: Record<string, string> = {
   'attrs.href': 'link address',
 };
 
-/** Which clues a fix changes, by name only, so Claude can tell what differs without reading the CSS path. */
 function changedClues(before: WebLocator, after: WebLocator): string[] {
   const read = (l: WebLocator, key: string) =>
     key.startsWith('attrs.')
@@ -223,11 +224,9 @@ function changedClues(before: WebLocator, after: WebLocator): string[] {
     .map((k) => CLUE_NAMES[k]);
 }
 
-/** A Message step (X9): says something without pointing at a control, so it has no `web`. */
 export const isMessageStep = (step: WebStep): boolean =>
   step.message === true && !step.web;
 
-/** A stored step condition as the tools name it. */
 function publicCondition(c: StoredCondition | undefined) {
   if (c?.kind === 'target') return { kind: 'target' as const };
   if (c?.kind === 'url' && typeof c.pattern === 'string')
@@ -235,7 +234,6 @@ function publicCondition(c: StoredCondition | undefined) {
   return null;
 }
 
-/** A step as Claude sees it: words, action, address, the readable clues, the admin's note and any suggested fix; never the CSS or box. */
 export function publicWebStep(step: WebStep, index: number, fix?: StepFix) {
   const web = step.web;
   const locator = readableClues(web?.locator ?? {});
@@ -247,7 +245,11 @@ export function publicWebStep(step: WebStep, index: number, fix?: StepFix) {
   return {
     id: step.id,
     number: index + 1,
-    kind: isMessageStep(step) ? 'message' : 'recorded',
+    kind: isMessageStep(step)
+      ? 'message'
+      : web?.written === true
+        ? 'written'
+        : 'recorded',
     title: str(step.label),
     tip: str(step.text),
     action: web ? str(web.action) || null : null,
@@ -263,7 +265,6 @@ export function publicWebStep(step: WebStep, index: number, fix?: StepFix) {
     ...(fix
       ? {
           suggested_fix: {
-            // Never a page title: it can name the student whose page it was.
             locator: readableClues(readableFixLocator(fix), false),
             changed: changedClues(web?.locator ?? {}, fix.locator),
             source: fix.source,
@@ -280,9 +281,13 @@ export async function loadWebTour(ctx: ToolContext, setId: string) {
     throw new ToolError(`No web tour has that set_id. ${FIND}`);
   const snap = await ctx.db.collection(WEB_TOURS).doc(setId).get();
   if (!snap.exists) {
-    const other = await ctx.db.doc(`building_guided_learning/${setId}`).get();
+    const [other, district] = await Promise.all([
+      ctx.db.doc(`building_guided_learning/${setId}`).get(),
+      buildingDistrict(ctx),
+    ]);
+    const mine = other.exists && setDistrict(other.get('orgId')) === district;
     throw new ToolError(
-      other.exists ? NOT_WEB : `No web tour has that set_id. ${FIND}`
+      mine ? NOT_WEB : `No web tour has that set_id. ${FIND}`
     );
   }
   const data = snap.data() as Omit<WebTourDoc, 'id'>;
@@ -295,7 +300,6 @@ export async function loadWebTour(ctx: ToolContext, setId: string) {
   return { set, updateTime: snap.updateTime };
 }
 
-/** Runs of the tour, for the fixes they suggest; admins read them through the Admin SDK. */
 async function runsOf(ctx: ToolContext, setId: string): Promise<FixRun[]> {
   const snap = await ctx.db.collection(`${SNAPSHOTS}/${setId}/runs`).get();
   return snap.docs.map((d) => d.data() as FixRun);
@@ -324,7 +328,6 @@ export interface TextEdit {
   tip?: string;
 }
 
-/** Copies the steps with only the named titles and tips changed; refuses student data, unknown or repeated ids. */
 export function applyWebStepText(
   steps: readonly WebStep[],
   edits: readonly TextEdit[]
@@ -343,7 +346,6 @@ export function applyWebStepText(
     const edit = byId.get(step.id);
     if (!edit) return step;
     const out: WebStep = { ...step };
-    // Words written for the step answer Claude's question on it.
     if (out.web && (edit.title?.trim() || edit.tip?.trim())) {
       out.web = { ...out.web };
       delete out.web.claudeQuestion;
@@ -367,7 +369,6 @@ export function applyWebStepText(
   return { steps: next, warnings };
 }
 
-/** Throws on emails, id numbers or uuids, as the publish check would; a possible name only warns. */
 export function checkText(at: string, text: string, warnings: string[]) {
   const hits = [...webTourTextHits(text)];
   const hard = hits.filter(isHardTextHit);
@@ -381,7 +382,6 @@ export function checkText(at: string, text: string, warnings: string[]) {
     );
 }
 
-// Same caps the recorder protocol puts on a recorded locator (isLocator in components/tours/web/recorderProtocol.ts).
 export const MAX_WRITTEN_ROLE = 40;
 export const MAX_WRITTEN_CLUE = 120;
 export const MAX_WRITTEN_CSS = 400;
@@ -402,10 +402,8 @@ export interface WrittenLocator {
 export type WrittenCondition =
   { kind: 'target' } | { kind: 'url'; url_pattern: string };
 
-/** A step's page and conditions, as the editor's Step page, Show only when and Move on when set them; null clears a condition and "" the page. */
 export interface StepPlace {
   open_url?: string;
-  /** Lights every control like the target, and any of them moves on (the editor's Which one: Any one like it). */
   pick_any?: boolean;
   show_when?: WrittenCondition | null;
   done_when?: WrittenCondition | null;
@@ -423,11 +421,9 @@ export type StepListEntry =
       locator: WrittenLocator;
     } & StepPlace);
 
-// https only, a real host with no wildcard, then an optional path, query and #/ route; `*` stands for an id.
 const URL_PATTERN_RE =
   /^(https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d{1,5})?)((?:\/[^\s?#]*)?)(\?[^\s#]*)?(#\/\S*)?$/i;
 
-// Mirrors wildcardSegment in components/tours/web/studentData.ts: a segment the recorder would turn into * must be written as *.
 const OPAQUE_SEGMENT = /^[A-Za-z0-9_-]{16,}$/;
 const UUID_SEGMENT =
   /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
@@ -450,7 +446,6 @@ function wouldWildcard(segment: string): boolean {
 const idSegment = (path: string): string | undefined =>
   path.split('/').find(wouldWildcard);
 
-/** The page a written step plays on, origin lowercased; refuses anything the extension's matcher can't use or that holds student data. */
 export function writtenUrlPattern(at: string, raw: string): string {
   const pattern = raw.trim();
   const m = URL_PATTERN_RE.exec(pattern);
@@ -484,14 +479,12 @@ export function writtenUrlPattern(at: string, raw: string): string {
   return m[1].toLowerCase() + pattern.slice(m[1].length);
 }
 
-// Mirrors UNSTABLE and the 80-character cap in extension/src/playback/clues.ts: the recorder drops these, so playback never matches them.
 const UNSTABLE = /\d{2,}|[0-9a-f]{6,}|^css-|^sc-|^jsx-/i;
 const MAX_STABLE_TOKEN = 80;
 
 const CLUE_KEYS = ['name', 'text', 'heading'] as const;
 const ATTR_TEXT_KEYS = ['testId', 'ariaLabel', 'name'] as const;
 
-/** A locator from written clues: trimmed, empty clues dropped, refused when nothing identifies the control. */
 export function writtenLocator(
   at: string,
   raw: WrittenLocator,
@@ -564,7 +557,6 @@ export function writtenLocator(
 const hostOf = (pattern: string): string =>
   (/^https:\/\/([^/?#]*)/i.exec(pattern)?.[1] ?? '').toLowerCase();
 
-/** A page the tour or a step opens, as the editor's Start page and Step page take it: one real https address, refused with a * or an email. */
 export function openPage(at: string, raw: string, warnings: string[]): string {
   const page = raw.trim();
   let url: URL | null = null;
@@ -603,7 +595,6 @@ export function openPage(at: string, raw: string, warnings: string[]): string {
   return page;
 }
 
-/** A step condition from what Claude writes; a url one is checked like a step's url_pattern and must be on the step's site. */
 export function writtenCondition(
   at: string,
   raw: WrittenCondition,
@@ -619,7 +610,6 @@ export function writtenCondition(
   return { kind: 'url', pattern };
 }
 
-/** The binding with the page and conditions an entry sets; leaves what it doesn't name as saved. */
 export function withPlace(
   at: string,
   web: WebBinding,
@@ -676,7 +666,6 @@ const VERB: Record<WebAction, string> = {
   select: 'Choose from',
 };
 
-/** A step that points at a control from written clues, stored the way toWebStep stores a recorded one, with no picture. */
 export function writtenWebStep(
   at: string,
   entry: Extract<StepListEntry, { new_step: true }>,
@@ -702,14 +691,13 @@ export function writtenWebStep(
     text,
     web: withPlace(
       at,
-      { urlPattern, action: entry.action, locator },
+      { urlPattern, action: entry.action, locator, written: true },
       entry,
       warnings
     ),
   };
 }
 
-/** The tour's new step list: kept steps by id in the given order, new Message and written steps where named; any step left out is removed. */
 export function applyWebStepList(
   steps: readonly WebStep[],
   entries: readonly StepListEntry[],
@@ -743,7 +731,6 @@ export function applyWebStepList(
       checkText(`${at} tip`, text, warnings);
       const id = newId();
       added.push(id);
-      // Same base fields a recorded step gets (toWebStep), with no web binding.
       const message: WebStep = {
         id,
         xPct: 50,
@@ -770,7 +757,6 @@ export function applyWebStepList(
         [step],
         [{ id: entry.id, title: entry.title, tip: entry.tip }]
       );
-      // applyWebStepText numbers the step 1; say where it sits in the new list.
       warnings.push(...edited.warnings.map((w) => w.replace(/^Step 1/, at)));
       out = edited.steps[0];
     }
@@ -792,7 +778,6 @@ export function applyWebStepList(
   return { steps: next, added, removed, warnings };
 }
 
-/** Every picture file the steps point at in the set's own folder, the uncropped capture included. */
 export function stepPicturePaths(
   setId: string,
   steps: readonly WebStep[]
@@ -807,7 +792,6 @@ export function stepPicturePaths(
   return [...out];
 }
 
-/** The draft's revision picture list with `paths` held until `until`; expired entries drop out (X18). */
 export function keepRevisionPictures(
   current: unknown,
   paths: readonly string[],
@@ -828,13 +812,11 @@ export function keepRevisionPictures(
   return [...kept].map(([path, u]) => ({ path, until: u }));
 }
 
-/** The goal and start page to save: a string sets one, "" clears it, undefined keeps it. */
 export interface WebTourSettings {
   goal?: string;
   startPage?: string;
 }
 
-/** Saves a new title and steps (and any goal or start page), keeping the old version as a revision; fails if the draft changed since it was read. Step-list revisions keep every step whole. */
 async function saveWebText(
   ctx: ToolContext,
   loaded: Awaited<ReturnType<typeof loadWebTour>>,
@@ -897,7 +879,6 @@ async function saveWebText(
       ...(goal === undefined ? {} : { webGoal: goal }),
       ...(startPage === undefined ? {} : { webStartUrl: startPage }),
       updatedAt: now,
-      // The editor's sweep and publish can't read Claude's revisions, so the draft lists what they still need.
       ...(wholeSteps
         ? {
             webRevisionPictures: keepRevisionPictures(
@@ -920,11 +901,9 @@ async function saveWebText(
   return { revisionId };
 }
 
-/** True for a revision update_web_tour_text kept. */
 export const isWebTourRevision = (rev: admin.firestore.DocumentSnapshot) =>
   (rev.get('data') as { source?: unknown } | undefined)?.source === 'web';
 
-/** Puts back a revision: a step-list revision restores every step exactly; a word revision restores titles and tips, and steps recorded since keep theirs. */
 export async function restoreWebTourRevision(
   ctx: ToolContext,
   rev: admin.firestore.DocumentSnapshot
@@ -938,7 +917,6 @@ export async function restoreWebTourRevision(
     steps?: { id?: unknown; label?: unknown; text?: unknown }[];
   };
   const loaded = await loadWebTour(ctx, String(rev.get('itemId')));
-  // Revisions from before the goal and start page were kept leave both as saved.
   const settings: WebTourSettings = {
     ...(typeof data.goal === 'string' ? { goal: data.goal } : {}),
     ...(typeof data.startPage === 'string'
@@ -952,7 +930,6 @@ export async function restoreWebTourRevision(
     );
     if (!steps.length)
       throw new ToolError('That revision has no steps to put back.');
-    // Its pictures are held only this long, even if the revision outlives it before Firestore's TTL removes it.
     if (Number(rev.get('createdAt') ?? 0) + LOG_TTL_MS <= Date.now())
       throw new ToolError('That revision has expired.');
     const title = str(data.title) || str(loaded.set.title);
@@ -1001,7 +978,7 @@ export async function restoreWebTourRevision(
 }
 
 const STEP_LIST =
-  "Each step: id, number, kind (recorded for a step that points at a control on a page, recorded by an admin or written from clues, message for a Message step that says something without pointing at a control and has no action, address, locator or picture), title, tip, action (click, type, select or observe), url_pattern (the page it plays on, ids as *), locator (the role, name, text, nearby heading, page title and stable attrs it finds its control by), has_picture, pick_any when the step lights every control like its target (the editor's Which one: Any one like it), when set the step's page and conditions (open_url, show_when and done_when, each condition { kind: target } or { kind: url, url_pattern }), and when set the admin's private note for Claude (note, never shown to teachers) and the question SpartBoard's Write with Claude left on the step (question). goal is what the admin said the tour explains. suggested_fix, when present, is what a run of the tour found instead when the step missed or matched weakly: the clues (locator, whose name, text and heading are always the step's own, never words from the page it was found on), which clues differ (changed), where it came from (source: check for the admin's Check tour, admin for an admin's own run, teacher for teachers' runs, shown once at least two agree), and how many runs found it (runs). Claude can recommend a fix; only the admin can use it, in SpartBoard.";
+  "Each step: id, number, kind (recorded for a step an admin recorded on a page, written for one Claude added from written clues, message for a Message step that says something without pointing at a control and has no action, address, locator or picture), title, tip, action (click, type, select or observe), url_pattern (the page it plays on, ids as *), locator (the role, name, text, nearby heading, page title and stable attrs it finds its control by), has_picture, pick_any when the step lights every control like its target (the editor's Which one: Any one like it), when set the step's page and conditions (open_url, show_when and done_when, each condition { kind: target } or { kind: url, url_pattern }), and when set the admin's private note for Claude (note, never shown to teachers) and the question SpartBoard's Write with Claude left on the step (question). goal is what the admin said the tour explains. suggested_fix, when present, is what a run of the tour found instead when the step missed or matched weakly: the clues (locator, whose name, text and heading are always the step's own, never words from the page it was found on), which clues differ (changed), where it came from (source: check for the admin's Check tour, admin for an admin's own run, teacher for teachers' runs, shown once at least two agree), and how many runs found it (runs). Claude can recommend a fix; only the admin can use it, in SpartBoard.";
 
 const CONDITION_SCHEMA = z.union([
   z.object({ kind: z.literal('target') }).strict(),
@@ -1310,7 +1287,6 @@ export function registerWebTourTools(
         const id = randomUUID();
         const now = Date.now();
         const batch = ctx.db.batch();
-        // The same fields createWebTourDraft stamps, with the author the editor's Delete checks.
         batch.set(ctx.db.collection(WEB_TOURS).doc(id), {
           id,
           title,

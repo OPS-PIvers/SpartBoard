@@ -1,5 +1,7 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { Lock } from 'lucide-react';
+import { Checkbox } from '@/components/common/Checkbox';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
@@ -30,7 +32,6 @@ import {
   useWidgetRoster as useSharedWidgetRoster,
 } from '@/components/common/useWidgetRoster';
 
-/** The class this Group Maker draws from. */
 function useWidgetRoster(ctx: CustomRenderCtx) {
   const { rosterId, roster, selectRoster } = useSharedWidgetRoster({
     ...ctx.widget,
@@ -59,8 +60,6 @@ export const RandomGroupCountField: React.FC<{
 }> = ({ ctx, kind }) => {
   const config = ctx.config as unknown as RandomConfig;
   const count = useStudentCount(ctx);
-  // Groups mode defaults to 3 per group, jigsaw to 4 — mirror RandomWidget so
-  // the panel and the on-widget stepper never disagree.
   const groupSize = config.groupSize ?? (kind === 'groups' ? 3 : 4);
   const estimatedHome = Math.max(2, Math.ceil(count / safeSize(groupSize)));
   const home = Math.max(2, config.numHomeGroups ?? estimatedHome);
@@ -155,11 +154,12 @@ export const RandomRosterActionsField: React.FC<{
       aria-describedby={ctx.describedBy}
       className="grid grid-cols-2 gap-2"
     >
-      <button
+      <Button
         type="button"
         disabled={!activeRoster}
         onClick={importRoster}
-        className="rounded-lg bg-brand-blue-primary px-3 py-2 text-xs font-semibold text-white disabled:opacity-40"
+        textCase="sentence"
+        size="sm"
         {...tourAttr(
           'widget-settings.random.import-class',
           ctx.widget.id,
@@ -167,7 +167,7 @@ export const RandomRosterActionsField: React.FC<{
         )}
       >
         {ctx.t('widgetSettings.random.importClass')}
-      </button>
+      </Button>
       <button
         type="button"
         onClick={() => void clearNames()}
@@ -245,7 +245,6 @@ export const RandomSendToStationsField: React.FC<{
     ) {
       const roster = widgetRoster;
       if (roster) {
-        // Bring Stations to this Group Maker's class.
         if (stationsConfig.rosterId !== roster.id) {
           stationsClass = classSwitchPatch('stations', roster.id);
         }
@@ -261,7 +260,7 @@ export const RandomSendToStationsField: React.FC<{
       groups,
       activeDashboard?.sharedGroups,
       rosterNameToId,
-      ctx.canAccessFeature('group-maker-looks')
+      true
     );
     updateWidget(stationsWidget.id, {
       config: { ...stationsConfig, ...stationsClass, ...next },
@@ -292,12 +291,6 @@ export const RandomSendToStationsField: React.FC<{
   );
 };
 
-/**
- * D7/A5 — the Group Maker pushes a group set over to Projects; Projects then
- * confirms the import. The push stages a snapshot rather than committing it,
- * because resolving students to district accounts can only be reported where
- * the teacher can see who fell out (D8).
- */
 export const RandomSendToProjectsField: React.FC<{
   ctx: CustomRenderCtx;
 }> = ({ ctx }) => {
@@ -314,14 +307,10 @@ export const RandomSendToProjectsField: React.FC<{
       return;
     }
     const config = ctx.config as unknown as RandomConfig;
-    // A typed name list cannot resolve to students, so it is refused outright
-    // rather than importing groups nobody can sign in to (D7).
     if ((config.rosterMode ?? 'class') !== 'class' || !groupRosterId) {
       addToast(ctx.t('widgetSettings.random.projectsNeedsRoster'), 'info');
       return;
     }
-    // Keep each group's original position: the "Group N" fallback has to match
-    // what the Group Maker itself shows, so an empty group cannot renumber it.
     const groups = resultGroups(config.lastResult)
       .map((group, index) => ({ group, index }))
       .filter(({ group }) => (group.studentIds?.length ?? 0) > 0);
@@ -355,18 +344,16 @@ export const RandomSendToProjectsField: React.FC<{
           rosterId: groupRosterId,
           at: Date.now(),
           groups: groups.map(({ group, index }) => {
-            // D33 — a shared group's color travels with it to the project board.
-            const looks = ctx.canAccessFeature('group-maker-looks');
             const color =
               activeDashboard?.sharedGroups?.find(
                 (shared) => shared.id === group.id
-              )?.color ?? (looks ? defaultGroupLook(index).color : undefined);
+              )?.color ?? defaultGroupLook(index).color;
             return {
               name: resolveRandomGroupName(
                 group,
                 index,
                 activeDashboard?.sharedGroups,
-                looks
+                true
               ),
               studentIds: group.studentIds ?? [],
               ...(color ? { color } : {}),
@@ -403,18 +390,6 @@ export const RandomSendToProjectsField: React.FC<{
   );
 };
 
-/**
- * "Keep these groups together" — the Lock role
- * (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D6/D7).
- *
- * Deliberately separate from the pool control in the class picker: one
- * checkbox meaning "include" or "keep together" depending on what else is
- * ticked was rejected as unexplainable. Reuses the Randomizer's existing lock
- * metaphor — the same idea as pinning a single name, applied to a saved group
- * — rather than introducing the word "constraints".
- *
- * Teacher-facing surface, so group names are shown here.
- */
 export const RandomLockedGroupsField: React.FC<{ ctx: CustomRenderCtx }> = ({
   ctx,
 }) => {
@@ -426,9 +401,6 @@ export const RandomLockedGroupsField: React.FC<{ ctx: CustomRenderCtx }> = ({
     ? config.lockedRosterGroupIds
     : [];
 
-  // The schema gates the card on the permission; the org-wide switch is read
-  // here so the listener stays on this widget's panel rather than every one.
-  // Explained rather than left as a control that silently does nothing.
   if (!rollout.enabled) {
     return (
       <p id={ctx.id} className="text-xs text-slate-500">
@@ -463,43 +435,36 @@ export const RandomLockedGroupsField: React.FC<{ ctx: CustomRenderCtx }> = ({
       {groups.map((g, groupIndex) => {
         const size = countRosterGroupMembers(activeRoster, g.id) ?? 0;
         return (
-          <label
+          <Checkbox
             key={g.id}
-            className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer"
-          >
-            <input
-              type="checkbox"
-              checked={locked.includes(g.id)}
-              onChange={() => toggle(g.id)}
-              {...tourFieldAttr(
+            fullWidth
+            labelClassName="flex items-center gap-2 font-normal text-slate-700"
+            checked={locked.includes(g.id)}
+            onChange={() => toggle(g.id)}
+            anchor={{
+              ...tourFieldAttr(
                 'widget-settings.random.locked-group',
                 ctx.widget.type,
                 `row-${groupIndex + 1}`
-              )}
-              data-tour-widget={ctx.widget.id}
-              className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-            />
-            <Lock size={14} className="text-slate-400 shrink-0" />
-            <span className="truncate">{g.name}</span>
-            <span className="ml-auto text-xs tabular-nums text-slate-400">
-              {size}
-            </span>
-          </label>
+              ),
+              'data-tour-widget': ctx.widget.id,
+            }}
+            label={
+              <>
+                <Lock size={14} className="text-slate-400 shrink-0" />
+                <span className="truncate">{g.name}</span>
+                <span className="ml-auto text-xs tabular-nums text-slate-400">
+                  {size}
+                </span>
+              </>
+            }
+          />
         );
       })}
     </div>
   );
 };
 
-/**
- * "Save as class groups" — the write-back half of the two-way link
- * (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D3/D18).
- *
- * Always creates; it never edits a saved group in place, so a teacher can't
- * lose a hand-built group to a stray randomize. Saves `studentIds` rather
- * than display names (D4), and writes through `appendRosterGroups` so a group
- * another tab added in the meantime survives (D24).
- */
 export const RandomSaveAsClassGroupsField: React.FC<{
   ctx: CustomRenderCtx;
 }> = ({ ctx }) => {
@@ -520,7 +485,6 @@ export const RandomSaveAsClassGroupsField: React.FC<{
       );
       return;
     }
-    // Dated by default so six rounds of "Team 1" stay tellable apart.
     const dated = `${ctx.t('widgetSettings.random.saveAsGroupsPrefix')} – ${new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
     const base = await showPrompt(
       ctx.t('widgetSettings.random.saveAsGroupsPrompt', {
@@ -562,8 +526,6 @@ export const RandomSaveAsClassGroupsField: React.FC<{
     );
   }
 
-  // Custom-name mode has no roster to save into, so the button could only ever
-  // toast. Mirrors the same guard on the lock card above.
   if ((config.rosterMode ?? 'class') !== 'class') {
     return (
       <p id={ctx.id} className="text-xs text-slate-500">
@@ -573,7 +535,7 @@ export const RandomSaveAsClassGroupsField: React.FC<{
   }
 
   return (
-    <button
+    <Button
       id={ctx.id}
       type="button"
       {...tourAttr(
@@ -582,14 +544,15 @@ export const RandomSaveAsClassGroupsField: React.FC<{
         ctx.widget.type
       )}
       onClick={() => void save()}
-      className="w-full px-3 py-2 text-sm font-bold text-brand-blue-primary bg-white border border-dashed border-slate-300 rounded-lg hover:border-brand-blue-primary hover:bg-brand-blue-lighter transition-colors"
+      variant="outline"
+      textCase="sentence"
+      fullWidth
     >
       {ctx.t('widgetSettings.random.saveAsGroupsAction')}
-    </button>
+    </Button>
   );
 };
 
-/** While the Randomizer Follows a Stations widget: where its names come from, and a way to the connection. */
 export const RandomNamesFromStationsField: React.FC<{
   ctx: CustomRenderCtx;
 }> = ({ ctx }) => {

@@ -1,13 +1,15 @@
-// OAuth consent page for the Claude connector (docs/plans/shipped/CLAUDE_CONNECTOR.md CC-D1).
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { httpsCallable } from 'firebase/functions';
-import { AlertCircle, Check, Loader2, LogIn, X } from 'lucide-react';
+import { AlertCircle, Check, LogIn, X } from 'lucide-react';
 import { APP_NAME } from '@/config/constants';
 import { functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { refreshAccessTokenViaBackend } from '@/utils/googleOAuthRefresh';
+import { Spinner } from '@/components/common/Spinner';
+import { appNameForRedirect } from './appName';
+import { PageLoader } from '@/components/common/PageLoader';
 
-// Mirrors AuthorizeRequest / AuthorizeResponse in functions/src/mcp/authorizeCallables.ts.
 interface AuthorizeRequest {
   clientId: string;
   redirectUri: string;
@@ -49,7 +51,7 @@ const readParams = (): Omit<AuthorizeRequest, 'decision'> | null => {
 const errorMessage = (err: unknown): string =>
   err instanceof Error && err.message
     ? err.message
-    : 'Something went wrong. Start again from Claude.';
+    : "Something went wrong. Start again from the app you're connecting.";
 
 const callAuthorize = async (
   req: AuthorizeRequest
@@ -70,11 +72,7 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
-const Spinner: React.FC = () => (
-  <div className="min-h-screen w-full flex items-center justify-center bg-slate-50">
-    <Loader2 className="w-12 h-12 text-brand-blue-primary animate-spin" />
-  </div>
-);
+const PageLoading: React.FC = () => <PageLoader className="bg-slate-50" />;
 
 const Message: React.FC<{
   title: string;
@@ -113,6 +111,7 @@ export const ConnectPage: React.FC = () => {
   const { user, loading, signInWithGoogle, signOut, captureOfflineGrant } =
     useAuth();
   const params = React.useMemo(() => readParams(), []);
+  const appName = appNameForRedirect(params?.redirectUri ?? '');
   const [preview, setPreview] = React.useState<PreviewState>({
     kind: 'loading',
   });
@@ -120,7 +119,6 @@ export const ConnectPage: React.FC = () => {
     null
   );
   const [actionError, setActionError] = React.useState<string | null>(null);
-  // Quizzes and banks live in Drive, so the server needs the teacher's offline grant.
   const [drive, setDrive] = React.useState<
     'checking' | 'ok' | 'missing' | 'granting'
   >('checking');
@@ -129,7 +127,6 @@ export const ConnectPage: React.FC = () => {
   if (user?.uid !== trackedUid) {
     setTrackedUid(user?.uid);
     setPreview({ kind: 'loading' });
-    // A finished sign-in must not leave Allow and Cancel disabled.
     setBusy(null);
   }
 
@@ -203,7 +200,7 @@ export const ConnectPage: React.FC = () => {
       />
     );
   }
-  if (loading) return <Spinner />;
+  if (loading) return <PageLoading />;
 
   if (!user) {
     return (
@@ -215,34 +212,38 @@ export const ConnectPage: React.FC = () => {
             className="mb-5 h-14 w-14 rounded-2xl"
           />
           <h1 className="text-2xl font-bold text-slate-800 tracking-tight mb-3">
-            Connect Claude to {APP_NAME}
+            Connect {appName} to {APP_NAME}
           </h1>
           <p className="text-slate-600 mb-7 text-sm sm:text-base leading-relaxed">
             Sign in with your school Google account to continue.
           </p>
-          <button /* no-tour-anchor: standalone /connect page, never on the board */
+          <Button /* no-tour-anchor: standalone /connect page, never on the board */
             onClick={() => {
               setBusy('signin');
               signInWithGoogle().catch(() => setBusy(null));
             }}
             disabled={busy === 'signin'}
-            className="w-full bg-brand-blue-primary text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-3 shadow-lg shadow-brand-blue-primary/25 hover:bg-brand-blue-dark transition-all active:scale-[0.98] disabled:opacity-70"
+            type="button"
+            textCase="sentence"
+            size="lg"
+            shape="xl"
+            fullWidth
           >
             {busy === 'signin' ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Spinner size="md" />
             ) : (
               <>
                 <LogIn className="w-5 h-5" />
                 Sign in with Google
               </>
             )}
-          </button>
+          </Button>
         </div>
       </Shell>
     );
   }
 
-  if (preview.kind === 'loading') return <Spinner />;
+  if (preview.kind === 'loading') return <PageLoading />;
   if (preview.kind === 'error') {
     return <Message title="This link didn't work" body={preview.message} />;
   }
@@ -252,8 +253,8 @@ export const ConnectPage: React.FC = () => {
         title="Not available for this account"
         body={
           preview.reason === 'not-member'
-            ? `Only teacher accounts in a district that uses ${APP_NAME} can connect Claude. Signed in as ${user.email ?? 'this account'}.`
-            : `Connecting Claude isn't turned on for your account yet. Your ${APP_NAME} administrator can tell you when it is.`
+            ? `Only teacher accounts in a district that uses ${APP_NAME} can connect ${appName}. Signed in as ${user.email ?? 'this account'}.`
+            : `Connecting ${appName} isn't turned on for your account yet. Your ${APP_NAME} administrator can tell you when it is.`
         }
         action={switchAccount}
       />
@@ -269,13 +270,13 @@ export const ConnectPage: React.FC = () => {
           className="mb-5 h-14 w-14 rounded-2xl"
         />
         <h1 className="text-2xl font-bold text-slate-800 tracking-tight mb-2">
-          Allow {preview.clientName} to use your {APP_NAME}?
+          Allow {appName} to use your {APP_NAME}?
         </h1>
         <p className="text-slate-500 mb-6 text-sm">{preview.email}</p>
       </div>
       <div className="grid gap-4 text-left text-sm mb-7">
         <div>
-          <p className="font-semibold text-slate-800 mb-2">Claude can</p>
+          <p className="font-semibold text-slate-800 mb-2">{appName} can</p>
           <ul className="grid gap-1.5">
             {CAN.map((line) => (
               <li key={line} className="flex gap-2 text-slate-600">
@@ -287,7 +288,7 @@ export const ConnectPage: React.FC = () => {
         </div>
         <div>
           <p className="font-semibold text-slate-800 mb-2">
-            Claude can&rsquo;t
+            {appName} can&rsquo;t
           </p>
           <ul className="grid gap-1.5">
             {CANNOT.map((line) => (
@@ -302,7 +303,7 @@ export const ConnectPage: React.FC = () => {
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
             <p className="text-slate-700 mb-2">
               Quizzes and video activities are saved in your Google Drive. Allow
-              Drive access so Claude can work with them.
+              Drive access so {appName} can work with them.
             </p>
             <button /* no-tour-anchor: standalone /connect page, never on the board */
               onClick={() => {
@@ -326,19 +327,19 @@ export const ConnectPage: React.FC = () => {
         </p>
       </div>
       <div className="flex flex-col gap-3">
-        <button /* no-tour-anchor: standalone /connect page, never on the board */
+        <Button /* no-tour-anchor: standalone /connect page, never on the board */
           onClick={() => {
             void decide('approve');
           }}
           disabled={busy !== null}
-          className="w-full bg-brand-blue-primary text-white py-4 rounded-2xl font-bold flex items-center justify-center shadow-lg shadow-brand-blue-primary/25 hover:bg-brand-blue-dark transition-all active:scale-[0.98] disabled:opacity-70"
+          type="button"
+          textCase="sentence"
+          size="lg"
+          shape="xl"
+          fullWidth
         >
-          {busy === 'approve' ? (
-            <Loader2 className="w-5 h-5 animate-spin" />
-          ) : (
-            'Allow'
-          )}
-        </button>
+          {busy === 'approve' ? <Spinner size="md" /> : 'Allow'}
+        </Button>
         <button /* no-tour-anchor: standalone /connect page, never on the board */
           onClick={() => {
             void decide('deny');
@@ -347,7 +348,7 @@ export const ConnectPage: React.FC = () => {
           className="w-full bg-white text-slate-700 py-4 rounded-2xl font-semibold border border-slate-200 hover:bg-slate-50 transition-colors disabled:opacity-70"
         >
           {busy === 'deny' ? (
-            <Loader2 className="w-5 h-5 animate-spin mx-auto" />
+            <Spinner size="md" className="mx-auto" />
           ) : (
             'Cancel'
           )}

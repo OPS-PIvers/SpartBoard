@@ -1,4 +1,3 @@
-// The production Data overview views on mockup fixtures at /teams-plc-data-dev (auth-bypass dev builds only).
 
 import React, { useMemo, useState } from 'react';
 import {
@@ -50,6 +49,7 @@ import {
 import { BUILT_IN_TEAM_TYPE_PRESETS } from '@/config/teamTypePresets';
 import { BUILT_IN_ROUTINE_GUIDE_ROUTINES } from '@/config/routineGuide';
 import { GoalEditorModal } from '@/components/plc/goals/GoalEditorModal';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const ROUTINES = [...BUILT_IN_ROUTINE_GUIDE_ROUTINES].sort((a, b) =>
   a.name.localeCompare(b.name)
@@ -196,7 +196,6 @@ function readParams() {
     empty: params.get('empty') === '1',
     edit: params.get('edit'),
     page: params.get('page') === 'home' ? 'home' : 'data',
-    // `cards=goals,nextMeeting,...` stands in for a team layout's switched-on cards.
     cards: params.has('cards')
       ? (params.get('cards') ?? '').split(',').filter(isTeamCardId)
       : null,
@@ -278,9 +277,9 @@ export const TeamsPlcDataDevHarness: React.FC = () => {
       className={`flex flex-col bg-white font-sans ${initial.capture ? 'min-h-screen' : 'h-screen h-dvh overflow-hidden'}`}
     >
       <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-4 border-b border-slate-200 bg-slate-100 px-4 py-2 text-xs text-slate-700">
-        <span className="font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="span" size="inherit" block={false}>
           Build
-        </span>
+        </SectionLabel>
         <span className="py-1">
           screen={screen} · role={lead ? 'lead' : 'member'} · tagged=
           {tagged ? '1' : '0'} · hero={heroKind}

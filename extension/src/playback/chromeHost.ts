@@ -2,7 +2,6 @@ import type { PlaybackHost } from './controller';
 
 export const PLAYBACK_ALARM = 'web-tour-sweep';
 
-/** The real Chrome APIs behind playback; the files are the content-script bundles the build writes. */
 export function chromeHost(post: PlaybackHost['post']): PlaybackHost {
   return {
     openTab: async (url) => {

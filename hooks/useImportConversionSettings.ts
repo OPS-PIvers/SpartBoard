@@ -1,5 +1,3 @@
-/** Live view of `admin_settings/import_conversion`; the default (off) stands in until the doc exists. */
-
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -16,7 +14,6 @@ export function useImportConversionSettings(
   return useImportConversionSettingsState(enabled).settings;
 }
 
-/** The settings plus whether the first read has come back, for choices that can't wait to be corrected. */
 export function useImportConversionSettingsState(enabled: boolean = true): {
   settings: ImportConversionSettings;
   loaded: boolean;
@@ -37,7 +34,6 @@ export function useImportConversionSettingsState(enabled: boolean = true): {
             : DEFAULT_IMPORT_CONVERSION_SETTINGS,
           loaded: true,
         }),
-      // An unreadable doc must keep AI off, never strand it half-on.
       () =>
         setState({ settings: DEFAULT_IMPORT_CONVERSION_SETTINGS, loaded: true })
     );

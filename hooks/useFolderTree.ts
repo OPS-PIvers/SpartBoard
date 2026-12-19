@@ -1,13 +1,3 @@
-/**
- * useFolderTree — path-parameterized folder tree management, shared by
- * personal library folders (useFolders) and PLC folders (usePlcFolders).
- *
- * Streams folders from `folderPath` and exposes CRUD operations that
- * round-trip to Firestore. `itemPaths` names every collection whose docs
- * carry `folderId`; index 0 is the `moveItem` target, and all of them are
- * re-homed when a folder is deleted.
- */
-
 import { useCallback, useMemo, useRef } from 'react';
 import {
   collection,
@@ -26,7 +16,11 @@ import {
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { descendantFolderIds } from '@/components/common/library/folderView';
-import type { LibraryFolder, LibraryFolderColor } from '@/types';
+import type {
+  LibraryFolder,
+  LibraryFolderColor,
+  LibraryFolderPlcSync,
+} from '@/types';
 import {
   type SharedSource,
   useSharedSubscription,
@@ -36,65 +30,34 @@ export type DeleteFolderMode = 'move-to-parent' | 'delete-all';
 export type FolderDeleteUndo = () => Promise<void>;
 
 export interface FolderTreeConfig {
-  /** Path segments of the folders collection; null disables the hook (empty state, loading=false). */
   folderPath: string[] | null;
-  /** Collections whose docs carry `folderId`; index 0 is the `moveItem` target. All are re-homed on deleteFolder. */
   itemPaths: string[][];
-  /** Extra context for logError. */
   logContext?: Record<string, unknown>;
 }
 
 export interface UseFoldersResult {
-  /** All folders for this path. */
   folders: LibraryFolder[];
-  /** True while the initial Firestore snapshot is loading. */
   loading: boolean;
-  /** Most recent error from a read/write, or null. */
   error: string | null;
-  /**
-   * Create a new folder under `parentId` (null = root). Returns the
-   * folder id on success. Order is max(siblings) + 1.
-   */
   createFolder: (name: string, parentId: string | null) => Promise<string>;
-  /** Rename a folder by id. */
   renameFolder: (folderId: string, nextName: string) => Promise<void>;
-  /** Set or clear (null) a folder's colour. */
   setFolderColor: (
     folderId: string,
     color: LibraryFolderColor | null
   ) => Promise<void>;
-  /**
-   * Move a folder to a new parent. Passing `null` moves it to the root.
-   * Rejects if `nextParentId` is a descendant of `folderId` (would create
-   * a cycle).
-   */
+  setFolderPlcSync: (
+    folderId: string,
+    plcSync: LibraryFolderPlcSync[]
+  ) => Promise<void>;
   moveFolder: (folderId: string, nextParentId: string | null) => Promise<void>;
-  /**
-   * Delete a folder. `mode` controls what happens to descendants:
-   *   - 'move-to-parent': descendant folders and items in this folder are
-   *     reparented to this folder's parent (null = root). No data lost.
-   *   - 'delete-all': descendant folders are deleted; items are STILL
-   *     reparented to the deleted folder's parent (we never delete items
-   *     as a side-effect of folder deletion).
-   * Resolves to an undo for 'move-to-parent' that puts the folder and its contents back.
-   */
   deleteFolder: (
     folderId: string,
     mode: DeleteFolderMode
   ) => Promise<FolderDeleteUndo | undefined>;
-  /**
-   * Reorder sibling folders under the same parent. Pass the full
-   * ordered list of ids as they should appear after the move. Issues a
-   * batched write updating `order` on each sibling.
-   */
   reorderSiblings: (
     parentId: string | null,
     orderedIds: string[]
   ) => Promise<void>;
-  /**
-   * Move a library item into a folder (itemPaths[0]). `folderId: null`
-   * returns the item to root.
-   */
   moveItem: (itemId: string, folderId: string | null) => Promise<void>;
 }
 
@@ -134,13 +97,11 @@ export function useFolderTree(config: FolderTreeConfig): UseFoldersResult {
   const { folderPath, itemPaths, logContext } = config;
   const folderKey = folderPath?.join('/') ?? null;
   const itemsKey = itemPaths.map((p) => p.join('/')).join('|');
-  // Joined paths are stable across renders, so callers may pass fresh arrays.
   const itemKeys = useMemo(
     () => (itemsKey ? itemsKey.split('|') : []),
     [itemsKey]
   );
 
-  // One listener per folder path, however many widgets or panels read it.
   const shared = useSharedSubscription(foldersSource, folderKey);
   const folders = shared.folders;
   const loading = folderKey ? shared.loading : false;
@@ -148,7 +109,6 @@ export function useFolderTree(config: FolderTreeConfig): UseFoldersResult {
 
   const lastIssuedOrder = useRef(new Map<string, number>());
 
-  // Next order = max(snapshot siblings, last order issued here) + 1, so rapid creates/moves don't collide.
   const issueSiblingOrder = useCallback(
     (parentId: string | null, excludeId?: string): number => {
       const issuedKey = `${folderKey}|${parentId ?? ''}`;
@@ -213,16 +173,21 @@ export function useFolderTree(config: FolderTreeConfig): UseFoldersResult {
     [folderKey]
   );
 
-  // Helper: walk up the parent chain to detect a cycle. Returns true if
-  // `candidateAncestorId` is an ancestor of (or equal to) `folderId`.
+  const setFolderPlcSync = useCallback(
+    async (folderId: string, plcSync: LibraryFolderPlcSync[]) => {
+      if (!folderKey) throw new Error('Not authenticated');
+      await updateDoc(doc(db, folderKey, folderId), {
+        plcSync: plcSync.length > 0 ? plcSync : deleteField(),
+      });
+    },
+    [folderKey]
+  );
+
   const isDescendantOrSelf = useCallback(
     (candidateAncestorId: string, folderId: string): boolean => {
       if (candidateAncestorId === folderId) return true;
       const byId = new Map(folders.map((f) => [f.id, f] as const));
       let cursor = byId.get(candidateAncestorId);
-      // Walk UP from candidateAncestor. If we encounter folderId, then
-      // folderId is an ancestor of candidate → moving folderId under
-      // candidate creates a cycle.
       let depth = 0;
       while (cursor && depth < 256) {
         if (cursor.id === folderId) return true;
@@ -276,7 +241,6 @@ export function useFolderTree(config: FolderTreeConfig): UseFoldersResult {
     [folderKey]
   );
 
-  // Descendant folder ids of rootId as the tree draws them, excluding rootId; cycle-safe.
   const collectDescendantFolderIds = useCallback(
     (rootId: string): string[] => descendantFolderIds(rootId, folders),
     [folders]
@@ -292,10 +256,6 @@ export function useFolderTree(config: FolderTreeConfig): UseFoldersResult {
       if (!target) throw new Error('Folder not found');
 
       const now = Date.now();
-      // Phase tracking matches useCollections.deleteCollection — if a partial
-      // failure occurs mid-tree, the log carries enough context for triage.
-      // 'rehome-items-read' = getDocs of items to re-home in flight
-      // 'rehome-items-write' = writeBatch of re-home updates in flight
       let phase:
         | 'init'
         | 'reparent-children'
@@ -305,13 +265,10 @@ export function useFolderTree(config: FolderTreeConfig): UseFoldersResult {
       let itemsRehomed = 0;
       let foldersDeleted = 0;
       let childrenReparented = 0;
-      // Firestore batch limit is 500 writes; we chunk at 400 to keep headroom
-      // for batches that mix updates and deletes.
       const BATCH_LIMIT = 400;
 
       try {
         if (mode === 'move-to-parent') {
-          // Phase 1: reparent direct children folders to target's parent.
           phase = 'reparent-children';
           const childFolders = folders.filter((f) => f.parentId === folderId);
           const rehomedItemRefs: DocumentReference[] = [];
@@ -335,7 +292,6 @@ export function useFolderTree(config: FolderTreeConfig): UseFoldersResult {
             childrenReparented += phase1Count;
           }
 
-          // Phase 2: reparent items in this folder (all itemPaths) to target's parent.
           phase = 'rehome-items-read';
           for (const itemPath of itemKeys) {
             const itemQuery = query(
@@ -364,7 +320,6 @@ export function useFolderTree(config: FolderTreeConfig): UseFoldersResult {
             phase = 'rehome-items-read';
           }
 
-          // Phase 3: delete the folder doc itself (single write).
           phase = 'delete-docs';
           const phase3Batch = writeBatch(db);
           phase3Batch.delete(doc(db, folderKey, folderId));
@@ -391,17 +346,9 @@ export function useFolderTree(config: FolderTreeConfig): UseFoldersResult {
           };
         }
 
-        // mode === 'delete-all'
-        // Collect this folder + all descendants. Delete folder docs for each.
-        // For items, we STILL re-home to the deleted folder's parent rather
-        // than deleting — destructive content loss must be explicit, not a
-        // side-effect of folder cleanup.
         const descendantIds = collectDescendantFolderIds(folderId);
         const allFolderIds = [folderId, ...descendantIds];
 
-        // Phase 1: re-home items (all itemPaths) in this folder tree. Firestore
-        // 'in' queries are capped at 30 ids; chunk the queries and chunk batch
-        // writes at BATCH_LIMIT independently.
         const QUERY_CHUNK = 30;
         for (const itemPath of itemKeys) {
           let rehomeBatch = writeBatch(db);
@@ -432,7 +379,6 @@ export function useFolderTree(config: FolderTreeConfig): UseFoldersResult {
           }
         }
 
-        // Phase 2: delete each folder doc, chunked at BATCH_LIMIT writes.
         phase = 'delete-docs';
         let deleteBatch = writeBatch(db);
         let deleteCount = 0;
@@ -489,6 +435,7 @@ export function useFolderTree(config: FolderTreeConfig): UseFoldersResult {
       createFolder,
       renameFolder,
       setFolderColor,
+      setFolderPlcSync,
       moveFolder,
       deleteFolder,
       reorderSiblings,
@@ -501,6 +448,7 @@ export function useFolderTree(config: FolderTreeConfig): UseFoldersResult {
       createFolder,
       renameFolder,
       setFolderColor,
+      setFolderPlcSync,
       moveFolder,
       deleteFolder,
       reorderSiblings,

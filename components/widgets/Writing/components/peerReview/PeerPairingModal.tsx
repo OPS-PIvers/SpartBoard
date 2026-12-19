@@ -1,6 +1,6 @@
-// Writing peer review setup: what partners can do, and who reads whose writing.
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
-import { Loader2, Shuffle } from 'lucide-react';
+import { Shuffle } from 'lucide-react';
 import type { WritingPeerAccess } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
@@ -15,12 +15,13 @@ import {
   type PeerGroup,
 } from '@/utils/writingPeerReview';
 import { PEER_PAIRING_STRINGS } from './peerPairingStrings';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const TYPE = 'writing';
 
 export interface PeerStudent {
   uid: string;
-  /** "Last, First". */
   name: string;
 }
 
@@ -32,16 +33,13 @@ export interface PeerPairingModalProps {
   students: PeerStudent[];
   initialGroups?: PeerGroup[];
   initialAccess?: WritingPeerAccess;
-  /** Peer review is already running: the main button saves and End shows. */
   running?: boolean;
-  /** Resolves false when the save failed. */
   onSave: (groups: PeerGroup[], access: WritingPeerAccess) => Promise<boolean>;
   onEnd?: () => Promise<boolean>;
 }
 
 const buttonBase =
   'inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
-const quietButton = `${buttonBase} text-slate-700 hover:bg-slate-100`;
 
 export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
   isOpen,
@@ -54,7 +52,6 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
   onEnd,
 }) => {
   const [access, setAccess] = useState<WritingPeerAccess>(initialAccess);
-  // Only students still on the roster keep their place.
   const [groups, setGroups] = useState<PeerGroup[]>(() => {
     const known = new Set(students.map((s) => s.uid));
     return initialGroups
@@ -96,20 +93,20 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
             onClick={() => void run('end')}
             className={`${buttonBase} text-red-700 hover:bg-red-50`}
           >
-            {busy === 'end' && (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            )}
+            {busy === 'end' && <Spinner size="sm" />}
             {S.end}
           </button>
         )}
-        <button
+        <Button
           type="button"
           // no-tour-anchor: the shared modal close anchor covers leaving
           onClick={onClose}
-          className={quietButton}
+          variant="quiet"
+          textCase="sentence"
+          className="min-h-[40px]"
         >
           {S.cancel}
-        </button>
+        </Button>
         <button
           type="button"
           {...tourTypeAttr('writing-peer.start', TYPE)}
@@ -117,9 +114,7 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
           onClick={() => void run('save')}
           className={`${buttonBase} bg-yellow-800 text-white hover:bg-yellow-900`}
         >
-          {busy === 'save' && (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          )}
+          {busy === 'save' && <Spinner size="sm" />}
           {running ? S.save : S.start}
         </button>
       </div>
@@ -160,33 +155,39 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
         ) : (
           <>
             <div className="-ml-4 flex flex-wrap items-center gap-1">
-              <button
+              <Button
                 type="button"
                 {...tourTypeAttr('writing-peer.pair-all', TYPE)}
                 onClick={() => setGroups(pairAtRandom(uids))}
-                className={quietButton}
+                variant="quiet"
+                textCase="sentence"
+                className="min-h-[40px]"
               >
                 <Shuffle className="h-4 w-4" aria-hidden="true" />
                 {S.pairAll}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 {...tourTypeAttr('writing-peer.pair-rest', TYPE)}
                 disabled={left < 1 || groups.length === 0}
                 onClick={() => setGroups(pairAtRandom(uids, groups))}
-                className={quietButton}
+                variant="quiet"
+                textCase="sentence"
+                className="min-h-[40px]"
               >
                 {S.pairRest}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 {...tourTypeAttr('writing-peer.clear', TYPE)}
                 disabled={groups.length === 0}
                 onClick={() => setGroups([])}
-                className={quietButton}
+                variant="quiet"
+                textCase="sentence"
+                className="min-h-[40px]"
               >
                 {S.clear}
-              </button>
+              </Button>
             </div>
             <p className="-mt-2 text-sm text-slate-600">
               {S.counts(groups.length, left)}
@@ -210,39 +211,39 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
                         {S.reads(nameOf.get(reviews) ?? '')}
                       </span>
                     )}
-                    <select
-                      {...tourFieldAttr(
+                    <Select
+                      anchor={tourFieldAttr(
                         'writing-peer.partner',
                         TYPE,
                         `row-${i + 1}`
                       )}
                       aria-label={`${S.partner}: ${s.name}`}
+                      className="w-full sm:w-56"
                       value={partner}
-                      onChange={(e) =>
+                      onChange={(uid) =>
                         setGroups(
-                          e.target.value
-                            ? pairWith(groups, s.uid, e.target.value)
+                          uid
+                            ? pairWith(groups, s.uid, uid)
                             : unpair(groups, s.uid)
                         )
                       }
-                      className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-800 sm:w-56"
-                    >
-                      <option value="">{S.notPaired}</option>
-                      {students
-                        .filter((o) => o.uid !== s.uid)
-                        .map((o) => {
-                          const og = groups.find((g) => g.includes(o.uid));
-                          const full =
-                            !!og &&
-                            !og.includes(s.uid) &&
-                            og.length >= PEER_GROUP_MAX;
-                          return (
-                            <option key={o.uid} value={o.uid} disabled={full}>
-                              {o.name}
-                            </option>
-                          );
-                        })}
-                    </select>
+                      options={[
+                        { value: '', label: S.notPaired },
+                        ...students
+                          .filter((o) => o.uid !== s.uid)
+                          .map((o) => {
+                            const og = groups.find((g) => g.includes(o.uid));
+                            return {
+                              value: o.uid,
+                              label: o.name,
+                              disabled:
+                                !!og &&
+                                !og.includes(s.uid) &&
+                                og.length >= PEER_GROUP_MAX,
+                            };
+                          }),
+                      ]}
+                    />
                   </li>
                 );
               })}

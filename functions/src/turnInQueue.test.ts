@@ -4,7 +4,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: vi.fn(),
-  firestore: vi.fn(),
+  firestore: Object.assign(vi.fn(), {
+    FieldValue: { delete: () => 'DELETE' },
+    FieldPath: class {
+      segments: string[];
+      constructor(...segs: string[]) {
+        this.segments = segs;
+      }
+    },
+  }),
   auth: vi.fn(),
 }));
 vi.mock('firebase-functions/v2/firestore', () => ({
@@ -18,6 +26,7 @@ vi.mock('firebase-functions', async (importOriginal) => ({
   logger: { info: vi.fn(), warn: vi.fn() },
 }));
 
+import { HELD_KINDS } from './endHeldRuns';
 import {
   CLOSE_NOW_SLACK_MS,
   GIVE_UP_AFTER_MS,
@@ -44,7 +53,6 @@ interface Store {
   versions: Map<string, number>;
   updates: Array<[string, Doc]>;
   deletes: string[];
-  /** Runs inside each transaction, before its reads. */
   onTx?: () => void;
   failTx?: boolean;
 }
@@ -191,7 +199,6 @@ const turnedIn = () =>
   store.updates
     .map(([p]) => p.split('/').pop())
     .sort((a, b) => String(a).localeCompare(String(b)));
-// Typed loosely: the stub covers only what the module calls.
 const run = (key = 'p1', closedAt = CLOSED_AT, now = NOW) =>
   turnInClosedVideoClass(db as never, 's1', key, closedAt, now, closedAt);
 
@@ -254,7 +261,7 @@ describe('turnInClosedVideoClass', () => {
     expect(store.updates[0][1].completedAt).toBe(CLOSED_AT + 1000);
   });
 
-  it('leaves blank joins, let-in, reopened-for and unlocked students open', async () => {
+  it('leaves blank joins, let-in, reopened-for and reopened students open', async () => {
     store.docs.set(
       S,
       session(
@@ -268,9 +275,10 @@ describe('turnInClosedVideoClass', () => {
     for (const id of ['pass', 'expired', 'picked', 'plain'])
       open(id, { classId: 'p1' });
     open('unlocked', { classId: 'p1', unlocked: true });
+    open('reopen', { classId: 'p1', unlocked: true, unlockKind: 'reopen' });
     open('blank', { classId: 'p1', answers: [] });
     await run();
-    expect(turnedIn()).toEqual(['expired', 'plain']);
+    expect(turnedIn()).toEqual(['expired', 'plain', 'unlocked']);
   });
 
   it('is stale once the class was reopened, is only Ready, was closed again later, or is gone', async () => {
@@ -771,6 +779,36 @@ describe('every kind', () => {
         turnIn: { at, claimed: at },
       });
       expect(markers()).toEqual([]);
+    });
+
+    it('queues and turns in a run the held-run sweep ended', async () => {
+      const before: Doc = {
+        status: 'active',
+        publicQuestions: [{ id: 'q1' }],
+        passHold: { until: 1, students: {} },
+      };
+      const after: Doc = { ...before };
+      const w = HELD_KINDS.quiz.end(before, undefined, CLOSED_AT);
+      for (let i = 0; i < w.session.length; i += 2) {
+        const [key] = (w.session[i] as { segments: string[] }).segments;
+        if (w.session[i + 1] === 'DELETE') delete after[key];
+        else after[key] = w.session[i + 1];
+      }
+      expect(
+        await queueSessionTurnIns(
+          db as never,
+          'quiz',
+          'q1',
+          before,
+          after,
+          CLOSED_AT
+        )
+      ).toBe(1);
+      store.docs.set(Q, after);
+      quizResp('a', {});
+      const r = await runVideoClassTurnIns(db as never, NOW);
+      expect(r).toMatchObject({ markers: 1, turnedIn: 1 });
+      expect(store.docs.get(`${Q}/responses/a`)?.status).toBe('completed');
     });
 
     it('still sweeps a marker queued under the old id format', async () => {

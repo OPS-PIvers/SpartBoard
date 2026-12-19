@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -14,8 +15,8 @@ import {
   proficiencyTable,
   targetName,
   type AnalysisData,
-} from '@/utils/gradebook/gradebookAnalysis';
-import { buildInsights } from '@/utils/gradebook/gradebookInsights';
+} from '@/utils/analysis/analysisData';
+import { buildInsights } from '@/utils/analysis/insights';
 import type { PreviewInputs } from '@/utils/gradebook/studentGrades';
 import {
   proficientCount,
@@ -55,7 +56,6 @@ const isTyping = (t: EventTarget | null): boolean =>
     t.isContentEditable ||
     t.closest('[role="dialog"],[role="menu"]') !== null);
 
-/** D26 teacher-facing student view: KPIs and a customizable grid of cards. */
 export const GradebookStudentView: React.FC<{ studentUid: string }> = ({
   studentUid,
 }) => {
@@ -65,7 +65,6 @@ export const GradebookStudentView: React.FC<{ studentUid: string }> = ({
   const idx = students.findIndex((s) => s.uid === studentUid);
   const student = idx >= 0 ? students[idx] : null;
   const layout = useStudentCardLayout();
-  // The fixture harness has no auth provider.
   const hasAuth = useContext(AuthContext) !== undefined;
   const [customize, setCustomize] = useState(false);
   const [previewUid, setPreviewUid] = useState<string | null>(null);
@@ -383,14 +382,16 @@ const CardCtl: React.FC<{
   onClick: () => void;
   children: React.ReactNode;
 }> = ({ label, disabled, anchor, onClick, children }) => (
-  <button
+  <Button
     {...anchor}
     type="button"
     aria-label={label}
     disabled={disabled}
     onClick={onClick}
-    className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+    variant="outline"
+    textCase="sentence"
+    size="xs"
   >
     {children}
-  </button>
+  </Button>
 );

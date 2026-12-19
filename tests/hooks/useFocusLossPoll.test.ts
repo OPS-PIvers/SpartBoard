@@ -2,12 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useFocusLossPoll } from '@/hooks/useFocusLossPoll';
 
-/**
- * The hook detects focus loss via a `document.hasFocus()` poll. jsdom's
- * implementation always returns `true`, so we spy on it with vitest and
- * stub the return value per-test. `vi.restoreAllMocks()` in afterEach
- * un-installs the spy so the tests stay hermetic.
- */
 function setHasFocus(value: boolean): void {
   vi.spyOn(document, 'hasFocus').mockReturnValue(value);
 }
@@ -26,7 +20,6 @@ describe('useFocusLossPoll', () => {
       useFocusLossPoll({ enabled: true, intervalMs: 100, onFocusLoss })
     );
 
-    // Initial poll seeds prev = true. Now lose focus and tick once.
     setHasFocus(false);
     act(() => {
       vi.advanceTimersByTime(100);
@@ -48,7 +41,6 @@ describe('useFocusLossPoll', () => {
     });
     expect(onFocusLoss).toHaveBeenCalledTimes(1);
 
-    // Several more ticks while focus stays lost — no further fires.
     act(() => {
       vi.advanceTimersByTime(500);
     });
@@ -62,7 +54,6 @@ describe('useFocusLossPoll', () => {
       useFocusLossPoll({ enabled: true, intervalMs: 100, onFocusLoss })
     );
 
-    // Lose then immediately regain focus before the next tick.
     setHasFocus(false);
     act(() => {
       vi.advanceTimersByTime(100);
@@ -73,7 +64,6 @@ describe('useFocusLossPoll', () => {
     act(() => {
       vi.advanceTimersByTime(100);
     });
-    // The false → true transition is silent. Still one call.
     expect(onFocusLoss).toHaveBeenCalledTimes(1);
   });
 
@@ -84,20 +74,17 @@ describe('useFocusLossPoll', () => {
       useFocusLossPoll({ enabled: true, intervalMs: 100, onFocusLoss })
     );
 
-    // First edge.
     setHasFocus(false);
     act(() => {
       vi.advanceTimersByTime(100);
     });
     expect(onFocusLoss).toHaveBeenCalledTimes(1);
 
-    // Return.
     setHasFocus(true);
     act(() => {
       vi.advanceTimersByTime(100);
     });
 
-    // Second edge.
     setHasFocus(false);
     act(() => {
       vi.advanceTimersByTime(100);
@@ -135,17 +122,6 @@ describe('useFocusLossPoll', () => {
   });
 
   it('preserves edge detection when re-rendered during a focus-lost window', () => {
-    // Regression test for the snapshot-race the silent-failure-hunter
-    // surfaced on PR review. The inline version of this code re-seeded
-    // `prevHadFocus` on every effect re-run, so if a Firestore snapshot
-    // fired while focus was already lost (e.g. between a URL-bar click
-    // and the next poll tick), the seed dropped to `false` and the next
-    // tick saw `false → false` — silently swallowing the violation.
-    //
-    // With the seed gated to first-call-only, a re-render mid-focus-lost
-    // must NOT reset the previous-state tracker. The next tick still
-    // sees the true → false edge and fires.
-
     setHasFocus(true);
     const onFocusLoss = vi.fn();
     let enabled = true;
@@ -153,14 +129,8 @@ describe('useFocusLossPoll', () => {
       useFocusLossPoll({ enabled, intervalMs: 100, onFocusLoss })
     );
 
-    // Focus is lost between renders, before any poll tick fires.
     setHasFocus(false);
 
-    // Simulate the snapshot-driven re-render of the parent component.
-    // The previous inline poll's effect would tear down and re-build
-    // here, re-seeding `prev` to the now-false state and burying the
-    // edge. The hook's gated seed must keep `prev = true` so the next
-    // tick still detects a transition.
     rerender();
 
     act(() => {
@@ -168,10 +138,6 @@ describe('useFocusLossPoll', () => {
     });
     expect(onFocusLoss).toHaveBeenCalledTimes(1);
 
-    // Sanity: also covers re-renders triggered by the `enabled` flag
-    // bouncing (e.g. session.status flipping briefly). Toggle off then
-    // back on while focus stays lost; the next true→false edge after a
-    // refocus should still fire.
     enabled = false;
     rerender();
     enabled = true;
@@ -201,7 +167,6 @@ describe('useFocusLossPoll', () => {
       })
     );
 
-    // Swap the callback BEFORE the edge fires.
     callback = second;
     rerender();
 

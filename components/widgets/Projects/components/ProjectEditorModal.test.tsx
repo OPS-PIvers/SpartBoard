@@ -2,12 +2,41 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { ProjectDefinition, Rubric } from '@/types';
 import { ProjectEditorModal } from './ProjectEditorModal';
+import { targetsKey } from '../projectTargetsKey';
 
+vi.mock('@/hooks/useRubricAiImport', () => ({
+  FIXTURE_RUBRIC_AI: { available: false, confirm: () => Promise.resolve(true) },
+  useRubricAiImport: () => ({
+    available: false,
+    confirm: () => Promise.resolve(true),
+  }),
+}));
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({
     showConfirm: vi.fn().mockResolvedValue(true),
     showAlert: vi.fn(),
   }),
+}));
+
+const flags = vi.hoisted(() => ({ analysis: true }));
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({
+    canAccessFeature: (id: string) => id === 'analysis' && flags.analysis,
+  }),
+}));
+vi.mock('@/components/quiz/targets/TargetPicker', () => ({
+  TargetPicker: ({ onApply }: { onApply: (next: unknown[]) => void }) => (
+    <button
+      type="button"
+      onClick={() =>
+        onApply([
+          { id: 'std-1', kind: 'standard', code: 'A.1', label: 'Standard A.1' },
+        ])
+      }
+    >
+      Apply tag
+    </button>
+  ),
 }));
 
 vi.mock('@/hooks/useRubrics', () => ({
@@ -72,17 +101,43 @@ const renderEditor = (
   return onSave;
 };
 
-/**
- * The editor autosaves, so there is no Save button: closing flushes whatever
- * the quiet period has not written yet.
- */
 const closeEditor = () =>
   fireEvent.click(
     screen.getAllByRole('button', { name: 'Close' }).slice(-1)[0]
   );
 
+describe('targetsKey', () => {
+  it('treats an empty list as no list', () => {
+    expect(targetsKey([])).toBe(targetsKey(undefined));
+    expect(targetsKey([{ id: 'a', kind: 'standard', label: 'A' }])).not.toBe(
+      targetsKey(undefined)
+    );
+  });
+});
+
 describe('ProjectEditorModal', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    flags.analysis = true;
+  });
+
+  it('saves learning targets from the editor', async () => {
+    const onSave = renderEditor();
+    fireEvent.click(screen.getByRole('button', { name: /Learning targets/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply tag' }));
+    closeEditor();
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const last = onSave.mock.calls.at(-1)?.[0] as ProjectDefinition;
+    expect(last.targets).toEqual([
+      { id: 'std-1', kind: 'standard', code: 'A.1', label: 'Standard A.1' },
+    ]);
+  });
+
+  it('hides learning targets while the analysis flag is off', () => {
+    flags.analysis = false;
+    renderEditor();
+    expect(screen.queryByText('Learning targets')).not.toBeInTheDocument();
+  });
 
   it('edits the selected step in the detail pane', async () => {
     const onSave = renderEditor();
@@ -97,7 +152,6 @@ describe('ProjectEditorModal', () => {
     expect(saved.steps[1].description).toBe('Two paragraphs, cited.');
   });
 
-  // D16 — paste seven lines and go survives as the list's bulk-add.
   it('keeps a pasted step’s id when its text is unchanged', async () => {
     const onSave = renderEditor();
     fireEvent.click(screen.getByRole('button', { name: 'Paste steps' }));
@@ -109,14 +163,11 @@ describe('ProjectEditorModal', () => {
 
     await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
     const saved = onSave.mock.calls[0][0] as ProjectDefinition;
-    // "Research" survives untouched, so its groups keep their progress.
     expect(saved.steps[0]).toEqual({ id: 'step-1', title: 'Research' });
     expect(saved.steps[1].title).toBe('Build an outline');
     expect(saved.steps[1].id).not.toBe('step-2');
   });
 
-  // Autosave writes a step the moment it is added, so a blank row is kept
-  // rather than deleted out from under the teacher who is still naming it.
   it('keeps a step left untitled', async () => {
     const onSave = renderEditor();
     fireEvent.click(screen.getByRole('button', { name: 'Add step' }));
@@ -167,7 +218,7 @@ describe('ProjectEditorModal', () => {
     fireEvent.change(screen.getByLabelText('Rubric title'), {
       target: { value: 'Group work' },
     });
-    fireEvent.change(screen.getByLabelText('Criterion 1 name'), {
+    fireEvent.change(screen.getByLabelText('Category 1 name'), {
       target: { value: 'Teamwork' },
     });
     fireEvent.change(screen.getByLabelText('Level 1 name'), {

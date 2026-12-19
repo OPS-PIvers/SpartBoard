@@ -1,4 +1,4 @@
-// Pure question-edit helpers shared by the Quiz and Video Activity editors (docs/plans/shipped/VA_QUIZ_ALIGNMENT.md slice 1).
+import { compactLevel2 } from '@/utils/quizModificationLevels';
 import {
   type QuizQuestion,
   type QuizQuestionType,
@@ -42,7 +42,6 @@ export const QUESTION_TYPES: {
   },
 ];
 
-/** Prompt edit for FIB: reshapes the blank answers when the blank count changes. */
 export function fibPromptUpdate(
   q: QuizQuestion,
   text: string
@@ -59,7 +58,6 @@ export function fibPromptUpdate(
   return { text, ...reshapeFibBlanks(q, blanks), ...reshapeChoices(q, blanks) };
 }
 
-// Dropdown choices follow the blanks, so a new blank gets an empty list to fill.
 function reshapeChoices(
   q: QuizQuestion,
   blanks: number
@@ -74,7 +72,6 @@ function reshapeChoices(
   };
 }
 
-/** Patch for a type switch; null for Multiple Choice on an MA question. */
 export function questionTypeChangeUpdates(
   q: QuizQuestion,
   nextType: QuizQuestionType,
@@ -85,12 +82,7 @@ export function questionTypeChangeUpdates(
 ): Partial<QuizQuestion> | null {
   if (nextType === 'MC' && q.type === 'MA') return null;
   const isWritten = isFreeResponseType(nextType);
-  // A rubric only applies to written types, and its Detach button
-  // only renders there — so drop it here, restoring the stashed
-  // manual points, or Points stays locked with no way to unlock.
   const droppingRubric = !isWritten && !!q.rubricSnapshot;
-  // The Format row (Spoken) no longer has a "remove" affordance
-  // for non-written types, so drop any stray recording block here.
   const droppingRecording = mediaResponseAllowed && !isWritten && !!q.recording;
   return {
     type: nextType,
@@ -111,7 +103,6 @@ export function questionTypeChangeUpdates(
     answerImages: undefined,
     matchingTermImages: undefined,
     imageOnlyAnswers: undefined,
-    // Reset written-specific fields when switching off written types
     placeholder: isWritten ? q.placeholder : undefined,
     maxWords: isWritten ? q.maxWords : undefined,
     noSpellCheck: isWritten ? q.noSpellCheck : undefined,
@@ -122,6 +113,13 @@ export function questionTypeChangeUpdates(
     rubricVisibleToStudents: isWritten ? q.rubricVisibleToStudents : undefined,
     modifiedRubricId: isWritten ? q.modifiedRubricId : undefined,
     modifiedRubricSnapshot: isWritten ? q.modifiedRubricSnapshot : undefined,
+    modifiedLevel2: isWritten
+      ? q.modifiedLevel2
+      : compactLevel2({
+          ...q.modifiedLevel2,
+          rubricSnapshot: undefined,
+          rubricId: undefined,
+        }),
     ...(droppingRubric ? { points: stashedPoints ?? q.points ?? 1 } : {}),
     ...(droppingRecording
       ? {

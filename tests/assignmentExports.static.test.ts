@@ -3,13 +3,11 @@ import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, relative, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when an assignment widget builds its results export by hand instead of on the shared sheet builder.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const FIX =
   'Results exports go through buildResultsSheetData (utils/assignmentExportShared.ts): QuizDriveService.exportResultsToSheet for Sheets, buildQuizResultsCsv + downloadCsv for CSV. Write a small adapter like utils/miniAppResultsExport.ts instead of a new column loop.';
 
-// Each kind's export adapter, and the file that must call it.
 const KIND_EXPORTS: Record<string, { adapter: string; caller: string }> = {
   quiz: {
     adapter: 'utils/quizDriveService.ts',
@@ -38,13 +36,9 @@ const KIND_EXPORTS: Record<string, { adapter: string; caller: string }> = {
   },
 };
 
-// Hand-built CSV downloads that are not a results export.
 const CSV_ALLOWED = new Set([
-  // Learning-target stats table.
   'components/widgets/QuizWidget/components/QuizTargetResults.tsx',
-  // Drive picker file-type filter.
   'hooks/useGooglePicker.ts',
-  // Rubric template and rubric export.
   'components/widgets/QuizWidget/components/RubricBuilderPanel.tsx',
 ]);
 

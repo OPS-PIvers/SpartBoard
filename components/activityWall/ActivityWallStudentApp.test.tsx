@@ -150,7 +150,6 @@ interface FakePost {
   data: Record<string, unknown>;
 }
 
-/** Wires onSnapshot: the session doc, then the `authorUid` and `status` queries. */
 const wireSnapshots = (
   session: Partial<ActivityWallSession> | null,
   own: FakePost[] = [],
@@ -230,13 +229,10 @@ describe('ActivityWallStudentApp', () => {
     mockHttpsCallable.mockReturnValue(mockCallable);
     mockCallable.mockResolvedValue({ data: { domain: 'example.com' } });
     mockDeleteObject.mockResolvedValue(undefined);
-    vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation(
-      // Deterministic 10-byte fill so the uncapped id suffix is always "AAAAAAAAAA".
-      (arr) => {
-        new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength).fill(0);
-        return arr;
-      }
-    );
+    vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((arr) => {
+      new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength).fill(0);
+      return arr;
+    });
   });
 
   describe('arrival', () => {

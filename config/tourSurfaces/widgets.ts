@@ -216,7 +216,6 @@ export const SURFACES: TourSurfaceMap = {
     widgetType: 'instructionalRoutines',
     needs: ['widget-on-stage'],
   },
-  // Opened from the routine library in Admin Settings.
   'widgets.instructional-routines.template-editor': {
     label: 'Instructional routine template editor',
     kind: 'panel',
@@ -325,7 +324,6 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'settings-drawer',
     files: [
       'components/widgets/NeedDoPutThen/settingsFields.tsx',
-      'components/widgets/NeedDoPutThen/redesign/MaterialsLinkField.tsx',
       'components/widgets/NeedDoPutThen/redesign/settingsFields.tsx',
     ],
     opensWith: 'widget.settings-opener',
@@ -650,7 +648,7 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['widget-on-stage'],
   },
   'widgets.talking-tool.face': {
-    label: 'Talking Tool widget',
+    label: 'Student Discourse widget',
     kind: 'widget',
     files: ['components/widgets/TalkingTool/'],
     widgetType: 'talking-tool',
@@ -833,6 +831,24 @@ export const SURFACES: TourSurfaceMap = {
     inner: {
       'writing-results.sort': 'writing-results.drill-students:writing',
       'writing-results.student-row': 'writing-results.drill-students:writing',
+      'writing-results.select-all': 'writing-results.drill-students:writing',
+      'writing-results.student-select':
+        'writing-results.drill-students:writing',
+      'writing-results.student-menu': 'writing-results.drill-students:writing',
+      'writing-results.student-menu-item':
+        'writing-results.drill-students:writing',
+      'writing-results.bulk-show': 'writing-results.drill-students:writing',
+      'writing-results.bulk-hide': 'writing-results.drill-students:writing',
+      'writing-results.bulk-follow-class':
+        'writing-results.drill-students:writing',
+      'writing-results.bulk-copy-names':
+        'writing-results.drill-students:writing',
+      'writing-results.bulk-print': 'writing-results.drill-students:writing',
+      'writing-results.bulk-clear': 'writing-results.drill-students:writing',
+      'writing-results.show-level': 'writing-results.drill-students:writing',
+      'writing-results.show-expiry': 'writing-results.drill-students:writing',
+      'writing-results.show-cancel': 'writing-results.drill-students:writing',
+      'writing-results.show-confirm': 'writing-results.drill-students:writing',
     },
   },
   'widgets.writing.grader': {
@@ -849,6 +865,7 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'modal',
     files: ['components/widgets/Writing/components/WritingEditorModal.tsx'],
     opensWith: 'library-shell.card-open:writing#row-1',
+    alsoOpensWith: ['library-shell.new:writing'],
     parent: 'widgets.writing.face',
     widgetType: 'writing',
     needs: ['library-item'],
@@ -870,7 +887,6 @@ export const SURFACES: TourSurfaceMap = {
   'widgets.writing.monitor': {
     label: 'Writing monitor',
     kind: 'panel',
-    // On the In Progress tab a live row's primary action is Monitor.
     files: ['components/widgets/Writing/components/monitor/WritingMonitor.tsx'],
     opensWith: 'library-shell.archive-primary-action:writing#row-1',
     parent: 'widgets.writing.face',
@@ -909,7 +925,6 @@ export const SURFACES: TourSurfaceMap = {
       'projects.group-delete-confirm': 'projects.group-delete',
     },
   },
-  // Opens this way only while a Group Maker import is pending; otherwise that button opens the groups manager.
   'widgets.projects.setup-groups': {
     label: 'Projects import groups dialog',
     kind: 'modal',

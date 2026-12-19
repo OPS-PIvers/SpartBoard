@@ -1,4 +1,3 @@
-// Guided Learning building-set index (docs/plans/shipped/GUIDED_LEARNING_STUDIO.md P5-1): a slim, server-written library mirror.
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { isLiveAdmin } from './authz';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
@@ -28,12 +27,12 @@ export interface GlBuildingIndexEntry {
   isHelpCenter: boolean;
   folderId: string | null;
   order: number | null;
+  orgId?: string;
 }
 
 const num = (v: unknown, fallback: number): number =>
   typeof v === 'number' && Number.isFinite(v) ? v : fallback;
 
-// The 400px thumbnail written beside a Storage slide, when there is one.
 function storedThumbnail(
   data: Record<string, unknown>,
   url: string
@@ -44,7 +43,6 @@ function storedThumbnail(
   return typeof thumb === 'string' ? thumb : null;
 }
 
-// A tour with no slides uses its first step thumbnail as the cover.
 function firstTourThumbnail(data: Record<string, unknown>): string {
   if (data.mode !== 'tour' || !Array.isArray(data.steps)) return '';
   for (const step of data.steps as unknown[]) {
@@ -55,7 +53,6 @@ function firstTourThumbnail(data: Record<string, unknown>): string {
   return '';
 }
 
-// First non-video slide (its stored thumbnail if any), matching the client builder.
 function pickThumbnail(data: Record<string, unknown>): string {
   const urls = Array.isArray(data.imageUrls) ? data.imageUrls : [];
   const kinds = Array.isArray(data.imageKinds) ? data.imageKinds : [];
@@ -89,10 +86,10 @@ export function buildGlBuildingIndexEntry(
     isHelpCenter: d.helpCenter === true,
     folderId: typeof d.folderId === 'string' ? d.folderId : null,
     order: typeof d.order === 'number' ? d.order : null,
+    ...(typeof d.orgId === 'string' && d.orgId ? { orgId: d.orgId } : {}),
   };
 }
 
-// Reads the live set inside a transaction, so out-of-order events can't leave a stale entry.
 export async function syncGlBuildingIndexEntry(
   db: admin.firestore.Firestore,
   setId: string
@@ -113,13 +110,11 @@ export async function syncGlBuildingIndexEntry(
   });
 }
 
-// Control docs in the index collection; never library entries.
 export const GL_INDEX_META_ID = '_meta';
 export const GL_INDEX_LOCK_ID = '_lock';
 const CONTROL_IDS = new Set([GL_INDEX_META_ID, GL_INDEX_LOCK_ID]);
 export const GL_INDEX_LOCK_STALE_MS = 10 * 60 * 1000;
 
-// Claims the one-time rebuild; a lock older than 10 minutes is treated as abandoned.
 export async function claimGlBuildingIndexRebuild(
   db: admin.firestore.Firestore,
   now: number = Date.now()
@@ -142,7 +137,6 @@ export async function claimGlBuildingIndexRebuild(
   });
 }
 
-// Runs the full rebuild once per project, the first time any set is written without a _meta marker.
 export async function ensureGlBuildingIndexBackfilled(
   db: admin.firestore.Firestore
 ): Promise<boolean> {
@@ -214,7 +208,6 @@ export async function rebuildGlBuildingIndex(
   }
   await writer.close();
   await Promise.all(ops);
-  // Re-check unseen entries against the live set, so a set created mid-rebuild keeps its entry.
   for (const ref of await index.listDocuments()) {
     if (seen.has(ref.id) || CONTROL_IDS.has(ref.id)) continue;
     try {
@@ -232,7 +225,6 @@ export async function rebuildGlBuildingIndex(
   return { written, removed, failed };
 }
 
-// Same test as the rules' isAdmin(): a verified, non-deactivated email with a doc in /admins.
 export async function isRulesAdmin(
   db: admin.firestore.Firestore,
   token: { email?: string; email_verified?: boolean } | undefined

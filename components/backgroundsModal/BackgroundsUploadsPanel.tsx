@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+
 import { tourAttr } from '@/config/tourAnchors';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { useDriveReconnected } from '@/hooks/useDriveReconnected';
@@ -10,6 +10,7 @@ import { logError } from '@/utils/logError';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { BackgroundThumbnail } from './BackgroundThumbnail';
 import type { BackgroundItem } from './backgroundsHelpers';
+import { Spinner } from '@/components/common/Spinner';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -33,11 +34,6 @@ export const BackgroundsUploadsPanel: React.FC<
     recordRecentBackground,
   } = useAuth();
 
-  /**
-   * Apply an upload and record it as a recent. Fire-and-forget on the
-   * record — a failed Firestore write should not block the visual change
-   * the user already saw on screen.
-   */
   const applyUpload = (url: string) => {
     setBackground(url);
     recordRecentBackground(url).catch((err) => {
@@ -76,7 +72,6 @@ export const BackgroundsUploadsPanel: React.FC<
 
   useDriveReconnected(() => setHasFetchedDrive(false));
 
-  // The picker shows its own errors; a saved file also joins the uploads grid.
   const uploadToDrive = async (file: File): Promise<string> => {
     const url = await uploadBackgroundToDrive(file);
     setUserUploads((prev) => [url, ...prev]);
@@ -96,8 +91,6 @@ export const BackgroundsUploadsPanel: React.FC<
     });
   };
 
-  // Build BackgroundItem shapes from the raw URL list so the shared
-  // BackgroundThumbnail component can render them with the favorite affordance.
   const uploadItems: BackgroundItem[] = userUploads.map((url) => ({
     id: url,
     label: t('backgrounds.uploadedImage', { defaultValue: 'Uploaded image' }),
@@ -128,7 +121,7 @@ export const BackgroundsUploadsPanel: React.FC<
 
       {loadingUploads ? (
         <div className="flex items-center justify-center py-8 text-slate-400 text-sm">
-          <Loader2 className="w-4 h-4 animate-spin mr-2" />
+          <Spinner size="sm" className="mr-2" />
           {t('backgrounds.loadingUploads', {
             defaultValue: 'Loading your uploads…',
           })}

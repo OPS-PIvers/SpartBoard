@@ -28,13 +28,11 @@ const asyncNoopSession = (): Promise<LiveSession> =>
   });
 
 export const StudentApp = () => {
-  // preview mode — see hooks/usePreviewMode
   const previewMode = usePreviewMode();
   if (previewMode) return <StudentPreviewLobby />;
   return <StudentAppInner />;
 };
 
-/** The live-session join card for teachers, inert, under the preview banner. */
 const StudentPreviewLobby: React.FC = () => (
   <StudentLobby preview onJoin={() => undefined} isLoading={false} />
 );
@@ -56,20 +54,17 @@ const StudentAppInner: React.FC = () => {
       });
     };
 
-    // Ensure we have correct size on mount
     handleResize();
 
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // /join keeps going on a failed sign-in so useLiveSession can run its own fallback.
   const { ready: authInitialized } = useStudentAuthBootstrap({
     continueOnHydrationError: true,
     label: 'StudentApp',
   });
 
-  // Anonymous /join visitors are signed out when they leave.
   useEffect(
     () => () => {
       if (auth.currentUser?.isAnonymous) {
@@ -81,7 +76,6 @@ const StudentAppInner: React.FC = () => {
     []
   );
 
-  // Hook usage for 'student' role
   const {
     session,
     loading,
@@ -130,11 +124,10 @@ const StudentAppInner: React.FC = () => {
     }
   };
 
-  // Wait for auth to initialize before showing lobby
   if (view.kind === 'initializing') {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="text-white">Initializing...</div>
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="text-slate-700">Initializing...</div>
       </div>
     );
   }
@@ -145,7 +138,6 @@ const StudentAppInner: React.FC = () => {
     );
   }
 
-  // Joined, with no widget being broadcast (not started yet, or ended)
   if (view.kind === 'waiting' || !session) {
     return (
       <div
@@ -172,10 +164,12 @@ const StudentAppInner: React.FC = () => {
 
   if (view.kind === 'frozen') {
     return (
-      <div className="fixed inset-0 z-overlay bg-indigo-900 flex flex-col items-center justify-center p-8 text-center text-white">
+      <div className="fixed inset-0 z-overlay bg-brand-blue-dark flex flex-col items-center justify-center p-8 text-center text-white">
         <Snowflake className="w-20 h-20 mb-6 animate-spin-slow opacity-80" />
         <h1 className="text-4xl font-black mb-4">Eyes on Teacher</h1>
-        <p className="text-indigo-200 text-lg mb-8">Your screen is paused.</p>
+        <p className="text-brand-blue-lighter text-lg mb-8">
+          Your screen is paused.
+        </p>
         <button
           onClick={() => void leaveSession()}
           className="px-6 py-2 bg-white/20 hover:bg-white/30 text-white border border-white/30 rounded-xl text-sm font-bold transition-all"
@@ -186,14 +180,11 @@ const StudentAppInner: React.FC = () => {
     );
   }
 
-  // We provide the widget with the current window dimensions.
-  // In student view, widgets are rendered full-screen without the draggable container.
   const activeWidgetStub: WidgetData = {
     id: view.widgetId,
     type: session.activeWidgetType ?? 'clock',
     x: 0,
     y: 0,
-    // Use full window dimensions instead of grid units
     w: windowSize.width,
     h: windowSize.height,
     z: 1,
@@ -210,7 +201,6 @@ const StudentAppInner: React.FC = () => {
       className={`h-screen w-screen overflow-hidden relative transition-all duration-1000 ${backgroundClasses}`}
       style={backgroundStyles}
     >
-      <div className="absolute top-0 left-0 right-0 h-1 bg-indigo-500 z-header" />
       <button
         onClick={() => void leaveSession()}
         className="absolute top-4 right-4 z-header px-3 py-1.5 bg-black/30 hover:bg-red-500/40 text-white/70 hover:text-white border border-white/20 hover:border-red-500/20 rounded-lg text-xxs font-black uppercase tracking-widest backdrop-blur-md transition-all"

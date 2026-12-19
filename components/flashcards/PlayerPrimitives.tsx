@@ -1,20 +1,12 @@
 import React, { useState } from 'react';
-import {
-  ArrowRight,
-  ArrowUp,
-  Flag,
-  Loader2,
-  RotateCcw,
-  Send,
-} from 'lucide-react';
+import { ArrowRight, ArrowUp, Flag, RotateCcw, Send } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { uppercaseFlashcardCharacter } from '@/config/flashcardCharBars';
 import { cx } from './playerUtils';
+import { Spinner } from '@/components/common/Spinner';
 
-/** The missed-card pile a round summary can offer; absent hides it. */
 export interface RoundSummaryMissed {
   count: number;
-  /** This round studied only missed cards. */
   only: boolean;
   onStudy: () => void;
   onStudyAll: () => void;
@@ -52,7 +44,6 @@ export const RoundSummary: React.FC<RoundSummaryProps> = ({
   const studyAll = missed
     ? { label: t('flashcards.missed.studyAll'), onClick: missed.onStudyAll }
     : null;
-  // A missed-only round leads with the pile; a normal round keeps Next round first.
   const primary = (missedOnly ? (studyMissed ?? studyAll) : null) ?? {
     label: nextLabel ?? t('flashcards.summary.next'),
     onClick: onNextRound,
@@ -332,9 +323,8 @@ export const CheckSubmitPanel: React.FC<CheckSubmitPanelProps> = ({
           }}
         >
           {submitting ? (
-            <Loader2
-              aria-hidden="true"
-              className="animate-spin"
+            <Spinner
+              size="ml"
               style={{
                 width: 'min(18px, 4cqmin)',
                 height: 'min(18px, 4cqmin)',

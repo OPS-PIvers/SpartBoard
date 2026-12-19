@@ -1,4 +1,3 @@
-// Handwritten paper answers: re-queues stuck, failed and over-quota jobs, and clears held crops and kept pages (plan D27, D31, §3.5; K13).
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as admin from './firebaseAdmin';
 import type { Firestore } from 'firebase-admin/firestore';
@@ -37,38 +36,24 @@ import { safeErr } from './safeLog';
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
 
-/** A queued job whose trigger never ran. */
 export const QUEUED_STUCK_MS = 30 * MINUTE;
-/** Failed jobs are retried after this pause, up to `MAX_AUTO_ATTEMPTS`. */
 export const FAILED_RETRY_DELAY_MS = 30 * MINUTE;
-/** Failures older than this are left for the teacher's "Transcribe now". */
 export const FAILED_RETRY_WINDOW_MS = DAY;
 export const MAX_AUTO_ATTEMPTS = 3;
-/** Over-quota jobs are retried once a new quota day starts, for about a week. */
 export const OVER_QUOTA_RETRY_WINDOW_MS = 8 * DAY;
 export const JOB_QUERY_LIMIT = 200;
-/** Runaway guard on one pass, not an expected volume. */
 export const MAX_JOBS_PER_PASS = 5000;
 
-/** Crops and kept pages of a scan nothing imported are removed after this. */
 export const UNIMPORTED_CROP_MS = 7 * DAY;
-/** Crops held for a teacher without Drive are removed after this (D27). */
 export const AWAITING_DRIVE_HOLD_MS = 60 * DAY;
-/** The teacher is warned this long before a held crop is removed. */
 export const AWAITING_DRIVE_WARN_MS = AWAITING_DRIVE_HOLD_MS - 7 * DAY;
 export const CROP_LIST_PAGE = 1000;
-/** Runaway guard, not an expected volume. */
 export const MAX_CROPS_PER_RUN = 10000;
-/** One owner's share of a pass, so a flood under one uid can't starve the owners listed after it. */
 export const MAX_OBJECTS_PER_OWNER_PER_RUN = 2000;
 
-// Server-only (no firestore.rules match, so default-deny): per-owner resume cursors.
 const SWEEP_STATE_COLLECTION = 'paper_sweep_state';
-// Matches importPaperResponses SCAN_ID_PATTERN; any other id was never recorded and can't be a Firestore doc id.
 const SCAN_ID_RE = /^[A-Za-z0-9-]{1,64}$/;
 export const MAX_LISTED_QUIZZES = 10;
-
-// ── Job pass ──────────────────────────────────────────────────────────────
 
 export interface JobSweepDeps {
   db: Firestore;
@@ -91,7 +76,6 @@ function startOfUtcDay(nowMs: number): number {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 }
 
-/** `users/{uid}/paper_transcription_jobs/{jobId}` → uid. */
 function jobOwner(ref: admin.firestore.DocumentReference): string | null {
   return ref.parent.parent?.id ?? null;
 }
@@ -109,7 +93,6 @@ async function jobsWhere(
     .where(field, '<', before);
   const bounded = after === undefined ? base : base.where(field, '>', after);
   const docs: FirebaseFirestore.QueryDocumentSnapshot[] = [];
-  // Skipped jobs never leave the window, so walk past them rather than re-reading the same first page.
   while (docs.length < MAX_JOBS_PER_PASS) {
     const ordered = bounded.orderBy(field).limit(JOB_QUERY_LIMIT);
     const page = (
@@ -191,7 +174,6 @@ export async function runPaperJobSweep(
     );
   }
 
-  // Re-queued only when the owner has pages left today, so a spent quota costs one read per teacher.
   const hasPagesLeft = new Map<string, boolean>();
   for (const doc of await jobsWhere(
     db,
@@ -229,8 +211,6 @@ export async function runPaperJobSweep(
   return summary;
 }
 
-// ── Crop and kept-page pass ───────────────────────────────────────────────
-
 export interface ListedCrop {
   path: string;
   createdMs: number;
@@ -238,7 +218,6 @@ export interface ListedCrop {
 
 type ListObjects = (
   pageToken?: string,
-  /** List from this object name on; used to skip past one owner's prefix. */
   startOffset?: string
 ) => Promise<{ crops: ListedCrop[]; nextPageToken?: string }>;
 
@@ -246,12 +225,9 @@ export interface CropSweepDeps {
   db: Firestore;
   now: () => number;
   listCrops: ListObjects;
-  /** Kept scan pages under `paper_pages/` (K13); absent skips the page pass. */
   listPages?: ListObjects;
-  /** Deletes one crop or kept page object. */
   deleteCrop: (path: string) => Promise<void>;
   archive: (input: ArchiveArtifactRequest) => Promise<ArchiveResult>;
-  /** Deletes the Storage copy an archived kept page still owes. */
   cleanUpStorage?: (input: ArchiveArtifactRequest) => Promise<void>;
   getTeacherEmail: (uid: string) => Promise<string | null>;
 }
@@ -305,7 +281,6 @@ export interface ParsedPagePath {
   page: number;
 }
 
-/** `paper_pages/{uid}/{scanId}/{seat}/{page}.webp`, the only name the import records. */
 export function parsePagePath(path: string): ParsedPagePath | null {
   const parts = path.split('/');
   if (parts.length !== 5 || parts[0] !== PAPER_PAGE_PREFIX) return null;
@@ -319,7 +294,6 @@ export function parsePagePath(path: string): ParsedPagePath | null {
 interface ExpiringItem {
   quizTitle: string;
   removeOn: number;
-  /** Absent means a handwriting crop. */
   kind?: 'page';
 }
 
@@ -376,7 +350,14 @@ export function buildExpiryWarningEmail(items: readonly ExpiringItem[]): {
 }
 
 interface ScanTargets {
-  bySeat: Map<number, { sessionId: string; responseKey: string }>;
+  bySeat: Map<
+    number,
+    {
+      sessionId: string;
+      responseKey: string;
+      retryable?: boolean;
+    }
+  >;
 }
 
 type ArchiveMapData = Record<string, Record<string, unknown>>;
@@ -428,9 +409,17 @@ export async function runPaperCropSweep(
       const job = parseJob(doc.data());
       const seat = job ? seatFromJobId(doc.id, scanId) : null;
       if (!job || seat === null) continue;
+      const updatedAt = Number(doc.data().updatedAt) || 0;
+      const retryable =
+        job.status === 'queued' ||
+        job.status === 'running' ||
+        (job.status === 'failed' && updatedAt > now - FAILED_RETRY_WINDOW_MS) ||
+        (job.status === 'over-quota' &&
+          updatedAt > now - OVER_QUOTA_RETRY_WINDOW_MS);
       found.bySeat.set(seat, {
         sessionId: job.sessionId,
         responseKey: job.responseKey,
+        retryable: retryable || found.bySeat.get(seat)?.retryable === true,
       });
     }
     scanJobs.set(key, found);
@@ -491,12 +480,9 @@ export async function runPaperCropSweep(
     }
     return title;
   };
-  // A teacher still without Drive gets one archive attempt per run, not one per object.
   const noDrive = new Set<string>();
-  // Crops and pages share one list per teacher, so one run sends one email.
   const expiring = new Map<string, ExpiringItem[]>();
 
-  /** Archives a held object when Drive is back, expires it at 60 days and warns once from day 53. */
   async function holdForDrive(
     path: string,
     uid: string,
@@ -568,11 +554,14 @@ export async function runPaperCropSweep(
     return 'warned';
   }
 
-  async function sweepOneCrop(path: string, c: ParsedCropPath): Promise<void> {
+  async function sweepOneCrop(
+    path: string,
+    c: ParsedCropPath,
+    createdMs: number
+  ): Promise<void> {
     const jobs = await loadScanJobs(c.uid, c.scanId);
     const target = jobs.bySeat.get(c.seat);
     if (!target) {
-      // No job for this seat: only a kept answer's newer-scan crop is still wanted.
       const kept = await loadNewerScanQuestions(c.scanId);
       if (kept.has(c.questionId)) return;
       await deps.deleteCrop(path);
@@ -607,7 +596,31 @@ export async function runPaperCropSweep(
     }
     const artifactId = findCropArtifactId(answers, c.questionId, path);
     if (!artifactId) return;
-    const entry = archiveEntryOf(data, artifactId);
+    let entry = archiveEntryOf(data, artifactId);
+    if (entry === undefined) {
+      if (target.retryable) return;
+      const request: ArchiveArtifactRequest = {
+        sessionId: target.sessionId,
+        responseKey: target.responseKey,
+        questionId: c.questionId,
+        artifactId,
+      };
+      if (!noDrive.has(c.uid)) {
+        const result = await deps.archive(request);
+        if (result.archiveStatus === 'archived') {
+          summary.archived++;
+          return;
+        }
+        if (result.archiveStatus !== 'awaiting-drive') return;
+        noDrive.add(c.uid);
+      }
+      entry =
+        (await anchorAwaitingDrive(
+          responseRef,
+          artifactId,
+          createdMs > 0 ? Math.min(createdMs, now) : now
+        )) ?? undefined;
+    }
     if (entry?.archiveStatus !== 'awaiting-drive') return;
     const outcome = await holdForDrive(
       path,
@@ -624,7 +637,6 @@ export async function runPaperCropSweep(
     if (outcome !== 'held') summary[outcome]++;
   }
 
-  // Unimported and unreferenced pages wait out the same 7 days as crops; a referenced one archives on any run.
   async function sweepOnePage(
     path: string,
     p: ParsedPagePath | null,
@@ -650,7 +662,6 @@ export async function runPaperCropSweep(
     const pages = Array.isArray(data?.paperPages)
       ? (data.paperPages as Array<Record<string, unknown>>)
       : [];
-    // K12: only the live scan's page stays referenced; a rescan leaves the older one to this rule.
     const referenced = pages.some(
       (a) =>
         a?.id === artifactId &&
@@ -673,13 +684,11 @@ export async function runPaperCropSweep(
     const status = entry?.archiveStatus;
     if (isDeleteOwned(status) || status === 'lost') return;
     if (typeof entry?.driveFileId === 'string') {
-      // Archived, yet the transit copy survived: only its delete is owed.
       if (!deps.cleanUpStorage) return;
       await deps.cleanUpStorage(request);
       summary.pagesCleanedUp++;
       return;
     }
-    // Never archived, or a failed attempt: one Drive try per teacher per run, not one per page.
     if (status !== 'awaiting-drive' && !noDrive.has(p.uid)) {
       const result = await deps.archive(request);
       if (result.archiveStatus === 'archived') {
@@ -690,7 +699,6 @@ export async function runPaperCropSweep(
       noDrive.add(p.uid);
     }
     if (status !== 'awaiting-drive' && !noDrive.has(p.uid)) return;
-    // K13: every held page is stamped this run, and its 60 days run from the upload.
     const held = await anchorAwaitingDrive(
       responseRef,
       artifactId,
@@ -703,7 +711,6 @@ export async function runPaperCropSweep(
     if (outcome === 'warned') summary.pagesWarned++;
   }
 
-  /** Marks a never-archived or failed page as held for Drive, moving its clock back to `since`; null when it is not holdable. */
   async function anchorAwaitingDrive(
     responseRef: admin.firestore.DocumentReference,
     artifactId: string,
@@ -753,7 +760,6 @@ export async function runPaperCropSweep(
     });
   }
 
-  /** Lists one prefix, giving each owner at most MAX_OBJECTS_PER_OWNER_PER_RUN and resuming a capped owner where the last run stopped. */
   async function walk(
     list: ListObjects,
     prefix: string,
@@ -794,7 +800,6 @@ export async function runPaperCropSweep(
         perOwner.set(owner, seen);
         if (seen > MAX_OBJECTS_PER_OWNER_PER_RUN) {
           cursors[owner] = object.path;
-          // '0' sorts right after '/', so this resumes at the next owner.
           token = undefined;
           offset = `${prefix}/${owner}0`;
           break;
@@ -816,13 +821,12 @@ export async function runPaperCropSweep(
       if (now - crop.createdMs < UNIMPORTED_CROP_MS) return;
       const parsed = parseCropPath(crop.path);
       try {
-        // A name the import never writes can't be resolved, so it only waits out the 7 days.
         if (!parsed) {
           await deps.deleteCrop(crop.path);
           summary.unimportedDeleted++;
           return;
         }
-        await sweepOneCrop(crop.path, parsed);
+        await sweepOneCrop(crop.path, parsed, crop.createdMs);
       } catch (error) {
         console.error(
           '[paperTranscriptionSweep] crop',
@@ -870,8 +874,6 @@ export async function runPaperCropSweep(
   return summary;
 }
 
-// ── Deploy targets ────────────────────────────────────────────────────────
-
 export const sweepPaperTranscriptionJobs = onSchedule(
   {
     schedule: 'every 30 minutes',
@@ -892,7 +894,6 @@ export const sweepPaperTranscriptionJobs = onSchedule(
 
 export const sweepPaperWrittenCrops = onSchedule(
   {
-    // Daily at 02:15 America/Chicago, outside classroom hours.
     schedule: '15 2 * * *',
     timeZone: 'America/Chicago',
     memory: '512MiB',

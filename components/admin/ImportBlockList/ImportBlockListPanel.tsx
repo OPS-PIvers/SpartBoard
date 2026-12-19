@@ -1,7 +1,7 @@
-// Admin card for `admin_settings/import_send_block_list` (plan D16) and the reader problem log (D18).
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
-import { Loader2, Plus, RotateCcw, ShieldBan, X } from 'lucide-react';
+import { Plus, RotateCcw, ShieldBan, X } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -15,6 +15,9 @@ import {
 } from '@/utils/import/contract';
 import { useImportBlockList, useReaderFailures } from './useImportBlockList';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 const inputClass =
   'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 
@@ -53,7 +56,7 @@ const ReaderProblems: React.FC = () => {
       </p>
       {loading ? (
         <div className="mt-3 flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           Loading…
         </div>
       ) : error ? (
@@ -108,7 +111,6 @@ export const ImportBlockListPanel: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Null saves no list, so the district follows the built-in defaults again.
   const persist = async (next: readonly string[] | null) => {
     setSaving(true);
     setError(null);
@@ -160,7 +162,7 @@ export const ImportBlockListPanel: React.FC = () => {
 
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           Loading…
         </div>
       ) : (
@@ -176,22 +178,22 @@ export const ImportBlockListPanel: React.FC = () => {
                   <span className="flex-1 min-w-0 truncate font-mono text-sm text-slate-900">
                     {pattern}
                   </span>
-                  <button
+                  <IconButton
+                    icon={<X className="w-4 h-4" />}
+                    label={`Remove ${pattern}`}
+                    variant="muted"
+                    size="sm"
+                    shape="tight"
                     {...tourFieldAttr(
                       'admin.import-block-list.remove',
                       'admin',
                       pattern
                     )}
-                    type="button"
                     onClick={() =>
                       void persist(patterns.filter((p) => p !== pattern))
                     }
                     disabled={saving}
-                    aria-label={`Remove ${pattern}`}
-                    className="relative touch-target-expand p-1.5 rounded-sm text-slate-500 hover:bg-slate-100 disabled:opacity-40"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  />
                 </li>
               ))}
             </ul>
@@ -213,15 +215,15 @@ export const ImportBlockListPanel: React.FC = () => {
               onChange={(e) => setNewPattern(e.target.value)}
               className={`${inputClass} flex-1 font-mono`}
             />
-            <button
+            <Button
               {...tourAttr('admin.import-block-list.add')}
               type="submit"
               disabled={saving || !normalized || duplicate || full}
-              className="inline-flex items-center gap-1.5 rounded-md bg-brand-blue-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
             >
               <Plus className="w-4 h-4" />
               Add
-            </button>
+            </Button>
           </form>
           <p className="mt-1.5 text-xs text-slate-500">
             A * matches anything. Anything after a ? is ignored.
@@ -257,16 +259,18 @@ export const ImportBlockListPanel: React.FC = () => {
           </div>
 
           {!usingDefaults && (
-            <button
-              {...tourAttr('admin.import-block-list.restore-defaults')}
-              type="button"
+            <TextLinkButton
               onClick={() => void persist(null)}
               disabled={saving}
-              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue-primary hover:underline disabled:opacity-50"
+              anchor={tourAttr('admin.import-block-list.restore-defaults')}
+              tone="brand"
+              size="sm"
+              underline
+              className="mt-4"
             >
               <RotateCcw className="w-4 h-4" />
               Restore defaults
-            </button>
+            </TextLinkButton>
           )}
 
           {error && (

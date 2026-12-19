@@ -1,4 +1,3 @@
-// Server-held turn-in time for quiz, video and Guided Learning responses, and the server side of the quiz time limit.
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import { toMillis } from './gradebook/gradeRowMath';
@@ -9,7 +8,6 @@ type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
 export type TurnInKind = 'quiz' | 'video-activity' | 'guided-learning';
 
-/** Turn-ins and answers this long past the deadline count as over time (client auto-submit lag). */
 export const TIME_LIMIT_GRACE_MS = 120_000;
 
 const COLLECTION: Record<TurnInKind, string> = {
@@ -23,7 +21,6 @@ const CLAIMED: Record<TurnInKind, 'submittedAt' | 'completedAt'> = {
   'guided-learning': 'completedAt',
 };
 
-/** True when this write is the one that finishes an attempt. */
 export function isTurnInWrite(
   kind: TurnInKind,
   before: Doc | undefined,
@@ -35,7 +32,6 @@ export function isTurnInWrite(
   return after.completedAt != null && before?.completedAt == null;
 }
 
-/** The response as the trusted readers should see it: stamped with the server's own time for this turn-in. */
 export function withTurnInStamp(
   kind: TurnInKind,
   after: Doc,
@@ -45,7 +41,6 @@ export function withTurnInStamp(
   return { ...after, turnIn: { at: eventAt, claimed } };
 }
 
-/** A server turn-in vouches for its own time, so the trigger keeps it (a backdated on-time sweep stays on time). */
 export function withServerTurnIn(
   update: Record<string, unknown>,
   submittedAt: number
@@ -57,7 +52,6 @@ export function withServerTurnIn(
   };
 }
 
-/** True when this turn-in write itself carried a stamp for its submission (a server turn-in); an earlier attempt's leftover stamp never counts. */
 function alreadyStamped(
   kind: TurnInKind,
   before: Doc | undefined,
@@ -75,7 +69,6 @@ function alreadyStamped(
   );
 }
 
-/** Mirrors utils/quizTimeLimit.ts clampQuizTimeLimitMinutes. */
 function limitMinutes(raw: unknown): number | null {
   const n = typeof raw === 'number' ? raw : Number.parseInt(String(raw), 10);
   if (!Number.isFinite(n) || n <= 0) return null;
@@ -93,7 +86,6 @@ function pausedMsSince(startedAt: number, spans: unknown): number {
   return total;
 }
 
-/** Time an unresumed pause has held the clock by `at`, so End or Submit while paused isn't counted as elapsed. */
 function openPauseMs(session: Doc, startedAt: number, at: number): number {
   const spans = Array.isArray(session.pauseSpans) ? session.pauseSpans : [];
   const lastTo = spans.length
@@ -106,7 +98,6 @@ function openPauseMs(session: Doc, startedAt: number, at: number): number {
 
 type Span = { from: number; to: number };
 
-/** This student's pass as a span: a Schedule pass from its start, a Let in from when it was given; null when unknown. Mirrors utils/quizTimeLimit.ts studentPassWindow. */
 export function studentPassWindow(session: Doc, uid: unknown): Span | null {
   if (typeof uid !== 'string') return null;
   const until = (session.studentAccess as Doc | undefined)?.[uid];
@@ -124,7 +115,6 @@ export function studentPassWindow(session: Doc, uid: unknown): Span | null {
   return start !== null && until > start ? { from: start, to: until } : null;
 }
 
-/** The whole quiz's pauses joined with the student's class pauses less their pass (utils/quizTimeLimit.ts classPauses). */
 export function withClassPauses(
   session: Doc,
   classId: unknown,
@@ -160,7 +150,6 @@ export function withClassPauses(
       : [s]
   );
   if (w && pass && w.from <= pass.now && rowOpen !== null && w.to > rowOpen) {
-    // The class's pause stops at the pass's start and holds again once it ends.
     if (w.from > rowOpen) rowSpans.push({ from: rowOpen, to: w.from });
     rowOpen = w.to <= pass.now ? w.to : null;
   }
@@ -184,7 +173,6 @@ export function withClassPauses(
   };
 }
 
-/** Epoch ms the attempt runs out at for this multiplier (utils/quizTimeLimit.ts resolveAttemptDeadline); null for no limit. */
 export function quizAttemptDeadline(
   session: Doc,
   response: Doc,
@@ -201,7 +189,6 @@ export function quizAttemptDeadline(
     uid: response.studentUid,
     now: at ?? Date.now(),
   });
-  // Support staff's pause and added time for this one student (utils/quizTimeLimit.ts).
   const run = (response.supportRun ?? {}) as Doc;
   const heldAt = typeof run.pausedAt === 'number' ? run.pausedAt : null;
   if (heldAt !== null && at === undefined) return null;
@@ -217,7 +204,6 @@ export function quizAttemptDeadline(
   );
 }
 
-/** This student's extended-time multiplier from their assignment pointer, if any. */
 export async function readTimeMultiplier(
   db: Firestore,
   session: Doc,
@@ -246,7 +232,6 @@ export async function readTimeMultiplier(
   return override?.timeMultiplier;
 }
 
-/** True when a turn-in at `at` is past this attempt's deadline plus grace; reads the pointer only when the base limit is passed. */
 export async function isOverTime(
   db: Firestore,
   session: Doc,
@@ -256,7 +241,6 @@ export async function isOverTime(
   return (await overTimeDeadline(db, session, response, at)) !== null;
 }
 
-/** This attempt's deadline when `at` is past it plus grace, else null. */
 export async function overTimeDeadline(
   db: Firestore,
   session: Doc,
@@ -272,7 +256,6 @@ export async function overTimeDeadline(
     : null;
 }
 
-/** Flags a turned-in response with a never-archived pending take so the hourly sweep settles it. */
 async function flagPendingTakes(
   db: Firestore,
   sessionId: string,
@@ -303,7 +286,6 @@ async function flagPendingTakes(
   }
 }
 
-/** On a turn-in, records the server's time and flags a quiz attempt turned in past its limit; returns the stamped response. */
 export async function stampTurnIn(
   db: Firestore,
   kind: TurnInKind,
@@ -317,7 +299,6 @@ export async function stampTurnIn(
   if (kind === 'quiz') await flagPendingTakes(db, sessionId, docId, after);
   if (alreadyStamped(kind, before, after)) return after;
   const fresh = withTurnInStamp(kind, after, eventAt);
-  // A claim an earlier attempt already used never vouches, so this attempt keeps the server's own time.
   const prior = before?.turnIn as Doc | undefined;
   const reused =
     !!prior && toMillis(prior.claimed) === toMillis(after[CLAIMED[kind]]);
@@ -335,7 +316,6 @@ export async function stampTurnIn(
     const claimed = stableKey(after[CLAIMED[kind]]);
     await db.runTransaction(async (tx) => {
       const fresh = (await tx.get(ref)).data();
-      // Only the attempt this event finished; a retry after a retake must not stamp the new one.
       if (!fresh || stableKey(fresh[CLAIMED[kind]]) !== claimed) return;
       if (kind === 'quiz' && fresh.status !== 'completed') return;
       tx.update(ref, {
@@ -351,7 +331,6 @@ export async function stampTurnIn(
       docId,
       error: err instanceof Error ? err.message : String(err),
     });
-    // Rethrow so the trigger retries rather than failing open to the claimed time.
     throw err;
   }
 }

@@ -3,11 +3,8 @@ import { resolve } from 'path';
 import { describe, it, expect } from 'vitest';
 import { Z_INDEX } from '@/config/zIndex';
 
-// The Google Picker mounts on <body> at its own z-index, so any modal layer
-// raised above it strands the picker behind the modal's click-blocking backdrop.
 describe('Google Picker stacking', () => {
   const pickerLayers = ['googlePicker', 'googlePickerBackdrop'] as const;
-  // Layers allowed above the picker: nothing that can host a picker lives here.
   const allowedAbove = [
     'critical',
     'mathKeyboard',

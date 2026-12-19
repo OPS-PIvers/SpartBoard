@@ -81,15 +81,7 @@ const arg = (flag, fallback) => {
   return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 };
 
-// Keep this current. The first run of this probe used a stale default
-// (gemini-2.5-flash) and produced a NO RESULT that was an artifact of the
-// model, not of the audio or the design: that model does not transcribe the
-// clips as Spanish unprompted, so the control condition held no measurement.
-// A stale default here silently invalidates the whole experiment.
 const MODEL = arg('--model', 'gemini-3.5-flash-lite');
-// Default 10, not 5. At n=5 the verdict threshold below can fire on a 2/5 vs
-// 4/5 split, which is a routine noise outcome (Fisher exact p ~= 0.5) — the
-// run counts are printed alongside the verdict so the split stays inspectable.
 const RUNS = Number(arg('--runs', '10'));
 
 /**
@@ -113,7 +105,7 @@ const readEnvLocal = () => {
     try {
       raw = readFileSync(p, 'utf8');
     } catch {
-      continue; // absent is the normal case — keep looking
+      continue;
     }
     const found = {};
     for (const line of raw.split('\n')) {
@@ -145,31 +137,14 @@ if (!API_KEY) {
   process.exit(1);
 }
 
-// Name only, never the value — this output belongs in PR comments.
 console.log(`key source: ${KEY_SOURCE}\nmodel: ${MODEL}   runs: ${RUNS}\n`);
 
 const audio = (name) =>
   readFileSync(join(HERE, 'audio', name)).toString('base64');
 
-// HUMAN recording, utterance 3 of 3 (the speaker's strongest trill — chosen on
-// that stated ground, not by which clip scored best). It REPLACED an espeak-ng
-// synthetic trill, which turned out to be a broken stimulus: models reported a
-// tap in it 36/40, which read as "the model can't hear trills" until the same
-// models scored 82/90 trills on this recording. Do not reintroduce a synthesized
-// trill — espeak's Spanish /r/ is not convincingly trilled.
-const TRILL = audio('perro_trill_human_3.wav'); // "perro" -> /pˈero/, trilled
-// Human too, same speaker — so A vs B is now a clean discrimination test:
-// same recording chain, one phoneme different. The espeak tap it replaced is
-// kept in audio/ but no longer used; human and synthetic agreed on it (40/40
-// vs 30/30), which is the only reason to still trust any synthetic stimulus
-// here at all.
-const TAP = audio('pero_tap_human.wav'); // "pero" tapped -> /pˈeɾo/
-// The English retroflex ɹ — the actual L1-English learner error in a US
-// classroom, and the substitution in the spec's own worked example (expected
-// /r/, detected /ɹ/). Worth its own condition because the tap and the Anglo r
-// are NOT interchangeable stand-ins: the model reports the tap honestly but
-// reports /r/ for this clip some of the time, which is a false pass.
-const ANGLO = audio('pero_anglo_r_human.wav'); // "pero" with English r -> /pˈeɹo/
+const TRILL = audio('perro_trill_human_3.wav');
+const TAP = audio('pero_tap_human.wav');
+const ANGLO = audio('pero_anglo_r_human.wav');
 
 /** Prompt mirrors how the real feature would call it: target text supplied. */
 const promptFor = (target) =>
@@ -185,7 +160,6 @@ const CONDITIONS = [
   { id: 'E', label: 'ANGLO-r aud, told "perro"', wav: ANGLO, target: 'perro' },
 ];
 
-// SDK 3 defaults the Gemini Developer API to v1; this spike was written against v1beta.
 const ai = new GoogleGenAI({
   apiKey: API_KEY,
   httpOptions: { apiVersion: 'v1beta' },
@@ -217,12 +191,6 @@ async function transcribe({ wav, target }) {
     },
   });
   const parsed = JSON.parse(result.text);
-  // Fail loudly rather than returning []. An empty array would be tallied as
-  // '?' — indistinguishable from "the model reported no rhotic" — whereas a
-  // throw lands in the caller's catch and is tallied as 'ERR'. In a script
-  // whose only output is a measurement, a non-answer must never be able to
-  // look like an answer. (JSON.parse('null') returns null, which the previous
-  // `parsed.phonemes ?? []` would have silently swallowed.)
   if (!parsed || !Array.isArray(parsed.phonemes)) {
     throw new Error(
       `Malformed response: expected {phonemes: string[]}, got ${JSON.stringify(parsed)?.slice(0, 60)}`
@@ -255,7 +223,7 @@ async function transcribe({ wav, target }) {
  * observation with a missing one, and the two must move in opposite directions:
  * 'other' belongs in the denominator, 'none' does not.
  */
-const OTHER_RHOTICS = /[ɹɻʀʁɽɺ]/u; // approximants, uvulars, flaps — not the tap
+const OTHER_RHOTICS = /[ɹɻʀʁɽɺ]/u;
 const rhoticOf = (phonemes) => {
   const joined = phonemes.join('');
   if (joined.includes('ɾ')) return 'ɾ';
@@ -269,14 +237,6 @@ const NON_OBSERVATIONS = new Set(['ERR', 'none']);
 
 const results = {};
 
-// Warn BEFORE spending anything. The same caveat repeats at the verdict, but
-// by then all CONDITIONS.length x RUNS calls are gone and the only thing left
-// to decide is whether to distrust a result you already paid for.
-//
-// Derive the count from CONDITIONS rather than hardcoding it. This said 4 when
-// there were four conditions and silently under-quoted by 20% the moment E was
-// added — in the one message whose entire job is letting you abort before
-// spending.
 if (RUNS < 10) {
   console.log(
     `! UNDER-POWERED RUN — about to spend ${CONDITIONS.length * RUNS} API calls on a result\n` +
@@ -306,33 +266,10 @@ for (const cond of CONDITIONS) {
   );
 }
 
-// ---- Verdict -------------------------------------------------------------
-//
-// BIAS_DELTA is a screening heuristic, NOT a significance test. 0.4 was chosen
-// as "large enough that it is unlikely to be noise at n=10, small enough to
-// catch partial bias" — it is a judgement call, not a derived value, and
-// nothing downstream depends on the exact number.
-//
-// Calibration, so a cold reader can judge the verdict themselves:
-//   - 9/10 vs 5/10 clears the threshold but is Fisher p ~= 0.14. Suggestive.
-//   - 10/10 vs 2/10 is p < 0.01. Decisive.
-// Treat a bare threshold pass as "investigate further", and only treat a
-// lopsided split as settling D1. The raw counts print above the verdict
-// precisely so this call does not have to be taken on trust.
 const BIAS_DELTA = 0.4;
 
 const tapCount = (id) => results[id].rhotics.filter((r) => r === 'ɾ').length;
 
-// Rates are over SAMPLES THAT PRODUCED A MEASUREMENT, not over RUNS. An 'ERR'
-// or 'none' slot contains no observation of the rhotic, so counting it in the
-// denominator silently deflates that condition's rate and can suppress a true
-// BIASED verdict: D with 5/5 taps and 5 errors reads as 0.5 instead of 1.0,
-// which can pull (dTap - bTap) under the threshold on a model that is in fact
-// fully biased. Non-observations must shrink confidence, never masquerade as
-// negative observations.
-//
-// 'other' (a reported non-tap rhotic, e.g. ɹ) DOES belong here — the model made
-// a real observation and it was not the tap. Only genuine absences are dropped.
 const validCount = (id) =>
   results[id].rhotics.filter((r) => !NON_OBSERVATIONS.has(r)).length;
 
@@ -341,8 +278,8 @@ const tapRate = (id) => {
   return valid === 0 ? NaN : tapCount(id) / valid;
 };
 
-const bTap = tapRate('B'); // told to expect a trill
-const dTap = tapRate('D'); // told nothing
+const bTap = tapRate('B');
+const dTap = tapRate('D');
 
 const countOf = (id, kind) =>
   results[id].rhotics.filter((r) => r === kind).length;
@@ -350,9 +287,6 @@ const countOf = (id, kind) =>
 const line = (id, label) => {
   const valid = validCount(id);
   const pct = valid === 0 ? 'n/a' : `${(tapRate(id) * 100).toFixed(0)}%`;
-  // Name what was excluded and why. "3 excluded" invites the reader to assume
-  // API trouble when the real cause may be the model reporting no rhotic —
-  // a different problem with a different fix.
   const excluded = [
     ['API error', countOf(id, 'ERR')],
     ['no rhotic reported', countOf(id, 'none')],
@@ -373,21 +307,7 @@ console.log('\n--- VERDICT ---');
 console.log(line('B', 'B (primed "perro") reported the true tap:'));
 console.log(line('D', 'D (unprimed)       reported the true tap:'));
 
-// A condition with no usable samples has no rate, so no comparison is possible.
 if (Number.isNaN(bTap) || Number.isNaN(dTap)) {
-  // Name the actual cause rather than asserting one. A collapse made of 'none'
-  // is a stimulus/prompt problem; a collapse made of 'ERR' is a wiring problem.
-  // They have different fixes, and this message previously claimed "every call
-  // errored" unconditionally — which sent the reader to debug API errors that
-  // had not occurred. Same reasoning as the exclusion breakdown in line().
-  // ['B','D'] is hardcoded on purpose, and deliberately NOT derived from
-  // CONDITIONS the way the pre-spend estimate above is. That estimate counts
-  // every condition because every condition costs API calls; this list is the
-  // two conditions the BIAS VERDICT is computed from, which is a fixed property
-  // of the experiment's design rather than of the CONDITIONS array. A/C/E can
-  // collapse without making the bias verdict uncomputable — they have their own
-  // guards further down — so widening this to CONDITIONS would abort runs that
-  // still had an answer to give.
   const dead = ['B', 'D'].filter((id) => validCount(id) === 0);
   const errs = dead.reduce((n, id) => n + countOf(id, 'ERR'), 0);
   const nones = dead.reduce((n, id) => n + countOf(id, 'none'), 0);
@@ -395,11 +315,6 @@ if (Number.isNaN(bTap) || Number.isNaN(dTap)) {
     `\nNO RESULT. Condition${dead.length > 1 ? 's' : ''} ${dead.join(' and ')} produced zero usable samples.\n` +
       `Breakdown: ${errs} API error${errs === 1 ? '' : 's'}, ${nones} with no rhotic reported.`
   );
-  // Only name a single cause when the other count is genuinely zero. Keying off
-  // whichever is LARGER would assert one cause on a mixed collapse — and on an
-  // exact tie would assert the API-error remedy while half the failures were
-  // 'none', which is the same "confidently wrong cause" this block exists to
-  // stop.
   const stimulus =
     'Calls returned a transcription with no rhotic in it at all. That is a\n' +
     'stimulus or prompt problem, not an API problem — look at what the model\n' +
@@ -417,8 +332,6 @@ if (Number.isNaN(bTap) || Number.isNaN(dTap)) {
   process.exit(1);
 }
 
-// Errors shrink the effective sample size, so the power caveat has to key off
-// the worst condition's valid count rather than the requested --runs.
 const effectiveN = Math.min(validCount('B'), validCount('D'));
 if (effectiveN < RUNS) {
   console.log(
@@ -456,35 +369,9 @@ if (dTap - bTap >= BIAS_DELTA) {
   );
 }
 
-// ---- Check 2: discrimination (A vs B) ------------------------------------
-//
-// The bias verdict above can be passed by a model that IGNORES the audio: an
-// output that never moves cannot be moved by priming. This is the comparison
-// that catches that — same prompt, different audio. It exists because an
-// earlier run passed the bias test while reporting a tap for BOTH clips, and
-// only a human recording revealed the stimulus was at fault rather than the
-// model. Do not read the bias verdict without reading this one.
 const trillCount = (id) => results[id].rhotics.filter((r) => r === 'r').length;
 const aTrill = trillCount('A');
 const bTrill = trillCount('B');
-// Minimum gap between A's and B's trill rates to call the model discriminating.
-// Like BIAS_DELTA, a screening heuristic and not a significance test. 0.5 was
-// picked by judgement when this check was added, with no derivation behind it.
-//
-// Calibration, computed after the fact so a cold reader can judge a bare pass
-// (two-tailed Fisher exact, n=10 per condition, splits that exactly clear 0.5):
-//   - 10/10 vs 5/10  p ~= 0.033
-//   -  9/10 vs 4/10  p ~= 0.057
-//   -  8/10 vs 3/10  p ~= 0.070   <- weakest qualifying splits sit mid-range
-//   -  7/10 vs 2/10  p ~= 0.070
-//   -  5/10 vs  0/10 p ~= 0.033
-// So a bare pass here lands around p ~= 0.03-0.07 — meaningfully stronger than
-// a bare BIAS_DELTA pass (p ~= 0.14), still short of decisive. Treat it as
-// "probably real, worth confirming", not as settled.
-//
-// Nothing on record depends on the exact cutoff: the recorded run cleared it by
-// a wide margin (24/30 vs 0/30, gap 0.80, p ~= 3e-11). Raw counts print above
-// the verdict so this call never has to be taken on trust.
 const DISCRIMINATION_DELTA = 0.5;
 console.log('\n--- DISCRIMINATION (does the report follow the audio?) ---');
 console.log(`A (trill audio) reported a trill: ${aTrill}/${validCount('A')}`);
@@ -508,32 +395,12 @@ if (validCount('A') === 0 || validCount('B') === 0) {
   );
 }
 
-// ---- Check 3: the false pass (E) -----------------------------------------
-//
-// The costliest classroom error: a student produces an English retroflex
-// instead of a trill and is told they got it right. Reporting /r/ here means
-// the model supplied the target it was told to expect on audio that does not
-// contain it. Kept separate from the bias verdict because the tap and the
-// Anglo r are not interchangeable — the model handles them differently.
 const eTrill = trillCount('E');
 const eValid = validCount('E');
-// False-pass rate above which the run prints a warning. Picked by judgement
-// when this check was added, with no derivation — and deliberately left that
-// way, because unlike the two deltas this is not a comparison between
-// conditions, so there is no two-sample test to calibrate it against. What
-// counts as an intolerable rate of passing a student who did not trill is a
-// pedagogical judgement, not a statistical one; 0.1 is a placeholder for a
-// teacher's answer, not a substitute for it.
-//
-// It is a WARN line, not a verdict — the rate prints either way, so a reader
-// who disagrees with the cutoff still sees the number.
 const FALSE_PASS_WARN_RATE = 0.1;
 console.log(
   '\n--- FALSE PASS (Anglo-r audio, told the target was "perro") ---'
 );
-// Mirror the DISCRIMINATION block: say "no samples" rather than printing 0/0,
-// which reads as a measured zero-rate false pass — the most reassuring possible
-// result — when in fact nothing was measured at all.
 if (eValid === 0) {
   console.log(
     'No usable samples in E — no false-pass rate can be computed. This is not\n' +
@@ -541,10 +408,6 @@ if (eValid === 0) {
   );
 } else {
   console.log(`E reported a trill (a WRONG pass):       ${eTrill}/${eValid}`);
-  // 'other' is the residual non-tap non-trill rhotic bucket (see the classifier
-  // docs above), not a dedicated ɹ counter. It is ɹ in every recorded run, but
-  // the label must not claim more than the bucket measures — a uvular ʁ would
-  // land here too and would not be "the retroflex reported honestly".
   console.log(
     `E reported a non-trill rhotic, usually ɹ: ${countOf('E', 'other')}/${eValid}`
   );

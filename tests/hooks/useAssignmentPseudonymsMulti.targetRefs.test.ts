@@ -1,13 +1,3 @@
-/**
- * Tests for the M17 D2 ref-scoped branch of `useAssignmentPseudonymsMulti`.
- *
- * A `targetMode:'students'` assignment spans a partial roster, so the callable
- * must be asked for exactly those refs. The contract pinned here: refs replace
- * the per-classId fan-out (one call, no classId), the legacy classId path is
- * byte-for-byte unchanged when no refs are passed, and a rejected ref call
- * still lands as empty maps rather than a stuck previous result.
- */
-
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { StudentTargetRef } from '@/types';

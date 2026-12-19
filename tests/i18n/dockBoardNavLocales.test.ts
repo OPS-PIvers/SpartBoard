@@ -1,25 +1,3 @@
-/**
- * Regression test for missing dock live-session and boardNav navigation keys
- * in non-English locales.
- *
- * These keys are rendered in teacher-facing UI:
- *   - dock.liveSession, dock.viewLiveSession, dock.noAppsSelected
- *     are used in Dock.tsx for the live-session panel and the dock restoration UI.
- *     None of them use i18next `defaultValue` fallbacks, so missing translations
- *     render as raw EN strings for German, Spanish, and French teachers.
- *   - boardNav.manageAllBoards, boardNav.pinned, boardNav.selectCollection
- *     are used in BoardNavFab.tsx. They use `defaultValue` which silences missing-
- *     key errors — meaning these bugs are invisible at runtime but break the
- *     localization contract.
- *   - sidebar.nav.whatsNewSrAnnouncement is used in Sidebar.tsx as a screen-reader
- *     announcement rendered via a visually-hidden element; missing translation means
- *     SR users in non-EN locales hear English text.
- *
- * This test loads each locale JSON directly (not via i18next) so it catches
- * key-presence issues before the i18next runtime silently swallows them with
- * English fallback values.
- */
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
@@ -34,14 +12,12 @@ const NON_EN = [
   { code: 'fr', locale: fr as unknown as LocaleFile },
 ];
 
-/** dock keys used in Dock.tsx for the live-session panel. */
 const DOCK_LIVE_KEYS = [
   'liveSession',
   'viewLiveSession',
   'noAppsSelected',
 ] as const;
 
-/** boardNav keys used in BoardNavFab.tsx. */
 const BOARD_NAV_KEYS = [
   'manageAllBoards',
   'pinned',

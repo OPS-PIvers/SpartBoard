@@ -91,3 +91,31 @@ describe('OverviewView Claude sign-in card', () => {
     expect(card()).not.toBeInTheDocument();
   });
 });
+
+describe('OverviewView for another district', () => {
+  const renderFor = (otherDistrict: boolean) =>
+    render(
+      <OverviewView
+        org={ORG}
+        isSuperAdmin={false}
+        actorRole="domain_admin"
+        otherDistrict={otherDistrict}
+        onUpdate={vi.fn()}
+        onArchive={vi.fn()}
+      />
+    );
+
+  it('hides the AI, access pack and danger zone rows', () => {
+    renderFor(true);
+    expect(screen.queryByText('Super admin only')).not.toBeInTheDocument();
+    expect(screen.queryByText('Danger zone')).not.toBeInTheDocument();
+    expect(screen.queryByText('Widget access pack')).not.toBeInTheDocument();
+    expect(screen.getByText('General')).toBeInTheDocument();
+  });
+
+  it("keeps them for the operator district's admins", () => {
+    renderFor(false);
+    expect(screen.getByText('Danger zone')).toBeInTheDocument();
+    expect(screen.getAllByText('Super admin only')).toHaveLength(2);
+  });
+});

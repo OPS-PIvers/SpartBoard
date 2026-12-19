@@ -1,4 +1,3 @@
-// The Writing monitor (D15) in the Quiz monitor's shell: header, class picker, status counts and roster rows, with Live view and Nudge.
 import React, {
   Suspense,
   lazy,
@@ -7,12 +6,13 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { Eye, Loader2, NotebookPen } from 'lucide-react';
+import { Eye, NotebookPen } from 'lucide-react';
 import type {
   WritingAssignmentRecord,
   WritingAssignmentSession,
   WritingResponse,
 } from '@/types';
+import { isPausedAlone, useStudentPause } from '@/hooks/useStudentPause';
 import { useAuth } from '@/context/useAuth';
 import { AuthContext } from '@/context/AuthContextValue';
 import { QUIZ_LIVE_VIEW_FEATURE } from '@/utils/quizLiveView';
@@ -33,6 +33,7 @@ import { updateWritingSession } from '@/hooks/useWritingAssignmentSessions';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
+import { StudentNamesList } from '@/components/widgets/QuizWidget/components/monitor/StudentNamesList';
 import {
   StatusBuckets,
   type BucketKey,
@@ -48,10 +49,27 @@ import {
 } from '@/components/widgets/QuizWidget/components/monitor/PeriodBar';
 import {
   RosterIdleChip,
+  RosterPauseButton,
+  RosterDoorNote,
   RosterRow,
-  RosterSupportChip,
+  RosterRowMenu,
+  type RosterMenuItem,
   ToggleChip,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import { useDialog } from '@/context/useDialog';
+import { getServerNow } from '@/utils/serverTime';
+import { returnWriting } from '@/hooks/useWritingResults';
+import {
+  needsLetInToResume,
+  resumePassUntil,
+} from '@/utils/perClassConversion';
+import {
+  doorClosedFor,
+  doorNote,
+  STUDENT_ROW_ACTION_LABEL,
+  studentRowAction,
+  type StudentRowAction,
+} from '@/utils/studentRowAction';
 import { hasPeriodAccess } from '@/utils/periodAccess';
 import {
   buildWritingMonitorRows,
@@ -66,8 +84,8 @@ import { logError } from '@/utils/logError';
 import { peerStudentList, type PeerGroup } from '@/utils/writingPeerReview';
 import { PeerPairingModal } from '../peerReview/PeerPairingModal';
 import { markPreviewUsed } from '@/utils/previewUsage';
+import { Spinner } from '@/components/common/Spinner';
 
-// Lazy, as in the Quiz monitor: Live view's module carries the Quiz player.
 const WatchPanel = lazy(() =>
   import('./WritingLiveViewPanel').then((m) => ({
     default: m.WritingLiveViewPanel,
@@ -92,7 +110,6 @@ const fact = {
   fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
 };
 
-/** Start, Pause and More time for per-class access, as the Quiz and Video Activity monitors pass them. */
 export type WritingPeriodBar = Pick<
   PeriodBarProps,
   'periodAccess' | 'onStart' | 'onPause' | 'onExtend' | 'extendMs' | 'dueAt'
@@ -104,7 +121,15 @@ export const WritingMonitor: React.FC<{
   showWordCounts?: boolean;
   onShowWordCounts?: (on: boolean) => void;
   onBack: () => void;
-}> = ({ sessionId, record, showWordCounts, onShowWordCounts, onBack }) => {
+  pageViews?: React.ReactNode;
+}> = ({
+  sessionId,
+  record,
+  showWordCounts,
+  onShowWordCounts,
+  onBack,
+  pageViews,
+}) => {
   const { orgId } = useAuth();
   const { session, responses, loading, missing, seenAt } =
     useWritingMonitor(sessionId);
@@ -113,10 +138,8 @@ export const WritingMonitor: React.FC<{
     () => session?.classIds ?? record?.classIds ?? [],
     [session?.classIds, record?.classIds]
   );
-  // Older records name picked students with targetMode; Writing's picks keep mode 'class' and list their classes.
   const legacyPicked =
     record?.targetMode === 'students' ? record.targetStudents : undefined;
-  // Names for everyone the session reaches; the per-class lookups list who hasn't opened it.
   const all = useAssignmentPseudonymsMulti(
     sessionId,
     classIds,
@@ -159,7 +182,6 @@ export const WritingMonitor: React.FC<{
     () => new Set((record?.excludedTargets ?? []).map(studentTargetRefKey)),
     [record?.excludedTargets]
   );
-  // Without the targeting record, or a class filter on old picks (refs carry no class), rows would list the wrong students.
   const rosterKnown =
     !!record && !whole.loading && !part.loading && !(classId && legacyPicked);
   const rosterUids = useMemo(() => {
@@ -170,7 +192,6 @@ export const WritingMonitor: React.FC<{
       const ref = whole.targetRefKeyByStudentUid.get(uid);
       if (!ref || !excluded.has(ref)) out.push(uid);
     }
-    // In a class narrowed to picked students, only the picks belong.
     for (const uid of part.byStudentUid.keys()) {
       const ref = part.targetRefKeyByStudentUid.get(uid);
       if (ref && targeted?.has(ref) && !excluded.has(ref)) out.push(uid);
@@ -186,7 +207,7 @@ export const WritingMonitor: React.FC<{
     targeted,
     excluded,
   ]);
-  const { rosters } = useDashboard();
+  const { rosters, addToast } = useDashboard();
   const perPeriod = hasPeriodAccess(record);
   const commit = useCallback(
     (patch: PeriodAccessPatch) => updateWritingSession({ sessionId, ...patch }),
@@ -203,6 +224,13 @@ export const WritingMonitor: React.FC<{
     rosters
   );
   const runPeriod = usePeriodRunner('WritingMonitor.periodAccess');
+  const handlePause = useStudentPause({
+    sessionCollection: 'writing_assignment_sessions',
+    session,
+    commit,
+    letIn: perPeriod ? periods.letIn : undefined,
+    logTag: 'WritingMonitor',
+  });
   const periodBar: WritingPeriodBar | null =
     perPeriod && record?.periodAccess && session?.status !== 'ended'
       ? {
@@ -214,15 +242,48 @@ export const WritingMonitor: React.FC<{
           dueAt: typeof record.dueAt === 'number' ? record.dueAt : null,
         }
       : null;
-  // Peer review: the assigning teacher pairs students while the assignment runs.
   const auth = useContext(AuthContext);
   const peerRunning =
     !!session?.peerReview && session.peerReview.endedAt == null;
-  // A running review keeps its control without the flag, so the teacher can still end it.
   const canPeer =
     (auth?.canAccessFeature?.(PEER_FEATURE) === true || peerRunning) &&
     session?.status === 'active' &&
     auth?.user?.uid === session.teacherUid;
+  const pauseOn =
+    auth?.canAccessFeature?.('student-let-in') === true &&
+    session?.status === 'active' &&
+    auth?.user?.uid === session.teacherUid;
+  const { showConfirm } = useDialog();
+  const handleRowAction = async (
+    row: WritingMonitorRow,
+    action: StudentRowAction
+  ) => {
+    if (action === 'let-in' || action === 'reopen') {
+      await runPeriod(() =>
+        periods.letIn(row.key, resumePassUntil(getServerNow()))
+      );
+      return;
+    }
+    if (action !== 'unsubmit' || !session) return;
+    const ok = await showConfirm(
+      'This student will be able to change their writing and submit again.',
+      { title: 'Unsubmit writing?', confirmLabel: 'Unsubmit' }
+    );
+    if (!ok) return;
+    try {
+      await returnWriting({ sessionId, studentUid: row.key }, true);
+      const now = getServerNow();
+      if (
+        perPeriod &&
+        needsLetInToResume(session, row.response?.classId, row.key, now)
+      )
+        await periods.letIn(row.key, resumePassUntil(now));
+      addToast(`Unsubmitted ${row.name}.`, 'success');
+    } catch (err) {
+      logError('WritingMonitor.rowAction', err);
+      addToast('Could not unsubmit the writing. Try again.', 'error');
+    }
+  };
   const [peerOpen, setPeerOpen] = useState(false);
   const peerStudents = useMemo(
     () => peerStudentList(rosterUids, all.byStudentUid),
@@ -268,7 +329,6 @@ export const WritingMonitor: React.FC<{
           initialAccess={session.peerReview?.access ?? 'comment'}
           running={peerRunning}
           onSave={(groups, access) => {
-            // Groups in classes not shown right now stay as they are.
             const shown = new Set(peerStudents.map((p) => p.uid));
             const kept = peerGroups.filter((g) =>
               g.every((u) => !shown.has(u))
@@ -301,16 +361,24 @@ export const WritingMonitor: React.FC<{
       classId={classId}
       onClassChange={setClassId}
       onBack={onBack}
+      pageViews={pageViews}
+      onRowAction={
+        pauseOn ? (row, action) => void handleRowAction(row, action) : undefined
+      }
+      canLetIn={perPeriod}
+      onPause={
+        pauseOn
+          ? (row, paused) =>
+              void handlePause(row.key, paused, row.response?.classId ?? null)
+          : undefined
+      }
     />
   );
 };
 
-/** The monitor drawn from data, so the dev page can show it without Firestore. */
 export const WritingMonitorView: React.FC<{
   session: WritingAssignmentSession | null;
-  /** Peer review's button and setup, for the assigning teacher. */
   peerControl?: React.ReactNode;
-  /** Per-class access; null shows the plain class picker. */
   periodBar?: WritingPeriodBar | null;
   showWordCounts?: boolean;
   onShowWordCounts?: (on: boolean) => void;
@@ -325,8 +393,14 @@ export const WritingMonitorView: React.FC<{
   classId: string;
   onClassChange: (classId: string) => void;
   onBack: () => void;
+  pageViews?: React.ReactNode;
+  onPause?: (row: WritingMonitorRow, paused: boolean) => void;
+  onRowAction?: (row: WritingMonitorRow, action: StudentRowAction) => void;
+  canLetIn?: boolean;
 }> = ({
   session,
+  onRowAction,
+  canLetIn = false,
   periodBar = null,
   showWordCounts = false,
   onShowWordCounts,
@@ -342,11 +416,12 @@ export const WritingMonitorView: React.FC<{
   onClassChange,
   onBack,
   peerControl,
+  pageViews,
+  onPause,
 }) => {
   const now = useServerNow(15_000);
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
   const [watching, setWatching] = useState<string | null>(null);
-  // Gated like the Quiz Live view: the admin flag, and only the assigning teacher.
   const auth = useContext(AuthContext);
   const canLiveView =
     auth?.canAccessFeature?.(QUIZ_LIVE_VIEW_FEATURE) === true &&
@@ -371,7 +446,6 @@ export const WritingMonitorView: React.FC<{
   );
   const counts = countWritingBuckets(rows);
   const idleCount = rows.filter((r) => r.idleMs != null).length;
-  // Live view steps through students who can still write, in list order.
   const watchable = rows.filter(
     (r) => r.response && (r.status === 'draft' || r.status === 'revising')
   );
@@ -413,10 +487,11 @@ export const WritingMonitorView: React.FC<{
     if (loading)
       return (
         <div className="flex flex-1 items-center justify-center">
-          <Loader2
-            className="animate-spin text-brand-gray-light"
+          <Spinner
+            size="ml"
+            label="Loading"
             style={{ width: 'min(28px, 8cqmin)', height: 'min(28px, 8cqmin)' }}
-            aria-label="Loading"
+            className="text-brand-gray-light"
           />
         </div>
       );
@@ -474,6 +549,12 @@ export const WritingMonitorView: React.FC<{
           )}
           {openBucket && (
             <WritingRosterList
+              session={session}
+              onPause={onPause}
+              onRowAction={onRowAction}
+              actionFor={(row) =>
+                writingRowAction(row, session, now, canLetIn, classId)
+              }
               showWordCounts={showWordCounts}
               rows={rows.filter((r) => r.bucket === openBucket)}
               watchable={watchable}
@@ -486,6 +567,9 @@ export const WritingMonitorView: React.FC<{
                   : undefined
               }
             />
+          )}
+          {!openBucket && (
+            <StudentNamesList rows={rows} labels={BUCKET_LABELS} />
           )}
         </div>
       </div>
@@ -501,6 +585,7 @@ export const WritingMonitorView: React.FC<{
         onBack={onBack}
         backAnchor={tourTypeAttr('writing-monitor.back', TYPE)}
       />
+      {pageViews}
       {body}
       {session && canLiveView && watching && (
         <Suspense fallback={null}>
@@ -517,13 +602,28 @@ export const WritingMonitorView: React.FC<{
   );
 };
 
-/** One open bucket's students in the Quiz roster rows, with the Live view eye on anyone still writing. */
 const WritingRosterList: React.FC<{
+  session: WritingAssignmentSession | null;
   rows: WritingMonitorRow[];
   watchable: WritingMonitorRow[];
   onLiveView?: (key: string) => void;
+  onPause?: (row: WritingMonitorRow, paused: boolean) => void;
+  onRowAction?: (row: WritingMonitorRow, action: StudentRowAction) => void;
+  actionFor: (row: WritingMonitorRow) => {
+    action: StudentRowAction | null;
+    note: string | null;
+  };
   showWordCounts: boolean;
-}> = ({ rows, watchable, onLiveView, showWordCounts }) => {
+}> = ({
+  session,
+  rows,
+  watchable,
+  onLiveView,
+  onPause,
+  onRowAction,
+  actionFor,
+  showWordCounts,
+}) => {
   if (rows.length === 0)
     return (
       <p
@@ -541,6 +641,11 @@ const WritingRosterList: React.FC<{
       {rows.map((row, index) => {
         const canWatch =
           !!onLiveView && watchable.some((w) => w.key === row.key);
+        const act = onRowAction ? actionFor(row) : { action: null, note: null };
+        const pauseShown =
+          !!onPause && (row.status === 'draft' || row.status === 'revising');
+        const doorResume = pauseShown && act.action === 'let-in';
+        const pausedNow = isPausedAlone(session, row.key) || doorResume;
         return (
           <RosterRow key={row.key} name={row.name} muted={!row.response}>
             {row.status === 'revising' && (
@@ -553,7 +658,6 @@ const WritingRosterList: React.FC<{
                 Returned
               </span>
             )}
-            <RosterSupportChip mark={row.response?.supportAction} />
             {row.idleMs != null && (
               <RosterIdleChip minutes={Math.floor(row.idleMs / 60_000)} />
             )}
@@ -574,6 +678,28 @@ const WritingRosterList: React.FC<{
                 {row.wordCount} {row.wordCount === 1 ? 'word' : 'words'}
               </span>
             )}
+            {act.note && <RosterDoorNote text={act.note} />}
+            {onPause &&
+              (row.status === 'draft' || row.status === 'revising') && (
+                <RosterPauseButton
+                  name={row.name}
+                  paused={pausedNow}
+                  onToggle={() => onPause(row, !pausedNow)}
+                  anchor={
+                    pausedNow
+                      ? tourFieldAttr(
+                          'assignment-monitor.student-resume',
+                          TYPE,
+                          `row-${index + 1}`
+                        )
+                      : tourFieldAttr(
+                          'assignment-monitor.student-pause',
+                          TYPE,
+                          `row-${index + 1}`
+                        )
+                  }
+                />
+              )}
             {canWatch && (
               <button
                 type="button"
@@ -597,9 +723,84 @@ const WritingRosterList: React.FC<{
                 />
               </button>
             )}
+            <RosterRowMenu
+              ariaLabel={`Actions for ${row.name}`}
+              triggerAnchor={tourFieldAttr(
+                'assignment-monitor.row-actions',
+                TYPE,
+                `row-${index + 1}`
+              )}
+              items={rowMenuItems(
+                row,
+                onRowAction && !doorResume ? act.action : null,
+                onRowAction,
+                tourFieldAttr(
+                  'assignment-monitor.student-action',
+                  TYPE,
+                  `row-${index + 1}`
+                )
+              )}
+              supportMark={row.response?.supportAction}
+            />
           </RosterRow>
         );
       })}
     </div>
   );
+};
+
+const rowMenuItems = (
+  row: WritingMonitorRow,
+  action: StudentRowAction | null,
+  onRowAction:
+    ((row: WritingMonitorRow, action: StudentRowAction) => void) | undefined,
+  tour: RosterMenuItem['tour']
+): RosterMenuItem[] =>
+  action && onRowAction
+    ? [
+        {
+          label: STUDENT_ROW_ACTION_LABEL[action],
+          tour,
+          closes: true,
+          onClick: () => onRowAction(row, action),
+        },
+      ]
+    : [
+        {
+          label: 'No actions right now',
+          disabled: true,
+          tour,
+          onClick: () => undefined,
+        },
+      ];
+
+const writingRowAction = (
+  row: WritingMonitorRow,
+  session: WritingAssignmentSession | null,
+  now: number,
+  canLetIn: boolean,
+  shownClassId: string
+): { action: StudentRowAction | null; note: string | null } => {
+  if (!session || session.status === 'ended')
+    return { action: null, note: null };
+  const submitted = row.status === 'turned-in' || row.status === 'returned';
+  const classId = row.response?.classId ?? (shownClassId || null);
+  const doorShut =
+    !submitted &&
+    !!classId &&
+    needsLetInToResume(session, classId, row.key, now);
+  const action = studentRowAction({
+    submitted,
+    focusLocked: false,
+    doorShut,
+    doorClosed:
+      doorShut && doorClosedFor({ ...session }, row.key, classId, now),
+    canUnlock: false,
+    canUnsubmit: true,
+    canLetIn,
+  });
+  return {
+    action,
+    note: doorShut ? doorNote({ ...session }, row.key, classId, now) : null,
+  };
 };

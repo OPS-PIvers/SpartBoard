@@ -1,27 +1,24 @@
 import React, { useRef, useState } from 'react';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronDown, Mic, Pause, Square } from 'lucide-react';
+import { ChevronDown, Mic, Pause, Square } from 'lucide-react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { formatRecordingClock, recordingTimeLeftMs } from './recordingTime';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface RecordControlLive {
   paused: boolean;
   elapsedMs: number;
-  /** Shown to teammates; omitted on the recorder's own badge. */
   recorderName?: string;
 }
 
 interface RecordControlProps {
-  /** The signed-in user's own recording on this note. */
   self?: RecordControlLive;
-  /** A teammate's recording on this note, which blocks starting another. */
   other?: RecordControlLive;
   supported: boolean;
   busy?: boolean;
-  /** A short problem line, such as a blocked microphone. */
   notice?: string | null;
-  /** Badge only, for members who can't record. */
   hideRecord?: boolean;
   devices: { deviceId: string; label: string }[];
   deviceId: string | null;
@@ -89,7 +86,6 @@ const LiveBadge: React.FC<{ live: RecordControlLive }> = ({ live }) => {
   );
 };
 
-/** Record button and live badge for the note editor toolbar. */
 export const RecordControl: React.FC<RecordControlProps> = ({
   self,
   other,
@@ -194,25 +190,21 @@ export const RecordControl: React.FC<RecordControlProps> = ({
               {recordLabel}
             </button>
             {supported && !other && devices.length > 1 && (
-              <button
-                {...tourAttr('plc-recording.mic-menu')}
-                type="button"
-                className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-                aria-label={t('plcDashboard.notes.recording.microphone', {
+              <IconButton
+                icon={<ChevronDown className="w-3.5 h-3.5" />}
+                label={t('plcDashboard.notes.recording.microphone', {
                   defaultValue: 'Microphone',
                 })}
+                size="xs"
+                shape="rounded"
+                {...tourAttr('plc-recording.mic-menu')}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
                 onClick={() => setMenuOpen((open) => !open)}
-              >
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
+              />
             )}
             {menuOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 top-full mt-1 z-20 w-56 bg-white border border-slate-200 rounded-lg shadow-lg py-1 text-xs"
-              >
+              <MenuPanel className="absolute right-0 top-full z-20 mt-1 w-56">
                 <div className="px-3 py-1 text-xxs font-bold uppercase tracking-widest text-slate-400">
                   {t('plcDashboard.notes.recording.microphone', {
                     defaultValue: 'Microphone',
@@ -221,34 +213,25 @@ export const RecordControl: React.FC<RecordControlProps> = ({
                 {devices.map((device) => {
                   const selected = device.deviceId === deviceId;
                   return (
-                    <button
+                    <MenuRow
                       {...tourFieldAttr(
                         'plc-recording.mic-device',
                         'plc',
                         device.deviceId
                       )}
                       key={device.deviceId}
-                      type="button"
                       role="menuitemradio"
                       aria-checked={selected}
+                      label={device.label}
+                      checked={selected}
                       onClick={() => {
                         onSelectDevice(device.deviceId);
                         setMenuOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-slate-50 ${
-                        selected
-                          ? 'font-semibold text-slate-800'
-                          : 'text-slate-700'
-                      }`}
-                    >
-                      <span className="truncate">{device.label}</span>
-                      {selected && (
-                        <Check className="w-3.5 h-3.5 shrink-0 text-brand-blue-primary" />
-                      )}
-                    </button>
+                    />
                   );
                 })}
-              </div>
+              </MenuPanel>
             )}
           </div>
         </>

@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback, useId } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -31,6 +33,9 @@ import { useDialog } from '@/context/useDialog';
 import { useDashboard } from '@/context/useDashboard';
 import { Modal } from '@/components/common/Modal';
 import { moveUpPatches, nextLibraryOrder } from './libraryOrder';
+import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface MiniAppLibraryModalProps {
   onClose: () => void;
@@ -58,7 +63,7 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editCode, setEditCode] = useState('');
-  const [editBuildings, setEditBuildings] = useState<string[]>([]); // empty = all
+  const [editBuildings, setEditBuildings] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
   const showMessage = useCallback(
@@ -68,7 +73,6 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
     [addToast]
   );
 
-  // Real-time listener for global apps
   useEffect(() => {
     if (isAuthBypass) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
@@ -91,7 +95,6 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
             return {
               ...data,
               id: d.id,
-              // app.buildings may hold a legacy long-form id that would never match building.id's canonical form.
               buildings: canonicalizeBuildingIds(data.buildings ?? []),
             };
           })
@@ -108,7 +111,6 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
     return unsub;
   }, [showMessage]);
 
-  // --- Helpers ---
   const openEditor = (app?: GlobalMiniAppItem) => {
     if (app) {
       setEditingId(app.id);
@@ -153,7 +155,7 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
           ? (apps.find((a) => a.id === editingId)?.order ?? apps.length)
           : nextLibraryOrder(apps),
       };
-      await setDoc(doc(db, COLLECTION, id), appData);
+      await setDoc(doc(db, COLLECTION, id), stampSubmitCheck(appData));
       showMessage(
         'success',
         editingId ? 'App updated' : 'App published to library'
@@ -203,7 +205,6 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
     }
   };
 
-  // --- Building badge display ---
   const buildingLabel = (buildings: string[] | undefined): string => {
     if (!buildings || buildings.length === 0) return 'All Buildings';
     if (buildings.length === BUILDINGS.length) return 'All Buildings';
@@ -212,7 +213,6 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
       .join(', ');
   };
 
-  // --- Render ---
   return (
     <Modal
       isOpen
@@ -230,9 +230,15 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
             <AppWindow className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="font-black text-sm text-slate-800 uppercase tracking-widest">
+            <SectionLabel
+              as="h3"
+              size="sm"
+              weight="black"
+              tone="ink"
+              space="none"
+            >
               Global Mini App Library
-            </h3>
+            </SectionLabel>
             <p className="text-xxs text-slate-400 font-medium">
               {view === 'list'
                 ? `${apps.length} app${apps.length !== 1 ? 's' : ''} published`
@@ -243,14 +249,12 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
           </div>
         </div>
 
-        <button
+        <IconButton
+          icon={<X className="w-5 h-5" />}
+          label="Close"
           {...tourAttr('admin.mini-app-library.modal-close')}
           onClick={onClose}
-          className="p-2 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
-          aria-label="Close"
-        >
-          <X className="w-5 h-5" />
-        </button>
+        />
       </div>
 
       {/* Body */}
@@ -266,9 +270,15 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
                 <AppWindow className="w-10 h-10 stroke-slate-300" />
               </div>
               <div className="text-center">
-                <p className="font-black text-sm uppercase tracking-widest mb-1">
+                <SectionLabel
+                  as="p"
+                  size="sm"
+                  weight="black"
+                  tone="inherit"
+                  space="xs"
+                >
                   No apps yet
-                </p>
+                </SectionLabel>
                 <p className="text-xs">
                   Create your first app to share it with teachers.
                 </p>
@@ -332,30 +342,32 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
 
                   {/* Actions */}
                   <div className="flex items-center gap-1 shrink-0">
-                    <button
+                    <IconButton
+                      icon={<Pencil className="w-4 h-4" />}
+                      label="Edit"
+                      variant="brand-hover"
+                      size="sm"
+                      shape="square"
                       {...tourFieldAttr(
                         'admin.mini-app-library.edit',
                         'admin',
                         app.id
                       )}
                       onClick={() => openEditor(app)}
-                      className="p-1.5 text-slate-400 hover:text-violet-600 hover:bg-violet-50 rounded-lg transition-colors"
-                      title="Edit"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    <button
+                    />
+                    <IconButton
+                      icon={<Trash2 className="w-4 h-4" />}
+                      label="Delete"
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
                       {...tourFieldAttr(
                         'admin.mini-app-library.delete',
                         'admin',
                         app.id
                       )}
                       onClick={() => handleDelete(app)}
-                      className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    />
                   </div>
                 </div>
               ))}
@@ -363,20 +375,18 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
           )}
         </div>
       ) : (
-        /* Editor View */
         <div className="flex-1 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-4">
             {/* Title */}
             <div>
               <SettingsLabel htmlFor={titleInputId}>App Title</SettingsLabel>
-              <input
-                {...tourAttr('admin.mini-app-library.title')}
+              <TextField
+                anchor={tourAttr('admin.mini-app-library.title')}
                 id={titleInputId}
-                type="text"
                 value={editTitle}
-                onChange={(e) => setEditTitle(e.target.value)}
+                onChange={setEditTitle}
                 placeholder="e.g. Vocabulary Flashcards"
-                className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-violet-500 shadow-xs"
+                className="font-bold"
               />
             </div>
 
@@ -451,13 +461,16 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
 
           {/* Footer Actions */}
           <div className="shrink-0 border-t border-slate-100 px-5 py-3 flex gap-3">
-            <button
+            <Button
               {...tourAttr('admin.mini-app-library.cancel')}
               onClick={cancelEditor}
-              className="px-5 py-2 rounded-xl text-xs font-black uppercase tracking-widest text-slate-500 hover:bg-slate-100 border border-slate-200 transition-colors"
+              type="button"
+              variant="quiet"
+              size="sm"
+              shape="xl"
             >
               Cancel
-            </button>
+            </Button>
             <button
               {...tourAttr('admin.mini-app-library.save')}
               onClick={handleSave}

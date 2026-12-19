@@ -8,13 +8,12 @@ import {
 import { useDialog } from '@/context/useDialog';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { resetSettingsCloseSignal } from '@/components/settings/settingsCloseSignal';
+import { Z_INDEX } from '@/config/zIndex';
 
-// Override the global useDialog mock so tests can track individual showConfirm calls.
 vi.mock('@/context/useDialog', () => ({
   useDialog: vi.fn(),
 }));
 
-// Mock dependencies
 vi.mock('lucide-react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('lucide-react')>();
   return {
@@ -32,7 +31,6 @@ vi.mock('lucide-react', async (importOriginal) => {
   };
 });
 
-// Mock screenshot hook
 vi.mock('@/hooks/useScreenshot', () => ({
   useScreenshot: () => ({
     takeScreenshot: vi.fn(),
@@ -87,8 +85,6 @@ describe('DraggableWindow (Tests folder)', () => {
     resetSettingsCloseSignal();
     vi.clearAllMocks();
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    // Configure the useDialog mock to return a stable object so tests can
-    // track showConfirm calls across the component and the test assertions.
     vi.mocked(useDialog).mockReturnValue({
       currentDialog: null,
       showAlert: vi.fn().mockResolvedValue(undefined),
@@ -117,19 +113,15 @@ describe('DraggableWindow (Tests folder)', () => {
       </DashboardContext.Provider>
     );
 
-    // Toolbar should now be visible because selectedWidgetId matches
-    // Check for icons
     const settingsIcon = screen.getByTestId('settings-icon');
     const closeIcon = screen.getByTestId('close-icon');
 
     expect(settingsIcon).toBeInTheDocument();
     expect(closeIcon).toBeInTheDocument();
 
-    // Verify order: Settings -> Close
     const settingsBtn = settingsIcon.closest('button');
     const closeBtn = closeIcon.closest('button');
 
-    // Due to refactoring into one continuous toolbar, grab all buttons within the tools menu
     const toolbarContainer = screen
       .getByTestId('settings-icon')
       .closest('[data-settings-exclude]');
@@ -165,18 +157,15 @@ describe('DraggableWindow (Tests folder)', () => {
       </DashboardContext.Provider>
     );
 
-    // When maximized, it should NOT be inside #dashboard-root if it's portalled to body
     const dashboardRoot = document.getElementById('dashboard-root');
     const content = screen.getByTestId('maximized-content');
 
     expect(dashboardRoot).not.toContainElement(content);
     expect(document.body).toContainElement(content);
 
-    // Check z-index (10500)
     const widgetCard = content.closest('.widget') as HTMLElement;
-    expect(widgetCard.style.zIndex).toBe('10500');
+    expect(widgetCard.style.zIndex).toBe(String(Z_INDEX.maximized));
 
-    // Check dimensions
     expect(widgetCard.style.width).toBe('100vw');
     expect(widgetCard.style.height).toBe('100vh');
     expect(widgetCard.style.left).toBe('0px');
@@ -207,7 +196,6 @@ describe('DraggableWindow (Tests folder)', () => {
 
     const content = screen.getByTestId('styled-content');
 
-    // The surface carries the font; the content area carries the text scale
     const dragSurface = content.closest(
       '[data-testid="drag-surface"]'
     ) as HTMLElement;
@@ -215,14 +203,10 @@ describe('DraggableWindow (Tests folder)', () => {
     const scope = content.closest('.widget-text-scope') as HTMLElement;
     expect(scope.style.getPropertyValue('--widget-text-scale')).toBe('1.5');
 
-    // The frame tint is applied inline as an rgba() rather than a Tailwind class
     const widgetCard = content.closest('.widget') as HTMLElement;
     expect(widgetCard.style.backgroundColor).toMatch(/^rgba?\(236, 253, 245/);
   });
 
-  // Regression: a chosen frame color used to be painted by an opaque Tailwind
-  // class. Routing it through the transparency slider made every existing
-  // tinted widget translucent, and invisible at transparency 0.
   it('keeps an explicitly chosen frame color opaque at zero transparency', () => {
     const styledWidget = {
       ...mockWidget,
@@ -408,21 +392,14 @@ describe('DraggableWindow (Tests folder)', () => {
     it('sets data-widget-portal only on the title input, not on surrounding action buttons', () => {
       renderWithToolbar();
 
-      // Click the title text to enter editing mode.
       const titleEl = screen.getByText('Test Widget');
       fireEvent.click(titleEl);
 
-      // The input must carry data-widget-portal so isEscapeFromWidgetInput in
-      // other components' window handlers recognises it as a protected text field.
       const titleInput = document.querySelector<HTMLInputElement>(
         'input[data-widget-portal]'
       );
       expect(titleInput).not.toBeNull();
 
-      // The Pin button must NOT be inside [data-widget-portal]. The old bug put
-      // data-widget-portal on the entire pill container, which caused Escape in
-      // other window-level handlers (e.g. ActiveClassChip) to bail while the
-      // pill was visible even though focus was not in any text field.
       const pinButton = screen.getByLabelText(/pin position/i);
       expect(pinButton.closest('[data-widget-portal]')).toBeNull();
     });
@@ -496,13 +473,9 @@ describe('DraggableWindow (Tests folder)', () => {
       expect(screen.getByTestId('pinned-tooltip')).toBeInTheDocument();
       expect(sessionStorage.getItem('spart_pinned_tip_shown')).toBe('true');
 
-      // Mount a second pinned widget within the same session — the session
-      // flag is what suppresses re-showing, not timer dismissal of the first
-      // tooltip, so we don't need to advance timers here.
       const second = renderWidget({ isPinned: true });
       const secondCorner = second.getAllByTestId('pinned-blocker-se')[1];
       fireEvent.pointerDown(secondCorner, { clientX: 50, clientY: 50 });
-      // Only the first tooltip remains (from the first widget); no new one.
       expect(screen.getAllByTestId('pinned-tooltip')).toHaveLength(1);
     });
 
@@ -528,8 +501,6 @@ describe('DraggableWindow (Tests folder)', () => {
       const corner = screen.getByTestId('pinned-blocker-se');
       const glyph = screen.getByTestId('pinned-indicator');
 
-      // Hover, then unpin while still hovering — onPointerLeave never fires
-      // because the blocker zones unmount.
       fireEvent.pointerEnter(corner);
       expect(glyph.style.opacity).toBe('1');
 
@@ -548,7 +519,6 @@ describe('DraggableWindow (Tests folder)', () => {
       );
       expect(screen.queryByTestId('pinned-indicator')).not.toBeInTheDocument();
 
-      // Re-pin — glyph should be back at 0.4, not stuck at 1.
       rerender(
         <DashboardContext.Provider
           value={mockContext as unknown as DashboardContextValue}
@@ -570,12 +540,10 @@ describe('DraggableWindow (Tests folder)', () => {
       renderWidget({ isPinned: true });
       const corner = screen.getByTestId('pinned-blocker-se');
       fireEvent.pointerDown(corner, { clientX: 0, clientY: 0 });
-      // Pointerdown on blocker should not trigger any drag/resize state change.
       expect(mockContext.updateWidget).not.toHaveBeenCalled();
     });
 
     it('caps tooltip at one show per mount when sessionStorage is unavailable', () => {
-      // Simulate a private-browsing-style sessionStorage that throws.
       const getItemSpy = vi
         .spyOn(Storage.prototype, 'getItem')
         .mockImplementation(() => {
@@ -594,7 +562,6 @@ describe('DraggableWindow (Tests folder)', () => {
         fireEvent.pointerDown(corner, { clientX: 100, clientY: 200 });
         expect(screen.getByTestId('pinned-tooltip')).toBeInTheDocument();
 
-        // Second attempt against the same mount should NOT add another tooltip.
         fireEvent.pointerDown(corner, { clientX: 50, clientY: 50 });
         expect(screen.getAllByTestId('pinned-tooltip')).toHaveLength(1);
       } finally {
@@ -605,18 +572,6 @@ describe('DraggableWindow (Tests folder)', () => {
   });
 
   describe('Alt+Delete keyboard shortcut', () => {
-    // Regression test for the double-confirm-dialog bug:
-    // DashboardView registers a window-level keydown handler for Alt+Delete that
-    // calls showConfirm to clear the board. DraggableWindow's React onKeyDown
-    // handler also called showConfirm for the same shortcut. Because
-    // React's e.stopPropagation() does not prevent window.addEventListener
-    // listeners from firing, pressing Alt+Delete on a focused widget triggered
-    // showConfirm twice — enqueuing two confirm dialogs back-to-back.
-    //
-    // The fix: remove the Alt+Delete branch from DraggableWindow.handleKeyDown.
-    // DashboardView owns this global shortcut; the per-widget React handler
-    // must not duplicate it.
-
     const renderWidget = (widgetOverrides: Partial<WidgetData> = {}) => {
       const widget = { ...mockWidget, ...widgetOverrides };
       return render(
@@ -641,9 +596,6 @@ describe('DraggableWindow (Tests folder)', () => {
 
       fireEvent.keyDown(widgetEl, { key: 'Delete', altKey: true });
 
-      // DraggableWindow's onKeyDown must not trigger showConfirm for Alt+Delete.
-      // DashboardView's window-level handler owns this shortcut; calling it here
-      // too would enqueue a second confirm dialog.
       expect(mockShowConfirm).not.toHaveBeenCalled();
     });
 
@@ -696,10 +648,6 @@ describe('DraggableWindow (Tests folder)', () => {
     });
 
     it('calls updateWidget({ flipped: false }) when Escape fires on a per-widget-locked flipped widget (escape-trapped-settings fix)', () => {
-      // Per-widget lock (widget.isLocked: true, isActiveBoardReadOnly: false):
-      // Escape is allowed to close the settings panel to prevent a UI trap where
-      // the settings panel cannot be dismissed after the widget is locked.
-      // Board-level read-only still blocks this write (see test 4 below).
       renderLocked({ flipped: true });
 
       act(() => {
@@ -716,16 +664,6 @@ describe('DraggableWindow (Tests folder)', () => {
     });
 
     it('does not call updateWidget when Escape fires on a read-only board (isActiveBoardReadOnly path)', () => {
-      // widget.isLocked is false here — isLocked derives as false || true = true
-      // because isActiveBoardReadOnly is true. A regression dropping
-      // `|| isActiveBoardReadOnly` from the isLocked derivation would fail this.
-      //
-      // NOTE: `isActiveBoardReadOnly` reaches DraggableWindow via the
-      // `useDashboardCanvasSelector` legacy fallback — the selector reads from
-      // the legacy DashboardContext when no DashboardCanvasStoreContext is mounted
-      // (which is the case here). If a future test helper wraps the render in
-      // DashboardCanvasStoreContext.Provider, this override would be silently
-      // bypassed; the value must then be propagated through the store instead.
       const widget = { ...mockWidget, isLocked: false };
       render(
         <DashboardContext.Provider
@@ -759,12 +697,6 @@ describe('DraggableWindow (Tests folder)', () => {
     });
 
     it('does not call updateWidget to unflip when Escape fires on a read-only board with a flipped widget', () => {
-      // Exercises the !isLocked && widget.flipped branch with isActiveBoardReadOnly:true,
-      // widget.isLocked: false, widget.flipped: true — the mirror of test 3 for the
-      // minimize branch. Catches a regression that drops || isActiveBoardReadOnly from
-      // the isLocked derivation specifically when the widget is flipped.
-      //
-      // NOTE: same legacy-fallback dependency as test 3 — see comment there.
       const widget = { ...mockWidget, isLocked: false, flipped: true };
       render(
         <DashboardContext.Provider
@@ -798,13 +730,6 @@ describe('DraggableWindow (Tests folder)', () => {
     });
 
     it('does not call updateWidget when Escape fires via the React onKeyDown handler on a per-widget-locked widget', () => {
-      // Exercises the handleKeyDown path (React synthetic keydown on the .widget
-      // element — DraggableWindow.tsx line 889) rather than the custom-event path.
-      // The guard at line 889 was changed from isActiveBoardReadOnly to isLocked;
-      // a regression reverting that line would pass all other tests but fail here.
-      //
-      // widget.isLocked: true, isActiveBoardReadOnly: false — only the per-widget
-      // lock is active, so this isolates the new behavior added by this PR.
       const widget = { ...mockWidget, isLocked: true };
       render(
         <DashboardContext.Provider
@@ -833,10 +758,6 @@ describe('DraggableWindow (Tests folder)', () => {
     });
   });
 
-  // Regression (#2430 review): DashboardView's global Escape handler always
-  // dispatches widget-keyboard-action — it can't see this component's local
-  // showConfirm state, so it must not skip the dispatch just because the
-  // widget is flipped. This exercises handleCustomKeyboard's priority chain.
   describe('handleCustomKeyboard Escape priority (showConfirm vs. flipped)', () => {
     const renderFlipped = () =>
       render(
@@ -861,8 +782,6 @@ describe('DraggableWindow (Tests folder)', () => {
     it('dismisses an open delete-confirm dialog via Escape even while the settings panel is also open (flipped)', () => {
       renderFlipped();
 
-      // Delete → showConfirm(true), reproducing the compound state from the
-      // review: settings open (flipped) AND a confirm dialog open.
       act(() => {
         window.dispatchEvent(
           new CustomEvent('widget-keyboard-action', {
@@ -881,7 +800,6 @@ describe('DraggableWindow (Tests folder)', () => {
       });
 
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-      // showConfirm takes priority in handleCustomKeyboard's Escape branch.
       expect(mockContext.updateWidget).not.toHaveBeenCalledWith('test-widget', {
         flipped: false,
       });
@@ -889,11 +807,6 @@ describe('DraggableWindow (Tests folder)', () => {
   });
 
   describe('Toolbar button lock guards', () => {
-    // Regression suite for the toolbar `disabled={isLocked}` + `if (isLocked) return`
-    // defense-in-depth pattern. `disabled` alone doesn't stop programmatic
-    // `.click()` (jsdom's fireEvent.click bypasses the native disabled check),
-    // so the early-return guard in onClick is the actual Firestore write barrier.
-
     const renderLocked = (widgetOverrides: Partial<WidgetData> = {}) => {
       const widget = { ...mockWidget, isLocked: true, ...widgetOverrides };
       return render(
@@ -922,8 +835,6 @@ describe('DraggableWindow (Tests folder)', () => {
     });
 
     it('does not call updateWidget when the locked settings gear button is clicked (early-return guard)', () => {
-      // fireEvent.click bypasses the native disabled check — this test confirms
-      // the onClick early-return guard (`if (isLocked) return`) also blocks the call.
       renderLocked();
       fireEvent.click(screen.getByLabelText(/^settings/i));
       expect(mockContext.updateWidget).not.toHaveBeenCalled();
@@ -940,8 +851,6 @@ describe('DraggableWindow (Tests folder)', () => {
     });
 
     it('does not call duplicateWidget when the locked duplicate button is clicked (early-return guard)', () => {
-      // fireEvent.click bypasses the native disabled check — this test confirms
-      // the onClick early-return guard (`if (isLocked) return`) also blocks the call.
       renderLocked();
       fireEvent.click(screen.getByLabelText(/^duplicate$/i));
       expect(mockContext.duplicateWidget).not.toHaveBeenCalled();
@@ -953,8 +862,6 @@ describe('DraggableWindow (Tests folder)', () => {
     });
 
     it('does not call updateWidget when the locked minimize button is clicked (early-return guard)', () => {
-      // fireEvent.click bypasses the native disabled check — this test confirms
-      // the onClick early-return guard (`if (isLocked) return`) also blocks the call.
       renderLocked();
       fireEvent.click(screen.getByLabelText(/^minimize/i));
       expect(mockContext.updateWidget).not.toHaveBeenCalled();

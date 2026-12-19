@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Check,
   ClipboardCopy,
-  Loader2,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -13,7 +12,6 @@ import {
   Btn,
   Field,
   Input,
-  Select,
   Textarea,
 } from '@/components/admin/Organization/components/primitives';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
@@ -38,6 +36,9 @@ import {
 } from './helpItemAi';
 
 import { HelpItemFreshservice } from './HelpItemFreshservice';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const TourHealthPanel = lazy(() => import('./TourHealthPanel'));
 
@@ -64,7 +65,6 @@ const WIDGET_IDS: ReadonlySet<string> = new Set(
 );
 
 export interface ScopeOption {
-  /** '' is Everyone. */
   id: string;
   label: string;
 }
@@ -83,20 +83,14 @@ const AUDIENCE_LABELS: Record<HelpAudience, string> = {
 interface HelpItemDetailProps {
   item: HelpResourceItem;
   info: HelpRowInfo;
-  /** Undefined while loading, null when the guide is gone. */
   set: GuidedLearningSet | null | undefined;
-  /** Undefined while the set loads. */
   refusal: HelpPublishRefusal | null | undefined;
   categories: HelpCategory[];
   canWrite: boolean;
   scopeLabel: string;
-  /** Present when the viewer may move the item between scopes (super admins). */
   scopeOptions: ScopeOption[] | null;
-  /** Audiences besides Teachers that this admin's flags allow. */
   audiences: readonly HelpAudience[];
-  /** Generate with AI is on for this admin. */
   canGenerate?: boolean;
-  /** Live tours can go to FreshService for this admin. */
   canFreshservice?: boolean;
   onBack: () => void;
   onPatch: (patch: HelpItemFieldPatch) => Promise<void>;
@@ -109,7 +103,6 @@ interface HelpItemDetailProps {
   onDelete: () => Promise<void>;
 }
 
-/** The selected Help Center item: fields edited in place, its numbers and health, then its actions (H17). */
 export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
   item,
   info,
@@ -163,9 +156,7 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
           : set.steps.length;
 
   const spinner = (name: string) =>
-    busy === name ? (
-      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-    ) : undefined;
+    busy === name ? <Spinner size="sm" /> : undefined;
 
   const publishControl = info.published ? (
     <Btn
@@ -330,36 +321,66 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <SectionLabel
+            as="dt"
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            space="none"
+          >
             Kind
-          </dt>
+          </SectionLabel>
           <dd className="text-slate-800">{KIND_LABEL[info.kind]}</dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <SectionLabel
+            as="dt"
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            space="none"
+          >
             Status
-          </dt>
+          </SectionLabel>
           <dd className="text-slate-800">
             {info.published ? 'Published' : 'Hidden'}
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <SectionLabel
+            as="dt"
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            space="none"
+          >
             Steps
-          </dt>
+          </SectionLabel>
           <dd className="text-slate-800">{stepCount ?? '...'}</dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <SectionLabel
+            as="dt"
+            size="xs"
+            weight="semibold"
+            tracking="wide"
+            space="none"
+          >
             Opens
-          </dt>
+          </SectionLabel>
           <dd className="text-slate-800">{item.openCount}</dd>
         </div>
         {!canWrite && (
           <div>
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <SectionLabel
+              as="dt"
+              size="xs"
+              weight="semibold"
+              tracking="wide"
+              space="none"
+            >
               Scope
-            </dt>
+            </SectionLabel>
             <dd className="text-slate-800">{scopeLabel}</dd>
           </div>
         )}
@@ -372,13 +393,10 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
               id="help-detail-category"
               value={item.categoryId}
               disabled={busy !== null}
-              {...tourAttr('admin.help-center.detail-category')}
-              onChange={(e) =>
-                void run('category', () =>
-                  onPatch({ categoryId: e.target.value })
-                )
+              anchor={tourAttr('admin.help-center.detail-category')}
+              onChange={(next) =>
+                void run('category', () => onPatch({ categoryId: next }))
               }
-              className="h-11!"
             >
               <option value={UNFILED_CATEGORY_ID}>Unfiled</option>
               {categories.map((category) => (
@@ -394,13 +412,10 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
                 id="help-detail-audience"
                 value={helpAudienceOf(item)}
                 disabled={busy !== null}
-                {...tourAttr('admin.help-center.detail-audience')}
-                onChange={(e) =>
-                  void run('audience', () =>
-                    onPatch({ audience: e.target.value as HelpAudience })
-                  )
+                anchor={tourAttr('admin.help-center.detail-audience')}
+                onChange={(next) =>
+                  void run('audience', () => onPatch({ audience: next }))
                 }
-                className="h-11!"
               >
                 {audienceOptions.map((value) => (
                   <option key={value} value={value}>
@@ -433,11 +448,10 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
                 id="help-detail-scope"
                 value={item.orgId ?? ''}
                 disabled={busy !== null}
-                {...tourAttr('admin.help-center.detail-scope')}
-                onChange={(e) =>
-                  void run('scope', () => onScopeChange(e.target.value || null))
+                anchor={tourAttr('admin.help-center.detail-scope')}
+                onChange={(next) =>
+                  void run('scope', () => onScopeChange(next || null))
                 }
-                className="h-11!"
               >
                 {scopeOptions.map((option) => (
                   <option key={option.id || 'everyone'} value={option.id}>
@@ -455,14 +469,7 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
       )}
 
       {isTour && item.setId && (
-        <Suspense
-          fallback={
-            <Loader2
-              className="w-4 h-4 animate-spin text-slate-500"
-              aria-hidden="true"
-            />
-          }
-        >
+        <Suspense fallback={<Spinner size="sm" className="text-slate-500" />}>
           <TourHealthPanel setId={item.setId} updatedAt={set?.updatedAt} />
         </Suspense>
       )}

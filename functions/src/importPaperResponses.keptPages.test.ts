@@ -1,4 +1,3 @@
-// Kept scan pages in the paper import (docs/plans/shipped/QUIZ_PAPER_KEPT_PAGES.md §3.1, K12, K17).
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -51,7 +50,6 @@ type Db = Parameters<typeof handleImportPaperResponses>[0];
 const isMap = (v: unknown): v is Doc =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** `set(..., { merge: true })`: maps merge, `DELETE_FIELD` removes at any depth. */
 function merge(base: Doc, patch: Doc): Doc {
   const out: Doc = { ...base };
   for (const [k, v] of Object.entries(patch)) {
@@ -333,7 +331,6 @@ describe('kept pages: recording', () => {
     }
   });
 
-  // A page left behind would print the new answers' marks on an older scan.
   const priorPages = (): Doc => ({
     studentUid: 'pin-period_1-0001',
     paperBatchId: BATCH,

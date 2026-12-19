@@ -10,7 +10,6 @@ import {
 import { paperPrintWords } from './paperPrintWords';
 
 const NO_FILES = { images: {}, pages: {} };
-// One millimetre per ten characters of text, ignoring markup.
 const measure: BlockMeasure = (html) =>
   html.replace(/<[^>]+>/g, '').length / 10;
 const stim = (over: Partial<QuizStimulus> & { id: string }): QuizStimulus => ({
@@ -102,7 +101,6 @@ describe('planSheetStimuli', () => {
 describe('paginateStimuli', () => {
   it('finishes when a blank-line-only paragraph lands on a page break', () => {
     let calls = 0;
-    // "AAAA" fills a page with no room for another line; "BBBB" fills one alone.
     const tight: BlockMeasure = (html) => {
       calls += 1;
       if (calls > 1000) throw new Error('paginateStimuli did not finish');

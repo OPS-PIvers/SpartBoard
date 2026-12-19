@@ -1,9 +1,3 @@
-// Firestore security-rules tests for per-period access on guided learning
-// sessions (docs/plans/shipped/PER_PERIOD_ASSIGNMENT_ACCESS.md): the seat that names
-// the student's period, the glOpen gate on responses and progress, and the
-// hidden content doc. Requires a running Firestore emulator; invoke via
-// `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -357,6 +351,19 @@ describe('the content doc', () => {
     await assertFails(getDoc(doc(asStudent(OTHER_UID), contentPath(S))));
   });
 
+  it('stays hidden to a student scheduled for later, until their time starts', async () => {
+    await seedSession(S, {
+      accessMode: 'assessment',
+      periodAccess: { [CLASS_A]: period({ state: 'closed' }) },
+      studentAccess: { [STUDENT_UID]: FUTURE, [OTHER_UID]: FUTURE },
+      studentAccessFrom: { [STUDENT_UID]: FUTURE - 1, [OTHER_UID]: PAST },
+    });
+    await seedSeat(S, STUDENT_UID, CLASS_A);
+    await seedSeat(S, OTHER_UID, CLASS_A);
+    await assertFails(getDoc(doc(asStudent(), contentPath(S))));
+    await assertSucceeds(getDoc(doc(asStudent(OTHER_UID), contentPath(S))));
+  });
+
   it('stays readable to a student who finished, after their period closes', async () => {
     await seedSeat(S, STUDENT_UID, CLASS_A);
     await assertFails(getDoc(doc(asStudent(), contentPath(S))));
@@ -507,6 +514,43 @@ describe('responses and progress on a per-period session', () => {
         doc(asStudent(OTHER_UID, [CLASS_B]), progressPath(S, OTHER_UID)),
         progress()
       )
+    );
+  });
+
+  it('refuses a response update from a student paused alone, after the 15 s grace', async () => {
+    await seedSeat(S, STUDENT_UID, CLASS_B);
+    await seedResponse(S, STUDENT_UID, { completedAt: null });
+    const next = {
+      answers: [
+        { stepId: 's1', answer: 'a', isCorrect: null },
+        { stepId: 's2', answer: 'b', isCorrect: null },
+      ],
+    };
+    const pause = (at: number) =>
+      testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await updateDoc(doc(ctx.firestore(), sessionPath(S)), {
+          [`pausedStudents.${STUDENT_UID}`]: at,
+        });
+      });
+    await pause(PAST);
+    await assertFails(updateDoc(doc(b(), responsePath(S, STUDENT_UID)), next));
+    await pause(Date.now());
+    await assertSucceeds(
+      updateDoc(doc(b(), responsePath(S, STUDENT_UID)), next)
+    );
+  });
+
+  it('lets the teacher pause and resume one student, and no student', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(), sessionPath(S)), {
+        [`pausedStudents.${STUDENT_UID}`]: PAST,
+      })
+    );
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(), sessionPath(S)), { pausedStudents: {} })
+    );
+    await assertFails(
+      updateDoc(doc(b(), sessionPath(S)), { pausedStudents: {} })
     );
   });
 

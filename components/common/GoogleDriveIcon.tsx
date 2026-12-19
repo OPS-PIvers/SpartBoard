@@ -4,9 +4,6 @@ interface GoogleDriveIconProps {
   className?: string;
 }
 
-/**
- * High-fidelity Google Drive logo (2020 Edition) with official brand colors and precise geometry.
- */
 export const GoogleDriveIcon: React.FC<GoogleDriveIconProps> = ({
   className = 'w-5 h-5',
 }) => {

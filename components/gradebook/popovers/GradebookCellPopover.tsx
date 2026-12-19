@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { TextAreaField } from '@/components/common/TextField';
 import { ArrowDownToLine, ChevronDown } from 'lucide-react';
 import {
   gradebookDocId,
@@ -28,24 +29,20 @@ import type {
   GradebookNotify,
   GradebookPopoverContext,
 } from './types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface GradebookCellPopoverProps {
   anchor: HTMLElement;
   ctx: GradebookPopoverContext;
   column: GradebookColumnRef;
   cell: GradebookCellData;
-  /** This column's cells in the grid's current row order (fill down uses the ones below). */
   columnCells: GradebookCellData[];
-  /** Digits typed on the cell before it opened (D23 inline override). */
   prefill?: string;
-  /** 'enter' means the score was committed with Enter, so the grid moves down a row. */
   onClose: (reason?: 'enter') => void;
   onNotify?: GradebookNotify;
-  /** Opens this student's quiz grader; hidden when absent. */
   onOpenGrader?: (sessionId: string, studentUid: string) => void;
 }
 
-/** D21 cell popover. Score and comment save when it closes; flags and publish save at once. */
 export const GradebookCellPopover: React.FC<GradebookCellPopoverProps> = ({
   anchor,
   ctx,
@@ -66,7 +63,6 @@ export const GradebookCellPopover: React.FC<GradebookCellPopoverProps> = ({
   const initialScore = final.status === 'scored' ? fmtPoints(final.points) : '';
 
   const [score, setScore] = useState(prefill ?? initialScore);
-  // The score this popover last wrote, so closing after Fill down or Revert doesn't write it again.
   const [savedScore, setSavedScore] = useState<string | null>(null);
   const [commentText, setCommentText] = useState(mark?.comment?.text ?? '');
   const [shared, setShared] = useState(mark?.comment?.shared ?? false);
@@ -89,7 +85,6 @@ export const GradebookCellPopover: React.FC<GradebookCellPopoverProps> = ({
     parsed >= 0 &&
     (max === null || parsed <= max * 2);
 
-  /** Saves a changed score and comment; returns false when the score is invalid. */
   const commit = (): boolean => {
     if (notAssigned) return true;
     const scoreChanged =
@@ -355,12 +350,16 @@ export const GradebookCellPopover: React.FC<GradebookCellPopoverProps> = ({
 
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <label
+              <SectionLabel
+                size="xs"
+                weight="semibold"
+                tracking="wide"
+                tone="strong"
+                block={false}
                 htmlFor={`${ids}-comment`}
-                className="text-xs font-semibold uppercase tracking-wide text-slate-700"
               >
                 Comment
-              </label>
+              </SectionLabel>
               <Toggle
                 small
                 checked={shared}
@@ -370,15 +369,15 @@ export const GradebookCellPopover: React.FC<GradebookCellPopoverProps> = ({
                 Share with student
               </Toggle>
             </div>
-            <textarea
+            <TextAreaField
               id={`${ids}-comment`}
               rows={2}
               maxLength={5000}
               placeholder="Add a comment"
-              {...tourAttr('gradebook.cell.comment')}
+              anchor={tourAttr('gradebook.cell.comment')}
               value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              className="resize-y rounded-lg border border-slate-300 px-2.5 py-2 text-[13px] text-slate-800 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-[3px] focus:ring-brand-blue-primary/30"
+              onChange={setCommentText}
+              className="text-[13px]"
             />
           </div>
         </>

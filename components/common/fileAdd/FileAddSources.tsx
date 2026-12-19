@@ -1,7 +1,8 @@
-// The app's shared ways to add a file: choose from the computer, choose from Drive, paste a link, paste or drop an image.
+import { Button } from '@/components/common/Button';
 import React, { useRef, useState } from 'react';
-import { CloudDownload, Link2, Loader2, Monitor } from 'lucide-react';
+import { CloudDownload, Link2, Monitor } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 export const fileAddButtonClass =
   'inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:opacity-40';
@@ -9,7 +10,6 @@ export const fileAddButtonClass =
 const fileAddInputClass =
   'w-full bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm';
 
-/** Hidden file input plus "Choose file" and "Choose from Drive" buttons. */
 export const FileSourceButtons: React.FC<{
   onFiles: (files: File[]) => void;
   onDrive: () => void;
@@ -46,42 +46,55 @@ export const FileSourceButtons: React.FC<{
           if (files.length > 0) onFiles(files);
         }}
       />
-      <button
+      <Button
         {...anchors?.file}
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={busy}
-        className={fileAddButtonClass}
+        variant="outline"
+        textCase="sentence"
+        size="sm"
       >
         <Monitor className="h-3.5 w-3.5" aria-hidden />
         Choose file
-      </button>
-      <button
+      </Button>
+      <Button
         {...anchors?.drive}
         type="button"
         onClick={onDrive}
         disabled={busy}
-        className={fileAddButtonClass}
+        variant="outline"
+        textCase="sentence"
+        size="sm"
       >
         <CloudDownload className="h-3.5 w-3.5" aria-hidden />
         {compact ? 'Drive' : 'Choose from Drive'}
-      </button>
+      </Button>
     </>
   );
 };
 
-/** "Paste a link" field with its Add button. */
 export const UrlAddRow: React.FC<{
   onAdd: (url: string) => Promise<unknown>;
   busy: boolean;
   anchors?: { input?: TourAnchorAttrs; add?: TourAnchorAttrs };
   autoFocus?: boolean;
-}> = ({ onAdd, busy, anchors, autoFocus = false }) => {
+  placeholder?: string;
+  addLabel?: string;
+  ariaLabel?: string;
+}> = ({
+  onAdd,
+  busy,
+  anchors,
+  autoFocus = false,
+  placeholder = 'Paste a link',
+  addLabel = 'Add',
+  ariaLabel,
+}) => {
   const [url, setUrl] = useState('');
   const submit = async () => {
     if (!url.trim()) return;
-    await onAdd(url);
-    setUrl('');
+    if ((await onAdd(url)) !== false) setUrl('');
   };
   return (
     <div className="flex gap-2">
@@ -97,24 +110,23 @@ export const UrlAddRow: React.FC<{
             void submit();
           }
         }}
-        placeholder="Paste a link"
+        placeholder={placeholder}
+        aria-label={ariaLabel}
         className={fileAddInputClass}
         disabled={busy}
       />
-      <button
+      <Button
         {...anchors?.add}
         type="button"
         onClick={() => void submit()}
         disabled={busy || !url.trim()}
-        className="shrink-0 flex items-center gap-1 px-3 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-colors"
+        textCase="sentence"
+        size="sm"
+        className="shrink-0"
       >
-        {busy ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-        ) : (
-          <Link2 className="w-3.5 h-3.5" />
-        )}
-        Add
-      </button>
+        {busy ? <Spinner size="xs" /> : <Link2 className="w-3.5 h-3.5" />}
+        {addLabel}
+      </Button>
     </div>
   );
 };

@@ -1,5 +1,4 @@
-// Whole-course import from a Schoology export: a checklist that mirrors the course's folders (IMPORT.md D19–D24).
-
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -9,7 +8,6 @@ import {
   Folder,
   Library,
   Link2,
-  Loader2,
   MessagesSquare,
   Paperclip,
   X,
@@ -34,6 +32,11 @@ import { runPool } from '@/utils/cartridgeBankImport';
 import { titleFromFileName } from '@/utils/quizDocumentImport/fileKind';
 import type { CourseImportApi, ReadCourse } from './courseImportApi';
 import { readCourseExport } from './readCourse';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -138,10 +141,8 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
   );
   const [aiParse, setAiParse] = useState<AiParse>({ kind: 'reading' });
   const savedNow = useRef(new Set<string>());
-  // The row under review; late AI results and a second close for another row are ignored.
   const reviewing = useRef<string | null>(null);
 
-  // Reading the zip is async work outside React, so it runs in an effect.
   useEffect(() => {
     let cancelled = false;
     readCourseExport(file)
@@ -166,7 +167,6 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
   }, [file]);
 
   const courseName = name.trim();
-  // The host's access rules decide each row's choices; duplicates start on Skip.
   const planned = useMemo<CourseRow[]>(
     () =>
       read.kind === 'ready'
@@ -226,7 +226,6 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
     void runSave(parser);
   };
 
-  // AI rows convert one at a time, each landing in its own review.
   const convert = async (row: CourseRow): Promise<void> => {
     reviewing.current = row.id;
     setAiParse({ kind: 'reading' });
@@ -256,7 +255,6 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
     void convert(batch[0]);
   };
 
-  // Closing a review pauses the batch; the pages after it stay queued for the next Review pages.
   const nextReview = (
     rowId: string,
     outcome: 'saved' | 'skipped' | 'closed'
@@ -318,7 +316,7 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
             role="status"
             className="flex flex-col items-center gap-3 py-10 text-center"
           >
-            <Loader2 className="h-8 w-8 animate-spin text-brand-blue-primary" />
+            <Spinner size="lg" tone="brand" />
             <p className="text-sm font-bold text-slate-700">
               Reading “{row.title}” with AI…
             </p>
@@ -333,22 +331,25 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
               <span>{aiParse.message}</span>
             </div>
             <div className="flex justify-center gap-2">
-              <button
+              <Button
                 type="button"
                 onClick={() => nextReview(row.id, 'skipped')}
                 {...tourAttr('import-course.review-skip')}
-                className="rounded-xl px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100"
+                variant="quiet"
+                textCase="sentence"
+                shape="xl"
               >
                 Skip
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => void convert(row)}
                 {...tourAttr('import-course.review-retry')}
-                className="rounded-xl bg-brand-blue-primary px-5 py-2 text-sm font-bold text-white hover:bg-brand-blue-dark"
+                textCase="sentence"
+                shape="xl"
               >
                 Try again
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -361,16 +362,15 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
       <h3 id="course-import-title" className="font-black text-lg text-white">
         Import a Schoology course
       </h3>
-      <button
-        type="button"
+      <IconButton
+        icon={<X size={20} />}
+        label="Close"
+        variant="on-dark"
+        size="sm"
         onClick={close}
         disabled={busy}
-        aria-label="Close"
         {...tourAttr('import-course.close')}
-        className="relative touch-target-expand p-1.5 hover:bg-white/15 rounded-full text-white/80 hover:text-white transition-colors disabled:opacity-40"
-      >
-        <X size={20} />
-      </button>
+      />
     </div>
   );
 
@@ -381,7 +381,7 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
         role="status"
         className="flex flex-col items-center gap-3 py-12 text-center"
       >
-        <Loader2 className="h-8 w-8 animate-spin text-brand-blue-primary" />
+        <Spinner size="lg" tone="brand" />
         <p className="text-sm font-bold text-slate-700">Reading {file.name}…</p>
       </div>
     );
@@ -446,42 +446,43 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
       />
     );
   }
-
-  const footerButton =
-    'inline-flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed';
   const chosen = parser.length + ai.length;
   const footer = (
     <div className="flex items-center justify-center gap-3 px-6 py-3 bg-white">
-      <button
+      <Button
         type="button"
         onClick={close}
         disabled={busy}
         {...tourAttr('import-course.cancel')}
-        className="px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-40"
+        variant="quiet"
+        textCase="sentence"
+        shape="xl"
       >
         {phase.kind === 'finished' ? 'Done' : 'Cancel'}
-      </button>
+      </Button>
       {read.kind === 'ready' && phase.kind === 'checklist' && (
-        <button
+        <Button
           type="button"
           onClick={() => void start()}
           disabled={chosen === 0 || !courseName}
           {...tourAttr('import-course.import')}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           <CheckCircle2 className="h-4 w-4" />
           Import {plural(chosen, 'item')}
-        </button>
+        </Button>
       )}
       {phase.kind === 'finished' && failed.length > 0 && (
-        <button
+        <Button
           type="button"
           onClick={() => void runSave(failed)}
           {...tourAttr('import-course.retry')}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           Retry failed
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -541,12 +542,13 @@ const Checklist: React.FC<ChecklistProps> = ({
   return (
     <div className="space-y-4">
       <div>
-        <label
+        <SectionLabel
+          size="xs"
+          weight="black"
           htmlFor="course-import-folder-name"
-          className="mb-1.5 block text-xs font-black uppercase tracking-widest text-slate-500"
         >
           Folder name
-        </label>
+        </SectionLabel>
         <input
           id="course-import-folder-name"
           type="text"
@@ -595,13 +597,12 @@ const Checklist: React.FC<ChecklistProps> = ({
 
       {pictureCount > 0 && (
         <label className="flex items-start gap-2 text-xs text-slate-700">
-          <input
-            type="checkbox"
-            {...tourAttr('import-course.share-pictures')}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue-primary"
+          <Checkbox
+            anchor={tourAttr('import-course.share-pictures')}
             checked={sharePictures}
             disabled={!canUploadPictures}
-            onChange={(e) => onSharePictures(e.target.checked)}
+            onChange={(checked) => onSharePictures(checked)}
+            className="mt-0.5"
           />
           <span>
             {canUploadPictures
@@ -638,20 +639,20 @@ const CourseRowItem: React.FC<{
         {row.duplicate ? ' · Already in your library' : ''}
       </span>
     </span>
-    <select
+    <Select
       value={target}
-      onChange={(e) => onPick(e.target.value as CourseRowTarget)}
+      onChange={(value) => onPick(value)}
       disabled={row.options.length < 2}
       aria-label={`Import ${row.title} as`}
-      {...tourAttr('import-course.row-target')}
-      className="w-52 shrink-0 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm font-medium text-slate-700 focus:border-brand-blue-primary focus:outline-hidden disabled:bg-slate-50 disabled:text-slate-400"
+      anchor={tourAttr('import-course.row-target')}
+      className="w-52 shrink-0"
     >
       {row.options.map((option) => (
         <option key={option} value={option}>
           {targetLabel(row.kind, option)}
         </option>
       ))}
-    </select>
+    </Select>
   </li>
 );
 
@@ -702,23 +703,24 @@ const FinishScreen: React.FC<{
           {plural(aiLeft, 'page')} to make with AI. Each one opens for you to
           check before it saves.
         </p>
-        <button
+        <Button
           type="button"
           onClick={onReview}
           {...tourAttr('import-course.review')}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue-primary px-4 py-2 text-sm font-bold text-white hover:bg-brand-blue-dark"
+          textCase="sentence"
+          shape="xl"
         >
           {aiLeft > MAX_AI_CONVERSIONS_PER_IMPORT
             ? `Review the next ${MAX_AI_CONVERSIONS_PER_IMPORT}`
             : 'Review pages'}
-        </button>
+        </Button>
       </section>
     )}
     {links.length > 0 && (
       <section className="space-y-2 border-t border-slate-200 pt-4">
-        <h4 className="text-xs font-black uppercase tracking-widest text-slate-500">
+        <SectionLabel as="h4" size="xs" weight="black" space="none">
           Links
-        </h4>
+        </SectionLabel>
         <ul className="space-y-1">
           {links.map((r) => (
             <li key={r.id} className="flex items-center gap-2 text-sm">
@@ -744,9 +746,7 @@ const FinishScreen: React.FC<{
             {...tourAttr('import-course.links-board')}
             className="inline-flex items-center gap-1.5 rounded-xl border border-brand-blue-primary px-4 py-2 text-sm font-bold text-brand-blue-primary hover:bg-brand-blue-lighter disabled:opacity-50"
           >
-            {linksBoard === 'making' && (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            )}
+            {linksBoard === 'making' && <Spinner size="sm" />}
             Put these links on a new board
           </button>
         )}

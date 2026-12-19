@@ -16,16 +16,13 @@ const WIDTHS: Record<Exclude<DocCamResolution, 'auto'>, number> = {
 export const normalizeResolution = (r: unknown): DocCamResolution =>
   r === '720p' || r === '1080p' || r === 'max' ? r : 'auto';
 
-/** Extra getUserMedia video constraints for a resolution choice; empty for Automatic. */
 export const resolutionConstraints = (
   r: DocCamResolution
 ): MediaTrackConstraints => {
   if (r === 'auto') return {};
-  // Width only, so a 4:3 document camera keeps its own frame shape.
   return { width: { ideal: WIDTHS[r] } };
 };
 
-// Focus and exposure aren't in TypeScript's DOM lib yet; Chrome reports them on camera tracks.
 interface CameraCapabilities {
   focusMode?: string[];
   exposureMode?: string[];
@@ -56,7 +53,6 @@ const canToggle = (modes: string[] | undefined) =>
 const isAuto = (mode: string | undefined) =>
   mode !== 'manual' && mode !== 'single-shot';
 
-/** Which auto modes this camera lets us switch off, and their current state. */
 export function readCameraControls(
   track: MediaStreamTrack | undefined
 ): CameraControls {
@@ -70,7 +66,6 @@ export function readCameraControls(
   };
 }
 
-/** Switches continuous focus or exposure on or off; resolves false when the camera refuses. */
 export async function setAutoMode(
   track: MediaStreamTrack,
   kind: 'focusMode' | 'exposureMode',

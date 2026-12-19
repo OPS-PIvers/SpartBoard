@@ -1,7 +1,8 @@
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { useTranslation } from 'react-i18next';
-import { Copy, ExternalLink, Link2, Loader2, X } from 'lucide-react';
+import { Copy, ExternalLink, Link2, X } from 'lucide-react';
 import type { GuidedLearningSet } from '@/types';
 import type { GuidedLearningSaveGuard } from '@/components/widgets/GuidedLearning/utils/saveConflict';
 import { TOOLS } from '@/config/tools';
@@ -24,6 +25,7 @@ import {
   rebindQueueItem,
   useTourAnchorQueue,
 } from '@/components/tours/anchorQueueStore';
+import { Spinner } from '@/components/common/Spinner';
 
 const STATE_KEY: Record<QueueDisplayState, string> = {
   open: 'tourHealth.unmapped.status.open',
@@ -56,7 +58,6 @@ const widgetLabel = (type: string | null) =>
   type ? (TOOLS.find((tool) => tool.type === type)?.label ?? type) : null;
 
 interface UnmappedAnchorsSectionProps {
-  /** Set titles by id, for the "clicked in" links; defaults to the building library's. */
   titles?: ReadonlyMap<string, string>;
   onOpenStep?: (setId: string, stepId: string) => void;
   loadSet?: (setId: string) => Promise<GuidedLearningSet | null>;
@@ -69,7 +70,6 @@ interface UnmappedAnchorsSectionProps {
 const openStepInEditor = (setId: string, stepId: string) =>
   requestEditTour({ setId, stepId, origin: 'help-center' });
 
-/** The Help Center's Unmapped controls view: untagged recorded clicks with status, PR, where they were clicked, and Rebind (H18). */
 export const UnmappedAnchorsSection: React.FC<UnmappedAnchorsSectionProps> = ({
   titles: titlesProp,
   onOpenStep = openStepInEditor,
@@ -150,7 +150,7 @@ export const UnmappedAnchorsSection: React.FC<UnmappedAnchorsSectionProps> = ({
 
       {loading ? (
         <p className="flex items-center gap-2 py-2 text-xs text-slate-500">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+          <Spinner size="xs" />
           {t('tourHealth.loading')}
         </p>
       ) : error ? (
@@ -215,12 +215,14 @@ export const UnmappedAnchorsSection: React.FC<UnmappedAnchorsSectionProps> = ({
                     </button>
                   )}
                   {canRebind(item) && (
-                    <button
+                    <Button
                       type="button"
                       onClick={() => void rebind(item)}
                       {...tourAttr('admin.help-center.unmapped-rebind')}
                       disabled={busy !== null}
-                      className="ml-auto flex items-center gap-1 rounded-md bg-brand-blue-primary px-2 py-1 font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+                      textCase="sentence"
+                      size="xs"
+                      className="ml-auto"
                     >
                       <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
                       {busy === item.fingerprint
@@ -228,7 +230,7 @@ export const UnmappedAnchorsSection: React.FC<UnmappedAnchorsSectionProps> = ({
                         : t('tourHealth.unmapped.rebind', {
                             count: item.occurrences.length,
                           })}
-                    </button>
+                    </Button>
                   )}
                 </div>
                 {meta.length > 0 && (

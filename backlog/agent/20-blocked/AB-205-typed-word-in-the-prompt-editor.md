@@ -1,0 +1,1 @@
+- **AB-205 Typed `*word*` in the prompt editor** (S). Blocked on PT-383. A literal `*word*` typed in the editor only turns italic after reload. Either convert it to italic as it is typed, or keep them literal, which needs an escape for `*` in `utils/promptFormat.ts` (none exists today). Typed list numbers were fixed in #7196.

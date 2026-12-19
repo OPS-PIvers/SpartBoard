@@ -12,7 +12,6 @@ import {
 } from '@/utils/paperMarkupRender';
 
 const box = { x: 38, y: 70, w: 140, h: 64 };
-// A crop at 150 dpi: (140 + 4) mm and (64 + 4) mm wide and tall.
 const image = {
   width: Math.round((144 * 150) / 25.4),
   height: Math.round((68 * 150) / 25.4),

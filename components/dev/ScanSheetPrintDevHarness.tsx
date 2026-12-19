@@ -1,5 +1,3 @@
-// DEV-only: the real Results print modal over a class of paper students with kept scan pages, at /scan-sheet-print-dev.
-
 import React, { useMemo, useState } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { ResultsPrintModal } from '@/components/widgets/QuizWidget/components/ResultsPrintModal';
@@ -72,7 +70,6 @@ const LAST = [
   'Dahl',
 ];
 
-/** `?students=30&missing=6&onePage=1&hold=1&delay=400&sheet=bubble`; pages come from `/scan-fixture/{sheet}-{page}.webp`. */
 function readParams() {
   const q = new URLSearchParams(window.location.search);
   const num = (k: string, d: number) => {
@@ -110,7 +107,6 @@ function buildFixture(p: ReturnType<typeof readParams>): Fixture {
       key,
       `${FIRST[i % FIRST.length]} ${LAST[(i * 3 + Math.floor(i / 10)) % LAST.length]}`
     );
-    // The last `missing` students were imported with the switch off.
     const keeps =
       i >= p.students - p.missing ? [] : p.onePage && i === 0 ? [1] : [1, 2];
     if (p.sheet === 'bubble') {

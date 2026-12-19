@@ -10,14 +10,12 @@ import {
 } from '@/types';
 import { roundScore } from '@/utils/formatScore';
 
-/** Sum of each criterion's highest level points — a rubric-scored question's max points. */
 export const rubricMaxPoints = (rubric: Rubric): number =>
   rubric.criteria.reduce(
     (sum, c) => sum + c.levels.reduce((max, l) => Math.max(max, l.points), 0),
     0
   );
 
-/** Reads a stored rubric snapshot tolerantly, as `paperRubricOf` in functions/src/paperRubricPlan.ts does; null when malformed or empty. */
 export function paperRubricOf(raw: unknown): Rubric | null {
   if (!raw || typeof raw !== 'object') return null;
   const criteria = (raw as { criteria?: unknown }).criteria;
@@ -68,7 +66,6 @@ export function paperRubricOf(raw: unknown): Rubric | null {
   return { ...(raw as Rubric), criteria: out };
 }
 
-/** Running total of selected criterion levels; non-finite points count as 0. */
 export const sumRubricScorePoints = (
   scores: WrittenAnswerRubricScore[] | undefined
 ): number =>
@@ -80,17 +77,14 @@ export const sumRubricScorePoints = (
 const isTotalPoints = (n: unknown): n is number =>
   typeof n === 'number' && Number.isInteger(n) && n >= 1;
 
-/** What the rubric is worth: the teacher's Total points, else the criteria total. */
 export const rubricTotalPoints = (rubric: Rubric): number =>
   isTotalPoints(rubric.totalPoints)
     ? rubric.totalPoints
     : rubricMaxPoints(rubric);
 
-/** The Scale when it is usable: a scoring guide's, one percent from 0 to 100 per possible Rubric score. */
 export const rubricScale = (rubric: Rubric): number[] | null => {
   const { scale } = rubric;
-  if (!Array.isArray(scale) || !rubric.criteria.some((c) => c.guide))
-    return null;
+  if (!Array.isArray(scale)) return null;
   if (scale.length !== rubricMaxPoints(rubric) + 1) return null;
   return scale.every(
     (p) => typeof p === 'number' && Number.isFinite(p) && p >= 0 && p <= 100
@@ -99,23 +93,19 @@ export const rubricScale = (rubric: Rubric): number[] | null => {
     : null;
 };
 
-/** The percent each Rubric score from 0 to max is worth with no Scale. */
 export const plainScale = (max: number): number[] =>
   Array.from({ length: max + 1 }, (_, n) =>
     max > 0 ? roundScore((n / max) * 100) : 0
   );
 
-/** The Scale's rows as the editor shows them: saved rows kept, rows for new totals at plain percent (D7). Null with no Scale. */
 export const scaleRows = (rubric: Rubric): number[] | null => {
-  if (!Array.isArray(rubric.scale) || !rubric.criteria.some((c) => c.guide))
-    return null;
+  if (!Array.isArray(rubric.scale)) return null;
   const saved = rubric.scale;
   return plainScale(rubricMaxPoints(rubric)).map((plain, n) =>
     n < saved.length && typeof saved[n] === 'number' ? saved[n] : plain
   );
 };
 
-/** The rubric with its Scale fitted to its parts, or dropped when it is not a scoring guide. */
 export const withFittedScale = (rubric: Rubric): Rubric => {
   if (rubric.scale === undefined) return rubric;
   const rows = scaleRows(rubric);
@@ -123,12 +113,10 @@ export const withFittedScale = (rubric: Rubric): Rubric => {
   return rows ? { ...rest, scale: rows } : rest;
 };
 
-/** True when a Rubric score is not already the Score. */
 export const rubricConverts = (rubric: Rubric): boolean =>
   rubricScale(rubric) !== null ||
   rubricTotalPoints(rubric) !== rubricMaxPoints(rubric);
 
-/** The percent a Rubric score is worth: the Scale's row, else the plain ratio. */
 export const rubricScorePercent = (
   rubric: Rubric,
   rubricScore: number
@@ -140,11 +128,9 @@ export const rubricScorePercent = (
   if (!scale) return (clamped / max) * 100;
   const low = Math.floor(clamped);
   const high = Math.ceil(clamped);
-  // A typed half point sits between its two rows.
   return scale[low] + (scale[high] - scale[low]) * (clamped - low);
 };
 
-/** A Rubric score converted to the Score, out of the rubric's Total points. */
 export const rubricScoreToScore = (
   rubric: Rubric,
   rubricScore: number
@@ -156,14 +142,12 @@ export const rubricScoreToScore = (
       )
     : rubricScore;
 
-/** The Score for the picked levels; nothing picked is 0, whatever the Scale's 0 row says. */
 export const rubricScoresToScore = (
   rubric: Rubric,
   scores: WrittenAnswerRubricScore[] | undefined
 ): number =>
   scores?.length ? rubricScoreToScore(rubric, sumRubricScorePoints(scores)) : 0;
 
-/** Levels in the teacher's order, by points; ties keep their saved order. */
 export const orderRubricLevels = (
   levels: RubricLevel[],
   order: RubricLevelOrder
@@ -178,19 +162,18 @@ export const orderRubricLevels = (
 export const criterionMaxPoints = (criterion: RubricCriterion): number =>
   criterion.levels.reduce((max, l) => Math.max(max, l.points), 0);
 
-// Same rubric and same criteria: a modified copy of one library rubric shares its id but renames criteria.
 export const sameRubric = (a: Rubric | undefined, b: Rubric): boolean =>
   a?.id === b.id &&
   a.criteria.length === b.criteria.length &&
   a.criteria.every((c) => b.criteria.some((d) => d.id === c.id));
 
-/** Swaps an edited rubric into every question that carries it, keeping a rubric question's points equal to its max. */
 export const applyRubricEdit = <
   Q extends {
     rubricId?: string;
     rubricSnapshot?: Rubric;
     modifiedRubricId?: string;
     modifiedRubricSnapshot?: Rubric;
+    modifiedLevel2?: { rubricSnapshot?: Rubric; rubricId?: string };
     points?: number;
   },
 >(
@@ -213,23 +196,35 @@ export const applyRubricEdit = <
     let out = q;
     const isMain = sameRubric(q.rubricSnapshot, rubric);
     const isModified = sameRubric(q.modifiedRubricSnapshot, rubric);
+    const level2 = q.modifiedLevel2?.rubricSnapshot;
+    const isLevel2 = sameRubric(level2, rubric);
     if (isMain) {
       mainBefore ??= q.rubricSnapshot;
       out = { ...out, rubricSnapshot: rubric, points: total };
-      // Only the main rubric goes back to the library; a modified copy shares its id.
       if (q.rubricId) libraryIds.add(q.rubricId);
     }
     if (isModified) {
       modifiedBefore ??= q.modifiedRubricSnapshot;
       out = { ...out, modifiedRubricSnapshot: rubric };
     }
+    if (isLevel2) {
+      modifiedBefore ??= level2;
+      out = {
+        ...out,
+        modifiedLevel2: { ...q.modifiedLevel2, rubricSnapshot: rubric },
+      };
+    }
+    const slots = [
+      [isMain, q.rubricSnapshot],
+      [isModified, q.modifiedRubricSnapshot],
+      [isLevel2, level2],
+    ] as const;
+    const editedSlots = slots.filter(([hit, r]) => hit && r);
+    const otherSlots = slots.filter(([hit, r]) => !hit && r);
     const [edited, other] =
-      isMain && !isModified
-        ? [q.rubricSnapshot, q.modifiedRubricSnapshot]
-        : isModified && !isMain
-          ? [q.modifiedRubricSnapshot, q.rubricSnapshot]
-          : [undefined, undefined];
-    // Only totals that matched must keep matching; legacy questions that already differ stay editable.
+      editedSlots.length > 0 && otherSlots.length > 0
+        ? [editedSlots[0][1], otherSlots[0][1]]
+        : [undefined, undefined];
     if (
       edited &&
       other &&
@@ -244,7 +239,6 @@ export const applyRubricEdit = <
     questions: next,
     changed,
     libraryIds: [...libraryIds],
-    // The library holds the main rubric, so a modified copy is only the fallback.
     before: mainBefore ?? modifiedBefore,
     requiredTotal,
   };
@@ -270,7 +264,6 @@ const rubricContent = (r: Rubric): string =>
     })),
   });
 
-/** Same title, criteria and levels, ignoring ids of the rubric itself and timestamps. */
 export const sameRubricContent = (a: Rubric, b: Rubric): boolean =>
   rubricContent(a) === rubricContent(b);
 
@@ -279,14 +272,12 @@ const levelPointsKey = (r: Rubric): string =>
     r.criteria.flatMap((c) => c.levels.map((l) => [c.id, l.id, l.points]))
   );
 
-/** False for an edit that keeps every level's points, such as a label-only edit. */
 export const rubricPointsChanged = (before: Rubric, after: Rubric): boolean =>
   rubricMaxPoints(before) !== rubricMaxPoints(after) ||
   rubricTotalPoints(before) !== rubricTotalPoints(after) ||
   JSON.stringify(rubricScale(before)) !== JSON.stringify(rubricScale(after)) ||
   levelPointsKey(before) !== levelPointsKey(after);
 
-/** Grades whose picked levels changed points; typed overrides (points matching no earlier version of the level) are left alone. */
 export const rescoreRubricGrades = (
   before: Rubric | Rubric[],
   after: Rubric,
@@ -316,7 +307,6 @@ export const rescoreRubricGrades = (
       const id = `${s.criterionId}|${s.levelId}`;
       const now = newPoints.get(id);
       const max = newMax.get(s.criterionId);
-      // A score on a removed level stays as a typed score, capped at the row's new max.
       if (now === undefined && max !== undefined && s.points > max) {
         delta += max - s.points;
         return { ...s, points: max };
@@ -345,7 +335,6 @@ export const rescoreRubricGrades = (
       ]);
       continue;
     }
-    // A Score that came from the picked levels follows the rubric; a typed one stays (D9).
     const oldSum = sumRubricScorePoints(grade.rubricScores);
     const derived =
       same(grade.pointsAwarded, oldSum) ||
@@ -364,10 +353,8 @@ export const rescoreRubricGrades = (
 export const RUBRIC_MIN_LEVELS = 2;
 export const RUBRIC_MAX_LEVELS = 6;
 
-/** The teacher backed out of a save; nothing was written and the editor stays open. */
 export class RubricSaveCancelled extends Error {}
 
-/** True when the edit changes what a Rubric score converts to, not only level points. */
 export const rubricConversionChanged = (
   before: Rubric,
   after: Rubric
@@ -375,19 +362,15 @@ export const rubricConversionChanged = (
   rubricTotalPoints(before) !== rubricTotalPoints(after) ||
   JSON.stringify(rubricScale(before)) !== JSON.stringify(rubricScale(after));
 
-/** The rubric saved, but something after it did not; scores are still rescored. */
 export class RubricSavedError extends Error {}
 
-/** The quiz saved but the library rubric did not. */
 export class RubricLibraryError extends RubricSavedError {}
 
 export const RUBRIC_SCORES_FAILED =
   'Rubric saved, but some scores did not update.';
 
-// The library content a failed write meant to replace, per rubric id, so a retry still overwrites it.
 const pendingLibraryBaselines = new Map<string, Rubric>();
 
-/** Writes an edit to each library rubric still matching what the quiz held; reports whether any had newer edits. */
 export const updateLibraryRubrics = async (
   ids: string[],
   edited: Rubric,
@@ -402,7 +385,6 @@ export const updateLibraryRubrics = async (
   const results = await Promise.allSettled(
     ids.map(async (id) => {
       const current = await io.get(id);
-      // Missing (deleted or another teacher's): leave the library alone.
       if (!current) return 'skipped';
       if (sameRubricContent(current, edited)) return 'saved';
       if (!baselines.some((b) => sameRubricContent(current, b))) return 'kept';
@@ -423,7 +405,6 @@ export const updateLibraryRubrics = async (
   };
 };
 
-/** Rescores after a save, even when only the library write failed, then reports that failure. */
 export const saveRubricThenRescore = async (
   save: () => Promise<void>,
   rescore: () => Promise<void>
@@ -439,7 +420,6 @@ export const saveRubricThenRescore = async (
   if (libraryError) throw libraryError;
 };
 
-/** A rubric scored out of the question's points; null when those aren't a whole number of 1 or more. */
 export const fitRubricToPoints = (
   rubric: Rubric,
   points: number
@@ -449,10 +429,8 @@ export const fitRubricToPoints = (
   return { ...rubric, totalPoints: points };
 };
 
-/** Thrown when a question already holds another rubric. */
 export class RubricAlreadyAttachedError extends Error {}
 
-/** Attaches a rubric to the written question with this id; its points never change. A question already holding it is left alone. */
 export const attachRubricToQuestion = <
   Q extends {
     id: string;

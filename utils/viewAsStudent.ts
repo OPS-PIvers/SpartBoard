@@ -1,4 +1,3 @@
-// View as student (docs/plans/shipped/ADMIN_VIEW_AS.md D15): the teacher tab opens and hands off; the student tab signs in read-only.
 import { signInWithCustomToken, signOut } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
 import { auth, functions } from '@/config/firebase';
@@ -32,7 +31,6 @@ export function studentPreviewUrl(req: StartViewAsStudentRequest): string {
   return `${STUDENT_PATHS[req.kind](req.sessionId)}?${VIEW_AS_PARAM}=${VIEW_AS_STUDENT}`;
 }
 
-/** Teacher View as tab: opens the student tab synchronously, mints, then posts the token after its ready. */
 export async function openStudentPreviewTab(
   req: StartViewAsStudentRequest
 ): Promise<void> {
@@ -117,7 +115,6 @@ function awaitPreviewHandoff(): Promise<StudentPreviewHandoff | null> {
 
 let bootPromise: Promise<void> | null = null;
 
-/** Student tab: runs once per page load; a reload gets no second token and ends. */
 export function bootStudentPreviewTab(): Promise<void> {
   bootPromise ??= (async () => {
     const preview = await awaitPreviewHandoff();

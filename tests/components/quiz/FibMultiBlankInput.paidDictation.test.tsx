@@ -83,7 +83,7 @@ describe('FibMultiBlankInput: paid revision', () => {
     act(() => hook.options?.onRevise?.(' Blue wail.', ' Blue whale.'));
     expect(blank(2).value).toBe('Blue whale');
     expect(blank(1).value).toBe('red');
-    expect(onInsert).toHaveBeenCalledWith('Blue whale');
+    expect(onInsert).toHaveBeenCalledWith('Blue whale', true);
   });
 
   it('leaves the blank alone once the student changed it', () => {

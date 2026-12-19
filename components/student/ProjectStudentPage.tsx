@@ -1,9 +1,10 @@
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
+import { districtOf } from '@/utils/sessionDistrict';
 import {
   AlertCircle,
   CheckCircle2,
   ClipboardList,
-  Loader2,
   ScrollText,
 } from 'lucide-react';
 import type { ProjectStep, ProjectStepState } from '@/types';
@@ -23,6 +24,7 @@ import { ProjectOwnGroupSteps } from './project/ProjectOwnGroupSteps';
 import { ProjectRubricSheet } from './project/ProjectRubricSheet';
 import { ProjectScoreCard } from './project/ProjectScoreCard';
 import { parseProjectRunId, projectBackHref } from './project/projectRoute';
+import { Spinner } from '@/components/common/Spinner';
 
 const Centered: React.FC<{
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
@@ -43,7 +45,6 @@ const formatSubmittedDay = (at: number): string =>
     day: 'numeric',
   });
 
-/** `/project/:runId` — a group's own view of one project (§6, D30); rules enforce the limits. */
 export const ProjectStudentPage: React.FC = () => {
   const { pseudonymUid } = useStudentAuth();
   const runId = useMemo(() => parseProjectRunId(window.location.pathname), []);
@@ -69,7 +70,8 @@ export const ProjectStudentPage: React.FC = () => {
     runId,
     myGroup?.id,
     pseudonymUid ?? undefined,
-    'student'
+    'student',
+    districtOf(run).orgId
   );
 
   const [notice, setNotice] = useState<string | null>(null);
@@ -90,8 +92,6 @@ export const ProjectStudentPage: React.FC = () => {
   const maxPoints = run?.rubric
     ? (run.rubricMaxPoints ?? rubricTotalPoints(run.rubric))
     : 0;
-  // A4 — an override is an absolute score, so it replaces the group total
-  // rather than adjusting it.
   const myOverride = pseudonymUid
     ? grade?.overridesByUid?.[pseudonymUid]
     : undefined;
@@ -100,7 +100,6 @@ export const ProjectStudentPage: React.FC = () => {
     setOpenStepId(null);
     if (!canEdit || busyStepId || !myGroup) return;
     const current = stepStateOf(myGroup, step.id);
-    // D41 — an approved step is locked, and students never set an approval step to done.
     if (step.requiresApproval && current === 'done') return;
     if (!studentStateOptions(step).includes(next) || next === current) return;
     setBusyStepId(step.id);
@@ -155,9 +154,10 @@ export const ProjectStudentPage: React.FC = () => {
     if (loading) {
       return (
         <div className="flex justify-center py-16">
-          <Loader2
-            aria-label="Loading this project"
-            className="h-8 w-8 animate-spin text-slate-300"
+          <Spinner
+            size="lg"
+            label="Loading this project"
+            className="text-slate-300"
           />
         </div>
       );
@@ -242,20 +242,16 @@ export const ProjectStudentPage: React.FC = () => {
           canSubmit && (
             <div className="flex justify-end">
               {/* no-tour-anchor: student screen; live tours walk teachers. */}
-              <button
+              <Button
                 type="button"
                 onClick={() => void submit()}
                 disabled={submitting}
-                className="inline-flex items-center gap-2 rounded-xl bg-brand-blue-primary px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-blue-dark disabled:opacity-60"
+                textCase="sentence"
+                shape="xl"
               >
-                {submitting && (
-                  <Loader2
-                    aria-hidden="true"
-                    className="h-4 w-4 animate-spin"
-                  />
-                )}
+                {submitting && <Spinner size="sm" />}
                 Submit project
-              </button>
+              </Button>
             </div>
           )
         )}
@@ -286,14 +282,16 @@ export const ProjectStudentPage: React.FC = () => {
           )}
         </div>
         {run?.rubric && (
-          <button
+          <Button
             type="button"
             onClick={() => setRubricOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+            variant="outline"
+            textCase="sentence"
+            shape="xl"
           >
             <ScrollText className="h-4 w-4" strokeWidth={2.25} />
             How this is scored
-          </button>
+          </Button>
         )}
       </div>
 

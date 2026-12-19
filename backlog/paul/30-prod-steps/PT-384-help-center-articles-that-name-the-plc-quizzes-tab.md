@@ -1,0 +1,1 @@
+- [ ] **PT-384 You: Help Center articles that name the PLC "Quizzes" tab** (#7194). Once a prod release ships #7194, the PLC tab reads "Assessments". Then update any Help Center article that names the old tab, or ask an agent to find them on prod with the SpartBoard connector.

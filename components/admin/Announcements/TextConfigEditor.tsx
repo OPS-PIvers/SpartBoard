@@ -3,6 +3,7 @@ import React from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { TextConfig } from '@/types';
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
+import { TextAreaField } from '@/components/common/TextField';
 
 const clamp = (n: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, n));
@@ -13,14 +14,13 @@ export const TextConfigEditor: React.FC<{
 }> = ({ config, onChange }) => (
   <div className="space-y-3">
     <div>
-      <label className="block text-xs font-semibold text-slate-700 mb-1">
-        Message Content
-      </label>
-      <textarea
-        {...tourAttr('admin.announcements.text-content')}
+      <TextAreaField
+        label="Message Content"
+        anchor={tourAttr('admin.announcements.text-content')}
         value={config.content ?? ''}
-        onChange={(e) => onChange({ ...config, content: e.target.value })}
-        className="w-full h-28 px-3 py-2 text-sm border border-slate-300 rounded-lg resize-none focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+        onChange={(content) => onChange({ ...config, content })}
+        className="[&_textarea]:h-28"
+        resize="none"
         placeholder="Enter announcement message…"
       />
     </div>

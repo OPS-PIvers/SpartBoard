@@ -1,11 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Resolve-org lookup is the only Firestore touch; mock it so the callable
-// tests stay pure. The pure `resolveDomainFromClaims` helper needs no mocks.
 const resolveOrgIdForDomainMock = vi.fn();
 
-// Path-keyed doc mock so auto-enroll's member/org reads and the member
-// create can be scripted per test.
 const docGetMock = vi.fn();
 const docCreateMock = vi.fn();
 const docUpdateMock = vi.fn();
@@ -17,7 +13,6 @@ const docMock = vi.fn((path: string) => ({
     docUpdateMock(path, data, pre) as Promise<unknown>,
 }));
 
-// Collection queries: mock-class membership, the matched domain doc and the member's invite tokens.
 const mockClassHit = { value: false };
 const domainRole: { value: string | undefined } = { value: 'primary' };
 const inviteTokens: { value: Record<string, unknown>[] } = { value: [] };
@@ -53,7 +48,6 @@ const collectionMock = vi.fn((path: string) => {
   return query;
 });
 
-// Sign-in activation commits the member and its open tokens in one batch.
 const batchUpdateMock = vi.fn();
 const batchCommitMock = vi.fn();
 const batchMock = vi.fn(() => ({
@@ -63,7 +57,6 @@ const batchMock = vi.fn(() => ({
   commit: () => batchCommitMock() as Promise<unknown>,
 }));
 
-// Auth account the deactivation claim lands on.
 const authMock = {
   getUser: vi.fn(),
   getUserByEmail: vi.fn(),
@@ -98,7 +91,6 @@ vi.mock('firebase-functions/v2/https', () => {
 });
 
 vi.mock('./classlinkShared', () => ({
-  // Mirror the real normalization: lowercased, leading '@', null when malformed.
   normalizeEmailDomain: (email: string): string | null => {
     const at = email.lastIndexOf('@');
     if (at < 0 || at === email.length - 1) return null;
@@ -109,7 +101,6 @@ vi.mock('./classlinkShared', () => ({
   isSafeEmailForOneRosterFilter: (email: string) => !email.includes("'"),
 }));
 
-// Students share the staff domain; auto-enroll needs ClassLink (or a staff-only domain) to vouch for staff.
 const fetchOneRosterUsersMock = vi.fn();
 vi.mock('./studentEmailIdentity', () => ({
   fetchOneRosterUsersByEmail: (...args: unknown[]): Promise<unknown> =>
@@ -183,7 +174,6 @@ describe('resolveOrgForUser callable', () => {
   beforeEach(() => {
     resolveOrgIdForDomainMock.mockReset();
     docGetMock.mockReset();
-    // Resolution tests: the caller is already a member, so nothing enrolls.
     docGetMock.mockResolvedValue({ exists: true, get: () => 'active' });
     docCreateMock.mockReset();
     docUpdateMock.mockReset();
@@ -211,6 +201,39 @@ describe('resolveOrgForUser callable', () => {
     );
   });
 
+  it("tells another district's caller to refresh its token once its orgId claim is written (AB-524)", async () => {
+    resolveOrgIdForDomainMock.mockResolvedValue('district2');
+    authMock.getUser
+      .mockReset()
+      .mockResolvedValue({ uid: 'uid-2', customClaims: {} });
+    authMock.setCustomUserClaims.mockReset().mockResolvedValue(undefined);
+    const auth = {
+      uid: 'uid-2',
+      token: { email: 'admin@district2.example.org', email_verified: true },
+    };
+    const res = await handler({ auth, data: {} });
+    expect(res).toEqual({ orgId: 'district2', orgIdClaimSet: true });
+    expect(authMock.setCustomUserClaims).toHaveBeenCalledWith('uid-2', {
+      orgId: 'district2',
+    });
+    authMock.setCustomUserClaims.mockClear();
+    const again = await handler({
+      auth: { ...auth, token: { ...auth.token, orgId: 'district2' } },
+      data: {},
+    });
+    expect(again).toEqual({ orgId: 'district2' });
+    expect(authMock.setCustomUserClaims).not.toHaveBeenCalled();
+    authMock.getUser.mockReset().mockResolvedValue({
+      uid: 'uid-2',
+      customClaims: { orgId: 'district2' },
+    });
+    const stale = await handler({ auth, data: {} });
+    expect(stale).toEqual({ orgId: 'district2', orgIdClaimSet: true });
+    expect(authMock.setCustomUserClaims).not.toHaveBeenCalled();
+    authMock.getUser.mockReset();
+    authMock.setCustomUserClaims.mockReset();
+  });
+
   it('returns orgId: null for an unregistered domain', async () => {
     resolveOrgIdForDomainMock.mockResolvedValue(null);
     const res = await handler({
@@ -221,7 +244,6 @@ describe('resolveOrgForUser callable', () => {
   });
 
   it('falls back to the email domain when the hd domain is unregistered', async () => {
-    // hd domain resolves to nothing; email domain resolves to an org.
     resolveOrgIdForDomainMock
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce('orono');
@@ -276,14 +298,12 @@ describe('resolveOrgForUser callable', () => {
       auth: { token: { email: 'a@gmail.com', email_verified: true } },
       data: { domain: '@orono.k12.mn.us', orgId: 'orono' },
     });
-    // Resolution used the token's gmail.com domain, not the injected one.
     expect(resolveOrgIdForDomainMock).toHaveBeenCalledWith(
       expect.anything(),
       '@gmail.com'
     );
   });
 
-  // Regression: an unverified claim must never resolve an org, even at a registered domain.
   it('never resolves an org for an unverified email, even at a registered domain', async () => {
     resolveOrgIdForDomainMock.mockResolvedValue('orono');
     const res = await handler({
@@ -512,7 +532,6 @@ describe('resolveOrgForUser auto-enrollment', () => {
     scriptDocs({ memberExists: false, isAdmin: true });
     fetchOneRosterUsersMock.mockResolvedValue([{ role: 'student' }]);
     const res = await handler({ auth: verifiedAuth, data: {} });
-    // An admin is never sent to the student page.
     expect(res).toEqual({ orgId: 'orono' });
     expect(docCreateMock).not.toHaveBeenCalled();
   });
@@ -559,6 +578,42 @@ describe('resolveOrgForUser auto-enrollment', () => {
     });
     expect(res).toEqual({ orgId: 'orono' });
     expect(docCreateMock).not.toHaveBeenCalled();
+  });
+
+  it('stamps the orgId claim on sign-in, keeping other claims', async () => {
+    scriptDocs({ memberExists: true });
+    authMock.getUser
+      .mockReset()
+      .mockResolvedValue({ uid: 'uid-1', customClaims: { keep: 1 } });
+    authMock.setCustomUserClaims.mockReset().mockResolvedValue(undefined);
+    const res = await handler({ auth: verifiedAuth, data: {} });
+    expect(res).toEqual({ orgId: 'orono' });
+    expect(authMock.setCustomUserClaims).toHaveBeenCalledWith('uid-1', {
+      keep: 1,
+      orgId: 'orono',
+    });
+  });
+
+  it('never stamps the orgId claim from a View as tab', async () => {
+    scriptDocs({ memberExists: true });
+    authMock.getUser.mockReset().mockResolvedValue({ uid: 'uid-1' });
+    authMock.setCustomUserClaims.mockReset().mockResolvedValue(undefined);
+    const viewAs = { by: 'boss@x', sid: 's1', ro: true, adminTarget: false };
+    await handler({
+      auth: {
+        ...verifiedAuth,
+        token: { ...verifiedAuth.token, viewAs: { ...viewAs, exp: 9e15 } },
+      },
+      data: {},
+    });
+    expect(authMock.setCustomUserClaims).not.toHaveBeenCalled();
+  });
+
+  it('still resolves when the orgId claim write fails', async () => {
+    scriptDocs({ memberExists: true });
+    authMock.getUser.mockReset().mockRejectedValue(new Error('auth down'));
+    const res = await handler({ auth: verifiedAuth, data: {} });
+    expect(res).toEqual({ orgId: 'orono' });
   });
 
   it('never touches an existing member doc', async () => {
@@ -671,7 +726,7 @@ describe('resolveOrgForUser auto-enrollment', () => {
     await handler({
       auth: {
         ...verifiedAuth,
-        token: { ...verifiedAuth.token, deactivated: true },
+        token: { ...verifiedAuth.token, deactivated: true, orgId: 'orono' },
       },
       data: {},
     });
@@ -869,7 +924,6 @@ describe('resolveOrgForUser auto-enrollment', () => {
       },
       data: {},
     });
-    // Regression: must not resolve an org at all, not just skip auto-enrollment.
     expect(res).toEqual({ orgId: null });
     expect(resolveOrgIdForDomainMock).not.toHaveBeenCalled();
     expect(docMock).not.toHaveBeenCalled();

@@ -20,10 +20,8 @@ import {
 const ASSIGNMENT = 'users/t1/quiz_assignments/a1';
 const SESSION = 'quiz_sessions/a1';
 
-// The stored assignment doc; every write bumps its version so a transaction that read an older one retries.
 const store = vi.hoisted(() => ({
   doc: null as Record<string, unknown> | null,
-  /** The session's own fields, when a test needs them apart from the assignment. */
   session: null as Record<string, unknown> | null,
   version: 0,
   calls: [] as string[],
@@ -112,7 +110,13 @@ vi.mock('firebase/firestore', () => {
     writeBatch: () => {
       const ops: Array<[string, Record<string, unknown>]> = [];
       return {
-        update: (p: string, f: Record<string, unknown>) => ops.push([p, f]),
+        update: (p: string, ...args: unknown[]) =>
+          ops.push([
+            p,
+            args[0] instanceof FieldPath
+              ? flatten(args)
+              : (args[0] as Record<string, unknown>),
+          ]),
         commit: () => {
           for (const [p, f] of ops) apply(p, f);
           return Promise.resolve();
@@ -200,7 +204,6 @@ const assignment = (over: Partial<QuizAssignment>): QuizAssignment =>
     ...over,
   }) as QuizAssignment;
 
-/** Seeds the stored doc and renders the hook with the same (or a staler) snapshot. */
 const onHeld = vi.fn();
 const setup = (stored: QuizAssignment, rendered: QuizAssignment = stored) => {
   store.doc = structuredClone(stored) as unknown as Record<string, unknown>;
@@ -318,7 +321,6 @@ describe('useQuizClassActions (D21)', () => {
     await act(() => x.current.closeClass('c1'));
     expect(finalizeClassQuizResponses).not.toHaveBeenCalled();
     vi.advanceTimersByTime(END_TURN_IN_DELAY_MS);
-    // The timer carries the closedAt it was scheduled for, so a later Reopen or Close makes it stale.
     expect(finalizeClassQuizResponses).toHaveBeenCalledWith(
       'a1',
       'c1',
@@ -379,7 +381,6 @@ describe('useQuizClassActions (D21)', () => {
         c[1],
         c[2],
       ]);
-    // The long-closed class turns in at once; the newly stamped ones wait out their own grace.
     vi.advanceTimersByTime(0);
     expect(fired()).toEqual([['c3', 6]]);
     vi.advanceTimersByTime(END_TURN_IN_DELAY_MS - 1);

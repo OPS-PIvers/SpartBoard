@@ -13,12 +13,10 @@ import { incrementHelpOpenCount } from '@/hooks/useHelpResources';
 import { spaNavigate } from '@/utils/plcPath';
 
 interface Props {
-  /** The Getting Started tour that just finished. */
   finishedSetId: string;
   onClose: () => void;
 }
 
-/** The end of a Getting Started tour: the next Essentials tour, or Next steps once they're all done (D1, D8). */
 export const GettingStartedNextOffer: React.FC<Props> = ({
   finishedSetId,
   onClose,
@@ -57,7 +55,6 @@ export const GettingStartedNextOffer: React.FC<Props> = ({
           })
         : '';
 
-  // Waits for the list so focus lands on the right button when the card opens.
   if (loading) return null;
   return (
     <TourDialog

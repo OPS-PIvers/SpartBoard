@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { QuizResponse } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 
 vi.mock('@/config/firebase', () => ({ db: {}, functions: {} }));
 
@@ -55,7 +56,7 @@ describe('attemptAsResponse', () => {
     const r = attemptAsResponse(
       live({
         answers: [{ questionId: 'q2', answer: 'x' }],
-        _notChosen: ['q1'],
+        [NOT_CHOSEN]: ['q1'],
         tabSwitchWarnings: 4,
         autoSubmitted: true,
       } as Partial<QuizResponse>),
@@ -67,7 +68,7 @@ describe('attemptAsResponse', () => {
       } as never,
       sections
     );
-    expect(r._notChosen).toEqual(['q2']);
+    expect(r[NOT_CHOSEN]).toEqual(['q2']);
     expect(r.tabSwitchWarnings).toBe(0);
     expect(r.autoSubmitted).toBeUndefined();
   });

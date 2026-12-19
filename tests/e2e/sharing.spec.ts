@@ -8,14 +8,12 @@ test.describe('Board Sharing', () => {
     await page
       .context()
       .grantPermissions(['clipboard-read', 'clipboard-write']);
-    // Disable animations and transitions for more stable tests
     await page.addStyleTag({
       content:
         '*, *::before, *::after { transition: none !important; animation: none !important; }',
     });
     await page.goto('/');
 
-    // Wait for initial loading to finish
     await expect(page.locator('.animate-spin').first()).not.toBeVisible({
       timeout: 15000,
     });
@@ -31,9 +29,6 @@ test.describe('Board Sharing', () => {
   });
 
   test('can share and import a board', async ({ page }) => {
-    // Open the sidebar, then click "Boards & Collections" — opens the
-    // BoardsModal directly and closes the sidebar. Per-card Share is on
-    // the right-click context menu of each board card in the modal grid.
     await page.getByTitle('Open Menu').click();
     await expect(page.getByText('SpartBoard', { exact: true })).toBeVisible();
     await page
@@ -44,9 +39,6 @@ test.describe('Board Sharing', () => {
     const modal = page.getByRole('dialog', { name: /boards/i });
     await expect(modal).toBeVisible({ timeout: 10000 });
 
-    // Locate a Board card in the modal grid. BoardCard renders the board
-    // name as bold text inside a `.group` card; we pick the first one and
-    // right-click to open its context menu (which contains "Share…").
     const firstBoardCard = modal.locator('.group').first();
     await expect(firstBoardCard).toBeVisible({ timeout: 10000 });
 
@@ -58,17 +50,12 @@ test.describe('Board Sharing', () => {
 
     await firstBoardCard.click({ button: 'right' });
 
-    // BoardContextMenu items render as role="menuitem" (not "button"). The
-    // menu also carries "Share with a sub…", so match the peer-teacher item
-    // exactly rather than on a substring.
     const contextMenu = page.getByRole('menu');
     await expect(contextMenu).toBeVisible({ timeout: 5000 });
     await contextMenu
-      .getByRole('menuitem', { name: 'Share…', exact: true })
+      .getByRole('menuitem', { name: 'Share', exact: true })
       .click();
 
-    // ShareLinkCreatorModal opens. Default mode is "Synced" — just hit
-    // "Create link".
     await expect(
       page.getByRole('heading', { name: 'Share board' })
     ).toBeVisible({
@@ -76,9 +63,6 @@ test.describe('Board Sharing', () => {
     });
     await page.getByRole('button', { name: /create link/i }).click();
 
-    // The result panel shows the URL in an input (aria-label "Share link
-    // URL"). Validate the URL shape directly on the input — the input's
-    // value is the source of truth even when the clipboard mock fails.
     const shareUrlInput = page.getByLabel('Share link URL');
     await expect(shareUrlInput).toBeVisible({ timeout: 15000 });
     await expect(shareUrlInput).toHaveValue(/\/share\//, { timeout: 15000 });
@@ -88,9 +72,6 @@ test.describe('Board Sharing', () => {
     }
     expect(clipboardText).toContain('/share/');
 
-    // Visit the share URL. The recipient flow is `ImportShareModePicker`
-    // in confirmation mode (host already chose "synced" by default), so
-    // the dialog shows "Import shared board" + "Import synced board".
     const shareUrl = clipboardText;
     // eslint-disable-next-line no-console
     console.log('Share URL:', shareUrl);
@@ -104,12 +85,8 @@ test.describe('Board Sharing', () => {
 
     await page.getByRole('button', { name: /import synced board/i }).click();
 
-    // Modal dismisses on import success.
     await expect(importHeading).not.toBeVisible();
 
-    // After import the imported board's name carries a "(Synced)" suffix
-    // (see `importSharedBoard` in DashboardContext.tsx). It shows up in
-    // the sidebar Boards picker (root collection).
     await page.getByTitle('Open Menu').click();
     await page
       .locator('nav button')

@@ -3,13 +3,13 @@ import { CheckCircle2, History, Link2, Paperclip, Users } from 'lucide-react';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import type { ProjectStep, ProjectUpload, ProjectWorkLink } from '@/types';
 import { useAuth } from '@/context/useAuth';
-import {
-  formatStudentName,
-  useAssignmentPseudonymsMulti,
-} from '@/hooks/useAssignmentPseudonyms';
+import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
+import { lastFirst } from '@/utils/studentName';
+import { StudentNameList } from '@/components/common/StudentNameList';
 import { useProjectGroupEvents } from '@/hooks/useProjectGroupEvents';
 import { sortUploads, uploadArchiveLabel } from '../../projectUploads';
 import { describeEvent, relativeTime } from '../../boardHelpers';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface GroupDetailsProps {
   runId: string;
@@ -22,7 +22,6 @@ interface GroupDetailsProps {
   workLoading: boolean;
   submittedAt?: number;
   submittedLate?: boolean;
-  /** Present when the group has submitted and the teacher may reopen it. */
   onReopen?: () => Promise<void>;
 }
 
@@ -39,8 +38,12 @@ const Section: React.FC<{
   children: React.ReactNode;
 }> = ({ icon: Icon, label, children }) => (
   <section className="min-w-0">
-    <h4
-      className="flex items-center font-bold uppercase tracking-wide text-slate-500"
+    <SectionLabel
+      as="h4"
+      size="inherit"
+      tracking="wide"
+      block={false}
+      className="flex items-center"
       style={{
         gap: 'min(4px, 1cqmin)',
         fontSize: `calc(${SMALL} * var(--widget-text-scale, 1))`,
@@ -48,7 +51,7 @@ const Section: React.FC<{
     >
       <Icon aria-hidden style={ICON} />
       {label}
-    </h4>
+    </SectionLabel>
     <div
       style={{
         marginTop: 'min(4px, 1cqmin)',
@@ -64,7 +67,6 @@ const Quiet: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="text-slate-500">{children}</p>
 );
 
-/** D35 — members, work and recent events for one expanded row; listeners live only while it is open. */
 export const GroupDetails: React.FC<GroupDetailsProps> = ({
   runId,
   groupId,
@@ -90,11 +92,10 @@ export const GroupDetails: React.FC<GroupDetailsProps> = ({
     runId,
     groupId
   );
-  // Captured once per expand so render stays pure; "2m ago" need not tick.
   const [now] = useState(() => Date.now());
 
   const nameOf = (uid: string): string | undefined =>
-    formatStudentName(byStudentUid.get(uid)) || undefined;
+    lastFirst(byStudentUid.get(uid)) || undefined;
   const names = memberUids.map(nameOf).filter((n): n is string => Boolean(n));
   const namesPending = memberUids.length > 0 && byStudentUid.size === 0;
 
@@ -145,12 +146,10 @@ export const GroupDetails: React.FC<GroupDetailsProps> = ({
           <Quiet>No students have joined.</Quiet>
         ) : namesPending ? (
           <Quiet>Loading names…</Quiet>
+        ) : names.length > 0 ? (
+          <StudentNameList names={names} aria-label="Members" />
         ) : (
-          <p className="leading-snug" data-pii="true">
-            {names.length > 0
-              ? names.join(', ')
-              : `${memberUids.length} students`}
-          </p>
+          <p className="leading-snug">{`${memberUids.length} students`}</p>
         )}
       </Section>
 

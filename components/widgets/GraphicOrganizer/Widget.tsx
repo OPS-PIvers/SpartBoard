@@ -14,7 +14,6 @@ import { useAuth } from '@/context/useAuth';
 import { useWidgetBuildingId } from '@/hooks/useWidgetBuildingId';
 import { getFontClass, hexToRgba } from '@/utils/styles';
 
-// Floors body text at 9px so tiny cards stay legible.
 const BODY_FONT = 'max(9px, min(14px, 5.5cqmin))';
 
 export const EditableNode: React.FC<{
@@ -28,8 +27,6 @@ export const EditableNode: React.FC<{
   const contentEditableRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onUpdateRef = useRef(onUpdate);
-  // Disable contentEditable for substitute / view-only boards so subs can
-  // see the teacher's diagram but cannot retype or delete cell text.
   const isActiveBoardReadOnly = useIsActiveBoardReadOnly();
 
   // eslint-disable-next-line react-hooks/refs -- intentional render-body ref sync (CLAUDE.md pattern)
@@ -72,7 +69,6 @@ export const EditableNode: React.FC<{
 
   const handleBlur = () => {
     if (timeoutRef.current) {
-      // Pending debounce — cancel it and flush immediately.
       clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
       triggerUpdate();

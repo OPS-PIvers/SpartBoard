@@ -4,7 +4,6 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when a quiz assign hand-builds createAssignment's options instead of using the shared builder.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const FIX = [
@@ -13,7 +12,6 @@ const FIX = [
   "The allowlist below only shrinks: an entry needs Paul's OK named in the PR.",
 ].join('\n');
 
-/** The call's top-level arguments, split on commas outside brackets. */
 function topLevelArgs(args: string): string[] {
   const parts: string[] = [];
   let depth = 0;
@@ -31,32 +29,25 @@ function topLevelArgs(args: string): string[] {
   return parts.filter((p) => p.length > 0);
 }
 
-// Third arguments that come from the shared builder.
 const BUILT_OPTIONS =
   /^(buildAssignCreateOptions\(|reviewCreateOptions\(|fields\.options$)/;
 
-/** Options that aren't the builder's output (a literal, other variable or none) mean the assign built its own. */
 function handBuiltOptions(args: string, src: string): boolean {
   const code = args.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   const options = topLevelArgs(code)[2];
   if (!options) return true;
   if (BUILT_OPTIONS.test(options)) return false;
-  // A const holding the builder's output counts as built.
   return !(
     /^\w+$/.test(options) &&
     new RegExp(`\\bconst ${options} = buildAssignCreateOptions\\(`).test(src)
   );
 }
 
-// file -> number of createAssignment calls that may hand-build options, and why.
 const ALLOWED: Record<string, { count: number; why: string }> = {
-  // A paper batch's paused record is never a live door for students.
   'components/widgets/QuizWidget/Widget.tsx': { count: 1, why: 'paper batch' },
-  // A view-only link has no class, window or grading.
   'hooks/useQuizLinkShare.ts': { count: 1, why: 'view-only link' },
 };
 
-// Files with a quiz create: the hook itself, its callers, and the course helper.
 const QUIZ_HOOK =
   /from '@\/hooks\/(useQuizAssignments|quizAssignments\/types)'|assignFromCourse|UseQuizAssignmentsResult\['createAssignment'\]/;
 const QUIZ_HOOK_FILE = 'hooks/useQuizAssignments.ts';
@@ -72,7 +63,6 @@ function sourceFiles(): string[] {
     .filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.(ts|tsx)$/.test(f));
 }
 
-/** The argument text of each `createAssignment(` call, up to its closing paren. */
 function createAssignmentCalls(src: string): string[] {
   const calls: string[] = [];
   const re = /\bcreate(?:Quiz)?Assignment\(/g;

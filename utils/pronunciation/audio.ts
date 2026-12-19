@@ -1,6 +1,5 @@
 export const MODEL_SAMPLE_RATE = 16000;
 
-/** Decodes any browser-playable audio to mono at the model's 16 kHz (the browser resamples). */
 export async function decodeToModelRate(
   bytes: ArrayBuffer
 ): Promise<Float32Array> {
@@ -20,7 +19,6 @@ const TRIM_FRAME_SECONDS = 0.02;
 const TRIM_PAD_SECONDS = 0.2;
 const TRIM_PEAK_RATIO = 10 ** (-30 / 20);
 
-/** Cuts leading and trailing silence, keeping 200 ms around the loudest-relative speech so stop bursts survive. */
 export function trimSilence(
   audio: Float32Array,
   sampleRate = MODEL_SAMPLE_RATE
@@ -49,7 +47,6 @@ export function trimSilence(
   return audio.slice(start, end);
 }
 
-/** Wav2Vec2FeatureExtractor with do_normalize: zero mean, unit variance. */
 export function normalizeForWav2Vec2(audio: Float32Array): Float32Array {
   if (audio.length === 0) return new Float32Array(0);
   let mean = 0;

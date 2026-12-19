@@ -1,13 +1,3 @@
-/**
- * guidedLearningImportAdapter
- *
- * Implements `ImportAdapter<GuidedLearningSet>` for the shared ImportWizard.
- * Accepts self-contained `.gl.json` exports (file upload or pasted JSON):
- * the same envelope the Drive service writes, with slide media embedded as
- * base64 data URIs. Rehosting embedded media into the importing user's
- * Firebase Storage happens inside `deps.save` (Widget-owned persistence).
- */
-
 import type { ReactNode } from 'react';
 import type {
   ImportAdapter,
@@ -26,15 +16,11 @@ import {
 import { pagesToGuidedLearningSet } from './slidesToGuidedLearning';
 
 export interface GuidedLearningImportAdapterDeps {
-  /** Persist a parsed set to the widget's library (rehosts media first). */
   save: (set: GuidedLearningSet, title: string) => Promise<void>;
-  /** Renders a compact preview of the parsed set inside the wizard body. */
   renderPreview: (set: GuidedLearningSet) => ReactNode;
-  /** Present when slides and PDFs may be imported: draws each page with its text. */
   readPages?: (file: File) => Promise<PageImagesResult>;
 }
 
-/** A PDF or PowerPoint becomes a set with one slide and step per page. */
 async function parseSlidesImport(
   file: File,
   readPages: (file: File) => Promise<PageImagesResult>
@@ -76,11 +62,9 @@ const VALID_INTERACTION_TYPES = new Set([
 
 const inPct = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100;
-// Rounding slack for regions measured from pixel bounds, in image-%.
 const EDGE_SLACK = 0.01;
 const BBOX_SLACK = 0.5;
 
-/** Same region and callout rules as the gl-author validator; true when the step's v3 geometry is usable. */
 export function isValidStepGeometry(step: GuidedLearningStep): boolean {
   if (
     step.calloutPin !== undefined &&
@@ -199,10 +183,6 @@ export function validateGuidedLearningImport(
   return { ok: errors.length === 0, errors };
 }
 
-/**
- * Build the adapter. Taking a deps object keeps the presentational contract
- * decoupled from the widget's Firestore / Drive / Storage implementation.
- */
 export function createGuidedLearningImportAdapter(
   deps: GuidedLearningImportAdapterDeps
 ): ImportAdapter<GuidedLearningSet> {

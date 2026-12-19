@@ -1,0 +1,1 @@
+- **AB-55 Schoology grade import** (L). Parked 2026-11-28 until the Gradebook opens to teachers, then PT-90. Plan: `docs/plans/SCHOOLOGY_GRADE_IMPORT.md`.

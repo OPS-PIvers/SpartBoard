@@ -1,6 +1,5 @@
 import type { ResponseArtifact } from '@/types';
 
-/** Fixture builder for `ResponseArtifact`; shared by the rich-response suites. */
 export function makeTestArtifact(
   overrides: Partial<ResponseArtifact> = {}
 ): ResponseArtifact {

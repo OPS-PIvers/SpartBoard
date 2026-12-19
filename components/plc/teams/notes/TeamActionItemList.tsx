@@ -1,5 +1,3 @@
-// Note action items as hairline rows: complete circle, text, then assignee and due date (TEAMS_REDESIGN T14).
-
 import { personName } from '@/utils/personName';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +9,7 @@ import { MAX_ACTION_ITEMS, newActionItem } from '@/utils/plcActionItems';
 import { formatShortDate, fromDateInput, toDateInput } from './noteFormat';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { openFieldPicker } from '@/utils/datePicker';
+import { Select } from '@/components/common/Select';
 
 const DueControl: React.FC<{
   itemId: string;
@@ -144,20 +143,21 @@ export const TeamActionItemList: React.FC<{
                 className={`${META} mt-0.5 flex flex-wrap items-center gap-x-1`}
               >
                 {editable ? (
-                  <select
+                  <Select
                     value={item.assigneeUid ?? ''}
-                    onChange={(e) =>
-                      update(item.id, { assigneeUid: e.target.value || null })
+                    onChange={(value) =>
+                      update(item.id, { assigneeUid: value || null })
                     }
                     aria-label={t('plcDashboard.notes.actionItems.assignee', {
                       defaultValue: 'Assignee',
                     })}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'teams.actions.owner',
                       'teams-notes',
                       item.id
                     )}
-                    className={`appearance-none border-0 bg-transparent bg-none p-0 text-xs field-sizing-content hover:text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${item.assigneeUid ? '' : 'text-slate-400'}`}
+                    size="xs"
+                    look="quiet"
                   >
                     <option value="">{unassigned}</option>
                     {members.map((m) => (
@@ -165,7 +165,7 @@ export const TeamActionItemList: React.FC<{
                         {personName(m)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 ) : (
                   <span>{nameFor(item.assigneeUid) ?? unassigned}</span>
                 )}

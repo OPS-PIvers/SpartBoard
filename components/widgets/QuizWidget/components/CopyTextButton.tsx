@@ -3,14 +3,11 @@ import { Check, Copy } from 'lucide-react';
 import { copyText } from '@/utils/copyText';
 import { htmlToPlainText } from '@/utils/writtenAnnotations';
 
-// Copies plain text; shows a check for 2s, and nothing when the clipboard refuses.
 export const CopyTextButton: React.FC<{
-  /** Plain text to copy, or `html` to copy as plain text. */
   text?: string;
   html?: string;
   label: string;
   copiedLabel: string;
-  /** Visible word next to the icon; icon only when omitted. */
   caption?: string;
   className: string;
   iconClassName?: string;

@@ -1,3 +1,5 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -33,6 +35,10 @@ import { useSubjects } from '@/hooks/useSubjects';
 import { ALL_GRADES } from '@/utils/gradeMatch';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 interface LearningTargetsManagerProps {
   list: LearningTargetList | null;
   onSave: (list: LearningTargetList) => Promise<void>;
@@ -50,7 +56,6 @@ const PRIMARY_BTN =
 const SECONDARY_BTN =
   'inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50';
 
-/** Chosen benchmarks as chips, plus the shared standards picker; selection is a list of benchmark ids. */
 const StandardsPicker: React.FC<{
   standards: StandardBenchmark[];
   selected: string[];
@@ -86,15 +91,17 @@ const StandardsPicker: React.FC<{
           <X className="h-3 w-3" aria-hidden="true" />
         </button>
       ))}
-      <button
+      <Button
         {...tourAttr('plc-settings.target-picker-open')}
         type="button"
         onClick={() => setOpen(true)}
-        className={SECONDARY_BTN}
+        variant="outline"
+        textCase="sentence"
+        size="sm"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
         {t('learningTargets.addStandards', { defaultValue: 'Standards' })}
-      </button>
+      </Button>
       {open && (
         <TargetPicker
           open
@@ -104,7 +111,6 @@ const StandardsPicker: React.FC<{
           })}
           initial={initial}
           onApply={(tags) => {
-            // Keep linked ids the loaded catalog can't show.
             onChange([
               ...selected.filter((id) => !byId.has(id)),
               ...tags.map((tag) => tag.id),
@@ -387,25 +393,23 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                   </td>
                   {canEdit && (
                     <td className="px-3 py-2 text-right">
-                      <button
+                      <IconButton
+                        icon={
+                          <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                        }
+                        label={t('learningTargets.archive', {
+                          defaultValue: 'Archive target',
+                        })}
+                        size="xs"
+                        shape="rounded"
                         {...tourFieldAttr(
                           'plc-settings.target-restore',
                           'plc',
                           target.id
                         )}
-                        type="button"
                         onClick={() => handleArchive(target.id, false)}
                         disabled={saving}
-                        className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
-                        aria-label={t('learningTargets.archive', {
-                          defaultValue: 'Archive target',
-                        })}
-                        title={t('learningTargets.archive', {
-                          defaultValue: 'Archive target',
-                        })}
-                      >
-                        <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+                      />
                     </td>
                   )}
                 </tr>
@@ -417,12 +421,12 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
 
       {archived.length > 0 && (
         <div>
-          <button
-            {...tourAttr('plc-settings.target-archived-toggle')}
-            type="button"
+          <TextLinkButton
             onClick={() => setArchivedOpen((o) => !o)}
             aria-expanded={archivedOpen}
-            className="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-800"
+            anchor={tourAttr('plc-settings.target-archived-toggle')}
+            tone="quiet"
+            block
           >
             <ChevronDown
               className={`h-3.5 w-3.5 transition-transform ${archivedOpen ? 'rotate-180' : ''}`}
@@ -432,7 +436,7 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
               defaultValue: 'Archived ({{count}})',
               count: archived.length,
             })}
-          </button>
+          </TextLinkButton>
           {archivedOpen && (
             <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-xs">
               {archived.map((target) => (
@@ -445,28 +449,26 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                   )}
                   <span className="flex-1 line-through">{target.label}</span>
                   {canEdit && (
-                    <button
+                    <IconButton
+                      icon={
+                        <ArchiveRestore
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                      }
+                      label={t('learningTargets.restore', {
+                        defaultValue: 'Restore target',
+                      })}
+                      size="xs"
+                      shape="rounded"
                       {...tourFieldAttr(
                         'plc-settings.target-archive',
                         'plc',
                         target.id
                       )}
-                      type="button"
                       onClick={() => handleArchive(target.id, true)}
                       disabled={saving}
-                      className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
-                      aria-label={t('learningTargets.restore', {
-                        defaultValue: 'Restore target',
-                      })}
-                      title={t('learningTargets.restore', {
-                        defaultValue: 'Restore target',
-                      })}
-                    >
-                      <ArchiveRestore
-                        className="h-3.5 w-3.5"
-                        aria-hidden="true"
-                      />
-                    </button>
+                    />
                   )}
                 </li>
               ))}
@@ -519,26 +521,24 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
               className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
             >
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,3fr)] gap-2">
-                <input
-                  {...tourAttr('plc-settings.target-code')}
+                <TextField
+                  anchor={tourAttr('plc-settings.target-code')}
                   value={draftCode}
-                  onChange={(e) => setDraftCode(e.target.value)}
+                  onChange={setDraftCode}
                   placeholder={t('learningTargets.codePlaceholder', {
                     defaultValue: 'Code',
                   })}
-                  className={INPUT_CLASS}
                   aria-label={t('learningTargets.columns.code', {
                     defaultValue: 'Code',
                   })}
                 />
-                <input
-                  {...tourAttr('plc-settings.target-label')}
+                <TextField
+                  anchor={tourAttr('plc-settings.target-label')}
                   value={draftLabel}
-                  onChange={(e) => setDraftLabel(e.target.value)}
+                  onChange={setDraftLabel}
                   placeholder={t('learningTargets.labelPlaceholder', {
                     defaultValue: 'I can…',
                   })}
-                  className={INPUT_CLASS}
                   aria-label={t('learningTargets.columns.label', {
                     defaultValue: 'Target',
                   })}
@@ -590,14 +590,14 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                     );
                   })}
                 </div>
-                <select
-                  {...tourAttr('plc-settings.target-subject')}
+                <Select
+                  anchor={tourAttr('plc-settings.target-subject')}
                   value={draftSubject}
-                  onChange={(e) => setDraftSubject(e.target.value)}
+                  onChange={(value) => setDraftSubject(value)}
                   aria-label={t('learningTargets.columns.subject', {
                     defaultValue: 'Subject',
                   })}
-                  className={`${INPUT_CLASS} w-auto`}
+                  className="w-auto"
                 >
                   <option value="">
                     {t('learningTargets.anySubject', {
@@ -609,7 +609,7 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                       {s.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <p className="text-xxs text-slate-500">
                 {t('learningTargets.gradesSubjectHint', {
@@ -618,14 +618,15 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                 })}
               </p>
               <div className="flex justify-end">
-                <button
+                <Button
                   {...tourAttr('plc-settings.target-add-save')}
                   type="submit"
                   disabled={saving || !draftLabel.trim()}
-                  className={PRIMARY_BTN}
+                  textCase="sentence"
+                  size="sm"
                 >
                   {t('learningTargets.add', { defaultValue: 'Add' })}
-                </button>
+                </Button>
               </div>
             </form>
           )}
@@ -655,39 +656,40 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                     count: parsePastedTargets(pasteText).length,
                   })}
                 </span>
-                <button
+                <Button
                   {...tourAttr('plc-settings.target-paste-import')}
                   type="button"
                   onClick={() => void handlePaste()}
                   disabled={
                     saving || parsePastedTargets(pasteText).length === 0
                   }
-                  className={PRIMARY_BTN}
+                  textCase="sentence"
+                  size="sm"
                 >
                   {t('learningTargets.add', { defaultValue: 'Add' })}
-                </button>
+                </Button>
               </div>
             </div>
           )}
 
           {panel === 'csv' && (
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <button
-                {...tourAttr('plc-settings.target-csv-template')}
-                type="button"
+              <TextLinkButton
                 onClick={() =>
                   downloadTextFile(
                     'learning-targets-template.csv',
                     TARGETS_CSV_TEMPLATE
                   )
                 }
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-blue-primary hover:underline"
+                anchor={tourAttr('plc-settings.target-csv-template')}
+                tone="brand"
+                underline
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('learningTargets.downloadTemplate', {
                   defaultValue: 'Download CSV template',
                 })}
-              </button>
+              </TextLinkButton>
               <input
                 {...tourAttr('plc-settings.target-csv-file')}
                 ref={fileRef}
@@ -808,18 +810,19 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                     <span className="truncate text-xxs text-slate-500">
                       {csvName}
                     </span>
-                    <button
+                    <Button
                       {...tourAttr('plc-settings.target-csv-import')}
                       type="button"
                       onClick={() => void handleCsvImport()}
                       disabled={saving || csvPreview.rows.length === 0}
-                      className={PRIMARY_BTN}
+                      textCase="sentence"
+                      size="sm"
                     >
                       {t('learningTargets.importCount', {
                         defaultValue: 'Import {{count}}',
                         count: csvPreview.rows.length,
                       })}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -841,7 +844,7 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
             })}
           </p>
           <div className="mt-2 flex flex-wrap items-end gap-3">
-            <label className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+            <SectionLabel tracking="wider" block={false}>
               {t('learningTargets.masteryCutoffs.proficient', {
                 defaultValue: 'Proficient',
               })}
@@ -865,8 +868,8 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                 }
                 className={`${INPUT_CLASS} mt-1 w-24 font-normal normal-case tracking-normal`}
               />
-            </label>
-            <label className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+            </SectionLabel>
+            <SectionLabel tracking="wider" block={false}>
               {t('learningTargets.masteryCutoffs.approaching', {
                 defaultValue: 'Approaching',
               })}
@@ -890,19 +893,20 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                 }
                 className={`${INPUT_CLASS} mt-1 w-24 font-normal normal-case tracking-normal`}
               />
-            </label>
+            </SectionLabel>
             {canEdit && (
-              <button
+              <Button
                 {...tourAttr('plc-settings.cutoff-save')}
                 type="button"
                 onClick={() => void handleSaveCutoffs()}
                 disabled={saving || !cutoffsDirty}
-                className={PRIMARY_BTN}
+                textCase="sentence"
+                size="sm"
               >
                 {t('learningTargets.masteryCutoffs.save', {
                   defaultValue: 'Save cutoffs',
                 })}
-              </button>
+              </Button>
             )}
           </div>
         </div>

@@ -1,5 +1,3 @@
-// Reads a classic Schoology Test/Quiz from its question edit forms (SCHOOLOGY_QUIZ_IMPORT "Page probe").
-
 import type { ExtractedQuestion } from '@/utils/quizDocumentImport/types';
 import { joinBlanks } from '@/utils/quizFibBlanks';
 import { multiAnswerKey } from '@/utils/quizDocumentImport/types';
@@ -16,11 +14,9 @@ import {
   type SchoologyRead,
 } from './readResult';
 
-/** Form fields as the browser would submit them: name, value. */
 export type FormEntries = [string, string][];
 
 export interface ClassicQuestionInput {
-  /** The list row's `component-*` class without the prefix, e.g. `multiple_choice`. */
   type: string;
   entries: FormEntries;
 }
@@ -28,9 +24,7 @@ export interface ClassicQuestionInput {
 export interface ClassicQuizInput {
   title: string;
   questions: ClassicQuestionInput[];
-  /** The settings form, when it could be read. */
   settings?: FormEntries;
-  /** Resolves relative picture links, e.g. `https://orono.schoology.com`. */
   origin?: string;
 }
 
@@ -39,7 +33,6 @@ export interface ClassicListRow {
   questionId: string;
 }
 
-/** The question rows of `/assignment/{id}/assessment_questions`, in quiz order. */
 export function classicQuestionList(html: string): ClassicListRow[] {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const rows: ClassicListRow[] = [];
@@ -60,7 +53,6 @@ export function classicQuestionList(html: string): ClassicListRow[] {
   return rows;
 }
 
-/** The largest form on a page, as the fields a submit would send; nothing is submitted. */
 export function classicFormEntries(html: string): FormEntries {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const form = Array.from(doc.forms).sort(
@@ -90,7 +82,6 @@ export function classicFormEntries(html: string): FormEntries {
 const field = (entries: FormEntries, name: string): string =>
   entries.find(([n]) => n === name)?.[1] ?? '';
 
-/** Rows of an indexed field family, e.g. `rows[delta][0][question]`, by index in index order. */
 function indexed(
   entries: FormEntries,
   pattern: RegExp
@@ -112,7 +103,6 @@ const pointsOf = (entries: FormEntries): number | undefined => {
   return Number.isFinite(points) ? points : undefined;
 };
 
-/** A lone `_` is how Schoology writes a blank; SpartBoard writes `___`. */
 const SCHOOLOGY_BLANK = /(?<![\w_])_(?![\w_])/g;
 
 function trueFalse(

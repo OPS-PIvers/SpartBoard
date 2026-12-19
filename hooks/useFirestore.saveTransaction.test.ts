@@ -44,8 +44,6 @@ const baseline = (widgets: WidgetData[]) => ({
   name: 'B',
   libraryOrder: '[]',
   settings: '{}',
-  // Every board field absent on both sides, so the merge is free to take the
-  // server's — which is how a legacy doc's missing collectionId gets noticed.
   dashboardFields: Object.fromEntries(
     DASHBOARD_FIELDS.map((f) => [f, serializeDashboardField(undefined)])
   ),
@@ -118,10 +116,6 @@ describe('useFirestore – saveDashboard transaction', () => {
   });
 
   it('still merges when the server timestamp matches this device last write', async () => {
-    // The save that folded in the other device's edit advanced updatedAt to a
-    // value this device now owns. A timestamp gate would blind-write here and
-    // undo that edit; the merge keeps it because the baseline still holds this
-    // device's own pre-save copy of the widget.
     const tx = mockTransaction(
       board([widget('a', 'a0'), widget('b', 'b-other-device')], 500)
     );
@@ -140,8 +134,6 @@ describe('useFirestore – saveDashboard transaction', () => {
   });
 
   it('queues an offline save and merges it once the network is back, never writing blind', async () => {
-    // A blind write queued offline would overwrite, on reconnect, whatever
-    // another device (or Claude) saved during the outage.
     const tx = {
       get: vi.fn().mockResolvedValue({
         exists: () => true,
@@ -184,6 +176,22 @@ describe('useFirestore – saveDashboard transaction', () => {
     expect(firestore.setDoc).not.toHaveBeenCalled();
   });
 
+  it('does not queue an abandoned write when the network drops', async () => {
+    (firestore.runTransaction as unknown as Fn).mockImplementation(() =>
+      Promise.reject(offlineError())
+    );
+    const { result } = renderHook(() => useFirestore('user-1'));
+    await result.current.saveDashboard(
+      board([widget('a', 'a-local')]),
+      baseline([widget('a', 'a0')]),
+      undefined,
+      false,
+      () => false
+    );
+    await flush();
+    expect(result.current.hasDeferredSave('d1')).toBe(false);
+  });
+
   it('queues later saves of the same board behind an offline one and writes them in order', async () => {
     const written: string[] = [];
     let online = false;
@@ -208,7 +216,6 @@ describe('useFirestore – saveDashboard transaction', () => {
       baseline([widget('a', 'a0')])
     );
     await flush();
-    // Back online, but the queued save has not landed yet: this one must wait for it.
     online = true;
     await result.current.saveDashboard(
       board([widget('a', 'second')]),
@@ -264,15 +271,12 @@ describe('useFirestore – saveDashboard transaction', () => {
     expect(result.current.hasDeferredSave('d1')).toBe(false);
     expect(firestore.setDoc).toHaveBeenCalledTimes(1);
 
-    // The superseded retry loop wakes and stops without writing.
     window.dispatchEvent(new Event('online'));
     await flush();
     expect(firestore.runTransaction).toHaveBeenCalledTimes(1);
   });
 
   it('does not treat a permission-denied failure as offline just because the browser is', async () => {
-    // navigator.onLine is a hint, not a verdict: a blind setDoc fallback here
-    // would queue an overwrite of the server copy the rules just refused.
     const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     (firestore.runTransaction as unknown as Fn).mockRejectedValue(
       Object.assign(new Error('nope'), { code: 'permission-denied' })
@@ -359,7 +363,6 @@ describe('useFirestore – saveDashboard transaction', () => {
     expect(result.current.hasDeferredSave('d1')).toBe(true);
     expect(firestore.setDoc).not.toHaveBeenCalled();
 
-    // Let the retry loop finish so it cannot run into later tests.
     (firestore.runTransaction as unknown as Fn).mockResolvedValue(undefined);
     window.dispatchEvent(new Event('online'));
     await flush();
@@ -382,9 +385,6 @@ describe('useFirestore – saveDashboard transaction', () => {
   });
 
   it('normalizes a legacy server doc before merging it', async () => {
-    // A pre-Collections, pre-proportional doc must not be folded back in as-is:
-    // that would write widgets with no proportional bounds and a board with no
-    // collectionId, undoing both migrations.
     const legacyWidget = {
       ...widget('a', 'a0'),
       w: 200,
@@ -392,8 +392,6 @@ describe('useFirestore – saveDashboard transaction', () => {
     };
     const tx = mockTransaction(board([legacyWidget]));
 
-    // Layout untouched locally (local === baseline), so the merge adopts the
-    // server's layout fields — which only exist once the doc is migrated.
     const localWidget = {
       ...widget('a', 'a0'),
       xProp: 0.25,
@@ -408,16 +406,11 @@ describe('useFirestore – saveDashboard transaction', () => {
     const written = tx.set.mock.calls[0][1] as Dashboard;
     expect(written.collectionId).toBeNull();
     expect(written.isPinned).toBe(false);
-    // Layout was untouched locally, so the server's (now migrated) proportional
-    // fields are adopted — they must be numbers, not undefined.
     expect(typeof written.widgets[0].xProp).toBe('number');
     expect(typeof written.widgets[0].wProp).toBe('number');
   });
 
   it('migrates a legacy timer widget on the server before merging it', async () => {
-    // The snapshot path renames timer/stopwatch to time-tool with a new config.
-    // Without the same rename here the merge takes the server's legacy config
-    // onto the locally migrated time-tool widget and corrupts it.
     const serverLegacy = {
       id: 'a',
       type: 'timer',
@@ -453,7 +446,6 @@ describe('useFirestore – saveDashboard transaction', () => {
     expect(merged.type).toBe('time-tool');
     expect((merged.config as { mode?: string }).mode).toBe('timer');
     expect((merged.config as { duration?: number }).duration).toBe(300);
-    // A widget only the server has is carried over migrated, not as 'stopwatch'.
     const carried = written.widgets.find((w) => w.id === 'b') as WidgetData;
     expect(carried.type).toBe('time-tool');
     expect((carried.config as { mode?: string }).mode).toBe('stopwatch');
@@ -556,7 +548,6 @@ describe('useFirestore – saveDashboards', () => {
     (firestore.doc as unknown as Fn).mockImplementation(
       (_ref: unknown, id: string) => ({ id })
     );
-    // d2 is refused, so any transaction that writes it fails; the rest commit.
     const committed: string[] = [];
     (firestore.runTransaction as unknown as Fn).mockImplementation(
       async (_db: unknown, fn: (t: unknown) => Promise<void>) => {
@@ -625,7 +616,6 @@ describe('useFirestore – saveDashboards', () => {
 
     expect(result.current.hasDeferredSave('d1')).toBe(true);
     expect(result.current.hasDeferredSave('d2')).toBe(true);
-    // A whole-board write queues offline on its own, so it goes in a batch.
     expect(batch.set).toHaveBeenCalledTimes(1);
     expect(batch.commit).toHaveBeenCalledTimes(1);
   });

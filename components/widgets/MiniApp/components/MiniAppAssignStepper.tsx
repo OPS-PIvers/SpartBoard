@@ -1,4 +1,4 @@
-// Mini App's assign dialog on the stepper: name, Students submit work / Study resource, Classes, When (docs/plans/shipped/ASSIGN_STEPPER.md D20).
+import { TextField } from '@/components/common/TextField';
 import { useAssignWhen } from '@/hooks/useLastAssignWhen';
 import React, { useState } from 'react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -56,9 +56,7 @@ export interface MiniAppAssignStepperProps {
   assignmentName: string;
   onNameChange: (name: string) => void;
   rosters: ClassRoster[];
-  /** The teacher's last classes for this app. */
   initialClassIds: string[];
-  /** Study resource unless the teacher picks otherwise. */
   defaultKind: AssignKind;
   periodAccess?: AssignPeriodAccessContext;
   submitting: boolean;
@@ -67,11 +65,15 @@ export interface MiniAppAssignStepperProps {
     results?: MiniAppResultsChoice
   ) => Promise<void>;
   onClose: () => void;
-  /** Mini App results on: adds the Attempts and results step for submitted work. */
   resultsDefault?: MiniAppResultsChoice;
   openAssignments?: AssignOpenProps['openAssignments'];
   onAddToOpen?: AssignOpenProps['onAddToOpen'];
+  onEditOpen?: AssignOpenProps['onEditOpen'];
+  canSubmit?: boolean;
 }
+
+export const NO_SUBMIT_REASON =
+  'This app has no way to collect results. Assign it as a study resource.';
 
 export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
   appTitle,
@@ -87,9 +89,20 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
   resultsDefault,
   openAssignments,
   onAddToOpen,
+  onEditOpen,
+  canSubmit = true,
 }) => {
   const { t } = useTranslation();
-  const [kind, setKind] = useState<AssignKind>(defaultKind);
+  const [kind, setKind] = useState<AssignKind>(
+    canSubmit ? defaultKind : 'resource'
+  );
+  const kindOptions = canSubmit
+    ? KIND_SWITCH_OPTIONS
+    : KIND_SWITCH_OPTIONS.map((o) =>
+        o.value === 'work'
+          ? { ...o, disabled: true, title: NO_SUBMIT_REASON }
+          : o
+      );
   const [classes, setClasses] = useState<AssignClassesValue>(() => ({
     classIds: initialClassIds.filter((id) => rosters.some((r) => r.id === id)),
     studentsByClass: {},
@@ -120,7 +133,8 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
     staff || !onAddToOpen ? null : openAssignments,
     rosters.filter((r) => !r.loadError),
     classes,
-    kind
+    kind,
+    { onEdit: onEditOpen, noun: 'mini app', editLabel: 'Edit students' }
   );
 
   const pickedRosters = staff
@@ -227,20 +241,18 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
         >
           Assignment Name
         </label>
-        <input
+        <TextField
           id="miniapp-assignment-name"
-          {...tourTypeAttr('mini-app.session-name', 'miniApp')}
-          type="text"
+          anchor={tourTypeAttr('mini-app.session-name', 'miniApp')}
           value={assignmentName}
-          onChange={(e) => onNameChange(e.target.value)}
+          onChange={onNameChange}
           placeholder="1st period"
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 outline-hidden focus:border-brand-blue-primary"
         />
       </div>
       <AssignTopSwitch
         value={kind}
         onChange={setKind}
-        options={KIND_SWITCH_OPTIONS}
+        options={kindOptions}
         ariaLabel="Student work"
         anchor={tourTypeAttr('mini-app.stepper-kind-switch', 'miniApp')}
       />
@@ -257,6 +269,7 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
       submitLabel="Assign"
       submitting={submitting}
       joining={openCheck.joining}
+      liveAlert={openCheck.liveAlert}
       disabled={
         openCheck.pickedOpen ||
         (!openCheck.joining && (nameMissing || backwards))

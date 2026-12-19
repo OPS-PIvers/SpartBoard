@@ -18,8 +18,6 @@ const renderImports = (ctx: CustomRenderCtx) =>
   React.createElement(ChecklistImportActionsField, { ctx });
 const renderPoolGroup = (ctx: CustomRenderCtx) =>
   React.createElement(ChecklistPoolGroupField, { ctx });
-// The permission half of the gate; the org-wide switch is a Firestore read, so
-// the field itself checks it (see settingsFields.tsx).
 const rosterGroupsPermitted = (ctx: FieldCtx) =>
   ctx.canAccessFeature('roster-groups');
 
@@ -75,7 +73,6 @@ export default defineSettings<ChecklistConfig>({
           rows: 8,
           visibleWhen: isCustomRoster,
         },
-        // schema-gap: rosterGroupPool
         {
           key: 'rosterPoolGroupId',
           type: 'custom',
@@ -84,7 +81,6 @@ export default defineSettings<ChecklistConfig>({
             rosterGroupsPermitted(ctx) && isRoster(ctx) && !isCustomRoster(ctx),
           render: renderPoolGroup,
         },
-        // schema-gap: boardImportActions
         {
           key: 'completedNames',
           type: 'custom',
@@ -106,6 +102,12 @@ export default defineSettings<ChecklistConfig>({
             { value: 'cards', label: 'rowCards' },
             { value: 'lines', label: 'rowLines' },
           ],
+        },
+        {
+          key: 'wrapRows',
+          type: 'toggle',
+          label: 'wrapRows',
+          readValue: (ctx) => ctx.config.wrapRows ?? false,
         },
       ],
     },

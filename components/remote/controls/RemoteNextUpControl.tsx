@@ -1,6 +1,7 @@
 import React from 'react';
 import { Play, Square, Users } from 'lucide-react';
 import { WidgetData, NextUpConfig } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteNextUpControlProps {
   widget: WidgetData;
@@ -32,9 +33,9 @@ export const RemoteNextUpControl: React.FC<RemoteNextUpControlProps> = ({
 
   return (
     <div className="flex flex-col items-center gap-6 p-6 h-full justify-center">
-      <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+      <SectionLabel as="div" size="xs" tone="onDark" space="none">
         Next Up
-      </div>
+      </SectionLabel>
 
       {/* Session Name */}
       {config.sessionName && (
@@ -82,9 +83,15 @@ export const RemoteNextUpControl: React.FC<RemoteNextUpControlProps> = ({
 
       {/* Display count */}
       <div className="flex flex-col items-center gap-2">
-        <div className="text-white/50 text-xs uppercase tracking-wide font-bold">
+        <SectionLabel
+          as="div"
+          size="xs"
+          tracking="wide"
+          tone="onDarkDim"
+          space="none"
+        >
           Students Displayed
-        </div>
+        </SectionLabel>
         <div className="flex items-center gap-4">
           <button /* no-tour-anchor: phone remote page, never on the board */
             onClick={() => setDisplayCount(-1)}

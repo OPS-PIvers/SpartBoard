@@ -1,7 +1,6 @@
-// Thread E owns this file: the family link switch and its confirms (D10, D13, D14, D23).
 import React, { useContext, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Copy, Loader2 } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { Toggle } from '@/components/common/Toggle';
 import { primaryBtn, secondaryBtn } from '@/components/common/lightChrome';
@@ -21,10 +20,11 @@ import {
 } from './familyLinkActions';
 import type { CourseGroupProps } from './types';
 import { copyText } from '@/utils/copyText';
+import { Checkbox } from '@/components/common/Checkbox';
+import { Spinner } from '@/components/common/Spinner';
 
 type Confirm = 'on' | 'off' | null;
 
-/** The teacher's Courses as saved now, so an un-share sees a link another tab just switched on. */
 async function readCourses(uid: string): Promise<Course[]> {
   const snap = await getDocs(
     collection(db, 'users', uid, COURSES_SUBCOLLECTION)
@@ -37,13 +37,10 @@ async function readCourses(uid: string): Promise<Course[]> {
 
 export interface FamilyLinkControlProps extends FamilyLinkDeps {
   course: Course;
-  /** The site's origin, for the address the teacher copies. */
   origin: string;
-  /** Lines up with a linked Course's name, past its chevron. */
   indented?: boolean;
 }
 
-/** The switch, copy button and confirms for one saved Course; the dev harness renders it with fakes. */
 export const FamilyLinkControl: React.FC<FamilyLinkControlProps> = ({
   course,
   origin,
@@ -110,10 +107,11 @@ export const FamilyLinkControl: React.FC<FamilyLinkControlProps> = ({
           </button>
         )}
         {busy && (
-          <Loader2
-            role="status"
-            aria-label={t('course.family.saving')}
-            className="h-4 w-4 animate-spin text-slate-400 motion-reduce:animate-none"
+          <Spinner
+            size="sm"
+            tone="muted"
+            label={t('course.family.saving')}
+            className="motion-reduce:animate-none"
           />
         )}
         <Toggle
@@ -168,10 +166,7 @@ export const FamilyLinkControl: React.FC<FamilyLinkControlProps> = ({
               className={`${primaryBtn} inline-flex items-center gap-1.5`}
             >
               {busy && (
-                <Loader2
-                  className="h-4 w-4 animate-spin motion-reduce:animate-none"
-                  aria-hidden="true"
-                />
+                <Spinner size="sm" className="motion-reduce:animate-none" />
               )}
               {confirm === 'on'
                 ? t('course.family.confirmOn.action')
@@ -197,13 +192,12 @@ export const FamilyLinkControl: React.FC<FamilyLinkControlProps> = ({
                 htmlFor={unshareId}
                 className="flex items-start gap-2 text-slate-900"
               >
-                <input
+                <Checkbox
                   id={unshareId}
-                  type="checkbox"
                   checked={unshare}
-                  onChange={(e) => setUnshare(e.target.checked)}
-                  {...tourAttr('classes.family-link-deck-private')}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-blue-primary"
+                  onChange={(checked) => setUnshare(checked)}
+                  anchor={tourAttr('classes.family-link-deck-private')}
+                  className="mt-0.5"
                 />
                 <span>{t('course.family.confirmOff.unshare')}</span>
               </label>
@@ -236,12 +230,10 @@ const FamilyLinkWithDrive: React.FC<{
   );
 };
 
-/** One Course's family link in My Classes; a class with no saved Course has nothing to share yet. */
 export const FamilyLinkSetup: React.FC<CourseGroupProps> = ({
   group,
   saveCourse,
 }) => {
-  // Read without useAuth so the class list still renders where no AuthProvider is mounted (its tests).
   const auth = useContext(AuthContext);
   if (!auth?.user || !group.course) return null;
   return (

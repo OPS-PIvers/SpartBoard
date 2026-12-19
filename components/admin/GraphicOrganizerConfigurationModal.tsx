@@ -1,14 +1,7 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { TextField } from '@/components/common/TextField';
 import React, { useState, useCallback, useMemo } from 'react';
-import {
-  X,
-  FileText,
-  Save,
-  Loader2,
-  ChevronLeft,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { X, FileText, Save, ChevronLeft, Plus, Trash2 } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -32,6 +25,10 @@ import { useDialog } from '@/context/useDialog';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { HexColorField } from './HexColorField';
 import { Modal } from '@/components/common/Modal';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 interface GraphicOrganizerConfigurationModalProps {
   isOpen: boolean;
@@ -98,10 +95,6 @@ export const GraphicOrganizerConfigurationModal: React.FC<
   const BUILDINGS = useAdminBuildings();
   const [selectedBuilding, setSelectedBuilding] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can hand back a legacy long-form id (e.g.
-  // `orono-high-school`) when an org's building doc predates the short-id
-  // migration, so buildings/buildingDefaults reads and writes below must
-  // key off the canonical id, not the raw selection.
   const canonicalId = canonicalBuildingId(selectedBuilding);
   const [globalConfig, setGlobalConfig] =
     useState<GraphicOrganizerGlobalConfig>(() =>
@@ -110,14 +103,12 @@ export const GraphicOrganizerConfigurationModal: React.FC<
 
   const [isSaving, setIsSaving] = useState(false);
 
-  // Selected Template State
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(
     null
   );
   const [currentTemplateDraft, setCurrentTemplateDraft] =
     useState<GraphicOrganizerTemplate | null>(null);
 
-  // Sync state if permission.config changes externally, avoiding useEffect.
   const [prevConfig, setPrevConfig] = useState(permission.config);
   if (permission.config !== prevConfig) {
     setPrevConfig(permission.config);
@@ -170,8 +161,6 @@ export const GraphicOrganizerConfigurationModal: React.FC<
     []
   );
 
-  // Per-building appearance defaults (seed new widget instances). Stored under
-  // `buildingDefaults`, separate from the custom-template `buildings` map above.
   const currentAppearanceDefaults: BuildingGraphicOrganizerDefaults =
     canonicalizeBuildingKeyedRecord(globalConfig.buildingDefaults ?? {})[
       canonicalId
@@ -204,7 +193,6 @@ export const GraphicOrganizerConfigurationModal: React.FC<
 
   const appearanceCardOpacity = currentAppearanceDefaults.cardOpacity ?? 1;
 
-  // Template Management
   const currentTemplates = useMemo(() => {
     return getBuildingConfig(selectedBuilding).templates;
   }, [getBuildingConfig, selectedBuilding]);
@@ -281,10 +269,9 @@ export const GraphicOrganizerConfigurationModal: React.FC<
     const layoutDef = LAYOUT_OPTIONS.find((l) => l.value === layout);
     if (!layoutDef) return;
 
-    // Initialize new nodes based on layout
     const newDefaultNodes: Record<string, string> = {};
     layoutDef.nodes.forEach((node) => {
-      newDefaultNodes[node] = ''; // Reset node labels
+      newDefaultNodes[node] = '';
     });
 
     setCurrentTemplateDraft({
@@ -332,13 +319,13 @@ export const GraphicOrganizerConfigurationModal: React.FC<
             </p>
           </div>
         </div>
-        <button
+        <IconButton
+          icon={<X className="h-5 w-5" />}
+          label="Close"
+          shape="square"
           onClick={onClose}
           {...tourTypeAttr('admin.widget-config.close', 'graphic-organizer')}
-          className="rounded-lg p-2 text-slate-400 hover:bg-slate-200 hover:text-slate-600 transition-colors"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        />
       </div>
 
       {/* Content */}
@@ -390,26 +377,19 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                   <label className="block text-sm font-bold text-slate-700 mb-1">
                     Default Template
                   </label>
-                  <select
+                  <Select
                     value={currentAppearanceDefaults.templateType ?? ''}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'graphic-organizer',
                       'templateType'
                     )}
-                    onChange={(e) => {
-                      const selected = e.target.value;
+                    onChange={(next) => {
+                      const selected = next;
                       updateAppearanceDefaults({
-                        // Empty = "no override"; persist as undefined so the
-                        // widget's own default (frayer) applies rather than
-                        // implying a stored value (mirrors the font sentinel).
-                        templateType:
-                          selected === ''
-                            ? undefined
-                            : (selected as GraphicOrganizerLayoutType),
+                        templateType: selected === '' ? undefined : selected,
                       });
                     }}
-                    className="w-full rounded-lg border-slate-300 shadow-xs focus:border-indigo-500 focus:ring-indigo-500"
                   >
                     <option value="">
                       Widget default (no override — Frayer)
@@ -419,7 +399,7 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                         {opt.label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 {/* Default Font Family */}
@@ -427,24 +407,20 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                   <label className="block text-sm font-bold text-slate-700 mb-1">
                     Default Font Family
                   </label>
-                  <select
+                  <Select
                     value={currentAppearanceDefaults.fontFamily ?? 'global'}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'graphic-organizer',
                       'fontFamily'
                     )}
-                    onChange={(e) => {
-                      const selected = e.target.value;
+                    onChange={(next) => {
+                      const selected = next;
                       updateAppearanceDefaults({
-                        // 'global' = inherit the dashboard font; persist as
-                        // undefined so saved configs only hold a concrete
-                        // FONTS id (mirrors TypographySettings behaviour).
                         fontFamily:
                           selected === 'global' ? undefined : selected,
                       });
                     }}
-                    className="w-full rounded-lg border-slate-300 shadow-xs focus:border-indigo-500 focus:ring-indigo-500"
                   >
                     {FONTS.map((f) => (
                       <option key={f.id} value={f.id}>
@@ -453,7 +429,7 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                           : `${f.label} (${f.icon})`}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 {/* Default Surface Colour */}
@@ -579,17 +555,17 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                           >
                             Edit
                           </Button>
-                          <button
+                          <IconButton
+                            icon={<Trash2 className="h-4 w-4" />}
+                            label="Delete Template"
+                            variant="danger"
+                            shape="square"
                             onClick={() => deleteTemplate(template.id)}
                             {...tourTypeAttr(
                               'admin.widget-config.remove',
                               'graphic-organizer'
                             )}
-                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Delete Template"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          />
                         </div>
                       </div>
                     ))}
@@ -600,17 +576,19 @@ export const GraphicOrganizerConfigurationModal: React.FC<
               currentTemplateDraft && (
                 <div className="animate-in fade-in slide-in-from-bottom-2 duration-200">
                   <div className="flex items-center gap-2 mb-6">
-                    <button
+                    <IconButton
+                      icon={<ChevronLeft className="h-5 w-5" />}
+                      label="Back"
+                      variant="muted"
+                      size="xs"
+                      shape="tight"
                       onClick={cancelTemplateEdit}
                       {...tourFieldAttr(
                         'admin.widget-config.field',
                         'graphic-organizer',
                         'backFromTemplate'
                       )}
-                      className="p-1 hover:bg-slate-100 rounded-sm text-slate-500"
-                    >
-                      <ChevronLeft className="h-5 w-5" />
-                    </button>
+                    />
                     <h3 className="text-lg font-bold text-slate-800">
                       {currentTemplateDraft.id.startsWith('template-') &&
                       !currentTemplates.find(
@@ -627,21 +605,19 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                       <label className="block text-sm font-bold text-slate-700 mb-1">
                         Template Name
                       </label>
-                      <input
-                        type="text"
+                      <TextField
                         value={currentTemplateDraft.name}
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'admin.widget-config.field',
                           'graphic-organizer',
                           'templateName'
                         )}
-                        onChange={(e) =>
+                        onChange={(v) =>
                           setCurrentTemplateDraft({
                             ...currentTemplateDraft,
-                            name: e.target.value,
+                            name: v,
                           })
                         }
-                        className="w-full rounded-lg border-slate-300 shadow-xs focus:border-indigo-500 focus:ring-indigo-500"
                         placeholder="e.g., Weekly Frayer Model"
                       />
                     </div>
@@ -651,26 +627,21 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                       <label className="block text-sm font-bold text-slate-700 mb-1">
                         Base Layout
                       </label>
-                      <select
+                      <Select
                         value={currentTemplateDraft.layout}
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'admin.widget-config.field',
                           'graphic-organizer',
                           'templateLayout'
                         )}
-                        onChange={(e) =>
-                          handleLayoutChange(
-                            e.target.value as GraphicOrganizerLayoutType
-                          )
-                        }
-                        className="w-full rounded-lg border-slate-300 shadow-xs focus:border-indigo-500 focus:ring-indigo-500"
+                        onChange={(next) => handleLayoutChange(next)}
                       >
                         {LAYOUT_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     {/* Font Family */}
@@ -678,27 +649,26 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                       <label className="block text-sm font-bold text-slate-700 mb-1">
                         Font Family
                       </label>
-                      <select
+                      <Select
                         value={currentTemplateDraft.fontFamily ?? 'sans'}
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'admin.widget-config.field',
                           'graphic-organizer',
                           'templateFontFamily'
                         )}
-                        onChange={(e) =>
+                        onChange={(next) =>
                           setCurrentTemplateDraft({
                             ...currentTemplateDraft,
-                            fontFamily: e.target.value as GlobalFontFamily,
+                            fontFamily: next,
                           })
                         }
-                        className="w-full rounded-lg border-slate-300 shadow-xs focus:border-indigo-500 focus:ring-indigo-500"
                       >
                         {FONT_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     {/* Node Default Labels */}
@@ -710,12 +680,16 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                         {Object.keys(currentTemplateDraft.defaultNodes).map(
                           (nodeKey) => (
                             <div key={nodeKey}>
-                              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                              <SectionLabel
+                                size="xs"
+                                weight="semibold"
+                                tracking="wider"
+                                space="xs"
+                              >
                                 {nodeKey}
-                              </label>
-                              <input
-                                type="text"
-                                {...tourFieldAttr(
+                              </SectionLabel>
+                              <TextField
+                                anchor={tourFieldAttr(
                                   'admin.widget-config.field',
                                   'graphic-organizer',
                                   `nodeLabel-${nodeKey}`
@@ -723,10 +697,9 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                                 value={
                                   currentTemplateDraft.defaultNodes[nodeKey]
                                 }
-                                onChange={(e) =>
-                                  handleNodeLabelChange(nodeKey, e.target.value)
+                                onChange={(v) =>
+                                  handleNodeLabelChange(nodeKey, v)
                                 }
-                                className="w-full rounded-md border-slate-300 shadow-xs text-sm focus:border-indigo-500 focus:ring-indigo-500"
                                 placeholder={`Enter ${nodeKey} text...`}
                               />
                             </div>
@@ -791,11 +764,7 @@ export const GraphicOrganizerConfigurationModal: React.FC<
             disabled={isSaving || !!editingTemplateId}
             className="gap-2"
           >
-            {isSaving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4" />
-            )}
+            {isSaving ? <Spinner size="sm" /> : <Save className="h-4 w-4" />}
             Apply Configuration
           </Button>
         </div>

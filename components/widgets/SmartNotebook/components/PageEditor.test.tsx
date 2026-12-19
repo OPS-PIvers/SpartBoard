@@ -3,11 +3,6 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { flushSync } from 'react-dom';
 import { PageEditor } from './PageEditor';
 
-// jsdom does not implement SVGGraphicsElement.getBBox or DOMMatrix; stub them
-// just enough to avoid render-time throws from the editor's geometry helpers.
-// The bug under test is in the pointer-up branch and does not depend on real
-// geometry. Done at module load so the stubs are in place before any
-// `render()` triggers an effect that calls into them.
 const svgProto = SVGElement.prototype as unknown as {
   getBBox: () => DOMRect;
   getScreenCTM: () => null;
@@ -17,7 +12,6 @@ svgProto.getBBox = () => new DOMRect(0, 0, 0, 0);
 svgProto.getScreenCTM = () => null;
 svgProto.getCTM = () => null;
 if (typeof (globalThis as { DOMMatrix?: unknown }).DOMMatrix !== 'function') {
-  // Real 2D affine semantics so zoom-scaled drags can be asserted on.
   class StubMatrix {
     a = 1;
     b = 0;
@@ -66,7 +60,6 @@ if (typeof (globalThis as { DOMMatrix?: unknown }).DOMMatrix !== 'function') {
   (globalThis as { DOMMatrix?: unknown }).DOMMatrix = StubMatrix;
 }
 
-/** getScreenCTM for a page zoomed to scale 2 with no pan. */
 const scaledCtm = (scale: number) => ({
   a: scale,
   b: 0,
@@ -81,7 +74,6 @@ const scaledCtm = (scale: number) => ({
     d: 1 / scale,
     e: 0,
     f: 0,
-    // Selection rendering composes root^-1 * object; identity is enough here.
     multiply: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
   }),
 });
@@ -99,43 +91,19 @@ const fire = (target: Element, type: string, props: PointerEventInit): void => {
 
 const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
-/**
- * Regression test: Escape-cancel stale onBlur in the inline text editor.
- *
- * Bug summary
- * -----------
- * When the user pressed Escape to cancel a text edit, React queued
- * `setEditing(null)` but the DOM blur event fired synchronously BEFORE
- * that state update was committed.  The `onBlur={applyTextEdit}` handler
- * ran with a stale closure where `editing` was still non-null, so it
- * called `writeTextLines` + `emitChange` — saving the text the user
- * intended to discard and firing `onChange` a second time.
- *
- * Fix: `cancellingRef.current = true` is set synchronously at the start
- * of the Escape branch; `applyTextEdit` short-circuits when it sees that
- * flag.  Identical pattern to RandomGroups.GroupDropZone (PR #1965).
- */
 describe('PageEditor — Escape-cancel must not commit stale text via onBlur', () => {
   it('does not call onChange when Escape cancels a modified text placeholder', async () => {
-    // Open a PageEditor in text-tool mode.
     const onChange = vi.fn();
     const { container } = render(
       <PageEditor tool="text" svg={TEST_SVG} onChange={onChange} />
     );
-    // Let the mount useEffect run (sets up the editable SVG DOM).
     await tick();
 
-    // The editor container is the inner div with onPointerDown.
     const editorDiv = container.querySelector(
       '[data-no-drag="true"] div'
     ) as HTMLElement;
     expect(editorDiv).toBeTruthy();
 
-    // Fire a text-tool pointerdown on empty canvas → creates a placeholder
-    // text object and opens the inline textarea editor.
-    // The container uses React synthetic pointer events (onPointerDown) so
-    // fireEvent is the right vehicle here; native dispatchEvent bypasses
-    // React's SyntheticEvent system and would not reach the handler.
     act(() => {
       fireEvent.pointerDown(editorDiv, {
         clientX: 400,
@@ -146,36 +114,19 @@ describe('PageEditor — Escape-cancel must not commit stale text via onBlur', (
       });
     });
 
-    // After React flushes, the textarea should be present.
     const textarea = container.querySelector('textarea');
-    // Fail loudly rather than silently passing — a phantom green would give
-    // false confidence that the cancellingRef guard is being exercised.
     expect(textarea).not.toBeNull();
-    if (!textarea) return; // TypeScript narrowing only; assertion above already fails
+    if (!textarea) return;
 
-    // Count onChange calls so far (one expected: the text-object insert).
     const callsAfterInsert = onChange.mock.calls.length;
 
-    // Simulate the user typing — now editing.value !== editing.initialValue,
-    // which is the exact precondition that triggers the stale-closure bug:
-    // the Escape handler won't call emitChange (it only does so for
-    // unchanged placeholders), so only the stale onBlur path produces the
-    // spurious second onChange call.
     fireEvent.change(textarea, { target: { value: 'Hello' } });
 
-    // Press Escape + blur in the same act() so React processes them in the
-    // same batch.  The sequence replicates the browser's synchronous
-    // focus-manager order:
-    //   1. keyDown schedules setEditing(null) → queued state update
-    //   2. blur fires (still inside the batch, before React commits)
-    //      → with the bug this calls applyTextEdit with stale editing
-    //      → with the fix it sees cancellingRef and exits early
     act(() => {
       fireEvent.keyDown(textarea, { key: 'Escape' });
       fireEvent.blur(textarea);
     });
 
-    // onChange must NOT have been called again after the insert.
     expect(onChange.mock.calls.length).toBe(callsAfterInsert);
   });
 });
@@ -191,18 +142,6 @@ describe('PageEditor — pointerup robustness', () => {
   });
 
   it('completes pointerup even when releasePointerCapture throws NotFoundError', async () => {
-    // Real-world quirk: implicit pointer capture can be released by the
-    // browser (pointercancel) or by React reconciliation between
-    // pointerdown and pointerup. In that case releasePointerCapture throws
-    // NotFoundError. Before this guard the throw aborted the handler before
-    // dragRef was cleared and before emitChange fired, so the dragged
-    // object followed the cursor forever after the user let go.
-    //
-    // We assert by spying on the onChange callback: it only fires after the
-    // handler completes past the release call, so a missing call signals the
-    // bug. We can't assert via subsequent pointermove because React 19's
-    // event system silently aborts further dispatch after a synchronous
-    // throw in a handler — that masks the on-screen symptom in jsdom.
     Element.prototype.releasePointerCapture = vi.fn().mockImplementation(() => {
       throw new DOMException('No active pointer', 'NotFoundError');
     });
@@ -223,8 +162,6 @@ describe('PageEditor — pointerup robustness', () => {
       buttons: 1,
       isPrimary: true,
     });
-    // Move past DRAG_THRESHOLD_PX so drag.moved flips and pointerup will
-    // attempt emitChange after releasing capture.
     fire(rect, 'pointermove', {
       clientX: 260,
       clientY: 220,
@@ -244,57 +181,14 @@ describe('PageEditor — pointerup robustness', () => {
   });
 });
 
-/**
- * Regression test: onChange ref must be current immediately after a
- * synchronous re-render (flushSync), not deferred to the next passive-effect
- * flush.
- *
- * Bug (fixed)
- * -----------
- * The original code used `useEffect(() => { onChangeRef.current = onChange; })`
- * (no dep array — fires after every render). Between the render commit and the
- * passive-effect flush there is a window where `onChangeRef.current` still
- * holds the PREVIOUS render's callback. In production this window is open for
- * at least one browser paint frame (~16 ms). Any synchronous call into the
- * editor during that window — e.g. a native window keydown handler invoking
- * `undo()` → `onChangeRef.current?.(prev)` — would silently call the stale
- * callback and miss the current one.
- *
- * Fix: assign refs in the render body so the ref is always current by the time
- * any handler fires. CLAUDE.md: "Assign refs directly in the render body —
- * no effect needed."
- *
- * Test strategy
- * -------------
- * 1. Render with onChange=fnA, make a drag edit (populates the undo stack and
- *    calls fnA once via emitChange).
- * 2. `flushSync(rerender with onChange=fnB)` — commits synchronously, but
- *    passive effects are NOT flushed (flushSync only runs layout effects).
- * 3. Dispatch a native `window` keydown Ctrl+Z — the capture-phase listener
- *    registered in the previous useEffect is still active. It calls `undo()`
- *    which calls `onChangeRef.current?.(prev)` synchronously.
- *    • Old code: `onChangeRef.current === fnA` (stale; effect hasn't fired) → FAIL
- *    • New code: `onChangeRef.current === fnB` (render-body update ran) → PASS
- *
- * Why this works in the test environment
- * ----------------------------------------
- * `flushSync` commits the React tree (runs synchronous render + layout
- * effects) but deliberately does NOT drain the passive-effect queue.
- * `window.dispatchEvent` fires synchronously — no act(), no timer, nothing
- * that could accidentally flush effects before the assertion.
- */
 describe('PageEditor — onChange ref is current immediately after flushSync re-render', () => {
   it('Ctrl+Z calls the NEW onChange after a flushSync prop swap, not the pre-swap one', async () => {
     const fnA = vi.fn();
     const fnB = vi.fn();
 
-    // Render in default select-mode so no textarea opens (editing stays null,
-    // which is required for the keydown handler to reach the undo branch).
     const { container, rerender } = render(
       <PageEditor svg={TEST_SVG} onChange={fnA} />
     );
-    // Let the mount useEffect run (sets up the editable SVG DOM and records
-    // initialSvgRef — required for emitChange to push onto the undo stack).
     await tick();
 
     const rect = container.querySelector('[data-edit-id]');
@@ -303,11 +197,6 @@ describe('PageEditor — onChange ref is current immediately after flushSync re-
         'PageEditor did not assign edit ids to foreground objects'
       );
 
-    // Drag the rect past DRAG_THRESHOLD_PX so the pointerup handler calls
-    // emitChange() → onChangeRef.current(serialized). This:
-    //   (a) calls fnA once, and
-    //   (b) pushes the pre-drag SVG baseline onto pastSvgStackRef
-    //       (required for undo() to have something to pop).
     fire(rect, 'pointerdown', {
       clientX: 200,
       clientY: 200,
@@ -330,24 +219,14 @@ describe('PageEditor — onChange ref is current immediately after flushSync re-
       isPrimary: true,
     });
 
-    // fnA must have been called (confirms emitChange ran and undo stack is set).
     expect(fnA).toHaveBeenCalled();
     fnA.mockClear();
     fnB.mockClear();
 
-    // Swap to fnB via flushSync: commits the React tree (layout effects run)
-    // but does NOT flush passive effects. With the old useEffect-based ref
-    // sync, `onChangeRef.current` still equals fnA at this point.
-    // With the render-body fix it already equals fnB.
     flushSync(() => {
       rerender(<PageEditor svg={TEST_SVG} onChange={fnB} />);
     });
 
-    // Dispatch a native capture-phase keydown on window.
-    // • This bypasses React's synthetic event system and act() entirely.
-    // • The listener registered during the previous useEffect is still active.
-    // • It is synchronous: no scheduler, no microtask, no effect flush.
-    // • The listener calls undo() → onChangeRef.current?.(prev).
     window.dispatchEvent(
       new KeyboardEvent('keydown', {
         key: 'z',
@@ -357,19 +236,11 @@ describe('PageEditor — onChange ref is current immediately after flushSync re-
       })
     );
 
-    // Old code (useEffect ref sync): passive effect hasn't run → fnA called → FAIL
-    // New code (render-body ref sync): ref updated during flushSync → fnB called → PASS
     expect(fnB).toHaveBeenCalled();
     expect(fnA).not.toHaveBeenCalled();
   });
 });
 
-/**
- * Zoom is a CSS transform on an ancestor of the SVG, so every pointer -> SVG
- * conversion goes through getScreenCTM and needs no scale-aware maths of its
- * own. These tests pin that: with a 2x CTM the editor must halve client
- * deltas when it writes SVG user units.
- */
 describe('PageEditor at zoom scale 2', () => {
   const originalCtm = svgProto.getScreenCTM;
 
@@ -444,7 +315,6 @@ describe('PageEditor at zoom scale 2', () => {
       isPrimary: true,
     });
 
-    // Client delta (60, 20) at scale 2 is a (30, 10) move in user units.
     expect(rect.getAttribute('transform')).toContain('30');
     expect(rect.getAttribute('transform')).toContain('10');
 
@@ -459,19 +329,6 @@ describe('PageEditor at zoom scale 2', () => {
   });
 });
 
-/**
- * Regression test: the notebook swallowed every board-level text paste.
- *
- * The paste listener is on `window` in capture phase and calls
- * `stopImmediatePropagation()` for any plain text, so a notebook open on a
- * board took Ctrl+V away from the Dock's smart paste — a teacher pasting a
- * Google Slides link got a text box in her notebook instead of an embed
- * widget, and no error. Two boards stay mounted, so a notebook on the board
- * she had just left could do it too.
- *
- * Fix: the editor claims the paste only after a pointer-down inside its own
- * widget.
- */
 describe('PageEditor — only claims Ctrl+V while the teacher is working in it', () => {
   const pasteText = (text: string): boolean => {
     const ev = new Event('paste', { bubbles: true, cancelable: true });
@@ -480,7 +337,6 @@ describe('PageEditor — only claims Ctrl+V while the teacher is working in it',
     });
     Object.defineProperty(ev, 'target', { value: document.body });
     window.dispatchEvent(ev);
-    // Smart paste in Dock.tsx skips a paste another handler already consumed.
     return ev.defaultPrevented;
   };
 
@@ -566,9 +422,6 @@ describe('PageEditor — only claims Ctrl+V while the teacher is working in it',
     expect(onChange).toHaveBeenCalled();
   });
 
-  // PageEditorOverlay keys PageEditor on the page number, so a page turn
-  // remounts it. Engagement has to survive that or the teacher loses the paste
-  // exactly when she wants it: flip to a blank page, Ctrl+V.
   it('keeps the paste across a page turn that remounts the editor', async () => {
     const onChange = vi.fn();
     const widget = document.createElement('div');
@@ -586,7 +439,6 @@ describe('PageEditor — only claims Ctrl+V while the teacher is working in it',
     );
     await tick();
 
-    // The teacher clicks the next-page control, which lives in the widget.
     act(() => {
       pageButton.focus();
       pageButton.dispatchEvent(
@@ -594,7 +446,6 @@ describe('PageEditor — only claims Ctrl+V while the teacher is working in it',
       );
     });
 
-    // The page turn remounts the editor — a new key in the real overlay.
     rerender(<PageEditor key="page-2" svg={TEST_SVG} onChange={onChange} />);
     await tick();
 
@@ -604,9 +455,6 @@ describe('PageEditor — only claims Ctrl+V while the teacher is working in it',
     document.body.removeChild(widget);
   });
 
-  // The keydown listener has the same window-capture reach. Undo/redo consume
-  // the event with no selection required, so a notebook on a background board
-  // swallowed the active board's Ctrl+Z.
   it('leaves Ctrl+Z for the board when nothing has been clicked in it', async () => {
     render(<PageEditor svg={TEST_SVG} onChange={vi.fn()} />);
     await tick();

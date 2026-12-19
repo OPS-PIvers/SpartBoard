@@ -17,16 +17,13 @@ import { FLAG_COLOR_PALETTE } from './flagColors';
 
 export type GradebookConfigSource = 'builtin' | 'personal' | 'plc' | 'district';
 
-/** One configuration as the settings modal lists it (D16). */
 export interface GradebookConfigEntry {
-  /** `builtin`, or `{source}:{id}`; also the select option value. */
   key: string;
   ref: GradebookConfigRef | null;
   source: GradebookConfigSource;
   name: string;
   body: GradebookSettingsBody;
   readOnly: boolean;
-  /** District configuration marked as its buildings' default. */
   isDefault?: boolean;
 }
 
@@ -63,10 +60,6 @@ export const BUILTIN_CONFIG_ENTRY: GradebookConfigEntry = {
   readOnly: true,
 };
 
-/**
- * D16: a class with a state doc uses its `configRef` (null = built-in defaults); a class with
- * no doc yet starts on the single published PLC set, then the district default, then built-in.
- */
 export function resolveClassConfig(
   rosterId: string,
   classRefs: ReadonlyMap<string, GradebookConfigRef | null>,
@@ -97,7 +90,6 @@ export function nextFreeFlagKey(
 export type FlagKeyCheck =
   { ok: true; key: string } | { ok: false; message: string };
 
-/** D14: one letter, not P, unused by another flag. */
 export function checkFlagKey(
   raw: string,
   flags: readonly GradebookFlagDef[],
@@ -139,7 +131,6 @@ export function newCategory(
   return { id, name: `Category ${n}`, weight: 0 };
 }
 
-/** Restores the two defaults, reusing the first two ids so their columns stay put (D13). */
 export function restoreDefaultCategories(
   categories: readonly GradebookCategory[]
 ): GradebookCategory[] {
@@ -161,7 +152,6 @@ export function duplicateName(entry: GradebookConfigEntry): string {
     : entry.name;
 }
 
-/** D16 toast after checking or unchecking a class in Applies to. */
 export function applyToastText(
   className: string,
   target: GradebookConfigEntry,
@@ -190,7 +180,6 @@ const SETTINGS_KEYS = [
   'autoFlags',
 ] as const;
 
-/** A stored configuration body, filled from the defaults where a key is missing. */
 export function parseSettingsBody(
   raw: Record<string, unknown>,
   fallbackName: string
@@ -200,7 +189,6 @@ export function parseSettingsBody(
   return out as unknown as GradebookSettingsBody;
 }
 
-/** Only the body keys, deep-copied, for a write. */
 export function pickSettingsBody(
   body: GradebookSettingsBody
 ): GradebookSettingsBody {
@@ -215,7 +203,6 @@ export function parseProficiencyScale(
   return parseScale(raw) ?? DEFAULT_PROFICIENCY_SCALE;
 }
 
-/** `gradebook_district_configs/{id}` as the admin tab and teacher modal read it. */
 export interface DistrictConfig {
   id: string;
   body: GradebookSettingsBody;
@@ -239,7 +226,6 @@ export function parseDistrictConfig(
   };
 }
 
-/** True when a targeted building list overlaps the teacher's buildings, legacy ids included. */
 export function inBuildings(
   targeted: readonly string[],
   mine: readonly string[]
@@ -248,7 +234,6 @@ export function inBuildings(
   return canonicalizeBuildingIds(targeted).some((b) => set.has(b));
 }
 
-/** D16: other district configurations that must drop their default when `id` becomes one. */
 export function defaultsToClear(
   configs: readonly DistrictConfig[],
   id: string,
@@ -259,7 +244,6 @@ export function defaultsToClear(
   );
 }
 
-/** D8: only ClassLink and test-class rosters match students by a stable uid. */
 export function gradebookClassOptions(
   rosters: readonly {
     id: string;
@@ -273,7 +257,6 @@ export function gradebookClassOptions(
     .map((r) => ({ id: r.id, name: r.name }));
 }
 
-/** The new bottom level splits the current bottom range in half; null when there is no room. */
 export function addScaleLevel(
   scale: ProficiencyScale
 ): ProficiencyScale | null {

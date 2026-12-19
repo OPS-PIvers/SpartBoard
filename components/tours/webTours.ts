@@ -32,8 +32,8 @@ import { buildTourContent, GL_TOURS_COLLECTION } from './tourSnapshot';
 import { newWebTour } from './web/recordedSteps';
 import { firstTargetedIndex } from './web/tourSequence';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
+import { uploadDistrictMetadata } from '@/utils/sessionDistrict';
 
-// Web tour storage (docs/plans/CHROME_EXTENSION.md T6): admin-only drafts, staff-only snapshots and pictures.
 export const WEB_TOURS_COLLECTION = 'building_web_tours';
 export const WEB_TOUR_PICTURES_PREFIX = 'web_tour_pictures';
 export const WEB_TOUR_PICTURE_MAX_BYTES = 5 * 1024 * 1024;
@@ -48,14 +48,12 @@ export type WebTourPictureType = keyof typeof PICTURE_TYPES;
 const draftRef = (setId: string) => doc(db, WEB_TOURS_COLLECTION, setId);
 const snapshotRef = (setId: string) => doc(db, GL_TOURS_COLLECTION, setId);
 
-/** Firestore-safe copy of a set (no undefined values). */
 const stored = (set: GuidedLearningSet): Record<string, unknown> =>
   JSON.parse(JSON.stringify(normalizeGuidedLearningSet(set))) as Record<
     string,
     unknown
   >;
 
-/** True when a path is a picture file inside this set's own folder. */
 export function isWebTourPicturePath(setId: string, path: string): boolean {
   const prefix = `${WEB_TOUR_PICTURES_PREFIX}/${setId}/`;
   return (
@@ -67,7 +65,6 @@ export function isWebTourPicturePath(setId: string, path: string): boolean {
   );
 }
 
-/** Every picture path the set's web steps point at, limited to the set's own folder. */
 export function webTourPicturePaths(
   setId: string,
   set: { steps?: unknown } | null | undefined
@@ -80,7 +77,6 @@ export function webTourPicturePaths(
         web?: { picture?: { path?: unknown; original?: { path?: unknown } } };
       } | null
     )?.web?.picture;
-    // A draft's uncropped capture counts too; a published copy never has one.
     for (const path of [picture?.path, picture?.original?.path]) {
       if (typeof path === 'string' && isWebTourPicturePath(setId, path))
         out.add(path);
@@ -89,10 +85,8 @@ export function webTourPicturePaths(
   return out;
 }
 
-// The server sets `until`; a browser clock running ahead must not sweep a picture a restore still needs.
 const CLOCK_SKEW_MS = 24 * 60 * 60 * 1000;
 
-/** The draft's live revision picture entries (X18); expired or malformed ones drop out. */
 const liveRevisionPictures = (
   kept: unknown,
   now: number
@@ -109,7 +103,6 @@ const liveRevisionPictures = (
       : [];
   });
 
-/** Pictures a Claude step-list revision still references, until that revision expires (X18). */
 export function revisionPicturePaths(
   setId: string,
   set: { webRevisionPictures?: unknown } | null | undefined,
@@ -122,10 +115,8 @@ export function revisionPicturePaths(
   );
 }
 
-// Stamps this tab wrote, so the open editor's watch tells its own saves from Claude's.
 const ownStamps = new Map<string, Set<number>>();
 
-/** True when this tab saved the draft with this updatedAt. */
 export const isOwnWebTourStamp = (setId: string, updatedAt: number): boolean =>
   ownStamps.get(setId)?.has(updatedAt) ?? false;
 
@@ -138,7 +129,6 @@ const stampFor = (setId: string): number => {
   return now;
 };
 
-/** Who made the tour: the stored author wins, and a tour saved for the first time gets the signed-in person. */
 function authorOf(
   set: GuidedLearningSet,
   saved: { exists: boolean; authorUid: unknown; authorName: unknown } | null
@@ -154,13 +144,11 @@ function authorOf(
     pair(saved?.authorUid, saved?.authorName) ??
     pair(set.authorUid, set.authorName);
   if (kept) return kept;
-  // An offline save can't tell a new tour from an old one, so it never stamps.
   if (!saved || saved.exists) return {};
   const me = auth.currentUser;
   return pair(me?.uid, me?.displayName ?? me?.email) ?? {};
 }
 
-/** Who is saving now, and when; nothing when signed out. */
 function changedBy(at: number): {
   updatedByUid?: string;
   updatedByName?: string;
@@ -176,16 +164,12 @@ function changedBy(at: number): {
   };
 }
 
-/** Someone else saved this tour after the copy being saved was loaded. */
 export class WebTourSaveConflict extends Error {}
 
-/** Saves a web tour draft; with `base`, refuses to overwrite a save made elsewhere since then. Admins only (rules). */
 export async function saveWebTourDraft(
   set: GuidedLearningSet,
   opts?: { base?: number }
 ): Promise<void> {
-  // A copy loaded before a Claude step edit lacks its revision pictures, so the stored list is merged in.
-  // Offline the read fails; the write still has to queue, so it keeps the copy's own list.
   const saved = await getDoc(draftRef(set.id)).then(
     (snap) => ({
       exists: snap.exists(),
@@ -228,9 +212,7 @@ export async function saveWebTourDraft(
   await setDoc(draftRef(set.id), data);
 }
 
-/** Saves a blank web tour draft so the editor can open on it. */
 export async function createWebTourDraft(): Promise<GuidedLearningSet> {
-  // Stamped up front so the editor that made it knows its author (Delete) and an offline first save still carries it.
   const me = auth.currentUser;
   const name = me?.displayName ?? me?.email;
   const set: GuidedLearningSet = {
@@ -241,7 +223,6 @@ export async function createWebTourDraft(): Promise<GuidedLearningSet> {
   return set;
 }
 
-/** The saved draft, or null when there is none. */
 export async function loadWebTourDraft(
   setId: string
 ): Promise<GuidedLearningSet | null> {
@@ -253,7 +234,6 @@ export async function loadWebTourDraft(
   });
 }
 
-/** Watches one draft for saves made outside this tab (Claude, another tab); returns the unsubscribe. */
 export function watchWebTourDraft(
   setId: string,
   onSaved: (set: GuidedLearningSet) => void
@@ -261,7 +241,6 @@ export function watchWebTourDraft(
   return onSnapshot(
     draftRef(setId),
     (snap) => {
-      // Pending writes count too: this tab's own saves carry its stamps, and a side save keeps the stamp it sits on.
       if (!snap.exists()) return;
       const updatedAt: unknown = snap.get('updatedAt');
       if (typeof updatedAt !== 'number' || isOwnWebTourStamp(setId, updatedAt))
@@ -285,13 +264,11 @@ const fromDraftDoc = (
     id: snap.id,
   });
 
-/** Every web tour draft, once. Admins only (rules). */
 export async function listWebTourDrafts(): Promise<GuidedLearningSet[]> {
   const snap = await getDocs(collection(db, WEB_TOURS_COLLECTION));
   return snap.docs.map(fromDraftDoc);
 }
 
-/** Watches every web tour draft until the returned cleanup runs. Admins only (rules). */
 export function watchWebTourDrafts(
   onChange: (sets: GuidedLearningSet[]) => void,
   onError?: (err: unknown) => void
@@ -306,12 +283,10 @@ export function watchWebTourDrafts(
   );
 }
 
-/** Deletes the draft; the server then removes its snapshot and pictures. */
 export async function deleteWebTourDraft(setId: string): Promise<void> {
   await deleteDoc(draftRef(setId));
 }
 
-/** Saves the draft's check run (C13) without counting as an edit. */
 export async function setWebTourCheckRun(
   setId: string,
   run: WebTourCheckRun
@@ -319,7 +294,6 @@ export async function setWebTourCheckRun(
   await updateDoc(draftRef(setId), { webTourChecked: run });
 }
 
-/** Saves the draft's suggested fixes and dismissals (C14) without counting as an edit. */
 export async function setWebTourFixes(
   set: Pick<GuidedLearningSet, 'id' | 'webSuggestions' | 'webFixDismissed'>
 ): Promise<void> {
@@ -329,7 +303,6 @@ export async function setWebTourFixes(
   });
 }
 
-/** Saves a copy of the draft under a new id, with its own copies of the pictures; never published. */
 export async function duplicateWebTourDraft(
   set: GuidedLearningSet
 ): Promise<GuidedLearningSet> {
@@ -342,7 +315,6 @@ export async function duplicateWebTourDraft(
   };
   const uploaded: string[] = [];
   try {
-    // Every upload settles first, so a failure can't leave one finishing after the cleanup.
     const steps = await Promise.allSettled(
       set.steps.map(async (step) => {
         const picture = step.web?.picture;
@@ -351,7 +323,6 @@ export async function duplicateWebTourDraft(
         const type = (Object.keys(PICTURE_TYPES) as WebTourPictureType[]).find(
           (k) => PICTURE_TYPES[k] === ext
         );
-        // A picture outside the set's own folder can't be copied, so the copy goes without it.
         if (!type || !isWebTourPicturePath(set.id, picture.path)) {
           return { ...step, web: { ...step.web, picture: undefined } };
         }
@@ -362,7 +333,6 @@ export async function duplicateWebTourDraft(
           type
         );
         uploaded.push(path);
-        // The uncropped capture stays with the source tour, so the copy starts without one.
         const { original: _original, ...kept } = picture;
         return { ...step, web: { ...step.web, picture: { ...kept, path } } };
       })
@@ -374,7 +344,6 @@ export async function duplicateWebTourDraft(
     );
     await saveWebTourDraft(copy);
   } catch (err) {
-    // No draft means no delete trigger, so remove the pictures already copied.
     await Promise.allSettled(
       uploaded.map((p) => deleteObject(ref(storage, p)))
     );
@@ -383,7 +352,6 @@ export async function duplicateWebTourDraft(
   return copy;
 }
 
-/** Uploads one step picture under a new random name and returns its Storage path (never a download URL). */
 export async function uploadWebTourPicture(
   setId: string,
   bytes: Blob,
@@ -396,16 +364,17 @@ export async function uploadWebTourPicture(
   if (!isWebTourPicturePath(setId, path)) {
     throw new Error('Invalid set id');
   }
-  await uploadBytes(ref(storage, path), bytes, { contentType });
+  await uploadBytes(ref(storage, path), bytes, {
+    contentType,
+    ...(await uploadDistrictMetadata()),
+  });
   return path;
 }
 
-/** Reads a step picture through the SDK, so district staff rules apply. */
 export async function loadWebTourPicture(path: string): Promise<ArrayBuffer> {
   return getBytes(ref(storage, path), WEB_TOUR_PICTURE_MAX_BYTES);
 }
 
-/** Publishes the saved draft as the staff-only snapshot, then deletes pictures only the previous one used, except any in `keep`. */
 export async function publishWebTour(
   setId: string,
   uid: string,
@@ -414,10 +383,8 @@ export async function publishWebTour(
 ): Promise<void> {
   const draft = await loadWebTourDraft(setId);
   if (!draft) throw new Error('Web tour draft not found');
-  // A tour of Message steps alone has nowhere to open (X8).
   if (firstTargetedIndex(draft.steps) < 0)
     throw new Error('A web tour needs at least one step with a target');
-  // The caller's publish gate runs on the exact draft being published; a throw aborts.
   check?.(draft);
   const previous = await getDoc(snapshotRef(setId));
   if (previous.exists() && previous.get('surface') !== 'web') {
@@ -436,7 +403,6 @@ export async function publishWebTour(
     setId,
     previous.exists() ? (previous.get('set') as { steps?: unknown }) : null
   );
-  // Re-read the draft so a picture saved back into it since the publish started is kept.
   const latest = await loadWebTourDraft(setId);
   const kept = webTourPicturePaths(setId, draft);
   webTourPicturePaths(setId, latest).forEach((p) => kept.add(p));
@@ -447,17 +413,14 @@ export async function publishWebTour(
   await Promise.all(
     stale.map((p) =>
       deleteObject(ref(storage, p)).catch((err: unknown) => {
-        // A leftover file is harmless; the draft delete trigger clears the folder.
         logError('publishWebTour picture cleanup', err, { path: p });
       })
     )
   );
 }
 
-/** Files younger than this may be uploads another session hasn't saved into the draft yet. */
 export const ORPHAN_GRACE_MS = 10 * 60 * 1000;
 
-/** Deletes the tour's stored pictures that neither the draft, the published copy, a Claude revision nor `keep` uses; `replaced` (this editor's own past pictures) skip the age wait. */
 export async function sweepWebTourPictures(
   setId: string,
   opts: { keep?: Iterable<string>; replaced?: Iterable<string> } = {},
@@ -468,7 +431,6 @@ export async function sweepWebTourPictures(
     loadWebTourDraft(setId),
     getDoc(snapshotRef(setId)),
   ]);
-  // A deleted draft's folder goes with it on the server.
   if (!draft) return [];
   const used = webTourPicturePaths(setId, draft);
   revisionPicturePaths(setId, draft, now).forEach((p) => used.add(p));

@@ -8,32 +8,7 @@ import {
   tokenizeInline,
   type InlineToken,
 } from './notesMarkdownGrammar';
-
-/**
- * Minimal, dependency-free, XSS-safe markdown renderer for PLC notes
- * (Decision 2.5b — "a small safe renderer … no new heavy dep").
- *
- * It returns React elements (never `dangerouslySetInnerHTML`), so user text is
- * always escaped by React. Supported block grammar — deliberately small,
- * matching the agenda → decisions → action-items meeting template:
- *
- *   # / ## / ### heading        → <h1>/<h2>/<h3>
- *   - item  /  * item           → bulleted list
- *   1. item                     → numbered list
- *   - [ ] item  /  - [x] item   → checklist (read-only checkbox glyph)
- *   > quote                     → blockquote
- *   plain line                  → paragraph
- *   blank line                  → paragraph break
- *
- * Inline grammar inside any block text:
- *   **bold**  __bold__          → <strong>
- *   *italic*  _italic_          → <em>
- *   `code`                      → <code>
- *   \*  \_  \#  (backslash)     → the literal character
- *
- * Unsupported syntax (images, raw HTML, links) is rendered as literal text —
- * there is no URL handling at all, so there is no anchor-injection surface.
- */
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 function renderTokens(
   tokens: InlineToken[],
@@ -91,7 +66,6 @@ interface BlockParagraph {
 type Block =
   BlockBullet | BlockOrdered | BlockHeading | BlockQuote | BlockParagraph;
 
-/** Parse the markdown body into a flat list of blocks. */
 function parseBlocks(body: string): Block[] {
   const lines = body.replace(/\r\n/g, '\n').split('\n');
   const blocks: Block[] = [];
@@ -175,8 +149,6 @@ function parseBlocks(body: string): Block[] {
       continue;
     }
 
-    // Plain text — accumulate into the current paragraph (soft-wrapped lines
-    // join with a space).
     flushBullet();
     flushOrdered();
     paragraphBuf.push(line.trim());
@@ -190,10 +162,6 @@ interface NotesMarkdownProps {
   body: string;
 }
 
-/**
- * Render PLC note markdown as escaped React nodes. Returns `null` for an empty
- * body so callers can show their own empty-state.
- */
 export const NotesMarkdown: React.FC<NotesMarkdownProps> = ({ body }) => {
   const blocks = React.useMemo(() => parseBlocks(body), [body]);
   if (blocks.length === 0) return null;
@@ -222,12 +190,17 @@ export const NotesMarkdown: React.FC<NotesMarkdownProps> = ({ body }) => {
               );
             }
             return (
-              <h4
+              <SectionLabel
+                as="h4"
+                size="sm"
+                tracking="wide"
+                tone="secondary"
+                space="none"
+                className="mt-1"
                 key={key}
-                className="text-sm font-bold uppercase tracking-wide text-slate-600 mt-1"
               >
                 {renderInline(block.text, key)}
-              </h4>
+              </SectionLabel>
             );
           }
           case 'bullet':

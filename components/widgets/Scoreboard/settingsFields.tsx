@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useDashboard } from '@/context/useDashboard';
 import { ImportClassSelect } from '@/components/common/ImportClassSelect';
 import { useImportClass } from '@/components/common/useImportClass';
@@ -9,7 +9,6 @@ import {
   RandomConfig,
   RandomGroup,
 } from '@/types';
-import { useDebounce } from '@/hooks/useDebounce';
 import {
   Plus,
   Trash2,
@@ -28,49 +27,19 @@ import { useRosterGroupsGate } from '@/hooks/useRosterGroupsGate';
 import { Button } from '@/components/common/Button';
 import {
   SCOREBOARD_COLORS as TEAM_COLORS,
-  scoreboardTeamLetter,
+  nextScoreboardTeamName,
 } from '@/config/scoreboard';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { useTranslation } from 'react-i18next';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { groupMakerGroups } from '@/utils/rosterGroups';
 import { appendScoreHistory } from './history';
-
-const TeamNameInput: React.FC<
-  {
-    value: string;
-    onUpdate: (val: string) => void;
-    placeholder?: string;
-    className?: string;
-  } & React.InputHTMLAttributes<HTMLInputElement>
-> = ({ value, onUpdate, placeholder, className, ...rest }) => {
-  const [localValue, setLocalValue] = React.useState(value);
-  const [prevValue, setPrevValue] = React.useState(value);
-  const debouncedValue = useDebounce(localValue, 500);
-
-  // Sync with prop changes (e.g. undo/redo) using derived state
-  if (value !== prevValue) {
-    setPrevValue(value);
-    setLocalValue(value);
-  }
-
-  // Sync debounced value to parent
-  useEffect(() => {
-    if (debouncedValue !== value) {
-      onUpdate(debouncedValue);
-    }
-  }, [debouncedValue, value, onUpdate]);
-
-  return (
-    <input
-      value={localValue}
-      onChange={(e) => setLocalValue(e.target.value)}
-      className={className}
-      placeholder={placeholder}
-      {...rest}
-    />
-  );
-};
+import { randomizerGroups } from './groupTeams';
+import { Checkbox } from '@/components/common/Checkbox';
+import { TeamNameInput } from './components/TeamNameInput';
+import { renameTeam } from './renameTeam';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 export const ScoreboardSettings: React.FC<{
   widget: WidgetData;
@@ -87,7 +56,6 @@ export const ScoreboardSettings: React.FC<{
   const teams = Array.isArray(config.teams) ? config.teams : [];
   const layout = config.layout ?? 'cards';
 
-  // While teams follow a connected Randomizer, its groups decide which teams exist.
   const connectionsOn = useConnectionsEnabled();
   const leaderId = connectionsOn
     ? followLeaderId(
@@ -103,13 +71,16 @@ export const ScoreboardSettings: React.FC<{
       )
     : undefined;
 
-  // A Review leader also owns the teams; its next sync overwrites hand edits.
   const leaderIsReview =
     !!leaderId &&
     activeDashboard?.widgets.some(
       (w) => w.id === leaderId && w.type === 'review'
     ) === true;
-  const teamsFollowed = !!leaderRandomizer || leaderIsReview;
+  const randomizerLeads =
+    !!leaderRandomizer &&
+    !config.liveQuizWidgetId &&
+    randomizerGroups(leaderRandomizer.config as RandomConfig) !== null;
+  const teamsFollowed = randomizerLeads || leaderIsReview;
 
   const editConnection = () => {
     if (!activeDashboard || !leaderRandomizer) return;
@@ -117,7 +88,6 @@ export const ScoreboardSettings: React.FC<{
       activeDashboard.connections,
       activeDashboard.widgets
     );
-    // The Randomizer's Sequence opens with this Follow as a side card; otherwise the Follow alone.
     const target =
       live.find(
         (c) =>
@@ -141,9 +111,7 @@ export const ScoreboardSettings: React.FC<{
     }
   };
 
-  // --- Class groups (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D17/D20) ---
   const rosterGroupsEnabled = useRosterGroupsGate();
-  // Resync reads the class the linked teams came from.
   const linkedRosterId =
     rosters.find((r) =>
       r.groups?.some((g) =>
@@ -176,8 +144,6 @@ export const ScoreboardSettings: React.FC<{
     const onRoster = new Set(activeRoster.students.map((st) => st.id));
     const newTeams: ScoreboardTeam[] = rosterGroups.map((group, i) => ({
       id: crypto.randomUUID(),
-      // Default off: a group can be named "Tier 3 Intervention" and a team
-      // name is projected (D17).
       name: useGroupNames
         ? group.name
         : t('widgetSettings.scoreboard.classTeamName', { count: i + 1 }),
@@ -195,9 +161,6 @@ export const ScoreboardSettings: React.FC<{
     );
   };
 
-  // Seed once, then independent (D20). Membership is refreshed only here, and
-  // never the name or the score — a mid-competition rewrite of who earned what
-  // is exactly what the explicit action exists to avoid.
   const resyncMembers = () => {
     if (!activeRoster) return;
     const onRoster = new Set(activeRoster.students.map((st) => st.id));
@@ -207,8 +170,6 @@ export const ScoreboardSettings: React.FC<{
       if (!team.linkedRosterGroupId) return team;
       const group = rosterGroups.find((g) => g.id === team.linkedRosterGroupId);
       if (!group) {
-        // The group was deleted. Keep the team and its score, drop the dead
-        // link — rebuilt explicitly so no `undefined` field reaches Firestore.
         unlinked++;
         const stripped: ScoreboardTeam = {
           id: team.id,
@@ -245,14 +206,12 @@ export const ScoreboardSettings: React.FC<{
     updateWidget(widget.id, { config: { ...config, layout: next } });
   };
 
-  // Find Random Widget
   const randomWidget = useMemo(
     () => activeDashboard?.widgets.find((w) => w.type === 'random'),
     [activeDashboard]
   );
 
   const importFromRandom = () => {
-    // We already check this in the onClick, but keeping it here for safety
     if (!randomWidget) {
       addToast(t('widgetSettings.scoreboard.noRandomizer'), 'error');
       return;
@@ -270,13 +229,11 @@ export const ScoreboardSettings: React.FC<{
     ) {
       const groups = lastResult as RandomGroup[];
       const newTeams: ScoreboardTeam[] = groups.map((g, i) => {
-        // If the random group has an ID, use it to lookup shared name
         let name = t('widgetSettings.scoreboard.groupName', { count: i + 1 });
         let linkedGroupId: string | undefined = undefined;
 
         if (g.id) {
           linkedGroupId = g.id;
-          // Try to find shared name
           const shared = activeDashboard?.sharedGroups?.find(
             (sg) => sg.id === g.id
           );
@@ -309,20 +266,11 @@ export const ScoreboardSettings: React.FC<{
   };
 
   const addTeam = () => {
-    // First unused letter, so deleting "Team B" frees that name again.
-    const taken = new Set(
-      teams.map((team) => team.name.trim().toLocaleLowerCase())
+    const name = nextScoreboardTeamName(
+      teams.map((team) => team.name),
+      (count) => t('widgetSettings.scoreboard.teamName', { count }),
+      (letter) => t('widgetSettings.scoreboard.teamLetterName', { letter })
     );
-    let letterIndex = 0;
-    let name = t('widgetSettings.scoreboard.teamName', {
-      letter: scoreboardTeamLetter(letterIndex),
-    });
-    while (taken.has(name.trim().toLocaleLowerCase())) {
-      letterIndex += 1;
-      name = t('widgetSettings.scoreboard.teamName', {
-        letter: scoreboardTeamLetter(letterIndex),
-      });
-    }
 
     const newTeam: ScoreboardTeam = {
       id: crypto.randomUUID(),
@@ -342,31 +290,11 @@ export const ScoreboardSettings: React.FC<{
   };
 
   const updateTeamName = (id: string, name: string) => {
-    const team = teams.find((t) => t.id === id);
-    if (team?.linkedGroupId) {
-      // Update shared group name
-      const sharedGroups = activeDashboard?.sharedGroups ?? [];
-      const existing = sharedGroups.find((g) => g.id === team.linkedGroupId);
-
-      let newSharedGroups;
-      if (existing) {
-        newSharedGroups = sharedGroups.map((g) =>
-          g.id === team.linkedGroupId ? { ...g, name } : g
-        );
-      } else {
-        // Should not happen if data is consistent, but safe fallback
-        newSharedGroups = [...sharedGroups, { id: team.linkedGroupId, name }];
-      }
-
-      updateDashboard({ sharedGroups: newSharedGroups });
+    const renamed = renameTeam(teams, activeDashboard?.sharedGroups, id, name);
+    if (renamed.sharedGroups) {
+      updateDashboard({ sharedGroups: renamed.sharedGroups });
     }
-
-    updateWidget(widget.id, {
-      config: {
-        ...config,
-        teams: teams.map((t) => (t.id === id ? { ...t, name } : t)),
-      },
-    });
+    updateWidget(widget.id, { config: { ...config, teams: renamed.teams } });
   };
 
   const handleReset = () => {
@@ -468,9 +396,16 @@ export const ScoreboardSettings: React.FC<{
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2 text-indigo-900">
               <Users className="w-4 h-4" />
-              <span className="text-xs font-black uppercase tracking-wider">
+              <SectionLabel
+                as="span"
+                size="xs"
+                weight="black"
+                tracking="wider"
+                tone="inherit"
+                block={false}
+              >
                 {t('widgetSettings.scoreboard.importRandomizer')}
-              </span>
+              </SectionLabel>
             </div>
             <Button
               size="sm"
@@ -503,17 +438,22 @@ export const ScoreboardSettings: React.FC<{
           <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col gap-3">
             <div className="flex items-center gap-2 text-slate-700">
               <Users className="w-4 h-4" />
-              <span className="text-xs font-black uppercase tracking-wider">
+              <SectionLabel
+                as="span"
+                size="xs"
+                weight="black"
+                tracking="wider"
+                tone="inherit"
+                block={false}
+              >
                 {t('widgetSettings.scoreboard.classGroups')}
-              </span>
+              </SectionLabel>
             </div>
             <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={useGroupNames}
-                onChange={(e) => setUseGroupNames(e.target.checked)}
-                className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-                {...tourAttr(
+                onChange={(checked) => setUseGroupNames(checked)}
+                anchor={tourAttr(
                   'widget-settings.scoreboard.use-group-names',
                   widget.id,
                   widget.type
@@ -626,7 +566,7 @@ export const ScoreboardSettings: React.FC<{
               <TeamNameInput
                 value={team.name}
                 onUpdate={(val) => updateTeamName(team.id, val)}
-                className="flex-1 text-xs font-bold text-slate-700 bg-transparent outline-hidden"
+                className="flex-1 font-bold"
                 placeholder={t('widgetSettings.scoreboard.teamNamePlaceholder')}
                 {...tourFieldAttr(
                   'widget-settings.scoreboard.team-name',
@@ -648,18 +588,20 @@ export const ScoreboardSettings: React.FC<{
                 {team.score}
               </div>
               {!teamsFollowed && (
-                <button
+                <IconButton
+                  icon={<Trash2 className="w-3.5 h-3.5" />}
+                  label={t('widgetSettings.scoreboard.removeTeam')}
+                  variant="danger-hover"
+                  size="sm"
+                  shape="square"
                   onClick={() => removeTeam(team.id)}
-                  className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                   {...tourFieldAttr(
                     'widget-settings.scoreboard.delete-team',
                     widget.type,
                     `team-${teamIndex + 1}`
                   )}
                   data-tour-widget={widget.id}
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                />
               )}
             </div>
           ))}

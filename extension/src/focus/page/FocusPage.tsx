@@ -1,11 +1,10 @@
-// The student's focus page (docs/plans/CHROME_EXTENSION.md F10); its wording waits on Paul's OK (G5).
 import React, { useEffect, useState } from 'react';
 import {
   chromeMuted,
   focusRing,
   primaryBtn,
 } from '@/components/common/lightChrome';
-import { FOCUS_FULLSCREEN_MESSAGE, NOTICE_TEXT } from '../pageNotice';
+import { coverCopyFor, FOCUS_FULLSCREEN_MESSAGE } from '../pageNotice';
 import { parkedOriginal } from '../enforce';
 import {
   FOCUS_ENDED_KEY,
@@ -19,10 +18,14 @@ import {
 const siteLabel = (site: { host: string; path: string }) =>
   `${site.host}${site.path}`;
 
-export const PARKED_TITLE = 'Paused for focus time';
-export const PARKED_TEXT = 'This tab comes back when focus time ends.';
+export function browserLanguage(): string | undefined {
+  try {
+    return chrome.i18n.getUILanguage();
+  } catch {
+    return undefined;
+  }
+}
 
-/** What the page's own address says: a parked tab (F10) or a blocked site sent here (F2). */
 export function pageMode(search: string): 'parked' | 'notice' | 'plain' {
   const params = new URLSearchParams(search);
   if (params.has('parked')) return 'parked';
@@ -33,19 +36,17 @@ export const FocusView: React.FC<{
   state: FocusLocalState | null;
   now: number;
   mode?: 'parked' | 'notice' | 'plain';
-  /** Lock outside fullscreen: offer the way back (F2). */
   needsFullscreen?: boolean;
   onFullscreen?: () => void;
 }> = ({ state, now, mode = 'plain', needsFullscreen, onFullscreen }) => {
+  const copy = coverCopyFor(browserLanguage());
   if (!state || !isEnforcing(state, now)) {
     return (
       <main className="mx-auto max-w-xl px-6 py-16 text-center">
         <h1 className="text-2xl font-bold text-slate-900">
-          {state?.session.released
-            ? 'Your teacher released you from focus time.'
-            : 'Focus time is over.'}
+          {state?.session.released ? copy.released : copy.over}
         </h1>
-        <p className={`mt-2 ${chromeMuted}`}>You can close this tab.</p>
+        <p className={`mt-2 ${chromeMuted}`}>{copy.closeTab}</p>
       </main>
     );
   }
@@ -55,41 +56,37 @@ export const FocusView: React.FC<{
     <main className="mx-auto max-w-xl px-6 py-16">
       {needsFullscreen && session.level === 'lock' && (
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-          <p className="font-semibold text-slate-900">
-            Focus time needs fullscreen.
-          </p>
+          <p className="font-semibold text-slate-900">{copy.bar}</p>
           <button type="button" onClick={onFullscreen} className={primaryBtn}>
-            Return to fullscreen
+            {copy.title}
           </button>
         </div>
       )}
       {mode === 'notice' && (
         <p role="status" className="mb-6 font-semibold text-slate-900">
-          {NOTICE_TEXT}
+          {copy.notice}
         </p>
       )}
       <h1 className="text-2xl font-bold text-slate-900">
-        {mode === 'parked' ? PARKED_TITLE : 'Focus time'}
+        {mode === 'parked' ? copy.parkedTitle : copy.heading}
       </h1>
       {mode === 'parked' && (
-        <p className="mt-1 text-slate-600">{PARKED_TEXT}</p>
+        <p className="mt-1 text-slate-600">{copy.parkedText}</p>
       )}
       <p className="mt-1 text-slate-600">
         {session.teacherName
-          ? `${session.teacherName} started focus time.`
-          : 'Your teacher started focus time.'}{' '}
-        {minutes === 1 ? '1 minute left.' : `${minutes} minutes left.`}
+          ? copy.teacherNamed.replace('{name}', () => session.teacherName ?? '')
+          : copy.teacher}{' '}
+        {minutes === 1
+          ? copy.minuteOne
+          : copy.minutes.replace('{n}', String(minutes))}
       </p>
       {session.showLiveSite && (
-        <p className="mt-1 text-slate-600">
-          Your teacher can see which site you&apos;re on.
-        </p>
+        <p className="mt-1 text-slate-600">{copy.liveSite}</p>
       )}
-      <h2 className="mt-8 font-semibold text-slate-900">Your sites</h2>
+      <h2 className="mt-8 font-semibold text-slate-900">{copy.sites}</h2>
       {session.sites.length === 0 ? (
-        <p className={`mt-2 ${chromeMuted}`}>
-          Your teacher hasn&apos;t added any sites.
-        </p>
+        <p className={`mt-2 ${chromeMuted}`}>{copy.noSites}</p>
       ) : (
         <ul className="mt-2 divide-y divide-slate-200 border-y border-slate-200">
           {session.sites.map((site) => (
@@ -110,22 +107,18 @@ export const FocusView: React.FC<{
   );
 };
 
-/** Follows the worker's session state and redraws the minutes on the device clock. */
 export const FocusPage: React.FC = () => {
-  // Undefined until known, so the page never flashes "over" while loading.
   const [state, setState] = useState<FocusLocalState | null | undefined>();
   const [now, setNow] = useState(() => Date.now());
   const [needsFullscreen, setNeedsFullscreen] = useState(false);
   const mode = pageMode(window.location.search);
   const over = state === null || (!!state && !isEnforcing(state, now));
 
-  // A parked tab Chrome never loaded is invisible to the worker, so the page restores itself once focus time is over (F10).
   useEffect(() => {
     if (!over || mode !== 'parked') return;
     const here = window.location.href;
     const original = parkedOriginal(here, here.slice(0, here.indexOf('?')));
     if (!original) return;
-    // A moment's wait, so Lock's rules are gone before the page leaves.
     const timer = setTimeout(() => window.location.replace(original), 2_000);
     return () => clearTimeout(timer);
   }, [over, mode]);
@@ -133,7 +126,6 @@ export const FocusPage: React.FC = () => {
   useEffect(() => {
     let live = true;
     let changed = false;
-    // No state and no ended marker means not checked yet (after a restart): show nothing.
     const fromStore = (s: unknown, ended: unknown) =>
       (s as FocusLocalState | undefined) ?? (ended ? null : undefined);
     const onChanged = (
@@ -160,7 +152,6 @@ export const FocusPage: React.FC = () => {
     };
   }, []);
 
-  // Fullscreen changes resize the page, so a resize is the cue to ask the window again.
   useEffect(() => {
     let live = true;
     const read = () =>

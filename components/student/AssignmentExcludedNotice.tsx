@@ -1,6 +1,3 @@
-// Shown on a direct-session entry when the student's pointer doc is marked
-// `excluded` — the teacher skipped them for this assignment.
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleSlash } from 'lucide-react';

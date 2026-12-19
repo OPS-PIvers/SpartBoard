@@ -1,13 +1,3 @@
-// Firestore security-rules regression for the `/shared_activity_walls/{shareId}`
-// match block and the Activity Wall session update used by the gallery share
-// flow. The share modal does two writes back-to-back: flips
-// `publiclyShared: true` on `activity_wall_sessions/{sessionId}`, then creates
-// the share doc. A regression on either rule shows up to the teacher as a
-// generic "Missing or insufficient permissions" toast.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -205,15 +195,6 @@ describe('shared_activity_walls — teacher create', () => {
   });
 });
 
-// Root cause: the READ rule was `if request.auth != null` with no reference
-// to `revoked` / `expiresAt` at all, even though those fields exist
-// specifically so ActivityWallGalleryView can show a "revoked" / "expired"
-// state. The client-side check is purely cosmetic — any direct Firestore
-// SDK/REST caller can keep reading a gallery's title/prompt/sessionId/
-// identificationMode forever after the teacher revokes or the link expires.
-// Sibling collections /shared_boards and /shared_collections already gate
-// their substitute-mode reads on expiresAt; this collection was the
-// asymmetric one that never got the same treatment.
 describe('shared_activity_walls — read gating (expiresAt / revoked)', () => {
   const asViewer = () =>
     testEnv
@@ -310,8 +291,6 @@ describe('shared_activity_walls — read gating (expiresAt / revoked)', () => {
   });
 });
 
-// A list rule is evaluated once against the query, so unpinned revoked/expiresAt
-// fall back to their permissive defaults; only the owner and admins may list.
 describe('shared_activity_walls — list is owner/admin only', () => {
   const asStudent = () =>
     testEnv
@@ -405,12 +384,6 @@ describe('shared_activity_walls — list is owner/admin only', () => {
   });
 });
 
-// The parent-doc read is gated on revoked/expiresAt above, but the
-// `comments` / `likes` subcollections previously kept `allow read: if
-// request.auth != null`. A caller that already holds the shareId could
-// therefore keep enumerating every comment (content + participantLabel) and
-// like on a revoked/expired share long after the parent doc was closed. These
-// mirror the parent gate: owner/admin always, everyone else only while live.
 describe('shared_activity_walls/{comments,likes} — read gating', () => {
   const asViewer = () =>
     testEnv
@@ -630,8 +603,6 @@ describe('shared_activity_walls/likes — schema lockdown', () => {
       .firestore();
 
   const likeId = `${SUBMISSION_ID}__viewer-uid`;
-  // Mirrors what ActivityWallGalleryView.tsx writes — the `id` field
-  // duplicates the path-derived doc id (per the ActivityWallLike type).
   const likePayload = (overrides: Record<string, unknown> = {}) => ({
     id: likeId,
     submissionId: SUBMISSION_ID,

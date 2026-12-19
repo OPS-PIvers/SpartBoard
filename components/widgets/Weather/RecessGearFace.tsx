@@ -9,7 +9,6 @@ import {
 interface Props {
   temperature: React.ReactNode;
   message: React.ReactNode;
-  // The message as plain text, for fitting its size.
   messageText: string;
   imageUrl?: string;
   imageAlt: string;
@@ -93,7 +92,6 @@ export const RecessGearFace: React.FC<Props> = ({
     };
   }, [className]);
 
-  // fontsReady rebuilds the measurer once web fonts finish loading.
   const measure = useMemo<MeasureText>(
     () =>
       fontFamily && fontsReady >= 0

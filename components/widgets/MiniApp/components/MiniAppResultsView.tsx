@@ -1,4 +1,3 @@
-// Results for v2 Mini App sessions, laid out like the Quiz results page (docs/plans/shipped/MINI_APP_RESULTS.md D10).
 import React, { useMemo, useState } from 'react';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import {
@@ -10,18 +9,37 @@ import {
   Eye,
   EyeOff,
   FileSpreadsheet,
-  Loader2,
   XCircle,
 } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { ScorePill } from '@/components/common/sessionViews';
 import { StudentAnswerLine } from '@/components/widgets/QuizWidget/components/results/StudentAnswerLine';
-import { bucketScores, scoreColorClasses } from '@/utils/scoreColor';
+import { SegmentedToggle } from '@/components/widgets/QuizWidget/components/results/SegmentedToggle';
+import {
+  ResultsOverrideBadge,
+  StudentResultsControl,
+} from '@/components/widgets/QuizWidget/components/results/StudentResultsControl';
+import type { ShowResultsDialogAnchors } from '@/components/widgets/QuizWidget/components/results/ShowResultsDialog';
+import type { StudentResultsActions } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
+import {
+  ResultsDrillRow,
+  ResultsSummaryCard,
+  ScoreDistributionBars,
+} from '@/components/widgets/QuizWidget/components/results/ResultsHome';
+import { scoreColorClasses } from '@/utils/scoreColor';
 import type { StudentQuestionLine } from '@/utils/quizStudentDrilldown';
-import type { MiniAppBestAttempt, MiniAppManifestQuestion } from '@/types';
-import { tourTypeAttr } from '@/config/tourAnchors';
+import type {
+  MiniAppBestAttempt,
+  MiniAppManifestQuestion,
+  QuizResultsOverride,
+  QuizScoreVisibility,
+  Toast,
+} from '@/types';
+import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SubmissionDetails } from './SubmissionDetails';
 import { answerSummary } from '@/utils/miniAppSubmissionText';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface MiniAppResultRow {
   id: string;
@@ -29,11 +47,30 @@ export interface MiniAppResultRow {
   attemptCount: number;
   best: MiniAppBestAttempt | null;
   lastSubmittedAt: number;
-  /** "I'm Done" with no graded attempt. */
   doneOnly: boolean;
-  /** Latest result from an older app that does not use attempts. */
   legacyPayload?: unknown;
 }
+
+export interface MiniAppStudentResults {
+  actions: StudentResultsActions;
+  classVisibility: QuizScoreVisibility;
+  overrideFor: (rowId: string) => QuizResultsOverride | undefined;
+  addToast: (message: string, type?: Toast['type']) => void;
+}
+
+const SHOW_DIALOG_ANCHORS: ShowResultsDialogAnchors = {
+  level: (level) =>
+    tourFieldAttr('mini-app.results-show-level', 'miniApp', level),
+  expiry: (preset) =>
+    tourFieldAttr('mini-app.results-show-expiry', 'miniApp', preset),
+  cancel: tourTypeAttr('mini-app.results-show-cancel', 'miniApp'),
+  confirm: tourTypeAttr('mini-app.results-show-confirm', 'miniApp'),
+};
+const PANEL_ANCHORS = {
+  show: tourTypeAttr('mini-app.results-student-show', 'miniApp'),
+  hide: tourTypeAttr('mini-app.results-student-hide', 'miniApp'),
+  followClass: tourTypeAttr('mini-app.results-student-follow-class', 'miniApp'),
+};
 
 export interface MiniAppAttemptView {
   attemptNo: number;
@@ -41,7 +78,6 @@ export interface MiniAppAttemptView {
   score?: number;
   maxScore?: number;
   gradedBy?: 'server' | 'app' | null;
-  /** Per-question answers and marks for this attempt. */
   items?: {
     id: string;
     answer: unknown;
@@ -49,7 +85,6 @@ export interface MiniAppAttemptView {
     earned: number;
     points: number;
   }[];
-  /** Old apps' free-form result, shown as-is. */
   rawPayload?: unknown;
 }
 
@@ -117,89 +152,8 @@ const lastNameOf = (name: string): string => {
 
 const collator = new Intl.Collator(undefined, { sensitivity: 'base' });
 
-function SegmentedToggle<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: ReadonlyArray<readonly [T, string]>;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      className="inline-flex overflow-hidden rounded-md border border-brand-gray-lighter"
-    >
-      {options.map(([v, text], i) => {
-        const on = v === value;
-        return (
-          // no-tour-anchor: filter option generated from the options list
-          <button
-            key={v}
-            type="button"
-            onClick={() => onChange(v)}
-            aria-pressed={on}
-            className={`font-sans font-semibold transition-colors ${i > 0 ? 'border-l border-brand-gray-lighter' : ''} ${
-              on
-                ? 'bg-brand-blue-lighter text-brand-blue-dark'
-                : 'bg-white text-brand-gray-primary hover:text-brand-gray-dark'
-            }`}
-            style={{
-              fontSize:
-                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
-              padding: 'min(3px, 0.8cqmin) min(8px, 2cqmin)',
-            }}
-          >
-            {text}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-const DrillRow: React.FC<{
-  label: string;
-  detail: string;
-  onClick: () => void;
-}> = ({ label, detail, onClick }) => (
-  // no-tour-anchor: summary card generated per results section
-  <button
-    onClick={onClick}
-    className={`flex items-center justify-between ${CARD} hover:border-brand-blue-light transition-colors text-left`}
-    style={{
-      padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)',
-      gap: 'min(8px, 2cqmin)',
-    }}
-  >
-    <p
-      className="font-sans font-semibold text-brand-gray-dark truncate"
-      style={{
-        fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-      }}
-    >
-      {label}
-    </p>
-    <span
-      className="flex items-center shrink-0 text-brand-gray-primary"
-      style={{
-        gap: 'min(6px, 1.5cqmin)',
-        fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-      }}
-    >
-      {detail}
-      <ChevronRight
-        className="text-brand-gray-light"
-        aria-hidden
-        style={{ width: 'min(14px, 4.5cqmin)', height: 'min(14px, 4.5cqmin)' }}
-      />
-    </span>
-  </button>
-);
+const canShowOf = (row: MiniAppResultRow): boolean =>
+  !!row.best || row.legacyPayload !== undefined;
 
 const FromApp: React.FC = () => (
   <span
@@ -220,12 +174,11 @@ export const MiniAppResultsView: React.FC<{
   attemptLimit: number | null;
   loadAttempts: (rowId: string) => Promise<MiniAppAttemptView[]>;
   onBack: () => void;
-  /** Creates the results sheet and resolves to its URL. */
   onExport?: () => Promise<string>;
-  /** Per-period open/close controls, shown under the header. */
   periodControls?: React.ReactNode;
-  /** Keys the shared Quiz results view choices (hide names, % or points). */
+  pageViews?: React.ReactNode;
   uid?: string;
+  studentResults?: MiniAppStudentResults;
 }> = ({
   title,
   rows,
@@ -235,7 +188,9 @@ export const MiniAppResultsView: React.FC<{
   onBack,
   onExport,
   periodControls,
+  pageViews,
   uid,
+  studentResults,
 }) => {
   const hideKey = `${HIDE_NAMES_KEY}.${uid ?? 'anon'}`;
   const viewKey = `${STUDENT_VIEW_KEY}.${uid ?? 'anon'}`;
@@ -421,16 +376,20 @@ export const MiniAppResultsView: React.FC<{
             <Eye aria-hidden style={HEADER_ICON} />
           )}
         </button>
-        <span
-          className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
-          style={{
-            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-          }}
-        >
-          Results
-        </span>
+        {!pageViews && (
+          <span
+            className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
+            style={{
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+            }}
+          >
+            Results
+          </span>
+        )}
       </div>
+      {screen === 'home' && pageViews}
 
       {periodControls && (
         <div
@@ -468,114 +427,39 @@ export const MiniAppResultsView: React.FC<{
               className="flex flex-col"
               style={{ gap: 'min(10px, 2.5cqmin)' }}
             >
-              <div
-                className="bg-brand-blue-lighter rounded-lg"
-                style={{ padding: 'min(12px, 3cqmin)' }}
-              >
-                <p
-                  className={SECTION_LABEL}
-                  style={{
-                    fontSize:
-                      'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-                  }}
-                >
-                  Class average
-                </p>
-                <p
-                  className="font-sans font-bold text-brand-blue-dark tabular-nums"
-                  style={{
-                    fontSize:
-                      'calc(min(26px, 10cqmin) * var(--widget-text-scale, 1))',
-                    lineHeight: 1.15,
-                  }}
-                >
-                  {avgScore !== null ? `${avgScore}%` : '—'}
-                </p>
-                <p
-                  className="text-brand-blue-dark/70"
-                  style={{
-                    fontSize:
-                      'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                  }}
-                >
-                  {`${finished} of ${rows.length} students finished`}
-                </p>
-              </div>
+              <ResultsSummaryCard
+                label="Class average"
+                value={avgScore !== null ? `${avgScore}%` : '—'}
+                detail={`${finished} of ${rows.length} students finished`}
+              />
 
-              {scores.length > 0 && (
-                <div
-                  className="flex flex-col"
-                  style={{ gap: 'min(6px, 1.5cqmin)' }}
-                >
-                  <p
-                    className={SECTION_LABEL}
-                    style={{
-                      fontSize:
-                        'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-                    }}
-                  >
-                    Score distribution
-                  </p>
-                  {bucketScores(scores).map(({ band: b, count }) => {
-                    const share = Math.round((count / scores.length) * 100);
-                    return (
-                      <div key={b.label}>
-                        <div
-                          className="flex items-center justify-between"
-                          style={{
-                            gap: 'min(8px, 2cqmin)',
-                            marginBottom: 'min(2px, 0.5cqmin)',
-                          }}
-                        >
-                          <span
-                            className="font-sans text-brand-gray-dark"
-                            style={{
-                              fontSize:
-                                'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
-                            }}
-                          >
-                            {b.label}
-                          </span>
-                          <span
-                            className="text-brand-gray-primary tabular-nums shrink-0"
-                            style={{
-                              fontSize:
-                                'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                            }}
-                          >
-                            {count} · {share}%
-                          </span>
-                        </div>
-                        <div
-                          className="bg-brand-gray-lightest rounded-full overflow-hidden"
-                          style={{ height: 'min(8px, 2cqmin)' }}
-                        >
-                          <div
-                            className={`h-full rounded-full ${b.color}`}
-                            style={{ width: `${share}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              {scores.length > 0 && <ScoreDistributionBars scores={scores} />}
 
               <div
                 className="flex flex-col"
                 style={{ gap: 'min(6px, 1.5cqmin)' }}
               >
                 {questions.length > 0 && (
-                  <DrillRow
+                  <ResultsDrillRow
                     label="Questions"
                     detail={`${questions.length} question${questions.length === 1 ? '' : 's'}`}
                     onClick={() => setScreen('questions')}
+                    anchor={tourFieldAttr(
+                      'mini-app.results-drill',
+                      'miniApp',
+                      'questions'
+                    )}
                   />
                 )}
-                <DrillRow
+                <ResultsDrillRow
                   label="Students"
                   detail={`${rows.length} student${rows.length === 1 ? '' : 's'}`}
                   onClick={() => setScreen('students')}
+                  anchor={tourFieldAttr(
+                    'mini-app.results-drill',
+                    'miniApp',
+                    'students'
+                  )}
                 />
               </div>
             </div>
@@ -703,6 +587,9 @@ export const MiniAppResultsView: React.FC<{
                       ['lastName', 'Last name'],
                     ]}
                     onChange={(sort) => changeView({ ...view, sort })}
+                    anchor={(v) =>
+                      tourFieldAttr('mini-app.results-sort', 'miniApp', v)
+                    }
                   />
                   <SegmentedToggle
                     label="Show scores as"
@@ -712,10 +599,17 @@ export const MiniAppResultsView: React.FC<{
                       ['points', 'Points'],
                     ]}
                     onChange={(display) => changeView({ ...view, display })}
+                    anchor={(v) =>
+                      tourFieldAttr(
+                        'mini-app.results-score-display',
+                        'miniApp',
+                        v
+                      )
+                    }
                   />
                 </div>
               </div>
-              {sortedRows.map((row) => {
+              {sortedRows.map((row, rowIndex) => {
                 const open = openId === row.id;
                 const list = attempts[row.id];
                 const best = row.best;
@@ -738,7 +632,7 @@ export const MiniAppResultsView: React.FC<{
                       style={{ gap: 'min(8px, 2cqmin)' }}
                     >
                       <div
-                        className="flex items-center min-w-0"
+                        className="flex flex-1 flex-wrap items-center min-w-0"
                         style={{ gap: 'min(6px, 1.5cqmin)' }}
                       >
                         {/* no-tour-anchor: per-student row expander */}
@@ -768,6 +662,11 @@ export const MiniAppResultsView: React.FC<{
                           </span>
                         </button>
                         {best?.gradedBy === 'app' && <FromApp />}
+                        {studentResults && (
+                          <ResultsOverrideBadge
+                            override={studentResults.overrideFor(row.id)}
+                          />
+                        )}
                       </div>
                       <div className="text-right shrink-0">
                         {best ? (
@@ -816,19 +715,62 @@ export const MiniAppResultsView: React.FC<{
                           </>
                         )}
                       </div>
+                      {studentResults && (
+                        <span
+                          className="shrink-0"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <StudentResultsControl
+                            responseKey={row.id}
+                            override={studentResults.overrideFor(row.id)}
+                            completed={canShowOf(row)}
+                            displayName={shownName(row)}
+                            classVisibility={studentResults.classVisibility}
+                            actions={studentResults.actions}
+                            addToast={studentResults.addToast}
+                            triggerAnchor={tourFieldAttr(
+                              'mini-app.results-student-menu',
+                              'miniApp',
+                              `row-${rowIndex + 1}`
+                            )}
+                            tourId="mini-app.results-student-menu-item"
+                            tourScope="miniApp"
+                            dialogAnchors={SHOW_DIALOG_ANCHORS}
+                            allowProtection={false}
+                          />
+                        </span>
+                      )}
                     </div>
 
                     {open && (
-                      <div style={{ marginTop: 'min(8px, 2cqmin)' }}>
+                      <div
+                        className="flex flex-col"
+                        style={{
+                          marginTop: 'min(8px, 2cqmin)',
+                          gap: 'min(8px, 2cqmin)',
+                        }}
+                      >
+                        {studentResults && (
+                          <StudentResultsControl
+                            layout="panel"
+                            responseKey={row.id}
+                            override={studentResults.overrideFor(row.id)}
+                            completed={canShowOf(row)}
+                            displayName={shownName(row)}
+                            classVisibility={studentResults.classVisibility}
+                            actions={studentResults.actions}
+                            addToast={studentResults.addToast}
+                            panelAnchors={PANEL_ANCHORS}
+                            dialogAnchors={SHOW_DIALOG_ANCHORS}
+                            allowProtection={false}
+                          />
+                        )}
                         {list === 'loading' || list === undefined ? (
                           <p
                             className="flex items-center text-brand-gray-primary"
                             style={{ ...SMALL_TEXT, gap: 'min(6px, 1.5cqmin)' }}
                           >
-                            <Loader2
-                              className="animate-spin"
-                              style={SMALL_ICON}
-                            />
+                            <Spinner size="ml" style={SMALL_ICON} />
                             Loading…
                           </p>
                         ) : list === 'error' ? (
@@ -863,15 +805,21 @@ export const MiniAppResultsView: React.FC<{
                               )}
                             {list.length > 0 && (
                               <div style={{ marginTop: 'min(10px, 2.5cqmin)' }}>
-                                <p
-                                  className={SECTION_LABEL}
+                                <SectionLabel
+                                  as="p"
+                                  size="inherit"
+                                  weight="semibold"
+                                  tracking="wider"
+                                  tone="brand"
+                                  space="none"
+                                  className="font-sans"
                                   style={{
                                     fontSize:
                                       'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                                   }}
                                 >
                                   Attempts
-                                </p>
+                                </SectionLabel>
                                 <ul>
                                   {list.map((a) => (
                                     <li
@@ -984,8 +932,8 @@ export const MiniAppResultsView: React.FC<{
               }}
             >
               {exporting ? (
-                <Loader2
-                  className="animate-spin"
+                <Spinner
+                  size="ml"
                   style={{
                     width: 'min(14px, 4.5cqmin)',
                     height: 'min(14px, 4.5cqmin)',

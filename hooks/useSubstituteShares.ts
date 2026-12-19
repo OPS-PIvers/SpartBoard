@@ -1,18 +1,3 @@
-/**
- * Substitute-share read hooks for the `/subs` portal.
- *
- * - `useSubstituteShares(buildingId)` — live list of un-expired substitute
- *   shares in the given building, ordered by `sharedAt` desc.
- * - `useSubstituteShare(shareId)` — live single-doc subscription for the
- *   sub-board view.
- *
- * Schema: see `SubstituteShareFields` in types.ts. `firestore.rules` splits
- * these reads: `allow get` gates single-doc reads on host/admin/@orono +
- * expiresAt, while `allow list` is evaluated against the query — it can only
- * see fields pinned by an equality filter (here: intendedMode), so expiry is
- * filtered below rather than in rules.
- */
-
 import { useEffect, useRef, useState } from 'react';
 import {
   collection,
@@ -35,11 +20,6 @@ import type {
   SubstituteShareDriveGrant,
 } from '@/types';
 
-/**
- * Maps known Firestore error codes to user-friendly messages so that raw SDK
- * strings (e.g. "Missing or insufficient permissions.") never surface in the
- * UI. The original error is still reported via logError for debugging.
- */
 function friendlySubShareError(err: {
   code?: string;
   message?: string;
@@ -56,11 +36,6 @@ function friendlySubShareError(err: {
   }
 }
 
-/**
- * Firestore-side shape of a substitute share doc. The persisted widgets
- * array doubles as `initialState` at creation time — we trust the latter
- * to deep-clone from on Reset and never mutate it.
- */
 export interface SubstituteShareDoc
   extends Omit<Dashboard, 'id'>, Partial<SubstituteShareFields> {
   shareId: string;
@@ -75,21 +50,18 @@ interface UseSubstituteSharesState {
   shares: SubstituteShareDoc[];
   loading: boolean;
   error: string | null;
+  denied: boolean;
 }
 
 interface ShareSnapshot {
   buildingId: string;
   shares: SubstituteShareDoc[];
   error: string | null;
+  denied?: boolean;
 }
 
 const MAX_PERMISSION_DENIED_RETRIES = 3;
 
-/**
- * Live list of substitute shares in the given building. The `allow list` rule
- * gates @orono callers on `intendedMode == 'substitute'`; the `expiresAt`
- * range filter below narrows the result set but is invisible to rules.
- */
 export function useSubstituteShares(
   buildingId: string
 ): UseSubstituteSharesState {
@@ -99,7 +71,6 @@ export function useSubstituteShares(
   const prevBuildingIdRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    // Reset only on actual buildingId change — retryToken bumps also re-run this effect.
     if (prevBuildingIdRef.current !== buildingId) {
       retryCountRef.current = 0;
       prevBuildingIdRef.current = buildingId;
@@ -137,7 +108,6 @@ export function useSubstituteShares(
           retryCountRef.current < MAX_PERMISSION_DENIED_RETRIES
         ) {
           retryCountRef.current += 1;
-          // Covers a stale-token race right after sign-in; clear the snapshot so callers see loading, not a stale list.
           setSnapshot(null);
           setRetryToken((t) => t + 1);
           return;
@@ -149,6 +119,7 @@ export function useSubstituteShares(
           buildingId: canonical,
           shares: [],
           error: friendlySubShareError(err),
+          denied: err.code === 'permission-denied',
         });
       }
     );
@@ -156,16 +127,17 @@ export function useSubstituteShares(
   }, [buildingId, retryToken]);
 
   if (!buildingId) {
-    return { shares: [], loading: false, error: null };
+    return { shares: [], loading: false, error: null, denied: false };
   }
   const canonical = canonicalBuildingId(buildingId);
   if (!snapshot || snapshot.buildingId !== canonical) {
-    return { shares: [], loading: true, error: null };
+    return { shares: [], loading: true, error: null, denied: false };
   }
   return {
     shares: snapshot.shares,
     loading: false,
     error: snapshot.error,
+    denied: snapshot.denied ?? false,
   };
 }
 
@@ -173,7 +145,6 @@ interface UseSubstituteShareState {
   share: SubstituteShareDoc | null;
   loading: boolean;
   error: string | null;
-  // permission-denied on a substitute share most likely means expiry; useful for UI messaging.
   permissionDeniedLikelyExpired: boolean;
 }
 
@@ -184,13 +155,8 @@ interface SingleSnapshot {
   permissionDeniedLikelyExpired: boolean;
 }
 
-/** Live single-doc subscription for the sub-board view. */
 export function useSubstituteShare(
   shareId: string | null,
-  // Non-nullable: the building gate is a security control (see
-  // useSubstituteCollectionBoard). The shared_boards read rule has no building
-  // constraint, so any @orono user can fetch any unexpired substitute share by
-  // id — reject docs whose building doesn't match the directory the sub is in.
   expectedBuildingId: string
 ): UseSubstituteShareState {
   const [snapshot, setSnapshot] = useState<SingleSnapshot | null>(null);
@@ -220,9 +186,6 @@ export function useSubstituteShare(
           });
           return;
         }
-        // Defense-in-depth cross-building gate (mirrors
-        // useSubstituteCollectionBoard). Fail closed: a missing/blank or
-        // mismatched buildingId yields the error state rather than loading.
         const docBuildingId =
           typeof data.buildingId === 'string' ? data.buildingId : '';
         if (
@@ -289,9 +252,7 @@ interface UseSubstituteCollectionBoardState {
   share: SubstituteShareDoc | null;
   loading: boolean;
   error: string | null;
-  /** The whole share's boards, so the sub can move between them in place. */
   navSource: SubShareNavSource | null;
-  /** The content the sub is looking at, to notice a teacher's later push. */
   contentVersion: number | null;
 }
 
@@ -303,38 +264,10 @@ interface CollectionBoardSnapshot {
   contentVersion: number | null;
 }
 
-/**
- * One-shot loader for a single Board inside a substitute-mode
- * `/shared_collections/{shareId}` doc, shaped as a {@link SubstituteShareDoc}
- * so it can be fed straight into `SubsDashboardProvider` / `SubBoardCanvas` —
- * the exact same render pipeline a single-board substitute share uses.
- *
- * Unlike `useSubstituteShare`, this does NOT subscribe. Collection shares are
- * frozen one-shot snapshots (see `useSharedCollection` — no onSnapshot), so a
- * single `getDoc` pair (parent meta + the one board sub-doc) is the right read.
- *
- * The parent doc carries the share-level metadata (intendedMode, expiresAt,
- * buildingId, hostDisplayName); the board sub-doc carries the frozen
- * `Dashboard`. We splice them into the `SubstituteShareDoc` contract:
- *   - widgets / background / settings / etc. come from the board's Dashboard
- *   - expiresAt / buildingId / originalAuthor(+Name) come from the parent
- *   - `initialState` is seeded from the board's widgets so the sub's
- *     "Reset board" deep-clones from the same baseline.
- *
- * The parent is re-read on every board switch on purpose, not as an oversight
- * to optimise away: it is where expiry, the building gate and boardIds
- * membership are re-checked, so a share ended mid-class stops the sub at their
- * next hop rather than at the next 60s tick.
- */
 export function useSubstituteCollectionBoard(
   shareId: string | null,
   boardId: string | null,
-  // Non-nullable: the building gate is a security control, so the type forces
-  // every caller to supply a building rather than silently failing open on
-  // null. (shareId/boardId stay nullable — the hook early-returns on those.)
   expectedBuildingId: string,
-  // Bumping this re-reads the same board. Without it, retrying a board that
-  // failed would be a no-op, since nothing else about the request changed.
   attempt = 0
 ): UseSubstituteCollectionBoardState {
   const [snapshot, setSnapshot] = useState<CollectionBoardSnapshot | null>(
@@ -374,9 +307,6 @@ export function useSubstituteCollectionBoard(
           });
           return;
         }
-        // Substitute shares always carry `expiresAt` (enforced by the create
-        // rule), so a missing value means a malformed/out-of-band doc — treat
-        // it as expired rather than letting it load indefinitely.
         if (!parent.expiresAt || parent.expiresAt <= Date.now()) {
           setSnapshot({
             key: requestKey,
@@ -397,11 +327,6 @@ export function useSubstituteCollectionBoard(
           });
           return;
         }
-        // Defense-in-depth: the shared_collections read rule has no building
-        // constraint, so any @orono user can fetch any unexpired substitute
-        // doc by id. A sub with a stale URL or hand-built navigation state
-        // could otherwise load a share from a different building. Reject when
-        // the doc's building doesn't match the directory the sub is viewing.
         if (
           !parent.buildingId ||
           canonicalBuildingId(parent.buildingId) !==
@@ -440,9 +365,6 @@ export function useSubstituteCollectionBoard(
         const board = boardData.dashboard;
         const widgets = Array.isArray(board.widgets) ? board.widgets : [];
 
-        // Splice parent metadata + frozen board into the SubstituteShareDoc
-        // shape SubsDashboardProvider already understands. `id` is omitted by
-        // the Omit<Dashboard,'id'> base; shareId stands in for it.
         const { id: _boardDocId, ...boardWithoutId } = board;
         const share: SubstituteShareDoc = {
           ...boardWithoutId,
@@ -529,14 +451,6 @@ export function useSubstituteCollectionBoard(
   };
 }
 
-/**
- * Watches a Collection share's `contentVersion` so a sub with the portal open
- * finds out their teacher pushed new boards. Only the parent doc is watched —
- * the boards themselves stay one-shot reads, taken when the sub accepts.
- *
- * Returns null until the first snapshot lands, and on a denied or failed read:
- * an unreadable share is the ended-share path, which the expiry check owns.
- */
 export function useSubShareContentVersion(
   shareId: string | null
 ): number | null {
@@ -563,5 +477,4 @@ export function useSubShareContentVersion(
   return live?.shareId === shareId ? live.version : null;
 }
 
-/** Re-export for callers (e.g. Phase 5 Drive grant types). */
 export type { SubstituteShareDriveGrant };

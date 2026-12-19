@@ -20,14 +20,12 @@ import {
 } from './viewport';
 
 interface UseDrawingViewportOptions {
-  /** Flag off: no view, no gestures; the widget behaves as it always has. */
   enabled: boolean;
   pageId: string;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   wrapperRef: React.RefObject<HTMLDivElement | null>;
   canvasSize: { width: number; height: number };
   objects: readonly DrawableObject[];
-  /** A pinch or pan took the pointer: drop any stroke, erase or drag in progress. */
   onGestureTakeover: () => void;
 }
 
@@ -39,7 +37,6 @@ interface Pinch {
   start: DrawingView;
 }
 
-/** Per-page zoom and pan for the whiteboard (never saved): Ctrl/Cmd+wheel, pinch, wheel, Space-drag, middle-drag and the Hand tool. */
 export const useDrawingViewport = ({
   enabled,
   pageId,
@@ -83,7 +80,6 @@ export const useDrawingViewport = ({
     [canvasRef]
   );
 
-  /** Box px per screen px, so drags pan at finger speed under any board zoom. */
   const boxPerScreen = useCallback((): number => {
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect || rect.width <= 0) return 1;
@@ -120,10 +116,8 @@ export const useDrawingViewport = ({
     const onWheel = (e: WheelEvent) => {
       const box = toBox(e.clientX, e.clientY);
       if (!box) return;
-      // Ours, not the board's: the board zooms on Ctrl+wheel too.
       e.preventDefault();
       e.stopPropagation();
-      // Firefox mouse wheels report lines (deltaMode 1) or pages (2), not pixels.
       const unit =
         e.deltaMode === 1
           ? 16
@@ -161,7 +155,6 @@ export const useDrawingViewport = ({
     };
   }, [spaceHeld]);
 
-  /** Returns true when the key was a view shortcut. Typing in the text editor never counts. */
   const handleKeyDown = (e: React.KeyboardEvent): boolean => {
     if (!enabled || e.target !== e.currentTarget) return false;
     if (e.key === ' ') {
@@ -197,7 +190,6 @@ export const useDrawingViewport = ({
   };
 
   const onPointerDownCapture = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Only the drawing surface pans; the zoom buttons and text editor keep their clicks.
     if (!enabled || e.target !== canvasRef.current) return;
     if (e.pointerType === 'touch') {
       const touches = touchesRef.current;

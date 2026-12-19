@@ -1,5 +1,3 @@
-// Mentoring fixtures for /teams-mentoring-dev, built from the approved mockup's sample data.
-
 import { MOCK_NOW, PAIRS } from '@/components/plc/redesignMockup/fixtures';
 import type {
   MentoringCheckIn,
@@ -94,7 +92,6 @@ const docLink = (id: string, title: string, taskId?: string) => ({
   addedAt: at(9, 1),
 });
 
-/** Statuses as the mockup's tracker shows them. */
 export const WORKSPACES: MentoringWorkspace[] = PAIRS.map(
   ([mentor, mentee], i) => {
     const taskStatus: MentoringWorkspace['taskStatus'] = {};
@@ -129,7 +126,6 @@ export const WORKSPACES: MentoringWorkspace[] = PAIRS.map(
 const DANA = uidOf('Dana Whitfield');
 const MARCUS = uidOf('Marcus Lee');
 
-/** Dana and Marcus as the workspace and hub screens show them. */
 export const FIRST_PAIR: MentoringWorkspace = {
   ...WORKSPACES[0],
   taskStatus: {
@@ -202,7 +198,6 @@ export function programData(lead: boolean): MentoringProgramData {
   };
 }
 
-/** The tracker reproduces the mockup's per-pair dates exactly. */
 export function trackerData(): MentoringProgramData {
   return { ...programData(true), workspaces: WORKSPACES };
 }

@@ -18,13 +18,13 @@ import { stepsInIdOrder } from './timelineOrder';
 import { StudioMenu } from './StudioMenu';
 import { modShortcutLabel } from './useStudioShortcuts';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface StepChip {
   id: string;
   n: number;
   label: string;
   slide: number;
-  /** First step of a run of consecutive steps on one slide. */
   runStart: boolean;
 }
 
@@ -76,7 +76,6 @@ const sameBodyProps = (a: TimelineBodyProps, b: TimelineBodyProps) =>
         : Object.is(a[k], b[k])
   );
 
-// Typing in a step changes no chip, so the strip skips those renders.
 const TimelineBody = React.memo(function TimelineBody({
   chips,
   slides,
@@ -102,9 +101,14 @@ const TimelineBody = React.memo(function TimelineBody({
       aria-label={t('glStudio.playOrder')}
       className="flex shrink-0 items-center gap-3 border-t border-slate-200 bg-white px-4 py-2.5"
     >
-      <span className="shrink-0 text-xxs font-bold uppercase tracking-wider text-slate-500">
+      <SectionLabel
+        as="span"
+        tracking="wider"
+        block={false}
+        className="shrink-0"
+      >
         {t('glStudio.playOrder')}
-      </span>
+      </SectionLabel>
       <div className="min-w-0 flex-1 overflow-x-auto custom-scrollbar">
         {chips.length === 0 ? (
           <p className="text-xs text-slate-500">{t('glStudio.noStepsYet')}</p>
@@ -274,12 +278,10 @@ const TimelineBody = React.memo(function TimelineBody({
 
 interface StudioTimelineProps {
   state: GuidedLearningEditorController;
-  /** Copies a step; the Studio passes one that confirms with a toast. */
   onCopyStep?: (id: string) => void;
   onCopyForClaude?: (id: string) => void;
 }
 
-/** Bottom strip: every step in play order, grouped into runs per slide. */
 export const StudioTimeline: React.FC<StudioTimelineProps> = ({
   state,
   onCopyStep,
@@ -316,7 +318,6 @@ export const StudioTimeline: React.FC<StudioTimelineProps> = ({
     [imageUrls, imageKinds, slideThumbnails]
   );
 
-  // Works on the latest steps, so the memoized body can hold an older callback.
   const onReorder = useCallback(
     (ids: string[]) => setSteps((prev) => stepsInIdOrder(prev, ids)),
     [setSteps]

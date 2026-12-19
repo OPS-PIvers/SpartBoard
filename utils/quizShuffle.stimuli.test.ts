@@ -66,7 +66,6 @@ describe('shufflePublicQuestions (stimulus-aware)', () => {
       const ids = shufflePublicQuestions(questions, `seed-${i}`).map(
         (x) => x.id
       );
-      // a must be immediately followed by b; d by e.
       expect(ids.indexOf('b')).toBe(ids.indexOf('a') + 1);
       expect(ids.indexOf('e')).toBe(ids.indexOf('d') + 1);
       expect(ids).toHaveLength(6);

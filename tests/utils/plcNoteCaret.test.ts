@@ -3,7 +3,6 @@ import * as Y from 'yjs';
 import { captureCaret, restoreCaret } from '@/utils/plcNoteCaret';
 import { applyTextEdit, noteBody } from '@/utils/plcNoteCrdt';
 
-/** A local doc plus a focused textarea mirroring its body. */
 function editor(initial: string) {
   const doc = new Y.Doc();
   const text = noteBody(doc);
@@ -14,7 +13,6 @@ function editor(initial: string) {
   document.body.append(el);
   el.focus();
 
-  /** Apply a remote update the way the transport will: capture, apply, restore. */
   const receive = (update: Uint8Array) => {
     const captured = captureCaret(text, el);
     Y.applyUpdate(doc, update);
@@ -25,7 +23,6 @@ function editor(initial: string) {
   return { doc, text, el, receive };
 }
 
-/** An edit made by the other teacher, as an update to hand to `receive`. */
 function remoteEdit(from: Y.Doc, edit: (text: Y.Text) => void): Uint8Array {
   const peer = new Y.Doc();
   Y.applyUpdate(peer, Y.encodeStateAsUpdate(from));
@@ -41,7 +38,7 @@ describe('caret preservation', () => {
 
   it('shifts the caret when a teammate inserts above it', () => {
     const { doc, el, receive } = editor('line one\nline two');
-    el.setSelectionRange(14, 14); // inside "line two"
+    el.setSelectionRange(14, 14);
 
     receive(remoteEdit(doc, (text) => text.insert(0, 'HEADER\n')));
 
@@ -63,7 +60,7 @@ describe('caret preservation', () => {
 
   it('pulls the caret back when a teammate deletes above it', () => {
     const { doc, el, receive } = editor('remove me\nkeep this');
-    el.setSelectionRange(15, 15); // inside "keep this"
+    el.setSelectionRange(15, 15);
 
     receive(remoteEdit(doc, (text) => text.delete(0, 10)));
 
@@ -73,7 +70,7 @@ describe('caret preservation', () => {
 
   it('preserves a selection range across a remote insert', () => {
     const { doc, el, receive } = editor('alpha beta');
-    el.setSelectionRange(6, 10); // "beta"
+    el.setSelectionRange(6, 10);
 
     receive(remoteEdit(doc, (text) => text.insert(0, '>> ')));
 

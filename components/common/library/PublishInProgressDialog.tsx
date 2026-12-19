@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -10,7 +11,6 @@ interface PublishInProgressDialogProps {
   onCancel: () => void;
 }
 
-// Asked before publishing an assignment students can still open.
 export const PublishInProgressDialog: React.FC<
   PublishInProgressDialogProps
 > = ({ message, onConfirm, onEndAndPublish, onCancel }) => (
@@ -44,14 +44,14 @@ export const PublishInProgressDialog: React.FC<
         >
           End &amp; Publish Scores
         </button>
-        <button
+        <Button
           type="button"
           onClick={onConfirm}
           {...tourAttr('publish-in-progress.confirm')}
-          className="rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-brand-blue-dark transition-colors"
+          textCase="sentence"
         >
           Confirm
-        </button>
+        </Button>
       </div>
     </div>
   </Modal>

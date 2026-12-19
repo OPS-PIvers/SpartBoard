@@ -120,7 +120,6 @@ describe('Studio duplicate and copy/paste', () => {
     selectFirstStep();
     pressKey('d', { ctrlKey: true });
     expect(subtitle()).toHaveTextContent('2 steps');
-    // The copy is selected.
     expect(
       within(timeline()).getByRole('button', { name: 'Step 2' })
     ).toHaveAttribute('aria-pressed', 'true');
@@ -179,7 +178,6 @@ describe('Studio duplicate and copy/paste', () => {
     cleanup();
 
     renderStudio(buildSet('set-b', 'Set B step'));
-    // Show slide 2 so the paste lands there.
     fireEvent.click(screen.getByRole('button', { name: 'Slide 2, 0 steps' }));
     pressKey('v', { ctrlKey: true });
     expect(subtitle()).toHaveTextContent('2 steps');
@@ -195,7 +193,6 @@ describe('Studio duplicate and copy/paste', () => {
     renderStudio(buildSet('set-a', 'From set A'));
     selectFirstStep();
     pressKey('c', { ctrlKey: true });
-    // Leaving the window means the system clipboard may hold something newer.
     act(() => {
       window.dispatchEvent(new Event('blur'));
     });
@@ -233,7 +230,6 @@ describe('Studio duplicate and copy/paste', () => {
     selectFirstStep();
     const range = document.createRange();
     range.selectNodeContents(screen.getByText('Play order'));
-    // Focusing the Studio on open leaves a collapsed range, which addRange won't replace.
     window.getSelection()?.removeAllRanges();
     window.getSelection()?.addRange(range);
     const event = new KeyboardEvent('keydown', {

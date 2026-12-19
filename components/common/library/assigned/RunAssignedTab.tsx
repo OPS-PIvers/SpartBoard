@@ -1,9 +1,10 @@
-import React, { useContext, useEffect, useState } from 'react';
+import { heldOf } from '@/utils/assignedStatus';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { collection, onSnapshot, type DocumentData } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
-import type { ClassRoster, StudentTargetRef } from '@/types';
+import type { AssignmentKind, ClassRoster, StudentTargetRef } from '@/types';
 import {
   pickedClassSizes,
   pickedStudents,
@@ -28,29 +29,39 @@ import {
   type AssignedResponse,
   type AssignedStatus,
 } from '@/utils/assignedStatus';
-import { BELL_CLOSE_CUSHION_MS, type EpochWindow } from '@/utils/periodPlan';
+import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
 import type { LibraryMenuAction } from '../types';
 import { AssignedList } from './AssignedList';
+import { AssignedSplitTab } from './AssignedSplitTab';
+import { AssignedSplitRows } from './AssignedSplitRows';
 import { AssignedLeftOpenFlag } from './AssignedLeftOpenFlag';
 import { AssignedRow } from './AssignedRow';
 import { AssignedReopenDialog } from './AssignedReopenDialog';
+import { AssignmentMakeUp } from './AssignmentMakeUp';
+import { AssignedHeldStudents } from './HeldStudents';
 import { assignedMenu } from './assignedMenu';
 import { useAssignedBulkOps } from './assignedBulkContext';
 import { RunAssignedResponsesFixture } from './runAssignedFixture';
+import { AssignedCountsRequest, useAskedCounts } from './assignedCounts';
+import type { SettingItem } from './AssignmentSettingsCard';
+import { commonSettings } from './assignmentSettings';
 import {
+  classBellText,
+  closeText,
   detailText,
   mainActionLabel,
   type ClassActionKind,
 } from './assignedWording';
 
-/** An assignment of a kind whose teacher writes its session directly (Mini Apps, Guided Learning). */
 export interface RunAssignment extends AssignmentRun {
   createdAt: number;
   rosterIds?: string[];
   scoreVisibility?: string | null;
   targetMode?: 'class' | 'students';
   targetStudents?: StudentTargetRef[];
+  classIds?: string[];
+  excludedTargets?: StudentTargetRef[];
 }
 
 export interface RunAssignedTabProps<A extends RunAssignment> {
@@ -58,7 +69,6 @@ export interface RunAssignedTabProps<A extends RunAssignment> {
   loading: boolean;
   rosters: readonly ClassRoster[];
   collections: AssignmentClassCollections;
-  /** Null until the teacher is signed in. */
   lifecycle: AssignmentLifecycle | null;
   tourWidgetType: string;
   emptyTitle: string;
@@ -66,39 +76,30 @@ export interface RunAssignedTabProps<A extends RunAssignment> {
   title: (a: A) => string;
   viewOnly: (a: A) => boolean;
   toInput: (a: A, extras: AssignedExtras) => AssignedInput;
-  /** The responses collection path for a row. */
   responsesPath: (a: A) => string;
   toResponses: (a: A, docs: DocumentData[]) => AssignedResponse[];
-  /** False where responses carry no class, so per-class counts stay hidden. */
   classCounts?: (a: A) => boolean;
   onMonitor?: (a: A) => void;
   onResults?: (a: A) => void;
   onPublish?: (a: A) => void;
-  /** The main button where the kind has nothing better: Copy link for a share. */
   fallbackPrimary: (a: A) => { label: string; onClick: () => void } | null;
-  /** Today's flat overflow items; `assignedMenu` keeps what fits the row (R6). */
   menu: (a: A) => LibraryMenuAction[];
   replacedMenuIds: readonly string[];
-  /** Shown under the Active and Finished sections, e.g. a Show older button. */
   footer?: React.ReactNode;
-  /** False where the row never publishes scores; defaults to true. */
   publishes?: (a: A) => boolean;
-  /** Reads a stored row as the tab should, e.g. a close time that has passed as ended. */
   normalize?: (a: A, nowMs: number) => A;
-  /** False where students never turn anything in (Flashcards study), so no counts show. */
   submits?: (a: A) => boolean;
-  /** A first footer line naming the row's kind, e.g. "Check · Test". */
   footerLead?: (a: A) => string | null;
-  /** Deletes without asking; resolves to how many failed. Turns on bulk select. */
+  settingsOf?: (a: A) => SettingItem[];
   onBulkDelete?: (assignments: A[]) => Promise<number>;
-  /** Opens the publish dialog once for the picked closed rows. */
-  onBulkPublish?: (assignments: A[]) => void;
+  onBulkPublish?: (assignments: A[]) => void | Promise<boolean>;
+  split?: { kindLabel: string; searchPlaceholder: string };
+  makeUp?: { kind: AssignmentKind; accent?: string };
 }
 
 const TICK_MS = 30_000;
 const PIN_MS = 15 * 60_000;
 
-/** A row still being worked: anything not ended before the Assigned tab handled it (D20). */
 function wantsLiveData(
   a: RunAssignment,
   viewOnly: boolean,
@@ -107,7 +108,6 @@ function wantsLiveData(
   if (viewOnly) return false;
   const ended = runStatus(a.status) === 'inactive';
   if (!ended) return true;
-  // An ended row with nothing to publish is Done once closed, so it needs no count.
   if (!publishes || a.doneAt != null || scoresShown(a.scoreVisibility))
     return false;
   return (
@@ -125,7 +125,6 @@ function useRunResponses<A extends RunAssignment>(
   const key = fixture ? '' : live.map((a) => `${a.id}=${pathOf(a)}`).join('|');
   const [raw, setRaw] = useState<Record<string, DocumentData[]>>({});
   const [subs] = useState(() => new Map<string, () => void>());
-  // Subscribes and drops one row at a time, so a new row doesn't restart the others.
   useEffect(() => {
     const wanted = new Map(
       (key ? key.split('|') : []).map((pair) => {
@@ -182,12 +181,6 @@ function useNow(): number {
   return now;
 }
 
-const fmtTime = (ms: number) =>
-  new Date(ms).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
 interface RowModel<A> {
   id: string;
   status: AssignedStatus;
@@ -195,10 +188,11 @@ interface RowModel<A> {
   bells: Record<string, EpochWindow | null>;
   viewOnly: boolean;
   published: boolean;
+  inProgress: boolean;
   picked: PickedStudents | null;
+  closes: string | null;
 }
 
-/** The Assigned tab for a kind driven by `useAssignmentClassActions` (ASSIGNED_TAB.md slice 5). */
 export function RunAssignedTab<A extends RunAssignment>(
   props: RunAssignedTabProps<A>
 ): React.ReactElement {
@@ -218,16 +212,23 @@ export function RunAssignedTab<A extends RunAssignment>(
     normalize,
     onBulkDelete,
     onBulkPublish,
+    split,
   } = props;
   const { featurePermissions } = useAuth();
   const now = useNow();
   const assignments = normalize ? stored.map((a) => normalize(a, now)) : stored;
   const wants = (a: A) => wantsLiveData(a, viewOnly(a), publishes?.(a) ?? true);
-  const live = assignments.filter(wants);
-  const responsesById = useRunResponses(live, responsesPath, toResponses);
+  const [asked, askCounts] = useAskedCounts();
+  const loads = (a: A) => wants(a) || (!viewOnly(a) && asked.has(a.id));
+  const responsesById = useRunResponses(
+    assignments.filter(loads),
+    responsesPath,
+    toResponses
+  );
 
   const rows: RowModel<A>[] = assignments.map((a) => {
-    const responses = wants(a) ? (responsesById[a.id] ?? null) : [];
+    const loaded = loads(a) ? (responsesById[a.id] ?? null) : null;
+    const responses = wants(a) ? loaded : (loaded ?? []);
     const bellFor = (access: { rosterId?: string }) =>
       todaysBell(access, rosters, featurePermissions, now);
     const sizeOf = (rosterId: string | undefined) => {
@@ -250,10 +251,10 @@ export function RunAssignedTab<A extends RunAssignment>(
       ? pickedClassSizes(picked, a.periodAccess, classSizes)
       : classSizes;
     const status = deriveAssignedStatus(
-      // Neither kind has teacher-graded work.
       toInput(a, {
         responses,
         needsGrading: 0,
+        countsKnown: loaded != null || viewOnly(a),
         classSizes: sizes,
         bellFor,
       }),
@@ -266,11 +267,22 @@ export function RunAssignedTab<A extends RunAssignment>(
       bells,
       viewOnly: viewOnly(a),
       published: scoresShown(a.scoreVisibility),
+      inProgress: runStatus(a.status) !== 'inactive',
       picked,
+      closes: closeText(
+        a,
+        now,
+        (row, at) =>
+          todaysBell(
+            { rosterId: row.rosterId },
+            rosters,
+            featurePermissions,
+            at
+          )?.closeAt ?? null
+      ),
     };
   });
 
-  // D17: a just-assigned row that nothing has opened yet sits on top.
   const fresh = rows
     .filter(
       (r) =>
@@ -282,42 +294,80 @@ export function RunAssignedTab<A extends RunAssignment>(
     )
     .sort((a, b) => b.assignment.createdAt - a.assignment.createdAt)[0];
 
+  if (split)
+    return (
+      <AssignedCountsRequest.Provider value={askCounts}>
+        <AssignedSplitTab<RowModel<A>>
+          rows={rows}
+          titleOf={(r) => props.title(r.assignment)}
+          rosters={rosters}
+          now={now}
+          loading={loading}
+          kindLabel={split.kindLabel}
+          searchPlaceholder={split.searchPlaceholder}
+          emptyTitle={emptyTitle}
+          emptySub={emptySub}
+          tourWidgetType={tourWidgetType}
+          host={(row, index, classKey) => (
+            <RunAssignedRowHost<A>
+              key={`${row.id}:${classKey ?? ''}`}
+              row={row}
+              index={index}
+              now={now}
+              classKey={classKey}
+              {...props}
+            />
+          )}
+        />
+        {footer}
+      </AssignedCountsRequest.Provider>
+    );
+
   return (
-    <div className="flex flex-col">
-      <AssignedList<RowModel<A>>
-        items={rows}
-        titleOf={(r) => props.title(r.assignment)}
-        loading={loading}
-        pinnedId={fresh?.id ?? null}
-        emptyTitle={emptyTitle}
-        emptySub={emptySub}
-        tourWidgetType={tourWidgetType}
-        bulk={
-          onBulkDelete
-            ? {
-                remove: (rs) => onBulkDelete(rs.map((r) => r.assignment)),
-                publish: onBulkPublish
-                  ? (rs) => onBulkPublish(rs.map((r) => r.assignment))
-                  : undefined,
-                canPublish: (r) => publishes?.(r.assignment) ?? true,
-              }
-            : undefined
-        }
-        renderLeftOpen={(row, cls, index, leaveOpen) => (
-          <RunLeftOpenHost<A>
-            row={row}
-            cls={cls}
-            index={index}
-            onLeaveOpen={leaveOpen}
-            {...props}
-          />
-        )}
-        renderRow={(row, index) => (
-          <RunAssignedRowHost<A> row={row} index={index} now={now} {...props} />
-        )}
-      />
-      {footer}
-    </div>
+    <AssignedCountsRequest.Provider value={askCounts}>
+      <div className="flex flex-col">
+        <AssignedList<RowModel<A>>
+          items={rows}
+          titleOf={(r) => props.title(r.assignment)}
+          targetsOf={(r) => r.assignment}
+          rosters={rosters}
+          loading={loading}
+          pinnedId={fresh?.id ?? null}
+          emptyTitle={emptyTitle}
+          emptySub={emptySub}
+          tourWidgetType={tourWidgetType}
+          bulk={
+            onBulkDelete
+              ? {
+                  remove: (rs) => onBulkDelete(rs.map((r) => r.assignment)),
+                  publish: onBulkPublish
+                    ? (rs) => onBulkPublish(rs.map((r) => r.assignment))
+                    : undefined,
+                  canPublish: (r) => publishes?.(r.assignment) ?? true,
+                }
+              : undefined
+          }
+          renderLeftOpen={(row, cls, index, leaveOpen) => (
+            <RunLeftOpenHost<A>
+              row={row}
+              cls={cls}
+              index={index}
+              onLeaveOpen={leaveOpen}
+              {...props}
+            />
+          )}
+          renderRow={(row, index) => (
+            <RunAssignedRowHost<A>
+              row={row}
+              index={index}
+              now={now}
+              {...props}
+            />
+          )}
+        />
+        {footer}
+      </div>
+    </AssignedCountsRequest.Provider>
   );
 }
 
@@ -326,7 +376,6 @@ const NO_LIFECYCLE: AssignmentLifecycle = {
   reopen: () => Promise.reject(new Error('Sign in to change this.')),
 };
 
-/** D11: Close or Leave open for one class left open, with the row's own class actions. */
 function RunLeftOpenHost<A extends RunAssignment>({
   row,
   cls,
@@ -390,10 +439,15 @@ function RunAssignedRowHost<A extends RunAssignment>({
   replacedMenuIds,
   submits,
   footerLead,
+  settingsOf,
+  split,
+  makeUp: makeUpKind,
+  classKey: splitKey,
 }: RunAssignedTabProps<A> & {
   row: RowModel<A>;
   index: number;
   now: number;
+  classKey?: string | null;
 }): React.ReactElement {
   const { assignment: a, status, bells } = row;
   const { user } = useAuth();
@@ -422,7 +476,8 @@ function RunAssignedRowHost<A extends RunAssignment>({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
-        // A single-line Close is the whole assignment, so it offers Undo.
+        if (split && makeUpKind && !viewOnly && a.periodAccess)
+          return setMakeUp({ key });
         if (key == null)
           return withUndo(
             () => actions.closeAll(),
@@ -435,6 +490,54 @@ function RunAssignedRowHost<A extends RunAssignment>({
         return monitor?.(a);
     }
   };
+
+  const [makeUp, setMakeUp] = useState<{ key: string | null } | null>(null);
+  const makeUpKey = makeUp?.key;
+  const closeForMakeUp = useCallback(async () => {
+    try {
+      await (makeUpKey == null
+        ? actions.closeAll()
+        : actions.closeClass(makeUpKey));
+    } catch (err) {
+      logError('RunAssignedTab.makeUpClose', err);
+      addToast('Could not close the class. Try again.', 'error');
+      throw err;
+    }
+  }, [makeUpKey, actions, addToast]);
+  const endMakeUp = useCallback(() => setMakeUp(null), []);
+  const makeUpKey0 =
+    makeUp && (makeUp.key ?? Object.keys(a.periodAccess ?? {})[0] ?? '');
+  const makeUpDialog = makeUp && makeUpKind && user && (
+    <AssignmentMakeUp
+      title={title}
+      classLabel={
+        (makeUp.key != null
+          ? status.classes.find((c) => c.key === makeUp.key)?.label
+          : status.classes[0]?.label) ?? title
+      }
+      accent={makeUpKind.accent}
+      target={{
+        kind: makeUpKind.kind,
+        sessionId: a.sessionId ?? a.id,
+        classIds: a.classIds,
+        rosterId:
+          a.periodAccess?.[makeUpKey0 ?? '']?.rosterId ?? makeUpKey0 ?? '',
+        targetMode: a.targetMode,
+        targetStudents: a.targetStudents,
+        excludedTargets: a.excludedTargets,
+      }}
+      docs={{
+        sessionCollection: collections.sessionCollection,
+        sessionId: a.sessionId ?? a.id,
+        assignmentCollection: collections.assignmentCollection,
+        assignmentId: a.id,
+        teacherUid: a.teacherUid,
+      }}
+      rosters={[...rosters]}
+      close={closeForMakeUp}
+      onDone={endMakeUp}
+    />
+  );
 
   const withUndo = (act: () => Promise<void>, message: string) => {
     const prev = a;
@@ -481,8 +584,11 @@ function RunAssignedRowHost<A extends RunAssignment>({
     published: row.published,
     onCloseAll: () =>
       withUndo(() => actions.closeAll(), `${title} is closed for all classes.`),
-    onMoveToDone: () =>
-      withUndo(() => actions.moveToDone(), `${title} moved to Finished.`),
+    onMoveToDone: split
+      ? undefined
+      : () =>
+          withUndo(() => actions.moveToDone(), `${title} moved to Finished.`),
+    page: !!split,
     onReopen: viewOnly
       ? () => onClassAction('reopen', null)
       : () => setReopening(true),
@@ -490,7 +596,6 @@ function RunAssignedRowHost<A extends RunAssignment>({
     busy,
   });
 
-  // D16: the link is still the thing to do while a share runs.
   const fallback = fallbackPrimary(a);
   const { kind, classKey } = status.action;
   const handlerFor = (): (() => void) | null => {
@@ -519,11 +624,9 @@ function RunAssignedRowHost<A extends RunAssignment>({
       : null;
   const onMain = derived ?? (() => fallback?.onClick());
 
-  // Responses that carry no class can't be counted per class, so the line shows the total.
   const turnsIn = submits ? submits(a) : true;
   const counts = turnsIn && (classCounts ? classCounts(a) : true);
   const submitted = status.classes.reduce((n, c) => n + c.submitted, 0);
-  // Published rows skip the responses listener, so the text reads the doc.
   const detail: string | undefined =
     status.bucket === 'done' && scoresShown(a.scoreVisibility) && !viewOnly
       ? 'Scores published'
@@ -540,26 +643,96 @@ function RunAssignedRowHost<A extends RunAssignment>({
             .join(' · ')
         : undefined;
 
-  const endsAtBell = Object.values(a.periodAccess ?? {}).some(
-    (r) => r.bellPeriodId != null
-  );
   const lead = footerLead?.(a);
   const footer = [
     ...(lead ? [lead] : []),
-    endsAtBell ? 'Closes at the end of each class' : 'Closes manually',
+    ...(row.closes ? [row.closes] : []),
     `Assigned ${new Date(a.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
   ];
 
-  return (
-    <>
-      {reopening && (
-        <AssignedReopenDialog
+  const reopenDialog = reopening && (
+    <AssignedReopenDialog
+      title={title}
+      status={status}
+      onReopen={(key) => exec(() => actions.reopenClass(key))}
+      onClose={() => setReopening(false)}
+    />
+  );
+
+  if (split)
+    return (
+      <>
+        {reopenDialog}
+        {makeUpDialog}
+        <AssignedSplitRows
           title={title}
           status={status}
-          onReopen={(key) => exec(() => actions.reopenClass(key))}
-          onClose={() => setReopening(false)}
+          now={now}
+          classKey={splitKey ?? null}
+          index={index}
+          tourWidgetType={tourWidgetType}
+          viewOnly={viewOnly}
+          busy={busy}
+          override={viewOnly && !allClosed ? fallback : null}
+          fallback={viewOnly ? null : fallback}
+          canPause={!viewOnly && !!lifecycle.pause}
+          onMonitor={monitor ? () => monitor(a) : undefined}
+          onResults={onResults ? () => onResults(a) : undefined}
+          onClassAction={onClassAction}
+          classCounts={counts}
+          summary={detail}
+          settings={
+            splitKey == null
+              ? (settingsOf?.(a) ?? commonSettings(a))
+              : undefined
+          }
+          menuActions={menuActions}
+          held={
+            status.line.kind === 'students-scheduled'
+              ? {
+                  count: status.line.students.length,
+                  list: (anchor) => (
+                    <AssignedHeldStudents
+                      run={{
+                        id: a.sessionId ?? a.id,
+                        classIds: a.classIds,
+                        targetMode: a.targetMode,
+                        targetStudents: a.targetStudents,
+                      }}
+                      anchor={anchor}
+                      students={heldOf(status)}
+                      edit={
+                        user?.uid === a.teacherUid && !collections.writer
+                          ? {
+                              teacherUid: a.teacherUid,
+                              assignmentId: a.id,
+                              hold: a.passHold,
+                              docs: {
+                                sessionCollection:
+                                  collections.sessionCollection,
+                                sessionId: a.sessionId ?? a.id,
+                                assignmentCollection:
+                                  collections.assignmentCollection,
+                                assignmentId: a.id,
+                                teacherUid: a.teacherUid,
+                              },
+                              noun: split?.kindLabel.toLowerCase(),
+                            }
+                          : null
+                      }
+                      onError={(m) => addToast(m, 'error')}
+                    />
+                  ),
+                }
+              : null
+          }
         />
-      )}
+      </>
+    );
+
+  return (
+    <>
+      {reopenDialog}
       <AssignedRow
         title={title}
         status={status}
@@ -572,12 +745,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
         onClassAction={onClassAction}
         classCounts={counts}
         mainTone={derived ? undefined : 'monitor'}
-        bellLabel={(c) => {
-          const w = bells[c.key];
-          return w
-            ? `${fmtTime(w.openAt)} to ${fmtTime(w.closeAt - BELL_CLOSE_CUSHION_MS)}`
-            : null;
-        }}
+        bellLabel={(c) => classBellText(a, bells[c.key])}
         footer={footer}
         menuActions={menuActions}
         busy={busy}

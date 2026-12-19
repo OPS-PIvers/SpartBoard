@@ -1,5 +1,3 @@
-// Shared types for the widget quality rubric (docs/plans/WIDGET_RUBRIC.md).
-
 export type DimensionId =
   'layout' | 'visual' | 'interaction' | 'config' | 'robustness' | 'ecosystem';
 
@@ -60,7 +58,6 @@ export type SizeName =
   | 'widest-aspect'
   | 'tallest-aspect';
 
-/** The only rules that may mark a criterion N/A (R15). */
 export type ApplicabilityKind =
   | 'all'
   | 'scrollableContent'
@@ -81,7 +78,6 @@ export interface Criterion {
   applicability: Applicability;
   method: GradeMethod;
   methodNotes: string;
-  /** Keyed by level "0".."4"; levels the plan omits are absent. */
   descriptors: Partial<Record<`${Level}`, string>>;
   thresholds?: Record<string, number | string>;
   banList?: string[];
@@ -125,7 +121,6 @@ export interface MeasurementSize {
   height: number;
 }
 
-/** One scripted observation. `size` and `fixture` are null for static (non-render) measurements. */
 export interface Measurement {
   widgetType: string;
   criterionId: CriterionId | null;
@@ -139,16 +134,13 @@ export interface Measurement {
 
 export interface CriterionEvidence {
   measurements?: Measurement[];
-  /** Paths or run-id references; screenshots are never committed. */
   screenshots?: string[];
   runId?: string;
 }
 
 export interface CriterionScore {
-  /** The official score; null means N/A by the applicability rule. */
   score: Level | null;
   source: ScoreSource;
-  /** Per-source scores kept for disagreement review; `score` is the winner (R2). */
   candidates?: Partial<Record<ScoreSource, Level | null>>;
   evidence?: CriterionEvidence;
   note?: string;
@@ -169,9 +161,7 @@ export interface Scorecard {
   rubricVersion: string;
   gradedAt: string | null;
   stale: boolean;
-  /** Criteria not yet graded are absent. */
   criteria: Partial<Record<CriterionId, CriterionScore>>;
-  /** Gates not yet checked are absent. */
   gates: Partial<Record<GateId, GateResult>>;
 }
 
@@ -179,16 +169,13 @@ export interface DimensionResult {
   id: DimensionId;
   name: string;
   weight: number;
-  /** Mean of the applicable, scored criteria; null when none are scored. */
   score: number | null;
   scored: number;
 }
 
 export interface RollupResult {
   dimensions: DimensionResult[];
-  /** Weighted mean over the dimensions that have a score; null when none do. */
   weighted: number | null;
-  /** Letter from the weighted score before any gate cap. */
   uncappedLetter: LetterGrade | null;
   letter: LetterGrade | null;
   gateFailures: GateId[];

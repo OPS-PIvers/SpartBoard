@@ -17,6 +17,5 @@ const getSnapshot = (): boolean =>
 
 const getServerSnapshot = (): boolean => false;
 
-/** True while the viewport is taller than it is wide. */
 export const useIsPortrait = (): boolean =>
   useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);

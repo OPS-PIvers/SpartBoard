@@ -1,8 +1,9 @@
-// Sign-in and loading screens for Staff-audience assignment links (district Google accounts only).
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { Loader2, ShieldAlert, UsersRound } from 'lucide-react';
+import { ShieldAlert, UsersRound } from 'lucide-react';
 import { auth } from '@/config/firebase';
 import { signInAsStaff, STAFF_EMAIL_DOMAIN } from '@/utils/staffAudience';
+import { Spinner } from '@/components/common/Spinner';
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="h-screen h-dvh overflow-y-auto bg-slate-50 text-slate-900 flex items-center justify-center px-6 pb-16 pt-10">
@@ -14,10 +15,7 @@ export const StaffChecking: React.FC<{ message?: string }> = ({
   message = 'Checking sign-in…',
 }) => (
   <Shell>
-    <Loader2
-      className="mx-auto w-8 h-8 animate-spin text-slate-400"
-      aria-hidden="true"
-    />
+    <Spinner size="lg" tone="muted" className="mx-auto" />
     <p className="mt-3 text-sm text-slate-500">{message}</p>
   </Shell>
 );
@@ -31,7 +29,6 @@ export const StaffSignInScreen: React.FC = () => {
     setError(null);
     try {
       await signInAsStaff(auth);
-      // The activity read its uid on load, so start it fresh as the staff account.
       window.location.reload();
     } catch (err) {
       const code = (err as { code?: string }).code ?? '';
@@ -62,17 +59,17 @@ export const StaffSignInScreen: React.FC = () => {
         This activity is for district staff. Sign in with your @
         {STAFF_EMAIL_DOMAIN} account.
       </p>
-      <button
+      <Button
         type="button"
         onClick={() => void signIn()}
         disabled={busy}
-        className="mt-8 inline-flex items-center gap-2 rounded-lg bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 px-5 py-2.5 text-sm font-bold transition-colors shadow-xs disabled:opacity-60"
+        variant="outline"
+        textCase="sentence"
+        className="mt-8"
       >
-        {busy && (
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-        )}
+        {busy && <Spinner size="sm" />}
         Sign in with Google
-      </button>
+      </Button>
       {error && (
         <p
           role="alert"

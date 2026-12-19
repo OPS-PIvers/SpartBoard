@@ -12,16 +12,11 @@ import {
   type FlashcardResultRecord,
 } from '@/utils/flashcardResults';
 
-// Flashcards Check results in Quiz's shapes, so its print report, student lines and sheet export can be reused.
-
-// Quiz reads a line break in a fill-in key as "also accepted", so card text stays on one line.
 const oneLine = (text: string): string => text.replace(/\s*\n\s*/g, ' ').trim();
 
-/** Only Write and Test Checks have a typed answer to compare with a key. */
 const hasTypedAnswers = (session: FlashcardSession): boolean =>
   session.checkMode !== 'speak' && session.checkMode !== 'flashcards';
 
-/** Each card as a one-point fill-in question: the side shown first and the side typed. */
 export const flashcardQuizQuestions = (
   session: FlashcardSession
 ): QuizQuestion[] =>
@@ -48,7 +43,6 @@ export const flashcardQuizData = (
   updatedAt: 0,
 });
 
-/** Speak saves no text, so a line shows the term said; a mastery Check logs nothing and every card counts as mastered. */
 const logFor = (
   result: FlashcardResultRecord,
   session: FlashcardSession
@@ -69,7 +63,6 @@ const logFor = (
   return log;
 };
 
-/** A submitted Check as a completed response, with accepted typos counted right; unfinished work has no answers. */
 export const flashcardQuizResponse = (
   result: FlashcardResultRecord & StaffResponseFields,
   session: FlashcardSession,
@@ -100,7 +93,6 @@ export const flashcardQuizResponse = (
         ? Math.round(((result.score ?? 0) / total) * 100)
         : null,
     submittedAt: submitted ? (result.submittedAt ?? null) : null,
-    // A Test serves only some cards, so the others don't read as unanswered.
     ...(submitted && log.length > 0
       ? { servedQuestionIds: log.map((entry) => entry.cardId) }
       : {}),
@@ -112,7 +104,6 @@ export const flashcardQuizResponse = (
   };
 };
 
-/** Grades a card from the student's logged result, never by re-matching text. */
 export const flashcardGradeFn = (
   question: QuizQuestion,
   _answer: string,

@@ -33,7 +33,6 @@ interface ParsedDndId {
   surface: DndSurface;
 }
 
-/** Drag/drop ids: 'board:<id>' and 'collection:<id>' (grid cards), 'tree:<id>' (sidebar), 'collection:root'. */
 export const parseDndId = (raw: UniqueIdentifier): ParsedDndId => {
   const value = String(raw);
   const sep = value.indexOf(':');
@@ -53,9 +52,7 @@ interface CollisionGeometry {
   rect: { left: number; top: number; width: number; height: number } | null;
 }
 
-// Share of a Collection target, from each edge, that reorders instead of dropping inside.
 const EDGE_ZONE = 0.25;
-// Pointer distance from a grid card that still counts as its gap.
 const GAP_REACH = 16;
 
 const withGeometry = (
@@ -63,7 +60,6 @@ const withGeometry = (
   geometry: CollisionGeometry
 ): Collision => ({ ...collision, data: { ...collision.data, ...geometry } });
 
-// Pointer-first so the sidebar tree and grid never compete; gaps snap to the nearest same-kind card.
 const collisionDetection: CollisionDetection = (args) => {
   const pointer = args.pointerCoordinates;
   if (!pointer) return closestCenter(args);
@@ -93,7 +89,6 @@ const collisionDetection: CollisionDetection = (args) => {
     : [];
 };
 
-/** Where a drop would land: before/after a sibling, or inside a Collection. */
 export const resolveDropTarget = (
   activeId: UniqueIdentifier,
   collision: Collision | undefined,
@@ -119,7 +114,6 @@ export const resolveDropTarget = (
   if (over.surface === 'root') return { id: overId, mode: 'into' };
   if (over.id === active.id) return null;
   if (pointer && rect && parentOf(active.id) === parentOf(over.id)) {
-    // Tree rows stack vertically; grid cards flow horizontally.
     const vertical = over.surface === 'tree';
     const pos = vertical ? pointer.y : pointer.x;
     const start = vertical ? rect.top : rect.left;
@@ -136,7 +130,6 @@ const sameIndicator = (a: DropIndicator | null, b: DropIndicator | null) =>
   a?.id === b?.id && a?.mode === b?.mode;
 
 interface UseBoardsModalDndOptions {
-  /** Board ids the grid currently shows, in display order. */
   visibleBoardIds: string[];
 }
 
@@ -152,13 +145,11 @@ export const useBoardsModalDnd = ({
   const { t } = useTranslation();
   const confirmLinkedRemoval = useConfirmLinkedBoardRemoval();
   const confirmLinkedCollectionMove = useConfirmLinkedCollectionMove();
-  // e.g. 'board:abc' or 'collection:xyz' — drives the DragOverlay preview.
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [dropIndicator, setDropIndicator] = useState<DropIndicator | null>(
     null
   );
 
-  // Mouse: 15px movement to start drag. Touch: 350ms hold (matches BoardCard long-press).
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 15 } }),
     useSensor(TouchSensor, {
@@ -168,9 +159,12 @@ export const useBoardsModalDnd = ({
   );
 
   const parentOf = useCallback(
-    (collectionId: string) =>
-      collections.find((c) => c.id === collectionId)?.parentCollectionId ??
-      null,
+    (collectionId: string) => {
+      const parent = collections.find(
+        (c) => c.id === collectionId
+      )?.parentCollectionId;
+      return parent && collections.some((c) => c.id === parent) ? parent : null;
+    },
     [collections]
   );
 
@@ -233,7 +227,6 @@ export const useBoardsModalDnd = ({
             over.id,
             drop.mode
           );
-          // reorderDashboards toasts and rolls back on failure.
           if (next) await reorderDashboards(next);
           return;
         }
@@ -246,7 +239,6 @@ export const useBoardsModalDnd = ({
         );
         if (next) await reorderSiblings(parentId, next);
       } catch (err) {
-        // Board moves toast themselves; Collection moves throw descriptive cycle errors worth showing.
         if (active.kind !== 'collection') return;
         const message =
           drop.mode === 'into' && err instanceof Error

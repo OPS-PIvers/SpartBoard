@@ -2,7 +2,8 @@ import React from 'react';
 import type { ClassLinkClass } from '@/types';
 import { formatClassLinkClassLabel } from '@/components/common/AssignClassPicker.helpers';
 import { tourAttr } from '@/config/tourAnchors';
-import { ToggleRow } from './ToggleRow';
+import { ToggleRow } from '@/components/common/ToggleRow';
+import { Checkbox } from '@/components/common/Checkbox';
 
 interface ModerationAndAccessProps {
   moderationEnabled: boolean;
@@ -23,7 +24,6 @@ interface ModerationAndAccessProps {
   }) => void;
 }
 
-/** Moderation, guest access, attribution, and ClassLink targeting. */
 export const ModerationAndAccess: React.FC<ModerationAndAccessProps> = ({
   moderationEnabled,
   allowGuests,
@@ -39,6 +39,8 @@ export const ModerationAndAccess: React.FC<ModerationAndAccessProps> = ({
   <div className="space-y-2">
     <div className="divide-y divide-slate-200/70">
       <ToggleRow
+        className="py-2.5"
+        labelClassName="text-sm font-semibold text-slate-700"
         label="Require moderation"
         hint="Posts wait for your approval before anyone sees them."
         checked={moderationEnabled}
@@ -50,6 +52,8 @@ export const ModerationAndAccess: React.FC<ModerationAndAccessProps> = ({
         )}
       />
       <ToggleRow
+        className="py-2.5"
+        labelClassName="text-sm font-semibold text-slate-700"
         label="Allow guests"
         hint="Anyone with the link may post without signing in."
         checked={allowGuests}
@@ -57,6 +61,8 @@ export const ModerationAndAccess: React.FC<ModerationAndAccessProps> = ({
         anchor={tourAttr('activity-wall-editor.guests', widgetId, widgetType)}
       />
       <ToggleRow
+        className="py-2.5"
+        labelClassName="text-sm font-semibold text-slate-700"
         label="Show names"
         checked={showNames}
         onChange={(next) => onChange({ showNames: next })}
@@ -67,6 +73,8 @@ export const ModerationAndAccess: React.FC<ModerationAndAccessProps> = ({
         )}
       />
       <ToggleRow
+        className="py-2.5"
+        labelClassName="text-sm font-semibold text-slate-700"
         label="Students can see posts"
         hint="Turn off to hide everyone's posts until you reveal the wall."
         checked={studentsCanSeePosts}
@@ -109,8 +117,7 @@ export const ModerationAndAccess: React.FC<ModerationAndAccessProps> = ({
                 className="flex items-center gap-2 text-sm text-slate-700"
               >
                 {/* no-tour-anchor: one checkbox per class row */}
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={checked}
                   disabled={locked}
                   onChange={() =>
@@ -120,7 +127,6 @@ export const ModerationAndAccess: React.FC<ModerationAndAccessProps> = ({
                         : [...classIds, cls.sourcedId],
                     })
                   }
-                  className="h-4 w-4 accent-brand-blue-primary disabled:opacity-50"
                 />
                 {formatClassLinkClassLabel(cls)}
               </label>

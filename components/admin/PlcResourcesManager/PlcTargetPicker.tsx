@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { usePlcs } from '@/hooks/usePlcs';
 import { PlcResourceScope } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { Checkbox } from '@/components/common/Checkbox';
 
 export interface PlcTargetPickerValue {
   scope: PlcResourceScope;
@@ -15,18 +16,12 @@ interface PlcTargetPickerProps {
   disabled?: boolean;
 }
 
-/**
- * Radio: "All PLCs" vs "Selected PLCs" + a multi-select list.
- * Admins can read /plcs per Wave-1 rule change.
- */
 export const PlcTargetPicker: React.FC<PlcTargetPickerProps> = ({
   value,
   onChange,
   disabled = false,
 }) => {
   const { t } = useTranslation();
-  // Admin read mode: sees every PLC in scope, not just ones they're a member of
-  // (whole collection for a super admin, same-org only otherwise) — see usePlcs.
   const { plcs, loading, error } = usePlcs({ asAdmin: true });
 
   const handleScopeChange = (scope: PlcResourceScope) => {
@@ -101,10 +96,6 @@ export const PlcTargetPicker: React.FC<PlcTargetPickerProps> = ({
               })}
             </p>
           ) : error ? (
-            /* Render a load-failure message instead of the misleading
-               "No PLCs available" empty state — an empty list on error
-               doesn't mean there are no PLCs, just that we couldn't read
-               them. */
             <p className="text-xs text-brand-red-primary" role="alert">
               {t('plcDashboard.resources.loadPlcsError', {
                 defaultValue: "Couldn't load PLCs. Please try again.",
@@ -131,14 +122,16 @@ export const PlcTargetPicker: React.FC<PlcTargetPickerProps> = ({
                     key={plc.id}
                     className="flex items-center gap-2 cursor-pointer py-0.5"
                   >
-                    <input
-                      {...tourFieldAttr('admin-plc.target-plc', 'plc', plc.id)}
-                      type="checkbox"
+                    <Checkbox
+                      anchor={tourFieldAttr(
+                        'admin-plc.target-plc',
+                        'plc',
+                        plc.id
+                      )}
                       checked={checked}
                       disabled={disabled}
                       onChange={() => togglePlc(plc.id)}
-                      className="accent-brand-blue-primary"
-                      aria-label={plc.name}
+                      ariaLabel={plc.name}
                     />
                     <span className="text-sm text-slate-700">{plc.name}</span>
                   </label>

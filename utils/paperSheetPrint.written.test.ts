@@ -91,7 +91,6 @@ const readMarker = (pageHtml: string): boolean[] => {
   });
 };
 
-/** Every absolutely positioned div a page draws, with its class and rect. */
 const drawn = (pageHtml: string) =>
   [
     ...pageHtml.matchAll(
@@ -166,7 +165,6 @@ describe('buildPaperSheetsHtml with page maps', () => {
     };
     expect(inside('blank').rules).toHaveLength(0);
     const graph = inside('graph');
-    // 146 x 24 mm: 29 vertical and 4 horizontal lines 5 mm apart.
     const vertical = (r: RectMm) => r.h > r.w;
     expect(graph.rules.filter((d) => vertical(d.rect))).toHaveLength(29);
     expect(graph.rules.filter((d) => !vertical(d.rect))).toHaveLength(4);
@@ -367,11 +365,11 @@ describe('fill in the blank on paper', () => {
     }
   });
 
-  it('letters only the blanks on a question-text box rounded up to whole slots', () => {
+  it('prints one line per blank on a question-text sheet, lettering several', () => {
     const maps = mapsFor([fib(1, 1), fib(2, 2)], 'questions');
     const items = writtenItemsOf(maps[0]);
-    expect(items[0].lines).toBeGreaterThan(1);
-    expect(items[1].lines).toBeGreaterThan(2);
+    expect(items[0].lines).toBe(1);
+    expect(items[1].lines).toBe(2);
     const html = buildPaperSheetsHtml(
       job(maps, {
         columnsPerPage: 'questions',
@@ -443,7 +441,6 @@ describe('stimulus pages in a student packet', () => {
     expect(printed[1]).toContain('Question 2 body');
     expect(printed[2]).toContain('class="wr-rule"');
     expect(printed[4]).toContain('Resource A body');
-    // A stimulus page carries its own marker, so an import can tell it apart.
     expect(readMarker(printed[1])).not.toEqual(readMarker(printed[2]));
     expect(readMarker(printed[1])).toEqual(readMarker(printed[4]));
   });

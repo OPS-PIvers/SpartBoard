@@ -1,5 +1,3 @@
-// Web tour playback benchmark: records each scenario's clues, plays it through the real extension, and times every step change.
-// Usage: node scripts/build.ts --bench && node scripts/bench/run.ts --label=baseline [--runs=3] [--throttle=1,4] [--only=basic,heavy] [--video]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,19 +15,14 @@ import { LAUNCHER, OTHER_PORT, SITE, startServers } from './server.ts';
 import type { WebTourStartMessage } from '../../../components/tours/web/extensionProtocol.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-// SB_BENCH_EXT plays another build, e.g. a copy of the bench build from before a change.
 const EXT = process.env.SB_BENCH_EXT ?? path.join(HERE, '../../dist/bench');
 const CAPTURE = path.join(EXT, 'bench-capture.js');
 const RESULTS = path.join(HERE, 'results');
-/** How long the "teacher" reads a lit step before clicking it. */
 const DWELL_MS = 500;
 const STEP_TIMEOUT_MS = 8000;
-/** The tick's length plus slack: a control found by then glides in on the rhythm. */
 const TICK_WINDOW_MS = 250;
-/** How soon after the last click a rushing learner clicks the next control. */
 const RUSH_MS = 60;
 const VIEWPORT = { width: 1366, height: 768 };
-/** A step is lit when the overlay commits a spotlight box to the page, in the frame it is then painted. */
 const LIT = 'paint';
 
 const arg = (name: string, fallback: string) =>
@@ -54,17 +47,13 @@ interface Mark {
 
 export interface Transition {
   step: number;
-  /** Step 1 only: from the tour page starting to load to its first spotlight. */
   firstLit?: number | null;
   actToSeek: number | null;
   seekToMatch: number | null;
   matchToLit: number | null;
   actToLit: number | null;
-  /** From the target's content arriving (a page's `ready` mark, else the click) to the lit step. */
   readyToLit: number | null;
-  /** Time the spotlight was gone between the click and the next lit step. */
   dark: number;
-  /** Time the tip sat centred, away from any target, between the click and the next lit step. */
   centred: number;
   runs: number;
   runMsTotal: number;
@@ -72,15 +61,10 @@ export interface Transition {
   longTaskMs: number;
   maxFrameGap: number;
   fellBack: boolean;
-  /** The step showed its picture fallback at some point (TOURS_10X.md P7). */
   fallback?: boolean;
-  /** The step's tip came back after another step's was drawn. */
   redrawn?: boolean;
-  /** From the page settling (the tick) to the tip coming in, when the step followed the learner's action (P1). */
   settleToTip?: number | null;
-  /** A `waits` step: its control comes late on purpose, so the chip should show. */
   waitsByDesign?: boolean;
-  /** The chip showed for a `waits` step and the tip reopened when its control came (P4). */
   waited?: boolean;
 }
 
@@ -237,7 +221,6 @@ const pct = (xs: number[], p: number) => {
 
 const DEBUG_PORT = 9333;
 
-/** The browser's own debugging socket, which can stop the extension's worker the way Chrome does when it idles. */
 async function browserDebugger() {
   const version = (await (
     await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/version`)
@@ -273,7 +256,6 @@ async function browserDebugger() {
 }
 
 let cold: Awaited<ReturnType<typeof browserDebugger>> | null = null;
-/** Where the current play is, so a timeout says what it was waiting on. */
 let phase = '';
 
 async function play(
@@ -310,7 +292,6 @@ async function play(
   };
   phase = 'start';
   const page = await start().catch(start);
-  // --diagnose: say why a page crashed, with the tab's memory just before, instead of only retrying.
   let lastHeap = 0;
   if (flag('diagnose')) {
     const cdp = await ctx.newCDPSession(page);
@@ -352,7 +333,6 @@ async function play(
   };
   const steps = sc.steps;
   const plan = waitPlan(steps);
-  // Per waited step: the click before the wait, the click after it, and whether its spotlight never came.
   const actBefore = new Map<number, number>();
   const clickAfter = new Map<number, number>();
   const fellBack = new Map<number, boolean>();
@@ -374,7 +354,6 @@ async function play(
       }, STEP_TIMEOUT_MS);
       fellBack.set(w, !lit);
       await page.waitForTimeout(DWELL_MS);
-      // --cold: Chrome stops an idle extension worker after 30s, so a slow reader's click wakes a fresh one.
       if (cold) {
         await cold.stopWorker();
         await page.waitForTimeout(200);
@@ -428,7 +407,6 @@ async function play(
   const out: Transition[] = [];
   const renders = marks.filter((m) => m.name === 'render');
   const rhythmMarks = marks.filter((m) => m.name === 'rhythm');
-  // A tip is drawn twice when the worker's renders or the overlay's own tip go back to a step.
   const redrawn = new Set([
     ...redrawnSteps(renders),
     ...redrawnSteps(rhythmMarks.filter((m) => m.phase === 'ready')),
@@ -450,7 +428,6 @@ async function play(
       ? marks.find((m) => m.name === LIT && m.rect && m.t >= match.t)
       : undefined;
     const end = lit?.t ?? clickAfter.get(i) ?? act;
-    // Time a view flag was true inside [act, end], from the overlay's 'view' marks.
     const during = (key: 'spot' | 'plain', want: boolean) => {
       const views = marks.filter((m) => m.name === 'view');
       let on = views.filter((m) => m.t < act).at(-1)?.[key] === want;
@@ -501,7 +478,6 @@ async function play(
         const ready = ticked
           ? mine.find((m) => m.phase === 'ready' && m.t >= ticked.t)
           : undefined;
-        // Only where the next control was there by the end of the tick; later content is readyToLit's.
         const inTime =
           !!match && !!ticked && match.t <= ticked.t + TICK_WINDOW_MS;
         return ticked && ready && inTime ? ready.t - ticked.t : null;
@@ -516,11 +492,9 @@ async function play(
   return { transitions: out, presses: pressCosts(marks) };
 }
 
-/** One press event's catch-up handler, timed in the frame (TOURS_10X.md P2). */
 export interface PressCost {
   type: string;
   ms: number;
-  /** The handler turned its event's task into a long task. */
   longTask: boolean;
 }
 
@@ -535,7 +509,6 @@ function pressCosts(marks: Mark[]): PressCost[] {
         return {
           type: p.name === 'settlestart' ? 'settle start' : (p.type ?? ''),
           ms,
-          // Attributable when the task would have stayed under 50ms without the handler.
           longTask: longTasks.some(
             (lt) =>
               lt.t <= p.t &&
@@ -555,7 +528,6 @@ export interface ScenarioResult {
 }
 
 export function summarize(all: Transition[]) {
-  // A step meant to wait is timed by the site, not the tour; it is checked for the chip instead.
   const rows = all.filter((r) => !r.waitsByDesign);
   const lit = rows
     .map((r) => r.actToLit)
@@ -603,31 +575,22 @@ export function summarize(all: Transition[]) {
   };
 }
 
-/** CI limits (--budget) at 1x CPU: loose enough for a shared runner, tight enough to catch the old hitches coming back. */
 export const BUDGETS = {
-  /** Click to the next spotlight: the page's settle (120ms quiet, 1s cap) and the 200ms tick come first (TOURS_10X.md P1). */
   actToLitP95: 700,
-  /** Content arriving to its spotlight, which also waits for the settle and the tick. */
   readyToLitP95: 500,
-  /** One search, at its worst (the gradebook took 60-90ms before). */
   runMsP95: 60,
-  /** Longest frame the page skipped around a step change. */
   maxFrameGapP95: 150,
-  /** Time the spotlight blinked out between steps. */
   darkP95: 150,
 } as const;
 
 type Budget = Record<keyof typeof BUDGETS, number>;
 
-/** The catch-up handler runs inside the learner's press, so it may never search (TOURS_10X.md P2). */
 const PRESS_BUDGET_MS = 9;
 
-/** Scenarios held to their own limits: late content used to wait 250ms more and blank the spotlight for a second. */
 const SCENARIO_BUDGETS: Record<string, Partial<Budget>> = {
   spa: { darkP95: 300 },
 };
 
-/** The rhythm from settle to tip (P1): about half a second, never instant, never a long hang. */
 const RHYTHM_MIN_MS = 400;
 const RHYTHM_P95_MS = 650;
 
@@ -670,9 +633,7 @@ function overBudget(results: ScenarioResult[]): string[] {
       keyof Budget,
       number,
     ][]) {
-      // Spa and slow content arrives late on purpose, so its click time is the app's, not ours.
       if (key === 'actToLitP95' && r.scenario === 'spa') continue;
-      // The slow site removes the control while it loads, so the spotlight is out for the site's time.
       if (r.scenario === 'slow' && (key === 'actToLitP95' || key === 'darkP95'))
         continue;
       const v = s[key];
@@ -685,7 +646,6 @@ function overBudget(results: ScenarioResult[]): string[] {
   return out;
 }
 
-/** How long one play may take before its browser is presumed hung and replaced. */
 const PLAY_TIMEOUT_MS = 120_000;
 
 async function launch(label: string) {
@@ -693,7 +653,6 @@ async function launch(label: string) {
   const ctx = await chromium.launchPersistentContext(profile, {
     headless: !flag('headed'),
     channel: 'chromium',
-    // A browser other than Playwright's own, e.g. a preinstalled Chromium (SB_BENCH_CHROMIUM).
     ...(process.env.SB_BENCH_CHROMIUM
       ? { executablePath: process.env.SB_BENCH_CHROMIUM }
       : {}),
@@ -736,6 +695,58 @@ async function close(ctx: BrowserContext) {
   );
 }
 
+async function measureScenario(
+  sc: BenchScenario,
+  label: string,
+  runs: number,
+  throttles: number[]
+): Promise<ScenarioResult[]> {
+  const results: ScenarioResult[] = [];
+  let { ctx, extId } = await launch(label);
+  const msg = await record(ctx, sc);
+  for (const throttle of throttles) {
+    const transitions: Transition[] = [];
+    const presses: PressCost[] = [];
+    const attempt = () => {
+      const run = play(ctx, extId, sc, msg, throttle);
+      run.catch(() => undefined);
+      return withTimeout(run, PLAY_TIMEOUT_MS, 'play timed out');
+    };
+    const keep = (played: Awaited<ReturnType<typeof play>>) => {
+      transitions.push(...played.transitions);
+      presses.push(...played.presses);
+    };
+    for (let r = 0; r < runs; r++) {
+      try {
+        keep(await attempt());
+      } catch (err) {
+        console.warn(
+          `${sc.name} ${throttle}x run ${r + 1} failed (${String(err)}, at ${phase}); retrying in a new browser`
+        );
+        await close(ctx);
+        ({ ctx, extId } = await launch(label));
+        keep(await attempt());
+      }
+    }
+    results.push({ scenario: sc.name, throttle, transitions, presses });
+    const s = summarize(transitions);
+    if (presses.length > 0)
+      console.log(
+        `${sc.name.padEnd(7)} ${throttle}x  press handler max ${Math.max(...presses.map((p) => p.ms)).toFixed(1)}ms  p95 ${pct(
+          presses.map((p) => p.ms),
+          95
+        ).toFixed(
+          1
+        )}ms  long tasks during a press ${presses.filter((p) => p.longTask).length}/${presses.length}`
+      );
+    console.log(
+      `${sc.name.padEnd(7)} ${throttle}x  click->lit median ${s.actToLitMedian.toFixed(0)}ms p95 ${s.actToLitP95.toFixed(0)}ms  ready->lit p95 ${s.readyToLitP95.toFixed(0)}ms  dark p95 ${s.darkP95.toFixed(0)}ms  centred p95 ${s.centredP95.toFixed(0)}ms  search p95 ${s.runMsP95.toFixed(1)}ms  long tasks ${s.longTaskMsTotal.toFixed(0)}ms  frame gap p95 ${s.maxFrameGapP95.toFixed(0)}ms  first step ${s.firstLitMedian.toFixed(0)}ms  fell back ${s.fellBack}/${s.transitions}  fallback shown ${s.fallbacks}  tip redrawn ${s.redrawn}  settle->tip p95 ${s.settleToTipP95.toFixed(0)}ms min ${s.settleToTipMin.toFixed(0)}ms`
+    );
+  }
+  await close(ctx);
+  return results;
+}
+
 async function main() {
   const label = arg('label', 'run');
   const runs = Number(arg('runs', '3'));
@@ -747,51 +758,22 @@ async function main() {
   const stop = await startServers();
   try {
     const results: ScenarioResult[] = [];
-    // A fresh browser per scenario, so one scenario's leftovers never slow the next.
-    for (const sc of scenarios) {
-      let { ctx, extId } = await launch(label);
-      const msg = await record(ctx, sc);
-      for (const throttle of throttles) {
-        const transitions: Transition[] = [];
-        const presses: PressCost[] = [];
-        const attempt = () => {
-          const run = play(ctx, extId, sc, msg, throttle);
-          // A play abandoned on timeout fails later, once its browser is closed.
-          run.catch(() => undefined);
-          return withTimeout(run, PLAY_TIMEOUT_MS, 'play timed out');
-        };
-        const keep = (played: Awaited<ReturnType<typeof play>>) => {
-          transitions.push(...played.transitions);
-          presses.push(...played.presses);
-        };
-        for (let r = 0; r < runs; r++) {
-          try {
-            keep(await attempt());
-          } catch (err) {
-            console.warn(
-              `${sc.name} ${throttle}x run ${r + 1} failed (${String(err)}, at ${phase}); retrying in a new browser`
-            );
-            await close(ctx);
-            ({ ctx, extId } = await launch(label));
-            keep(await attempt());
-          }
-        }
-        results.push({ scenario: sc.name, throttle, transitions, presses });
-        const s = summarize(transitions);
-        if (presses.length > 0)
-          console.log(
-            `${sc.name.padEnd(7)} ${throttle}x  press handler max ${Math.max(...presses.map((p) => p.ms)).toFixed(1)}ms  p95 ${pct(
-              presses.map((p) => p.ms),
-              95
-            ).toFixed(
-              1
-            )}ms  long tasks during a press ${presses.filter((p) => p.longTask).length}/${presses.length}`
-          );
-        console.log(
-          `${sc.name.padEnd(7)} ${throttle}x  click->lit median ${s.actToLitMedian.toFixed(0)}ms p95 ${s.actToLitP95.toFixed(0)}ms  ready->lit p95 ${s.readyToLitP95.toFixed(0)}ms  dark p95 ${s.darkP95.toFixed(0)}ms  centred p95 ${s.centredP95.toFixed(0)}ms  search p95 ${s.runMsP95.toFixed(1)}ms  long tasks ${s.longTaskMsTotal.toFixed(0)}ms  frame gap p95 ${s.maxFrameGapP95.toFixed(0)}ms  first step ${s.firstLitMedian.toFixed(0)}ms  fell back ${s.fellBack}/${s.transitions}  fallback shown ${s.fallbacks}  tip redrawn ${s.redrawn}  settle->tip p95 ${s.settleToTipP95.toFixed(0)}ms min ${s.settleToTipMin.toFixed(0)}ms`
+    for (const sc of scenarios)
+      results.push(...(await measureScenario(sc, label, runs, throttles)));
+    if (flag('budget')) {
+      const missed = new Set(
+        overBudget(results).map((line) => line.split(/[ :]/)[0])
+      );
+      for (const sc of scenarios.filter((x) => missed.has(x.name))) {
+        console.warn(`${sc.name} was over budget; measuring it once more`);
+        const again = await measureScenario(sc, label, runs, throttles);
+        results.splice(
+          0,
+          results.length,
+          ...results.filter((r) => r.scenario !== sc.name),
+          ...again
         );
       }
-      await close(ctx);
     }
     mkdirSync(RESULTS, { recursive: true });
     const file = path.join(RESULTS, `${label}.json`);

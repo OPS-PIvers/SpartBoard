@@ -1,4 +1,3 @@
-// Voiced-example references (S11a): Cloud TTS voices speak the term, the pinned model reads each take, and each distinct reading is accepted too.
 import { createHash } from 'node:crypto';
 import os from 'node:os';
 import * as admin from '../firebaseAdmin';
@@ -15,11 +14,9 @@ import {
 } from './voiceAudio';
 import { PRONUNCIATION_MODEL, voiceLanguageCode } from './voices';
 
-/** Voices can't run for this request at all (TTS API off, model missing); the remaining cards skip them. */
 export class VoiceServiceError extends Error {}
 
 export interface VoiceReader {
-  /** The model's greedy tokens for one voice saying `word`; [] when that voice gives no usable take. */
   read(voice: string, word: string): Promise<string[]>;
 }
 
@@ -30,13 +27,11 @@ export interface ModelOutput {
 }
 
 export interface VoiceReaderDeps {
-  /** LINEAR16 WAV bytes, or null when the voice can't say it (retired voice, rejected text). */
   synthesize?: (voice: string, word: string) => Promise<Uint8Array | null>;
   runModel?: (input: Float32Array) => Promise<ModelOutput>;
 }
 
 const TTS_TIMEOUT_MS = 15_000;
-// Shorter than any spoken word plus the trimmer's 200 ms pads.
 const MIN_INPUT_SAMPLES = MODEL_SAMPLE_RATE / 10;
 const CACHE_LIMIT = 5000;
 const SPECIAL_TOKENS: ReadonlySet<string> = new Set([
@@ -55,7 +50,6 @@ export const MAX_VOICE_TOKENS = 64;
 const nucleusCount = (tokens: readonly string[]) =>
   tokens.filter((t) => NUCLEI.has(t)).length;
 
-/** A voice reading as a reference beside its dialect's espeak one, or null when the reading is unusable. */
 export function voiceReference(
   base: FlashcardSpeakReference,
   tokens: readonly string[]
@@ -105,11 +99,9 @@ async function synthesizeWithCloudTts(
       : content;
   } catch (err) {
     const code = (err as { code?: unknown }).code;
-    // PERMISSION_DENIED (API not enabled), RESOURCE_EXHAUSTED and UNAUTHENTICATED fail every voice alike.
     if (code === 7 || code === 8 || code === 16) {
       throw new VoiceServiceError(`Cloud TTS refused (code ${code})`);
     }
-    // INVALID_ARGUMENT / NOT_FOUND: this voice is gone or won't say the text, which retrying won't change.
     if (code === 3 || code === 5) {
       logger.warn('[speakLookup] voice skipped', { voice, code });
       return null;
@@ -124,9 +116,7 @@ interface ModelSession {
 
 let modelLoading: Promise<ModelSession> | null = null;
 let modelFailedAt = 0;
-// A bad or missing model isn't downloaded again for every queued take.
 const MODEL_RETRY_MS = 5 * 60_000;
-// The callable runs on 2 vCPU; more threads than that only add worker memory.
 const MODEL_THREADS = 2;
 let modelQueue: Promise<unknown> = Promise.resolve();
 
@@ -175,7 +165,6 @@ async function loadModel(): Promise<ModelSession> {
   };
 }
 
-/** One model run at a time per instance; the session is loaded on first use and retried after a failure. */
 function runPinnedModel(input: Float32Array): Promise<ModelOutput> {
   const job = modelQueue.then(async () => {
     if (!modelLoading && Date.now() - modelFailedAt < MODEL_RETRY_MS) {
@@ -194,13 +183,11 @@ function runPinnedModel(input: Float32Array): Promise<ModelOutput> {
 
 const readings = new Map<string, string[]>();
 
-/** Reads are cached per instance by model, voice and word, so a repeated word costs nothing. */
 export function createVoiceReader(deps: VoiceReaderDeps = {}): VoiceReader {
   const synthesize = deps.synthesize ?? synthesizeWithCloudTts;
   const runModel = deps.runModel ?? runPinnedModel;
   const cache =
     deps.synthesize || deps.runModel ? new Map<string, string[]>() : readings;
-  // A model run blocks the event loop, so in-flight TTS calls would hit their deadline unread.
   const synthesizing = new Set<Promise<unknown>>();
   return {
     async read(voice, word) {

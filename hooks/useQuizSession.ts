@@ -1,14 +1,21 @@
-/**
- * useQuizSession hooks
- *
- * Manages live quiz sessions in Firestore.
- *
- * useQuizSessionTeacher — Teacher creates/controls a live session.
- * useQuizSessionStudent — Student joins and submits answers.
- */
-
+import {
+  needsQuizPassword,
+  QuizPasswordRequiredError,
+} from '@/utils/quizPasswords';
+import { withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
+import {
+  warningTakeBack,
+  type UnlockOpts,
+  type UnlockStudentAttempt,
+} from '@/utils/unlockWarning';
+import {
+  isPartialRubricGrade,
+  publicLevel2,
+  type RubricLevels,
+} from '@/utils/quizPublicLevel2';
 import { calcAnswerAccepted, calcAttemptKey } from '@/utils/quizCalculated';
 import { useBlockReload } from '@/utils/reloadBlockers';
+import { districtOf } from '@/utils/sessionDistrict';
 import { fillCalcPublicQuestion } from '@/utils/quizCalcResponse';
 import { isAnswerKeyboard } from '@/config/studentKeyboards';
 import { alignedOrderingImages } from '@/utils/quizOrderingImages';
@@ -61,11 +68,13 @@ import {
   dropPinLoginFromOtherSession,
   markPinLoginInThisTab,
 } from '@/utils/pinLoginScope';
+import { teacherActionMark } from '@/utils/teacherActionMark';
 import { db, auth, functions } from '@/config/firebase';
 import { turnInResponses } from '@/utils/quizFinalizeOpenResponses';
 import { signInAnonymously, signInWithCustomToken } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
 import { isWaitingForStart, untilStarted } from '@/utils/quizStartHold';
+import { useAbsentHold } from '@/hooks/useAbsentHold';
 import {
   QuizSession,
   QuizReadAloudManifest,
@@ -84,6 +93,7 @@ import {
   TabExit,
   InputSignalCounts,
   isFreeResponseType,
+  NOT_CHOSEN,
 } from '@/types';
 import { normalizeRecordingConfig } from '@/config/quizRecordingDefaults';
 import { isTranslatableQuestionType } from '@/config/quizTranslation';
@@ -97,6 +107,7 @@ import { everyoneAnsweredQuestion } from '@/utils/quizAutoProgress';
 import {
   buildTeacherSubmitUpdate,
   canTeacherSubmit,
+  isUnopenedScanRow,
 } from '@/utils/quizTeacherSubmit';
 import { acceptsStudents } from '@/utils/sessionLifecycle';
 import {
@@ -117,8 +128,6 @@ import {
   RESPONSES_THROTTLE_MS,
 } from '@/utils/snapshotThrottle';
 
-// Re-export for backward compatibility with callers that imported
-// QuizSessionOptions from this module before it was moved into types.ts.
 import { normalizeQuizSession } from '@/utils/quizQuestionNormalize';
 import { multiAnswerOptions, scoreMultiAnswer } from '@/utils/quizMultiAnswer';
 import {
@@ -250,7 +259,6 @@ export {
   RESPONSES_COLLECTION,
 } from '@/hooks/quizSession/collections';
 
-/** `unresponded` reasons only the recording flow emits; gated on the session marker. */
 const RECORDING_UNRESPONDED_REASONS = new Set<UnrespondedReason>([
   'passed',
   'expired',
@@ -258,16 +266,8 @@ const RECORDING_UNRESPONDED_REASONS = new Set<UnrespondedReason>([
   'device-gated',
 ]);
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-// How long a transaction waits for in-flight draft autosaves before going ahead.
 const DRAFT_SETTLE_MS = 4000;
 
-/**
- * Unbiased Fisher-Yates over indices. Returned as a permutation rather than a
- * shuffled array so one draw can be applied to the English strings and to every
- * locale's index-aligned labels identically.
- */
 function randomPermutation(length: number): number[] {
   const result = Array.from({ length }, (_, i) => i);
   for (let i = result.length - 1; i > 0; i--) {
@@ -277,7 +277,6 @@ function randomPermutation(length: number): number[] {
   return result;
 }
 
-/** Apply one permutation to an array, or return undefined when there is nothing aligned to apply it to. */
 function permuteAligned(
   source: string[] | undefined,
   expectedLength: number,
@@ -289,7 +288,6 @@ function permuteAligned(
 
 const hasDuplicates = (a: string[]) => new Set(a).size !== a.length;
 
-/** A locale array with duplicates English lacks makes index mapping ambiguous (§4.5). */
 function introducesAmbiguity(
   labels: string[] | undefined,
   english: string[]
@@ -297,7 +295,6 @@ function introducesAmbiguity(
   return !!labels && hasDuplicates(labels) && !hasDuplicates(english);
 }
 
-/** Answer strings round-trip through `|` and `:`; a translated label carrying one corrupts grading. */
 function carriesDelimiter(
   labels: string[] | undefined,
   chars: string
@@ -305,7 +302,6 @@ function carriesDelimiter(
   return !!labels && labels.some((s) => [...chars].some((c) => s.includes(c)));
 }
 
-/** Only what scored results render: criterion names, level labels, points, Total points and Scale. */
 function rubricForScoredResults(rubric: Rubric): Rubric {
   return {
     id: rubric.id,
@@ -329,11 +325,9 @@ function rubricForScoredResults(rubric: Rubric): Rubric {
   };
 }
 
-/** A rubric as students see it: scored-results fields only while hidden, never its examples. */
 export const projectRubricForStudents = (rubric: Rubric, hidden: boolean) =>
   hidden ? rubricForScoredResults(rubric) : stripRubricExamples(rubric);
 
-/** A locked question keeps its editor order; every other one is shuffled so the key's position never leaks. */
 function choicePermutation(q: QuizQuestion, english: string[]): number[] {
   if (!keepsOptionOrder(q)) return randomPermutation(english.length);
   return permutationLike(
@@ -342,19 +336,10 @@ function choicePermutation(q: QuizQuestion, english: string[]): number[] {
   );
 }
 
-/**
- * Convert a full QuizQuestion (with correctAnswer) to a student-safe
- * QuizPublicQuestion. Each shuffle permutation is computed ONCE and applied to
- * the English array and to every locale's array, so locale strings ride
- * alongside English in the same order. `translations` is pre-filtered to
- * reviewed + hash-fresh locales; never spread a `QuestionTranslation` into a
- * `localized` entry — that would re-expose `matchingDistractors` (§4.1, §4.2).
- */
 export function toPublicQuestion(
   q: QuizQuestion,
   translations?: Record<string, QuestionTranslation>
 ): QuizPublicQuestion {
-  // Every type is translatable now; the guard stays so a future exclusion holds.
   const entries = isTranslatableQuestionType(q.type)
     ? Object.entries(translations ?? {})
     : [];
@@ -374,7 +359,6 @@ export function toPublicQuestion(
     isAnswerKeyboard(q.answerKeyboard)
   )
     base.answerKeyboard = q.answerKeyboard;
-  // Ranges only: each student works out their own numbers. The formula stays private.
   if (q.type === 'FIB' && q.calc?.variables.length) {
     base.calcVariables = q.calc.variables.map((v) => ({ ...v }));
     base.calcSeed = q.calc.seed;
@@ -407,9 +391,6 @@ export function toPublicQuestion(
         localized[loc].choices = choices;
     }
   } else if (q.type === 'Matching') {
-    // Use indexOf+slice (not split(':')) so a definition that itself contains
-    // a colon (e.g. "9:00 AM", "H:O") survives intact. Only the FIRST colon
-    // separates term from definition; everything after stays in `right`.
     const pairs = q.correctAnswer.split('|').map((p) => {
       const sep = p.indexOf(':');
       if (sep < 0) return { left: p, right: '' };
@@ -431,8 +412,6 @@ export function toPublicQuestion(
         pairs.length,
         pairs.map((_, i) => i)
       );
-      // The merge order must mirror `englishRight` exactly, or every translated
-      // right-hand label attaches to the wrong English definition.
       const mergedLabels = tr.matchingRight
         ? [...tr.matchingRight, ...(tr.matchingDistractors ?? [])]
         : undefined;
@@ -441,7 +420,6 @@ export function toPublicQuestion(
         englishRight.length,
         permutation
       );
-      // Dropped as a unit: a half-translated pair grid is worse than an English one.
       const unsafeMatching =
         carriesDelimiter(left, ':|') ||
         carriesDelimiter(right, ':|') ||
@@ -478,8 +456,6 @@ export function toPublicQuestion(
     if (q.placeholder) base.placeholder = q.placeholder;
     if (q.minWords && q.minWords > 0) base.minWords = q.minWords;
     if (q.maxWords && q.maxWords > 0) base.maxWords = q.maxWords;
-    // Only meaningful alongside a bound; projecting it bare would let the
-    // student client block Submit on a range that doesn't exist.
     if (
       q.enforceWordLimit &&
       (base.minWords || base.maxWords) &&
@@ -491,7 +467,6 @@ export function toPublicQuestion(
     if (q.points && q.points > 0) base.points = q.points;
     const hideRubric = q.rubricVisibleToStudents !== true;
     if (q.rubricSnapshot) {
-      // Example responses are an answer key; they reach students only through published results.
       base.rubricSnapshot = projectRubricForStudents(
         q.rubricSnapshot,
         hideRubric
@@ -522,8 +497,6 @@ export function toPublicQuestion(
     { labels: base.orderingItems ?? [], images: base.orderingImages },
   ]);
   if (imageOnly) base.imageOnlyAnswers = imageOnly;
-  // Stimulus pointers are student-safe (the referenced entries carry no
-  // answer data) and are needed to render/group stimuli client-side.
   if (q.stimulusIds && q.stimulusIds.length > 0) {
     base.stimulusIds = [...q.stimulusIds];
   }
@@ -531,43 +504,19 @@ export function toPublicQuestion(
     base.modifiedStimulusIds = [...q.modifiedStimulusIds];
   if (q.modifiedPromptAudio?.driveFileId)
     base.modifiedPromptAudio = { ...q.modifiedPromptAudio };
-  // Carries no answer key; the student client and the archival callable both
-  // read `takeLimit`/`limitSeconds` off the session doc. Absent stays absent.
-  // Only written types render a recorder; a stray block elsewhere would hide
-  // the student's choice input, so it never reaches the public payload.
+  const level2 = publicLevel2(q, projectRubricForStudents);
+  if (level2) base.modifiedLevel2 = level2;
   const recording = isFreeResponseType(q.type)
     ? normalizeRecordingConfig(q.recording)
     : undefined;
   if (recording) base.recording = recording;
-  // Omit the key entirely when there is nothing to attach: Firestore rejects
-  // `undefined`, and an untranslated quiz must emit no new fields at all.
   if (entries.length > 0) base.localized = localized;
   return base;
 }
 
-// ─── Grading ──────────────────────────────────────────────────────────────────
-
-/** Normalize an answer string for comparison (collapse whitespace, lowercase, ё → е). */
 export const normalizeAnswer = (s: string) =>
   s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ё/g, 'е');
 
-/**
- * Length of the longest subsequence of `given` whose items appear in
- * `correct` in correct relative order. Used for Ordering partial credit:
- * rewards a student who has items in the right order even if shifted.
- *
- * Items in `given` not present in `correct` are skipped (don't break
- * runs). Comparison is whitespace/case-insensitive (`normalizeAnswer`).
- *
- * Duplicate items in `correct` are handled positionally: each occurrence
- * is consumed at most once, in left-to-right order, so a perfect student
- * answer to `[A,B,A]` produces seq `[0,1,2]` (LIS = 3) rather than
- * `[2,1,2]` (LIS = 2) which a value→index map would produce.
- *
- * O(n × m) for the pairing pass plus O(n log n) for the patience-sort
- * tails — n is small enough (≤ 50 ordering items in practice) that the
- * constant matters more than asymptotics.
- */
 function longestOrderedSubsequenceLength(
   correct: string[],
   given: string[]
@@ -577,9 +526,6 @@ function longestOrderedSubsequenceLength(
   const seq: number[] = [];
   for (const g of given) {
     const target = normalizeAnswer(g);
-    // Pick the leftmost unused occurrence — left-to-right consumption is
-    // what produces the intuitive "perfect answer scores full credit"
-    // behavior on inputs with duplicates.
     let chosen = -1;
     for (let i = 0; i < correctNorm.length; i++) {
       if (!used[i] && correctNorm[i] === target) {
@@ -606,38 +552,7 @@ function longestOrderedSubsequenceLength(
   return tails.length;
 }
 
-/**
- * True when `grade` carries rubric selections that don't yet cover every
- * criterion in the question's snapshot — a provisional save (M12 decision 8).
- * A grade with no `rubricScores` at all is a plain manual score, not partial.
- */
-function isPartialRubricGrade(
-  question: Pick<QuizQuestion, 'rubricSnapshot' | 'modifiedRubricSnapshot'>,
-  grade: import('@/types').WrittenAnswerGrade
-): boolean {
-  const criteria = question.rubricSnapshot?.criteria;
-  if (!criteria || criteria.length === 0) return false;
-  const scores = grade.rubricScores;
-  if (!scores || scores.length === 0) return false;
-  const scoredIds = new Set(scores.map((s) => s.criterionId));
-  const covers = (rubric: Rubric | undefined) =>
-    !!rubric?.criteria?.length &&
-    rubric.criteria.every((c) => scoredIds.has(c.id));
-  // A modified-group student is scored on the modified rubric instead.
-  return (
-    !covers(question.rubricSnapshot) && !covers(question.modifiedRubricSnapshot)
-  );
-}
-
-/**
- * True when the submission holds something to grade. Written answers arrive as
- * rich-text HTML, so an untouched editor submits markup (`<p><br></p>`) that a
- * bare `.trim()` would read as an attempt; strip tags and entities first. A
- * cheap regex rather than `htmlToPlainText` — this runs once per answer per
- * response across whole-class grading loops.
- */
 export function hasSubmittedContent(studentAnswer: string): boolean {
-  // One linear pass that strips nested tags; a regex fixpoint loop is quadratic on `<<<…>>>`.
   const input = studentAnswer ?? '';
   const out: string[] = [];
   const open: number[] = [];
@@ -662,20 +577,12 @@ export function hasSubmittedContent(studentAnswer: string): boolean {
   );
 }
 
-/**
- * Whether a written answer still owes the teacher a grade — the single detector
- * behind `GradeResult.state === 'awaiting-grade'`. Exported so student-facing
- * surfaces (which never see the answer key) reuse the same HTML-aware blank
- * check and partial-rubric rule instead of re-deriving them.
- */
 export function isWrittenAnswerAwaitingGrade(
-  question:
-    Pick<QuizQuestion, 'rubricSnapshot' | 'modifiedRubricSnapshot'> | undefined,
+  question: RubricLevels | undefined,
   studentAnswer: string,
   grade: import('@/types').WrittenAnswerGrade | undefined,
   paperTranscript?: import('@/types').PaperTranscriptState
 ): boolean {
-  // A paper transcript still in flight is owed a grade even though its text is empty.
   if (!grade)
     return (
       paperTranscript === 'pending' ||
@@ -685,24 +592,21 @@ export function isWrittenAnswerAwaitingGrade(
   return question ? isPartialRubricGrade(question, grade) : false;
 }
 
-/**
- * Hybrid paper quiz (`paper-written-hybrid`): a written question answered on the printed
- * sheet is owed a grade until its scan lands or the teacher grades it, never a 0.
- */
+type PaperSlotResponse = Pick<
+  QuizResponse,
+  'answers' | 'grading' | typeof NOT_CHOSEN | 'servedQuestionIds'
+>;
+
 export function isPaperWrittenSlotAwaiting(
-  response: Pick<
-    QuizResponse,
-    'answers' | 'grading' | '_notChosen' | 'servedQuestionIds'
-  >,
+  response: PaperSlotResponse,
   questionId: string,
   paperWrittenQuestionIds: readonly string[] | undefined
 ): boolean {
   if (!paperWrittenQuestionIds?.includes(questionId)) return false;
-  if (response._notChosen?.includes(questionId)) return false;
+  if (response[NOT_CHOSEN]?.includes(questionId)) return false;
   const served = response.servedQuestionIds;
   if (served && served.length > 0 && !served.includes(questionId)) return false;
   if (response.grading?.[questionId]) return false;
-  // A scanned answer (pending, blank or done) or typed text grades through gradeAnswer.
   return !(response.answers ?? []).some(
     (a) =>
       a?.questionId === questionId &&
@@ -710,12 +614,8 @@ export function isPaperWrittenSlotAwaiting(
   );
 }
 
-/** Any listed hybrid paper question this response is still owed a grade for. */
 export function hasPaperWrittenAwaiting(
-  response: Pick<
-    QuizResponse,
-    'answers' | 'grading' | '_notChosen' | 'servedQuestionIds'
-  >,
+  response: PaperSlotResponse,
   questionIds: readonly string[],
   paperWrittenQuestionIds: readonly string[] | undefined
 ): boolean {
@@ -725,7 +625,6 @@ export function hasPaperWrittenAwaiting(
   );
 }
 
-/** A response's answer to one question, if any. */
 export function paperAnswerFor(
   response: { answers?: readonly QuizResponseAnswer[] } | undefined,
   questionId: string
@@ -736,22 +635,11 @@ export function paperAnswerFor(
 export function gradeAnswer(
   question: QuizQuestion,
   studentAnswer: string,
-  /**
-   * Optional teacher-written manual grade for the response — pulled from
-   * `QuizResponse.grading[question.id]`. Only consulted for written
-   * question types (`short`, `essay`); ignored for auto-graded types.
-   */
   manualGrade?: import('@/types').WrittenAnswerGrade,
-  /**
-   * FIB only: translated accepted answers for this question, snapshotted on the
-   * assignment doc. Normalized the same way the English comparison is.
-   */
   acceptedAnswers?: FibExtras,
-  /** Paper written answers only: the answer's public `paperTranscript` state, via `gradingPaperTranscript` in utils/paperWritten. */
   paperTranscript?: import('@/types').PaperTranscriptState
 ): GradeResult {
   const max = question.points ?? 1;
-  // A teacher override replaces the computed score on an auto-scored question (D6).
   if (manualGrade?.override === true && !isFreeResponseType(question.type)) {
     const auto = gradeAnswer(
       question,
@@ -770,14 +658,9 @@ export function gradeAnswer(
     };
   }
   const partial = question.allowPartialCredit === true;
-  // Blank submissions are a genuine 0, not something still owed a grade.
   const attempted = hasSubmittedContent(studentAnswer);
 
-  // Written question types are graded manually by the teacher. Until a grade
-  // exists the slot is `awaiting-grade`: `pointsEarned: 0` is a placeholder,
-  // and callers must not publish or push it as a real score.
   if (isFreeResponseType(question.type)) {
-    // A partial rubric save persists its points but stays provisional.
     const awaiting = isWrittenAnswerAwaitingGrade(
       question,
       studentAnswer,
@@ -801,7 +684,6 @@ export function gradeAnswer(
     };
   }
 
-  // Paper fill-in-the-blank not read yet: owed a grade until the teacher's mark.
   if (
     question.type === 'FIB' &&
     (paperTranscript === 'pending' || paperTranscript === 'image')
@@ -824,7 +706,6 @@ export function gradeAnswer(
   }
 
   const state: GradeResult['state'] = attempted ? 'scored' : 'not-attempted';
-  // Random numbers: graded from this student's own numbers; a copy without them can't be graded.
   if (question.type === 'FIB' && question.calc) {
     const isCorrect =
       attempted &&
@@ -885,7 +766,8 @@ export function gradeAnswer(
       question.correctAnswer,
       question.incorrectAnswers,
       studentAnswer,
-      normalizeAnswer
+      normalizeAnswer,
+      question.extraPickScoring === true
     );
     if (!partial) {
       return {
@@ -905,7 +787,6 @@ export function gradeAnswer(
   if (question.type === 'Matching') {
     const correctPairs = correct.split('|').map(normalizeAnswer);
     const givenPairs = given.split('|').map(normalizeAnswer);
-    // Build a left→right map; last entry wins for any duplicate left-term.
     const splitPair = (p: string): [string, string] => {
       const sep = p.indexOf(':');
       return sep < 0 ? [p, ''] : [p.slice(0, sep), p.slice(sep + 1)];
@@ -925,16 +806,7 @@ export function gradeAnswer(
         matched++;
       }
     }
-    // Size = unique prompts; raw length inflates total when correctAnswer has duplicate left-terms.
     const total = correctMap.size;
-    // Strict correctness: every prompt matched AND no extra *distinct* prompts
-    // submitted. Compare against `seenLefts.size` (unique submitted left-terms),
-    // not the raw `givenPairs.length` — the raw count includes accidental
-    // duplicate pairs (e.g. "a:1|b:2|a:1"), which would otherwise force
-    // strictCorrect=false and award 0 points in non-partial mode even though
-    // every unique prompt was answered correctly. `seenLefts` is the same set
-    // the matching loop deduplicates against, so this stays consistent with how
-    // `matched` is counted while still rejecting genuinely extra prompts.
     const strictCorrect = matched === total && seenLefts.size === total;
     if (!partial) {
       return {
@@ -945,19 +817,6 @@ export function gradeAnswer(
       };
     }
     const pointsEarned = total === 0 ? 0 : (matched / total) * max;
-    // For partial credit, the points formula does not penalise extra pairs —
-    // it rewards correct matches only.  `isCorrect` must be consistent with
-    // that formula: a student who matches every prompt earns full credit and
-    // should be flagged correct, even if they also submitted surplus pairs.
-    // The previous code reused `strictCorrect` here, which left the
-    // semantically contradictory state isCorrect=false + pointsEarned=max
-    // when the student matched every prompt but included extra wrong pairs.
-    //
-    // `matched === total` is the direct form of "earned full credit" here:
-    // since `matched` is capped at `total`, it is equivalent to
-    // `pointsEarned >= max` whenever `max > 0`, but it also stays correct for
-    // a 0-point question (where `0 >= 0` would otherwise mark every answer
-    // correct) and avoids floating-point comparison entirely.
     const isCorrect = matched === total;
     return { isCorrect, pointsEarned, pointsMax: max, state };
   }
@@ -976,7 +835,6 @@ export function gradeAnswer(
     const lis = longestOrderedSubsequenceLength(correctItems, givenItems);
     const pointsEarned =
       correctItems.length === 0 ? 0 : (lis / correctItems.length) * max;
-    // isCorrect must share pointsEarned's lis-based formula, not the strict whole-string equality above.
     const partialIsCorrect = lis === correctItems.length;
     return { isCorrect: partialIsCorrect, pointsEarned, pointsMax: max, state };
   }
@@ -993,69 +851,24 @@ import {
 } from '@/hooks/quizSession/joinHelpers';
 import { wellFormedAnswers } from '@/utils/quizResponseShape';
 
-// ─── Teacher hook ─────────────────────────────────────────────────────────────
-
 export interface UseQuizSessionTeacherResult {
   session: QuizSession | null;
   responses: QuizResponse[];
-  /** The responses listener has delivered its first snapshot. */
   responsesLoaded: boolean;
   loading: boolean;
   advanceQuestion: () => Promise<void>;
-  /**
-   * Transitions the session to `ended` state and finalizes any in-flight
-   * student responses. The underlying assignment document is NOT touched — use
-   * `useQuizAssignments.deactivateAssignment(sessionId)` if you also want the
-   * assignment's lifecycle state flipped to `inactive`.
-   */
   endQuizSession: () => Promise<void>;
-  /**
-   * Remove a student from the live session roster by deleting their response
-   * doc. `responseKey` is the Firestore doc key (e.g. `pin-{period}-{pin}`
-   * for PIN auth, or the student's auth uid for studentRole auth) — NOT the
-   * `studentUid` field inside the doc. Callers should pass the snapshot
-   * doc.id they're iterating over.
-   *
-   * Deleting the doc also frees the attempt slot so the student can rejoin.
-   */
   removeStudent: (responseKey: string) => Promise<void>;
-  /**
-   * Unlock a student's auto-submitted or attempt-limit-locked response so
-   * they can resume. Preserves the existing `answers`, refunds one
-   * `completedAttempts` on the response and the cross-launch ledger, and
-   * sets `unlocked: true` + `unlockedAt` so the student's
-   * visibility handler will finalize the attempt on the next tab-switch
-   * without showing the "Warning N of 3" modal.
-   */
-  unlockStudentAttempt: (responseKey: string) => Promise<void>;
-  /** Reopen a turned-in attempt with its answers kept and no one-exit submit rule. */
+  unlockStudentAttempt: UnlockStudentAttempt;
   reopenStudentAttempt: (responseKey: string) => Promise<void>;
-  /** Turn in a student's saved answers for them, as the idle auto-submit would. */
   submitForStudent: (responseKey: string) => Promise<void>;
-  /**
-   * Unlock a student's results-view lockout (triggered when their
-   * `resultsTabWarnings` count hit the session's `protection.tabWarningThreshold`
-   * while viewing published results). Decrements `resultsTabWarnings` by 1
-   * (floored at 0) and clears the `resultsLockedOut` flag + `resultsLockedOutAt`
-   * timestamp. The decrement is intentional: one more tab-switch will re-lock
-   * the student, giving zero grace warnings post-unlock.
-   */
   unlockResultsForStudent: (responseKey: string) => Promise<void>;
-  /** Clear a student's raised hand (writes handRaisedAt: null to their response doc). */
   clearHandForStudent: (responseKey: string) => Promise<void>;
-  /** Lets one student work outside a school Chrome profile for this quiz. */
   allowAnyBrowserForStudent: (responseKey: string) => Promise<void>;
-  /** Reveal the correct answer for a question (writes to session doc) */
   revealAnswer: (questionId: string, correctAnswer: string) => Promise<void>;
-  /** Hide a previously revealed answer (removes from session doc) */
   hideAnswer: (questionId: string) => Promise<void>;
 }
 
-/**
- * Subscribe to a specific quiz session document (keyed by assignment UUID).
- * Pass `undefined` or `null` when no assignment is currently selected — the
- * hook will return an empty state until a session id is supplied.
- */
 export const useQuizSessionTeacher = (
   sessionId: string | undefined | null
 ): UseQuizSessionTeacherResult => {
@@ -1067,7 +880,6 @@ export const useQuizSessionTeacher = (
   const advancingRef = useRef(false);
   const [autoRetry, setAutoRetry] = useState(0);
 
-  // Adjust state during render when sessionId changes, clearing stale data from the previous selection.
   if (sessionId !== state.sessionId) {
     dispatch({ type: 'select', sessionId });
   }
@@ -1104,20 +916,17 @@ export const useQuizSessionTeacher = (
     () => mergeQuizSessionContent(rawSession, content),
     [rawSession, content]
   );
-  // Teacher-paced runs are live; a self-paced assignment can stay open for weeks.
   useBlockReload(
     session !== null &&
       session.sessionMode !== 'student' &&
       session.status !== 'ended',
     'live-quiz'
   );
-  // Choose-N sections leave questions out of a student's total (E14); stamped here once for every view.
   const sessionSections = session?.sections;
   const chosenResponses = useMemo(
     () => withNotChosen(rawResponses, sessionSections),
     [rawResponses, sessionSections]
   );
-  // A class removed from the assignment drops out of every teacher view; its docs stay.
   const classTargets = targetingKey(rawSession);
   const keepClass = useMemo(
     () => sessionClassPredicate(targetsFromKey(classTargets)),
@@ -1154,16 +963,6 @@ export const useQuizSessionTeacher = (
   }, [sessionId]);
 
   useEffect(() => {
-    // Arm on `sessionId` alone. This effect previously also depended on
-    // `hasSession` (= !!session), which re-subscribed the responses listener
-    // when the session doc first loaded into state (and again if it later
-    // cleared) — tearing the Firestore subscription down and recreating it on
-    // session-state transitions. Listening to the responses subcollection only
-    // needs the sessionId: the teacher read rule resolves ownership via a
-    // server-side get() on the parent session doc, not from client-loaded
-    // session state, so the listener stays valid across the session's whole
-    // lifecycle. We intentionally keep listening even after the session ends
-    // so late student submissions still surface in the live monitor / results.
     if (!sessionId) return;
     const responsesRef = collection(
       db,
@@ -1172,10 +971,6 @@ export const useQuizSessionTeacher = (
       RESPONSES_COLLECTION
     );
 
-    // Throttle the snapshot-driven state update so a burst of submissions
-    // within RESPONSES_THROTTLE_MS collapses into a single render. Leading
-    // edge fires immediately; a trailing timer flushes the last snapshot in
-    // the window so the final state is never stale.
     const throttle = createLeadingTrailingThrottle<QuizResponse[]>(
       (list) => dispatch({ type: 'responses', responses: list }),
       RESPONSES_THROTTLE_MS
@@ -1184,12 +979,8 @@ export const useQuizSessionTeacher = (
     const unsubscribe = onSnapshot(
       responsesRef,
       (snap) => {
-        // Carry the doc id through as `_responseKey` so the live monitor
-        // can remove/delete by the actual Firestore key rather than the
-        // `studentUid` field, which may differ for PIN-authed joiners.
         const list = snap.docs.map((d) => {
           const data = d.data() as QuizResponse;
-          // One student's malformed answers must not break the monitor for the class.
           return {
             ...data,
             answers: wellFormedAnswers(data.answers),
@@ -1209,14 +1000,11 @@ export const useQuizSessionTeacher = (
     );
 
     return () => {
-      // Flush any buffered snapshot (and clear the timer) so the final state
-      // isn't dropped on unsubscribe (e.g. switching away mid-burst).
       throttle.flush();
       unsubscribe();
     };
   }, [sessionId]);
 
-  // Same update as Submit for student and the idle sweep, one transaction per response.
   const finalizeAllResponses = useCallback(async () => {
     if (!sessionId) return;
     const responsesRef = collection(
@@ -1230,7 +1018,10 @@ export const useQuizSessionTeacher = (
     const completenessModel = session?.completenessModel;
     const now = Date.now();
     await turnInResponses(
-      snap.docs.filter((d) => canTeacherSubmit(d.data() as QuizResponse)),
+      snap.docs.filter((d) => {
+        const r = d.data() as QuizResponse;
+        return canTeacherSubmit(r) && !isUnopenedScanRow(r);
+      }),
       { questionIds, completenessModel },
       now
     );
@@ -1239,23 +1030,12 @@ export const useQuizSessionTeacher = (
   const removeStudent = useCallback(
     async (responseKey: string) => {
       if (!sessionId) return;
-      // Auth must be present before we open the batch — the archive
-      // create rule requires `archivedBy == request.auth.uid`, so a
-      // mid-token-refresh null would cause the entire batch (including
-      // the delete) to roll back. Bail early with a clear error
-      // instead.
       const writerUid = auth.currentUser?.uid;
       if (!writerUid) {
         throw new Error(
           'You must be signed in to remove a student. Try refreshing the page.'
         );
       }
-      // Look up the response in the snapshot-driven `responses` list to
-      // recover the studentUid + quizId we need for the ledger reset
-      // (Phase 2). If the snapshot listener hasn't propagated yet
-      // (teacher just opened the monitor), fall back to a direct
-      // `getDoc` so we still produce an archive — silently skipping
-      // the archive would defeat the data-preservation contract.
       let target = responses.find(
         (r) => (r._responseKey ?? r.studentUid) === responseKey
       );
@@ -1267,9 +1047,6 @@ export const useQuizSessionTeacher = (
         responseKey
       );
       if (!target) {
-        // Best-effort fetch when the snapshot listener hasn't yet
-        // surfaced the response (rare race after a fresh mount). We
-        // need this to satisfy the archive contract for partial work.
         try {
           const fallbackSnap = await getDoc(responseRef);
           if (fallbackSnap?.exists?.()) {
@@ -1282,12 +1059,6 @@ export const useQuizSessionTeacher = (
           // fall through to a no-op delete — preserves the pre-fix
           // delete-only semantics for this case.
         } catch (err) {
-          // Don't silently swallow permission/transport errors — they
-          // mean the archive write will ALSO fail (same auth/network),
-          // so proceeding with the delete-only batch silently destroys
-          // the student's partial work. Log + rethrow so the caller
-          // toasts the error and the teacher can retry, rather than
-          // discovering later that the archive doesn't exist.
           console.error(
             '[useQuizSession] removeStudent fallback getDoc failed; aborting to preserve archive contract',
             err
@@ -1305,51 +1076,11 @@ export const useQuizSessionTeacher = (
             )
           : null;
 
-      // Clean up the answer-history subcollection BEFORE deleting the
-      // parent response. Firestore does not cascade subcollection
-      // deletes, so without this the snapshots orphan — and because the
-      // response key is deterministic (`auth.uid` for SSO, `pin-…` for
-      // anonymous), a removed student who rejoins lands on the same key
-      // and the history read rule (owner uid plus the session class gate)
-      // would let them read their own prior-attempt drafts. The teacher's
-      // archive preserves the final answers; the intermediate-draft
-      // history is intentionally discarded on removal.
-      //
-      // F7: anonymous PIN joiners share a `pin-{period}-{pin}` response doc
-      // (and its `/history`) with any roster-mate on the same normalized
-      // period+PIN. Nuking the whole subcollection would clobber a
-      // still-present classmate's recovery history. So we scope the delete
-      // to the removed student's own occupancy window —
-      // `[joinedAt - skew, removalTime + skew]` — using each history doc's
-      // server-stamped `snapshotAt`. `joinedAt` is immutable and stamped only
-      // when the response doc is (re)created after the key was freed, so a
-      // prior occupant's orphaned snapshots predate this occupant's `joinedAt`
-      // and fall outside the window, surviving. The history `create` rule pins
-      // the doc shape to
-      // exactly `[questionId, answer, answeredAt, status, snapshotAt]`, so we
-      // can't add an explicit owner marker without a rules change — the
-      // server timestamp is the cheapest robust discriminator available.
-      //
-      // For single-occupant (non-colliding) keys every snapshot was written
-      // during the one occupancy, so all of it falls inside the window and
-      // the behavior is identical to the prior whole-subcollection delete.
-      //
-      // Chunked at 450 to stay under the 500-op Firestore batch limit; these
-      // are independent of the atomic archive+delete batch below, so a partial
-      // failure just leaves a smaller orphan tail that a retry sweeps.
       const removalTime = Date.now();
       const windowJoinedAt =
         typeof target?.joinedAt === 'number' && Number.isFinite(target.joinedAt)
           ? target.joinedAt
           : null;
-      // Owner-scope the delete ONLY when (a) the key is a `pin-{period}-{pin}`
-      // key that two roster-mates can share, AND (b) we resolved the removed
-      // student's `joinedAt` to anchor their occupancy window. SSO `auth.uid`
-      // keys have one lifetime owner, and a missing `joinedAt` leaves us no
-      // window to honour — both fall back to the legacy whole-subcollection
-      // delete so single-occupant behavior is byte-for-byte unchanged. Mirrors
-      // the `responseKey.startsWith('pin-')` discriminator used for the ledger
-      // probe below.
       const scopeToWindow =
         responseKey.startsWith('pin-') && windowJoinedAt !== null;
       const allHistoryDocs = (
@@ -1386,48 +1117,13 @@ export const useQuizSessionTeacher = (
         await historyBatch.commit();
       }
 
-      // Probe the cross-launch ledger BEFORE opening the batch so we only
-      // enqueue its delete when it actually exists. A ledger doc is written
-      // ONLY for non-anonymous (SSO/studentRole) joiners that finalize via
-      // `completeQuiz` (see the `writeLedger` guard). Several common states
-      // therefore have NO ledger: anonymous PIN joiners, idle/force
-      // auto-submitted blanks (`autoSubmitted: true` — never ran the ledger
-      // transaction), joined-but-never-submitted stubs, and legacy
-      // pre-ledger responses. The ledger `delete` rule dereferences
-      // `resource.data.teacherUid` with no `resource == null` short-circuit,
-      // so a `batch.delete()` against a missing ledger is REJECTED and rolls
-      // back the entire archive+delete batch — which surfaces to the teacher
-      // as a "Missing or insufficient permissions" toast when removing such a
-      // student. Mirror `unlockStudentAttempt`'s probe-then-touch pattern.
-      //
-      // Skip the probe entirely for anonymous PIN joiners (`pin-…` keys):
-      // their uids rotate per device so they NEVER write a ledger, making the
-      // read a guaranteed miss — so we save the round-trip and just don't
-      // enqueue the delete. The other no-ledger cases (SSO idle auto-submit,
-      // joined-only, legacy) live in the SSO uid keyspace, so the existence
-      // probe still covers them.
       const ledgerSnap =
         ledgerRef && !responseKey.startsWith('pin-')
           ? await getDoc(ledgerRef)
           : null;
 
-      // Archive the response before delete so partial answers survive
-      // the teacher's "remove" action. The deterministic key model
-      // means we can't soft-delete in place (the slot must be free for
-      // a fresh rejoin), so we stash a copy under `archived_responses`
-      // and then delete the live doc + ledger atomically. If `target`
-      // is still missing after the fallback fetch (doc already gone),
-      // skip the archive — there's nothing left to preserve.
       const batch = writeBatch(db);
       if (target) {
-        // Suffix the archive doc id with `archivedAt` so a student who
-        // rejoins (same deterministic responseKey) and is removed again
-        // doesn't collide with the prior archive. The archive rule only
-        // allows create — a colliding `set()` would be evaluated as
-        // update and rejected, breaking the entire removeStudent
-        // batch. Querying by `originalResponseKey` (a field on the
-        // archive doc) or by `archived_responses` collection-group +
-        // path filter recovers per-student history.
         const archivedAt = Date.now();
         const archiveRef = doc(
           db,
@@ -1436,8 +1132,6 @@ export const useQuizSessionTeacher = (
           ARCHIVED_RESPONSES_COLLECTION,
           `${responseKey}__${archivedAt}`
         );
-        // Strip the listener-only `_responseKey` tag before writing so
-        // the archive matches the original Firestore schema.
         const {
           _responseKey: _,
           liveView: _liveView,
@@ -1452,19 +1146,14 @@ export const useQuizSessionTeacher = (
         });
       }
       batch.delete(responseRef);
-      // Only delete the ledger when it exists (see the probe above) — a
-      // delete against a non-existent ledger doc is rejected by the rules
-      // and would roll back the whole batch.
       if (ledgerRef && ledgerSnap?.exists()) batch.delete(ledgerRef);
       await batch.commit();
-      // Their Live view log goes with them; Drive screenshots stay in the teacher's Drive.
       const logOwner = rawSession?.teacherUid;
       if (logOwner === writerUid) {
         await deleteLiveLog(logOwner, sessionId, responseKey).catch(
           (err: unknown) =>
             console.error('[removeStudent] live log cleanup failed:', err)
         );
-        // A stamp left by a closed tab means a position doc may be left too.
         if (target?.liveView) {
           await deleteLiveState(sessionId, responseKey).catch(() => undefined);
         }
@@ -1474,7 +1163,7 @@ export const useQuizSessionTeacher = (
   );
 
   const unlockOrReopen = useCallback(
-    async (responseKey: string, reopen: boolean) => {
+    async (responseKey: string, reopen: boolean, back?: boolean) => {
       if (!sessionId) {
         throw new Error('No active session — cannot unlock.');
       }
@@ -1482,9 +1171,6 @@ export const useQuizSessionTeacher = (
         (r) => (r._responseKey ?? r.studentUid) === responseKey
       );
       if (!target) {
-        // Snapshot races: the row was already removed by the time the
-        // teacher clicked. Surface as an error so the monitor can
-        // toast — silent success would be misleading.
         throw new Error(
           'Student response not found — they may have already been removed or rejoined.'
         );
@@ -1522,24 +1208,16 @@ export const useQuizSessionTeacher = (
       );
       const currentAttempts = target.completedAttempts ?? 0;
       const refundedAttempts = Math.max(0, currentAttempts - 1);
-      // Answers the student passed but the teacher counted go back to passed.
       const restoredAnswers = restorePassedAnswers(target);
-      // A reopened attempt must not carry the published key or verdicts (#5811).
       const baseAnswers = restoredAnswers ?? target.answers ?? [];
       const answersPatch =
-        restoredAnswers || baseAnswers.some((a) => a.isCorrect !== undefined)
-          ? {
-              answers: baseAnswers.map(
-                ({ isCorrect: _verdict, ...rest }) => rest
-              ),
-            }
+        restoredAnswers ||
+        baseAnswers.some(
+          (a) => a.isCorrect !== undefined || a.earnedPoints !== undefined
+        )
+          ? { answers: baseAnswers.map(withoutAnswerVerdict) }
           : {};
 
-      // Probe the ledger BEFORE the batch so we don't blindly create a
-      // partial doc via `set(merge:true)` on a missing ledger entry
-      // (which would land without the required identity fields and
-      // fail the create rule anyway). PIN-keyed anonymous students
-      // never write a ledger entry, so this is a no-op for them.
       const ledgerSnap = ledgerRef ? await getDoc(ledgerRef) : null;
 
       const batch = writeBatch(db);
@@ -1549,7 +1227,6 @@ export const useQuizSessionTeacher = (
         score: null,
         completedAttempts: refundedAttempts,
         scoredOnSubmitAttempt: deleteField(),
-        // A reopened attempt can change its answers, so the teacher picks again.
         countedChoices: deleteField(),
         ...answersPatch,
         revealedAnswers: deleteField(),
@@ -1562,15 +1239,12 @@ export const useQuizSessionTeacher = (
         'resultsOverride.revealedRubrics': deleteField(),
         unlocked: true,
         unlockedAt: Date.now(),
+        ...warningTakeBack(target, back),
         unlockKind: reopen ? 'reopen' : deleteField(),
-        // An attempt whose time already ran out reopens with a fresh limit.
+        supportAction: teacherActionMark(reopen ? 'reopen' : 'unlock'),
         ...(clockRanOut
           ? { timeUp: deleteField(), attemptStartedAt: serverTimestamp() }
           : {}),
-        // Refresh lastWriteAt so the idle auto-submit Cloud Function
-        // doesn't immediately re-finalize this freshly-unlocked attempt
-        // on its next sweep. Without this, an unlock done >90 min after
-        // the original submit would be silently undone within the hour.
         lastWriteAt: serverTimestamp(),
       });
       if (ledgerRef && ledgerSnap?.exists()) {
@@ -1595,7 +1269,8 @@ export const useQuizSessionTeacher = (
     ]
   );
   const unlockStudentAttempt = useCallback(
-    (responseKey: string) => unlockOrReopen(responseKey, false),
+    (responseKey: string, opts?: UnlockOpts) =>
+      unlockOrReopen(responseKey, false, opts?.takeBackWarning),
     [unlockOrReopen]
   );
   const reopenStudentAttempt = useCallback(
@@ -1617,7 +1292,6 @@ export const useQuizSessionTeacher = (
       );
       const questionIds = (session?.publicQuestions ?? []).map((q) => q.id);
       const completenessModel = session?.completenessModel;
-      // Like the idle sweep, the attempt ledger is left alone: the response's own count still caps rejoins.
       await runTransaction(db, async (tx) => {
         const snap = await tx.get(responseRef);
         if (!snap.exists()) {
@@ -1630,7 +1304,11 @@ export const useQuizSessionTeacher = (
           { questionIds, completenessModel },
           Date.now()
         );
-        if (update) tx.update(responseRef, update);
+        if (update)
+          tx.update(responseRef, {
+            ...update,
+            supportAction: teacherActionMark('end'),
+          });
       });
     },
     [sessionId, session?.publicQuestions, session?.completenessModel]
@@ -1656,15 +1334,6 @@ export const useQuizSessionTeacher = (
       }
       const data = snap.data() as Partial<QuizResponse> | undefined;
       const prev = data?.resultsTabWarnings ?? 0;
-      // Decrement by 1, floored at 0. One more tab-switch re-locks them
-      // (zero grace warnings post-unlock — intentional).
-      //
-      // Read-modify-write race: if the student's hook fires `increment(1)`
-      // between our `getDoc` and `updateDoc` (a ~100ms window), the student's
-      // increment is silently lost. Accepted intentionally — the collision is
-      // rare, the stakes are low (one extra warning at most), and the lockout
-      // will re-fire on the very next event anyway since `currentWarnings + 1
-      // >= threshold` still holds.
       await updateDoc(responseRef, {
         resultsTabWarnings: Math.max(0, prev - 1),
         resultsLockedOut: false,
@@ -1712,7 +1381,6 @@ export const useQuizSessionTeacher = (
 
   const revealAnswer = useCallback(
     async (questionId: string, correctAnswer: string) => {
-      // An ended run keeps no answer key on the doc students can read.
       if (!sessionId || session?.status === 'ended') return;
       const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, sessionId);
       await updateDoc(sessionRef, {
@@ -1733,7 +1401,6 @@ export const useQuizSessionTeacher = (
     [sessionId]
   );
 
-  // Writes only if the stored session is still on the step this tab showed, so a stale tab can't move it twice.
   const checkedSessionWrite = useCallback(
     async (
       seen: QuizSession,
@@ -1765,14 +1432,11 @@ export const useQuizSessionTeacher = (
       doc(db, QUIZ_SESSIONS_COLLECTION, sessionId),
       endQuizPatch(Date.now())
     );
-    // Mark all active students as completed so their data is preserved in results.
     await finalizeAllResponses();
   }, [sessionId, finalizeAllResponses]);
 
-  // ─── Auto-progress logic ────────────────────────────────────────────────────
   useEffect(() => {
     if (!sessionId || !session) return;
-    // All students answered: with podium on, review first, then auto-advance.
     const write = quizSessionWrite(
       session,
       { type: 'everyoneAnswered' },
@@ -1785,13 +1449,11 @@ export const useQuizSessionTeacher = (
     let retry: ReturnType<typeof setTimeout> | undefined;
     checkedSessionWrite(session, { type: 'everyoneAnswered' }).catch((err) => {
       console.error('[AutoProgress] update failed:', err);
-      // A failed transaction doesn't queue like updateDoc did, so try again.
       retry = setTimeout(() => setAutoRetry((n) => n + 1), 2000);
     });
     return () => clearTimeout(retry);
   }, [responses, session, sessionId, checkedSessionWrite, autoRetry]);
 
-  // Handle the actual auto-advance when the timestamp is reached
   useEffect(() => {
     if (!sessionId || !session?.autoProgressAt) return;
 
@@ -1799,7 +1461,6 @@ export const useQuizSessionTeacher = (
       if (Date.now() >= (session.autoProgressAt ?? 0)) {
         if (advancingRef.current) return;
         advancingRef.current = true;
-        // Keep ticking until the advance lands, so a failed transaction retries.
         advanceQuestion()
           .then(() => clearInterval(timer))
           .catch((err) => console.error('[AutoProgress] advance failed:', err))
@@ -1816,7 +1477,6 @@ export const useQuizSessionTeacher = (
     session,
     responses,
     responsesLoaded: state.responsesLoaded,
-    // A per-period session's questions arrive on their own read.
     loading: loading || (inContent && !contentLoaded),
     advanceQuestion,
     endQuizSession,
@@ -1832,77 +1492,31 @@ export const useQuizSessionTeacher = (
   };
 };
 
-// ─── Student hook ─────────────────────────────────────────────────────────────
-
 export interface UseQuizSessionStudentResult {
   session: QuizSession | null;
   myResponse: QuizResponse | null;
   loading: boolean;
   error: string | null;
-  /** C25: the join is waiting for an adult to press Start. */
   waitingForStart: boolean;
-  /**
-   * Ref holding the active session id (the Firestore doc ID under
-   * `/quiz_sessions/{sessionId}`). Historically named `teacherUidRef` back
-   * when sessions were keyed by the teacher's uid.
-   */
+  markedAbsent: { title: string } | null;
   sessionIdRef: MutableRefObject<string | null>;
-  /**
-   * Look up a session by join code without actually joining.
-   * Returns the session's periodNames so the UI can show a period picker
-   * before the student commits to joining.
-   */
   lookupSession: (
     code: string,
     teacherUid?: string
   ) => Promise<{
     periodNames: string[];
     classIds: string[];
-    /** Session doc id — also the assignment id for pointer-doc lookups. */
     sessionId: string;
-    /** The teacher lacked `anonymous-join`, so PIN entry is closed. */
     anonymousJoinBlocked: boolean;
-    /** Staff link: district Google sign-in instead of a PIN. */
     staffAudience: boolean;
   } | null>;
-  /**
-   * Join a quiz session.
-   *
-   * `pin` is required for anonymous joiners (the original `/quiz?code=…` and
-   * `/join` flows) and omitted for SSO `studentRole` joiners launched from
-   * `/my-assignments` — their identity is the auth uid carried on the
-   * custom token, so no roster PIN is needed. The hook validates this at
-   * call time: anonymous + missing pin throws "PIN is required".
-   */
   joinQuizSession: (
     code: string,
     pin?: string,
     classPeriod?: string,
     teacherUid?: string
   ) => Promise<string>;
-  /**
-   * Subscribe to an already-ended session for a read-only review of the
-   * student's previous submission. Used by the `/my-assignments` Completed
-   * list when the teacher has published scores via the archive's "Publish
-   * Scores" action.
-   *
-   * Unlike `joinQuizSession`, this never creates or mutates a response
-   * doc — it just resolves the session by code, picks the most recent
-   * matching doc (preferring published-score sessions over plain ended
-   * ones), and wires up the snapshot listeners so `session` and
-   * `myResponse` flow through to the consumer.
-   *
-   * Only meaningful for non-anonymous (SSO `studentRole`) callers because
-   * the response doc is keyed by `auth.uid` for them; anonymous PIN
-   * joiners would still need the PIN to compute their response key, so
-   * that path is rejected.
-   *
-   * Throws when no session matches, when the caller is anonymous, or
-   * when no response doc exists under the resolved key (e.g., the
-   * student never submitted before the session ended).
-   */
   subscribeForReview: (code: string, teacherUid?: string) => Promise<void>;
-  /** View as student (D15): listens to an existing response without joining; every write stays a no-op. */
   previewResponse: (sessionId: string, responseKey: string) => void;
   submitAnswer: (
     questionId: string,
@@ -1911,84 +1525,44 @@ export interface UseQuizSessionStudentResult {
     opts?: {
       isDraft?: boolean;
       timedOutUnderMinimum?: boolean;
-      /** The question's countdown ran out; later saves to it are dropped. */
       timedOut?: boolean;
       locale?: string;
-      /** A revisit draft while Live view watches: a changed one saves over the submitted answer. */
       liveRevisit?: boolean;
-      /** Part of this answer was dictated with Speech to text; recorded on the response once. */
       dictated?: boolean;
     }
   ) => Promise<void>;
-  /**
-   * Appends a committed recording take as a sibling `answers[]` entry with an
-   * explicit `takeIndex`. Resolves to the written index, or null when there
-   * is no live response doc.
-   */
   commitRecordingTake: (
     input: CommitRecordingTakeInput
   ) => Promise<number | null>;
-  /** Flips one artifact's `uploadState` after the upload/archive settles; resolves true when the turned-in attempt is locked. */
   setArtifactUploadState: (
     questionId: string,
     artifactId: string,
     uploadState: ArtifactUploadState
   ) => Promise<boolean>;
-  /** Writes the terminal entry for a slot the student never filled. */
   markUnresponded: (
     questionId: string,
     reason: UnrespondedReason
   ) => Promise<void>;
-  /** Stamps the response-level Tennessen ack, provable without a committed take. */
   acknowledgeRecordingNotice: (at: number) => Promise<void>;
   completeQuiz: (opts?: { timeUp?: boolean }) => Promise<void>;
-  /**
-   * Increments the tab switch warning count for the student in Firestore.
-   * Returns the updated count.
-   */
   reportTabSwitch: () => Promise<number>;
-  /** Writes the whole tab-away exit log; rules allow one append or one close per write. */
   saveTabExits: (exits: TabExit[]) => Promise<void>;
-  /** Writes the question on screen to `live/state` while the teacher watches. */
   reportLivePosition: (state: QuizLiveState) => Promise<void>;
-  /** Writes one attempt's input counters (utils/inputSignals.ts). */
   saveInputSignals: (
     attempt: number,
     counts: Record<string, InputSignalCounts>
   ) => Promise<void>;
-  /**
-   * Raise (true) or lower (false) the student's hand on their response doc.
-   * Server-stamps `handRaisedAt` when raising; writes null when lowering.
-   */
   setHandRaised: (raised: boolean) => Promise<void>;
-  /** Marks or clears this student's response as covered by the school Chrome profile cover. */
   setProfileBlocked: (blocked: boolean) => Promise<void>;
-  /** Stamps the attempt start for a response that has none (a time limit added mid-attempt). */
   startAttemptClock: () => Promise<void>;
-  /** Locks parts 1..`part` at a Stop; `held` waits there until the teacher opens the next part. */
   submitPart: (part: number, held: boolean) => Promise<void>;
-  /** Leaves the Stop screen once the next part is open. */
   resumePart: () => Promise<void>;
-  /**
-   * Record one completed play of a play-limited stimulus. `playKey` is the
-   * attempt-scoped `stimulusPlayKey(attemptIndex, stimulusId)`.
-   */
   recordStimulusPlay: (playKey: string) => Promise<void>;
-  /** Log a stimulus load failure so the monitor roster can flag the student. */
   reportStimulusError: (stimulusId: string) => Promise<void>;
-  /**
-   * Register the question-id subset currently served to this student (M17
-   * pointer override), or null when the full quiz is served. `submitAnswer`
-   * snapshots it onto the response doc so publish-time scoring survives a
-   * later override removal. Safe to call every render — it's a ref write.
-   */
   setServedQuestionIds: (ids: string[] | null) => void;
-  /** Ask the server to draw (or return) this attempt's bank-slot questions. */
   drawBankQuestions: () => Promise<string[]>;
   warningCount: number;
-  /** The student's periods on a per-period session (empty otherwise), for `studentCanEnter`. */
   periodKeys: string[];
-  /** True while a per-period session's questions are hidden or still loading. */
   contentPending: boolean;
 }
 
@@ -1997,40 +1571,23 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   const [myResponse, setMyResponse] = useState<QuizResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // C25: true while this student's join waits for an adult's Start.
   const [waitingForStart, setWaitingForStart] = useState(false);
   const stopStartWaitRef = useRef<(() => void) | null>(null);
   useEffect(() => () => stopStartWaitRef.current?.(), []);
+  const { markedAbsent, waitWhileAbsent } = useAbsentHold(
+    QUIZ_SESSIONS_COLLECTION
+  );
   const sessionIdRef = useRef<string | null>(null);
-  // The Firestore doc key under /responses. For studentRole auth this equals
-  // the auth uid; for PIN/anonymous auth it is derived from pin+classPeriod
-  // (see computeResponseKey) so an attempt limit survives device/storage
-  // resets. Historically named `studentUidRef`.
   const responseKeyRef = useRef<string | null>(null);
-  // Snapshotted at join time for use by `completeQuiz` (writes the ledger
-  // entry inside the same transaction as the response status flip).
-  // Without these refs, completeQuiz would have to re-read the session doc
-  // mid-transaction just to get the quiz/teacher ids — which is correct
-  // but adds a per-submit round-trip.
   const quizIdRef = useRef<string | null>(null);
   const teacherUidRef = useRef<string | null>(null);
-  // Snapshot the join-time anonymity flag so `completeQuiz` can decide
-  // whether to write the cross-launch ledger using the value from the
-  // moment the student joined — not whatever `auth.currentUser` reports
-  // at submit time. Without this, a custom-token expiry mid-session that
-  // silently dropped the user back to anonymous (the SDK refresh path)
-  // would skip the ledger write even though the student joined as a
-  // bridged SSO user. `null` means "not yet joined".
+  const sessionDistrictRef = useRef<{ orgId?: string }>({});
   const isAnonymousRef = useRef<boolean | null>(null);
-  // Keep a ref to current answers to avoid stale closure issues
   const myResponseRef = useRef<QuizResponse | null>(null);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   myResponseRef.current = myResponse;
-  // Answers a transaction committed that the listener has not echoed yet; drafts build on these instead of the stale cache.
   const committedAnswersRef = useRef<CommittedAnswers | null>(null);
-  // Draft autosaves not yet acknowledged; a transaction waits for them so a late draft can't land on top of it.
   const inFlightDraftsRef = useRef<Set<Promise<unknown>>>(new Set());
-  // Answers transactions in flight; a draft that starts meanwhile waits so it builds on their result.
   const inFlightTxRef = useRef<Set<Promise<unknown>>>(new Set());
   const runAnswersTx = useCallback(
     <T>(
@@ -2041,7 +1598,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         await settleDraftsWithin(inFlightDraftsRef.current, DRAFT_SETTLE_MS);
         const result = await run();
         const written = commit.written;
-        // Skip when the listener already echoed this commit, so the overlay can't outlive it.
         if (
           written &&
           !isWriteAtAfter(
@@ -2059,16 +1615,12 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     []
   );
 
-  // The teacher-side media gate, carried on the session doc. `/quiz` mounts no
-  // AuthProvider, so this marker is the only thing that can authorise a take.
   const mediaResponseEnabledRef = useRef(false);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   mediaResponseEnabledRef.current = session?.mediaResponseEnabled === true;
-  // Hybrid paper questions; once a scan is imported the rules refuse a device entry for them.
   const paperWrittenIdsRef = useRef<readonly string[]>([]);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   paperWrittenIdsRef.current = session?.paperWrittenQuestionIds ?? [];
-  // A device write for a paper-answered question is refused by the rules; skip it.
   const isPaperAnswered = useCallback(
     (existing: QuizResponse, questionId: string) =>
       !!existing.answers?.some(
@@ -2079,23 +1631,14 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     []
   );
 
-  // Per-questionId timestamp of the most recent history snapshot write.
-  // Used to throttle snapshots — see HISTORY_SNAPSHOT_THROTTLE_MS.
   const lastHistorySnapshotAtRef = useRef<Map<string, number>>(new Map());
 
-  // Served-subset snapshot source (M17): the student app pushes its live
-  // pointer override's questionIds here; submitAnswer persists it. Ref, not
-  // state — it must be readable inside the stable submitAnswer callback.
-  // Starts `undefined` (pointer not yet resolved) so a submit racing the
-  // pointer load leaves any existing snapshot untouched.
   const servedQuestionIdsRef = useRef<string[] | null | undefined>(undefined);
-  // Dictated markers already sent this page load, as session/response/question.
   const dictatedSentRef = useRef<Set<string>>(new Set());
   const setServedQuestionIds = useCallback((ids: string[] | null) => {
     servedQuestionIdsRef.current = ids && ids.length > 0 ? ids : null;
   }, []);
 
-  // Bank-slot draws happen on the server: the rules refuse a student-written served list.
   const drawBankQuestions = useCallback(async (): Promise<string[]> => {
     const sessionId = sessionIdRef.current;
     const responseKey = responseKeyRef.current;
@@ -2113,14 +1656,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     return ids;
   }, []);
 
-  // Optimistic local counter state to ensure UI updates immediately.
-  // warningCountRef mirrors the state so reportTabSwitch can return the
-  // updated value synchronously (React functional updaters run on the next
-  // render, not immediately, so reading newCount from the setter is always 0).
   const [warningCount, setWarningCount] = useState(0);
   const warningCountRef = useRef(0);
 
-  // Sync optimistic state with server truth, but never decrement locally
   useEffect(() => {
     if (myResponse?.tabSwitchWarnings !== undefined) {
       const serverCount = myResponse.tabSwitchWarnings ?? 0;
@@ -2130,7 +1668,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     }
   }, [myResponse?.tabSwitchWarnings]);
 
-  // Session listener — only subscribes once sessionId is known
   const [sessionIdState, setSessionIdState] = useState<string | null>(null);
   const [periodKeys, setPeriodKeys] = useState<string[]>([]);
 
@@ -2147,11 +1684,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         setError(null);
       },
       (err) => {
-        // Without an onError callback, a permission-denied or transport
-        // failure here causes the session listener to silently stop and
-        // the student stares at a frozen screen. Surface it so the join
-        // flow can show "Couldn't connect to the quiz" instead of
-        // hanging.
         const code = (err as { code?: string }).code;
         const path = `${QUIZ_SESSIONS_COLLECTION}/${sessionIdState}`;
         console.error(
@@ -2167,8 +1699,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     );
   }, [sessionIdState]);
 
-  // My response listener — subscribed on the deterministic response-doc key
-  // (not necessarily equal to auth.uid for anonymous PIN users).
   const [responseKeyState, setResponseKeyState] = useState<string | null>(null);
 
   useEffect(() => {
@@ -2197,23 +1727,15 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             ? { ...(snap.data() as QuizResponse), _responseKey: snap.id }
             : null
         );
-        // Mirror the session-listener pattern at L630 — clear any
-        // stale error from a transient transport blip so the UI
-        // doesn't stay stuck on "Lost connection" once the snapshot
-        // recovers.
         setError(null);
       },
       (err) => {
-        // Same rationale as the session listener above — without this
-        // callback a permission-denied silently freezes the student's
-        // submit-and-see-feedback loop.
         const code = (err as { code?: string }).code;
         const path = `${QUIZ_SESSIONS_COLLECTION}/${sessionIdState}/${RESPONSES_COLLECTION}/${responseKeyState}`;
         console.error(
           `[useQuizSessionStudent] response listener error at ${path} (code=${code ?? 'unknown'}):`,
           err
         );
-        // A teacher removing a PIN student deletes the doc, which rules then deny reading.
         if (code === 'permission-denied') setMyResponse(null);
         setError(
           code === 'permission-denied'
@@ -2224,9 +1746,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     );
   }, [sessionIdState, responseKeyState]);
 
-  // Per-period sessions keep their questions in content/questions, readable
-  // once the student's period is open. A denied read retries whenever the
-  // gate fields change or a scheduled open arrives.
   const [content, setContent] = useState<QuizSessionContent | null>(null);
   const [contentRetry, setContentRetry] = useState(0);
   const inContent = session?.questionsInContent === true;
@@ -2284,7 +1803,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     gateSignature,
     contentRetry,
   ]);
-  // Read-aloud paths sit in their own small content doc, so a per-part patch never resends the questions.
   const [readAloudPaths, setReadAloudPaths] =
     useState<Partial<QuizReadAloudManifest> | null>(null);
   const hasReadAloud = inContent && !!session?.readAloud;
@@ -2298,10 +1816,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         QUIZ_CONTENT_COLLECTION,
         QUIZ_READ_ALOUD_DOC
       ),
-      (snap) =>
-        setReadAloudPaths(
-          snap.exists() ? (snap.data() as Partial<QuizReadAloudManifest>) : null
-        ),
+      (snap) => setReadAloudPaths(snap.exists() ? snap.data() : null),
       (err) => {
         if ((err as { code?: string }).code !== 'permission-denied') {
           console.error(
@@ -2318,7 +1833,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     gateSignature,
     contentRetry,
   ]);
-  // Leaderboard names live beside the session; this device reads them once seated.
   const [boardNames, setBoardNames] = useState<{
     sessionId: string;
     names: LeaderboardNames;
@@ -2370,13 +1884,11 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     boardNames && boardNames.sessionId === sessionIdState
       ? boardNames.names
       : null;
-  // Random numbers change with each attempt.
   const myCalcKey = myResponse?._responseKey
     ? calcAttemptKey(myResponse._responseKey, myResponse)
     : undefined;
   const mergedSession = useMemo(() => {
     const content_ = mergeQuizSessionContent(session, content, readAloudPaths);
-    // Random numbers: this student's own numbers written into each prompt.
     const merged =
       content_ &&
       myCalcKey &&
@@ -2407,10 +1919,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       anonymousJoinBlocked: boolean;
       staffAudience: boolean;
     } | null> => {
-      // Populate the hook's `error` state on failure so callers' .catch
-      // handlers (which only console.warn) still produce visible UI feedback.
-      // Without this a network/Firestore failure during code lookup silently
-      // strands the student on the join form with no spinner and no error.
       try {
         const normCode = normalizeQuizCode(code);
         if (!normCode) return null;
@@ -2419,21 +1927,13 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         if (matches.length === 0) return null;
         const joinable = matches.filter((m) => acceptsStudents('quiz', m.data));
         if (joinable.length === 0) return null;
-        // Match joinQuizSession's selection: prefer the most recently created.
         joinable.sort(
           (a, b) => (b.data.startedAt ?? 0) - (a.data.startedAt ?? 0)
         );
         const sessionData = joinable[0].data;
         const sessionId = joinable[0].id;
-        // resolvePeriodNames normalises legacy periodName + new periodNames
-        // into a typed string[], avoiding the `any[]` from Firestore's
-        // DocumentData bleed-through.
         return {
           periodNames: resolvePeriodNames(sessionData),
-          // ClassLink-rostered sessions carry `classIds`; the join screen uses
-          // this to steer anonymous joiners to SSO (where identity = their own
-          // auth.uid) instead of the PIN+period path, which can fork a
-          // submission onto the wrong roster slot when the period is wrong.
           classIds: Array.isArray(sessionData.classIds)
             ? sessionData.classIds
             : [],
@@ -2453,7 +1953,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     []
   );
 
-  // Set after a paper-row claim so the second join can't claim again.
   const claimRejoinRef = useRef(false);
   const joinAgainRef = useRef<
     | ((
@@ -2474,40 +1973,21 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       if (studentPreviewBlocksWrite()) throw new Error('View-only');
       setLoading(true);
       setError(null);
-      // Clear per-question history throttle on every join. The same hook
-      // instance survives a teacher unlock / attempt-cap rejoin, so a
-      // stale `lastSnapshotAt` from the prior attempt would suppress
-      // legitimate snapshots in the new one.
       lastHistorySnapshotAtRef.current.clear();
       committedAnswersRef.current = null;
       try {
         const normCode = normalizeQuizCode(code);
         if (!normCode) throw new Error('Invalid code');
 
-        // Ensure we have an anonymous Firebase Auth session so Firestore
-        // security rules (request.auth != null) are satisfied. SSO students
-        // arriving from /my-assignments already have a non-anonymous custom-
-        // token user — keep that identity.
         if (!auth.currentUser) {
           await signInAnonymously(auth);
         }
-        // `let` because the Phase 3 PIN→SSO bridge below may swap the
-        // signed-in user via `signInWithCustomToken`, after which we
-        // re-bind `studentUid` / `isAnonymous` to the new identity.
         let currentUser = auth.currentUser;
         if (!currentUser)
           throw new Error('Anonymous auth failed — no current user.');
         let studentUid = currentUser.uid;
         let isAnonymous = currentUser.isAnonymous;
 
-        // Contract: PIN is required iff the caller is an anonymous Firebase
-        // user. Anonymous joiners arrived via the public `/join` /
-        // `/quiz?code=…` URL with no other identity, so the PIN is what
-        // ties them to a roster row. Non-anonymous joiners (SSO
-        // `studentRole` from `/my-assignments`, plus dev auth-bypass) carry
-        // a stable uid in `auth.uid` — `computeResponseKey` keys their
-        // response doc by that uid, and Firestore rules are the source of
-        // truth for whether the uid is actually allowed to write.
         const sanitizedPin = (pin ?? '').trim().substring(0, 10);
         if (isAnonymous && !sanitizedPin) {
           throw new Error('PIN is required');
@@ -2526,17 +2006,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         if (matches.length === 0)
           throw new Error('No active quiz found with that code.');
 
-        // A code can transiently appear on more than one doc — e.g. an old
-        // ended session plus a new live one with a recycled code. Filter
-        // client-side to the docs that are still accepting joins (waiting /
-        // active / paused) before picking one, otherwise docs[0] may be the
-        // stale ended session and students get rejected despite a live
-        // session existing.
         const joinable = matches.filter((m) => acceptsStudents('quiz', m.data));
         if (joinable.length === 0) {
           throw new SessionEndedError();
         }
-        // Prefer the most recently created joinable doc.
         joinable.sort(
           (a, b) => (b.data.startedAt ?? 0) - (a.data.startedAt ?? 0)
         );
@@ -2558,25 +2031,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           throw new Error(ANONYMOUS_JOIN_BLOCKED_MESSAGE);
         }
 
-        // Phase 3 — PIN→SSO identity bridge. When an anonymous PIN
-        // joiner lands on a rostered session (the typical case for
-        // ClassLink schools), try to upgrade them to a custom-token
-        // sign-in whose uid matches what `studentLoginV1` would mint
-        // for the same physical student over SSO. After this swap the
-        // PIN-side and SSO-side response docs converge on the same key
-        // and the per-session attempt cap holds across both auth paths.
-        //
-        // On any failure (no rosterIds on the session, no pin_index
-        // entry, callable error) we silently fall through to the
-        // legacy anonymous PIN flow. The legacy doc-key path
-        // (pin-{period}-{pin}) still gives per-session enforcement and
-        // the user-visible behavior matches today.
         const sessionHasRosters =
           Array.isArray(sessionData.rosterIds) &&
           sessionData.rosterIds.length > 0;
-        // A uid-keyed seat may carry the PIN only once pinLoginV1 proved it.
         let pinProven = false;
-        // The rejoin after a paper-row claim already ran the bridge once.
         if (
           isAnonymous &&
           sanitizedPin &&
@@ -2602,18 +2060,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
                 pin: sanitizedPin,
                 period: classPeriod,
               });
-            // Retry once on transient errors (cold start, brief network
-            // blip, function deploy mid-call). The lockout the user
-            // reported on tab pop-out happens when the new tab's bridge
-            // call fails with a transient error, falls through to the
-            // anonymous flow, and then can't claim the existing response
-            // doc keyed by the first tab's HMAC pseudonym. Retrying
-            // here covers the common case without adding a second
-            // user-visible failure mode.
-            //
-            // Non-retryable codes (not-found, invalid-argument,
-            // permission-denied) are deterministic — re-running won't
-            // change the answer, so we surface them on the first try.
             let res;
             try {
               res = await callBridge();
@@ -2643,11 +2089,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
                 isAnonymous = refreshed.isAnonymous;
               }
             } else {
-              // Bridge returned `matched: false` — log the reason so we
-              // can correlate client-side rejoin lockouts with the
-              // server-side fall-through cause (e.g. `no-index-entry`
-              // = roster pin_index out of date). Without this the
-              // anonymous fall-through is silent.
               console.warn('[useQuizSession] pinLoginV1 bridge no-match:', {
                 reason: res.data.reason ?? 'unknown',
                 hasRoster: sessionHasRosters,
@@ -2655,15 +2096,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
               });
             }
           } catch (err) {
-            // The bridge is best-effort by design — falling through to
-            // the legacy anonymous PIN flow preserves PIN-only sessions
-            // and rosters whose pin_index hasn't been built yet.
-            // However we still want to LOUDLY surface unexpected
-            // failures so a misconfigured production (rules typo,
-            // function outage) doesn't silently re-open the duplicate-
-            // doc bypass. `not-found` and `unavailable` are the
-            // expected "fall through" codes; everything else gets
-            // logged at error level so it shows up in monitoring.
             const code = getErrorCode(err);
             const expected = code === 'not-found' || code === 'unavailable';
             if (expected) {
@@ -2680,7 +2112,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           }
         }
 
-        // Mirrors the rules' class gate, so a signed-in student outside every class on the run hears why.
         if (!isAnonymous) {
           const claims = (
             await Promise.resolve()
@@ -2695,11 +2126,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           }
         }
 
-        // Deterministic doc key: stable per-roster-student for PIN auth so
-        // the attempt limit can't be bypassed by clearing storage / switching
-        // device. studentRole users still key by their auth uid (stable per
-        // user already). The helper also handles the legacy-key fallback
-        // for anonymous students rejoining pre-deterministic-keying sessions.
         const deterministicKey = computeQuizResponseKey(
           studentUid,
           isAnonymous,
@@ -2720,18 +2146,24 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             )
           );
 
+        if (
+          !existingSnap?.exists() &&
+          (await waitWhileAbsent(
+            sessionData,
+            sessionDoc.id,
+            studentUid,
+            sessionData.quizTitle ?? ''
+          )) &&
+          joinAgainRef.current
+        )
+          return await joinAgainRef.current(code, pin, classPeriod, teacherUid);
+
         sessionIdRef.current = sessionDoc.id;
         responseKeyRef.current = responseKey;
         quizIdRef.current = sessionData.quizId ?? null;
         teacherUidRef.current = sessionData.teacherUid ?? null;
-        // Stamp the join-time anonymity flag (post-bridge if the bridge
-        // succeeded). `completeQuiz` reads this rather than re-querying
-        // `auth.currentUser` so a token refresh between join and submit
-        // can't silently invert the ledger-write decision.
+        sessionDistrictRef.current = districtOf(sessionData);
         isAnonymousRef.current = isAnonymous;
-        // Reset warning count before activating snapshot listeners so a
-        // late-arriving snapshot from a previous session can't race with
-        // the finally-block reset and leave the counter stuck at 0.
         warningCountRef.current = 0;
         setWarningCount(0);
 
@@ -2743,34 +2175,14 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           responseKey
         );
 
-        // Cross-launch attempt cap (Phase 2).
-        //
-        // Read the per-quiz ledger BEFORE the per-session cap check so a
-        // student who already exhausted their attempts in an earlier
-        // session of the same quiz is rejected here — the per-session
-        // counter on `responseRef` is fresh on every launch and would
-        // otherwise let them through. The ledger is only meaningful for
-        // non-anonymous (SSO/studentRole) joiners today; anonymous PIN
-        // joiners get a rotating uid, so their ledger doc churns and
-        // never accumulates. Phase 3's `pinLoginV1` unifies PIN onto the
-        // same uid space, at which point this same code automatically
-        // covers PIN joiners.
         let ledgerCompleted = 0;
         if (!isAnonymous) {
-          // Keyed by the session id (= assignmentId) so the cap is per
-          // assignment, not per quiz template — a fresh assignment of the same
-          // quiz has no ledger entry yet and is independently takeable.
           const ledgerRef = doc(
             db,
             QUIZ_ATTEMPT_LEDGER_COLLECTION,
             quizLedgerKey(sessionDoc.id, studentUid)
           );
           const ledgerSnap = await getDoc(ledgerRef).catch((err: unknown) => {
-            // Ledger reads can fail with permission-denied for legacy
-            // students whose ledger doc predates the rule changes; that
-            // shouldn't block the join. Treat as "no ledger" and rely on
-            // the per-session counter + the (post-deploy) write path to
-            // populate the ledger forward.
             if (getErrorCode(err) === 'permission-denied') {
               console.warn(
                 '[useQuizSession] permission-denied reading ledger; treating as 0',
@@ -2786,17 +2198,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           }
         }
 
-        // Attempt-limit enforcement.
-        //   - `attemptLimit == null/undefined` means unlimited (legacy).
-        //   - Limit is compared against the MAX of:
-        //       a) per-session response `completedAttempts`
-        //       b) per-quiz `ledgerCompleted` (Phase 2 cross-launch)
-        //       c) 1, when the per-session response is `status === 'completed'`
-        //          (legacy / finalize-zeroed docs)
-        //   - If the student is under the limit, reset the completed doc to
-        //     a fresh 'joined' state so the next join starts a new attempt,
-        //     preserving `completedAttempts` (and the ledger entry) to
-        //     enforce the cap on future submissions.
         const limit = sessionData.attemptLimit ?? null;
         const hasTimeLimit =
           sessionData.sessionMode === 'student' &&
@@ -2804,18 +2205,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         if (existingSnap?.exists()) {
           const existing = existingSnap.data() as QuizResponse;
           if (existing.status === 'completed' && existing.unlocked) {
-            // Teacher-unlocked: resume the existing attempt with the prior
-            // `answers` intact. Unlock normally already flips status to
-            // 'in-progress', so this branch is a safety net for races
-            // where the student rejoins between unlock's listener emit
-            // and Firestore propagation.
             await updateDoc(responseRef, {
               status: 'in-progress',
               submittedAt: null,
               score: null,
-              // Refresh so idle auto-submit doesn't immediately
-              // re-finalize the resumed attempt (lastWriteAt would
-              // otherwise still point at the prior submit).
               lastWriteAt: serverTimestamp(),
               ...(classPeriod && existing.classPeriod !== classPeriod
                 ? { classPeriod }
@@ -2841,22 +2234,12 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             if (limit !== null && completed >= limit) {
               throw new AttemptLimitReachedError();
             }
-            // Under the cap (or unlimited): reset for a new attempt.
             if (
               Array.isArray(sessionData.bankSlots) &&
               sessionData.bankSlots.length > 0
             ) {
               servedQuestionIdsRef.current = undefined;
             }
-            // `preSyncVersion: 0` resets the "pre-sync" stamp so the new
-            // attempt is treated as fresh — without this, a response
-            // tagged on the prior attempt (e.g. `preSyncVersion: 4`)
-            // would carry that chip onto a fresh attempt taken against
-            // post-sync content, AND the response would be invisible
-            // to future `where('preSyncVersion', '==', 0)` queries.
-            // The matching firestore rule below allows students to
-            // write only `0` to this field; `syncAssignmentToLatest`
-            // tags it later if/when another sync runs.
             await updateDoc(responseRef, {
               status: 'joined',
               answers: [],
@@ -2865,21 +2248,15 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
               preSyncVersion: 0,
               ...(hasTimeLimit ? { attemptStartedAt: serverTimestamp() } : {}),
               ...(existing.timeUp ? { timeUp: deleteField() } : {}),
-              // A new attempt starts back at Part 1.
               ...(existing.partsDone != null
                 ? { partsDone: deleteField() }
                 : {}),
               ...(existing.partHeld != null ? { partHeld: deleteField() } : {}),
               ...retakeKeyStrip(existing),
-              // A bank-draw session rolls a fresh draw for the next attempt.
               ...(Array.isArray(sessionData.bankSlots) &&
               sessionData.bankSlots.length > 0
                 ? { servedQuestionIds: deleteField() }
                 : {}),
-              // Refresh so the idle auto-submit cron doesn't destroy
-              // the fresh attempt — without this, a rejoin >90 min
-              // after the prior submit gets finalized on the next
-              // sweep with zero answers.
               lastWriteAt: serverTimestamp(),
               ...(classPeriod && existing.classPeriod !== classPeriod
                 ? { classPeriod }
@@ -2895,7 +2272,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
                 hasClassPeriod: !!classPeriod,
               })
             );
-            // The new attempt starts with nothing dictated.
             dictatedSentRef.current.clear();
             if ((existing.dictated ?? []).length > 0) {
               void updateDoc(responseRef, { dictated: [] }).catch(
@@ -2910,12 +2286,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             (classPeriod && existing.classPeriod !== classPeriod) ||
             needsAttemptClock(sessionData, existing)
           ) {
-            // Backfill classPeriod on an in-flight response (e.g. student
-            // joined before periods were configured or reloaded after a
-            // change). Treat this as activity — refresh lastWriteAt so
-            // a long-running session doesn't trip the idle auto-submit
-            // on the next sweep just because of a backfill touch.
-            // An open timed row with no clock (a paper scan made it) starts it here, or its answers are refused.
             await updateDoc(responseRef, {
               ...(classPeriod && existing.classPeriod !== classPeriod
                 ? { classPeriod, lastWriteAt: serverTimestamp() }
@@ -2934,20 +2304,13 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             );
           }
         } else if (limit !== null && ledgerCompleted >= limit) {
-          // No response doc yet for this session, but the cross-launch
-          // ledger says the student is already at/past the cap. This is
-          // the SSO student who took an earlier launch of the same quiz,
-          // then opened the new launch from /my-assignments. Without
-          // this branch, the existing fall-through would create a fresh
-          // response for them and the per-session cap would let them
-          // submit once more. The ledger is the only state that survives
-          // the new launch, so we gate on it directly here.
           throw new AttemptLimitReachedError();
         }
 
-        // Per-period sessions: the join names one of the student's periods,
-        // an open one first, and seats the caller so the content rule can
-        // find their response.
+        if (needsQuizPassword(sessionData, studentUid)) {
+          throw new QuizPasswordRequiredError(sessionDoc.id);
+        }
+
         let periodKey: string | null = null;
         if (hasPeriodAccess(sessionData)) {
           if (isAnonymous && sessionData.accessMode === 'assessment') {
@@ -2986,29 +2349,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         }
         setContent(null);
 
-        // SSO class-id resolution. Anonymous PIN joiners arrive with a
-        // `classPeriod` argument from the period picker — that path stays
-        // unchanged. SSO joiners (custom-token `studentRole` users from
-        // /my-assignments) skip the period picker, so we resolve their class
-        // id by intersecting their `classIds` token claim with the session's
-        // targeted `classIds`. The teacher-side results view turns that id
-        // back into a period name via the roster, so the period filter and
-        // shared-sheet "Class Period" column stay populated for SSO rows.
-        // Falls back to undefined when:
-        //   - the student is anonymous (no claim), or
-        //   - claims.classIds is missing, malformed, or has no overlap with
-        //     the session, or
-        //   - the intersection has multiple matches (ambiguous — leave
-        //     unset so the teacher can identify and fix the targeting).
         let resolvedClassId: string | undefined;
-        // Period name resolved from `sessionData.classPeriodByClassId`. Lets
-        // SSO students write `classPeriod` directly onto their response —
-        // matching the snapshot-at-write-time semantics anonymous PIN
-        // joiners already have, and removing the dependency on the
-        // teacher-side roster lookup at results-render time. Stays
-        // undefined for legacy sessions (map missing) and for malformed
-        // map shapes (Firestore type drift); the teacher-side enrichment
-        // in QuizResults remains as the legacy fallback.
         let resolvedPeriodName: string | undefined;
         if (periodKey) {
           resolvedClassId = periodKey;
@@ -3031,7 +2372,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
               const matches = sessionClassIds.filter((c) =>
                 studentClaimSet.has(c)
               );
-              // A bridged Schoology launch matches both its ClassLink class and its section; prefer the roster-backed class.
               const rosterMatches = matches.filter(
                 (c) => !c.startsWith('schoology:')
               );
@@ -3050,10 +2390,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
               }
             }
           } catch (claimErr) {
-            // Token-claim lookup is best-effort. A failure here just means
-            // the SSO student's row will lack a class period in the sheet
-            // — the same as today's behavior — so we swallow rather than
-            // block the join.
             console.warn(
               '[useQuizSession] Failed to read SSO classIds claim:',
               claimErr
@@ -3062,17 +2398,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         }
 
         if (!existingSnap?.exists()) {
-          // No PII stored. `studentUid` field carries the auth uid; the doc
-          // key may differ (for PIN auth it's pin-based), so Firestore rules
-          // enforce ownership against the field, not the key. The `pin`
-          // field is omitted entirely for SSO `studentRole` joiners — the
-          // teacher's grading view resolves their name from `studentUid`
-          // via `getPseudonymsForAssignmentV1`.
-          // Anonymous picker arg wins over SSO snapshot when both exist
-          // (defensive — the SSO branch above gates on `!classPeriod`, so
-          // they shouldn't both be set in practice). Both paths land on
-          // the same `classPeriod` field so all downstream surfaces (period
-          // dropdown, export sheet) read uniformly.
           const finalClassPeriod = classPeriod ?? resolvedPeriodName;
           const staffIdentity = isStaffAudience(sessionData)
             ? await readStaffIdentity(currentUser)
@@ -3086,27 +2411,12 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           } = {
             studentUid,
             joinedAt: getServerNow(),
-            // Seed `lastWriteAt` at join so a student who joins but
-            // never answers still ages into the idle auto-submit query.
-            // Server-stamped (not Date.now()) so a Chromebook with a
-            // skewed clock can't (a) seed a past timestamp and get
-            // force-finalized on the next sweep, or (b) seed a future
-            // timestamp to evade auto-submit indefinitely.
             lastWriteAt: serverTimestamp(),
             status: 'joined',
             answers: [],
             score: null,
             submittedAt: null,
             completedAttempts: 0,
-            // Initialize `preSyncVersion: 0` on every response so
-            // `syncAssignmentToLatest` can use a server-side
-            // `where('preSyncVersion', '==', 0)` query to find
-            // responses that still need tagging — Firestore equality
-            // skips docs missing the field, so without this
-            // initialization the optimization would silently drop the
-            // very rows that need pre-sync tags. Fresh responses stay
-            // at 0; the results UI renders the pre-sync chip only
-            // when the value is > 0.
             preSyncVersion: 0,
             ...(hasTimeLimit ? { attemptStartedAt: serverTimestamp() } : {}),
             ...(sanitizedPin && (isAnonymous || pinProven)
@@ -3116,7 +2426,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             ...(resolvedClassId ? { classId: resolvedClassId } : {}),
             ...staffResponseFields(staffIdentity),
           };
-          // A denied create re-syncs the clock and restamps `joinedAt`, which the rules hold to server time.
           const create = () => {
             const row = { ...newResponse, joinedAt: getServerNow() };
             return periodKey
@@ -3126,7 +2435,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
                   .commit()
               : setDoc(responseRef, row);
           };
-          // A refused create on a hybrid session may be a sheet scanned before this join, at this PIN key.
           const canClaim =
             isAnonymous &&
             !claimRejoinRef.current &&
@@ -3190,7 +2498,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
               setWaitingForStart(false);
             }
           }
-          // The row is ours now: join again so the existing-row path picks it up.
           if (claimed && joinAgainRef.current) {
             claimRejoinRef.current = true;
             try {
@@ -3205,29 +2512,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             }
           }
         } else if (resolvedPeriodName) {
-          // Backfill classPeriod on an existing SSO response that joined
-          // before this code shipped (or before the teacher retargeted),
-          // so the period filter and sheet column self-heal on rejoin
-          // without a separate migration.
-          //
-          // classId is intentionally NOT backfilled here: firestore.rules
-          // restricts student `update` `changedKeys()` to an allowlist
-          // (`answers, status, submittedAt, tabSwitchWarnings,
-          // completedAttempts, classPeriod, score`) — see
-          // `firestore.rules` quiz response rule. Including classId in
-          // the patch would be denied wholesale and would also block the
-          // classPeriod backfill. classId stays create-only; if the
-          // legacy response is missing it, the teacher-side enrichment
-          // in QuizResults can no longer use it as a fallback, but
-          // classPeriod (now written here) supersedes that fallback for
-          // every downstream surface.
           const existing = existingSnap.data() as QuizResponse;
           if (existing.classPeriod !== resolvedPeriodName) {
             await updateDoc(responseRef, {
               classPeriod: resolvedPeriodName,
-              // Refresh — backfill is a rejoin action, the student is
-              // active. See the in-flight backfill branch above for
-              // the symmetric refresh.
               lastWriteAt: serverTimestamp(),
             }).catch((err: unknown) =>
               logQuizJoinFirestoreError('update-backfill-class-period', err, {
@@ -3257,48 +2545,18 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           );
         }
 
-        // Listen only once the doc exists: rules deny reading a missing PIN-keyed doc.
         setSessionIdState(sessionDoc.id);
         setResponseKeyState(responseKey);
-        // The first content read can race the seat write; retry once seated.
         if (periodKey) setContentRetry((n) => n + 1);
         setSession(normalizeQuizSession(sessionData));
         return sessionDoc.id;
       } catch (err) {
-        // Translate Firestore `permission-denied` into a student-friendly
-        // message. The raw FirebaseError says "Missing or insufficient
-        // permissions" which reads to a student like the page is broken
-        // rather than "you can't do this" — so the click feels silent.
-        //
-        // Anonymous joiners hit permission-denied in one realistic shape:
-        // the deterministic-key collision path where another anon UID
-        // already wrote a response at the same `pin-{period}-{pin}` key.
-        // The class gate doesn't apply to anon (anon tokens lack the
-        // studentRole claim, so passesStudentClassGate short-circuits to
-        // true), so this is the only common cause.
-        //
-        // Non-anonymous joiners (custom-token studentRole users from
-        // /my-assignments) hit permission-denied when the session targets
-        // a class their `classIds` claim doesn't include — the response
-        // create rule's class gate denies. Surface that as an enrollment
-        // hint so the student knows to ping the teacher rather than think
-        // the link is broken.
-        //
-        // Other failures (network, code-not-found, attempt-limit) keep
-        // their existing messages — `AttemptLimitReachedError` already
-        // ships a friendly "ask your teacher" message of its own.
+        if (err instanceof QuizPasswordRequiredError) throw err;
         let msg: string;
         if (
           getErrorCode(err) === 'permission-denied' &&
           auth.currentUser?.isAnonymous
         ) {
-          // Distinguish the "popped out into a new tab" case from a
-          // genuine PIN collision. Both look the same from Firestore's
-          // perspective (existing doc's studentUid ≠ ours), so we steer
-          // the student toward closing duplicate tabs first — that's the
-          // common case after our pinLoginV1 retry hardening above — and
-          // only escalate to "ask your teacher" if the student is sure
-          // they're not still open elsewhere.
           msg =
             "It looks like you're already in this quiz on another tab or device. Close any other tabs you have this quiz open in and try again. If you're still stuck, ask your teacher to release your attempt.";
         } else if (getErrorCode(err) === 'permission-denied') {
@@ -3315,7 +2573,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         setLoading(false);
       }
     },
-    []
+    [waitWhileAbsent]
   );
   useLayoutEffect(() => {
     joinAgainRef.current = joinQuizSession;
@@ -3348,7 +2606,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         responseKey
       );
 
-      // Its own small write: the rules take one new id at a time, and the answer write is near their size limit.
       const dictatedKey = `${sessionId}/${responseKey}/${questionId}`;
       if (
         opts?.dictated === true &&
@@ -3366,11 +2623,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         });
       }
 
-      // Pure given a live `existing` doc — shared by both the draft and
-      // submit paths below so the guard/rewrite logic can't drift between
-      // them. Returns `skip: true` when the write should be dropped
-      // entirely (blank-draft guard) or reduced to just the history
-      // snapshot decision (status-downgrade guard).
       type WriteResult =
         | {
             skip: true;
@@ -3382,43 +2634,23 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             patch: Record<string, unknown>;
           };
       const computeWrite = (existing: QuizResponse): WriteResult => {
-        // A turned-in attempt's answers are final (the rules refuse the write) until a teacher unlock.
         if (isAnswerLocked(existing)) return { skip: true, snapshot: null };
         const existingAnswers = existing.answers ?? [];
 
-        // isCorrect is intentionally not written by the student to prevent
-        // client-side forgery. It is computed by the teacher's results view
-        // using gradeAnswer() against the full quiz data loaded from Drive.
-        //
-        // `status` distinguishes a debounced autosave draft (written-response
-        // only) from an explicit submit. The student's `alreadyAnswered` gate
-        // checks for `'submitted'` so a draft autosave doesn't masquerade as
-        // a final answer and prematurely fire the completion card.
         const priorEntry = existingAnswers.find(
           (a) => a.questionId === questionId
         );
-        // An imported paper answer is server-written; the rules refuse a student rewrite of it.
         if (isPaperAnswered(existing, questionId)) {
           return { skip: true, snapshot: null };
         }
-        // A timed-out answer is final: no later draft or Next may change it.
         if (priorEntry?.timedOut === true) {
           return { skip: true, snapshot: null };
         }
 
-        // #1 guard — see `isUnsafeBlankDraft` doc. Refuses a draft autosave
-        // that would silently clobber a non-empty saved answer with ''.
         if (isUnsafeBlankDraft(answer, isDraft, priorEntry)) {
           return { skip: true, snapshot: null };
         }
 
-        // #5 history snapshot decision — computed BEFORE the status-downgrade
-        // guard so a rejected downgrade attempt is still recorded as a
-        // forensic snapshot. Without this ordering, the downgrade branch
-        // of `shouldSnapshotHistory` was unreachable in production
-        // (`isUnsafeStatusDowngrade` returns early on the very condition
-        // the snapshot path wants to capture). Keeping it here means the
-        // recovery log records both completed and rejected overwrites.
         const now = Date.now();
         const lastAt = lastHistorySnapshotAtRef.current.get(questionId) ?? 0;
         const snapshot =
@@ -3427,9 +2659,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             ? { priorEntry, now }
             : null;
 
-        // A draft over a submitted answer is skipped, except a changed Live view revisit, which stays submitted.
         const keepSubmitted = isUnsafeStatusDowngrade(isDraft, priorEntry);
-        // A blank prior has nothing to lose, so a retyped choose-N answer saves as a draft.
         const blankPrior = priorEntry?.answer === '' && answer !== '';
         if (
           keepSubmitted &&
@@ -3439,13 +2669,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           return { skip: true, snapshot };
         }
 
-        // Spread the prior entry so sibling fields this write does not own
-        // (future artifacts/takeIndex, server-written data) survive the
-        // filter-then-append rewrite below, then explicitly re-own every
-        // field this write DOES own. `speedBonus` is per-call — delete it
-        // so the spread can't resurrect a stale bonus onto a new answer.
-        // Same for legacy `isCorrect`: recomputed teacher-side, and a
-        // stale value must not ride along under a changed answer.
         const newAnswer: QuizResponseAnswer = {
           ...priorEntry,
           questionId,
@@ -3458,13 +2681,13 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         };
         delete newAnswer.speedBonus;
         delete newAnswer.isCorrect;
-        // Per-answer flag: the student write whitelist admits no new top-level
-        // response field, and a re-submit must not carry the stale marker.
+        delete newAnswer.earnedPoints;
+        delete newAnswer.possiblePoints;
+        delete newAnswer.rightPicks;
+        if (answer.trim() !== '') delete newAnswer.unresponded;
         delete newAnswer.timedOutUnderMinimum;
         if (opts?.timedOutUnderMinimum) newAnswer.timedOutUnderMinimum = true;
         if (opts?.timedOut) newAnswer.timedOut = true;
-        // Per-call display hint (D18): a student who drafts in Somali, toggles to
-        // English and retypes must not resurrect `locale` from the spread.
         delete newAnswer.locale;
         if (opts?.locale) newAnswer.locale = opts.locale;
         if (speedBonus != null && speedBonus > 0) {
@@ -3476,12 +2699,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           newAnswer,
         ];
 
-        // Don't downgrade a finalized response: if `completeQuiz` already
-        // flipped the doc to `'completed'`, a late autosave/draft write
-        // arriving here (visibility-hidden flush, beforeunload, retry on
-        // a quiz the student already finished) must not revert to
-        // `'in-progress'`. A draft reads the cached doc, which can predate a
-        // teacher's finalize, so it only ever moves `joined` forward.
         const statusPatch = isDraft
           ? existing.status === 'joined'
             ? { status: 'in-progress' as const }
@@ -3497,20 +2714,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           skip: false,
           snapshot,
           patch: {
-            // `lastWriteAt` is the idle-auto-submit Cloud Function's cutoff
-            // field: any joined/in-progress response whose `lastWriteAt` is
-            // older than the assignment's idle threshold gets finalized
-            // automatically. Stamped on every answer write (draft or
-            // submitted) — tab-switch warnings deliberately do NOT update
-            // it, so a student who toggles tabs without answering still
-            // ages out as expected. Server-stamped so client clock skew
-            // can't trigger spurious auto-submit or evade it.
             ...statusPatch,
             answers: updated,
             lastWriteAt: serverTimestamp(),
-            // Snapshot the served subset (M17) only when it differs from what
-            // the doc already carries — rules validate the field against the
-            // student's pointer doc, so an unchanged value skips that get().
             ...servedSnapshotPatch(
               servedQuestionIdsRef.current,
               existing.servedQuestionIds
@@ -3525,17 +2731,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       } | null;
 
       if (isDraft) {
-        // Draft autosaves are the hot debounced-typing path (500ms per
-        // keystroke) AND what QuizStudentApp's beforeunload/visibilitychange
-        // flush relies on to avoid losing the last few keystrokes at tab
-        // close — both need updateDoc's fire-and-forget-friendly semantics.
-        // `runTransaction` cannot complete at all while offline (its `get()`
-        // requires a live round trip) and always costs a read-then-write
-        // pair instead of one write, which is strictly the wrong trade for
-        // this specific path. This narrowly reintroduces the cross-question
-        // race this file's other transactions close, but only for drafts
-        // racing each other — a dropped draft self-heals on the next tick,
-        // unlike a dropped explicit submit.
         const draft = (async () => {
           if (inFlightTxRef.current.size > 0) {
             await settleDraftsWithin(inFlightTxRef.current, DRAFT_SETTLE_MS);
@@ -3564,7 +2759,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           try {
             await updateDoc(responseRef, result.patch);
           } catch (err) {
-            // Roll back so the overlay never holds answers the server refused.
             if (
               committed &&
               before &&
@@ -3582,14 +2776,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           inFlightDraftsRef.current.delete(draft);
         }
       } else {
-        // Explicit submits are discrete, user-initiated actions rather than
-        // a tight debounce loop, so the extra round trip is imperceptible —
-        // and this is the write worth protecting from a different-question
-        // race, mirroring commitRecordingTake/setArtifactUploadState/
-        // markUnresponded. Reads `answers` fresh from the transaction rather
-        // than the client-cached `myResponseRef`, so a submit racing one of
-        // those siblings for a different question can no longer silently
-        // drop whichever write lands second.
         const commit: { written: CommittedAnswers | null } = { written: null };
         historySnapshot = await runAnswersTx(commit, () =>
           runTransaction<{
@@ -3599,9 +2785,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             commit.written = null;
             const snap = await tx.get(responseRef);
             if (!snap.exists()) {
-              // Can't-happen in practice (doc is created on join) — logged so
-              // a real occurrence isn't silently invisible, unlike a
-              // swallowed return.
               console.error(
                 '[useQuizSession] submitAnswer: response doc missing on write',
                 { sessionId, responseKey }
@@ -3620,14 +2803,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       }
 
       if (historySnapshot) {
-        // Consume the throttle slot eagerly — BEFORE issuing the addDoc —
-        // so a tap-storm with multiple in-flight writes can't all see the
-        // same stale `lastAt` and slip past the throttle, and an
-        // out-of-order resolution can't move the timestamp backwards. A
-        // one-time failure burns the throttle slot for the window (logged
-        // below); the alternative is unbounded write-amplification on a
-        // flaky network, which is the worse failure mode for a
-        // fire-and-forget safety net.
         const { priorEntry, now } = historySnapshot;
         lastHistorySnapshotAtRef.current.set(questionId, now);
         void addDoc(
@@ -3642,22 +2817,11 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           {
             questionId: priorEntry.questionId,
             answer: priorEntry.answer,
-            // `answeredAt` is typed `number` (required) but Firestore
-            // can return any shape on legacy docs — fall back to `now`
-            // so the rule's required-fields check still passes instead
-            // of crashing on `undefined`.
             answeredAt: priorEntry.answeredAt ?? now,
-            // Narrow explicitly rather than `?? 'submitted'`: the rule
-            // pins `status in ['draft','submitted']`, so any future
-            // schema value would silently fail every history write.
             status: priorEntry.status === 'draft' ? 'draft' : 'submitted',
             snapshotAt: serverTimestamp(),
           }
         ).catch((err: unknown) => {
-          // Safety-net write — recovery still works without it, so we
-          // don't surface to the student. But log it: a silently
-          // failing recovery net (e.g. a future rules/schema drift)
-          // should be visible rather than vanish.
           console.error('[useQuizSession] history snapshot write failed:', err);
         });
       }
@@ -3665,20 +2829,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     [runAnswersTx, isPaperAnswered]
   );
 
-  /**
-   * Appends one committed recording take. Deliberately NOT part of
-   * `submitAnswer`: recordings append as siblings with an explicit
-   * `takeIndex`, every other answer type keeps replacing. `takeLimit` is
-   * advisory here — the archival callable is the authoritative gate.
-   *
-   * Runs inside a transaction, reading `answers` fresh rather than off the
-   * client-cached `myResponseRef` — the same rationale as `completeQuiz`'s
-   * transaction: two rapid commits (a retry after an ambiguous upload, a
-   * double-tap before the recorder UI disables) would otherwise both compute
-   * `takeIndex`/`answers` from the same stale snapshot, and the second
-   * `updateDoc` would overwrite the first take right out of the array —
-   * silently discarding a student's recorded answer.
-   */
   const commitRecordingTake = useCallback(
     async (input: CommitRecordingTakeInput): Promise<number | null> => {
       const sessionId = sessionIdRef.current;
@@ -3706,15 +2856,11 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           if (isAnswerLocked(existing)) return;
           if (isPaperAnswered(existing, input.questionId)) return;
           const existingAnswers = existing.answers ?? [];
-          // Symmetric to markUnresponded: a closed slot never accepts a take.
           if (isRecordingSlotClosed(existingAnswers, input.questionId)) return;
           const takeIndex = nextTakeIndex(existingAnswers, input.questionId);
 
           const newAnswer: QuizResponseAnswer = {
             questionId: input.questionId,
-            // A recording answer's text slot is legitimately empty; the artifact
-            // is the response. `isUnsafeBlankDraft` only guards drafts, and a
-            // committed take is never a draft.
             answer: '',
             answeredAt: Date.now(),
             status: 'submitted',
@@ -3751,11 +2897,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     [runAnswersTx, isPaperAnswered]
   );
 
-  /**
-   * Stamps the response-level Tennessen ack. Whitelisted in `firestore.rules`
-   * by #2737, so the acknowledgement is provable even when the student then
-   * refuses and no take is ever committed.
-   */
   const acknowledgeRecordingNotice = useCallback(async (at: number) => {
     const sessionId = sessionIdRef.current;
     const responseKey = responseKeyRef.current;
@@ -3773,12 +2914,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     );
   }, []);
 
-  /**
-   * Flips one artifact's `uploadState` after the upload/archive settles.
-   * Runs in a transaction, reading `answers` fresh — an upload settling for
-   * one question can otherwise race a `commitRecordingTake`/`markUnresponded`
-   * write for a different question against the same stale snapshot.
-   */
   const setArtifactUploadState = useCallback(
     async (
       questionId: string,
@@ -3833,14 +2968,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     [runAnswersTx]
   );
 
-  /**
-   * Writes the terminal entry for a slot the student never filled — prep
-   * expiry (`passed`/`expired`) or a dead mic (`capture-unavailable`).
-   * Replaces rather than appends: it is not a take. Runs in a transaction,
-   * reading `answers` fresh — the same rationale as `commitRecordingTake`:
-   * a recording commit for a different question racing this write against
-   * a stale snapshot could otherwise clobber it.
-   */
   const markUnresponded = useCallback(
     async (questionId: string, reason: UnrespondedReason) => {
       const sessionId = sessionIdRef.current;
@@ -3869,8 +2996,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           if (isAnswerLocked(existing)) return;
           if (isPaperAnswered(existing, questionId)) return;
           const existingAnswers = existing.answers ?? [];
-          // Never overwrite a real response — a student who already recorded a
-          // take on this question has answered it.
           if (
             existingAnswers.some(
               (a) => a.questionId === questionId && !a.unresponded
@@ -3915,6 +3040,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     const responseKey = responseKeyRef.current;
     const quizId = quizIdRef.current;
     const teacherUid = teacherUidRef.current;
+    const district = sessionDistrictRef.current;
     if (!sessionId || !responseKey) return;
     const signalSaves: Promise<void>[] = [];
     document.dispatchEvent(
@@ -3922,9 +3048,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         detail: { saves: signalSaves },
       })
     );
-    // Land the final counters before the turn-in locks them.
     await settleDraftsWithin(signalSaves, DRAFT_SETTLE_MS);
-    // Let a just-flushed draft land first: once turned in, the rules lock the answers.
     await settleDraftsWithin(inFlightDraftsRef.current, DRAFT_SETTLE_MS);
     await settleDraftsWithin(inFlightTxRef.current, DRAFT_SETTLE_MS);
 
@@ -3936,25 +3060,12 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       responseKey
     );
 
-    // Resolve the cross-launch ledger doc ref (Phase 2). Only meaningful
-    // for non-anonymous (SSO/studentRole) joiners — anonymous PIN
-    // joiners' uids rotate per device, so their ledger entry would be
-    // useless. Phase 3 unifies the PIN flow onto the SSO uid space and
-    // this same code starts covering PIN joiners automatically.
-    //
-    // We read `isAnonymous` from the join-time ref (stamped post-PIN-bridge
-    // in `joinQuizSession`) rather than `auth.currentUser.isAnonymous`. A
-    // mid-session custom-token expiry could otherwise drop the SDK back to
-    // anonymous between join and submit, silently skipping the ledger
-    // write for a student who joined as a bridged SSO user.
     const studentUid = auth.currentUser?.uid ?? null;
     const isAnonymous = isAnonymousRef.current ?? true;
     const writeLedger =
       !isAnonymous &&
       typeof studentUid === 'string' &&
       studentUid.length > 0 &&
-      // `sessionId` is the ledger key (per-assignment scope); `quizId` is still
-      // stored as a metadata field the rules require, so both must be present.
       typeof sessionId === 'string' &&
       sessionId.length > 0 &&
       typeof quizId === 'string' &&
@@ -3969,54 +3080,18 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         )
       : null;
 
-    // Wrap submit in a transaction so the "already-completed?" check, the
-    // response status flip, and the cross-launch ledger increment are all
-    // atomic. Without the transaction, two concurrent submits (rapid
-    // double-click, two browser tabs) both read `status !== 'completed'`,
-    // both write `status: 'completed'`, and the `increment(1)` runs twice
-    // on both the response and the ledger — bypassing a 1-attempt cap.
-    // Score is computed from gradeAnswer() by the teacher/results view,
-    // not written by the student, to prevent client-side forgery.
-    //
-    // Ledger atomicity: the ledger write is intentionally NOT best-effort
-    // — if the rules deny the ledger update (e.g. a ledger-rule typo or
-    // schema drift) the entire transaction rolls back and the student's
-    // submit fails with a visible error. That's the right call: a silent
-    // "submit accepted but cap not recorded" would re-open the cross-
-    // launch bypass without any signal. Production rule changes against
-    // this collection MUST be deployed with care.
     await retryWithFreshClock(studentUid, () =>
       runTransaction(db, async (tx) => {
         const snap = await tx.get(responseRef);
         if (!snap.exists()) return;
         const existing = snap.data() as QuizResponse;
         if (existing.status === 'completed') {
-          // Idempotent no-op: the doc was already finalized by an earlier
-          // completeQuiz call (other tab, retry, rapid double-click). We
-          // intentionally `return` instead of throwing — callers
-          // (handleSubmitAndAdvance, handleAutoSubmit, the auto-complete
-          // branch in handleAnswer) all `await onComplete()`, sometimes
-          // without a try/catch, so a thrown sentinel would surface as an
-          // unhandled rejection / wrong "submit failed" toast even though
-          // the submit actually succeeded earlier. Returning early
-          // mirrors `completeActivity` in `useVideoActivitySession`.
           return;
         }
 
-        // Read the ledger inside the same transaction so the increment
-        // can't double-write under concurrency. Firestore requires all
-        // reads to precede all writes within a transaction.
         const ledgerSnap = ledgerRef ? await tx.get(ledgerRef) : null;
 
         const submittedAt = getServerNow();
-        // Only clear `unlocked` when the response actually carries the flag.
-        // Production deploys land hosting before rules (see
-        // .github/workflows/firebase-deploy.yml), so during the deploy gap
-        // the rules' `hasOnly([...])` allowlist may not yet include
-        // `unlocked` — and a write that includes the field would be
-        // rejected, silently failing the submit. Legacy responses (and
-        // every fresh attempt) have `unlocked === undefined`, so the field
-        // stays out of the payload until a teacher unlock actually sets it.
         const responseUpdates: Record<string, unknown> = {
           status: 'completed',
           submittedAt,
@@ -4036,9 +3111,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
               lastSessionId: sessionId,
             });
           } else {
-            // First completion for this (quiz, student) pair. The cast
-            // pins the shape so a future ledger-schema drift surfaces as
-            // a TS error here rather than as a silent rule-denied write.
             const newLedger: QuizAttemptLedger = {
               quizId: quizId as string,
               studentUid: studentUid as string,
@@ -4046,6 +3118,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
               completedAttempts: 1,
               lastAttemptAt: submittedAt,
               lastSessionId: sessionId,
+              ...district,
             };
             tx.set(ledgerRef, newLedger);
           }
@@ -4065,8 +3138,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       RESPONSES_COLLECTION,
       responseKey
     );
-    // Deliberately no lastWriteAt stamp — a raised hand must not defer the
-    // idle auto-submit sweep (same convention as reportTabSwitch).
     await updateDoc(responseRef, {
       handRaisedAt: raised ? serverTimestamp() : null,
     });
@@ -4077,7 +3148,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       const sessionId = sessionIdRef.current;
       const responseKey = responseKeyRef.current;
       if (!sessionId || !responseKey) return;
-      // No lastWriteAt stamp, as with a raised hand.
       await updateDoc(
         doc(
           db,
@@ -4136,12 +3206,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     [writePartState]
   );
 
-  /**
-   * Record one completed play of a play-limited stimulus. `playKey` is the
-   * attempt-scoped `stimulusPlayKey(attemptIndex, stimulusId)` so retakes
-   * start fresh. Fire-and-forget from the caller's perspective — a failed
-   * write just means the limit resets on refresh (pacing, not security).
-   */
   const recordStimulusPlay = useCallback(
     async (playKey: string): Promise<void> => {
       const sessionId = sessionIdRef.current;
@@ -4165,10 +3229,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     []
   );
 
-  /**
-   * Log a stimulus load failure so the teacher's monitor roster can flag
-   * this student. Best-effort — never throws into the render path.
-   */
   const reportStimulusError = useCallback(
     async (stimulusId: string): Promise<void> => {
       const sessionId = sessionIdRef.current;
@@ -4205,8 +3265,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       responseKey
     );
 
-    // Capture pre-increment count BEFORE Firestore write so the snapshot
-    // listener can't race and double-count the same increment.
     const baseCount = Math.max(
       warningCountRef.current,
       myResponseRef.current?.tabSwitchWarnings ?? 0
@@ -4217,9 +3275,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         tabSwitchWarnings: increment(1),
       });
     } catch (err) {
-      // Re-throw with extra context so the caller's catch surfaces enough
-      // diagnostic info to bisect intermittent rule failures (PIN-bypass
-      // SSO students vs anonymous PIN students, missing fields, etc.).
       console.error('[reportTabSwitch] update failed', {
         sessionId,
         responseKey,
@@ -4277,7 +3332,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     []
   );
 
-  // Live view position goes to its own small doc, so the response triggers stay asleep.
   const reportLivePosition = useCallback(
     async (state: QuizLiveState): Promise<void> => {
       const sessionId = sessionIdRef.current;
@@ -4312,9 +3366,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           throw new Error('Not signed in.');
         }
         if (currentUser.isAnonymous) {
-          // Anonymous PIN students don't have a stable identity to look up
-          // their old response without re-supplying the PIN. Reject so the
-          // caller can fall back to the PIN form.
           throw new Error(
             'Sign in to review this quiz — anonymous review is not supported.'
           );
@@ -4325,11 +3376,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         if (matches.length === 0) {
           throw new Error('No quiz found with that code.');
         }
-        // Prefer sessions where the teacher has published scores; among
-        // ties, fall back to the most-recent session by `endedAt` /
-        // `startedAt`. A code can recur across multiple sessions over a
-        // school year, and the student-facing review should land on the
-        // assignment that's actually been published.
         const docs = matches.slice().sort((a, b) => {
           const ad = a.data;
           const bd = b.data;
@@ -4341,12 +3387,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           return bt - at;
         });
         const sessionDoc = docs[0];
-        // Verify the student's response doc exists before flipping the
-        // listeners on. Without this, the response snapshot would just
-        // emit `null` and the caller would think review mode loaded
-        // successfully (matches the docstring contract: throw on
-        // missing response so the UI can show a targeted error rather
-        // than a misleading empty-review screen).
         const responseSnap = await getDoc(
           doc(
             db,
@@ -4362,8 +3402,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           );
         }
         sessionIdRef.current = sessionDoc.id;
-        // SSO students key their response doc by auth.uid (see
-        // `computeResponseKey` for the contract).
         responseKeyRef.current = studentUid;
         setSessionIdState(sessionDoc.id);
         setResponseKeyState(studentUid);
@@ -4381,7 +3419,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     []
   );
 
-  // The write refs stay null, so every write callback above returns early.
   const previewResponse = useCallback(
     (sessionId: string, responseKey: string) => {
       setSessionIdState(sessionId);
@@ -4390,7 +3427,6 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     []
   );
 
-  // A whole-quiz session moved to class rows after this student joined follows their response's class.
   const joinedClassId = myResponse?.classId;
   const livePeriodKeys = useMemo(
     () =>
@@ -4408,6 +3444,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     loading,
     error,
     waitingForStart,
+    markedAbsent,
     sessionIdRef,
     lookupSession,
     joinQuizSession,

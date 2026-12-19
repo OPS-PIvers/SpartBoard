@@ -16,9 +16,7 @@ import type { RecordedFrame } from '@/components/widgets/GuidedLearning/componen
 import { newTourStep } from './useTourEditorSession';
 
 interface Options {
-  /** Tour slot to widget id on the stage, so a click in a tour widget records its slot. */
   slots: TourSlots;
-  /** Board widget types by id, for widget-scoped anchors recorded without one. */
   typeOf: ReadonlyMap<string, WidgetType>;
 }
 
@@ -40,7 +38,6 @@ const bindWidget = (
   };
 };
 
-/** Editor steps from recorded clicks, each with its frame as the thumbnail. */
 export function recordedTourSteps(
   steps: readonly RecordedStep[],
   frames: readonly (RecordedFrame | undefined)[],

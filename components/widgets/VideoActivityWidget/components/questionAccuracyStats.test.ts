@@ -52,10 +52,6 @@ describe('computeQuestionAccuracy', () => {
 
   it('credits only the FIRST answer when a response has a duplicate entry for the same question', () => {
     const q = makeQuestion();
-    // Firestore arrayUnion race: the student's real (first) answer was wrong,
-    // but a later duplicate write for the same question happens to be '4'.
-    // The authoritative score (computeVideoActivityScorePct) only credits the
-    // first entry, so this stat must agree: the response is WRONG, not right.
     const responses = [
       makeResponse([
         { questionId: 'q1', answer: '3', answeredAt: 1 },
@@ -68,15 +64,12 @@ describe('computeQuestionAccuracy', () => {
   it('does not let a later duplicate answer inflate accuracy above what the first answer earned', () => {
     const q = makeQuestion();
     const responses = [
-      // First response: genuinely correct on the first (authoritative) answer.
       makeResponse([{ questionId: 'q1', answer: '4', answeredAt: 1 }]),
-      // Second response: first answer is wrong; a duplicate happens to be right.
       makeResponse([
         { questionId: 'q1', answer: '3', answeredAt: 1 },
         { questionId: 'q1', answer: '4', answeredAt: 2 },
       ]),
     ];
-    // Only 1 of 2 responses is correct by the first-occurrence rule.
     expect(computeQuestionAccuracy(q, responses)).toBe(50);
   });
 
@@ -100,13 +93,10 @@ describe('computeQuestionAccuracy', () => {
 describe('countCorrectAnswers', () => {
   it('counts each question at most once even with duplicate correct answers', () => {
     const questions = [makeQuestion({ id: 'q1' })];
-    // Two duplicate entries for the SAME question, both happen to be correct.
     const response = makeResponse([
       { questionId: 'q1', answer: '4', answeredAt: 1 },
       { questionId: 'q1', answer: '4', answeredAt: 2 },
     ]);
-    // Must never exceed the total number of questions (1), even though the
-    // raw answers array has 2 correct-looking entries for that one question.
     expect(countCorrectAnswers(response, questions)).toBe(1);
   });
 

@@ -1,5 +1,7 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
-import { Check, Link2, Loader2 } from 'lucide-react';
+import { Check, Link2 } from 'lucide-react';
 import { functions } from '@/config/firebase';
 import type { ClassRoster } from '@/types';
 import {
@@ -10,13 +12,13 @@ import {
 } from '@/utils/ltiCourseLinks';
 import { syncRosterMirrors } from '@/utils/ltiRosterMirrors';
 import { tourAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SchoologyPasteLinkProps {
-  /** The teacher's ClassLink and admin test-class rosters. */
   rosters: ClassRoster[];
   addToast: (message: string, type: 'success' | 'error' | 'info') => void;
   updateRoster: (id: string, updates: Partial<ClassRoster>) => Promise<void>;
-  /** Every roster, so a replaced link's mirror is cleared too. */
   allRosters?: ClassRoster[];
   onReplaced?: (contextIds: string[]) => void;
 }
@@ -24,7 +26,6 @@ interface SchoologyPasteLinkProps {
 const errorMessage = (err: unknown, fallback: string): string =>
   err instanceof Error && err.message ? err.message : fallback;
 
-/** Paste a Schoology course link, pick the matching class, link (SCHOOLOGY_TOOL_COLUMNS.md D1–D2). */
 export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
   rosters,
   addToast,
@@ -41,7 +42,6 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
 
   const overlapFor = (id: string): number =>
     preview?.suggestions.find((s) => s.rosterId === id)?.overlap ?? 0;
-  // Classes sharing students come first; a class with none can't be linked.
   const ordered = [...rosters].sort(
     (a, b) => overlapFor(b.id) - overlapFor(a.id)
   );
@@ -116,14 +116,14 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
         Paste a Schoology course link
       </label>
       <div className="flex items-center gap-2">
-        <input
-          {...tourAttr('schoology-link.paste-url')}
+        <TextField
+          anchor={tourAttr('schoology-link.paste-url')}
           id="schoology-course-link"
           type="url"
           inputMode="url"
           value={url}
-          onChange={(e) => {
-            setUrl(e.target.value);
+          onChange={(v) => {
+            setUrl(v);
             setPreview(null);
           }}
           onKeyDown={(e) => {
@@ -131,7 +131,7 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
           }}
           placeholder="https://orono.schoology.com/course/…"
           title="Open the course in Schoology and copy the address bar. For a linked section, choose it in the Gradebook first."
-          className="flex-1 min-w-0 px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+          className="flex-1 min-w-0"
         />
         <button
           type="button"
@@ -140,11 +140,7 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
           disabled={!url.trim() || checking || linking}
           className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-blue-primary border border-brand-blue-primary/30 hover:border-brand-blue-primary px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
         >
-          {checking ? (
-            <Loader2 size={14} className="animate-spin" />
-          ) : (
-            <Link2 size={14} />
-          )}
+          {checking ? <Spinner size="xs" /> : <Link2 size={14} />}
           Check
         </button>
       </div>
@@ -164,13 +160,13 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
             </span>
           </p>
           <div className="flex items-center gap-2">
-            <select
-              {...tourAttr('schoology-link.paste-class')}
+            <Select
+              anchor={tourAttr('schoology-link.paste-class')}
               aria-label="Class to link"
               value={rosterId}
               disabled={linking}
-              onChange={(e) => setRosterId(e.target.value)}
-              className="flex-1 min-w-0 px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 disabled:opacity-50"
+              onChange={(value) => setRosterId(value)}
+              className="flex-1 min-w-0"
             >
               <option value="">Choose a class…</option>
               {ordered.map((r) => {
@@ -184,17 +180,18 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
                   </option>
                 );
               })}
-            </select>
-            <button
+            </Select>
+            <Button
               type="button"
               {...tourAttr('schoology-link.paste-link')}
               onClick={() => void handleLink()}
               disabled={!rosterId || linking}
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+              textCase="sentence"
+              className="shrink-0"
             >
-              {linking && <Loader2 size={14} className="animate-spin" />}
+              {linking && <Spinner size="xs" />}
               {preview.linkedRosterId ? 'Re-link' : 'Link'}
-            </button>
+            </Button>
           </div>
         </div>
       )}

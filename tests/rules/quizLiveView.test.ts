@@ -1,9 +1,3 @@
-// Firestore security-rules tests for Quiz Live view (docs/plans/shipped/QUIZ_LIVE_VIEW.md D13, D18).
-// Requires a running Firestore emulator; invoke via `pnpm run test:rules`.
-//
-// Contract: a watched student writes only their own `live/state` doc and never reads the
-// teacher's action log; the session teacher reads `live/state`; the log is owner-only.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

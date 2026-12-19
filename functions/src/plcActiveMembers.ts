@@ -1,4 +1,3 @@
-/** Uids in `memberUids` whose `members` entry is not `status: 'removed'`. */
 export function activePlcMemberUids(
   plc: Record<string, unknown> | undefined
 ): Set<string> {

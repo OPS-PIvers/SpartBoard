@@ -144,6 +144,11 @@ const sources = {
     reopenAssignment: vi.fn(),
   },
   writing: { records: [essay] },
+  activityWall: {
+    assignments: [],
+    endAssignment: vi.fn(),
+    reopenAssignment: vi.fn(),
+  },
 } as unknown as UnifiedAssignmentSources;
 
 const row = (id: string, kind: UnifiedAssignmentRow['kind']) =>
@@ -185,12 +190,11 @@ describe('HubAssignedList', () => {
     ]);
     expect(screen.getByText('Volcano Video')).toBeInTheDocument();
     expect(screen.getByText('Spanish Verbs')).toBeInTheDocument();
-    expect(screen.getByText('· kind:video-activity')).toBeInTheDocument();
-    // The ended legacy quiz sits in the collapsed Finished section.
-    expect(screen.queryByText('Fractions Quiz')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Finished/ }));
+    expect(screen.getByText('kind:video-activity')).toBeInTheDocument();
     expect(screen.getByText('Fractions Quiz')).toBeInTheDocument();
-    expect(screen.getByText('· kind:quiz')).toBeInTheDocument();
+    expect(screen.getByText('kind:quiz')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Finished/ }));
+    expect(screen.queryByText('Fractions Quiz')).not.toBeInTheDocument();
   });
 
   it('keeps only the rows the hub filters left', () => {
@@ -208,13 +212,11 @@ describe('HubAssignedList', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
       await Promise.resolve();
     });
-    // The single line's class key, as the Quiz tab passes it.
     expect(openClass).toHaveBeenCalledWith('');
   });
 
   it('Flashcards closes through the shared class actions, and the title picks the row', async () => {
     const onSelect = renderList([row('f1', 'flashcards')]);
-    // Close lives in the row's panel; the menu keeps whole-assignment items.
     expect(menuItems()).toEqual(['Move to Finished']);
     fireEvent.click(screen.getByRole('button', { name: /Details for/ }));
     await act(async () => {
@@ -285,7 +287,6 @@ describe('HubAssignedList', () => {
 
   it('a Finished quiz offers Reopen with Everyone only, from its status chip', () => {
     renderList([row('q1', 'quiz')]);
-    fireEvent.click(screen.getByRole('button', { name: /Finished/ }));
     expect(screen.queryByRole('button', { name: /more/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Status of/ }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Reopen' }));

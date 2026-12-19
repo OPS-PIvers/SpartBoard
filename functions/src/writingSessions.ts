@@ -1,4 +1,3 @@
-// Writing sessions: assign (snapshot the Library item), delete, and the cleanup that removes responses, copies and logs (D21).
 import { isLiveAdmin } from './authz';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import type { CallableRequest } from 'firebase-functions/v2/https';
@@ -19,6 +18,7 @@ import {
   type StudentTargetRef,
 } from './studentAssignmentTargets';
 import { WRITING_RESPONSES, WRITING_SESSIONS } from './writingResponses';
+import { allClassesClosed, pendingPasses, type PassHold } from './heldPasses';
 import {
   rubricExamplesByCriterion,
   stripRubricExamples,
@@ -65,7 +65,6 @@ function numberMap(v: unknown): Record<string, number> | undefined {
 
 const isObj = (v: unknown): v is Data => typeof v === 'object' && v !== null;
 
-/** The library rubric with its criteria kept to objects and each guide row's examples to strings. */
 function libraryRubric(
   item: Data
 ):
@@ -93,7 +92,6 @@ function libraryRubric(
   return { ...raw, criteria };
 }
 
-/** Teacher-only scoring-guide examples by criterion, kept on the record; null when there are none. */
 export function libraryRubricExamples(
   item: Data
 ): Record<string, string[]> | null {
@@ -103,7 +101,6 @@ export function libraryRubricExamples(
   return Object.keys(examples).length > 0 ? examples : null;
 }
 
-/** The library fields a session snapshots (title, prompt, stimuli, word limits, grading with its rubric minus example responses). */
 export function snapshotLibraryItem(item: Data): Data {
   const grading = (item.grading ?? {}) as Data;
   const mode = grading.mode;
@@ -134,7 +131,6 @@ export function snapshotLibraryItem(item: Data): Data {
   };
 }
 
-/** The assign step's settings: D8, D10, D11, D4, D7 and Focus mode. */
 export function sessionSettings(d: Data): Data {
   const minutes = isNum(d.timeLimitMinutes)
     ? Math.round(d.timeLimitMinutes)
@@ -172,7 +168,6 @@ const PERIOD_FIELDS = [
 ] as const;
 const PERIOD_KEY_RE = /^[^/]{1,300}$/;
 
-/** A Manual assign's per-class gate (the stepper's buildPeriodGate), kept to its known fields. */
 export function sanitizePeriodAccess(v: unknown): Data | undefined {
   if (typeof v !== 'object' || v === null) return undefined;
   const out: Data = {};
@@ -208,15 +203,14 @@ function overrides(v: unknown): Data | undefined {
 
 export interface AssignWritingCaller {
   uid: string;
-  /** District staff or an admin; resolved by the callable. */
   staff: boolean;
   email?: string;
+  orgId?: string;
 }
 
 const writingWidgetGranted = (db: Firestore, caller: AssignWritingCaller) =>
   isWidgetGranted(db, 'writing', caller.email ?? null, caller.uid);
 
-/** Writes the session and the teacher's record in one batch; the client then calls setAssignmentTargetsV1. */
 export async function handleAssignWriting(
   db: Firestore,
   caller: AssignWritingCaller | null,
@@ -248,7 +242,6 @@ export async function handleAssignWriting(
   const rubricExamples = libraryRubricExamples(itemSnap.data() ?? {});
   const settings = sessionSettings(d);
   const classIds = strings(d.classIds);
-  // Same class targeting check firestore.rules applies to client-written sessions.
   if ((await refusedClassTargets(db, caller.uid, classIds)).length > 0)
     throw new HttpsError('permission-denied', CLASS_NOT_TAUGHT_MESSAGE);
   const periodNames = strings(d.periodNames);
@@ -283,6 +276,7 @@ export async function handleAssignWriting(
     ...windows,
     ...gate,
     workKind: 'work',
+    ...(caller.orgId ? { orgId: caller.orgId } : {}),
     createdAt: now,
     updatedAt: now,
   };
@@ -323,7 +317,6 @@ export async function handleAssignWriting(
   return { sessionId };
 }
 
-/** Deletes the session and the record; the triggers below remove responses, copies, logs and pointers. */
 export async function handleDeleteWritingSession(
   db: Firestore,
   caller: AssignWritingCaller | null,
@@ -348,7 +341,6 @@ export async function handleDeleteWritingSession(
   return { deleted: snap.exists };
 }
 
-/** Ends an active session; it moves to the teacher's Completed tab and the student's Completed list. */
 export async function handleEndWritingSession(
   db: Firestore,
   caller: AssignWritingCaller | null,
@@ -367,7 +359,12 @@ export async function handleEndWritingSession(
   if (snap.get('teacherUid') !== caller.uid)
     throw new HttpsError('permission-denied', 'Not your assignment.');
   if (snap.get('status') === 'ended') return { ended: false };
-  const patch = { status: 'ended', endedAt: now, updatedAt: now };
+  const patch = {
+    status: 'ended',
+    endedAt: now,
+    updatedAt: now,
+    passHold: FieldValue.delete(),
+  };
   const batch = db.batch();
   batch.update(ref, patch);
   batch.set(
@@ -392,7 +389,6 @@ function refList(v: unknown): StudentTargetRef[] | undefined {
   return out;
 }
 
-/** Applies one period's field patch to a stored row; unknown periods and fields are dropped. */
 function patchPeriods(stored: unknown, patch: unknown): Data | null {
   if (typeof patch !== 'object' || patch === null) return null;
   if (typeof stored !== 'object' || stored === null) return null;
@@ -417,7 +413,6 @@ function patchPeriods(stored: unknown, patch: unknown): Data | null {
   return changed ? next : null;
 }
 
-/** D24/D21: a class is finished once the teacher closed it or its close time passed; Ready is not. */
 function classFinished(row: unknown, now: number): boolean {
   if (typeof row !== 'object' || row === null) return false;
   const p = row as Data;
@@ -426,13 +421,74 @@ function classFinished(row: unknown, now: number): boolean {
   return isNum(p.closeAt) && p.closeAt <= now;
 }
 
-/** Teacher edits from the hub and Start/Pause/Let in; no client writes a Writing session. */
+const passUid = (uid: string) =>
+  uid.length > 0 && !uid.includes('/') && !uid.includes('.');
+
+export function applyPasses(
+  session: Data,
+  d: Data
+): { studentAccess: Data; studentAccessFrom: Data } | null {
+  const access: Data = { ...((session.studentAccess ?? {}) as Data) };
+  const from: Data = { ...((session.studentAccessFrom ?? {}) as Data) };
+  const fromPatch = isObj(d.studentAccessFrom) ? d.studentAccessFrom : {};
+  let changed = false;
+  if (isObj(d.studentAccess))
+    for (const [uid, until] of Object.entries(d.studentAccess).slice(
+      0,
+      MAX_REFS
+    )) {
+      if (!passUid(uid)) continue;
+      if (isNum(until)) {
+        access[uid] = until;
+        delete from[uid];
+        changed = true;
+      } else if (until === null) {
+        delete access[uid];
+        delete from[uid];
+        changed = true;
+      }
+    }
+  for (const [uid, at] of Object.entries(fromPatch).slice(0, MAX_REFS)) {
+    if (!passUid(uid)) continue;
+    if (isNum(at)) {
+      if (!isNum(access[uid]) || at >= access[uid])
+        throw new HttpsError(
+          'invalid-argument',
+          'A scheduled start must come before its end.'
+        );
+      from[uid] = at;
+      changed = true;
+    } else if (at === null && uid in from) {
+      delete from[uid];
+      changed = true;
+    }
+  }
+  return changed ? { studentAccess: access, studentAccessFrom: from } : null;
+}
+
+export function applyPausedStudents(session: Data, d: Data): Data | null {
+  if (!isObj(d.pausedStudents)) return null;
+  const paused: Data = { ...((session.pausedStudents ?? {}) as Data) };
+  let changed = false;
+  for (const [uid, at] of Object.entries(d.pausedStudents).slice(0, MAX_REFS)) {
+    if (!passUid(uid)) continue;
+    if (isNum(at)) {
+      paused[uid] = at;
+      changed = true;
+    } else if (at === null && uid in paused) {
+      delete paused[uid];
+      changed = true;
+    }
+  }
+  return changed ? paused : null;
+}
+
 export async function handleUpdateWritingSession(
   db: Firestore,
   caller: AssignWritingCaller | null,
   data: unknown,
   now: number
-): Promise<{ updated: boolean; assignedTab?: true }> {
+): Promise<{ updated: boolean; assignedTab?: true; held?: PassHold }> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
   if (!caller.staff)
     throw new HttpsError('permission-denied', 'Teacher account required.');
@@ -464,18 +520,13 @@ export async function handleUpdateWritingSession(
     const periods = patchPeriods(session.periodAccess, d.periodAccess);
     if (periods) shared.periodAccess = periods;
     const sessionOnly: Data = {};
-    if (typeof d.studentAccess === 'object' && d.studentAccess !== null) {
-      const passes: Data = {
-        ...((session.studentAccess ?? {}) as Data),
-      };
-      for (const [uid, until] of Object.entries(d.studentAccess as Data).slice(
-        0,
-        MAX_REFS
-      ))
-        if (isNum(until) && !uid.includes('/') && !uid.includes('.'))
-          passes[uid] = until;
-      sessionOnly.studentAccess = passes;
+    const passes = applyPasses(session, d);
+    if (passes) {
+      sessionOnly.studentAccess = passes.studentAccess;
+      sessionOnly.studentAccessFrom = passes.studentAccessFrom;
     }
+    const pausedStudents = applyPausedStudents(session, d);
+    if (pausedStudents) sessionOnly.pausedStudents = pausedStudents;
     const recordOnly: Data = {};
     const r = (d.record ?? {}) as Data;
     if (Array.isArray(r.targetGroupIds))
@@ -511,7 +562,6 @@ export async function handleUpdateWritingSession(
         ...removed.filter((x) => !keys.has(refKey(x))),
       ].slice(-MAX_REFS);
     }
-    // Assigned tab (ASSIGNED_TAB.md D21, D24, D5): reopen, end and the record's closedAt/doneAt marks.
     const ended = session.status === 'ended';
     const rows = shared.periodAccess ?? session.periodAccess;
     const allClosed =
@@ -519,17 +569,41 @@ export async function handleUpdateWritingSession(
       rows !== null &&
       Object.keys(rows).length > 0 &&
       Object.values(rows as Data).every((row) => classFinished(row, now));
+    const passView = passes ?? session;
+    const held = session.passHold != null;
+    const allShut = allClassesClosed(rows, now);
+    let hold: PassHold | null = null;
     if (d.reopen === true && ended) {
       shared.status = 'active';
       shared.endedAt = FieldValue.delete();
       recordOnly.closedAt = null;
       recordOnly.doneAt = null;
+      if (held) shared.passHold = FieldValue.delete();
     } else if (
       !ended &&
       (d.end === true || (d.endIfAllClosed === true && allClosed))
     ) {
-      shared.status = 'ended';
-      shared.endedAt = now;
+      hold =
+        d.holdForPasses === true && allShut
+          ? pendingPasses(passView, now)
+          : null;
+      if (hold) shared.passHold = hold;
+      else {
+        shared.status = 'ended';
+        shared.endedAt = now;
+        if (held) shared.passHold = FieldValue.delete();
+      }
+    } else if (held && !ended) {
+      if (!allShut) shared.passHold = FieldValue.delete();
+      else if (passes) {
+        const next = pendingPasses(passView, now);
+        if (next) shared.passHold = next;
+        else {
+          shared.status = 'ended';
+          shared.endedAt = now;
+          shared.passHold = FieldValue.delete();
+        }
+      }
     }
     const marks =
       typeof d.marks === 'object' && d.marks !== null ? (d.marks as Data) : {};
@@ -546,12 +620,14 @@ export async function handleUpdateWritingSession(
       tx.update(ref, { ...sessionPatch, updatedAt: now });
     if (recordSnap.exists)
       tx.update(recordRef, { ...recordPatch, updatedAt: now });
-    // Tells a newer client this server applied reopen, end and marks.
-    return { updated: true, assignedTab: true };
+    return {
+      updated: true,
+      assignedTab: true,
+      ...(hold ? { held: hold } : {}),
+    };
   });
 }
 
-/** D21: a deleted session takes its responses, frozen copies and log chunks with it, however it was deleted. */
 export async function deleteWritingSessionData(
   db: Firestore,
   sessionId: string
@@ -576,7 +652,13 @@ async function callerFrom(
     (token.email_verified === true &&
       email.length > 0 &&
       (await isLiveAdmin(db, email, token)));
-  return { uid: auth.uid, staff, ...(email ? { email } : {}) };
+  const orgId = typeof token.orgId === 'string' ? token.orgId : '';
+  return {
+    uid: auth.uid,
+    staff,
+    ...(email ? { email } : {}),
+    ...(orgId && orgId !== 'orono' ? { orgId } : {}),
+  };
 }
 
 const OPTIONS = {

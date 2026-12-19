@@ -17,14 +17,12 @@ import { tourAttr } from '@/config/tourAnchors';
 interface SavedPollsPanelProps {
   questions: PollQuestion[];
   hideResults: boolean;
-  /** Loading is off while students are voting. */
   isLive: boolean;
   onLoad: (preset: SavedPollPreset) => void;
   widgetId: string;
   widgetType: WidgetType;
 }
 
-/** Save this poll's questions to reuse on any board, and load saved ones. */
 export const SavedPollsPanel: React.FC<SavedPollsPanelProps> = ({
   questions,
   hideResults,
@@ -41,7 +39,6 @@ export const SavedPollsPanel: React.FC<SavedPollsPanelProps> = ({
   const savedLibrary: SavedPollPreset[] =
     (savedWidgetPresets.poll as Partial<PollConfig> | undefined)
       ?.savedLibrary ?? [];
-  // Read after a dialog closes, so a save or delete made meanwhile is not lost.
   const libraryRef = useRef(savedLibrary);
   useLayoutEffect(() => {
     libraryRef.current = savedLibrary;

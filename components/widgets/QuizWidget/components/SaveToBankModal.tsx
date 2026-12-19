@@ -1,16 +1,19 @@
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { X } from 'lucide-react';
 import type { QuestionBankMetadata, QuizQuestion, QuizStimulus } from '@/types';
-import { inputClass, labelClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { referencedStimuli } from './bankSlotHelpers';
 import type { QuizEditorBankApi } from './QuizEditorModal';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 export interface SaveToBankModalProps {
   bankApi: QuizEditorBankApi;
   questions: QuizQuestion[];
-  /** Quiz stimuli; only those the questions reference are sent along. */
   stimuli: QuizStimulus[];
   onClose: () => void;
   onSaved: (meta: QuestionBankMetadata) => void;
@@ -72,15 +75,15 @@ export const SaveToBankModal: React.FC<SaveToBankModalProps> = ({
           <h4 className="text-sm font-bold text-slate-900">
             Save {n} {n === 1 ? 'question' : 'questions'} to a bank
           </h4>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="w-4 h-4" />}
+            label="Close"
+            variant="muted"
+            size="xs"
+            shape="tight"
             {...tourTypeAttr('quiz-banks.save-close', 'quiz')}
             onClick={onClose}
-            aria-label="Close"
-            className="p-1 rounded-sm text-slate-500 hover:bg-slate-100"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          />
         </div>
 
         <div className="flex-1 overflow-y-auto custom-scrollbar px-4 py-3 space-y-3">
@@ -92,12 +95,11 @@ export const SaveToBankModal: React.FC<SaveToBankModalProps> = ({
               <label className={labelClass} htmlFor="save-to-bank-target">
                 Bank
               </label>
-              <select
+              <Select
                 id="save-to-bank-target"
-                {...tourTypeAttr('quiz-banks.save-target', 'quiz')}
+                anchor={tourTypeAttr('quiz-banks.save-target', 'quiz')}
                 value={choice}
-                onChange={(e) => setChoice(e.target.value)}
-                className={`${inputClass} appearance-none`}
+                onChange={(value) => setChoice(value)}
               >
                 {personal.map((s) => (
                   <option key={s.bankId} value={s.bankId}>
@@ -105,7 +107,7 @@ export const SaveToBankModal: React.FC<SaveToBankModalProps> = ({
                   </option>
                 ))}
                 <option value={NEW_BANK}>New bank…</option>
-              </select>
+              </Select>
             </div>
           )}
           {isNew && (
@@ -113,15 +115,13 @@ export const SaveToBankModal: React.FC<SaveToBankModalProps> = ({
               <label className={labelClass} htmlFor="save-to-bank-title">
                 New bank title
               </label>
-              <input
+              <TextField
                 id="save-to-bank-title"
-                {...tourTypeAttr('quiz-banks.save-title', 'quiz')}
+                anchor={tourTypeAttr('quiz-banks.save-title', 'quiz')}
                 autoFocus
-                type="text"
                 value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
+                onChange={setNewTitle}
                 placeholder="e.g. Unit 4: Cells"
-                className={inputClass}
               />
             </div>
           )}
@@ -133,23 +133,24 @@ export const SaveToBankModal: React.FC<SaveToBankModalProps> = ({
         </div>
 
         <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-slate-200">
-          <button
+          <Button
             type="button"
             {...tourTypeAttr('quiz-banks.save-cancel', 'quiz')}
             onClick={onClose}
-            className="px-3 py-1.5 text-sm font-semibold rounded-lg text-slate-700 hover:bg-slate-100"
+            variant="quiet"
+            textCase="sentence"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             {...tourTypeAttr('quiz-banks.save-submit', 'quiz')}
             onClick={() => void submit()}
             disabled={!canSave}
-            className="px-3 py-1.5 text-sm font-semibold rounded-lg bg-brand-blue-primary text-white hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed"
+            textCase="sentence"
           >
             {saving ? 'Saving…' : 'Save to bank'}
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

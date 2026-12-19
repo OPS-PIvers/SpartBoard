@@ -1,5 +1,3 @@
-// Per-period Mini-app sessions: the student is seated in their period, sees a locked card
-// (no app) until it opens, and a paused overlay that holds submissions if it closes mid-activity.
 import '@testing-library/jest-dom';
 import {
   act,
@@ -73,7 +71,10 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 import { MiniAppStudentApp } from '@/components/miniApp/MiniAppStudentApp';
-import { injectContextMenuGuard } from '@/utils/miniAppHelper';
+import {
+  injectContextMenuGuard,
+  injectStorageShim,
+} from '@/utils/miniAppHelper';
 
 const period = (over: Partial<PeriodAccess> = {}): PeriodAccess => ({
   state: 'open',
@@ -144,7 +145,7 @@ describe('MiniAppStudentApp — per-period access', () => {
       expect(container.querySelector('iframe')).not.toBeNull()
     );
     expect(container.querySelector('iframe')?.getAttribute('srcdoc')).toBe(
-      injectContextMenuGuard('<html>the app</html>')
+      injectContextMenuGuard(injectStorageShim('<html>the app</html>'))
     );
   });
 
@@ -219,7 +220,7 @@ describe('MiniAppStudentApp — per-period access', () => {
     const { container } = render(<MiniAppStudentApp />);
     await waitFor(() =>
       expect(container.querySelector('iframe')?.getAttribute('srcdoc')).toBe(
-        injectContextMenuGuard('<html>legacy</html>')
+        injectContextMenuGuard(injectStorageShim('<html>legacy</html>'))
       )
     );
     expect(seatWrites()).toHaveLength(0);

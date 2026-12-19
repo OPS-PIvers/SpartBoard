@@ -1,4 +1,6 @@
 import React from 'react';
+import { SettingsRow } from '@/components/common/SettingsRow';
+import { TextField } from '@/components/common/TextField';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { AlertCircle, Link } from 'lucide-react';
 import { Toggle } from '@/components/common/Toggle';
@@ -35,17 +37,19 @@ export const QRDestinationField: React.FC<{ ctx: CustomRenderCtx }> = ({
   const value = synced ? (syncedUrl ?? '') : (config.url ?? '');
 
   return (
-    <input
+    <TextField
       id={ctx.id}
       aria-labelledby={ctx.labelId}
       aria-describedby={ctx.describedBy}
-      type="text"
       value={value}
-      onChange={(event) => ctx.updateConfig({ url: event.target.value })}
+      onChange={(v) => ctx.updateConfig({ url: v })}
       disabled={synced}
-      className="w-full rounded-lg border border-slate-200 p-2 text-sm outline-hidden transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-50 disabled:text-slate-400"
       placeholder="https://..."
-      {...tourAttr('widget-settings.qr.url', ctx.widget.id, ctx.widget.type)}
+      anchor={tourAttr(
+        'widget-settings.qr.url',
+        ctx.widget.id,
+        ctx.widget.type
+      )}
     />
   );
 };
@@ -67,29 +71,28 @@ export const QRTextSyncField: React.FC<{ ctx: CustomRenderCtx }> = ({
       aria-describedby={ctx.describedBy}
       className="space-y-3 rounded-2xl border border-indigo-100 bg-indigo-50 p-4"
     >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-indigo-900">
-          <Link className="h-4 w-4" />
-          <span className="text-xs font-semibold">
+      <SettingsRow
+        labelClassName="flex items-center gap-2 text-xs font-semibold text-indigo-900"
+        label={
+          <>
+            <Link className="h-4 w-4" />
             {ctx.t('widgetSettings.qr.syncWithTextWidget')}
-          </span>
-        </div>
-        <Toggle
-          checked={config.syncWithTextWidget ?? false}
-          onChange={(checked) =>
-            ctx.updateConfig({ syncWithTextWidget: checked })
-          }
-          label={ctx.t('widgetSettings.qr.syncWithTextWidget')}
-          size="sm"
-          activeColor="bg-indigo-600"
-          showLabels={false}
-          anchor={tourAttr(
+          </>
+        }
+        ariaLabel={ctx.t('widgetSettings.qr.syncWithTextWidget')}
+        toggle={{
+          checked: config.syncWithTextWidget ?? false,
+          onChange: (checked) =>
+            ctx.updateConfig({ syncWithTextWidget: checked }),
+          activeColor: 'bg-indigo-600',
+          showLabels: false,
+          anchor: tourAttr(
             'widget-settings.qr.sync-text',
             ctx.widget.id,
             ctx.widget.type
-          )}
-        />
-      </div>
+          ),
+        }}
+      />
       {config.syncWithTextWidget && !hasTextWidget && (
         <div className="flex items-start gap-2 rounded-lg border border-orange-100 bg-orange-50 p-2 text-orange-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -103,7 +106,6 @@ export const QRTextSyncField: React.FC<{ ctx: CustomRenderCtx }> = ({
   );
 };
 
-/** Combined harness retained for focused field behavior tests; production renders the schema fields separately. */
 export const QRSettingsFields: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
@@ -116,7 +118,6 @@ export const QRSettingsFields: React.FC<{ widget: WidgetData }> = ({
     config: config as Record<string, unknown>,
     widget,
     isAdmin: false,
-    // The old toggle this panel shows only exists without Connections.
     canAccessFeature: () => false,
     t,
     updateConfig,

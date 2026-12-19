@@ -1,11 +1,3 @@
-/**
- * VideoActivityEditorModal — full-screen editor for a Video Activity.
- *
- * Wraps the two-pane EditorWorkspace on the Quiz editor layout: left context
- * pane has the YouTube URL + Timeline + question list; right detail pane has
- * the editor for the currently-selected question.
- */
-
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
@@ -38,21 +30,14 @@ interface VideoActivityEditorModalProps {
     updated: VideoActivityData,
     behavior: VideoActivityBehaviorSettings
   ) => Promise<void>;
-  /** Optional folder picker. When `folders` and `onFolderChange` are both provided, a folder-select field is shown. */
   folders?: LibraryFolder[];
   folderId?: string | null;
   onFolderChange?: (folderId: string | null) => void;
-  /** The activity's saved behavior, passed back unchanged on save; omit for `DEFAULT_VA_BEHAVIOR`. */
   behavior?: VideoActivityBehaviorSettings;
-  /**
-   * Off for flows whose save publishes rather than persists — PLC authoring
-   * moves on to assignment config, and a PLC edit syncs to teammates.
-   */
   autosave?: boolean;
-  /** A YouTube import for a teacher with `video-import-ai`: open the AI prompt straight away (D35). */
   startWithAi?: boolean;
-  /** What an import couldn't bring over, said once under the attribution line. */
   importLeftOut?: string | null;
+  asPage?: { backLabel: string };
 }
 
 const arrEq = (a?: string[], b?: string[]): boolean => {
@@ -111,6 +96,7 @@ export const VideoActivityEditorModal: React.FC<
   behavior: behaviorSeed,
   startWithAi = false,
   importLeftOut = null,
+  asPage,
 }) => {
   const { canAccessFeature } = useAuth();
   const canUseAi =
@@ -141,7 +127,6 @@ export const VideoActivityEditorModal: React.FC<
     originalNotes,
   } = editorState;
 
-  // Rules live on each assignment; the seed is saved back untouched, re-seeded per activity.
   const [behavior, setBehavior] = useState<VideoActivityBehaviorSettings>(
     () => behaviorSeed ?? DEFAULT_VA_BEHAVIOR
   );
@@ -151,8 +136,6 @@ export const VideoActivityEditorModal: React.FC<
     setBehavior(behaviorSeed ?? DEFAULT_VA_BEHAVIOR);
   }
 
-  // Reference equality first — setState produces a new questions array on
-  // every edit, so the deep walk only runs as a fallback.
   const isDirty = useMemo(
     () =>
       title !== originalTitle ||
@@ -178,8 +161,6 @@ export const VideoActivityEditorModal: React.FC<
     ]
   );
 
-  // What still has to be filled in before the activity can be assigned. It no
-  // longer gates the save: autosave persists whatever is on screen.
   const incompleteNotice = useMemo(
     () =>
       videoActivityIncompleteReason({
@@ -192,24 +173,17 @@ export const VideoActivityEditorModal: React.FC<
     [title, youtubeUrl, questions, clip, notes]
   );
 
-  // New identity on every draft edit — the autosave quiet period restarts on it.
   const draftToken = useMemo(
     () => [title, youtubeUrl, clip, notes, questions, behavior],
     [title, youtubeUrl, clip, notes, questions, behavior]
   );
 
-  // Persist only — the shell owns closing.
   const persistDraft = useCallback(async () => {
     if (!activity) return;
-    // Without autosave, Save is a submit: it still refuses an incomplete
-    // activity and closes on success, because no later write will fix either.
     if (!autosave && incompleteNotice) {
       setError(incompleteNotice);
       return;
     }
-    // No strict-monotonic check — questions are auto-sorted by timestamp on
-    // every edit, so they're always in a valid order at save time. The only
-    // remaining risk is duplicate timestamps, which we resolve by nudging.
     const seen = new Set<number>();
     const finalQuestions = questions.map((q) => {
       let ts = q.timestamp;
@@ -252,8 +226,6 @@ export const VideoActivityEditorModal: React.FC<
     setError,
   ]);
 
-  // Stable chrome elements so the shell's memoized header/footer don't
-  // re-render on question-content keystrokes.
   const importedFrom = activity?.importedFrom;
   const subtitle = useMemo(
     () => (
@@ -292,6 +264,7 @@ export const VideoActivityEditorModal: React.FC<
       saveAnchor={tourTypeAttr('editor.save', 'video-activity')}
       key={activity.id}
       isOpen={isOpen}
+      asPage={asPage}
       title={title}
       onTitleChange={setTitle}
       titlePlaceholder="Activity title"

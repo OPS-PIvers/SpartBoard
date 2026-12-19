@@ -27,20 +27,15 @@ import {
 } from '@/components/admin/Organization/components/primitives';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 interface Props {
   roles: RoleRecord[];
   onSave: (roles: RoleRecord[]) => void;
   onReset: () => void;
-  /**
-   * Super admins can edit system role perms in place (rules allow perms-only
-   * updates on `system:true` docs). Non-super-admins still have to clone.
-   */
   isSuperAdmin?: boolean;
 }
 
-// Click-to-cycle order used by every MatrixCell. Starting from an empty cell
-// the first click grants full access, the second scopes to building, and the
-// third clears it. Keeps the keyboard/mouse interaction identical.
 const CYCLE_NEXT: Record<CapabilityAccess, CapabilityAccess> = {
   none: 'full',
   full: 'building',
@@ -85,9 +80,6 @@ export const RolesView: React.FC<Props> = ({
   const cloneCounter = useRef(1);
   const createCounter = useRef(1);
 
-  // When the parent-supplied roles change (save, reset, or upstream refresh),
-  // re-seed the working copy. Adjust-state-during-render keeps this off the
-  // useEffect path — see CLAUDE.md "resetting state on prop change".
   if (roles !== lastSyncedRoles) {
     setLastSyncedRoles(roles);
     setWorking(roles);
@@ -175,7 +167,7 @@ export const RolesView: React.FC<Props> = ({
                 <RoleDot color={role.color} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <div className="text-sm font-bold text-slate-900 truncate">
+                    <div className="text-sm font-bold text-slate-900 break-words">
                       {role.name}
                     </div>
                     {role.system && (
@@ -186,21 +178,22 @@ export const RolesView: React.FC<Props> = ({
                     {role.blurb}
                   </p>
                   {role.system && (
-                    <button
-                      {...tourFieldAttr(
-                        'admin.org.clone-role',
-                        'admin',
-                        role.id
-                      )}
-                      type="button"
+                    <TextLinkButton
                       onClick={(e) => {
                         e.stopPropagation();
                         cloneRole(role.id);
                       }}
-                      className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-blue-primary hover:underline"
+                      anchor={tourFieldAttr(
+                        'admin.org.clone-role',
+                        'admin',
+                        role.id
+                      )}
+                      tone="brand"
+                      underline
+                      className="mt-2"
                     >
                       <Copy size={12} /> Clone to customize
-                    </button>
+                    </TextLinkButton>
                   )}
                 </div>
               </div>
@@ -367,9 +360,16 @@ const RoleHeader: React.FC<{ role: RoleRecord }> = ({ role }) => (
   <div className="inline-flex flex-col items-center gap-1">
     <RoleDot color={role.color} />
     <div className="text-sm font-bold text-slate-900">{role.name}</div>
-    <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+    <SectionLabel
+      as="div"
+      size="micro"
+      weight="semibold"
+      tracking="wide"
+      tone="faint"
+      space="none"
+    >
       {role.system ? 'System' : 'Custom'}
-    </div>
+    </SectionLabel>
   </div>
 );
 

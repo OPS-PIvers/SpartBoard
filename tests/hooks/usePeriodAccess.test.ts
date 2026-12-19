@@ -151,7 +151,6 @@ describe('bell helpers', () => {
     expect(capAtDue(null, 40, 0)).toBe(40);
     expect(capAtDue(50, 40, 0)).toBe(40);
     expect(capAtDue(30, 40, 0)).toBe(30);
-    // Past the shared close, Start opens to the bell so reopened students get in.
     expect(capAtDue(50, 40, 45)).toBe(50);
     expect(capAtDue(null, 40, 45)).toBeNull();
   });

@@ -1,0 +1,1 @@
+- **AB-454 Bloom's category settings left from AB-125** (S). Blocked on PT-360. #7024 removed the Bloom's AI integration, but the widget's `enabledCategories` and the admin `availableCategories`/`defaultEnabledCategories` building defaults are still read by `DetailWidget.tsx`. Do what Paul picks: keep them, or remove them with their admin rows.

@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import { Modal } from '@/components/common/Modal';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,10 +17,9 @@ import { formatUnmappedAnchors } from '@/components/tours/anchorQueue';
 import { redactImage, type RedactRect } from '../../utils/redactImage';
 import type { TourRecording } from './useTourCapture';
 import { keepFrames } from './recordingHandoff';
+import { IconButton } from '@/components/common/IconButton';
 
-/** Smallest drawn area, in image-%, so a stray click draws nothing. */
 const MIN_RECT_PCT = 1;
-/** Arrow-key nudge for a selected blur, in image-%. */
 const NUDGE_PCT = 1;
 
 const clampPct = (v: number) => Math.min(100, Math.max(0, v));
@@ -45,7 +45,6 @@ const moveRect = (r: RedactRect, dx: number, dy: number): RedactRect => ({
 type Corner = 'nw' | 'ne' | 'sw' | 'se';
 const CORNERS: readonly Corner[] = ['nw', 'ne', 'sw', 'se'];
 
-// The corner opposite the dragged one stays put.
 const anchorOf = (r: RedactRect, c: Corner): Point => ({
   x: c.endsWith('w') ? r.xPct + r.wPct : r.xPct,
   y: c.startsWith('n') ? r.yPct + r.hPct : r.yPct,
@@ -62,15 +61,10 @@ const sameRects = (a: readonly RedactRect[], b: readonly RedactRect[]) =>
   );
 
 interface ReviewFrame {
-  /** Index in the original recording. */
   orig: number;
-  /** The frame as captured, with the automatic blur baked in. */
   frame: Blob;
-  /** What the review paints: the unblurred frame when there is one, else `frame`. */
   base: Blob;
-  /** Blur already baked into `base`, which can't be edited. */
   locked: RedactRect[];
-  /** Editable blur as captured, and as it is now. */
   auto: RedactRect[];
   boxes: RedactRect[];
 }
@@ -94,12 +88,9 @@ const cornerClass: Record<Corner, string> = {
   se: '-bottom-1.5 -right-1.5 cursor-nwse-resize',
 };
 
-/** The preview blur scales the frame down by this much and back up; upload bakes the real blur. */
 const PREVIEW_SHRINK = 12;
-/** Strip thumbnail height, in canvas px (twice the shown height). */
 const THUMB_PX = 112;
 
-// Paints a frame with its blur areas; the canvas's own size gives the review its aspect ratio.
 const FrameCanvas: React.FC<{
   frame: Blob;
   boxes: readonly RedactRect[];
@@ -141,7 +132,6 @@ const FrameCanvas: React.FC<{
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx || !loaded || loaded.frame !== frame) return;
     const { plain, small } = loaded;
-    // A closed bitmap (frame left and revisited before re-decode) reads 0×0 and would throw.
     if (plain.width === 0 || plain.height === 0) return;
     canvas.width = plain.width;
     canvas.height = plain.height;
@@ -167,7 +157,6 @@ const FrameCanvas: React.FC<{
   );
 };
 
-// A small picture of a frame for the strip.
 const ThumbCanvas: React.FC<{ frame: Blob }> = ({ frame }) => {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -203,17 +192,13 @@ const ThumbCanvas: React.FC<{ frame: Blob }> = ({ frame }) => {
 
 interface FrameReviewProps {
   recording: TourRecording;
-  /** Receives the reviewed recording: kept frames only, with the blur as reviewed baked in. */
   onUpload: (reviewed: TourRecording) => void;
   onDiscard: () => void;
-  /** Label for the button that finishes the review. */
   uploadLabel?: string;
-  /** Progress text while uploading; the controls lock while it is set. */
   busy?: string | null;
   error?: string | null;
 }
 
-/** Optional check of the recorded frames before they upload: edit the blur, drop frames. */
 export const FrameReview: React.FC<FrameReviewProps> = ({
   recording,
   onUpload,
@@ -252,7 +237,6 @@ export const FrameReview: React.FC<FrameReviewProps> = ({
   const [copiedAll, setCopiedAll] = useState(false);
   const layerRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<Drag | null>(null);
-  // Baked frames by original index and blur, so a retried upload reuses the same Blob.
   const baked = useRef(new Map<number, { boxes: RedactRect[]; blob: Blob }>());
 
   const total = items.length;
@@ -388,7 +372,6 @@ export const FrameReview: React.FC<FrameReviewProps> = ({
         setSelected(current?.boxes.length ?? null);
       }
     } else if (drag.kind === 'resize') {
-      // A corner dragged flat keeps a usable size.
       setBoxes((boxes) =>
         boxes.map((b, i) =>
           i === drag.at
@@ -428,7 +411,6 @@ export const FrameReview: React.FC<FrameReviewProps> = ({
   const copyId = (id: string) => {
     void navigator.clipboard?.writeText(id).then(() => setCopied(id));
   };
-  // Every untagged click in the recording, not just this frame's.
   const copyAll = () => {
     const contexts = recording.steps.flatMap((s) =>
       s.untagged && s.context ? [s.context] : []
@@ -463,15 +445,14 @@ export const FrameReview: React.FC<FrameReviewProps> = ({
               {t('glRecorder.reviewBody')}
             </p>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="h-5 w-5" aria-hidden="true" />}
+            label={t('glRecorder.reviewDiscard')}
+            variant="muted"
+            size="sm"
             onClick={onDiscard}
             disabled={locked}
-            aria-label={t('glRecorder.reviewDiscard')}
-            className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
+          />
         </header>
 
         <div className="flex items-center justify-center rounded-xl bg-slate-100 p-2">
@@ -613,32 +594,34 @@ export const FrameReview: React.FC<FrameReviewProps> = ({
           </div>
           <div className="flex items-center gap-2">
             {changed && current.auto.length > 0 && (
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   setBoxes(() => current.auto);
                   setSelected(null);
                 }}
                 disabled={locked}
-                className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                variant="quiet"
+                textCase="sentence"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 {t('glRecorder.reviewRestoreBlur')}
-              </button>
+              </Button>
             )}
             {current && current.boxes.length > 0 && (
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   setBoxes(() => []);
                   setSelected(null);
                 }}
                 disabled={locked}
-                className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                variant="quiet"
+                textCase="sentence"
               >
                 <Eye className="h-4 w-4" aria-hidden="true" />
                 {t('glRecorder.reviewRemoveAllBlur')}
-              </button>
+              </Button>
             )}
             <button
               type="button"
@@ -793,23 +776,24 @@ export const FrameReview: React.FC<FrameReviewProps> = ({
               })}
           </p>
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={onDiscard}
               disabled={locked}
-              className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              variant="quiet"
+              textCase="sentence"
             >
               {t('glRecorder.reviewDiscard')}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => void upload()}
               disabled={locked || total === 0}
-              className="flex items-center gap-1.5 rounded-lg bg-brand-blue-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-40"
+              textCase="sentence"
             >
               <Upload className="h-4 w-4" aria-hidden="true" />
               {uploadLabel ?? t('glRecorder.reviewUpload')}
-            </button>
+            </Button>
           </div>
         </footer>
       </div>

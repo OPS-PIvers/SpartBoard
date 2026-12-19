@@ -2,12 +2,12 @@ import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { bucketScores } from '@/utils/scoreColor';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const LABEL_STYLE = {
   fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
 } as const;
 
-/** The Results home's hero card: a label, the big number and a line under it. */
 export const ResultsSummaryCard: React.FC<{
   label: string;
   value: string;
@@ -18,12 +18,18 @@ export const ResultsSummaryCard: React.FC<{
     className="bg-brand-blue-lighter rounded-lg"
     style={{ padding: 'min(12px, 3cqmin)' }}
   >
-    <p
-      className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
+    <SectionLabel
+      as="p"
+      size="inherit"
+      weight="semibold"
+      tracking="wider"
+      tone="brand"
+      space="none"
+      className="font-sans"
       style={LABEL_STYLE}
     >
       {label}
-    </p>
+    </SectionLabel>
     <p
       className="font-sans font-bold text-brand-blue-dark tabular-nums"
       style={{
@@ -45,17 +51,22 @@ export const ResultsSummaryCard: React.FC<{
   </div>
 );
 
-/** Score distribution bars over whole-number percents. */
 export const ScoreDistributionBars: React.FC<{ scores: readonly number[] }> = ({
   scores,
 }) => (
   <div className="flex flex-col" style={{ gap: 'min(6px, 1.5cqmin)' }}>
-    <p
-      className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
+    <SectionLabel
+      as="p"
+      size="inherit"
+      weight="semibold"
+      tracking="wider"
+      tone="brand"
+      space="none"
+      className="font-sans"
       style={LABEL_STYLE}
     >
       Score distribution
-    </p>
+    </SectionLabel>
     {bucketScores(scores).map(({ band: b, count }) => {
       const pct =
         scores.length > 0 ? Math.round((count / scores.length) * 100) : 0;
@@ -102,13 +113,10 @@ export const ScoreDistributionBars: React.FC<{ scores: readonly number[] }> = ({
   </div>
 );
 
-/** A Results home row that opens a drill-down screen; without `onClick` it is a plain tally row. */
 export const ResultsDrillRow: React.FC<{
   label: string;
   detail: string;
-  /** A muted line under the label. */
   secondary?: string;
-  /** 'danger' colors the detail rose, e.g. a miss count. */
   tone?: 'danger';
   onClick?: () => void;
   anchor?: TourAnchorAttrs;

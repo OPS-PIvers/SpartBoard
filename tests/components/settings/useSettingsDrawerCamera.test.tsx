@@ -26,11 +26,6 @@ let panCalls: Point[];
 let unregisterSetter: () => void;
 let unregisterGetter: () => void;
 
-// Mirrors real DashboardView: the setter always produces a NEW object and
-// fires 'board-pan' on every call, even when x/y are unchanged by value —
-// only reads through the dedicated getter avoid triggering it. A mock that
-// no-ops on unchanged values hides the bug where reading pan through the
-// setter's identity-updater path gets misclassified as a user pan.
 const setupHost = (): void => {
   pan = { x: 0, y: 0 };
   panCalls = [];
@@ -93,8 +88,6 @@ describe('computeDrawerPan', () => {
       });
       const bandMax = VW - DRAWER;
       const targetLeft = bandMax - rect.width;
-      // Pan is a viewport-space translation, so the delta is zoom-independent
-      // once clamping allows it.
       const expected = Math.max(
         -Math.max(0, (VW * (zoom / 0.5 - 1)) / 2),
         targetLeft - rect.left
@@ -244,8 +237,6 @@ describe('useSettingsDrawerCamera', () => {
     view.rerender(<Probe {...baseProps} open={false} />);
     await flushFrames();
 
-    // Exactly one settle at the restored value: the read-only pan probe
-    // during auto-pan must not have been misclassified as a user pan.
     expect(pan).toEqual({ x: 0, y: 0 });
     expect(panCalls.length).toBeGreaterThan(callsAfterOpen);
     expect(panCalls[panCalls.length - 1]).toEqual({ x: 0, y: 0 });
@@ -262,8 +253,6 @@ describe('useSettingsDrawerCamera', () => {
 
     view.rerender(<Probe {...baseProps} open={false} boardId="board-b" />);
     await flushFrames();
-    // Restore fires because the close boardId matches the board that was
-    // current (board-b) when the drawer opened, not a stale board-a capture.
     expect(pan).toEqual({ x: 0, y: 0 });
   });
 });

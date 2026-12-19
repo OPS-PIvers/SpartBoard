@@ -174,7 +174,6 @@ describe('liveViewStats', () => {
         ...(activeAt != null ? { activeAt } : {}),
       }).lastActivityAt;
     expect(at()).toBe(9_000);
-    // A report left from an earlier watch never hides a newer answer save.
     expect(at(6_000)).toBe(9_000);
     expect(at(9_500)).toBe(9_500);
     expect(at(99_000)).toBe(10_000);

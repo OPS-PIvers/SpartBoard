@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { createPortal } from 'react-dom';
 import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
-import { Check, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { isEscapeFromWidgetInput, scrollMovesAnchor } from '@/utils/domHelpers';
 import { Z_INDEX } from '@/config/zIndex';
@@ -19,22 +20,18 @@ export interface AssignedChipOption {
   id: string;
   label: string;
   icon?: IconType;
-  /** Colours the option's icon. */
   iconClass?: string;
   selected?: boolean;
-  /** Absent on the selected option, which only closes the menu. */
   onSelect?: () => void;
   anchor?: TourAnchorAttrs;
 }
 
 interface AssignedChipProps {
   label: string;
-  /** Text colour of the chip, from the status tone. */
   textClass: string;
   icon?: IconType | null;
   dot?: boolean;
   options: AssignedChipOption[];
-  /** One more action under a hairline, e.g. Publish settings. */
   footer?: AssignedChipOption;
   ariaLabel: string;
   anchor?: TourAnchorAttrs;
@@ -49,7 +46,6 @@ const ICON_SIZE = {
   height: 'min(12px, 3.4cqmin)',
 };
 
-/** A status word that opens a menu of the other states (Assigned tab). */
 export const AssignedChip: React.FC<AssignedChipProps> = ({
   label,
   textClass,
@@ -88,7 +84,6 @@ export const AssignedChip: React.FC<AssignedChipProps> = ({
     setPos({ top, left });
   }, [open, options.length, footer]);
 
-  // Focus the selected row so arrow keys start from it.
   useEffect(() => {
     if (!open || !pos) return;
     const rows =
@@ -146,35 +141,20 @@ export const AssignedChip: React.FC<AssignedChipProps> = ({
     const OIcon = o.icon;
     const on = radio && !!o.selected;
     return (
-      <button
+      <MenuRow
         key={o.id}
-        type="button"
         role={radio ? 'menuitemradio' : 'menuitem'}
         aria-checked={radio ? on : undefined}
         onClick={() => pick(o)}
         {...o.anchor}
-        className={`flex w-full items-center gap-2 px-3 py-1.5 text-left transition-colors focus:outline-hidden focus-visible:bg-slate-100 ${
-          on
-            ? 'bg-brand-blue-lighter font-bold text-brand-blue-dark'
-            : 'font-medium text-slate-700 hover:bg-slate-100'
-        }`}
-      >
-        {OIcon ? (
-          <OIcon
-            aria-hidden="true"
-            className={`h-4 w-4 shrink-0 ${o.iconClass ?? ''}`}
-          />
-        ) : (
-          <span aria-hidden="true" className="h-4 w-4 shrink-0" />
-        )}
-        <span className="min-w-0 flex-1">{o.label}</span>
-        {on && (
-          <Check
-            aria-hidden="true"
-            className="h-4 w-4 shrink-0 text-brand-blue-primary"
-          />
-        )}
-      </button>
+        icon={OIcon}
+        iconClassName={o.iconClass}
+        label={o.label}
+        checked={on}
+        className={
+          on ? 'bg-brand-blue-lighter font-bold text-brand-blue-dark' : ''
+        }
+      />
     );
   };
 
@@ -235,14 +215,13 @@ export const AssignedChip: React.FC<AssignedChipProps> = ({
         !disabled &&
         createPortal(
           <WidgetAccentScope>
-            <div
+            <MenuPanel
               ref={menu}
-              role="menu"
               aria-label={ariaLabel}
               data-click-outside-ignore="true"
               onKeyDown={onMenuKey}
               onClick={(e) => e.stopPropagation()}
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-lg"
+              className="overflow-hidden"
               style={{
                 position: 'fixed',
                 top: pos.top,
@@ -261,7 +240,7 @@ export const AssignedChip: React.FC<AssignedChipProps> = ({
                   {row(footer, false)}
                 </>
               )}
-            </div>
+            </MenuPanel>
           </WidgetAccentScope>,
           document.body
         )}

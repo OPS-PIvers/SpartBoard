@@ -1,7 +1,3 @@
-// Rules coverage for mentoring programs (TEAMS_REDESIGN T29 to T33): tasks, workspaces, check-ins, submissions. Reads only; every client write is refused (plcSettingsV1 and plcTeamItemsV1 write them).
-//
-// Requires a running Firestore emulator; invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

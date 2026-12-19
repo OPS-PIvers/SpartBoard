@@ -1,12 +1,10 @@
 import type JSZip from 'jszip';
 import { DocumentTooLargeError } from './limits';
 
-/** Unpacked bytes still allowed for this import, shared across every entry. */
 export interface UnzipBudget {
   remaining: number;
 }
 
-/** JSZip's `internalStream`, which its type definitions leave out. */
 interface ZipStream {
   on(event: 'data', cb: (chunk: Uint8Array<ArrayBuffer>) => void): ZipStream;
   on(event: 'error', cb: (err: Error) => void): ZipStream;
@@ -15,7 +13,6 @@ interface ZipStream {
   resume(): ZipStream;
 }
 
-/** Streams an entry out of the zip and stops once the budget runs out. */
 export function unzipCapped(
   entry: JSZip.JSZipObject,
   budget: UnzipBudget,

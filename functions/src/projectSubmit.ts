@@ -5,8 +5,6 @@ import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
 
-// Projects turn-in: any member submits for the whole group; only the teacher reopens.
-
 export interface SubmitProjectGroupResult {
   submittedAt: number;
   late: boolean;
@@ -29,7 +27,6 @@ export async function handleSubmitProjectGroup(
   pinLogin = false
 ): Promise<SubmitProjectGroupResult> {
   if (!uid) throw new HttpsError('unauthenticated', 'Sign in required.');
-  // A pinLoginV1 token is proven for one quiz or video session, never a project.
   if (pinLogin) {
     throw new HttpsError('permission-denied', 'Not a member of this group.');
   }

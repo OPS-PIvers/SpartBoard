@@ -73,7 +73,6 @@ describe('migrateDrawingConfig', () => {
     expect(out.color).toBe('#ff0000');
     expect(out.width).toBe(6);
     expect(out.customColors).toEqual(['#111', '#222']);
-    // Deprecated top-level `objects` is stripped post-migration.
     expect(out.objects).toBeUndefined();
   });
 
@@ -104,8 +103,6 @@ describe('migrateDrawingConfig', () => {
   });
 
   it('wraps legacy paths as PathObjects with fresh UUIDs and sequential z', () => {
-    // Test-only narrow type for legacy DrawingConfig docs that only carry
-    // `paths` (no `objects`/`pages`) — lets us avoid `as any` casts.
     type LegacyDrawingConfig = { paths?: Path[] };
     const input: LegacyDrawingConfig = {
       paths: [
@@ -238,10 +235,6 @@ describe('migrateDrawingConfig', () => {
     expect(out.activeTool).toBe('select');
   });
 
-  // ---------------------------------------------------------------------------
-  // Phase 2 PR 2.3 — pages + currentPage
-  // ---------------------------------------------------------------------------
-
   it('PR 2.3: legacy `{ objects: [obj] }` migrates to `{ pages: [{ id, objects: [obj] }], currentPage: 0 }`', () => {
     const obj = pathObject();
     const input = { objects: [obj] } as DrawingConfig;
@@ -266,7 +259,6 @@ describe('migrateDrawingConfig', () => {
     const twice = migrateDrawingConfig(once);
     expect(twice.pages).toEqual(once.pages);
     expect(twice.currentPage).toBe(1);
-    // Page ids survive migration.
     expect(twice.pages.map((p) => p.id)).toEqual(['p1', 'p2']);
   });
 
@@ -320,9 +312,6 @@ describe('migrateDrawingConfig', () => {
   });
 
   it('PR 2.5: defaults a missing per-page background to "blank"', () => {
-    // Pages without an explicit `background` field must materialise as
-    // `'blank'` post-migration so the renderer / Settings UI / exporter can
-    // read a guaranteed value without per-call fallback logic.
     const input: DrawingConfig = {
       pages: [page({ id: 'p1' }), page({ id: 'p2' })],
       currentPage: 0,
@@ -333,8 +322,6 @@ describe('migrateDrawingConfig', () => {
   });
 
   it('PR 2.5: inherits widget-level `background` onto pages that lack one', () => {
-    // The widget-level default (added in PR 2.5) propagates onto any page that
-    // doesn't override it, but per-page values still win.
     const input: DrawingConfig = {
       background: 'grid',
       pages: [page({ id: 'p1' }), page({ id: 'p2', background: 'dots' })],
@@ -346,8 +333,6 @@ describe('migrateDrawingConfig', () => {
   });
 
   it('PR 2.5: legacy single-page migration assigns a "blank" background', () => {
-    // Wrapping a legacy `objects[]` into pages[0] must still produce a page
-    // with a usable `background` field.
     const input: DrawingConfig = {
       objects: [pathObject()],
     };
@@ -417,7 +402,6 @@ describe('emptyDrawingConfig', () => {
     expect(a.currentPage).toBe(0);
     expect(a.activeTool).toBe('pen');
     expect(a.shapeFill).toBe(false);
-    // Distinct page ids per call — no shared mutable state.
     expect(a.pages[0].id).not.toBe(b.pages[0].id);
   });
 });

@@ -1,0 +1,1 @@
+- [ ] **PT-143 Should invited and inactive members count in org user totals?** Today every member doc counts regardless of status (kept as is in #5363). Tell an agent your choice.

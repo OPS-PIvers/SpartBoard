@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useEffect,
@@ -12,7 +13,6 @@ import {
   AlertTriangle,
   Check,
   Hourglass,
-  Loader2,
   Mic,
   MicOff,
   RotateCcw,
@@ -42,35 +42,26 @@ import { formatClock } from './formatClock';
 import { registerActiveTake } from './activeTake';
 import { useRedoCount } from './useRedoCount';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export type CommitState = 'idle' | 'committing' | 'retrying' | 'archive-failed';
 
 export interface AudioResponseCaptureProps {
   config: RecordingConfig;
-  /** Committed takes already on the response for this question. */
   takesCommitted: number;
-  /** Notice acknowledgment for this assignment; null until the student acks. */
   noticeAckedAt: number | null;
   onAcknowledgeNotice: () => void;
-  /** False when an admin turned the recording notice off. */
   noticeRequired?: boolean;
-  /** Resolves once the take is written; rejects to surface the failed state. */
   onCommit: (take: AudioTake) => Promise<void>;
-  /** Re-sends the failed take's own artifact; absent when the bytes are gone. */
   onRetryUpload?: () => Promise<void>;
   onPrepExpired?: (expiry: RecordingConfig['prepExpiry']) => void;
   onCaptureUnavailable?: () => void;
-  /** Archive state of the most recent committed take, for "not yet submitted". */
   latestArtifact?: ResponseArtifact;
-  /** Prep expiry already closed this slot; the recorder must stay locked. */
   slotClosed?: boolean;
-  /** The live (teacher-paced) quiz shell is dark; the self-paced one is light. */
   light?: boolean;
-  /** Local copy of the running take, offered back after a crash or reload (D17). */
   recovery?: { store: TakeRecoveryStore; key: string };
-  /** Injected by tests and the DEV harness only. */
   recorderDeps?: AudioRecordingDeps;
-  /** Forced state for the DEV harness; never set in the app. */
   commitStateOverride?: CommitState;
 }
 
@@ -111,11 +102,9 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
   const commitState = commitStateOverride ?? localCommitState;
 
   const acknowledged = !noticeRequired || noticeAckedAt !== null;
-  // Every recording is an attempt; a redo throws the last one away (Paul 2026-10-14).
   const [redos, addRedo] = useRedoCount(recovery?.key, takesCommitted);
   const attemptsUsed = takesCommitted + redos;
   const remaining = takesRemaining(config, attemptsUsed);
-  // Nothing turned in yet always leaves one recording, so redos alone never lock the student out.
   const takeBudgetReached =
     remaining !== null && remaining <= 0 && takesCommitted > 0;
   const canRedoInReview = remaining === null || remaining > 1;
@@ -163,7 +152,6 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     enabled: acknowledged && !takeBudgetReached && !slotClosed,
     onPrepExpired,
     onCaptureUnavailable,
-    // D5: with review off, a finished take commits the moment the recorder hands it over.
     onTakeReady: reviewOn ? undefined : (take) => void commitTake(take),
     deps: recorderDeps,
     recovery,
@@ -198,7 +186,6 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     if (restored) void commitTake(restored);
   });
 
-  // Reopening the question offers back a take a crash or reload interrupted.
   useEffect(() => {
     if (!recovery || !canRecover) return;
     if (checkedRecoveryKeyRef.current === recovery.key) return;
@@ -227,7 +214,6 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     };
   }, [canRecover, recovery]);
 
-  // D16: a cutoff stops the running take and commits it before its rule runs.
   const phaseRef = useRef(phase);
   const handleCommitRef = useRef(handleCommit);
   const stopRef = useRef(recorder.stop);
@@ -253,7 +239,6 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
               stopRef.current();
             });
           }
-          // Review off: the stop already handed the take to commitTake.
           if (commitInFlightRef.current) return commitInFlightRef.current;
           if (phaseRef.current !== 'reviewing') return;
           await handleCommitRef.current();
@@ -267,7 +252,6 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
   const reminderRef = useRef<HTMLButtonElement>(null);
   const focusAfterRetryRef = useRef<'retry' | 'banner' | null>(null);
 
-  // "Try again" unmounts itself; focus must not fall to <body>.
   useEffect(() => {
     const target = focusAfterRetryRef.current;
     if (!target) return;
@@ -299,7 +283,6 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     });
   }, [config.takeLimit, t, attemptsUsed]);
 
-  // A closed slot outranks everything: no notice, no mic, no controls.
   if (slotClosed) {
     return (
       <section className={cardCls} aria-live="polite">
@@ -327,7 +310,6 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
     );
   }
 
-  // Tennessen notice comes first — the mic is never probed before it.
   if (!acknowledged) {
     return (
       <RecordingConsentNotice
@@ -416,11 +398,14 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
             <div
               className={`flex flex-col items-center gap-2 rounded-2xl py-8 ${panelCls}`}
             >
-              <p
-                className={`text-xs font-bold uppercase tracking-widest ${labelCls}`}
+              <SectionLabel
+                as="p"
+                size="xs"
+                tone={light ? 'muted' : 'onDarkSlate'}
+                space="none"
               >
                 {t('quizMediaResponse.capture.prepLabel')}
-              </p>
+              </SectionLabel>
               <p
                 className={`font-mono text-4xl font-bold tabular-nums ${numeralCls}`}
                 aria-live="off"
@@ -437,10 +422,7 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
             <div
               className={`flex flex-col items-center gap-2 rounded-2xl py-8 ${panelCls}`}
             >
-              <Loader2
-                aria-hidden
-                className={`h-6 w-6 animate-spin ${labelCls}`}
-              />
+              <Spinner size="ml" className={labelCls} />
               <p className={`text-sm ${mutedCls}`}>
                 {t('quizMediaResponse.capture.requestingMic')}
               </p>
@@ -499,13 +481,16 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
 
           {phase === 'reviewing' && recorder.takeUrl && (
             <div className={`rounded-2xl p-4 ${panelCls}`}>
-              <p
-                className={`text-xs font-bold uppercase tracking-widest ${labelCls}`}
+              <SectionLabel
+                as="p"
+                size="xs"
+                tone={light ? 'muted' : 'onDarkSlate'}
+                space="none"
               >
                 {recoveredTake
                   ? t('quizMediaResponse.capture.recoveredLabel')
                   : t('quizMediaResponse.capture.reviewLabel')}
-              </p>
+              </SectionLabel>
               {/* Local object URL — reviewing touches no network and no Firestore. */}
               <TakeReviewPlayer
                 key={recorder.takeUrl}
@@ -578,10 +563,7 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
                   className="mt-0.5 h-4 w-4 shrink-0"
                 />
               ) : (
-                <Loader2
-                  aria-hidden
-                  className="mt-0.5 h-4 w-4 shrink-0 animate-spin"
-                />
+                <Spinner size="sm" className="mt-0.5 shrink-0" />
               )}
               {archiveFailed
                 ? onRetryUpload
@@ -610,11 +592,15 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
 
         <div className="mt-5 flex flex-wrap gap-3">
           {phase === 'armed' && !takeBudgetReached && (
-            <button
+            <Button
               {...tourAttr('student.quiz.recording-start')}
               type="button"
               onClick={() => void recorder.start()}
-              className={`${primaryBtn} bg-brand-red-primary text-white outline-brand-red-primary hover:bg-brand-red-dark`}
+              variant="danger-solid"
+              textCase="sentence"
+              size="lg"
+              shape="xl"
+              className="outline-brand-red-primary"
             >
               {takesCommitted > 0 ? (
                 <RotateCcw aria-hidden className="h-4 w-4" />
@@ -624,7 +610,7 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
               {takesCommitted > 0
                 ? t('quizMediaResponse.capture.redo')
                 : t('quizMediaResponse.capture.record')}
-            </button>
+            </Button>
           )}
 
           {phase === 'recording' && (
@@ -647,20 +633,23 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
 
           {phase === 'reviewing' && (
             <>
-              <button
+              <Button
                 {...tourAttr('student.quiz.recording-submit')}
                 type="button"
                 onClick={() => void handleCommit()}
                 disabled={commitState === 'committing'}
-                className={`${primaryBtn} bg-brand-blue-primary text-white outline-brand-blue-primary hover:bg-brand-blue-dark`}
+                textCase="sentence"
+                size="lg"
+                shape="xl"
+                className="outline-brand-blue-primary"
               >
                 {commitState === 'committing' ? (
-                  <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+                  <Spinner size="sm" />
                 ) : (
                   <Check aria-hidden className="h-4 w-4" />
                 )}
                 {t('quizMediaResponse.capture.commit')}
-              </button>
+              </Button>
               {canRedoInReview && (
                 <button
                   {...tourAttr('student.quiz.recording-redo')}

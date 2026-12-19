@@ -9,6 +9,7 @@ import {
   type AttemptPolicy,
   type GradebookColumnConfig,
   type GradebookKind,
+  type GradebookTargetTag,
 } from '@/utils/gradebook/gradebookCore';
 import type { GradebookColumnRef } from '@/components/gradebook/popovers/types';
 
@@ -45,7 +46,6 @@ export function defaultColumnConfig(
   };
 }
 
-/** The column doc, or null when none exists; a missing doc fails the owner read rule, so only permission-denied reads as null. */
 async function readColumn(
   sessionId: string
 ): Promise<GradebookColumnConfig | null> {
@@ -60,7 +60,6 @@ async function readColumn(
   }
 }
 
-/** Which attempt counts for a session, as the Gradebook column holds it; null when the read failed. */
 export async function loadAttemptPolicy(
   sessionId: string
 ): Promise<AttemptPolicy | null> {
@@ -73,7 +72,6 @@ export async function loadAttemptPolicy(
   }
 }
 
-/** Saves the Final score choice from the Assign dialog onto the session's Gradebook column. */
 export async function saveAttemptPolicy(
   uid: string,
   sessionId: string,
@@ -88,6 +86,48 @@ export async function saveAttemptPolicy(
     attemptPolicy,
     updatedAt: Date.now(),
   });
+}
+
+export async function loadColumnTargets(
+  sessionId: string
+): Promise<GradebookTargetTag[] | null> {
+  try {
+    return (await readColumn(sessionId))?.targets ?? [];
+  } catch {
+    return null;
+  }
+}
+
+export async function saveColumnTargets(
+  uid: string,
+  sessionId: string,
+  kind: GradebookKind,
+  targets: GradebookTargetTag[]
+): Promise<void> {
+  const base =
+    (await readColumn(sessionId)) ??
+    defaultColumnConfig({ sessionId, kind }, uid);
+  await setDoc(doc(db, GRADEBOOK_COLLECTIONS.columns, sessionId), {
+    ...base,
+    targets,
+    updatedAt: Date.now(),
+  });
+}
+
+export const STANDARDS_NOT_SAVED =
+  'The assignment was created. Its standards could not be saved.';
+
+export function saveAssignedStandards(
+  uid: string | undefined,
+  kind: GradebookKind,
+  sessionId: string,
+  targets: GradebookTargetTag[] | undefined,
+  onError: (message: string) => void
+): void {
+  if (!uid || !targets || targets.length === 0) return;
+  saveColumnTargets(uid, sessionId, kind, targets).catch(() =>
+    onError(STANDARDS_NOT_SAVED)
+  );
 }
 
 export function useGradebookColumnWrites() {

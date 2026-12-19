@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Loader2, PencilLine } from 'lucide-react';
+import { PencilLine } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';
 import { StudentVersionDialog } from '@/components/common/library/StudentVersionEditor';
@@ -15,6 +15,8 @@ import {
   type CaseloadStudent,
   type StudentVersionQuestions,
 } from '@/utils/supportStaff/caseload';
+import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
+import { Spinner } from '@/components/common/Spinner';
 
 const OpenDialog: React.FC<{
   quiz: StudentVersionQuestions;
@@ -23,6 +25,7 @@ const OpenDialog: React.FC<{
   classlinkClassId: string;
   calls: StudentVersionCalls;
   myEmail: string;
+  levelsOn: boolean;
   onClose: () => void;
 }> = ({
   quiz,
@@ -31,6 +34,7 @@ const OpenDialog: React.FC<{
   classlinkClassId,
   calls,
   myEmail,
+  levelsOn,
   onClose,
 }) => {
   const scope = useMemo(
@@ -39,7 +43,12 @@ const OpenDialog: React.FC<{
   );
   const api = useStudentVersions(scope, calls);
   const questions = useMemo(
-    () => quiz.questions.map((q) => ({ id: q.id, label: q.text })),
+    () =>
+      quiz.questions.map((q) => ({
+        id: q.id,
+        label: q.text,
+        levelText: q.levelText,
+      })),
     [quiz.questions]
   );
   return (
@@ -52,11 +61,11 @@ const OpenDialog: React.FC<{
       questions={questions}
       myEmail={myEmail}
       canRemoveAny={false}
+      level={levelsOn ? (quiz.level ?? 0) : 0}
     />
   );
 };
 
-/** S16: on a student's row in a Caseload quiz, opens that quiz's questions to change for this student. */
 export const ModifyQuestionsButton: React.FC<{
   student: CaseloadStudent;
   teacherUid: string;
@@ -65,7 +74,7 @@ export const ModifyQuestionsButton: React.FC<{
   source: CaseloadSource;
   index: number;
 }> = ({ student, teacherUid, classlinkClassId, sessionId, source, index }) => {
-  const { user } = useAuth();
+  const { user, canAccessFeature } = useAuth();
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [quiz, setQuiz] = useState<StudentVersionQuestions | null>(null);
@@ -78,7 +87,14 @@ export const ModifyQuestionsButton: React.FC<{
     setLoading(true);
     setFailed(false);
     try {
-      setQuiz(await loadQuestions({ teacherUid, classlinkClassId, sessionId }));
+      setQuiz(
+        await loadQuestions({
+          teacherUid,
+          classlinkClassId,
+          sessionId,
+          studentSourcedId: student.sourcedId,
+        })
+      );
     } catch (err) {
       console.warn('[ModifyQuestionsButton] questions failed', err);
       setFailed(true);
@@ -103,7 +119,7 @@ export const ModifyQuestionsButton: React.FC<{
         }`}
       >
         {loading ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+          <Spinner size="xs" />
         ) : (
           <PencilLine className="h-3.5 w-3.5" aria-hidden />
         )}
@@ -117,6 +133,7 @@ export const ModifyQuestionsButton: React.FC<{
           classlinkClassId={classlinkClassId}
           calls={calls}
           myEmail={(user?.email ?? '').toLowerCase()}
+          levelsOn={canAccessFeature(MODIFICATION_LEVELS_FEATURE)}
           onClose={() => setQuiz(null)}
         />
       )}

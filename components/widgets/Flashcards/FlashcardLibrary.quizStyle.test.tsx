@@ -23,6 +23,7 @@ const folders: UseFoldersResult = {
   createFolder: vi.fn().mockResolvedValue('folder-1'),
   renameFolder: vi.fn().mockResolvedValue(undefined),
   setFolderColor: vi.fn().mockResolvedValue(undefined),
+  setFolderPlcSync: vi.fn().mockResolvedValue(undefined),
   moveFolder: vi.fn().mockResolvedValue(undefined),
   deleteFolder: vi.fn().mockResolvedValue(undefined),
   reorderSiblings: vi.fn().mockResolvedValue(undefined),
@@ -125,14 +126,20 @@ describe('FlashcardLibrary with Quiz-style tabs', () => {
   it('orders the In Progress menu like Quiz, without a PLC share', () => {
     renderLibrary();
     expect(screen.getByText('Live')).toBeTruthy();
-    expect(menuItems()).toEqual(['Results', 'Share', 'End', 'Delete']);
+    expect(menuItems()).toEqual(['Results', 'Share', 'Close all', 'Delete']);
   });
 
   it('pauses a live per-period assignment from the menu', async () => {
     renderLibrary({
       assignments: [assignment({ periodAccess: { p3: period('open') } })],
     });
-    expect(menuItems()).toEqual(['Results', 'Share', 'Pause', 'End', 'Delete']);
+    expect(menuItems()).toEqual([
+      'Results',
+      'Share',
+      'Pause',
+      'Close all',
+      'Delete',
+    ]);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Pause' }));
     await waitFor(() => expect(pauseAll).toHaveBeenCalled());
     expect(addToast).toHaveBeenCalledWith('Assignment paused.', 'success');

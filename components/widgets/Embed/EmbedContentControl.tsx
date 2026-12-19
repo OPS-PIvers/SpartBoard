@@ -1,5 +1,6 @@
 import React from 'react';
-import { Code, Link2, Loader2 } from 'lucide-react';
+import { TextField } from '@/components/common/TextField';
+import { Code, Link2 } from 'lucide-react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { resolveLabel } from '@/components/settings/renderer/resolveLabel';
@@ -7,6 +8,7 @@ import { useWidgetBuildingId } from '@/hooks/useWidgetBuildingId';
 import { useEmbedConfig } from './hooks/useEmbedConfig';
 import { EmbedVerifyControl } from './EmbedVerifyControl';
 import type { EmbedConfig } from '@/types';
+import { Spinner } from '@/components/common/Spinner';
 
 type Props = CustomRenderCtx;
 
@@ -15,7 +17,6 @@ const TEXTAREA_BASE_CLASS =
 const TEXTAREA_CODE_CLASS =
   'font-mono bg-slate-900 border-slate-700 text-emerald-200 placeholder:text-slate-400';
 
-// schema-gap: buildingGatedContent — hideUrlField (building config) forces code mode for the toggle and the url/html block alike.
 const EmbedContentControlImpl: React.FC<Props> = ({
   config,
   widget,
@@ -33,10 +34,7 @@ const EmbedContentControlImpl: React.FC<Props> = ({
   if (isLoading) {
     return (
       <div className="flex justify-center p-2">
-        <Loader2
-          className="w-4 h-4 animate-spin text-slate-400"
-          aria-hidden="true"
-        />
+        <Spinner size="sm" tone="muted" />
       </div>
     );
   }
@@ -113,14 +111,17 @@ const EmbedContentControlImpl: React.FC<Props> = ({
             >
               {label('urlLabel')}
             </label>
-            <input
+            <TextField
               id={urlInputId}
-              type="text"
-              {...tourAttr('widget-settings.embed.url', widget.id, widget.type)}
+              anchor={tourAttr(
+                'widget-settings.embed.url',
+                widget.id,
+                widget.type
+              )}
               value={url}
               placeholder="https://example.com..."
-              onChange={(e) => updateConfig({ url: e.target.value })}
-              className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              onChange={(v) => updateConfig({ url: v })}
+              size="sm"
             />
           </div>
           <EmbedVerifyControl

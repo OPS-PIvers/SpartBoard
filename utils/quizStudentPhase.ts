@@ -1,5 +1,3 @@
-// Quiz student app state: the join flow and per-question step as reducers, and the screen as one union derived from stored fields.
-
 import {
   isAnswerSubmitted,
   type QuizPublicQuestion,
@@ -16,16 +14,12 @@ import {
   totalParts,
 } from '@/utils/quizParts';
 
-// ─── Attempt ─────────────────────────────────────────────────────────────────
-
-/** Whether this response is turned in; the one place the student app reads `status === 'completed'`. */
 export function isAttemptSubmitted(
   response: Pick<QuizResponse, 'status'> | null | undefined
 ): boolean {
   return response?.status === 'completed';
 }
 
-/** An open timed self-paced attempt with no server clock yet (a paper-scan row, or a limit added mid-assignment); the rules refuse its answers until it is stamped. */
 export function needsAttemptClock(
   session: Pick<QuizSession, 'sessionMode' | 'timeLimitMinutes'>,
   response: Pick<QuizResponse, 'status' | 'attemptStartedAt'> | null | undefined
@@ -39,7 +33,6 @@ export function needsAttemptClock(
   );
 }
 
-/** Whether the student has begun this attempt (answered anything or moved past joined). */
 export function isAttemptStarted(
   response: Pick<QuizResponse, 'status' | 'answers'> | null | undefined
 ): boolean {
@@ -48,7 +41,6 @@ export function isAttemptStarted(
   );
 }
 
-/** Whether the student has used every attempt the session allows. */
 export function isAtAttemptCap(
   session: Pick<QuizSession, 'attemptLimit'>,
   response:
@@ -64,15 +56,11 @@ export function isAtAttemptCap(
   );
 }
 
-// ─── Join flow ───────────────────────────────────────────────────────────────
-
-/** Before join: 'pending' still looking up the session, 'gate' offers sign-in, 'blocked' refuses PINs. */
 export type QuizJoinGate = 'pending' | 'gate' | 'pin' | 'blocked';
 
 export type QuizJoinStep =
   | {
       kind: 'entry';
-      /** Class periods to pick from, once the code is known to need one. */
       periods: string[] | null;
       selectedPeriod: string | null;
     }
@@ -82,10 +70,9 @@ export type QuizJoinStep =
 export interface QuizJoinFlow {
   gate: QuizJoinGate;
   step: QuizJoinStep;
-  /** A signed-in auto-join that failed outside the session hook. */
   autoJoinError: string | null;
-  /** Wins over every other error: a closed assignment with nothing to review. */
   terminalError: string | null;
+  passwordFor: string | null;
 }
 
 export type QuizJoinFlowEvent =
@@ -99,7 +86,9 @@ export type QuizJoinFlowEvent =
   | { type: 'joined' }
   | { type: 'excluded' }
   | { type: 'autoJoinFailed'; message: string }
-  | { type: 'reviewUnavailable'; message: string };
+  | { type: 'reviewUnavailable'; message: string }
+  | { type: 'passwordNeeded'; sessionId: string }
+  | { type: 'passwordAccepted' };
 
 export function initialQuizJoinFlow(opts: {
   previewing: boolean;
@@ -116,6 +105,7 @@ export function initialQuizJoinFlow(opts: {
         },
     autoJoinError: null,
     terminalError: null,
+    passwordFor: null,
   };
 }
 
@@ -123,7 +113,6 @@ export function quizJoinFlowReducer(
   flow: QuizJoinFlow,
   event: QuizJoinFlowEvent
 ): QuizJoinFlow {
-  // The gate lookup settles once, and errors stay put, whatever step the student is on.
   switch (event.type) {
     case 'gateResolved':
       return flow.gate === 'pending' ? { ...flow, gate: event.gate } : flow;
@@ -131,9 +120,12 @@ export function quizJoinFlowReducer(
       return { ...flow, autoJoinError: event.message };
     case 'reviewUnavailable':
       return { ...flow, terminalError: event.message };
+    case 'passwordNeeded':
+      return { ...flow, passwordFor: event.sessionId };
+    case 'passwordAccepted':
+      return { ...flow, passwordFor: null };
   }
   const { step } = flow;
-  // Joined and excluded are final for this page.
   if (step.kind !== 'entry') return flow;
   const withStep = (next: QuizJoinStep): QuizJoinFlow => ({
     ...flow,
@@ -160,8 +152,6 @@ export function quizJoinFlowReducer(
       return withStep({ kind: 'excluded' });
   }
 }
-
-// ─── Screen ──────────────────────────────────────────────────────────────────
 
 export type QuizStudentScreen =
   | { kind: 'listenerError' }
@@ -192,26 +182,19 @@ export type QuizStudentScreen =
 export interface QuizStudentScreenInput {
   session: QuizSession;
   response: QuizResponse | null;
-  /** The session hook reported an error. */
   hasError: boolean;
-  /** This student's class period isn't open right now. */
   periodLocked: boolean;
-  /** Questions or this attempt's bank draw are still on their way. */
   questionsPending: boolean;
-  /** The session records answers and this page hasn't passed the microphone check. */
   needsMicCheck: boolean;
-  /** This student's response doc was seen earlier, so a missing one means the teacher removed them. */
   hadResponse: boolean;
 }
 
-/** The screen a joined student sees, from the session and their response. */
 export function deriveQuizStudentScreen(
   input: QuizStudentScreenInput
 ): QuizStudentScreen {
   const { session, response } = input;
   const submitted = isAttemptSubmitted(response);
 
-  // A response listener that failed after join would otherwise spin forever.
   if (input.hasError && !response) return { kind: 'listenerError' };
   if (input.periodLocked && !submitted) {
     return { kind: 'periodLocked', started: isAttemptStarted(response) };
@@ -228,15 +211,12 @@ export function deriveQuizStudentScreen(
   if (phase?.kind === 'lobby') return { kind: 'waiting' };
   if (!phase || phase.kind === 'ended') return { kind: 'results' };
 
-  // Active from here. A capped attempt never sees questions, even if its status was reset.
   if (response && (submitted || isAtAttemptCap(session, response))) {
     return { kind: 'submitted', response, completed: submitted };
   }
-  // The attempt's shuffle seed comes from the response, so wait for it.
   if (!response) {
     return { kind: input.hadResponse ? 'removed' : 'loadingResponse' };
   }
-  // Support staff are holding this one student's attempt.
   if (typeof response.supportRun?.pausedAt === 'number')
     return { kind: 'paused' };
 
@@ -272,7 +252,6 @@ export function deriveQuizStudentScreen(
     kind: 'answering',
     response,
     question,
-    // Drafts don't count: only an explicit submit marks a question answered.
     alreadyAnswered: question
       ? response.answers.some(
           (a) => a.questionId === question.id && isAnswerSubmitted(a)
@@ -281,24 +260,16 @@ export function deriveQuizStudentScreen(
   };
 }
 
-// ─── Question step ───────────────────────────────────────────────────────────
-
-/** One question's answer state: its countdown and whether it has been sent. */
 export interface QuestionStepState {
   questionId: string | undefined;
-  /** The `alreadyAnswered` value last applied, so a later flip can be noticed. */
   alreadyAnswered: boolean;
   submitted: boolean;
-  /** Seconds left, or null when the question has no timer. */
   timeLeft: number | null;
-  /** The question whose timeout already sent its answer. */
   timedOutFor: string | null;
-  /** This question's countdown has run out, now or on an earlier visit. */
   expired: boolean;
 }
 
 export type QuestionStepEvent =
-  /** A different question is showing; resets every per-question field. */
   | {
       type: 'question';
       questionId: string | undefined;
@@ -314,11 +285,8 @@ export type QuestionStepEvent =
   | { type: 'submit' }
   | { type: 'submitFailed' };
 
-/** How a self-paced question's countdown carries over from an earlier visit. */
 export interface QuestionTimerCarry {
-  /** Seconds left from the earlier visit; null starts the full limit. */
   secondsLeft: number | null;
-  /** The countdown already ran out. */
   expired: boolean;
 }
 
@@ -333,7 +301,6 @@ export function initialQuestionStep(
     carry?.secondsLeft != null
       ? Math.min(timeLimit, Math.max(1, carry.secondsLeft))
       : timeLimit;
-  // A carried countdown keeps running on a revisit; without one an answered question has no timer.
   const runs =
     timeLimit > 0 &&
     !expired &&
@@ -348,10 +315,6 @@ export function initialQuestionStep(
   };
 }
 
-/**
- * Whether the countdown has run out on an unsent question, judged on the values this render sees.
- * The answer still goes out when a listener flip in the same render marks it answered.
- */
 export function questionTimedOut(
   state: QuestionStepState,
   questionId: string | undefined,
@@ -369,7 +332,6 @@ export function questionTimedOut(
   );
 }
 
-/** A self-paced question is read-only once its countdown has run out, on a revisit too. */
 export function questionTimeLocked(
   studentPaced: boolean,
   state: QuestionStepState,
@@ -384,7 +346,6 @@ function timerKey(sessionId: string, attempt: number, questionId: string) {
   return `${TIMER_KEY}:${sessionId}:${attempt}:${questionId}`;
 }
 
-/** This tab's countdown for one question, so a revisit or reload resumes it. */
 export function readQuestionTimer(
   sessionId: string,
   attempt: number,

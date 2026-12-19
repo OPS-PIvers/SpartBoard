@@ -8,7 +8,6 @@ import { SchoologyReadError } from './readResult';
 
 const origin = 'https://orono.schoology.com';
 
-/** A one-question assessment around a Learnosity definition. */
 const single = (definition: object, points = 1) => ({
   assessment: { data: { commonAssessment: { title: 'T' } } },
   components: {

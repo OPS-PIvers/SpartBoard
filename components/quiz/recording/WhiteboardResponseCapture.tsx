@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
   useEffect,
@@ -11,7 +12,6 @@ import {
   AlertTriangle,
   Check,
   Hourglass,
-  Loader2,
   MicOff,
   PenLine,
   RotateCcw,
@@ -63,24 +63,21 @@ import {
 import type { CommitState } from './AudioResponseCapture';
 import { useRedoCount } from './useRedoCount';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface WhiteboardResponseCaptureProps {
   config: RecordingConfig;
   takesCommitted: number;
   noticeAckedAt: number | null;
   onAcknowledgeNotice: () => void;
-  /** False when an admin turned the recording notice off. */
   noticeRequired?: boolean;
-  /** Resolves once the take is written; rejects to surface the failed state. */
   onCommit: (take: WhiteboardTake) => Promise<void>;
   onRetryUpload?: () => Promise<void>;
   onPrepExpired?: (expiry: RecordingConfig['prepExpiry']) => void;
-  /** Every artifact of the latest committed take; the worst upload state shows. */
   latestArtifacts?: ResponseArtifact[];
   slotClosed?: boolean;
-  /** Local crash-recovery mirror (D17), keyed per question. */
   recovery?: { store: TakeRecoveryStore; key: string };
-  /** Injected by tests and the DEV harness only. */
   recorderDeps?: WhiteboardRecordingDeps;
   commitStateOverride?: CommitState;
 }
@@ -92,7 +89,6 @@ const REPLAY_WIDTH: React.CSSProperties = {
   maxWidth: '100%',
 };
 
-/** How often the drawing log is re-mirrored while a take runs. */
 const LOG_MIRROR_MS = 2_000;
 
 const btn =
@@ -126,7 +122,6 @@ export const WhiteboardResponseCapture: React.FC<
     (): WhiteboardLogRecorder =>
       createWhiteboardLogRecorder({
         startingPageId: startingPageId(startingPage),
-        // One clock for ink and audio: the hook stamps t0 with the same now().
         now: recorderDeps?.now ?? (() => performance.now()),
       }),
     [recorderDeps, startingPage]
@@ -141,11 +136,9 @@ export const WhiteboardResponseCapture: React.FC<
     retry: retryStartingPage,
   } = useStartingPageImages(startingPage);
   const acknowledged = !noticeRequired || noticeAckedAt !== null;
-  // Every recording is an attempt; a redo throws the last one away (Paul 2026-10-14).
   const [redos, addRedo] = useRedoCount(recovery?.key, takesCommitted);
   const attemptsUsed = takesCommitted + redos;
   const remaining = takesRemaining(config, attemptsUsed);
-  // Nothing turned in yet always leaves one recording, so redos alone never lock the student out.
   const takeBudgetReached =
     remaining !== null && remaining <= 0 && takesCommitted > 0;
   const canRedoInReview = remaining === null || remaining > 1;
@@ -202,7 +195,6 @@ export const WhiteboardResponseCapture: React.FC<
     reviewOnRef.current = reviewOn;
   });
 
-  // Recovery writes run in order, so a late chunk never lands after a wipe.
   const recoveryWritesRef = useRef<Promise<void>>(Promise.resolve());
   const queueRecovery = useCallback(
     (op: (store: TakeRecoveryStore, key: string) => Promise<void>) => {
@@ -242,14 +234,12 @@ export const WhiteboardResponseCapture: React.FC<
         startingPage,
         startingImages
       );
-      // A take discarded mid-render must not leave its picture for the next one.
       if (gen === boardGenRef.current) setPicture(blob);
       return blob;
     },
     [setPicture, startingImages, startingPage]
   );
 
-  // Commits the take in hand; nothing reaches the network before this.
   const inFlightRef = useRef<Promise<void> | null>(null);
   const commitTake = useCallback(
     (captured: WhiteboardCapturedTake): Promise<void> => {
@@ -258,7 +248,6 @@ export const WhiteboardResponseCapture: React.FC<
       const run = (async () => {
         try {
           const picture = await renderPicture(captured);
-          // The local copy outlives the render, so a crash before hand-off can recover it.
           wipeRecovery();
           await onCommitRef.current({
             audio: captured.audio,
@@ -276,7 +265,6 @@ export const WhiteboardResponseCapture: React.FC<
         }
       })().then(() => {
         inFlightRef.current = null;
-        // Like spoken takes, a failed send re-arms; the banner offers the retry.
         finishTakeRef.current();
       });
       inFlightRef.current = run;
@@ -289,7 +277,6 @@ export const WhiteboardResponseCapture: React.FC<
     (captured: WhiteboardCapturedTake) => {
       saveLog(captured.log);
       if (!reviewOnRef.current) {
-        // D5: with review off, the take commits the moment it ends.
         void commitTake(captured);
         return;
       }
@@ -298,7 +285,6 @@ export const WhiteboardResponseCapture: React.FC<
     [commitTake, renderPicture, saveLog]
   );
 
-  // A fresh page and a fresh log for every take (D13).
   const resetBoard = useCallback(() => {
     boardGenRef.current += 1;
     setPicture(null);
@@ -340,7 +326,6 @@ export const WhiteboardResponseCapture: React.FC<
     await recorder.start();
   }, [recorder]);
 
-  // Mirror the log while the take runs; audio chunks stream on their own (D17).
   useEffect(() => {
     if (phase !== 'recording' || !recovery) return;
     const id = window.setInterval(
@@ -350,7 +335,6 @@ export const WhiteboardResponseCapture: React.FC<
     return () => clearInterval(id);
   }, [logRecorder, phase, recovery, saveLog]);
 
-  // A take left behind by a crash or reload opens in review, or commits (D17).
   const applyRecovered = useEffectEvent((found: RecoveredTake | null) => {
     if (!found || !hasRecoverableContent(found)) return;
     const recovered = toCapturedTake(found);
@@ -368,7 +352,6 @@ export const WhiteboardResponseCapture: React.FC<
     void r.store.load(r.key, Date.now()).then(applyRecovered);
   }, [acknowledged, hasRecovery]);
 
-  // D16: a tab-away or time-limit cutoff commits the take as captured first.
   const liveTake =
     phase === 'recording' || phase === 'stopping' || phase === 'reviewing';
   const stopRef = useRef(recorder.stop);
@@ -478,7 +461,6 @@ export const WhiteboardResponseCapture: React.FC<
   const recording = phase === 'recording';
   const reviewing = phase === 'reviewing' && recorder.take !== null;
   const canDraw = recording;
-  // After turning in, the board shows what was sent until a redo starts.
   const showSubmitted = takesCommitted > 0 && phase === 'armed';
   const micOff =
     recorder.narrated &&
@@ -517,16 +499,22 @@ export const WhiteboardResponseCapture: React.FC<
             aria-live="polite"
           >
             {showSubmitted && (
-              <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700">
+              <SectionLabel
+                as="p"
+                size="xs"
+                tone="success"
+                block={false}
+                className="flex items-center gap-1.5"
+              >
                 <Check aria-hidden className="h-3.5 w-3.5" />
                 {t('quizMediaResponse.capture.submittedLabel')}
-              </p>
+              </SectionLabel>
             )}
             {phase === 'prep' && (
               <p className="flex items-baseline gap-2 text-sm text-slate-600">
-                <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
+                <SectionLabel as="span" size="xs" block={false}>
                   {t('quizMediaResponse.capture.prepLabel')}
-                </span>
+                </SectionLabel>
                 <span className="font-mono text-2xl font-bold tabular-nums text-slate-900">
                   {formatClock(recorder.prepSecondsLeft ?? config.prepSeconds)}
                 </span>
@@ -534,7 +522,7 @@ export const WhiteboardResponseCapture: React.FC<
             )}
             {phase === 'requesting-permission' && (
               <p className="flex items-center gap-2 text-sm text-slate-600">
-                <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+                <Spinner size="sm" />
                 {t('quizMediaResponse.capture.requestingMic')}
               </p>
             )}
@@ -548,9 +536,9 @@ export const WhiteboardResponseCapture: React.FC<
                   aria-hidden
                   className="inline-block h-3 w-3 rounded-full bg-red-600 ring-4 ring-red-600/20"
                 />
-                <span className="text-xs font-bold uppercase tracking-widest text-red-600">
+                <SectionLabel as="span" size="xs" tone="danger" block={false}>
                   {t('quizMediaResponse.capture.recordingLabel')}
-                </span>
+                </SectionLabel>
                 <span
                   className="font-mono text-2xl font-bold tabular-nums text-slate-900"
                   aria-live="off"
@@ -579,11 +567,14 @@ export const WhiteboardResponseCapture: React.FC<
           )}
           <div className="flex flex-wrap gap-2">
             {phase === 'armed' && !takeBudgetReached && startingPageReady && (
-              <button
+              <Button
                 {...tourAttr('student.quiz.recording-start')}
                 type="button"
                 onClick={() => void handleStart()}
-                className={`${btn} bg-brand-red-primary text-white outline-brand-red-primary hover:bg-brand-red-dark`}
+                variant="danger-solid"
+                textCase="sentence"
+                shape="xl"
+                className="outline-brand-red-primary"
               >
                 {takesCommitted > 0 ? (
                   <RotateCcw aria-hidden className="h-4 w-4" />
@@ -593,7 +584,7 @@ export const WhiteboardResponseCapture: React.FC<
                 {takesCommitted > 0
                   ? t('quizMediaResponse.capture.redo')
                   : t('quizMediaResponse.capture.record')}
-              </button>
+              </Button>
             )}
             {recording && (
               <button
@@ -611,31 +602,36 @@ export const WhiteboardResponseCapture: React.FC<
             {reviewing && reviewOn && (
               <>
                 {canRedoInReview && (
-                  <button
+                  <Button
                     {...tourAttr('student.quiz.recording-redo')}
                     type="button"
                     onClick={handleRedo}
                     disabled={commitState === 'committing'}
-                    className={`${btn} border border-slate-300 bg-white text-slate-700 outline-slate-400 hover:bg-slate-50`}
+                    variant="outline"
+                    textCase="sentence"
+                    shape="xl"
+                    className="outline-slate-400"
                   >
                     <RotateCcw aria-hidden className="h-4 w-4" />
                     {t('quizMediaResponse.capture.redo')}
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   {...tourAttr('student.quiz.recording-submit')}
                   type="button"
                   onClick={() => void handleCommit()}
                   disabled={commitState === 'committing'}
-                  className={`${btn} bg-brand-blue-primary text-white outline-brand-blue-primary hover:bg-brand-blue-dark`}
+                  textCase="sentence"
+                  shape="xl"
+                  className="outline-brand-blue-primary"
                 >
                   {commitState === 'committing' ? (
-                    <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+                    <Spinner size="sm" />
                   ) : (
                     <Check aria-hidden className="h-4 w-4" />
                   )}
                   {t('quizMediaResponse.capture.commit')}
-                </button>
+                </Button>
               </>
             )}
           </div>
@@ -658,7 +654,6 @@ export const WhiteboardResponseCapture: React.FC<
         <div className="relative min-h-64 w-full flex-1 @container-size">
           <div className="absolute inset-0">
             {reviewing && reviewOn && recorder.take ? (
-              // Width leaves room under the 4:3 picture for the replay controls.
               <div className="mx-auto" style={REPLAY_WIDTH}>
                 <WhiteboardReplayView
                   log={recorder.take.log}
@@ -698,15 +693,17 @@ export const WhiteboardResponseCapture: React.FC<
                 <p className="text-sm font-semibold text-slate-800">
                   {t('quizWhiteboard.startingPage.loadFailed')}
                 </p>
-                <button
+                <Button
                   {...tourAttr('student.quiz.whiteboard-page-retry')}
                   type="button"
                   onClick={retryStartingPage}
-                  className={`${btn} bg-brand-blue-primary text-white outline-brand-blue-primary hover:bg-brand-blue-dark`}
+                  textCase="sentence"
+                  shape="xl"
+                  className="outline-brand-blue-primary"
                 >
                   <RotateCcw aria-hidden className="h-4 w-4" />
                   {t('quizMediaResponse.capture.retryUpload')}
-                </button>
+                </Button>
               </div>
             )}
             {!startingPageFailed &&
@@ -747,10 +744,7 @@ export const WhiteboardResponseCapture: React.FC<
                   className="mt-0.5 h-4 w-4 shrink-0"
                 />
               ) : (
-                <Loader2
-                  aria-hidden
-                  className="mt-0.5 h-4 w-4 shrink-0 animate-spin"
-                />
+                <Spinner size="sm" className="mt-0.5 shrink-0" />
               )}
               {archiveFailed
                 ? onRetryUpload

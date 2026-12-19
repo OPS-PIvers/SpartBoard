@@ -47,7 +47,6 @@ const quizFromBank = (bank: CartridgeBank): QuizData =>
     { title: bank.title }
   );
 
-/** Wires the course checklist to the teacher's libraries; mounted only while it is open. */
 export const CourseImportHost: React.FC<{
   file: File;
   onClose: () => void;
@@ -73,7 +72,6 @@ export const CourseImportHost: React.FC<{
   const bankFolders = useFolders(uid, 'question_bank');
   const flashcardFolders = useFolders(uid, 'flashcards');
 
-  // Saves run across many renders; they read the newest hook values through this.
   const latest = useRef({
     dashboard,
     quizFolders,
@@ -84,9 +82,7 @@ export const CourseImportHost: React.FC<{
     latest.current = { dashboard, quizFolders, bankFolders, flashcardFolders };
   });
   const madeFolders = useRef(new Map<FolderLibrary, Map<string, string>>());
-  // One folder made at a time, so rows sharing a new folder never make it twice.
   const folderChain = useRef<Promise<unknown>>(Promise.resolve());
-  // Pictured quizzes by row, so Retry failed never uploads a row's pictures to Drive twice.
   const pictured = useRef(
     new Map<string, Awaited<ReturnType<typeof attachDocumentImages>>>()
   );
@@ -161,7 +157,6 @@ export const CourseImportHost: React.FC<{
         const path = pathFor(row, courseName);
         if (target === 'quiz' || target === 'questionBank') {
           if (!row.bank) throw new Error('Nothing to save.');
-          // The folder comes first, so a folder that can't be made leaves no pictures behind in Drive.
           const folderId = await folderFor(
             target === 'quiz' ? 'quiz' : 'question_bank',
             path
@@ -177,7 +172,6 @@ export const CourseImportHost: React.FC<{
           pictured.current.set(key, quiz);
           if (target === 'quiz') {
             const meta = await saveQuiz(quiz);
-            // The quiz is saved by now, so a failed move leaves it at the top rather than failing the row.
             if (folderId)
               await latest.current.quizFolders
                 .moveItem(meta.id, folderId)
@@ -237,7 +231,6 @@ export const CourseImportHost: React.FC<{
         const existing = collectionsApi.collections.find(
           (c) =>
             !c.parentCollectionId &&
-            // A live shared folder would share the new board with its members.
             (!c.linkedCollectionId || c.linkedCollectionEnded) &&
             c.name.trim().toLowerCase() === name.toLowerCase()
         );
@@ -300,7 +293,6 @@ export const CourseImportHost: React.FC<{
       canUploadPictures: !!driveService,
       access: {
         target: (target) => {
-          // Each type in a course follows its own Import flag and the course checklist too.
           if (!importTypeOn(target, canAccessFeature)) return false;
           if (!importSourceOffers(conversion, 'course', target)) return false;
           switch (target) {

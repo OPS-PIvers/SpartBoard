@@ -24,50 +24,24 @@ const VALID_SESSION_MODES: ReadonlySet<QuizSessionMode> = new Set([
 ]);
 
 interface ShareAssignmentTemplateInput {
-  /** Firestore doc id for the new template. Caller mints (uuid). */
   plcAssignmentId: string;
-  /** Source quiz id (informational; importers don't need access). */
   quizId: string;
-  /** Mirrored from the source quiz at share time. */
   quizTitle: string;
-  /** Pointer to the canonical `/synced_quizzes/{groupId}` doc. */
   syncGroupId: string;
-  /** Default session mode the importer's assignment will inherit. */
   sessionMode: QuizSessionMode;
-  /** Default session options the importer's assignment will inherit. */
   sessionOptions: QuizSessionOptions;
-  /** Default attempt limit. `null` = unlimited. */
   attemptLimit: number | null;
-  /** Display name snapshot for attribution. */
   sharedByName: string;
-  /** Lowercased email snapshot for display. */
   sharedByEmail: string;
 }
 
 interface UsePlcAssignmentsResult {
   templates: PlcAssignmentTemplate[];
   loading: boolean;
-  /**
-   * Snapshot subscription error. Non-null means the empty `templates`
-   * array is "couldn't load," not "no items yet" — consumers should
-   * distinguish so the UI doesn't render a misleading empty state.
-   */
   error: Error | null;
-  /**
-   * Write a new PLC-authored assignment template. Caller must have first
-   * stood up the canonical `synced_quizzes/{syncGroupId}` doc — typically
-   * a no-op when the quiz was already promoted via a previous share, or
-   * a fresh `createSyncedQuizGroup` call when not. Doc id = caller-minted
-   * `plcAssignmentId`.
-   */
   shareAssignmentTemplate: (
     input: ShareAssignmentTemplateInput
   ) => Promise<void>;
-  /**
-   * Remove a template from the PLC. Any current member can unshare
-   * (PLC-owned model). Already-imported personal assignments on
-   * teammates' boards keep running.
-   */
   deleteAssignmentTemplate: (plcAssignmentId: string) => Promise<void>;
 }
 
@@ -116,16 +90,6 @@ function parseTemplate(
   };
 }
 
-/**
- * Live subscription to a single PLC's authored-assignment library
- * (Phase 3). Returns entries sorted newest-edit-first by `updatedAt`.
- * Pass `null` for `plcId` to disable the listener (e.g. while the
- * dashboard is closed).
- *
- * Mirrors `usePlcQuizzes.ts` exactly — same parser-drops-malformed
- * defense, same render-time `prevPlcId` reset so the UI never flashes
- * the previous PLC's entries while the new snapshot is in flight.
- */
 export const usePlcAssignments = (
   plcId: string | null
 ): UsePlcAssignmentsResult => {
@@ -235,15 +199,6 @@ export const usePlcAssignments = (
   );
 };
 
-/**
- * One-shot write of a PLC-authored assignment template. Used from
- * `useQuizAssignments.createAssignment` reverse-bubble-up where the call
- * site isn't subscribed to that PLC's `usePlcAssignments`. Mirrors the
- * `writePlcQuizEntry` shape (Phase 2). Failures are non-fatal here too —
- * called fire-and-forget so the canonical assignment commit doesn't get
- * blocked — but they dispatch `spartboard:plc-write-failed` so the UI
- * layer can surface a toast.
- */
 export async function writePlcAssignmentTemplate(
   plcId: string,
   uid: string,

@@ -32,30 +32,25 @@ import { getServerNow } from '@/utils/serverTime';
 import { nextHold } from '@/utils/heldStudentTime';
 import { appendPauseSpan } from '@/utils/quizTimeLimit';
 
-/** Stale in-progress responses get a fresh `lastWriteAt` on start, inside the idle finalizer's 90-minute window. */
 const IDLE_REFRESH_CUTOFF_MS = 80 * 60 * 1000;
 export const EXTEND_MS = 10 * 60 * 1000;
 export const LET_IN_FALLBACK_MS = 30 * 60 * 1000;
 
 export interface PeriodAccessCollections {
-  /** e.g. `quiz_sessions`; responses live at `{sessionCollection}/{id}/responses`. */
   sessionCollection: string;
-  /** e.g. `quiz_assignments` under `users/{teacherUid}`, mirrored for the hub. */
   assignmentCollection: string;
-  /** False for kinds with no idle finalizer, whose responses carry no `lastWriteAt`. */
   refreshIdle?: boolean;
-  /** The hub mirror's doc id, for kinds whose assignment id is not the session id. */
   assignmentId?: string;
-  /** Kinds whose session no client writes (Writing) send the period and Let in patches through this instead. */
-  commit?: (patch: PeriodAccessPatch) => Promise<void>;
-  /** Moves a whole-quiz session onto per-class rows before a pass is written; null when it can't. */
+  commit?: (patch: PeriodAccessPatch) => Promise<unknown>;
+  beforePass?: () => Promise<unknown>;
   toPerClass?: () => Promise<Record<string, PeriodAccess> | null>;
 }
 
-/** Per-period field patches and Let in passes, for a kind that saves them through a callable. */
 export interface PeriodAccessPatch {
   periodAccess?: Record<string, Partial<PeriodAccess>>;
-  studentAccess?: Record<string, number>;
+  studentAccess?: Record<string, number | null>;
+  studentAccessFrom?: Record<string, number | null>;
+  pausedStudents?: Record<string, number | null>;
 }
 
 type PeriodSession = PeriodAccessSessionFields & {
@@ -64,11 +59,9 @@ type PeriodSession = PeriodAccessSessionFields & {
   dueAt?: number | null;
 };
 
-/** Where a period's close is held: only a Manual due (`dueLocks`); a Scheduled close never caps Start or Extend. */
 const lockAt = (session: PeriodSession | null): number | null =>
   session ? dueLockAt(session) : null;
 
-/** A close held to the Manual due while it is ahead. */
 export function capAtDue(
   closeAt: number | null,
   dueAt: number | null,
@@ -80,7 +73,6 @@ export function capAtDue(
 
 type BellRoster = Pick<ClassRoster, 'id' | 'bellPeriod'>;
 
-/** Today's bell window for the period's roster, end cushion included; null without a tagged bell. */
 export function todaysBell(
   access: Pick<PeriodAccess, 'rosterId'>,
   rosters: readonly BellRoster[],
@@ -99,7 +91,28 @@ export function todaysBell(
     : null;
 }
 
-/** When a Let in now pass runs out: the end of whichever targeted period is in session now, else 30 minutes. */
+export function nextMeeting(
+  rosterId: string | undefined,
+  rosters: readonly BellRoster[],
+  permissions: readonly FeaturePermission[] | undefined,
+  nowMs: number
+): { openAt: number; closeAt: number } | null {
+  const roster = rosters.find((r) => r.id === rosterId);
+  if (!roster?.bellPeriod) return null;
+  const defaults = readBuildingScheduleDefaults(
+    permissions,
+    roster.bellPeriod.buildingId
+  );
+  for (let d = 0; d <= 14; d++) {
+    const day = new Date(nowMs);
+    day.setDate(day.getDate() + d);
+    if (day.getDay() === 0 || day.getDay() === 6) continue;
+    const window = resolveBellWindow(defaults, roster.bellPeriod, day);
+    if (window && window.openAt > nowMs) return window;
+  }
+  return null;
+}
+
 export function letInUntil(
   periodAccess: Record<string, PeriodAccess>,
   rosters: readonly BellRoster[],
@@ -114,7 +127,6 @@ export function letInUntil(
   return nowMs + LET_IN_FALLBACK_MS;
 }
 
-/** The close time a Start writes: Manual stays open until paused or its due, a scheduled window keeps its end. */
 export function startCloseAt(
   session: PeriodAccessSessionFields & {
     dueLocks?: boolean;
@@ -133,14 +145,12 @@ export function startCloseAt(
   );
 }
 
-/** D24's Close patch: closedAt marks it apart from Ready, pausedAt keeps a just-flushed draft. */
 export const closedRow = (now: number): Partial<PeriodAccess> => ({
   state: 'closed',
   closedAt: now,
   pausedAt: now,
 });
 
-/** Teacher writes for the per-period chips and Let in now, generic over the session collection. */
 export function usePeriodAccess(
   session: PeriodSession | null,
   {
@@ -150,6 +160,7 @@ export function usePeriodAccess(
     assignmentId,
     commit,
     toPerClass,
+    beforePass,
   }: PeriodAccessCollections,
   rosters: readonly BellRoster[] | undefined
 ) {
@@ -210,7 +221,6 @@ export function usePeriodAccess(
     [commit, stage]
   );
 
-  // Mirrors resumeAssignment: a period that sat frozen must not finalize the moment it opens.
   const refreshStaleResponses = useCallback(
     async (keys: readonly string[]) => {
       if (!sessionId || !refreshIdle) return;
@@ -248,7 +258,6 @@ export function usePeriodAccess(
       for (const key of keys) {
         const access = periodAccess[key];
         if (!access) continue;
-        // A quiz class's time limit skips the time it sat paused or closed.
         const spans =
           sessionCollection === 'quiz_sessions' && access.state !== 'open'
             ? appendPauseSpan(access.pauseSpans, access.pausedAt, now)
@@ -308,40 +317,36 @@ export function usePeriodAccess(
     [periodAccess, write, session]
   );
 
-  // A run kept live for passes tracks each pass the teacher adds or changes afterwards.
   const refreshHold = useCallback(
     async (uid: string, pass: HeldPass | null) => {
       const hold = session?.passHold;
-      if (!refs || !hold) return;
+      if (!refs || !hold || commit) return;
       const next = nextHold(hold, uid, pass, Date.now());
       const batch = writeBatch(db);
       batch.update(refs.session, { passHold: next });
       if (refs.assignment) batch.update(refs.assignment, { passHold: next });
       await batch.commit();
     },
-    [refs, session?.passHold]
+    [refs, session?.passHold, commit]
   );
 
-  // A pass is only honored by per-class rows, so a whole-quiz session moves to them first.
   const perClassRows = useCallback(
     async () => periodAccess ?? (toPerClass ? await toPerClass() : null),
     [periodAccess, toPerClass]
   );
 
   const letIn = useCallback(
-    async (uid: string) => {
+    async (uid: string, untilMs?: number) => {
       if (!refs) return;
       const rows = await perClassRows();
       if (!rows) {
         if (toPerClass) throw new Error('Cannot let in here');
         return;
       }
-      const until = letInUntil(
-        rows,
-        rosters ?? [],
-        featurePermissions,
-        Date.now()
-      );
+      await beforePass?.();
+      const until =
+        untilMs ??
+        letInUntil(rows, rosters ?? [], featurePermissions, Date.now());
       if (commit) await commit({ studentAccess: { [uid]: until } });
       else if (sessionCollection === 'quiz_sessions') {
         const now = getServerNow();
@@ -357,7 +362,6 @@ export function usePeriodAccess(
           until,
           new FieldPath('studentAccessFrom', uid),
           deleteField(),
-          // When the Let in began, so the time limit runs through the pass; extending one keeps its start.
           new FieldPath('studentLetIn', uid),
           { at: running && prior ? prior.at : now, until }
         );
@@ -366,7 +370,6 @@ export function usePeriodAccess(
           refs.session,
           new FieldPath('studentAccess', uid),
           until,
-          // A Let in now replaces any time set for later.
           new FieldPath('studentAccessFrom', uid),
           deleteField()
         );
@@ -376,6 +379,7 @@ export function usePeriodAccess(
       refs,
       perClassRows,
       toPerClass,
+      beforePass,
       rosters,
       featurePermissions,
       commit,
@@ -387,12 +391,19 @@ export function usePeriodAccess(
     ]
   );
 
-  /** "Set a time": one student's pass from `from` to `until`; null removes it. */
   const setStudentTime = useCallback(
     async (uid: string, time: { from: number; until: number } | null) => {
-      if (!refs || commit) throw new Error('Cannot schedule here');
+      if (!refs) throw new Error('Cannot schedule here');
       if (time && !(await perClassRows()))
         throw new Error('Cannot schedule here');
+      if (time) await beforePass?.();
+      if (commit) {
+        await commit({
+          studentAccess: { [uid]: time ? time.until : null },
+          ...(time ? { studentAccessFrom: { [uid]: time.from } } : {}),
+        });
+        return;
+      }
       await updateDoc(
         refs.session,
         new FieldPath('studentAccess', uid),
@@ -402,7 +413,7 @@ export function usePeriodAccess(
       );
       await refreshHold(uid, time);
     },
-    [refs, commit, perClassRows, refreshHold]
+    [refs, commit, perClassRows, beforePass, refreshHold]
   );
 
   const keys = useMemo(() => Object.keys(periodAccess ?? {}), [periodAccess]);
@@ -412,13 +423,9 @@ export function usePeriodAccess(
     extendPeriod: extend,
     startAll: () => start(keys),
     pauseAll: () => pause(keys),
-    /** `at` stamps a known closedAt, for a caller that schedules work against it. */
     closePeriod: (key: string, at?: number) => close([key], at),
-    /** Closes these classes in one write, all stamped `at`. */
     closePeriods: (keys: readonly string[], at?: number) => close(keys, at),
-    /** D9: lets the class back in at once, exactly like Start, and clears closedAt. */
     reopenPeriod: (key: string) => start([key], true),
-    /** Closes every class not already closed by hand, so earlier closedAt marks stand. */
     closeAllPeriods: () =>
       close(
         keys.filter(

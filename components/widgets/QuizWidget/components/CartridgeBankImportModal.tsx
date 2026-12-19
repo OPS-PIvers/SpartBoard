@@ -1,5 +1,4 @@
-// Checklist import of every question bank, or every quiz, in a Schoology export (.imscc).
-
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -9,7 +8,6 @@ import {
   ChevronRight,
   Folder,
   Image as ImageIcon,
-  Loader2,
   X,
 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -35,6 +33,11 @@ import {
   type BankImportRow,
   type LibraryItemPlacement,
 } from '@/utils/cartridgeBankImport';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -54,20 +57,16 @@ export interface CartridgeImportSummary {
 
 interface CartridgeBankImportModalProps {
   file: File;
-  /** Question banks by default; `quiz` brings in the export's quizzes and tests. */
   kind?: 'bank' | 'quiz';
   onClose: (summary: CartridgeImportSummary | null) => void;
   existing: readonly LibraryItemPlacement[];
   folders: readonly LibraryFolder[];
   createFolder: (name: string, parentId: string | null) => Promise<string>;
-  /** Saves one read item, pictures attached, into `folderId`. */
   saveItem: (quiz: QuizData, folderId: string) => Promise<void>;
-  /** Uploads a bank's pictures and points its questions at them; no images strips the pointers. */
   attachPictures: (
     quiz: QuizData,
     images: readonly ExtractedImage[]
   ) => Promise<QuizData>;
-  /** False when Drive isn't connected, so pictures can't be copied. */
   canUploadPictures: boolean;
   fetchRemoteImage?: RemoteImageFetcher;
 }
@@ -107,13 +106,11 @@ export const CartridgeBankImportModal: React.FC<
   const [save, setSave] = useState<SaveState>({ kind: 'idle' });
   const savedIds = useRef(new Set<string>());
   const madeFolders = useRef(new Map<string, string>());
-  // A retry reuses the row's quiz, so its id and uploaded pictures stay the same.
   const built = useRef(new Map<string, QuizData>());
   const isQuiz = kind === 'quiz';
   const noun = (n: number): string =>
     isQuiz ? plural(n, 'quiz', 'quizzes') : plural(n, 'bank');
 
-  // Reading the zip is async work outside React, so it runs in an effect.
   useEffect(() => {
     let cancelled = false;
     readCartridgeBanks(file, titleFromFileName(file.name), {
@@ -154,7 +151,6 @@ export const CartridgeBankImportModal: React.FC<
     [read, name, existing, folders]
   );
 
-  // The first plan decides the starting ticks; the teacher's changes win after that.
   const ticked = checked ?? initiallyChecked(rows);
   const importable = rows.filter((r) => !r.empty);
   const selected = importable.filter((r) => ticked.has(r.bank.id));
@@ -212,7 +208,6 @@ export const CartridgeBankImportModal: React.FC<
     let done = 0;
     setSave({ kind: 'saving', done, total: targets.length });
 
-    // Folders first and one at a time, so banks sharing a new folder find it.
     const folderFor = new Map<string, string>();
     for (const row of targets) {
       const key = row.path.join('\u0000');
@@ -275,16 +270,16 @@ export const CartridgeBankImportModal: React.FC<
           ? 'Import quizzes from Schoology'
           : 'Import question banks from Schoology'}
       </h3>
-      <button
-        type="button"
+      <IconButton
+        icon={<X size={20} />}
+        label={isQuiz ? 'Close quiz import' : 'Close question bank import'}
+        variant="on-dark"
+        size="sm"
+        className="shrink-0"
         {...tourTypeAttr('quiz-import.cartridge-close', 'quiz')}
         onClick={close}
         disabled={busy}
-        className="p-1.5 hover:bg-white/15 rounded-full text-white/80 transition-colors shrink-0 disabled:opacity-40"
-        aria-label={isQuiz ? 'Close quiz import' : 'Close question bank import'}
-      >
-        <X size={20} />
-      </button>
+      />
     </div>
   );
 
@@ -295,7 +290,7 @@ export const CartridgeBankImportModal: React.FC<
         role="status"
         className="flex flex-col items-center gap-3 py-12 text-center"
       >
-        <Loader2 className="w-8 h-8 text-brand-blue-primary animate-spin" />
+        <Spinner size="lg" tone="brand" />
         <p className="font-bold text-slate-700 text-sm">Reading {file.name}…</p>
         <p className="text-xs text-slate-500">
           Linked pictures are copied now, so a large export can take a minute.
@@ -366,12 +361,13 @@ export const CartridgeBankImportModal: React.FC<
     body = (
       <div className="space-y-4">
         <div>
-          <label
+          <SectionLabel
+            size="xs"
+            weight="black"
             htmlFor="cartridge-bank-folder-name"
-            className="block text-xs font-black uppercase tracking-widest text-slate-500 mb-1.5"
           >
             Folder name
-          </label>
+          </SectionLabel>
           <input
             id="cartridge-bank-folder-name"
             {...tourTypeAttr('quiz-import.cartridge-folder-name', 'quiz')}
@@ -441,18 +437,17 @@ export const CartridgeBankImportModal: React.FC<
                 <div
                   className={`flex items-start gap-3 px-3 py-2 ${row.empty ? 'opacity-60' : ''}`}
                 >
-                  <input
-                    type="checkbox"
-                    {...tourFieldAttr(
+                  <Checkbox
+                    anchor={tourFieldAttr(
                       'quiz-import.cartridge-row-check',
                       'quiz',
                       id
                     )}
-                    className="mt-1 h-4 w-4 shrink-0 accent-brand-blue-primary"
                     checked={!row.empty && ticked.has(id)}
                     disabled={row.empty}
                     onChange={() => toggle(id)}
-                    aria-label={`Import ${row.bank.title}`}
+                    ariaLabel={`Import ${row.bank.title}`}
+                    className="mt-1"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -465,15 +460,19 @@ export const CartridgeBankImportModal: React.FC<
                         </span>
                       )}
                       {row.duplicate && (
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                        <StatusBadge tone="neutral" size="xs" uppercase={false}>
                           Already in your library
-                        </span>
+                        </StatusBadge>
                       )}
                       {row.flaggedCount > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
-                          <AlertTriangle className="h-3 w-3" />
+                        <StatusBadge
+                          tone="warn"
+                          size="xs"
+                          uppercase={false}
+                          icon={AlertTriangle}
+                        >
                           {row.flaggedCount} to check
-                        </span>
+                        </StatusBadge>
                       )}
                       {row.bank.images.length > 0 && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500">
@@ -517,13 +516,15 @@ export const CartridgeBankImportModal: React.FC<
 
         {pictureCount > 0 && (
           <label className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700">
-            <input
-              type="checkbox"
-              {...tourTypeAttr('quiz-import.cartridge-share-pictures', 'quiz')}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-brand-blue-primary"
+            <Checkbox
+              anchor={tourTypeAttr(
+                'quiz-import.cartridge-share-pictures',
+                'quiz'
+              )}
               checked={sharePictures && canUploadPictures}
               disabled={!canUploadPictures}
-              onChange={(e) => setSharePictures(e.target.checked)}
+              onChange={(checked) => setSharePictures(checked)}
+              className="mt-0.5"
             />
             <span>
               {canUploadPictures
@@ -536,41 +537,42 @@ export const CartridgeBankImportModal: React.FC<
     );
   }
 
-  const footerButton =
-    'inline-flex items-center gap-1.5 px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors shadow-xs disabled:opacity-50 disabled:cursor-not-allowed';
-
   const footer = (
     <div className="flex items-center justify-between gap-3 px-6 py-3 bg-white">
-      <button
+      <Button
         type="button"
         {...tourTypeAttr('quiz-import.cartridge-cancel', 'quiz')}
         onClick={close}
         disabled={busy}
-        className="px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-40"
+        variant="quiet"
+        textCase="sentence"
+        shape="xl"
       >
         {save.kind === 'finished' ? 'Done' : 'Cancel'}
-      </button>
+      </Button>
       {read.kind === 'ready' && save.kind === 'idle' && (
-        <button
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.cartridge-import', 'quiz')}
           onClick={() => void runImport(selected)}
           disabled={selected.length === 0 || !name.trim()}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           <CheckCircle2 className="w-4 h-4" />
           Import {noun(selected.length)}
-        </button>
+        </Button>
       )}
       {save.kind === 'finished' && failedRows.length > 0 && (
-        <button
+        <Button
           type="button"
           {...tourTypeAttr('quiz-import.cartridge-retry', 'quiz')}
           onClick={() => void runImport(failedRows)}
-          className={footerButton}
+          textCase="sentence"
+          shape="xl"
         >
           Retry failed
-        </button>
+        </Button>
       )}
     </div>
   );

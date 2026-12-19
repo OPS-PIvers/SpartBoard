@@ -35,9 +35,7 @@ export interface MakeEngagementFooterOptions {
   canWrite: boolean;
   flags: EngagementFlags;
   identificationMode: ActivityWallIdentificationMode;
-  /** Known viewer label (student page); comment composers skip the name/PIN inputs. */
   participantLabel?: string;
-  /** Wall's name visibility; false masks commenter labels. */
   showNames: boolean;
   engagement: WallEngagement;
 }
@@ -46,7 +44,6 @@ export type RenderEngagementFooter = (
   submission: ActivityWallSubmission
 ) => React.ReactNode;
 
-/** Builds a `LayoutRouter` `renderFooter`; `undefined` when neither likes nor comments are on. */
 export const makeEngagementFooter = ({
   viewerUid,
   canWrite,
@@ -57,7 +54,6 @@ export const makeEngagementFooter = ({
   engagement,
 }: MakeEngagementFooterOptions): RenderEngagementFooter | undefined => {
   if (!flags.allowLikes && !flags.allowComments) return undefined;
-  // A name-hidden wall never stores a commenter's name, so the composer skips its name inputs too.
   const participantLabel = showNames
     ? viewerLabel
     : ANONYMOUS_PARTICIPANT_LABEL;

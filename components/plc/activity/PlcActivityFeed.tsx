@@ -1,21 +1,3 @@
-/**
- * PlcActivityFeed — the human-readable PLC activity log (Decision 2.2, §3.4).
- *
- * Renders the live activity slice (`usePlcActivity()`, T3) as a vertical feed of
- * events with:
- *   - an i18n'd, per-`PlcActivityType` description (actor + target woven in),
- *   - a per-type icon + accent color,
- *   - the actor's relative timestamp (`Intl.RelativeTimeFormat`, locale-correct),
- *   - and a distinguishing treatment for `comment_added` events that
- *     @mention the CURRENT user.
- *
- * This is modal chrome on a LIGHT surface (the Home page), so it uses normal
- * Tailwind sizing — no cqmin units (those are for widget front-faces only).
- *
- * Pure description / split / relative-time logic lives in
- * `./activityDescriptions` so this file only exports React components.
- */
-
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AtSign, Activity as ActivityIcon } from 'lucide-react';
@@ -29,19 +11,13 @@ import {
   formatActivityRelativeTime,
   isMentionOfSelf,
 } from './activityDescriptions';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface PlcActivityFeedProps {
-  /** The PLC whose activity to render. Reserved for future per-PLC styling. */
   plc: Plc;
-  /** Cap the number of rendered events (newest-first). Defaults to 8. */
   limit?: number;
 }
 
-/**
- * A single feed row. Exported so the team header's activity panel renders identical rows.
- * `isMentionOfSelf` draws the @mention-of-self distinction (accent ring + a
- * badge), independent of the since/older bucket it lives in.
- */
 export const PlcActivityRow: React.FC<{
   event: PlcActivityEvent;
   selfUid: string | null;
@@ -87,11 +63,6 @@ export const PlcActivityRow: React.FC<{
   );
 };
 
-/**
- * Standalone "Recent activity" feed card (Home sidebar / anywhere a bounded
- * activity list should surface). Pulls the provider slice + current uid and
- * renders the latest `limit` events newest-first.
- */
 export const PlcActivityFeed: React.FC<PlcActivityFeedProps> = ({
   limit = 8,
 }) => {
@@ -100,12 +71,6 @@ export const PlcActivityFeed: React.FC<PlcActivityFeedProps> = ({
   const selfUid = user?.uid ?? null;
   const activity = usePlcActivity();
 
-  // Per-mention events are PRIVATE notifications for the mentioned member — a
-  // comment with N mentions writes N+1 events, and rendering the mention rows
-  // for everyone duplicates the general row N times (Decision 2.3, "no per-event
-  // spam"). Drop mention events addressed to OTHER members; a mention addressed
-  // to me stays (PlcActivityRow gives it the "Mentioned you" treatment). The
-  // general comment row is unaffected.
   const visible = useMemo(
     () =>
       activity
@@ -123,11 +88,11 @@ export const PlcActivityFeed: React.FC<PlcActivityFeedProps> = ({
             aria-hidden="true"
           />
         </div>
-        <h3 className="flex-1 text-xs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="h3" size="xs" space="none" className="flex-1">
           {t('plcDashboard.activity.feedHeading', {
             defaultValue: 'Recent activity',
           })}
-        </h3>
+        </SectionLabel>
       </div>
 
       <div className="flex-1 px-4 pb-4">

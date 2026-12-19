@@ -2,13 +2,11 @@ import { useEffect, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { callOrgAdmin } from '@/utils/orgAdminClient';
+import { devOrgFixture } from '@/utils/devOrgFixture';
 import { useAuth } from '@/context/useAuth';
 import { useOrgSubscriptionReset } from '@/hooks/useOrgSubscriptionReset';
 import type { CapabilityId, RoleRecord } from '@/types/organization';
 
-// Key-by-key compare so we can't be tripped up by key-ordering differences
-// between a Firestore snapshot and the working state. Both sides are flat
-// CapabilityId→enum maps.
 const permsEqual = (
   a: RoleRecord['perms'] | undefined,
   b: RoleRecord['perms'] | undefined
@@ -23,17 +21,6 @@ const permsEqual = (
   return true;
 };
 
-/**
- * Subscribes to `/organizations/{orgId}/roles`. Reads allowed for org members
- * + super admins via Firestore rules.
- *
- * Writes: `saveRoles(working, { canEditSystemRoles })` diffs the working set
- * against live state, upserts / deletes custom roles, and — when the caller
- * is a super admin — patches `perms` on system roles as well. Domain admins
- * can't touch system roles; the rules still reject those writes.
- * `resetRoles()` deletes every custom role (system roles remain as seeded by
- * the migration script).
- */
 export const useOrgRoles = (orgId: string | null) => {
   const { user } = useAuth();
   const [roles, setRoles] = useState<RoleRecord[]>([]);
@@ -81,7 +68,6 @@ export const useOrgRoles = (orgId: string | null) => {
     }
 
     const workingIds = new Set(workingRoles.map((r) => r.id));
-    // Custom roles are full upserts; the server keeps them system:false.
     const upserts = workingRoles
       .filter((r) => !r.system)
       .map((r) => ({
@@ -92,8 +78,6 @@ export const useOrgRoles = (orgId: string | null) => {
         perms: r.perms ?? {},
       }));
 
-    // System roles: only super admins may edit them, and only `perms`. Diff
-    // against the live snapshot so no-op writes are skipped.
     const liveById = new Map(roles.map((r) => [r.id, r]));
     const systemPerms = options.canEditSystemRoles
       ? workingRoles
@@ -106,7 +90,6 @@ export const useOrgRoles = (orgId: string | null) => {
           .map((r) => ({ id: r.id, perms: r.perms ?? {} }))
       : [];
 
-    // Delete custom roles that disappeared from the working set.
     const deletes = roles
       .filter((r) => !r.system && !workingIds.has(r.id))
       .map((r) => r.id);
@@ -124,10 +107,6 @@ export const useOrgRoles = (orgId: string | null) => {
     if (!orgId) {
       throw new Error('No organization selected.');
     }
-    // Client-side reset is "drop all custom roles". System role perms live in
-    // the migration script and `config/organizationCapabilities.ts`; re-seeding
-    // those happens out-of-band (the rules block client writes to
-    // `system:true` docs).
     const deletes = roles.filter((r) => !r.system).map((r) => r.id);
     if (deletes.length === 0) return;
     await callOrgAdmin({
@@ -139,9 +118,10 @@ export const useOrgRoles = (orgId: string | null) => {
     });
   };
 
+  const fixture = devOrgFixture(orgId);
   return {
-    roles,
-    loading,
+    roles: fixture?.roles ?? roles,
+    loading: fixture ? false : loading,
     error,
     saveRoles,
     resetRoles,

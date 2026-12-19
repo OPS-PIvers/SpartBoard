@@ -12,7 +12,6 @@ interface PlcLearningTargetsBodyProps {
   plc: Plc;
 }
 
-/** Shared PLC learning targets; any non-viewer member edits. */
 export const PlcLearningTargetsBody: React.FC<PlcLearningTargetsBodyProps> = ({
   plc,
 }) => {

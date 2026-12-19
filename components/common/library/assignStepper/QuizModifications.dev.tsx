@@ -1,4 +1,3 @@
-// DEV-only: the Quiz assign stepper with the Modifications step, for /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import type { ClassRoster, QuizBehaviorSettings } from '@/types';
@@ -116,6 +115,7 @@ const Preview: React.FC = () => {
           targeting,
           onTargetingChange: setTargeting,
           hasModifiedQuestions: true,
+          hasLevel2Questions: true,
           quizContext: {
             questions: [mc('q1', 3), mc('q2', 3), mc('q3', 1)],
             rubrics: [],

@@ -5,8 +5,6 @@ import type { TourAnchorAttrs } from '@/config/tourAnchors';
 export const fieldLabelClass = 'text-xs font-bold text-slate-600';
 export const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
-export const groupHeadingClass =
-  'text-xxs font-bold uppercase tracking-wider text-slate-500';
 export const hintClass = 'text-xs font-normal leading-snug text-slate-500';
 export const quietButtonClass =
   'flex w-fit items-center gap-1.5 rounded-md px-2 py-1 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 disabled:opacity-50';
@@ -23,12 +21,10 @@ interface ChoiceGroupProps<T extends string> {
   options: readonly ChoiceOption<T>[];
   onChange: (next: T) => void;
   testId?: string;
-  /** Also show the chosen option's description under the choices. */
   showSelectedDesc?: boolean;
   optionAnchor?: (value: T) => TourAnchorAttrs;
 }
 
-/** A small set of pressable choices; each option's description is its tooltip. */
 export function ChoiceGroup<T extends string>({
   legend,
   value,
@@ -74,7 +70,6 @@ export function ChoiceGroup<T extends string>({
   );
 }
 
-/** Label + control stacked, with an optional hint; the label is tied to the single child control by id. */
 export const Field: React.FC<{
   label: React.ReactNode;
   hint?: string;

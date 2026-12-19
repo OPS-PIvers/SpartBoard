@@ -51,7 +51,6 @@ function sidecar(hash: string): Promise<QuizTranslation> {
   });
 }
 
-/** A loader that never settles, standing in for a stalled Drive GET. */
 const neverSettles = (): void => undefined;
 
 beforeEach(() => {
@@ -191,8 +190,6 @@ describe('enforceSessionSizeBudget', () => {
   });
 
   it('drops the least-targeted locale first, keeping the rest', () => {
-    // Budget = exactly the size the session reaches once `so` is gone, so the
-    // loop must stop after one drop.
     const probe = build();
     enforceSessionSizeBudget(probe, { so: 1 }, 0);
     const budget = new TextEncoder().encode(JSON.stringify(probe)).length;

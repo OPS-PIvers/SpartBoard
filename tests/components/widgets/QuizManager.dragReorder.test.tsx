@@ -1,6 +1,3 @@
-// A card-to-card drop in the Quiz library must persist and show the new order,
-// including from the default "Last updated" sort.
-
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
@@ -43,10 +40,6 @@ vi.mock('@/components/common/library/LibraryDndContext', () => ({
   },
 }));
 
-// ---------------------------------------------------------------------------
-// Heavy hook stubs (same as QuizManager.assign.test.tsx)
-// ---------------------------------------------------------------------------
-
 vi.mock('@/hooks/usePlcs', () => ({
   usePlcs: () => ({ plcs: [] }),
 }));
@@ -85,10 +78,6 @@ vi.mock('@/context/useAuth', () => ({
     canAccessFeature: vi.fn(() => false),
   }),
 }));
-
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
 
 const BASE_CONFIG: QuizConfig = {
   view: 'manager',
@@ -171,7 +160,6 @@ describe('QuizManager drag reorder', () => {
     expect(onReorderQuizzes).toHaveBeenCalledWith(['q3', 'q1', 'q2']);
     expect(titleOrder(titles)).toEqual(['Quiz Three', 'Quiz One', 'Quiz Two']);
 
-    // The Firestore snapshot then delivers the saved order fields.
     rerender(
       <QuizManager
         quizzes={[

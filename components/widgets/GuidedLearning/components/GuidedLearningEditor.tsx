@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, {
   useState,
   useRef,
@@ -8,7 +9,6 @@ import React, {
 import {
   Upload,
   ImageIcon,
-  Loader2,
   Plus,
   Clipboard,
   ChevronUp,
@@ -49,25 +49,14 @@ import {
   TRANSITION_OPTIONS,
 } from './editorShared/setOptions';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-
-// ─── Context pane ────────────────────────────────────────────────────────────
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PaneProps {
   state: GuidedLearningEditorController;
 }
 
-/**
- * Slice comparator for the context pane. The controller object from
- * `useGuidedLearningEditorState` is rebuilt on every render (and the modal
- * hosts the hook, so it re-renders on every editor state change), so the
- * pane memoizes on the slices it actually consumes. The setters / step callbacks it uses are
- * referentially stable. The upload callbacks are intentionally NOT compared:
- * `useStorage` returns fresh function identities on every render, so they
- * never compare equal, but they are functionally equivalent for the
- * lifetime of the signed-in session — comparing them would defeat the memo
- * entirely. If the pane starts consuming a new controller field, add it
- * here or the pane will render stale data.
- */
 const glContextPanePropsEqual = (prev: PaneProps, next: PaneProps): boolean =>
   prev.state.description === next.state.description &&
   prev.state.mode === next.state.mode &&
@@ -94,9 +83,6 @@ export const GuidedLearningEditorContextPane = React.memo(
     const imageRef = useRef<HTMLImageElement>(null);
     const videoRef = useRef<HTMLVideoElement>(null);
 
-    // Title + folder are owned by the modal shell now (editable header
-    // input + header folder icon button), so the body destructures only
-    // what it still renders.
     const {
       description,
       setDescription,
@@ -137,10 +123,6 @@ export const GuidedLearningEditorContextPane = React.memo(
       spotlightRadiiV2,
     } = state;
 
-    // O(1) step-number lookup + stable marker callbacks so HotspotMarker's
-    // memo holds while typing in the step editor — only the edited step's
-    // marker re-renders, instead of an O(n) findIndex + fresh closures per
-    // marker per keystroke.
     const stepIndexById = useMemo(() => {
       const map = new Map<string, number>();
       steps.forEach((s, i) => map.set(s.id, i));
@@ -151,8 +133,6 @@ export const GuidedLearningEditorContextPane = React.memo(
         updateStep({ ...step, xPct, yPct }),
       [updateStep]
     );
-    // In-flight drag position (image-%) so the interaction preview overlay
-    // tracks the marker live; cleared on pointer-up.
     const [dragPreview, setDragPreview] = useState<{
       stepId: string;
       xPct: number;
@@ -172,8 +152,6 @@ export const GuidedLearningEditorContextPane = React.memo(
     const [trimOpen, setTrimOpen] = useState(false);
     const [videoDuration, setVideoDuration] = useState<number | null>(null);
 
-    // Close the trim panel and forget the loaded duration when the slide
-    // changes ("adjust state while rendering" — no effect needed).
     const [prevTrimSlideUrl, setPrevTrimSlideUrl] = useState(currentImageUrl);
     if (prevTrimSlideUrl !== currentImageUrl) {
       setPrevTrimSlideUrl(currentImageUrl);
@@ -191,8 +169,6 @@ export const GuidedLearningEditorContextPane = React.memo(
     } | null>(null);
 
     const measureImage = useCallback(() => {
-      // Measure whichever media element is currently rendered. Video slides
-      // expose their natural size via videoWidth/videoHeight instead.
       const media = imageRef.current ?? videoRef.current;
       if (!media || !imageContainerRef.current) {
         setImgBounds(null);
@@ -213,7 +189,6 @@ export const GuidedLearningEditorContextPane = React.memo(
         rect.width,
         rect.height
       );
-      // Record slide dims + container size for the load-time legacy radius migration.
       const naturalDims =
         canvasMeasurementsRef.current?.naturalDims ??
         new Map<string, { width: number; height: number }>();
@@ -244,10 +219,6 @@ export const GuidedLearningEditorContextPane = React.memo(
       return () => ro.disconnect();
     }, [currentImageUrl, measureImage]);
 
-    // Native paste support — Ctrl/Cmd+V anywhere in the editor adds the
-    // clipboard image as a slide (more reliable than the async Clipboard API
-    // behind the Paste button, which needs a permission prompt). Skips events
-    // that originate in inputs so pasting text into fields still works.
     useEffect(() => {
       const onPaste = (e: ClipboardEvent) => {
         const target = e.target as HTMLElement | null;
@@ -259,7 +230,6 @@ export const GuidedLearningEditorContextPane = React.memo(
         ) {
           return;
         }
-        // A picker in another dialog, such as Draft with AI, takes its own paste.
         const own = toolbarRef.current?.closest('[role="dialog"]');
         const dialog = target?.closest('[role="dialog"]');
         if (own && dialog && dialog !== own) return;
@@ -267,10 +237,6 @@ export const GuidedLearningEditorContextPane = React.memo(
           f.type.startsWith('image/')
         );
         if (files.length === 0) return;
-        // preventDefault + capture phase: Dock's global smart-paste handler
-        // respects `e.defaultPrevented`, and capture guarantees this listener
-        // runs first — otherwise a single paste would both add a slide here
-        // and open Dock's image-paste modal.
         e.preventDefault();
         void uploadFromFiles(files);
       };
@@ -278,8 +244,6 @@ export const GuidedLearningEditorContextPane = React.memo(
       return () => window.removeEventListener('paste', onPaste, true);
     }, [uploadFromFiles]);
 
-    // Drag-and-drop — the entire canvas column is a drop target. The counter
-    // ref avoids flicker from dragenter/dragleave firing on child elements.
     const dragDepthRef = useRef(0);
     const handleDragEnter = (e: React.DragEvent) => {
       if (!e.dataTransfer.types.includes('Files')) return;
@@ -297,7 +261,6 @@ export const GuidedLearningEditorContextPane = React.memo(
       e.preventDefault();
     };
     const handleDrop = (e: React.DragEvent) => {
-      // The image picker already took a drop on it.
       if (e.defaultPrevented) return;
       e.preventDefault();
       dragDepthRef.current = 0;
@@ -481,23 +444,14 @@ export const GuidedLearningEditorContextPane = React.memo(
                       if (currentTrim) el.currentTime = currentTrim.start;
                     }}
                     onDurationChange={(e) => {
-                      // MediaRecorder WebM blobs can report Infinity at
-                      // metadata load; the real duration arrives later via
-                      // this event once enough of the file has been parsed.
                       const el = e.currentTarget;
                       if (Number.isFinite(el.duration)) {
                         setVideoDuration(el.duration);
                       }
                     }}
                     onTimeUpdate={(e) => {
-                      // Keep the editor preview inside the trimmed range so
-                      // the teacher sees exactly what students will see.
                       if (!currentTrim) return;
                       const el = e.currentTarget;
-                      // Skip while paused — trim-handle drags pause the video
-                      // and scrub it, and this closure's trim state can lag a
-                      // render behind the scrub position, which would snap the
-                      // preview away from the user's drag.
                       if (el.paused) return;
                       if (
                         el.currentTime >= currentTrim.end ||
@@ -568,7 +522,7 @@ export const GuidedLearningEditorContextPane = React.memo(
             <div className="flex-1 flex items-center justify-center border-2 border-dashed border-slate-300 rounded-xl text-center bg-white">
               {uploading ? (
                 <div className="flex flex-col items-center gap-2 text-slate-500">
-                  <Loader2 className="w-8 h-8 animate-spin text-brand-blue-primary" />
+                  <Spinner size="lg" tone="brand" />
                   <p className="font-medium">Uploading…</p>
                 </div>
               ) : (
@@ -594,7 +548,7 @@ export const GuidedLearningEditorContextPane = React.memo(
 
           {uploadProgress && (
             <div className="flex items-center gap-2 text-xs font-bold text-brand-blue-primary shrink-0">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <Spinner size="xs" />
               <span className="truncate">
                 Uploading {uploadProgress.fileName} ({uploadProgress.current} of{' '}
                 {uploadProgress.total}
@@ -648,15 +602,17 @@ export const GuidedLearningEditorContextPane = React.memo(
                 tourFieldAttr('gl-capture.menu-item', 'guided-learning', m)
               }
             />
-            <button
+            <Button
               {...tourAttr('gl-editor.paste')}
               onClick={() => void uploadFromClipboard()}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:border-slate-400 text-slate-700 font-bold rounded-lg transition-colors text-sm"
+              type="button"
+              variant="outline"
+              textCase="sentence"
               title="Paste an image from your clipboard (or press Ctrl+V anywhere)"
             >
               <Clipboard className="w-4 h-4" />
               Paste
-            </button>
+            </Button>
             {imageUrls.length > 0 && (
               <>
                 <button
@@ -689,24 +645,26 @@ export const GuidedLearningEditorContextPane = React.memo(
                 )}
                 {imageUrls.length > 1 && (
                   <div className="flex items-center gap-1 ml-auto">
-                    <button
+                    <IconButton
+                      icon={<ChevronUp className="w-4 h-4" />}
+                      label="Move slide earlier"
+                      variant="muted"
+                      size="sm"
+                      shape="tight"
                       onClick={() => moveImage(currentImageIndex, -1)}
                       disabled={currentImageIndex === 0}
-                      className="p-1.5 text-slate-500 disabled:opacity-30 hover:bg-slate-200 rounded-sm transition-colors"
                       {...tourAttr('gl-editor.slide-earlier')}
-                      aria-label="Move slide earlier"
-                    >
-                      <ChevronUp className="w-4 h-4" />
-                    </button>
-                    <button
+                    />
+                    <IconButton
+                      icon={<ChevronDown className="w-4 h-4" />}
+                      label="Move slide later"
+                      variant="muted"
+                      size="sm"
+                      shape="tight"
                       onClick={() => moveImage(currentImageIndex, 1)}
                       disabled={currentImageIndex === imageUrls.length - 1}
-                      className="p-1.5 text-slate-500 disabled:opacity-30 hover:bg-slate-200 rounded-sm transition-colors"
                       {...tourAttr('gl-editor.slide-later')}
-                      aria-label="Move slide later"
-                    >
-                      <ChevronDown className="w-4 h-4" />
-                    </button>
+                    />
                   </div>
                 )}
                 <button
@@ -736,14 +694,6 @@ export const GuidedLearningEditorContextPane = React.memo(
   glContextPanePropsEqual
 );
 
-// ─── Detail pane ─────────────────────────────────────────────────────────────
-
-/**
- * Slice comparator for the detail pane — same contract as
- * `glContextPanePropsEqual`. `selectedStepId` also covers the identity of
- * `deleteStep` (which closes over it); the other callbacks the pane uses
- * are referentially stable.
- */
 const glDetailPanePropsEqual = (prev: PaneProps, next: PaneProps): boolean =>
   prev.state.steps === next.state.steps &&
   prev.state.selectedStep === next.state.selectedStep &&
@@ -771,7 +721,6 @@ export const GuidedLearningEditorDetailPane = React.memo(
     } = state;
 
     const showNavigator = steps.length > 0;
-    // O(1) lookup instead of an O(n) findIndex per keystroke.
     const stepIndexById = useMemo(() => {
       const map = new Map<string, number>();
       steps.forEach((s, i) => map.set(s.id, i));
@@ -781,10 +730,6 @@ export const GuidedLearningEditorDetailPane = React.memo(
       ? (stepIndexById.get(selectedStepId) ?? -1) + 1
       : 0;
 
-    // Stable handler so the memoized navigator pills don't all re-render on
-    // slide changes. `setCurrentImageIndex` is called unconditionally —
-    // React bails out on same-value setState, so this matches the previous
-    // "only set when different" behavior.
     const handleNavigatorSelect = useCallback(
       (step: GuidedLearningStep) => {
         setCurrentImageIndex(step.imageIndex);
@@ -828,17 +773,19 @@ export const GuidedLearningEditorDetailPane = React.memo(
                 <p className="text-sm max-w-xs">No hotspots on this image.</p>
               )}
               {imageUrls.length > 0 && !addingStep && (
-                <button
+                <Button
                   {...tourAttr('gl-editor.add-step')}
                   onClick={() => {
                     setSelectedStepId(null);
                     setAddingStep(true);
                   }}
-                  className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-lg text-sm transition-colors"
+                  type="button"
+                  textCase="sentence"
+                  className="mt-4"
                 >
                   <Plus className="w-4 h-4" />
                   Add hotspot
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -849,8 +796,6 @@ export const GuidedLearningEditorDetailPane = React.memo(
   glDetailPanePropsEqual
 );
 
-// ─── Step navigator (sortable pill strip) ────────────────────────────────────
-
 interface StepNavigatorProps {
   steps: GuidedLearningStep[];
   selectedStepId: string | null;
@@ -860,7 +805,6 @@ interface StepNavigatorProps {
   onReorder: (next: GuidedLearningStep[]) => void;
 }
 
-/** Hoisted so SortableList's memoized id array survives re-renders. */
 const getStepId = (s: GuidedLearningStep) => s.id;
 
 interface StepPillProps {
@@ -873,13 +817,6 @@ interface StepPillProps {
   dragHandleListeners: Record<string, (event: Event) => void> | undefined;
 }
 
-/**
- * Memo comparator for the navigator pills. Compares the step by reference
- * (an edit replaces the step object) and intentionally EXCLUDES the
- * drag-handle props: dnd-kit recreates `attributes`/`listeners` objects on
- * every render, but for a given sortable id they are functionally
- * equivalent, so comparing them would defeat the memo.
- */
 const stepPillPropsEqual = (
   prev: StepPillProps,
   next: StepPillProps
@@ -944,9 +881,9 @@ const StepNavigator: React.FC<StepNavigatorProps> = ({
   return (
     <div className="px-4 py-2.5 border-b border-slate-200 bg-white shrink-0">
       <div className="flex items-center justify-between mb-1.5">
-        <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+        <SectionLabel as="span" tracking="wider" block={false}>
           Step order
-        </span>
+        </SectionLabel>
       </div>
       <SortableList
         items={steps}
@@ -970,8 +907,6 @@ const StepNavigator: React.FC<StepNavigatorProps> = ({
   );
 };
 
-// ─── Live interaction preview (spotlight + zoom extent) ──────────────────────
-
 interface InteractionPreviewOverlayProps {
   step: GuidedLearningStep | null;
   dragPreview: { stepId: string; xPct: number; yPct: number } | null;
@@ -986,14 +921,6 @@ interface InteractionPreviewOverlayProps {
   } | null;
 }
 
-/**
- * Live-renders the selected step's player visuals on the editor canvas:
- * the spotlight overlay (image-relative radius once the load-time v2
- * conversion has run, legacy container-relative until/unless it does — so
- * the preview always matches what save will persist) and a dashed outline
- * approximating what a pan-zoom step will frame — exact only when the
- * player container matches this canvas's aspect ratio.
- */
 const InteractionPreviewOverlay: React.FC<InteractionPreviewOverlayProps> = ({
   step,
   dragPreview,
@@ -1027,8 +954,6 @@ const InteractionPreviewOverlay: React.FC<InteractionPreviewOverlayProps> = ({
     : null;
 
   return (
-    // zIndex 0 traps the spotlight SVG's z-20 inside this stacking context
-    // so hotspot markers (later in DOM order) stay clickable above it.
     <div
       className="absolute inset-0 pointer-events-none"
       style={{ zIndex: 0 }}
@@ -1077,8 +1002,6 @@ const InteractionPreviewOverlay: React.FC<InteractionPreviewOverlayProps> = ({
   );
 };
 
-// ─── Draggable hotspot marker ────────────────────────────────────────────────
-
 interface HotspotMarkerProps {
   step: GuidedLearningStep;
   stepNumber: number;
@@ -1100,10 +1023,6 @@ interface HotspotMarkerProps {
 
 const DRAG_THRESHOLD_PX = 4;
 
-// Plain React.memo: with id/step-based callbacks every prop is referentially
-// stable between renders, so typing in the step editor re-renders only the
-// edited step's marker (its `step` object is replaced) — not every marker
-// on the canvas.
 const HotspotMarker = React.memo(function HotspotMarker({
   step,
   stepNumber,
@@ -1114,15 +1033,11 @@ const HotspotMarker = React.memo(function HotspotMarker({
   onMove,
   onDragPreview,
 }: HotspotMarkerProps) {
-  // Local position used during a drag so the marker tracks the cursor; steps
-  // without a live preview skip onDragPreview, avoiding parent re-renders.
-  // Cleared on pointer-up; the next render reads from the persisted step.
   const [dragPos, setDragPos] = useState<{ xPct: number; yPct: number } | null>(
     null
   );
   const xPct = dragPos?.xPct ?? step.xPct;
   const yPct = dragPos?.yPct ?? step.yPct;
-  // Only these interaction types render a live preview overlay while dragging.
   const hasLivePreview =
     step.interactionType === 'spotlight' ||
     step.interactionType === 'pan-zoom' ||
@@ -1159,7 +1074,6 @@ const HotspotMarker = React.memo(function HotspotMarker({
         const dy = ev.clientY - startY;
         if (dx * dx + dy * dy < DRAG_THRESHOLD_PX * DRAG_THRESHOLD_PX) return;
         dragged = true;
-        // Select on drag-start so the dragged step's preview renders live.
         onSelect(step.id);
       }
       const next = computePct(ev.clientX, ev.clientY);

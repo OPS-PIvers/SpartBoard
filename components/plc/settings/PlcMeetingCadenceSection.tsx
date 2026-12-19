@@ -1,5 +1,4 @@
-// PLC Settings: the recurring meeting schedule (leads and co-leads edit, everyone else reads).
-
+import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Plc, PlcMeetingCadence, PlcMeetingFrequency } from '@/types';
@@ -10,6 +9,7 @@ import { isPlcLeadOrCoLead } from '@/utils/plc';
 import { zonedDateKey } from '@/utils/plcHomeTime';
 import { describeMeetingCadence, weekdayName } from '@/utils/plcMeetingCadence';
 import { tourAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 interface Draft {
   frequency: PlcMeetingFrequency;
@@ -43,7 +43,6 @@ function draftFrom(cadence: PlcMeetingCadence | undefined): Draft {
   };
 }
 
-/** Move/skip overrides only survive while the dates they name are still on the schedule. */
 function cadenceFromDraft(
   draft: Draft,
   previous: PlcMeetingCadence | undefined
@@ -123,13 +122,11 @@ const CadenceEditor: React.FC<{ plc: Plc }> = ({ plc }) => {
           {t('plcDashboard.meetingCadence.frequency', {
             defaultValue: 'Repeats',
           })}
-          <select
-            {...tourAttr('plc-settings.cadence-frequency')}
-            className={inputClass}
+          <Select
+            anchor={tourAttr('plc-settings.cadence-frequency')}
             value={draft.frequency}
-            onChange={(e) =>
-              set('frequency', e.target.value as PlcMeetingFrequency)
-            }
+            onChange={(value) => set('frequency', value)}
+            className="mt-1"
           >
             <option value="weekly">
               {t('plcDashboard.meetingCadence.weekly', {
@@ -146,18 +143,18 @@ const CadenceEditor: React.FC<{ plc: Plc }> = ({ plc }) => {
                 defaultValue: 'Once a month',
               })}
             </option>
-          </select>
+          </Select>
         </label>
         {draft.frequency === 'monthlyNthWeekday' && (
           <label className={labelClass}>
             {t('plcDashboard.meetingCadence.whichWeek', {
               defaultValue: 'Week of the month',
             })}
-            <select
-              {...tourAttr('plc-settings.cadence-nth')}
-              className={inputClass}
-              value={draft.nth}
-              onChange={(e) => set('nth', Number(e.target.value))}
+            <Select
+              anchor={tourAttr('plc-settings.cadence-nth')}
+              value={String(draft.nth)}
+              onChange={(value) => set('nth', Number(value))}
+              className="mt-1"
             >
               {NTH_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -166,23 +163,23 @@ const CadenceEditor: React.FC<{ plc: Plc }> = ({ plc }) => {
                   })}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         <label className={labelClass}>
           {t('plcDashboard.meetingCadence.day', { defaultValue: 'Day' })}
-          <select
-            {...tourAttr('plc-settings.cadence-weekday')}
-            className={inputClass}
-            value={draft.weekday}
-            onChange={(e) => set('weekday', Number(e.target.value))}
+          <Select
+            anchor={tourAttr('plc-settings.cadence-weekday')}
+            value={String(draft.weekday)}
+            onChange={(value) => set('weekday', Number(value))}
+            className="mt-1"
           >
             {[0, 1, 2, 3, 4, 5, 6].map((d) => (
               <option key={d} value={d}>
                 {weekdayName(d, i18n.language)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className={labelClass}>
           {t('plcDashboard.meetingCadence.time', { defaultValue: 'Time' })}
@@ -225,28 +222,31 @@ const CadenceEditor: React.FC<{ plc: Plc }> = ({ plc }) => {
         />
       </label>
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
           {...tourAttr('plc-settings.cadence-save')}
           type="submit"
           disabled={busy || !valid}
-          className="rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-blue-dark disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/50 focus-visible:ring-offset-2"
+          textCase="sentence"
+          size="sm"
         >
           {t('plcDashboard.meetingCadence.save', {
             defaultValue: 'Save schedule',
           })}
-        </button>
+        </Button>
         {cadence && (
-          <button
+          <Button
             {...tourAttr('plc-settings.cadence-clear')}
             type="button"
             disabled={busy}
             onClick={() => void save(null)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/50 focus-visible:ring-offset-2"
+            variant="outline"
+            textCase="sentence"
+            size="sm"
           >
             {t('plcDashboard.meetingCadence.remove', {
               defaultValue: 'Remove schedule',
             })}
-          </button>
+          </Button>
         )}
       </div>
     </form>

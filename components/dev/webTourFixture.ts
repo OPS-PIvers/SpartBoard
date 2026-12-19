@@ -1,9 +1,7 @@
-// The fixture web tour the playback harness sends, shaped like the hub's `web-tour/start` message.
 import { WEB_TOUR_FIXTURE_PATH } from './WebTourFixtureSite';
 
 type Picture = { mime: 'image/png'; data: string; w: number; h: number };
 
-/** A labelled grey card standing in for a recorded screenshot. */
 export function fixturePicture(label: string): Picture | undefined {
   const canvas = document.createElement('canvas');
   canvas.width = 320;
@@ -52,11 +50,9 @@ export function fixtureTourStart(
       setId: 'fixture-web-tour',
       version: 1,
       title: 'Fixture web tour',
-      // Where Share sits in its picture (the drawn box), for Show me where's ring (protocol 12).
       ...(withTargets
         ? { targets: { share: { x: 0.3125, y: 0.3333, w: 0.375, h: 0.3333 } } }
         : {}),
-      // Markup drawn over the Share picture, which Show me where shows (protocol 12).
       markup: {
         share: [
           { id: 'm1', kind: 'number' as const, x: 0.22, y: 0.5, n: 1 },

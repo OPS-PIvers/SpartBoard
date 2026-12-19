@@ -1,4 +1,5 @@
 import { isImeComposing } from '@/utils/imeComposing';
+import { TextField } from '@/components/common/TextField';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, QrCode, X, ArrowLeft, Check } from 'lucide-react';
 import { GlassCard } from '@/components/common/GlassCard';
@@ -19,6 +20,8 @@ import {
   LinkShapePicker,
   type LinkShape,
 } from '@/components/widgets/UrlWidget/LinkShapePicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 export type UrlPickerSelection =
   | { type: 'qr' }
@@ -53,10 +56,6 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
   const [shape, setShape] = useState<LinkShape>('rectangle');
   const [imageUrl, setImageUrl] = useState<string | undefined>(undefined);
 
-  // If the teacher uploads a background image but then closes the modal or
-  // switches back to QR without confirming, the upload would otherwise stay
-  // as an orphaned blob in Drive/Storage. Track the staged URL and delete on
-  // unmount unless `handleConfirm` claimed it first.
   const { deleteFile } = useStorage();
   const stagedImageRef = useRef<string | undefined>(undefined);
   const deleteFileRef = useRef(deleteFile);
@@ -86,9 +85,6 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
       : url;
 
   const handleConfirm = () => {
-    // The selected image is now owned by the caller (it gets persisted into a
-    // new URL widget). Clear the cleanup ref BEFORE notifying so the unmount
-    // effect can't race and delete a file the parent just took ownership of.
     stagedImageRef.current = undefined;
     onSelect({
       type: 'url',
@@ -113,21 +109,27 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
         <div className="flex items-center justify-between px-6 pt-6 pb-4">
           <div className="flex items-center gap-2">
             {stage === 'customize' && (
-              <button
+              <IconButton
+                icon={<ArrowLeft className="w-4 h-4" />}
+                label="Back"
+                size="sm"
+                shape="square"
                 onClick={() => setStage('choose')}
                 {...tourAttr('dock.url-picker-back')}
-                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
-                aria-label="Back"
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </button>
+              />
             )}
             <div>
-              <h3 className="text-sm font-black uppercase tracking-widest text-slate-800">
+              <SectionLabel
+                as="h3"
+                size="sm"
+                weight="black"
+                tone="ink"
+                space="none"
+              >
                 {stage === 'choose'
                   ? 'How should this link be displayed?'
                   : 'Customize your link'}
-              </h3>
+              </SectionLabel>
               <p className="text-xs text-slate-500 mt-0.5 font-bold">
                 {stage === 'choose'
                   ? 'Pick a widget type for this link'
@@ -135,21 +137,21 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <IconButton
+            icon={<X className="w-4 h-4" />}
+            label="Close"
+            size="sm"
+            shape="square"
             onClick={onClose}
             {...tourAttr('dock.url-picker-close')}
-            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
-            aria-label="Close"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          />
         </div>
 
         {/* URL preview — React renders {preview} as a text node, so no XSS risk */}
         <div className="mx-6 mb-5 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl">
-          <p className="text-xs text-slate-500 font-black uppercase tracking-widest mb-1.5">
+          <SectionLabel as="p" size="xs" weight="black">
             Pasted link
-          </p>
+          </SectionLabel>
           <p className="text-sm text-slate-700 font-bold leading-relaxed whitespace-pre-wrap wrap-break-word">
             {preview}
           </p>
@@ -184,9 +186,15 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
                 <QrCode className="w-5 h-5 text-white" />
               </div>
               <div>
-                <p className="text-xs font-black uppercase tracking-widest text-brand-blue-dark">
+                <SectionLabel
+                  as="p"
+                  size="xs"
+                  weight="black"
+                  tone="brandDark"
+                  space="none"
+                >
                   QR Code
-                </p>
+                </SectionLabel>
                 <p className="text-xxs text-brand-blue-primary font-bold mt-0.5 leading-tight">
                   Scannable by student devices
                 </p>
@@ -243,36 +251,35 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
 
             {/* Title input */}
             <div>
-              <label className="block text-xs font-black text-slate-700 mb-1.5 uppercase tracking-widest">
+              <SectionLabel size="xs" weight="black" tone="strong">
                 Title (Optional)
-              </label>
-              <input
-                type="text"
+              </SectionLabel>
+              <TextField
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={setTitle}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !isImeComposing(e)) handleConfirm();
                 }}
                 autoFocus
-                {...tourAttr('dock.url-picker-title')}
+                anchor={tourAttr('dock.url-picker-title')}
                 placeholder="e.g. Class Website"
-                className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
+                className="font-semibold"
               />
             </div>
 
             {/* Shape picker */}
             <div>
-              <label className="block text-xs font-black text-slate-700 mb-1.5 uppercase tracking-widest">
+              <SectionLabel size="xs" weight="black" tone="strong">
                 Shape
-              </label>
+              </SectionLabel>
               <LinkShapePicker shape={shape} onChange={setShape} />
             </div>
 
             {/* Icon picker */}
             <div>
-              <label className="block text-xs font-black text-slate-700 mb-1.5 uppercase tracking-widest">
+              <SectionLabel size="xs" weight="black" tone="strong">
                 Icon
-              </label>
+              </SectionLabel>
               <div className="grid grid-cols-10 gap-1.5 max-h-32 overflow-y-auto p-1">
                 {URL_ICONS.map(({ id, label, icon: Icon }) => (
                   <button
@@ -297,9 +304,9 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
 
             {/* Background — color or image */}
             <div>
-              <label className="block text-xs font-black text-slate-700 mb-1.5 uppercase tracking-widest">
+              <SectionLabel size="xs" weight="black" tone="strong">
                 Background
-              </label>
+              </SectionLabel>
               <LinkBackgroundInput
                 color={color}
                 imageUrl={imageUrl}

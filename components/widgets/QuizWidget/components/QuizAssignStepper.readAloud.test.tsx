@@ -17,7 +17,7 @@ const authWith = (features: string[]) =>
     canAccessFeature: (id: string) => features.includes(id),
   }) as unknown as React.ContextType<typeof AuthContext>;
 
-const BOTH = ['quiz-read-aloud', 'class-read-aloud'];
+const BOTH = ['quiz-read-aloud'];
 
 const Harness: React.FC<{
   features?: string[];
@@ -106,16 +106,13 @@ describe('QuizAssignStepper whole-class read aloud', () => {
     ).toBeNull();
   });
 
-  it.each([[['quiz-read-aloud']], [['class-read-aloud']], [[]]])(
-    'is left out without both read aloud flags (%j)',
-    (features) => {
-      render(<Harness features={features} />);
-      openLast();
-      expect(
-        screen.queryByRole('switch', { name: 'Read aloud for entire class' })
-      ).toBeNull();
-    }
-  );
+  it('is left out without read aloud', () => {
+    render(<Harness features={[]} />);
+    openLast();
+    expect(
+      screen.queryByRole('switch', { name: 'Read aloud for entire class' })
+    ).toBeNull();
+  });
 
   it('is left out for staff', () => {
     render(<Harness staff />);

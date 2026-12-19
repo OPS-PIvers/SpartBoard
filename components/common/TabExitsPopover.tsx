@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import type { TabExit } from '@/types';
 import { AuthContext } from '@/context/AuthContextValue';
-import { BadgePopover } from './BadgePopover';
+import { Popover } from './Popover';
 import {
   TAB_EXIT_STATUS_LABEL,
   describeTabExit,
@@ -16,7 +16,6 @@ interface TabExitsPopoverProps {
   studentName: string;
   completed: boolean;
   sessionEnded: boolean;
-  /** The warning badge; becomes the button that opens the log. */
   children: React.ReactNode;
 }
 
@@ -27,7 +26,6 @@ const formatClock = (ms: number) =>
     second: '2-digit',
   });
 
-/** Ticks once a second while an exit is still open. */
 function useNow(live: boolean): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -112,11 +110,6 @@ export const TabExitLog: React.FC<
   );
 };
 
-/**
- * Makes a student's tab-warning count clickable, opening every exit with its
- * time away (docs/plans/shipped/TAB_AWAY_TIMER.md §2.6). Without the tab-away-timer
- * flag it renders the count unchanged.
- */
 export const TabExitsPopover: React.FC<TabExitsPopoverProps> = ({
   children,
   studentName,
@@ -126,25 +119,22 @@ export const TabExitsPopover: React.FC<TabExitsPopoverProps> = ({
     useContext(AuthContext)?.canAccessFeature?.('tab-away-timer') === true;
   if (!enabled) return <>{children}</>;
   return (
-    <BadgePopover
+    <Popover
       triggerLabel={`Show when ${studentName} left`}
-      dialogLabel={`Times ${studentName} left`}
-      panel={
-        <>
-          <p className="mb-2 font-bold text-slate-800">
-            {studentName} left {logProps.warnings}{' '}
-            {logProps.warnings === 1 ? 'time' : 'times'}
-          </p>
-          <TabExitLog {...logProps} />
-        </>
-      }
+      label={`Times ${studentName} left`}
+      trigger={children}
     >
-      {children}
-    </BadgePopover>
+      <>
+        <p className="mb-2 font-bold text-slate-800">
+          {studentName} left {logProps.warnings}{' '}
+          {logProps.warnings === 1 ? 'time' : 'times'}
+        </p>
+        <TabExitLog {...logProps} />
+      </>
+    </Popover>
   );
 };
 
-/** Live "Away 0:23" for a student who is off the page right now. */
 export const AwayNowChip: React.FC<{
   exits: TabExit[] | undefined;
   completed: boolean;

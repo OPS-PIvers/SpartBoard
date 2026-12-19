@@ -15,20 +15,16 @@ export interface PlaceCalloutInput {
   target: PxRect;
   container: Size;
   prefer?: Side;
-  /** Container px for the box centre; absent = auto placement. */
   pinned?: Point;
   padding?: number;
   offset?: number;
-  /** Narrowest width auto placement may shrink to before accepting overlap. */
   minWidth?: number;
-  /** Other UI auto placement keeps clear of when it can, such as the dock. */
   obstacles?: readonly PxRect[];
 }
 
 export interface CalloutPlacement {
   left: number;
   top: number;
-  /** Box width after any shrink; equals box.w unless auto placement narrowed it. */
   width: number;
   side: Side;
   arrow: CalloutArrowGeometry;
@@ -37,7 +33,6 @@ export interface CalloutPlacement {
 export interface CalloutArrowGeometry {
   from: Point;
   to: Point;
-  /** Unit outward normal of the box edge the line leaves from. */
   normal: Point;
 }
 
@@ -63,7 +58,6 @@ function nearestPointOnRect(p: Point, r: PxRect): Point {
   };
 }
 
-/** Outward normal of the box edge `p` lies on; corners pick the axis facing `toward`. */
 function edgeNormal(p: Point, box: PxRect, toward: Point): Point {
   const onLeft = p.x <= box.x;
   const onRight = p.x >= box.x + box.w;
@@ -76,12 +70,10 @@ function edgeNormal(p: Point, box: PxRect, toward: Point): Point {
   const useX = horizontal && (!vertical || Math.abs(dx) >= Math.abs(dy));
   if (useX) return { x: onLeft ? -1 : 1, y: 0 };
   if (vertical) return { x: 0, y: onTop ? -1 : 1 };
-  // Target overlaps the box: head straight for it.
   const len = Math.hypot(dx, dy);
   return len > 0 ? { x: dx / len, y: dy / len } : { x: 0, y: 1 };
 }
 
-/** Arrow from the box edge nearest the target to the target edge nearest that point. */
 export function arrowBetween(
   box: PxRect,
   target: PxRect
@@ -95,7 +87,6 @@ export function arrowBetween(
   return { from, to, normal: edgeNormal(from, box, to) };
 }
 
-/** True when the target's centre lies inside the box, so no connector is drawn. */
 export function boxCoversTarget(box: PxRect, target: PxRect): boolean {
   const cx = target.x + target.w / 2;
   const cy = target.y + target.h / 2;
@@ -104,7 +95,6 @@ export function boxCoversTarget(box: PxRect, target: PxRect): boolean {
   );
 }
 
-/** Connector from the real box rect to its target; null when the box covers the target. */
 export function connectorFor(
   box: PxRect,
   target: PxRect
@@ -115,18 +105,15 @@ export function connectorFor(
 export interface LeaderCurve {
   c1: Point;
   c2: Point;
-  /** Unit tangent of the curve where it meets the target. */
   endTangent: Point;
 }
 
-/** Control points so a line leaves the box square to its edge and bends into the target. */
 export function leaderCurve(
   from: Point,
   normal: Point,
   to: Point
 ): LeaderCurve {
   const chord = Math.hypot(to.x - from.x, to.y - from.y);
-  // ~40% of the chord, eased toward 0 under 48px so short lines stay nearly straight.
   const d = 0.4 * chord * Math.min(1, chord / 48);
   const c1 = { x: from.x + normal.x * d, y: from.y + normal.y * d };
   const bx = c1.x - to.x;
@@ -181,7 +168,6 @@ function candidateFor(
     fits = maxY >= minY && left >= minX && left <= maxX;
   }
   if (!fits) {
-    // Out of room on this side: fall back to clamping inside the container.
     left = clamp(left, minX, maxX);
     top = clamp(top, minY, maxY);
   }
@@ -197,7 +183,6 @@ function sideOf(box: PxRect, t: PxRect): Side {
   return nx >= 0 ? 'right' : 'left';
 }
 
-/** Places a callout box so it never covers its target when any side has room. */
 export function placeCallout(input: PlaceCalloutInput): CalloutPlacement {
   const {
     box,
@@ -237,7 +222,6 @@ export function placeCallout(input: PlaceCalloutInput): CalloutPlacement {
       candidateFor(side, box, target, container, padding, offset)
     );
   }
-  // Shrink toward minWidth (text reflows taller) before accepting any overlap.
   if (box.w > minWidth) {
     for (const side of order) {
       let room: number;
@@ -259,7 +243,6 @@ export function placeCallout(input: PlaceCalloutInput): CalloutPlacement {
   const clearOfTarget = candidates.filter(
     (c) => c.fits && rectOverlapArea(c.rect, target) === 0
   );
-  // Clear of the target first, then the one covering the least surrounding UI.
   const fitting = clearOfTarget.reduce<Candidate | undefined>(
     (acc, c) => (!acc || blocked(c.rect) < blocked(acc.rect) ? c : acc),
     undefined
@@ -287,13 +270,11 @@ export function placeCallout(input: PlaceCalloutInput): CalloutPlacement {
   };
 }
 
-/** Banners sit at the bottom when the target's centre is in the top 40%. */
 export function placeBanner(target: PxRect, container: Size): 'top' | 'bottom' {
   const cy = target.y + target.h / 2;
   return cy < container.h * 0.4 ? 'bottom' : 'top';
 }
 
-/** Centred unless that covers the target, else the centre of the freest quadrant. */
 export function placePopover(
   box: Size,
   target: PxRect,
@@ -334,13 +315,10 @@ export function placePopover(
 }
 
 export interface TetherArrow {
-  /** The box edge the arrow sticks out of. */
   edge: Side;
-  /** Px from the edge's start (left or top) to the arrow's point. */
   offset: number;
 }
 
-/** Keeps a tether arrow clear of the box's rounded corners. */
 export const TETHER_INSET = 20;
 
 const OPPOSITE: Record<Side, Side> = {
@@ -350,7 +328,6 @@ const OPPOSITE: Record<Side, Side> = {
   right: 'left',
 };
 
-/** Arrow on the box edge facing a target that sits wholly past that edge; null when they overlap. */
 export function tetherFor(box: PxRect, target: PxRect): TetherArrow | null {
   if (rectOverlapArea(box, target) > 0) return null;
   const edge = OPPOSITE[sideOf(box, target)];

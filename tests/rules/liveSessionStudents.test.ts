@@ -1,17 +1,3 @@
-// Firestore security-rules tests for `sessions/{userId}/students/{studentId}`
-// (the live-session join roster written by hooks/useLiveSession.ts).
-//
-// Contract under test:
-//   - create: only the joining student (auth.uid == studentId), payload exactly
-//     {pin, status, joinedAt, lastActive, code}, where `code` is the session's current code and
-//     the session is live. Holding that record is what lets a student read the session doc.
-//   - update: teacher/admin may set `status` to any value (freeze, disconnect sweep); the owning
-//     student may only mark themselves disconnected, or rejoin with the full shape while not frozen.
-//   - session doc: never listable; get only for the owner, admins, and a student whose record
-//     holds the current code (so a stale record from an earlier session reads nothing).
-//
-// Requires a running Firestore emulator. Invoke via: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -411,11 +397,6 @@ describe('live session students — update', () => {
   });
 
   it('allows the owning student to rejoin by overwriting the full doc (setDoc over an existing record)', async () => {
-    // joinSession's rejoin path (persisted anonymous auth across a page
-    // refresh) calls setDoc with the full {pin, status, joinedAt,
-    // lastActive} shape against a doc that already exists — Firestore
-    // evaluates that as an update, not a create, so the rule must permit
-    // this exact shape for the owning student, not just a status-only diff.
     await assertSucceeds(
       setDoc(studentRef(asStudent(STUDENT_UID), STUDENT_UID), {
         pin: '9999',

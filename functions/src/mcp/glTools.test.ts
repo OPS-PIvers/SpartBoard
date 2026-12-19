@@ -479,7 +479,6 @@ describe('Guided Learning slide changes', () => {
       { urls: ['B', 'D'], paths: [], driveIds: ['d1', 'd2'] }
     );
     expect(next.imageUrls).toEqual(['a', 'B', 'c', 'D']);
-    // The replaced video is now a picture, so no slide needs kinds or trims.
     expect(next.imageKinds).toBeUndefined();
     expect(next.videoTrims).toBeUndefined();
     expect(next.driveFileIds).toEqual(['d1', 'd2']);

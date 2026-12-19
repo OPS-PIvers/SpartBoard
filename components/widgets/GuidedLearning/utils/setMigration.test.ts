@@ -116,7 +116,6 @@ function makeStep(over: Partial<GuidedLearningStep>): GuidedLearningStep {
   };
 }
 
-// Wide 1600x900 image letterboxed in a tall 300x400 container.
 function measurement(): SlideMeasurement {
   const containerWidth = 300;
   const containerHeight = 400;
@@ -148,7 +147,6 @@ describe('convertLegacySpotlightRadii', () => {
     const converted = convertLegacySpotlightRadii(steps, new Map([[0, m]]));
     if (!converted) throw new Error('expected conversion to succeed');
     const radius = converted[0].spotlightRadius ?? 0;
-    // v2 player math renders the converted radius at the legacy size.
     expect(
       toContainerSpotlightRadiusPct(
         radius,

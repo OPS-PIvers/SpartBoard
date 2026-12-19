@@ -2,8 +2,6 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 
-// Captures the observed target + callback so a test can fire a resize by
-// hand — the global tests/setup.ts stub is a pure no-op and never invokes it.
 class ResizeObserverSpy {
   static instances: ResizeObserverSpy[] = [];
   observe = vi.fn();
@@ -58,23 +56,11 @@ describe('OverflowMenu', () => {
     expect(trigger).toHaveFocus();
   });
 
-  // Regression test for a missing-stopPropagation bug: the menu is portalled
-  // to document.body (outside any `.widget` DraggableWindow ancestor), so an
-  // unstopped Escape here bubbles all the way to DashboardView's global
-  // window-level Escape handler. That handler finds no `.widget` ancestor for
-  // the portalled menu item and falls back to targeting the topmost z-index
-  // widget on the board, silently minimizing an unrelated widget (e.g. a
-  // running timer) just because the user dismissed this menu. This mirrors
-  // the same bug class already fixed in ToolDockItem/RemoteControlMenu/
-  // ClassRosterMenu (#2266) and BoardNavFab/CollectionSwitcherMenu/
-  // BoardActionsFab (#2289) — see tests/components/layout/ToolDockItem.test.tsx.
   it('does not leak the Escape keydown to window-level listeners (would otherwise let DashboardView minimize an unrelated widget)', () => {
     render(<OverflowMenu items={[{ label: 'Export', onClick: vi.fn() }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
     expect(screen.getByRole('menu')).toBeInTheDocument();
 
-    // Stand-in for DashboardView's `window.addEventListener('keydown', ...)`
-    // global handler.
     const windowKeydownSpy = vi.fn();
     window.addEventListener('keydown', windowKeydownSpy);
 
@@ -107,11 +93,6 @@ describe('OverflowMenu', () => {
   });
 
   it('closes when the host widget resizes (e.g. Alt+M maximize/restore)', () => {
-    // Alt+M and Alt+R resize/reposition the widget without any pointerdown
-    // (so useClickOutside never fires) and without a window 'resize' event
-    // (so the scroll/resize listener above never fires either) — this menu
-    // is `position: fixed` and portalled to document.body, so it would
-    // otherwise keep floating at its stale, pre-resize coordinates.
     ResizeObserverSpy.instances.length = 0;
     vi.stubGlobal('ResizeObserver', ResizeObserverSpy);
     render(
@@ -124,7 +105,6 @@ describe('OverflowMenu', () => {
 
     expect(ResizeObserverSpy.instances).toHaveLength(1);
     const instance = ResizeObserverSpy.instances[0];
-    // A real ResizeObserver always fires once immediately on observe(), before any actual resize.
     act(() => {
       instance.callback([], instance);
     });
@@ -144,10 +124,7 @@ describe('OverflowMenu', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
-    // Menu is portalled to document.body, so query the document, not container.
     expect(document.querySelector('.animate-spin')).not.toBeNull();
-    // A loading item is aria-disabled (stays focusable/announced) and its
-    // onClick is guarded so it can't double-fire.
     expect(screen.getByRole('menuitem', { name: 'Export' })).toHaveAttribute(
       'aria-disabled',
       'true'

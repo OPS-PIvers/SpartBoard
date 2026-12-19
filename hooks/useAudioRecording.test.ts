@@ -74,7 +74,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Advances both the injected clock and the interval timers together. */
 function advance(ms: number) {
   act(() => {
     clock += ms;
@@ -82,7 +81,6 @@ function advance(ms: number) {
   });
 }
 
-/** Same, but flushes the microtask queue so an async start() settles. */
 async function advanceAsync(ms: number) {
   await act(async () => {
     clock += ms;
@@ -520,7 +518,6 @@ describe('useAudioRecording crash recovery', () => {
     expect(result.current.phase).toBe('reviewing');
     expect(result.current.take).toBe(take);
     expect(result.current.prepSecondsLeft).toBeNull();
-    // The prep countdown no longer runs once the take is restored.
     advance(10000);
     expect(result.current.phase).toBe('reviewing');
   });

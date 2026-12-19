@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Scissors } from 'lucide-react';
+import { Scissors } from 'lucide-react';
 import type { GuidedLearningVideoTrim } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 
-// ─── Video trim bar ──────────────────────────────────────────────────────────
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Spinner } from '@/components/common/Spinner';
 
 function formatTrimTime(totalSeconds: number): string {
   const m = Math.floor(totalSeconds / 60);
@@ -12,25 +13,14 @@ function formatTrimTime(totalSeconds: number): string {
   return `${m}:${s.toFixed(1).padStart(4, '0')}`;
 }
 
-/**
- * Dual-handle playback-range selector for the current video slide.
- * Non-destructive: writes `{start, end}` seconds via `onChange` (or `null`
- * when the handles cover the full video). Dragging a handle scrubs the
- * canvas video to that moment so the teacher can find cut points visually.
- */
 export const VideoTrimBar: React.FC<{
   videoRef: React.RefObject<HTMLVideoElement | null>;
-  /** Video duration in seconds; null while metadata is still loading. */
   duration: number | null;
   trim: GuidedLearningVideoTrim | null;
   onChange: (trim: GuidedLearningVideoTrim | null) => void;
 }> = ({ videoRef, duration, trim, onChange }) => {
   const { t } = useTranslation();
   const trackRef = useRef<HTMLDivElement>(null);
-  // Holds the in-flight drag's window listeners so they can be torn down if
-  // the bar unmounts mid-drag. The editor unmounts this on slide change
-  // (setTrimOpen(false)); without cleanup the orphaned onMove keeps firing
-  // and writes a trim to the *previous* slide's index.
   const dragRef = useRef<{
     onMove: (e: PointerEvent) => void;
     onUp: (e: PointerEvent) => void;
@@ -50,10 +40,7 @@ export const VideoTrimBar: React.FC<{
   if (duration === null) {
     return (
       <div className="flex items-center gap-2 text-xs font-medium text-slate-500 shrink-0">
-        <Loader2
-          className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none"
-          aria-hidden="true"
-        />
+        <Spinner size="xs" className="motion-reduce:animate-none" />
         {t('glStudio.trimLoading')}
       </div>
     );
@@ -64,8 +51,6 @@ export const VideoTrimBar: React.FC<{
   const end = Math.min(trim?.end ?? duration, duration);
 
   const commit = (nextStart: number, nextEnd: number) => {
-    // Full-range selection = no trim; drop the field instead of storing a
-    // degenerate {0, duration} that would block playback-rate edge cases.
     if (nextStart <= 0.05 && nextEnd >= duration - 0.05) {
       onChange(null);
       return;
@@ -88,9 +73,6 @@ export const VideoTrimBar: React.FC<{
     const track = trackRef.current;
     if (!track) return;
     e.preventDefault();
-    // Pause while scrubbing so the dragged frame holds still; always resume
-    // on release — the editor preview is a muted autoplay loop, and reading
-    // `paused` here races against the previous drag's async play().
     videoRef.current?.pause();
     const target = e.currentTarget;
     try {
@@ -101,7 +83,6 @@ export const VideoTrimBar: React.FC<{
 
     const timeAt = (clientX: number) => {
       const rect = track.getBoundingClientRect();
-      // A hidden/zero-width track would yield NaN and poison the trim state.
       if (rect.width === 0) return 0;
       const pct = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
       return pct * duration;
@@ -228,18 +209,18 @@ export const VideoTrimBar: React.FC<{
         {formatTrimTime(start)} – {formatTrimTime(end)}
         <span className="text-slate-400"> / {formatTrimTime(duration)}</span>
       </span>
-      <button
-        type="button"
-        {...tourAttr('gl-editor.trim-reset')}
+      <TextLinkButton
         onClick={() => {
           onChange(null);
           scrubTo(0);
         }}
         disabled={!trim}
-        className="text-xs font-bold text-slate-500 hover:text-slate-700 disabled:opacity-40 disabled:cursor-default transition-colors shrink-0"
+        anchor={tourAttr('gl-editor.trim-reset')}
+        tone="quiet"
+        className="shrink-0"
       >
         {t('glStudio.trimReset')}
-      </button>
+      </TextLinkButton>
     </div>
   );
 };

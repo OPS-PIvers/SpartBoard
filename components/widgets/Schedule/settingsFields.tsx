@@ -49,6 +49,8 @@ import { getTodayStr } from './utils';
 import { SortableScheduleItem } from './components/SortableScheduleItem';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { IconButton } from '@/components/common/IconButton';
 const DAYS = [
   { id: 0, label: 'Su', name: 'sunday' },
   { id: 1, label: 'M', name: 'monday' },
@@ -93,7 +95,6 @@ const buildDefaultSchedule = (items: ScheduleItem[]): DailySchedule => ({
   days: [],
 });
 
-// Starter and older items carry no id, which hid them from the editor; the first edit saves these ids.
 const withItemIds = (schedule: DailySchedule): DailySchedule =>
   schedule.items.every((item) => item.id)
     ? schedule
@@ -335,7 +336,6 @@ export const ScheduleListField: React.FC<{
       days: [],
     };
     if (config.items?.length && !config.schedules?.length) {
-      // 'default' is the legacy sentinel; a persisted schedule needs a real id.
       const migrated: DailySchedule = {
         ...buildDefaultSchedule(config.items),
         id: crypto.randomUUID(),
@@ -546,36 +546,38 @@ export const ScheduleListField: React.FC<{
                       ctx.widget.type
                     )}
                   />
-                  <button
-                    type="button"
+                  <IconButton
+                    icon={
+                      <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                    }
+                    label={translate(ctx, 'newSchedule')}
+                    variant="brand-hover"
+                    size="xs"
+                    shape="tight"
+                    className="shrink-0"
                     onClick={handleAddSchedule}
-                    className="shrink-0 rounded-sm p-1 text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-600"
-                    aria-label={translate(ctx, 'newSchedule')}
-                    title={translate(ctx, 'newSchedule')}
                     {...tourAttr(
                       'widget-settings.schedule.new-schedule',
                       ctx.widget.id,
                       ctx.widget.type
                     )}
-                  >
-                    <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <IconButton
+                    icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                    label={translate(ctx, 'deleteSchedule')}
+                    variant="danger-hover"
+                    size="xs"
+                    shape="tight"
+                    className="shrink-0"
                     onClick={() =>
                       void handleDeleteSchedule(selectedSchedule.id)
                     }
-                    className="shrink-0 rounded-sm p-1 text-slate-300 transition-colors hover:bg-red-50 hover:text-red-500"
-                    aria-label={translate(ctx, 'deleteSchedule')}
-                    title={translate(ctx, 'deleteSchedule')}
                     {...tourAttr(
                       'widget-settings.schedule.delete-schedule',
                       ctx.widget.id,
                       ctx.widget.type
                     )}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
+                  />
                 </div>
                 {schedules.length > 1 && (
                   <div
@@ -618,24 +620,25 @@ export const ScheduleListField: React.FC<{
                 )}
               </div>
               <div className="flex items-center justify-between border-t border-slate-100 pt-2">
-                <button
-                  type="button"
+                <TextLinkButton
                   onClick={() =>
                     saveItems(
                       selectedSchedule.id,
                       sortByTime(getItems(selectedSchedule.id))
                     )
                   }
-                  className="flex items-center gap-1 text-xxs font-medium text-slate-500 hover:text-slate-700"
-                  {...tourAttr(
+                  anchor={tourAttr(
                     'widget-settings.schedule.sort-events',
                     ctx.widget.id,
                     ctx.widget.type
                   )}
+                  tone="quiet"
+                  size="xxs"
+                  block
                 >
                   <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
                   {translate(ctx, 'sort')}
-                </button>
+                </TextLinkButton>
               </div>
               <div className="flex flex-col gap-2">
                 <DndContext
@@ -682,18 +685,20 @@ export const ScheduleListField: React.FC<{
                 {selectedSchedule.items.length === 0 ? (
                   <div className="rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 py-6 text-center text-slate-400">
                     <p className="text-xs">{translate(ctx, 'noEvents')}</p>
-                    <button
-                      type="button"
+                    <TextLinkButton
                       onClick={() => handleAddItem(selectedSchedule.id)}
-                      className="mt-1 text-xxs text-blue-500 hover:underline"
-                      {...tourAttr(
+                      anchor={tourAttr(
                         'widget-settings.schedule.add-event',
                         ctx.widget.id,
                         ctx.widget.type
                       )}
+                      tone="brand"
+                      size="xxs"
+                      underline
+                      className="mt-1"
                     >
                       {translate(ctx, 'addFirstEvent')}
-                    </button>
+                    </TextLinkButton>
                   </div>
                 ) : (
                   <div className="flex items-stretch gap-2 pt-0.5">

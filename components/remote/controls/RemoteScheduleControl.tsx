@@ -1,13 +1,13 @@
 import React, { useMemo } from 'react';
 import { Check, RotateCcw } from 'lucide-react';
 import { WidgetData, ScheduleConfig, ScheduleItem } from '@/types';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface RemoteScheduleControlProps {
   widget: WidgetData;
   updateWidget: (id: string, updates: Partial<WidgetData>) => void;
 }
 
-/** Returns the active schedule's items (handles both legacy items[] and schedules[]) */
 const getActiveItems = (config: ScheduleConfig): ScheduleItem[] => {
   if (config.schedules && config.schedules.length > 0) {
     const today = new Date().getDay();
@@ -25,7 +25,6 @@ export const RemoteScheduleControl: React.FC<RemoteScheduleControlProps> = ({
   const items = useMemo(() => getActiveItems(config), [config]);
 
   const toggleItem = (index: number) => {
-    // Handle both schedules[] and legacy items[]
     if (config.schedules && config.schedules.length > 0) {
       const today = new Date().getDay();
       const scheduleIdx = config.schedules.findIndex((s) =>
@@ -70,7 +69,6 @@ export const RemoteScheduleControl: React.FC<RemoteScheduleControlProps> = ({
     }
   };
 
-  // ⚡ Bolt Optimization: Use reduce instead of filter().length to avoid creating intermediate arrays on each render
   const doneCount = useMemo(
     () => items.reduce((acc, i) => acc + (i.done ? 1 : 0), 0),
     [items]
@@ -81,9 +79,9 @@ export const RemoteScheduleControl: React.FC<RemoteScheduleControlProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 shrink-0 border-b border-white/10">
         <div>
-          <div className="text-white/60 text-xs uppercase tracking-widest font-bold">
+          <SectionLabel as="div" size="xs" tone="onDark" space="none">
             Schedule
-          </div>
+          </SectionLabel>
           <div className="text-white/40 text-xs">
             {doneCount} / {items.length} done
           </div>

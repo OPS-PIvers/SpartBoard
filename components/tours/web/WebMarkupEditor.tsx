@@ -13,7 +13,6 @@ type Gesture =
   | { kind: 'move'; id: string; x: number; y: number; from: TourMarkupShape }
   | { kind: 'resize'; id: string; handle: Handle };
 
-/** Shapes smaller than this on both sides are a stray click, not a drawing. */
 const MIN_SIZE = 0.01;
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -36,7 +35,6 @@ const moved = (s: TourMarkupShape, dx: number, dy: number): TourMarkupShape => {
   };
 };
 
-/** A box from any two corners. */
 const boxBetween = (
   id: string,
   ax: number,
@@ -61,7 +59,6 @@ const resized = (
   if (s.kind === 'arrow')
     return handle === 'p1' ? { ...s, x1: x, y1: y } : { ...s, x2: x, y2: y };
   if (s.kind !== 'box') return s;
-  // The corner opposite the handle stays put.
   const ox = handle === 'nw' || handle === 'sw' ? s.x + s.w : s.x;
   const oy = handle === 'nw' || handle === 'ne' ? s.y + s.h : s.y;
   return boxBetween(s.id, ox, oy, x, y);
@@ -73,7 +70,6 @@ const tooSmall = (s: TourMarkupShape) =>
     Math.abs(s.x2 - s.x1) < MIN_SIZE &&
     Math.abs(s.y2 - s.y1) < MIN_SIZE);
 
-/** Draws, selects, moves, resizes and deletes markup over the stage picture; each finished gesture is one edit. */
 export const WebMarkupEditor: React.FC<{
   shapes: readonly TourMarkupShape[];
   width: number;

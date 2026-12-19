@@ -5,11 +5,8 @@ import {
   PAPER_HANDWRITTEN_FEATURE,
 } from './paperWritten';
 
-/** What import shows before it runs; mirrors `readPaperHandwritingQuota` on the server. */
 export interface PaperImportQuota {
-  /** Transcription is switched off for everyone. */
   disabled: boolean;
-  /** Pages left today; `Infinity` when unlimited. */
   remaining: number;
 }
 
@@ -18,7 +15,6 @@ export type ReadDocData = (
   id: string
 ) => Promise<Record<string, unknown> | undefined>;
 
-/** UTC day, matching the server's `ai_usage` counters. */
 export const paperQuotaDay = (nowMs: number) =>
   new Date(nowMs).toISOString().slice(0, 10);
 

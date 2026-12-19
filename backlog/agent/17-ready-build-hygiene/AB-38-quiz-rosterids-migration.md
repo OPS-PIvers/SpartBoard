@@ -1,0 +1,1 @@
+- **AB-38 Quiz `rosterIds` migration** (M, MED). M6: the `rosterIds` data migration. The edit modal's class list already uses `ClassChecklist`.

@@ -1,22 +1,3 @@
-/**
- * Regression test for verbatim-English translations in collection-UI namespaces.
- *
- * When the Collections / Boards modal, Share Collection, Import Shared
- * Collection, Sub Collections, Template Picker, Quick Access, and Style
- * features were added, their locale strings were planted as English text in DE,
- * ES, and FR instead of being translated. Because i18next resolves any stored
- * value — including a verbatim copy of the English source — the fallback
- * mechanism does NOT fire. Non-English teachers silently see English UI text
- * throughout these high-traffic panels.
- *
- * This test loads each locale JSON directly (not via i18next) and:
- *  1. Asserts all affected keys are present in DE, ES, and FR.
- *  2. Asserts that each translated value is NOT the same as the English source
- *     string (verbatim-copy detection).
- *
- * It was designed to FAIL before the fix (verbatim English) and PASS after.
- */
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
@@ -25,12 +6,6 @@ import fr from '@/locales/fr.json';
 
 type LocaleFile = typeof en;
 
-// ---------------------------------------------------------------------------
-// Keys that were verbatim English in DE / ES / FR prior to the fix.
-// Each entry is { namespace, key } matching the top-level JSON structure.
-// ---------------------------------------------------------------------------
-
-/** boardsModal keys that were untranslated (excluding nested menu.*) */
 const BOARDS_MODAL_KEYS = [
   'searchPlaceholder',
   'manageAll',
@@ -56,10 +31,8 @@ const BOARDS_MODAL_KEYS = [
   'createCollectionFailed',
 ] as const;
 
-/** boardsModal.menu keys that were untranslated */
 const BOARDS_MODAL_MENU_KEYS = ['setDefault', 'saveAsTemplate'] as const;
 
-/** shareCollection keys that were untranslated */
 const SHARE_COLLECTION_KEYS = [
   'subtitle',
   'copyModeHint',
@@ -79,7 +52,6 @@ const SHARE_COLLECTION_KEYS = [
   'substituteImportRejected',
 ] as const;
 
-/** importSharedCollection keys that were untranslated */
 const IMPORT_SHARED_COLLECTION_KEYS = [
   'title',
   'loading',
@@ -88,13 +60,10 @@ const IMPORT_SHARED_COLLECTION_KEYS = [
   'substituteOnly',
 ] as const;
 
-/** subCollections keys that were untranslated */
 const SUB_COLLECTIONS_KEYS = ['loading', 'loadError', 'openBoard'] as const;
 
-/** collectionMenu keys that were untranslated */
 const COLLECTION_MENU_KEYS = ['saveAsTemplate'] as const;
 
-/** templatePicker keys that were untranslated */
 const TEMPLATE_PICKER_KEYS = [
   'title',
   'loadError',
@@ -102,18 +71,11 @@ const TEMPLATE_PICKER_KEYS = [
   'kindCollection',
 ] as const;
 
-/** backgrounds keys that were untranslated */
 const BACKGROUNDS_KEYS = ['favoriteSaveFailed', 'uploadFailed'] as const;
 
-/** quickAccess keys that were untranslated */
 const QUICK_ACCESS_KEYS = ['title', 'emptyResults'] as const;
 
-/** style keys that were untranslated */
 const STYLE_KEYS = ['readOnlyNotice'] as const;
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 type RecordLike = Record<string, unknown>;
 
@@ -134,7 +96,6 @@ function assertTranslated(
   const enVal = enSection[key];
   const langVal = langSection?.[key];
 
-  // Only assert non-verbatim for string values; skip interpolation-only strings
   if (typeof enVal === 'string' && typeof langVal === 'string') {
     expect(
       langVal,
@@ -142,10 +103,6 @@ function assertTranslated(
     ).not.toBe(enVal);
   }
 }
-
-// ---------------------------------------------------------------------------
-// EN baseline — sanity check that our key lists match what EN actually has
-// ---------------------------------------------------------------------------
 
 describe('EN locale — collection-UI baseline', () => {
   it('has dropped the unused sidebar.boards keys', () => {
@@ -240,10 +197,6 @@ describe('EN locale — collection-UI baseline', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// DE / ES / FR parity + non-verbatim checks
-// ---------------------------------------------------------------------------
-
 describe.each([
   { code: 'de', locale: de as unknown as LocaleFile },
   { code: 'es', locale: es as unknown as LocaleFile },
@@ -272,8 +225,6 @@ describe.each([
       const langSection = (locale.boardsModal as RecordLike | undefined)
         ?.menu as RecordLike | undefined;
       for (const key of BOARDS_MODAL_MENU_KEYS) {
-        // Pass menu sub-object as section and bare key (not dotted) so
-        // toHaveProperty checks the key directly on the menu object.
         assertTranslated(
           locale,
           en,

@@ -1,0 +1,2 @@
+- [ ] **PT-415 🤖 Hidden-board timer ending** (AB-139). A timer on a hidden board can stay at 0 if the board closes within 10 seconds, and devices with wrong clocks can skip a timer's end action. Fixing it well means using server time for timers. Fix it now, or leave it? Recommended: leave it until a teacher reports it.
+  > Ask me on a decision card. If I say fix it, write the approach into AB-139 and move it to Ready.

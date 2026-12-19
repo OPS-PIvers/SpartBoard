@@ -1,5 +1,3 @@
-// Screen 1b: Manage targets (T17), the shared Modal with the team's targets, cutoffs and question tags.
-
 import React, { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -13,7 +11,9 @@ import {
   LEARNING_TARGETS,
   U3_TARGET_OF,
 } from './fixtures';
-import { INPUT, MenuSelect, META, SectionHead, TextLink } from './ui';
+import { INPUT, META, SectionHead, TextLink } from './ui';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 export const ManageTargetsModal: React.FC<{
   tagged: boolean;
@@ -67,9 +67,9 @@ export const ManageTargetsModal: React.FC<{
       />
 
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-200 pt-5">
-        <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
+        <SectionLabel as="span" size="xs" block={false}>
           Cutoffs
-        </span>
+        </SectionLabel>
         {(
           [
             ['Proficient at', DEFAULT_MASTERY_CUTOFFS.proficient],
@@ -95,13 +95,16 @@ export const ManageTargetsModal: React.FC<{
 
       <div className="mt-6 border-t border-slate-200 pt-5">
         <SectionHead title="Tag questions">
-          <MenuSelect
-            label="Assessment"
+          <Select
+            aria-label="Assessment"
             value="u3"
             options={[...ASSESSMENTS].reverse().map((a) => ({
               value: a.id,
               label: a.title,
             }))}
+            onChange={() => undefined}
+            look="quiet"
+            size="sm"
           />
           <span className={META}>
             {tagged ? questions.length : 0} of {questions.length} tagged

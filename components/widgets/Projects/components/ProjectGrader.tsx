@@ -1,19 +1,12 @@
-/**
- * ProjectGrader — the group grading queue.
- *
- * D22, now in the quiz free-response grader's chrome: the same
- * `EditorModalShell`, left queue rail, prev/skip/save-and-next footer and
- * autosave-on-advance, with the queue walking groups instead of students.
- * Mirrored rather than extracted (A6) — the quiz grading path is untouched.
- */
-
+import { TextAreaField, TextField } from '@/components/common/TextField';
+import { SettingsRow } from '@/components/common/SettingsRow';
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
-  Loader2,
   Send,
 } from 'lucide-react';
 import type {
@@ -32,11 +25,12 @@ import { RubricScoringPanel } from '@/components/widgets/QuizWidget/components/R
 import { useForgetOpenCriteriaOnUnmount } from '@/hooks/useRubricOpenCriteriaMemory';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { clampPoints } from '@/utils/gradeDraft';
-import { Toggle } from '@/components/common/Toggle';
 import { tourAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
-/** The editable half of a grade; everything else is derived on save. */
 interface GradeDraft {
   rubricScores: WrittenAnswerRubricScore[];
   points: number;
@@ -56,9 +50,6 @@ const draftFrom = (grade: ProjectGroupGrade | undefined): GradeDraft => ({
 const sameDraft = (a: GradeDraft, b: GradeDraft): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 
-const stepperButton =
-  'shrink-0 rounded-lg border border-slate-300 p-1 text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent';
-
 interface ProjectGraderProps {
   run: ProjectRun;
   groups: ProjectGroup[];
@@ -74,8 +65,6 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
 }) => {
   const { gradesByGroupId, loading, saveGrade } = useProjectGrades(run.id);
   useForgetOpenCriteriaOnUnmount();
-  // The same HMAC pseudonyms `commitProjectGroupsV1` minted, so a member uid
-  // resolves to a real name here without any project-specific backend.
   const { byStudentUid } = useAssignmentPseudonymsMulti(
     run.id,
     run.classIds,
@@ -98,10 +87,7 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
   const [savingError, setSavingError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Re-seed while rendering when the queue moves or a save lands, rather than
-  // in an effect: an effect would paint the previous group's score first.
   const [hydrationKey, setHydrationKey] = useState('');
-  // Overrides load from their own docs after the grade, so they are part of the key.
   const nextKey = `${group?.id ?? ''}:${saved?.gradedAt ?? 0}:${JSON.stringify(saved?.overridesByUid ?? {})}`;
   if (hydrationKey !== nextKey) {
     setHydrationKey(nextKey);
@@ -134,7 +120,6 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
     [maxPoints, saveGrade]
   );
 
-  /** Autosave on advance: moving on is the commit, as in the quiz grader. */
   const move = async (delta: number) => {
     if (busy || !group) return;
     const target = Math.min(Math.max(index + delta, 0), ordered.length - 1);
@@ -154,7 +139,6 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
     setIndex(target);
   };
 
-  /** Skip leaves the draft unsaved on purpose — "come back to this one". */
   const skip = (delta: number) => {
     if (busy) return;
     setIndex((current) =>
@@ -185,14 +169,11 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
       if (patch.points !== undefined) {
         const trimmed = patch.points.trim();
         if (trimmed === '') {
-          // Clearing the points clears the whole row: a note with no score is
-          // not an override, and would publish nothing the student can read.
           delete next[uid];
           return { ...current, overridesByUid: next };
         }
         const parsed = Number(trimmed);
         if (!Number.isFinite(parsed)) return current;
-        // The number input's min/max only affect its spinner, not typed text.
         next[uid] = { ...existing, points: clampPoints(parsed, maxPoints) };
       }
       if (patch.note !== undefined && next[uid]) {
@@ -238,25 +219,22 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
   const footerNav = (
     <div className="flex items-center gap-2">
       {allGraded && (
-        <span
-          role="status"
-          className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xxs font-bold uppercase tracking-wider text-emerald-700"
-        >
+        <StatusBadge tone="success" role="status">
           <CheckCircle2 aria-hidden className="h-3 w-3" />
           All graded
-        </span>
+        </StatusBadge>
       )}
-      <button
-        type="button"
+      <IconButton
+        icon={<ChevronLeft aria-hidden className="h-4 w-4" />}
+        label="Previous group"
+        variant="muted"
+        size="xs"
+        shape="square"
+        className="shrink-0 border border-slate-300 disabled:hover:bg-transparent"
         onClick={() => void move(-1)}
         {...tourAttr('projects.grade-prev')}
         disabled={index === 0 || busy}
-        aria-label="Previous group"
-        title="Previous group"
-        className={stepperButton}
-      >
-        <ChevronLeft aria-hidden className="h-4 w-4" />
-      </button>
+      />
       <button
         type="button"
         onClick={() => skip(1)}
@@ -276,16 +254,18 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
         <Send aria-hidden className="h-3.5 w-3.5" />
         Save
       </button>
-      <button
+      <Button
         type="button"
         onClick={() => void move(1)}
         {...tourAttr('projects.grade-save-next')}
         disabled={index >= ordered.length - 1 || busy}
-        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-40"
+        textCase="sentence"
+        size="sm"
+        className="shrink-0"
       >
         {busy ? 'Saving…' : 'Save and next'}
         <ChevronRight aria-hidden className="h-4 w-4" />
-      </button>
+      </Button>
     </div>
   );
 
@@ -357,7 +337,7 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
         <section className="overflow-y-auto bg-white">
           {loading ? (
             <p className="flex items-center gap-2 p-6 text-sm text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Spinner size="sm" />
               Loading grades…
             </p>
           ) : (
@@ -398,18 +378,18 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
                 >
                   Comment to the group
                 </label>
-                <textarea
+                <TextAreaField
                   id="project-grade-comment"
-                  {...tourAttr('projects.grade-feedback')}
+                  anchor={tourAttr('projects.grade-feedback')}
                   rows={3}
                   value={draft.comment}
-                  onChange={(event) =>
+                  onChange={(v) =>
                     setDraft((current) => ({
                       ...current,
-                      comment: event.target.value,
+                      comment: v,
                     }))
                   }
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                  className="mt-1"
                 />
               </div>
 
@@ -452,17 +432,14 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
                         >
                           {`Note for ${name || 'this student'}`}
                         </label>
-                        <input
+                        <TextField
                           id={`override-note-${uid}`}
-                          {...tourAttr('projects.grade-override-note')}
-                          type="text"
+                          anchor={tourAttr('projects.grade-override-note')}
                           value={override?.note ?? ''}
                           disabled={!override}
-                          onChange={(event) =>
-                            setOverride(uid, { note: event.target.value })
-                          }
+                          onChange={(v) => setOverride(uid, { note: v })}
                           placeholder="Why"
-                          className="w-28 shrink-0 rounded-lg border border-slate-200 px-2 py-1.5 text-sm disabled:bg-slate-50"
+                          className="w-28 shrink-0"
                         />
                       </div>
                     );
@@ -470,17 +447,17 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
                 </div>
               )}
 
-              <label className="flex items-center justify-between text-xs text-slate-600">
-                Let this group see their score
-                <Toggle
-                  checked={draft.released}
-                  onChange={(next) =>
-                    setDraft((current) => ({ ...current, released: next }))
-                  }
-                  label="Let this group see their score"
-                  anchor={tourAttr('projects.grade-visible')}
-                />
-              </label>
+              <SettingsRow
+                labelClassName="text-xs text-slate-600"
+                label="Let this group see their score"
+                toggle={{
+                  checked: draft.released,
+                  onChange: (next) =>
+                    setDraft((current) => ({ ...current, released: next })),
+                  size: 'md',
+                  anchor: tourAttr('projects.grade-visible'),
+                }}
+              />
 
               {savingError && (
                 <p

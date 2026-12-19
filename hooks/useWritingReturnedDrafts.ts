@@ -1,4 +1,3 @@
-// The student's own returned copies (D12): rules let them read a copy only once it is returned.
 import { useEffect, useState } from 'react';
 import {
   collection,
@@ -14,14 +13,19 @@ import type { WritingDraftWithId } from '@/hooks/useWritingResults';
 
 const MAX_RETURNED = 50;
 
-/** One listener over the returned copies only, the newest 50. */
+export type WritingDraftScope = 'returned' | 'all' | null;
+
 export function useWritingReturnedDrafts(
   sessionId: string,
   studentUid: string | null,
-  returnedAt: number | undefined
+  scope: WritingDraftScope
 ): WritingDraftWithId[] {
   const [found, setFound] = useState<WritingDraftWithId[]>([]);
-  const key = `${sessionId}/${studentUid ?? ''}/${returnedAt ? 1 : 0}`;
+  const [refusedKey, setRefusedKey] = useState<string | null>(null);
+  const askedKey = `${sessionId}/${studentUid ?? ''}/${scope ?? ''}`;
+  const effective: WritingDraftScope =
+    scope === 'all' && refusedKey === askedKey ? 'returned' : scope;
+  const key = `${sessionId}/${studentUid ?? ''}/${effective ?? ''}`;
   const [previousKey, setPreviousKey] = useState(key);
   if (previousKey !== key) {
     setPreviousKey(key);
@@ -29,28 +33,34 @@ export function useWritingReturnedDrafts(
   }
 
   useEffect(() => {
-    if (!studentUid || !returnedAt) return undefined;
+    if (!studentUid || !effective) return undefined;
+    const drafts = collection(
+      db,
+      'writing_assignment_sessions',
+      sessionId,
+      'responses',
+      studentUid,
+      'drafts'
+    );
     return onSnapshot(
-      query(
-        collection(
-          db,
-          'writing_assignment_sessions',
-          sessionId,
-          'responses',
-          studentUid,
-          'drafts'
-        ),
-        where('returnedAt', '>', 0),
-        orderBy('returnedAt', 'desc'),
-        limit(MAX_RETURNED)
-      ),
+      effective === 'all'
+        ? query(drafts, orderBy('number', 'desc'), limit(MAX_RETURNED))
+        : query(
+            drafts,
+            where('returnedAt', '>', 0),
+            orderBy('returnedAt', 'desc'),
+            limit(MAX_RETURNED)
+          ),
       (snap) =>
         setFound(
           snap.docs.map((d) => ({ ...(d.data() as WritingDraft), id: d.id }))
         ),
-      () => setFound([])
+      () => {
+        setFound([]);
+        if (effective === 'all') setRefusedKey(askedKey);
+      }
     );
-  }, [sessionId, studentUid, returnedAt]);
+  }, [sessionId, studentUid, effective, askedKey]);
 
   return found;
 }

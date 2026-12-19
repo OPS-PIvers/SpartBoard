@@ -1,5 +1,3 @@
-// Reading every question bank out of a Schoology collection export.
-
 import { describe, it, expect, vi } from 'vitest';
 import JSZip from 'jszip';
 import {
@@ -94,7 +92,6 @@ async function exportZip(): Promise<Blob> {
   );
   zip.file(
     'b2/b2.xml',
-    // Schoology sometimes writes a blank ident and an empty key for the right choice.
     bank(
       'b2',
       mc(
@@ -132,7 +129,7 @@ async function exportZip(): Promise<Blob> {
 }
 
 const PNG = {
-  blob: new Blob([new Uint8Array([137, 80])]),
+  blob: new Blob([new Uint8Array([137, 80, 78, 71])]),
   contentType: 'image/png',
 };
 

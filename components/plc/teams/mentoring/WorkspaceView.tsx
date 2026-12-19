@@ -1,5 +1,3 @@
-// Mentoring workspace (T31, T33): required tasks, check-ins, action items and working docs for one pair.
-
 import React, { useId, useState } from 'react';
 import {
   ArrowLeft,
@@ -22,6 +20,7 @@ import {
   type StatusTone,
 } from '@/components/plc/redesignMockup/ui';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 export interface WorkspaceTaskRow {
   id: string;
@@ -44,9 +43,7 @@ export interface WorkspaceActionRow {
 
 export interface WorkspaceViewProps {
   title: string;
-  /** Facilitators get a link back to the Workspaces list. */
   onBack?: () => void;
-  /** Mentor and mentee edit; facilitators view. */
   canEdit: boolean;
   tasks: WorkspaceTaskRow[];
   checkIns: { id: string; title: string; meta: string }[];
@@ -158,12 +155,12 @@ const AddActionItem: React.FC<{
         onChange={(e) => setText(e.target.value)}
         {...tourAttr('teams.workspace.action-text')}
       />
-      <select
+      <Select
         aria-label="Assignee"
-        {...tourAttr('teams.workspace.action-owner')}
-        className={`${INPUT} py-1.5`}
+        anchor={tourAttr('teams.workspace.action-owner')}
         value={assignee}
-        onChange={(e) => setAssignee(e.target.value)}
+        onChange={(value) => setAssignee(value)}
+        className="w-auto"
       >
         <option value="">Unassigned</option>
         {people.map((p) => (
@@ -171,7 +168,7 @@ const AddActionItem: React.FC<{
             {p.name}
           </option>
         ))}
-      </select>
+      </Select>
       <input
         type="date"
         aria-label="Due date"

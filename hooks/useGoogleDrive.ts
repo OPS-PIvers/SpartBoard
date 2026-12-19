@@ -17,13 +17,6 @@ const LEGACY_FOLDER_NAME = 'SPART Board';
 const MIGRATION_COMPLETED_FLAG = 'true';
 const migrationKey = (uid: string) => `spart_drive_folder_migrated_v2_${uid}`;
 
-// The Drive auth-error toast machinery (handler registration, latch, token
-// rotation) lives in `utils/driveAuthErrors`. Both Drive services call
-// `reportDriveAuthError` from their throw sites, so the toast surfaces
-// platform-wide without each useGoogleDrive consumer wiring it up.
-// `setDriveAuthErrorHandler` is consumed by DashboardContext from the
-// new module — re-export it here for backwards-compat with any callers
-// still pointing at this hook.
 export { setDriveAuthErrorHandler } from '@/utils/driveAuthErrors';
 
 export const useGoogleDrive = () => {
@@ -37,24 +30,11 @@ export const useGoogleDrive = () => {
   const userDomain = user?.email?.split('@')[1];
   const isConnected = !!googleAccessToken;
 
-  // Re-arm the toast latch when (and only when) a new token arrives. This
-  // is how Reconnect → refreshGoogleToken() → fresh token re-enables the
-  // toast for the next stale episode without spamming during the current
-  // one. The shared helper handles "same token, different consumer
-  // mounting" as a no-op.
   useEffect(() => {
     onDriveTokenChange(googleAccessToken);
   }, [googleAccessToken]);
 
-  // One-time migration: rename the legacy "SPART Board" Drive folder to the
-  // current APP_NAME ("SpartBoard") so existing users don't lose their data.
-  // The Drive service auto-reports auth errors via the shared toast surface,
-  // so this catch block just logs unexpected failures and lets retry-on-next-load
-  // handle them. Auth errors are swallowed silently — they're the expected
-  // state when the user's token has expired, and the toast already prompts
-  // them to reconnect.
   useEffect(() => {
-    // Dev never renames a folder: the legacy one belongs to prod.
     if (
       IS_DEV_PROJECT ||
       !driveService ||
@@ -74,21 +54,12 @@ export const useGoogleDrive = () => {
       });
   }, [driveService, user?.uid]);
 
-  /**
-   * Upload an image file to the user's Drive "Backgrounds" folder and return
-   * a publicly-renderable URL for use as a dashboard background.
-   *
-   * Files are always shared as type: 'anyone' (anyone with the link) so that
-   * the URL works as a CSS background-image across all contexts, including
-   * student view and unauthenticated sessions.
-   */
   const uploadBackgroundToDrive = useCallback(
     async (file: File): Promise<string> => {
       if (!driveService) {
         throw new Error('Google Drive is not connected. Please sign in again.');
       }
 
-      // Anyone with the link, so the lh3 URL loads as a CSS background everywhere.
       const driveFile = await uploadDriveAsset(driveService, {
         blob: file,
         name: file.name,
@@ -100,19 +71,11 @@ export const useGoogleDrive = () => {
     [driveService]
   );
 
-  /**
-   * Fetch all background images previously uploaded to Drive by this user.
-   * Returns an array of renderable URLs sorted newest-first.
-   *
-   * Uses a read-only folder lookup (findFolder) so browsing the "My Uploads"
-   * tab never creates empty folders as a side effect.
-   */
   const getUserBackgroundsFromDrive = useCallback(async (): Promise<
     string[]
   > => {
     if (!driveService) return [];
 
-    // Read-only lookup — never creates the app or Backgrounds folder
     const appFolderId = await driveService.findFolder(DRIVE_APP_FOLDER);
     if (!appFolderId) return [];
 
@@ -130,25 +93,6 @@ export const useGoogleDrive = () => {
     return files.map((f) => `https://lh3.googleusercontent.com/d/${f.id}`);
   }, [driveService]);
 
-  /**
-   * Upload a drawing/annotation PNG to the user's Drive "Drawings" folder and
-   * return a shareable Drive viewer URL.
-   *
-   * Sharing: when the user is on a Google Workspace domain, the file is
-   * shared with that domain (so only colleagues at the same school can open
-   * it). Consumer accounts (gmail.com etc.) fall back to "anyone with the
-   * link" automatically — `makePublic` handles the consumer-domain case.
-   * Annotations can contain classroom info, so domain-restricted sharing
-   * is the safer default when available.
-   *
-   * NOTE: Returns a `drive.google.com/file/d/.../view` URL — intended for
-   * teachers clicking through to open the saved annotation in Drive's
-   * native viewer. This is **different** from `uploadBackgroundToDrive`,
-   * which returns a `lh3.googleusercontent.com/d/...` URL so the image can
-   * be rendered via CSS `background-image` (requires CORS-friendly headers).
-   * Annotations are teacher-facing artifacts, not embedded images, so the
-   * viewer URL is the appropriate return value.
-   */
   const saveDrawingToDrive = useCallback(
     async (blob: Blob, fileName: string): Promise<string> => {
       if (!driveService) {
@@ -167,9 +111,6 @@ export const useGoogleDrive = () => {
     [driveService, userDomain]
   );
 
-  /**
-   * Attempts to extract text content from a Google Drive file if it is a supported type (Docs, Slides, Sheets, Text).
-   */
   const getDriveFileTextContent = useCallback(
     async (fileId: string): Promise<string | null> => {
       if (!driveService) return null;
@@ -181,7 +122,6 @@ export const useGoogleDrive = () => {
         );
         return text;
       } catch (error) {
-        // Drive service auto-reports auth errors to the shared toast surface.
         console.error('Failed to extract text from Drive file:', error);
         return null;
       }
@@ -189,11 +129,6 @@ export const useGoogleDrive = () => {
     [driveService]
   );
 
-  /**
-   * Download a binary file (e.g. a JPEG/PNG image) from Drive as a Blob.
-   * Used by image-picker flows that want to push the raw bytes to Firebase
-   * Storage + forward a base64 copy to Gemini.
-   */
   const getDriveFileAsBlob = useCallback(
     async (
       fileId: string
@@ -202,7 +137,6 @@ export const useGoogleDrive = () => {
       try {
         return await driveService.downloadFileAsBlob(fileId);
       } catch (error) {
-        // Drive service auto-reports auth errors to the shared toast surface.
         console.error('Failed to download Drive file:', error);
         return null;
       }
@@ -210,11 +144,6 @@ export const useGoogleDrive = () => {
     [driveService]
   );
 
-  /**
-   * Download a test document (PDF, .docx or Google Doc) as bytes the quiz
-   * document reader can open. A Google Doc is exported as .docx so the
-   * reader still sees bold answer marks.
-   */
   const getDriveDocumentAsBlob = useCallback(
     async (
       fileId: string,

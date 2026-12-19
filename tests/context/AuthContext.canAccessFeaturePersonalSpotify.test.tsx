@@ -32,8 +32,6 @@ vi.mock('firebase/firestore', () => ({
   getDoc: vi.fn(),
   setDoc: vi.fn().mockResolvedValue(undefined),
   onSnapshot: vi.fn(() => () => undefined),
-  // Silences "No 'X' export defined on the firebase/firestore mock" stderr
-  // noise from the returning-user probe at AuthContext.tsx:~1217.
   getDocs: vi.fn().mockResolvedValue({ empty: true, docs: [] }),
   query: vi.fn((c: unknown) => c),
   limit: vi.fn(() => undefined),
@@ -169,9 +167,6 @@ beforeEach(() => {
 
 describe('AuthContext — canAccessFeature("personal-spotify") missing-doc default', () => {
   it('returns FALSE for non-admin when no permission doc exists', async () => {
-    // Default-off. Deploying without seeding the permission doc must
-    // leave teachers without the source toggle — protects misconfigured
-    // OAuth deployments from surfacing a broken Connect button.
     await mountAs({
       email: 'teacher@example.com',
       isAdmin: false,
@@ -181,9 +176,6 @@ describe('AuthContext — canAccessFeature("personal-spotify") missing-doc defau
   });
 
   it('returns FALSE for admin when no permission doc exists', async () => {
-    // Admin bypass only applies once a permission record exists. Missing
-    // doc means "no policy has been set" — even admins get the closed
-    // default, so they have to seed the doc deliberately.
     await mountAs({
       email: 'admin@example.com',
       isAdmin: true,
@@ -193,8 +185,6 @@ describe('AuthContext — canAccessFeature("personal-spotify") missing-doc defau
   });
 
   it('returns TRUE for other features when no permission doc exists (default-public unchanged)', async () => {
-    // The personal-spotify exception must not regress the default for
-    // other features. Pick an arbitrary one that has no special-default.
     await mountAs({
       email: 'teacher@example.com',
       isAdmin: false,

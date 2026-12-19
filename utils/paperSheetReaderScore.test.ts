@@ -34,7 +34,6 @@ const written = (n: number, size: 'S' | 'M' | 'L' = 'M'): PaperSheetEntry => ({
   size,
 });
 
-/** Plans the sheet, then puts a score row under each box as S1's planner will (D2, D3). */
 const plan = (
   entries: PaperSheetEntry[],
   grid: PaperGrid,
@@ -106,7 +105,6 @@ describe('reading score bubbles from a scanned sheet', () => {
         { questionId: 'q3', values: [3] },
         { questionId: 'q5', values: [20, 4, 0.5] },
       ];
-      // Every page, so a box that moved to page 2 on a narrow grid is still read.
       const pages = maps.map((_, i) =>
         read(maps.slice(i).concat(maps.slice(0, i)), {
           scoreMarks: marks,
@@ -200,7 +198,6 @@ describe('reading score bubbles from a scanned sheet', () => {
     const item = maps[0].items.find(
       (i) => i.kind === 'written' && i.questionId === 'q3'
     ) as Extract<PaperPageItem, { kind: 'written' }>;
-    // Force a narrow row so the bubbles flow onto two lines (D3).
     const narrow = scoreRowLayout(99, 60);
     if (!narrow?.wrap) throw new Error('expected a wrapped row');
     const boxMm = { ...item.boxMm, h: item.boxMm.h - narrow.heightMm };

@@ -1,7 +1,4 @@
-// The fixed words a printed test copy adds around stimuli, in the copy's language.
-
 export interface PaperPrintWords {
-  /** "Use Resource A." or "Use Resources A and B." */
   useResources: (letters: readonly string[]) => string;
   resource: (letter: string) => string;
   question: (row: string | number) => string;
@@ -9,6 +6,9 @@ export interface PaperPrintWords {
   writeOnSheet: string;
   name: string;
   className: string;
+  wordBank: string;
+  blankChoices: (letter?: string) => string;
+  blankTerm: (letter?: string) => string;
   groupTitle: (group: PaperGroupKind) => string;
   groupInstruction: (
     group: PaperGroupKind,
@@ -16,11 +16,12 @@ export interface PaperPrintWords {
   ) => string;
 }
 
-export type PaperGroupKind = 'all' | 'match' | 'order';
+export type PaperGroupKind = 'all' | 'match' | 'order' | 'blank';
 
 export interface GroupInstructionOpts {
   across: boolean;
   unusedLetters: boolean;
+  parts?: number;
   firstRow?: string;
 }
 
@@ -28,6 +29,9 @@ interface GroupWords {
   titles: Record<PaperGroupKind, string>;
   all: string;
   match: string;
+  blank: string;
+  blankOne: string;
+  blankTerm: string;
   unused: string;
   orderAcross: string;
   orderRows: (row: string) => string;
@@ -42,6 +46,9 @@ interface WordSet {
   writeOnSheet: string;
   name: string;
   className: string;
+  wordBank: string;
+  choices: string;
+  choicesFor: (letter: string) => string;
   group: GroupWords;
 }
 
@@ -55,10 +62,21 @@ const WORDS: Record<string, WordSet> = {
     writeOnSheet: 'Write your answer on your response sheet.',
     name: 'Name',
     className: 'Class',
+    wordBank: 'Word bank',
+    choices: 'Choices',
+    choicesFor: (l) => `Choices for blank ${l}`,
     group: {
-      titles: { all: 'Select all', match: 'Match', order: 'Order' },
+      titles: {
+        all: 'Select all',
+        match: 'Match',
+        order: 'Order',
+        blank: 'Fill in',
+      },
       all: 'Select all that apply.',
       match: 'Bubble one letter for each term.',
+      blank: 'Bubble one letter for each blank.',
+      blankOne: 'Bubble one letter for the blank.',
+      blankTerm: 'Blank',
       unused: 'Some letters are not used.',
       orderAcross: 'Bubble where each step goes. 1 is first.',
       orderRows: (r) =>
@@ -74,10 +92,21 @@ const WORDS: Record<string, WordSet> = {
     writeOnSheet: 'Escribe tu respuesta en tu hoja de respuestas.',
     name: 'Nombre',
     className: 'Clase',
+    wordBank: 'Banco de palabras',
+    choices: 'Opciones',
+    choicesFor: (l) => `Opciones para el espacio ${l}`,
     group: {
-      titles: { all: 'Selecciona todas', match: 'Relaciona', order: 'Ordena' },
+      titles: {
+        all: 'Selecciona todas',
+        match: 'Relaciona',
+        order: 'Ordena',
+        blank: 'Completa',
+      },
       all: 'Selecciona todas las respuestas correctas.',
       match: 'Rellena una letra para cada término.',
+      blank: 'Rellena una letra para cada espacio.',
+      blankOne: 'Rellena una letra para el espacio.',
+      blankTerm: 'Espacio',
       unused: 'Algunas letras no se usan.',
       orderAcross: 'Rellena el lugar de cada paso. El 1 es el primero.',
       orderRows: (r) =>
@@ -93,14 +122,21 @@ const WORDS: Record<string, WordSet> = {
     writeOnSheet: 'Ku qor jawaabtaada warqadda jawaabaha.',
     name: 'Magaca',
     className: 'Fasalka',
+    wordBank: 'Bangiga erayada',
+    choices: 'Doorashooyinka',
+    choicesFor: (l) => `Doorashooyinka meesha bannaan ${l}`,
     group: {
       titles: {
         all: 'Dooro dhammaan',
         match: 'Isku aadi',
         order: 'Kala hormari',
+        blank: 'Buuxi',
       },
       all: 'Dooro dhammaan jawaabaha saxda ah.',
       match: 'Buuxi hal xaraf eray kasta.',
+      blank: 'Buuxi hal xaraf meel bannaan kasta.',
+      blankOne: 'Buuxi hal xaraf meesha bannaan.',
+      blankTerm: 'Meel bannaan',
       unused: 'Xarfaha qaarkood lama isticmaalo.',
       orderAcross: 'Buuxi meesha tallaabo kasta gasho. 1 waa tan koowaad.',
       orderRows: (r) =>
@@ -116,14 +152,21 @@ const WORDS: Record<string, WordSet> = {
     writeOnSheet: 'Sau koj cov lus teb rau ntawm koj daim ntawv teb.',
     name: 'Npe',
     className: 'Chav Kawm',
+    wordBank: 'Cov lo lus xaiv',
+    choices: 'Cov kev xaiv',
+    choicesFor: (l) => `Cov kev xaiv rau qhov chaw khoob ${l}`,
     group: {
       titles: {
         all: 'Xaiv txhua',
         match: 'Muab sib txuam',
         order: 'Muab txheeb',
+        blank: 'Sau rau qhov khoob',
       },
       all: 'Xaiv txhua cov lus teb uas yog.',
       match: 'Pleev ib tug tsiaj ntawv rau txhua lo lus.',
+      blank: 'Pleev ib tug tsiaj ntawv rau txhua qhov khoob.',
+      blankOne: 'Pleev ib tug tsiaj ntawv rau qhov khoob.',
+      blankTerm: 'Qhov khoob',
       unused: 'Muaj qee tus tsiaj ntawv tsis siv.',
       orderAcross: 'Pleev qhov chaw rau txhua kauj ruam. 1 yog thawj.',
       orderRows: (r) =>
@@ -139,14 +182,21 @@ const WORDS: Record<string, WordSet> = {
     writeOnSheet: 'Запиши ответ на бланке ответов.',
     name: 'Имя',
     className: 'Класс',
+    wordBank: 'Банк слов',
+    choices: 'Варианты',
+    choicesFor: (l) => `Варианты для пропуска ${l}`,
     group: {
       titles: {
         all: 'Выбери все',
         match: 'Сопоставь',
         order: 'Расставь по порядку',
+        blank: 'Заполни пропуски',
       },
       all: 'Выбери все правильные ответы.',
       match: 'Закрась одну букву для каждого термина.',
+      blank: 'Закрась одну букву для каждого пропуска.',
+      blankOne: 'Закрась одну букву для пропуска.',
+      blankTerm: 'Пропуск',
       unused: 'Некоторые буквы не используются.',
       orderAcross: 'Закрась место каждого шага. 1 значит первый.',
       orderRows: (r) =>
@@ -155,7 +205,6 @@ const WORDS: Record<string, WordSet> = {
   },
 };
 
-/** The words for a language code such as 'es' or 'es-MX'; English when unknown. */
 export function paperPrintWords(language?: string): PaperPrintWords {
   const code = language?.toLowerCase() ?? 'en';
   const w = WORDS[code] ?? WORDS[code.split('-')[0]] ?? WORDS.en;
@@ -174,9 +223,19 @@ export function paperPrintWords(language?: string): PaperPrintWords {
     writeOnSheet: w.writeOnSheet,
     name: w.name,
     className: w.className,
+    wordBank: w.wordBank,
+    blankChoices: (letter) => (letter ? w.choicesFor(letter) : w.choices),
+    blankTerm: (letter) =>
+      letter ? `${w.group.blankTerm} ${letter}` : w.group.blankTerm,
     groupTitle: (group) => w.group.titles[group],
     groupInstruction: (group, opts) => {
       if (group === 'all') return w.group.all;
+      if (group === 'blank') {
+        const line = (opts.parts ?? 2) > 1 ? w.group.blank : w.group.blankOne;
+        return opts.unusedLetters && (opts.parts ?? 2) > 1
+          ? `${line} ${w.group.unused}`
+          : line;
+      }
       if (group === 'match') {
         return opts.unusedLetters
           ? `${w.group.match} ${w.group.unused}`
@@ -191,7 +250,6 @@ export function paperPrintWords(language?: string): PaperPrintWords {
 
 export const ENGLISH_PRINT_WORDS = paperPrintWords();
 
-/** The line under a grouped question's text: on the test paper and on a question-text sheet. */
 export function paperGroupInstruction(
   group: PaperGroupKind,
   opts: GroupInstructionOpts,

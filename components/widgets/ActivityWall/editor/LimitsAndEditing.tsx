@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
-import { ToggleRow } from './ToggleRow';
+import { ToggleRow } from '@/components/common/ToggleRow';
 
 interface LimitsAndEditingProps {
   maxPostsPerStudent: number;
@@ -22,7 +22,6 @@ const PRESETS = [
   { value: 5, label: '5' },
 ];
 
-/** Per-student post cap plus the student edit/delete toggles. */
 export const LimitsAndEditing: React.FC<LimitsAndEditingProps> = ({
   maxPostsPerStudent,
   allowStudentEdit,
@@ -116,6 +115,8 @@ export const LimitsAndEditing: React.FC<LimitsAndEditingProps> = ({
 
       <div className="divide-y divide-slate-200/70">
         <ToggleRow
+          className="py-2.5"
+          labelClassName="text-sm font-semibold text-slate-700"
           label="Students may edit their posts"
           checked={allowStudentEdit}
           onChange={(next) => onChange({ allowStudentEdit: next })}
@@ -126,6 +127,8 @@ export const LimitsAndEditing: React.FC<LimitsAndEditingProps> = ({
           )}
         />
         <ToggleRow
+          className="py-2.5"
+          labelClassName="text-sm font-semibold text-slate-700"
           label="Students may delete their posts"
           checked={allowStudentDelete}
           onChange={(next) => onChange({ allowStudentDelete: next })}

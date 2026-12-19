@@ -1,5 +1,3 @@
-// Per-period Mini-app assigns: with the flag on and more than one class checked, the session
-// gets one period per class and no shared window; one class or the flag off stays legacy.
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -102,6 +100,7 @@ function setup(rosterIds: string[]) {
   vi.mocked(useMiniAppSync).mockReturnValue({
     library: [],
     globalLibrary: [],
+    loaded: true,
   });
   const widget = {
     id: 'widget-1',
@@ -113,8 +112,9 @@ function setup(rosterIds: string[]) {
       <MiniAppWidget widget={widget} />
     </div>
   );
-  fireEvent.click(screen.getByTitle('Assign (copy student link)'));
   fireEvent.click(screen.getByRole('button', { name: /^assign$/i }));
+  const confirm = screen.getAllByRole('button', { name: /^assign$/i });
+  fireEvent.click(confirm[confirm.length - 1]);
 }
 
 beforeEach(() => {
@@ -165,10 +165,20 @@ describe('MiniAppWidget assign — per-period access', () => {
     expect(createSession.mock.calls[0][3]).not.toHaveProperty('periodGate');
   });
 
-  it('keeps several classes on the legacy session while the flag is off', async () => {
+  it('gives several classes their own periods without bell periods', async () => {
     setup(['r1', 'r3']);
     await waitFor(() => expect(createSession).toHaveBeenCalledOnce());
-    expect(createSession.mock.calls[0][3]).not.toHaveProperty('periodGate');
-    expect(createAssignment.mock.calls[0][0]).not.toHaveProperty('periodGate');
+    const options = createSession.mock.calls[0][3] as {
+      periodGate: { accessMode: string; periodAccess: object };
+    };
+    expect(options.periodGate.accessMode).toBe('assignment');
+    expect(Object.keys(options.periodGate.periodAccess).sort()).toEqual([
+      'cl-1',
+      'cl-3',
+    ]);
+    await waitFor(() => expect(createAssignment).toHaveBeenCalledOnce());
+    expect(
+      (createAssignment.mock.calls[0][0] as Record<string, unknown>).periodGate
+    ).toEqual(options.periodGate);
   });
 });

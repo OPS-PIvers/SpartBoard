@@ -13,7 +13,6 @@ interface Props {
   onStartOver: () => void;
 }
 
-/** "Resume at step N?" card shown over the stage when a saved place exists. */
 export const ResumePrompt: React.FC<Props> = ({
   stepNumber,
   onResume,
@@ -23,7 +22,6 @@ export const ResumePrompt: React.FC<Props> = ({
   const titleId = useId();
   const resumeRef = useRef<HTMLButtonElement>(null);
 
-  // Keyboard users land on the main choice.
   useEffect(() => {
     resumeRef.current?.focus({ preventScroll: true });
   }, []);

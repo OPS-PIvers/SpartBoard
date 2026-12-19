@@ -13,6 +13,7 @@ import {
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { FieldRenderer } from './FieldRenderer';
 import { resolveLabel } from './resolveLabel';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export type SchemaRendererProps = {
   schema: WidgetSettingsSchema;
@@ -20,9 +21,7 @@ export type SchemaRendererProps = {
   ctx: FieldCtx;
   updateConfig: UpdateConfig;
   defaults?: Record<string, unknown>;
-  /** Which tab's groups to render (D8 order within the tab). Defaults to the Settings tab. */
   tab?: SettingsTab;
-  /** Rendered instead of nothing when the tab has no visible fields. */
   emptyFallback?: React.ReactNode;
 };
 
@@ -85,12 +84,16 @@ export const SchemaRenderer: React.FC<SchemaRendererProps> = ({
                   return (
                     <React.Fragment key={field.key}>
                       {startsSection && field.section && (
-                        <p
+                        <SectionLabel
+                          as="p"
+                          tracking="wider"
+                          tone="secondary"
+                          space="none"
+                          className="pt-3 pb-1"
                           data-section={field.section}
-                          className="pt-3 pb-1 text-xxs font-bold uppercase tracking-wider text-slate-600"
                         >
                           {resolveLabel(ctx.t, widget.type, field.section)}
-                        </p>
+                        </SectionLabel>
                       )}
                       <FieldRenderer
                         field={field}

@@ -95,7 +95,7 @@ describe('useQuizPublish', () => {
   const loadAnswerKeyQuizQuietly = vi.fn<Args['loadAnswerKeyQuizQuietly']>();
   const updateAppSettings = vi.fn<Args['updateAppSettings']>();
   const setPublishingAssignment = vi.fn<Args['setPublishingAssignment']>();
-  const setBulkPublishing = vi.fn<Args['setBulkPublishing']>();
+  const settleBulkPublish = vi.fn<Args['settleBulkPublish']>();
 
   const baseArgs = (over: Partial<Args> = {}): Args => ({
     user: { uid: 'teacher-1', email: 't@school.org' } as Args['user'],
@@ -111,7 +111,7 @@ describe('useQuizPublish', () => {
     publishingAssignment: null,
     setPublishingAssignment,
     bulkPublishing: null,
-    setBulkPublishing,
+    settleBulkPublish,
     publishEndsAssignment: false,
     ...over,
   });
@@ -162,7 +162,7 @@ describe('useQuizPublish', () => {
     it('closePublish clears both targets', () => {
       render().closePublish();
       expect(setPublishingAssignment).toHaveBeenCalledWith(null);
-      expect(setBulkPublishing).toHaveBeenCalledWith(null);
+      expect(settleBulkPublish).toHaveBeenCalledWith(false);
     });
   });
 
@@ -440,6 +440,25 @@ describe('useQuizPublish', () => {
         ]);
       });
 
+      it('reports paper responses skipped for a foreign pointer', async () => {
+        link.mockResolvedValue({
+          data: { pointersWritten: 1, unlinked: 0, unplaced: 0, foreign: 2 },
+        });
+        await render({ paperSheets: { enabled: true } }).publishQuizScoresFor(
+          assignment({ hasPaperResponses: true }),
+          'score-only',
+          undefined,
+          undefined,
+          { quiet: true }
+        );
+        expect(addToast.mock.calls).toEqual([
+          [
+            "2 paper scores were published. They won't show in those students' My Assignments.",
+            'info',
+          ],
+        ]);
+      });
+
       it('says nothing when every paper response linked', async () => {
         link.mockResolvedValue({
           data: { pointersWritten: 4, unlinked: 0, unplaced: 0 },
@@ -604,8 +623,7 @@ describe('useQuizPublish', () => {
       expect(opts.mintToken).toBeUndefined();
       expect(opts.addToast).toBe(addToast);
       expect(opts.logKey).toBe('QuizWidget.bulkPublishScores');
-      expect(setPublishingAssignment).toHaveBeenCalledWith(null);
-      expect(setBulkPublishing).toHaveBeenCalledWith(null);
+      expect(settleBulkPublish).toHaveBeenCalledWith(true);
       expect(updateAppSettings).toHaveBeenCalledWith({
         lastResultsProtection: protection,
       });
@@ -618,7 +636,7 @@ describe('useQuizPublish', () => {
         protection,
         undefined
       );
-      expect(setBulkPublishing).toHaveBeenCalledWith(null);
+      expect(settleBulkPublish).toHaveBeenCalledWith(true);
       expect(updateAppSettings).not.toHaveBeenCalled();
     });
 

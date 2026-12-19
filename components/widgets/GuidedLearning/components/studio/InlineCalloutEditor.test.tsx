@@ -125,7 +125,6 @@ function mount(overlay: 'tooltip' | 'banner' = 'tooltip') {
     </DialogContext.Provider>
   );
   act(() => handle.fireResize());
-  // Select the step by clicking inside its region.
   fireEvent.pointerDown(layer(), {
     button: 0,
     pointerId: 1,

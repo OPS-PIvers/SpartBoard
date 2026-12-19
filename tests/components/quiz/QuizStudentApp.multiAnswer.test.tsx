@@ -1,4 +1,3 @@
-/** MA rendering: checkbox semantics, multi-select encoding and restore. */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -35,9 +34,6 @@ const {
       onAuthStateChanged: vi.fn(),
       signInWithPopup: vi.fn(),
       signOut: vi.fn(),
-      // QuizStudentApp awaits this before checking `currentUser` to avoid
-      // racing Firebase Auth's IndexedDB hydration. Tests control
-      // `currentUser` synchronously, so resolving immediately is correct.
       authStateReady: vi.fn().mockResolvedValue(undefined),
       currentUser: null as MockUser | null,
     },
@@ -55,7 +51,6 @@ const {
   };
 });
 
-// M17 C3 — no per-student pointer in these tests (untargeted assignment).
 vi.mock('@/hooks/useStudentAssignmentPointer', () => ({
   useStudentAssignmentPointer: () => null,
 }));
@@ -77,9 +72,6 @@ vi.mock('firebase/auth', () => ({
   onAuthStateChanged: vi.fn(() => () => undefined),
 }));
 
-// Stateful hook mock. Each call subscribes via `registerRefresher` so tests
-// can force a re-render after mutating `hookState.myResponse` — that's how we
-// simulate the SSO listener firing synchronously inside `submitAnswer`.
 vi.mock('@/hooks/useQuizSession', () => ({
   useQuizSessionStudent: () => {
     const [, setTick] = React.useState(0);
@@ -218,7 +210,7 @@ describe('QuizStudentApp — choose all that apply', () => {
 
     await screen.findByText('Choose all that apply');
     const submit = screen.getByRole('button', { name: /SUBMIT/i });
-    expect(submit).toBeDisabled();
+    expect(submit).toBeEnabled();
 
     fireEvent.click(box('3'));
     fireEvent.click(box('9'));
@@ -238,16 +230,22 @@ describe('QuizStudentApp — choose all that apply', () => {
     });
   });
 
-  it('disables submit again when every option is unchecked', async () => {
+  it('saves no blank answer when every option is unchecked', async () => {
     hookState.session = buildSession(maQuestion);
     hookState.myResponse = buildResponse(null);
     render(<QuizStudentApp />);
 
     await screen.findByText('Choose all that apply');
     fireEvent.click(box('4'));
-    const submit = screen.getByRole('button', { name: /SUBMIT/i });
-    await waitFor(() => expect(submit).toBeEnabled());
     fireEvent.click(box('4'));
-    await waitFor(() => expect(submit).toBeDisabled());
+    const submit = screen.getByRole('button', { name: /SUBMIT/i });
+    expect(submit).toBeEnabled();
+    fireEvent.click(submit);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(
+      mockSubmitAnswer.mock.calls.some(
+        (c: unknown[]) => c[0] === 'q1' && c[1] === '' && c[3] == null
+      )
+    ).toBe(false);
   });
 });

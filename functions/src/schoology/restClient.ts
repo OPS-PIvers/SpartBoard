@@ -1,8 +1,3 @@
-// Schoology REST API v1 client: grading categories, column categories and
-// exception flags, which AGS can't reach. Two-legged OAuth 1.0a with a PLAINTEXT
-// signature over HTTPS, against one hard-coded host. Never log the key, a signed
-// header, or a response body (they hold student grades).
-
 import { randomBytes } from 'node:crypto';
 import { safeErr } from '../safeLog';
 
@@ -14,7 +9,6 @@ const MAX_PAGES = 20;
 const PAGE_LIMIT = 200;
 const ID_RE = /^\d{1,20}$/;
 
-/** Schoology grade exception codes. */
 export const SCHOOLOGY_EXCEPTION = {
   NONE: 0,
   EXCUSED: 1,
@@ -27,7 +21,6 @@ export interface SchoologyApiCredentials {
   consumerSecret: string;
 }
 
-/** A failed REST call. `status` is 0 for a network failure or a refused redirect. */
 export class SchoologyRestError extends Error {
   constructor(
     message: string,
@@ -44,7 +37,6 @@ const enc = (s: string): string =>
     (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
   );
 
-/** The two-legged OAuth 1.0a `Authorization` header (PLAINTEXT, no token). */
 export function schoologyOAuthHeader(
   creds: SchoologyApiCredentials,
   nonce: string = randomBytes(8).toString('hex'),
@@ -57,7 +49,6 @@ export function schoologyOAuthHeader(
     oauth_timestamp: String(timestamp),
     oauth_signature_method: 'PLAINTEXT',
     oauth_version: '1.0',
-    // PLAINTEXT signature is `secret&tokenSecret`; the token secret is empty.
     oauth_signature: `${enc(creds.consumerSecret)}&`,
   };
   return (
@@ -68,7 +59,6 @@ export function schoologyOAuthHeader(
   );
 }
 
-/** True only for an https URL on the Schoology API host. */
 export function isSchoologyApiUrl(url: string): boolean {
   try {
     const u = new URL(url);
@@ -126,7 +116,6 @@ async function sgyFetch(
       throw new SchoologyRestError(`Schoology ${currentMethod} failed.`, 0);
     }
     if (res.status === 302 || res.status === 303) {
-      // Schoology answers some calls with a See Other to the same host.
       await res.text().catch(() => '');
       const location = res.headers.get('location') ?? '';
       if (!location || !isSchoologyApiUrl(location)) {
@@ -173,7 +162,6 @@ const isOkCode = (v: unknown): boolean => {
   return n >= 200 && n < 300;
 };
 
-/** GET every page of a list endpoint, following `links.next` on the same host. */
 async function listAll(
   creds: SchoologyApiCredentials,
   path: string,
@@ -209,7 +197,6 @@ function toCategory(raw: unknown): GradingCategory | null {
   };
 }
 
-/** The section's grading categories. Weights read 0 while weighting is off. */
 export async function listGradingCategories(
   creds: SchoologyApiCredentials,
   sectionId: string
@@ -225,7 +212,6 @@ export async function listGradingCategories(
     .filter((c): c is GradingCategory => c !== null);
 }
 
-/** Create categories, then return the section's categories as Schoology now reports them. */
 export async function createGradingCategories(
   creds: SchoologyApiCredentials,
   sectionId: string,
@@ -241,7 +227,6 @@ export async function createGradingCategories(
         grading_category: categories.map((c) => ({
           title: c.title,
           weight: c.weight,
-          // 2 = the category's grade is total points earned over total possible.
           calculation_type: 2,
         })),
       },
@@ -258,12 +243,12 @@ export async function createGradingCategories(
   return listGradingCategories(creds, sectionId);
 }
 
-/** Move a gradebook column (an AGS line item's REST id) into a category. */
 export async function setColumnCategory(
   creds: SchoologyApiCredentials,
   sectionId: string,
   columnId: string,
-  categoryId: string
+  categoryId: string,
+  maxPoints?: number
 ): Promise<void> {
   assertId(sectionId, 'section id');
   assertId(columnId, 'column id');
@@ -274,11 +259,11 @@ export async function setColumnCategory(
     `/sections/${sectionId}/assignments/${columnId}`,
     {
       grading_category: Number(categoryId),
+      ...maxPointsBody(maxPoints),
     }
   );
 }
 
-/** Publish a column in one section (a linked section's shared column starts unpublished there). */
 export async function publishColumn(
   creds: SchoologyApiCredentials,
   sectionId: string,
@@ -294,12 +279,12 @@ export async function publishColumn(
   );
 }
 
-/** Set a column's due date (YYYY-MM-DD, due at 11:59 PM). */
 export async function setColumnDue(
   creds: SchoologyApiCredentials,
   sectionId: string,
   columnId: string,
-  dueDate: string
+  dueDate: string,
+  maxPoints?: number
 ): Promise<void> {
   assertId(sectionId, 'section id');
   assertId(columnId, 'column id');
@@ -310,11 +295,10 @@ export async function setColumnDue(
     creds,
     'PUT',
     `/sections/${sectionId}/assignments/${columnId}`,
-    { due: `${dueDate} 23:59:00` }
+    { due: `${dueDate} 23:59:00`, ...maxPointsBody(maxPoints) }
   );
 }
 
-/** A column's category id ('0' for none), or null when the column isn't in the section. */
 export async function getColumnCategory(
   creds: SchoologyApiCredentials,
   sectionId: string,
@@ -332,6 +316,59 @@ export async function getColumnCategory(
   return asIdString(asRecord(item).grading_category) || '0';
 }
 
+export async function getColumnTotal(
+  creds: SchoologyApiCredentials,
+  sectionId: string,
+  columnId: string
+): Promise<{ maxPoints: number | null; categoryId: string } | null> {
+  assertId(sectionId, 'section id');
+  assertId(columnId, 'column id');
+  const items = await listAll(
+    creds,
+    `/sections/${sectionId}/grade_items`,
+    'assignment'
+  );
+  const item = items.find((i) => asIdString(asRecord(i).id) === columnId);
+  if (!item) return null;
+  const rec = asRecord(item);
+  const raw = rec.max_points;
+  const n = typeof raw === 'string' ? Number(raw) : raw;
+  return {
+    maxPoints: typeof n === 'number' && Number.isFinite(n) ? n : null,
+    categoryId: asIdString(rec.grading_category) || '0',
+  };
+}
+
+const maxPointsBody = (maxPoints?: number): { max_points?: number } =>
+  maxPoints !== undefined && Number.isFinite(maxPoints) && maxPoints > 0
+    ? { max_points: maxPoints }
+    : {};
+
+export async function setColumnMaxPoints(
+  creds: SchoologyApiCredentials,
+  sectionId: string,
+  columnId: string,
+  maxPoints: number,
+  categoryId?: string
+): Promise<void> {
+  assertId(sectionId, 'section id');
+  assertId(columnId, 'column id');
+  if (!Number.isFinite(maxPoints) || maxPoints <= 0) {
+    throw new Error('Invalid max points.');
+  }
+  const keepCategory = !!categoryId && categoryId !== '0';
+  if (keepCategory) assertId(categoryId, 'category id');
+  await sgyFetch(
+    creds,
+    'PUT',
+    `/sections/${sectionId}/assignments/${columnId}`,
+    {
+      max_points: maxPoints,
+      ...(keepCategory ? { grading_category: Number(categoryId) } : {}),
+    }
+  );
+}
+
 export interface ColumnGrade {
   enrollmentId: string;
   grade: number | null;
@@ -339,7 +376,6 @@ export interface ColumnGrade {
   comment: string;
 }
 
-/** Every cell of one column, with any exception flag the teacher set. */
 export async function listColumnGrades(
   creds: SchoologyApiCredentials,
   sectionId: string,
@@ -357,7 +393,6 @@ export async function listColumnGrades(
     const r = asRecord(raw);
     const enrollmentId = asIdString(r.enrollment_id);
     if (!enrollmentId) continue;
-    // Text such as EX stays non-null so Missing never overwrites a teacher's mark.
     const grade =
       r.grade === null ||
       r.grade === undefined ||
@@ -380,7 +415,6 @@ export interface ExceptionWrite {
   exception: number;
 }
 
-/** Set exception flags; returns whether each row (in order) was accepted. */
 export async function setExceptions(
   creds: SchoologyApiCredentials,
   sectionId: string,
@@ -411,14 +445,53 @@ export async function setExceptions(
   return rows.map((_, i) => isOkCode(asRecord(results[i]).response_code));
 }
 
+export interface GradeWrite {
+  columnId: string;
+  enrollmentId: string;
+  grade: number;
+  exception?: number;
+}
+
+export async function setGrades(
+  creds: SchoologyApiCredentials,
+  sectionId: string,
+  rows: GradeWrite[]
+): Promise<boolean[]> {
+  assertId(sectionId, 'section id');
+  if (rows.length === 0) return [];
+  for (const r of rows) {
+    assertId(r.columnId, 'column id');
+    assertId(r.enrollmentId, 'enrollment id');
+    if (!Number.isFinite(r.grade) || r.grade < 0) {
+      throw new Error('Invalid grade.');
+    }
+  }
+  const { json } = await sgyFetch(
+    creds,
+    'PUT',
+    `/sections/${sectionId}/grades`,
+    {
+      grades: {
+        grade: rows.map((r) => ({
+          type: 'assignment',
+          assignment_id: Number(r.columnId),
+          enrollment_id: Number(r.enrollmentId),
+          grade: r.grade,
+          ...(r.exception === undefined ? {} : { exception: r.exception }),
+        })),
+      },
+    }
+  );
+  const results = asArray(asRecord(asRecord(json).grades).grade);
+  return rows.map((_, i) => isOkCode(asRecord(results[i]).response_code));
+}
+
 export interface Enrollment {
   enrollmentId: string;
-  /** The Schoology user id; the prefix of the LTI `sub`. */
   uid: string;
   isAdmin: boolean;
 }
 
-/** The section's enrollments (teachers have `isAdmin`). Carries no email. */
 export async function listEnrollments(
   creds: SchoologyApiCredentials,
   sectionId: string
@@ -440,7 +513,6 @@ export async function listEnrollments(
   return out;
 }
 
-/** The Schoology user id in an LTI `sub` (`{uid}::{hash}`), or null for any other shape. */
 export function schoologyUidFromSub(sub: string): string | null {
   const sep = sub.indexOf('::');
   if (sep < 0) return null;
@@ -452,19 +524,15 @@ const SIS_ID_RE = /^[A-Za-z0-9:_.-]{1,256}$/;
 
 export interface SchoologySection {
   id: string;
-  /** "Course: Section", the shape NRPS reports as the context title. */
   title: string;
-  /** The SIS class id (`section_school_code`), the ClassLink class sourcedId. */
   sisId: string;
   gradingPeriodIds: string[];
 }
 
-/** The section whose SIS id is `sisId`, or null when Schoology has none or the id can't be one. */
 export async function getSectionBySisId(
   creds: SchoologyApiCredentials,
   sisId: string
 ): Promise<SchoologySection | null> {
-  // A dot-only id would resolve as a path segment (`..`), so it can't be one.
   if (!SIS_ID_RE.test(sisId) || /^\.+$/.test(sisId)) return null;
   let json: unknown;
   try {
@@ -496,12 +564,10 @@ export async function getSectionBySisId(
 export interface GradingPeriod {
   id: string;
   title: string;
-  /** YYYY-MM-DD, or '' when Schoology leaves it blank. */
   start: string;
   end: string;
 }
 
-/** One grading period, or null when it doesn't exist. */
 export async function getGradingPeriod(
   creds: SchoologyApiCredentials,
   periodId: string

@@ -245,7 +245,6 @@ describe('student copy', () => {
     expect(printed.questions[0].text).toBe('Easier 1');
     expect(printed.questions[0].incorrectAnswers).toEqual(['W1', 'W3']);
     expect(printed.questions[1].incorrectAnswers).toEqual(['W1', 'W2', 'W3']);
-    // Spanish with nothing reviewed prints in English, as a group's does.
     expect(printedGroupForPrint(pick).label).toBe('Student copy · English');
     expect(
       printedGroupForPrint(
@@ -364,5 +363,65 @@ describe('importStackOrder', () => {
         .sort((x, y) => importStackOrder(x, a) - importStackOrder(y, a))
         .map((s) => s.id)
     ).toEqual(['own', 'g1', 'g2', 'blank']);
+  });
+});
+
+describe('modification levels on paper', () => {
+  const levelled = quiz([
+    mc('q1', {
+      modifiedText: 'Easier q1',
+      modifiedStimulusIds: ['s1'],
+      modifiedLevel2: { text: 'Easiest q1' },
+    }),
+    mc('q2', { modifiedText: 'Easier q2' }),
+  ]);
+
+  it('prints Level 2 wording, falling back to Level 1 part by part', () => {
+    const out = printedGroupQuiz(
+      levelled,
+      group({ modifiedQuestions: true, modificationLevel: 2 })
+    ).questions;
+    expect(out[0].text).toBe('Easiest q1');
+    expect(out[0].stimulusIds).toEqual(['s1']);
+    expect(out[1].text).toBe('Easier q2');
+  });
+
+  it('prints Level 1 for a Level 1 group', () => {
+    const out = printedGroupQuiz(
+      levelled,
+      group({ modifiedQuestions: true })
+    ).questions;
+    expect(out[0].text).toBe('Easier q1');
+  });
+
+  it('records the level on the stack and reads it back', () => {
+    const pick = {
+      number: 2,
+      students: [],
+      group: group({ modifiedQuestions: true, modificationLevel: 2 }),
+    };
+    const record = printedGroupRecord(pick);
+    expect(record).toMatchObject({
+      modifiedQuestions: true,
+      modificationLevel: 2,
+    });
+    expect(recordPick(record).group).toMatchObject({
+      modifiedQuestions: true,
+      modificationLevel: 2,
+    });
+    expect(
+      printedGroupRecord({ ...pick, group: group({ modifiedQuestions: true }) })
+    ).not.toHaveProperty('modificationLevel');
+  });
+
+  it("gives a student copy the student's level", () => {
+    const pick = studentCopyPick(
+      { rosterId: 'r', studentId: 's' },
+      { modifiedQuestions: true, modificationLevel: 2 }
+    );
+    expect(pick.group).toMatchObject({
+      modifiedQuestions: true,
+      modificationLevel: 2,
+    });
   });
 });

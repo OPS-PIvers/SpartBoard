@@ -1,12 +1,8 @@
-// The Updates page (T27): compose for leads, the archive, reactions and acknowledgements (mock: BuildingUpdatesMock).
-
 import React, { useState } from 'react';
 import { Pin } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import {
-  EYEBROW,
-  MenuSelect,
   META,
   Section,
   StatusLabel,
@@ -23,14 +19,14 @@ import { ReactionButton, UpdateBody } from './UpdateParts';
 import { reactionCount, shortDate } from './updateFormat';
 import { UpdateComposer, type AttachPicker } from './UpdateComposer';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface UpdatesViewProps {
   updates: PlcUpdate[];
   isLead: boolean;
   myUid: string;
-  /** updateId → when the viewer acknowledged it. */
   myAcks: Record<string, number>;
-  /** Lead and co-lead: who has acknowledged each ack-required update. */
   rosters: Record<string, AckRoster>;
   loading?: boolean;
   onPost?: (draft: PlcUpdateDraft) => Promise<void>;
@@ -155,7 +151,6 @@ const UpdateArticle: React.FC<
   const reacted = u.reactions[myUid] === true;
   const ackedAt = myAcks[u.id];
   const roster = rosters[u.id];
-  // The author never acknowledges their own post.
   const needsMyAck = u.requiresAck && !isLead && u.authorUid !== myUid;
 
   if (editing && onEdit) {
@@ -278,13 +273,17 @@ export const UpdatesView: React.FC<UpdatesViewProps> = (props) => {
         </Section>
       )}
       <div className={`flex items-center gap-2 ${isLead ? '' : 'pt-6'}`}>
-        <h3 className={EYEBROW}>Updates</h3>
-        <MenuSelect
-          label="Filter updates"
+        <SectionLabel as="h3" size="xs" space="none">
+          Updates
+        </SectionLabel>
+        <Select
+          aria-label="Filter updates"
           anchor={tourAttr('teams.updates.filter')}
           value={filter}
           options={FILTERS}
-          onChange={(v) => setFilter(v as UpdatesFilter)}
+          onChange={(v) => setFilter(v)}
+          look="quiet"
+          size="sm"
         />
       </div>
       {!loading && shown.length === 0 && (

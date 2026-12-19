@@ -6,14 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  Plus,
-  Settings,
-  Users,
-} from 'lucide-react';
+import { CheckCircle2, AlertCircle, Plus, Settings, Users } from 'lucide-react';
 import type { GuidedLearningSet } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { focusRing, headerBar } from '@/components/common/lightChrome';
@@ -37,6 +30,8 @@ import { webToursDevSeed } from './webToursDevSeed';
 import { useCanFreshservice, useCanFreshserviceSettings } from './freshservice';
 import { useFreshserviceArticles } from './freshserviceArticles';
 import { SearchField } from '@/components/common/SearchField';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const TourAuthorsDialog = lazy(() =>
   import('./TourAuthorsDialog').then((m) => ({
@@ -79,7 +74,6 @@ const matchesFresh = (want: FreshFilter, facts: RowFacts | undefined) => {
 const ME = 'me';
 const VIEW_KEY = 'spartboard.webTours.view';
 
-/** The list's filter and sort choices, kept per browser. */
 interface ListView {
   filter: Filter;
   site: string;
@@ -139,7 +133,6 @@ const WebTourEditor = lazy(() =>
 
 const SET_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
-/** The standalone Web tours page at `/web-tours` (HELP_CENTER_HOME.md H9). */
 export const WebToursPage: React.FC = () => {
   const [tours, setTours] = useState<GuidedLearningSet[] | null>(
     () => webToursDevSeed()?.tours ?? null
@@ -161,13 +154,11 @@ export const WebToursPage: React.FC = () => {
   const [listFailed, setListFailed] = useState(false);
   const canFresh = useCanFreshserviceSettings();
   const articles = useFreshserviceArticles(useCanFreshservice());
-  // The FreshService filter only applies while its column is showing.
   const fresh: FreshFilter = articles ? view.fresh : '';
   const [freshOpen, setFreshOpen] = useState(false);
   const auth = useContext(AuthContext);
   const adminEmail = auth?.isAdmin ? (auth.user?.email ?? null) : null;
   const [authorsOpen, setAuthorsOpen] = useState(false);
-  // Read once, so an effect run twice still knows which tour to open.
   const [linkedId] = useState(() =>
     new URL(window.location.href).searchParams.get(EDIT_WEB_TOUR_PARAM)
   );
@@ -205,7 +196,6 @@ export const WebToursPage: React.FC = () => {
       return true;
     }
     try {
-      // The stored draft, so an edit saved since the list loaded isn't overwritten; offline, the list copy.
       const fresh = await loadWebTourDraft(set.id).catch(() => set);
       if (!fresh) return true;
       await saveWebTourDraft({ ...fresh, title });
@@ -245,7 +235,6 @@ export const WebToursPage: React.FC = () => {
       )
     ),
   ].sort((a, b) => a[1].localeCompare(b[1]));
-  // A remembered choice that no tour matches any more falls back to everything.
   const site = sites.includes(view.site) ? view.site : '';
   const author =
     view.author === ME || authors.some(([uid]) => uid === view.author)
@@ -273,7 +262,6 @@ export const WebToursPage: React.FC = () => {
 
   useEffect(() => {
     if (!linkedId) return;
-    // Taken off the address so a reload doesn't reopen it.
     const url = new URL(window.location.href);
     url.searchParams.delete(EDIT_WEB_TOUR_PARAM);
     window.history.replaceState(window.history.state, '', url.toString());
@@ -354,7 +342,7 @@ export const WebToursPage: React.FC = () => {
               {...tourAttr('web-tours.new')}
             >
               {creating ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <Spinner size="sm" />
               ) : (
                 <Plus className="h-4 w-4" aria-hidden="true" />
               )}
@@ -400,10 +388,7 @@ export const WebToursPage: React.FC = () => {
           </p>
         ) : tours === null ? (
           <div className="flex justify-center py-10">
-            <Loader2
-              className="h-6 w-6 animate-spin text-slate-400"
-              aria-label="Loading web tours"
-            />
+            <Spinner size="ml" tone="muted" label="Loading web tours" />
           </div>
         ) : (
           <div className="flex flex-col gap-3">
@@ -419,11 +404,10 @@ export const WebToursPage: React.FC = () => {
                 />
                 <label className="sm:w-48">
                   <span className="sr-only">Website</span>
-                  <select
+                  <Select
                     value={site}
-                    onChange={(e) => changeView({ site: e.target.value })}
-                    className={`min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 ${focusRing}`}
-                    {...tourAttr('web-tours.filter-site')}
+                    onChange={(value) => changeView({ site: value })}
+                    anchor={tourAttr('web-tours.filter-site')}
                   >
                     <option value="">All websites</option>
                     {sites.map((host) => (
@@ -431,15 +415,14 @@ export const WebToursPage: React.FC = () => {
                         {host}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="sm:w-44">
                   <span className="sr-only">Author</span>
-                  <select
+                  <Select
                     value={author}
-                    onChange={(e) => changeView({ author: e.target.value })}
-                    className={`min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 ${focusRing}`}
-                    {...tourAttr('web-tours.filter-author')}
+                    onChange={(value) => changeView({ author: value })}
+                    anchor={tourAttr('web-tours.filter-author')}
                   >
                     <option value="">Anyone</option>
                     <option value={ME}>Me</option>
@@ -448,57 +431,48 @@ export const WebToursPage: React.FC = () => {
                         {name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="sm:w-48">
                   <span className="sr-only">Show</span>
-                  <select
+                  <Select
                     value={filter}
-                    onChange={(e) =>
-                      changeView({ filter: e.target.value as Filter })
-                    }
-                    className={`min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 ${focusRing}`}
-                    {...tourAttr('web-tours.filter')}
+                    onChange={(value) => changeView({ filter: value })}
+                    anchor={tourAttr('web-tours.filter')}
                   >
                     {FILTERS.map((f) => (
                       <option key={f.value} value={f.value}>
                         {f.label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 {articles && (
                   <label className="sm:w-48">
                     <span className="sr-only">FreshService</span>
-                    <select
+                    <Select
                       value={fresh}
-                      onChange={(e) =>
-                        changeView({ fresh: e.target.value as FreshFilter })
-                      }
-                      className={`min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 ${focusRing}`}
-                      {...tourAttr('web-tours.filter-fresh')}
+                      onChange={(value) => changeView({ fresh: value })}
+                      anchor={tourAttr('web-tours.filter-fresh')}
                     >
                       {FRESH_FILTERS.map((f) => (
                         <option key={f.value} value={f.value}>
                           {f.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 )}
                 <label className="sm:w-40">
                   <span className="sr-only">Sort</span>
-                  <select
+                  <Select
                     value={sort}
-                    onChange={(e) =>
-                      changeView({ sort: e.target.value as TourSort })
-                    }
-                    className={`min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 ${focusRing}`}
-                    {...tourAttr('web-tours.sort')}
+                    onChange={(value) => changeView({ sort: value })}
+                    anchor={tourAttr('web-tours.sort')}
                   >
                     <option value="newest">Newest first</option>
                     <option value="name">Name</option>
-                  </select>
+                  </Select>
                 </label>
               </div>
             )}

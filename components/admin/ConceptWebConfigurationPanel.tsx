@@ -1,5 +1,5 @@
 import React from 'react';
-import { ConceptWebGlobalConfig, GlobalFontFamily } from '@/types';
+import { ConceptWebGlobalConfig } from '@/types';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -10,6 +10,8 @@ import { BuildingSelector } from './BuildingSelector';
 import { HexColorField } from './HexColorField';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { DraftNumberField } from './DraftNumberField';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const clampNodeSize = (n: number) => Math.max(5, Math.min(50, Math.round(n)));
 
@@ -28,7 +30,6 @@ export const ConceptWebConfigurationPanel: React.FC<Props> = ({
   };
   const [activeBuildingId, setActiveBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(activeBuildingId);
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     config.buildingDefaults ?? {}
@@ -61,9 +62,15 @@ export const ConceptWebConfigurationPanel: React.FC<Props> = ({
 
       <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-6">
         <div>
-          <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest mb-4">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            weight="black"
+            tone="strong"
+            space="xl"
+          >
             Default Node Dimensions
-          </h3>
+          </SectionLabel>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-600 uppercase mb-2">
@@ -107,25 +114,28 @@ export const ConceptWebConfigurationPanel: React.FC<Props> = ({
         </div>
 
         <div>
-          <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest mb-4">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            weight="black"
+            tone="strong"
+            space="xl"
+          >
             Default Font Family
-          </h3>
-          <select
-            {...tourFieldAttr(
+          </SectionLabel>
+          <Select
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'concept-web',
               'fontFamily'
             )}
             value={buildingConfig.fontFamily ?? 'global'}
-            onChange={(e) => {
-              const selected = e.target.value;
-              const fontFamily =
-                selected === 'global'
-                  ? undefined
-                  : (selected as GlobalFontFamily);
+            onChange={(next) => {
+              const selected = next;
+              const fontFamily = selected === 'global' ? undefined : selected;
               updateBuildingConfig({ fontFamily });
             }}
-            className="w-full px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-blue-primary outline-hidden"
+            size="sm"
           >
             <option value="global">Global (Dashboard default)</option>
             <option value="sans">Sans Serif</option>
@@ -133,13 +143,19 @@ export const ConceptWebConfigurationPanel: React.FC<Props> = ({
             <option value="mono">Monospace</option>
             <option value="comic">Comic</option>
             <option value="handwritten">Handwritten</option>
-          </select>
+          </Select>
         </div>
 
         <div className="border-t border-slate-200 pt-5">
-          <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest mb-4">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            weight="black"
+            tone="strong"
+            space="xl"
+          >
             Appearance Defaults
-          </h3>
+          </SectionLabel>
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-600 uppercase mb-2">

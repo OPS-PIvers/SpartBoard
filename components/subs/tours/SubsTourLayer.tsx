@@ -22,7 +22,6 @@ import {
   type SubsTourIntent,
 } from './subsTourLinks';
 
-// One fixed board for the whole portal, so moving between screens never ends a tour.
 const PORTAL_BOARD: Dashboard = {
   id: 'subs-portal',
   name: '',
@@ -35,7 +34,6 @@ const NOOP = () => {
   /* noop */
 };
 
-/** The tour player, and for admins the recorder and editor, over every /subs screen. */
 const SubsTourLayer: React.FC = () => {
   const { isAdmin } = useAuth();
   const rosters = useSubsTourRosters();
@@ -73,7 +71,6 @@ const SubsTourLayer: React.FC = () => {
     [rosters, toasts, addToast, removeToast]
   );
 
-  // An Edit or Record link from Admin Settings > Help Center opens here once.
   const [intent] = useState<SubsTourIntent>(() =>
     typeof window === 'undefined'
       ? null

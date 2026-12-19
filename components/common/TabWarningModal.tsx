@@ -12,13 +12,10 @@ interface TabWarningModalProps {
   rule: TabAwayRule | null;
   away: TabAwayState | null;
   onDismiss: () => void;
-  /** `panel` fills the nearest positioned box instead of the page. */
   layer?: 'page' | 'panel';
-  /** The caller's `tourAttr(...)` for the return button. */
   dismissAttrs?: Record<string, string>;
 }
 
-/** The one tab-switch warning every student app shows. */
 export const TabWarningModal: React.FC<TabWarningModalProps> = ({
   count,
   threshold,
@@ -80,7 +77,6 @@ export const TabWarningModal: React.FC<TabWarningModalProps> = ({
   );
 };
 
-/** The warning for a `useTabStrikePolicy` result; renders nothing while closed. */
 export const TabStrikeWarning: React.FC<{
   policy: TabStrikePolicy;
   layer?: 'page' | 'panel';

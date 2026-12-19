@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import type { QuizQuestion } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { DOK_LEVELS } from '@/utils/quizDok';
-import { inputClass, labelClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
+import { Select } from '@/components/common/Select';
 
 interface BankDokFilterProps {
   questions: readonly Pick<QuizQuestion, 'dok'>[];
@@ -11,7 +12,6 @@ interface BankDokFilterProps {
   onChange: (next: number[]) => void;
 }
 
-/** Draw only questions at one DOK level; absent unless the bank has levels. */
 export const BankDokFilter: React.FC<BankDokFilterProps> = ({
   questions,
   value,
@@ -23,15 +23,14 @@ export const BankDokFilter: React.FC<BankDokFilterProps> = ({
   return (
     <div>
       <label className={labelClass}>{t('quizDok.level', 'DOK level')}</label>
-      <select
-        value={value[0] ?? ''}
+      <Select
+        value={String(value[0] ?? '')}
         aria-label={t('quizDok.level', 'DOK level')}
-        onChange={(e) => {
-          const level = Number(e.target.value);
+        onChange={(value) => {
+          const level = Number(value);
           onChange(level > 0 ? [level] : []);
         }}
-        className={inputClass}
-        {...tourTypeAttr('quiz-bank-draw.dok', 'quiz')}
+        anchor={tourTypeAttr('quiz-bank-draw.dok', 'quiz')}
       >
         <option value="">{t('quizDok.any', 'Any DOK')}</option>
         {DOK_LEVELS.map((level) => (
@@ -42,7 +41,7 @@ export const BankDokFilter: React.FC<BankDokFilterProps> = ({
             })}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 };

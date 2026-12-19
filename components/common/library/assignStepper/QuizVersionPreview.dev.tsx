@@ -1,4 +1,3 @@
-// DEV-only: class presets prefilled as modification groups, and the Student view version menu, for /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import type { ClassRoster, QuizBehaviorSettings, QuizData } from '@/types';
@@ -84,13 +83,16 @@ const QUIZ: QuizData = {
   createdAt: 0,
   updatedAt: 0,
   questions: [
-    mc(
-      'q1',
-      'Which word best describes a character who refuses to change their mind, even when shown clear evidence?',
-      'Stubborn',
-      ['Generous', 'Curious', 'Timid'],
-      'Which word means someone will not change their mind?'
-    ),
+    {
+      ...mc(
+        'q1',
+        'Which word best describes a character who refuses to change their mind, even when shown clear evidence?',
+        'Stubborn',
+        ['Generous', 'Curious', 'Timid'],
+        'Which word means someone will not change their mind?'
+      ),
+      modifiedLevel2: { text: 'Which word means "will not change"?' },
+    },
     mc('q2', 'What is the antonym of "ancient"?', 'Modern', [
       'Old',
       'Historic',
@@ -143,6 +145,7 @@ const Preview: React.FC = () => {
           targeting,
           onTargetingChange: setTargeting,
           hasModifiedQuestions: true,
+          hasLevel2Questions: true,
           quizContext: {
             questions: toOverrideEditorQuestions(QUIZ),
             rubrics: [],
@@ -169,7 +172,10 @@ const Preview: React.FC = () => {
           quiz={QUIZ}
           behavior={behavior}
           timeLimitOn
+          readAloudOn
+          stimulusQuotesOn
           tabAwayTimerOn={false}
+          levelsOn
           versions={open.versions}
           initialVersionId={open.initialVersionId}
           onExit={() => setOpen(null)}

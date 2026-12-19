@@ -38,7 +38,6 @@ const base = buildPaperStubQuiz({
   })(),
 });
 
-// Question 3 is written and worth 4 points.
 const quiz: QuizData = {
   ...base,
   questions: base.questions.map((q, i) =>
@@ -67,7 +66,6 @@ const planned = planPaperPages({
   stems: false,
 });
 if (!planned.ok) throw new Error('plan refused');
-// A score row under the box, as the print planner adds it.
 const pageMaps: PaperPageMap[] = planned.pageMaps.map((m) => ({
   ...m,
   items: m.items.map((item): PaperPageItem => {
@@ -226,19 +224,16 @@ describe('PaperImportModal with score bubbles', () => {
     ).toBeInTheDocument();
 
     const field = screen.getByLabelText('Question 3 score');
-    // Over the question's points: nothing is sent until it is fixed.
     fireEvent.change(field, { target: { value: '5' } });
     expect(field).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText(/score to review/)).toBeInTheDocument();
     fireEvent.change(field, { target: { value: '1.5' } });
     expect(field).toHaveAttribute('aria-invalid', 'false');
-    // The row stays listed while the teacher types.
     expect(screen.getByLabelText('Question 3 score')).toBe(field);
     expect(screen.queryByText(/score to review/)).toBeNull();
 
     const bySeat = await importAll(onImport);
     expect(bySeat.get(1)?.written?.[0].score).toBe(1.5);
-    // Nothing bubbled leaves the answer ungraded.
     expect(bySeat.get(2)?.written?.[0]).not.toHaveProperty('score');
   });
 

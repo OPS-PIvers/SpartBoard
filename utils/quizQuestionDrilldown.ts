@@ -4,6 +4,7 @@ import {
   type QuizQuestion,
   type QuizResponse,
 } from '@/types';
+import { NOT_CHOSEN } from '@/types';
 import {
   gradeAnswer,
   getResponseDocKey,
@@ -23,23 +24,16 @@ import {
   type QuestionGradeFn,
 } from '@/utils/quizQuestionStats';
 
-/** Share of students served that one wrong answer must draw to be flagged (D21). */
 export const COMMON_WRONG_ANSWER_SHARE = 0.4;
-/** How many wrong Ordering sequences the drill-down lists. */
 export const ORDERING_WRONG_ORDER_LIMIT = 3;
 
-/** One answer bucket; `items` keep the order they were seen in. */
 export interface AnswerGroup<T> {
-  /** Normalized answer, the grouping key. */
   key: string;
-  /** First spelling seen, trimmed (MC: the option text). */
   label: string;
   items: T[];
-  /** MA only: this option is part of the key. */
   isKey?: boolean;
 }
 
-/** MA: one row per option in option order; each answer counts once under every option it chose. */
 function groupMultiAnswerPicks<T>(
   question: Pick<QuizQuestion, 'correctAnswer' | 'incorrectAnswers'>,
   entries: readonly { answer: string; item: T }[]
@@ -60,11 +54,6 @@ function groupMultiAnswerPicks<T>(
   return [...groups.values()];
 }
 
-/**
- * Bucket answers the way the grader compares them: MC by option (every option
- * listed, in option order), MA by each option picked, anything else by
- * normalized text, most common first.
- */
 export function groupAnswersByOption<T>(
   question: Pick<QuizQuestion, 'type' | 'correctAnswer' | 'incorrectAnswers'>,
   entries: readonly { answer: string; item: T }[]
@@ -104,13 +93,11 @@ export type StudentOutcome =
   /** Left out of a choose-N section (QUIZ_EXAMVIEW_IMPORT.md E14). */
   | 'notChosen';
 
-/** A student's identity in the drill-down; render `name` only through the screen's name formatter. */
 export interface DrilldownStudent {
   responseKey: ResponseDocKey;
   name: string;
 }
 
-/** MC/MA option, FIB answer, or wrong Ordering sequence. */
 export interface DrilldownAnswerRow {
   key: string;
   label: string;
@@ -123,20 +110,15 @@ export interface DrilldownPairRow {
   prompt: string;
   answer: string;
   correctCount: number;
-  /** Answered but paired this prompt wrongly. */
   missedBy: DrilldownStudent[];
 }
 
-/** One Ordering key item, in key order. */
 export interface DrilldownOrderingItemRow {
   key: string;
-  /** 1-based spot in the key. */
   position: number;
   label: string;
   inOrderCount: number;
-  /** Answered with this item out of order or left out. */
   outOfOrder: DrilldownStudent[];
-  /** 1-based spot those students put it in most often; null when none placed it or no spot repeats. */
   usualSpot: number | null;
 }
 
@@ -148,14 +130,11 @@ export type QuestionDistribution =
 
 export interface QuestionDrilldown {
   questionId: string;
-  /** Denominator for every percentage: served, not excused (D18). */
   servedCount: number;
   outcomes: Record<StudentOutcome, DrilldownStudent[]>;
   distribution: QuestionDistribution;
   commonWrongAnswer: { label: string; count: number } | null;
-  /** Ordering only: each key item with who had it out of order. */
   orderingItems?: DrilldownOrderingItemRow[];
-  /** Ordering only: key items out of order for at least COMMON_WRONG_ANSWER_SHARE of students served. */
   oftenOutOfOrder?: string[];
 }
 
@@ -175,7 +154,6 @@ function emptyOutcomes(): Record<StudentOutcome, DrilldownStudent[]> {
 }
 
 function isServed(response: QuizResponse, questionId: string): boolean {
-  // A lobby-only student has not received an attempt yet.
   if (response.status === 'joined') return false;
   const served = response.servedQuestionIds;
   return !served || served.length === 0 || served.includes(questionId);
@@ -186,7 +164,6 @@ function splitPair(pair: string): [string, string] {
   return sep < 0 ? [pair, ''] : [pair.slice(0, sep), pair.slice(sep + 1)];
 }
 
-/** First pairing per prompt wins, matching `gradeAnswer`. */
 function givenPairMap(answer: string): Map<string, string> {
   const map = new Map<string, string>();
   for (const pair of normalizeAnswer(answer).split('|')) {
@@ -261,7 +238,6 @@ function buildDistribution(
   const rows = groups.map((g) => ({
     key: g.key,
     label: displayFibAnswer(g.label),
-    // FIB: a translated accepted answer is correct only for the students it was served to.
     isCorrect:
       question.type === 'MC'
         ? gradeAnswer(question, g.label).isCorrect
@@ -306,7 +282,6 @@ function buildOrderingItems(
     let top: [number, number] | null = null;
     for (const [at, n] of spotCounts[i])
       if (!top || n > top[1] || (n === top[1] && at < top[0])) top = [at, n];
-    // A spot only one of several students used says nothing about the class.
     row.usualSpot =
       top && (top[1] > 1 || row.outOfOrder.length === 1) ? top[0] + 1 : null;
     row.outOfOrder.sort(byName);
@@ -331,7 +306,6 @@ function findCommonWrongAnswer(
   return { label: top.label, count: top.students.length };
 }
 
-/** Per-question outcomes, answer distribution and student lists for the Results drill-down. */
 export function computeQuestionDrilldowns(
   questions: QuizQuestion[],
   responses: QuizResponse[],
@@ -355,12 +329,11 @@ export function computeQuestionDrilldowns(
 
     for (const { response, student, answers } of representatives) {
       if (!isServed(response, q.id)) continue;
-      if (response._notChosen?.includes(q.id)) {
+      if (response[NOT_CHOSEN]?.includes(q.id)) {
         outcomes.notChosen.push(student);
         continue;
       }
       const entry = answers.get(q.id);
-      // Still working toward this question: not part of the denominator yet.
       if (!entry && response.status !== 'completed') continue;
       if (isQuestionExcused(q, response)) {
         outcomes.excused.push(student);

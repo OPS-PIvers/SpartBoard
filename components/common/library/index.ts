@@ -1,12 +1,3 @@
-/**
- * Barrel export for the shared Library / Assign / Import / Archive primitives.
- *
- * Consumers (Quiz, Video Activity, Guided Learning, MiniApp) import everything
- * they need from `@/components/common/library`. The importer subdirectory
- * has its own barrel at `@/components/common/library/importer` for the
- * ImportWizard + adapter types.
- */
-
 export { LibraryShell } from './LibraryShell';
 export { LibraryToolbar } from './LibraryToolbar';
 export { LibraryGrid } from './LibraryGrid';
@@ -24,14 +15,14 @@ export {
   AssignmentSettingsToggleGroup,
   AttemptLimitRow,
   SectionHeader,
-  ToggleRow,
 } from './AssignmentSettingsToggleGroup';
+export { ToggleRow } from '@/components/common/ToggleRow';
 export type {
   AssignmentSettingsToggleGroupProps,
   AssignmentSettingsSection,
   AttemptLimitRowProps,
-  ToggleRowProps,
 } from './AssignmentSettingsToggleGroup';
+export type { ToggleRowProps } from '@/components/common/ToggleRow';
 export { OverrideEditorRow } from './OverrideEditorRow';
 export type {
   OverrideEditorRowProps,
@@ -78,7 +69,6 @@ export { useLibrarySelection } from './useLibrarySelection';
 export type { LibrarySelectionApi } from './useLibrarySelection';
 export { BulkActionBar } from './BulkActionBar';
 export type { BulkActionBarProps, BulkAction } from './BulkActionBar';
-export { LibraryPreviewPane } from './LibraryPreviewPane';
 export {
   buildDuplicateAction,
   suggestDuplicateTitle,
@@ -146,3 +136,4 @@ export type { LibraryLocation, ItemNoun } from './folderView';
 export type { LibraryFolderViewModel } from './LibraryFolderViewContext';
 export { LibrarySelectToggle } from './LibrarySelectToggle';
 export { LibraryRowSubtitle } from './LibraryRowSubtitle';
+export { CLOSE_ALL_LABEL, confirmCloseAll } from './assigned/closeAll';

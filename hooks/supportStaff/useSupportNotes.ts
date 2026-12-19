@@ -4,19 +4,19 @@ import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { logError } from '@/utils/logError';
 import type { SupportNotesUnread } from '@/utils/supportStaff/contract';
 import {
+  deleteSupportNote,
+  editSupportNote,
   getSupportNotesUnread,
   listSupportNotes,
   saveSupportNote,
   type SupportNotesSource,
 } from '@/utils/supportStaff/notes';
 
-/** Support notes need their own flag as well as `support-staff` (C24). */
 export function useSupportNotesEnabled(): boolean {
   const { canAccessFeature } = useAuth();
   return canAccessFeature('support-staff') && canAccessFeature('support-notes');
 }
 
-/** The live source: the callables, and the signed-in writer's own Drive. */
 export function useLiveSupportNotesSource(): SupportNotesSource {
   const { connectGoogleDrive, captureOfflineGrant } = useAuth();
   const { driveService } = useGoogleDrive();
@@ -30,6 +30,11 @@ export function useLiveSupportNotesSource(): SupportNotesSource {
         if (!driveService) throw new Error('Drive is not connected.');
         return saveSupportNote(driveService, note);
       },
+      edit: (id, text) => {
+        if (!driveService) throw new Error('Drive is not connected.');
+        return editSupportNote(driveService, id, text);
+      },
+      remove: (id) => deleteSupportNote(driveService, id),
       connectDrive: async () => {
         if (!driveService) await connectGoogleDrive();
         return captureOfflineGrant();
@@ -54,14 +59,12 @@ const subscribe = (fn: () => void) => {
   return () => void listeners.delete(fn);
 };
 
-/** The reader opened a student's notes, so every count on screen is read again. */
 export function refreshSupportNotesUnread(): void {
   cached = null;
   version += 1;
   listeners.forEach((fn) => fn());
 }
 
-/** C17: unread notes per student; one call a minute at most, shared by the sidebar and both pages. */
 export function useSupportNotesUnread(
   enabled: boolean,
   load: () => Promise<SupportNotesUnread> = getSupportNotesUnread

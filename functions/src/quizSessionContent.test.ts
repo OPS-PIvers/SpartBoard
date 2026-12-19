@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type * as admin from './firebaseAdmin';
 import {
   isPeriodFrozen,
+  isStudentPaused,
   setTimeStart,
   PERIOD_WINDOW_GRACE_MS,
   withQuizSessionContent,
@@ -41,6 +42,16 @@ describe('withQuizSessionContent', () => {
       stimuli: [{ id: 's1' }],
       teacherUid: 't',
     });
+  });
+});
+
+describe('isStudentPaused', () => {
+  it('is true only once a pause is past the 15 s grace', () => {
+    const s = { pausedStudents: { me: 100_000 } };
+    expect(isStudentPaused(s, 'me', 114_999)).toBe(false);
+    expect(isStudentPaused(s, 'me', 115_000)).toBe(true);
+    expect(isStudentPaused(s, 'other', 200_000)).toBe(false);
+    expect(isStudentPaused({}, 'me', 200_000)).toBe(false);
   });
 });
 

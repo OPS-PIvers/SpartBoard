@@ -68,7 +68,7 @@ describe('WorkRow', () => {
       assignment: manual('closed'),
       state: 'open',
     });
-    expect(screen.getByText('Not open yet')).toBeInTheDocument();
+    expect(screen.getByText('Upcoming')).toBeInTheDocument();
     expect(screen.queryByText('Open')).toBeNull();
     expect(screen.queryByText('Live')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
@@ -110,9 +110,9 @@ describe('WorkRow', () => {
     expect(screen.getByText(formatOpensLabel(classOpen))).toBeInTheDocument();
   });
 
-  it('says Not open yet for a quiz assigned but not started', () => {
+  it('says Upcoming for a quiz assigned but not started', () => {
     renderRow({ assignment: { ...base, held: 'not-open' }, state: 'open' });
-    expect(screen.getByText('Not open yet')).toBeInTheDocument();
+    expect(screen.getByText('Upcoming')).toBeInTheDocument();
     expect(screen.queryByText('Open')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
   });
@@ -187,7 +187,7 @@ describe('WorkRow', () => {
       state: 'open',
     });
     expect(screen.getByText('Closed')).toBeInTheDocument();
-    expect(screen.queryByText('Not open yet')).toBeNull();
+    expect(screen.queryByText('Upcoming')).toBeNull();
   });
 
   it('shows In progress and Open on a started attempt', () => {

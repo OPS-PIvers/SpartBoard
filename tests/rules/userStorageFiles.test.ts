@@ -1,10 +1,3 @@
-// Storage rules for per-user teacher files under users/{uid}/...: a district-staff owner uploads within a
-// per-folder size and type cap, never from an anonymous, studentRole or student Google account (162fP);
-// deletes stay open to the owner.
-//
-// Requires the Firestore and Storage emulators. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -64,7 +57,6 @@ const asOther = () =>
     ...teacherToken,
     email: T2,
   });
-// A student's ordinary district Google sign-in: verified domain email, no studentRole claim.
 const asStudentGoogle = () =>
   testEnv.authenticatedContext('student-google-uid', {
     ...teacherToken,
@@ -101,7 +93,6 @@ afterAll(async () => {
   await testEnv?.cleanup();
 });
 
-// Unique object names instead of clearStorage(), which races other Storage suites running in parallel.
 let seq = 0;
 beforeEach(() => {
   seq += 1;
@@ -200,7 +191,6 @@ describe.each(FOLDERS)(
       );
     });
 
-    // Buffers past 50 MB make the emulator run slow, so the large caps are pinned by source only.
     it.runIf(maxMb <= 50)(
       `owner cannot upload more than ${maxMb} MB`,
       async () => {
@@ -241,7 +231,7 @@ describe('storage userFileUpload()', () => {
         rules
       )?.[1] ?? '';
     expect(body).toContain(
-      '((request.auth.uid == userId && liveToken() && isDistrictStaff()) || isSiteAdmin())'
+      '((request.auth.uid == userId && liveToken() && ownDistrictStaff()) || isSiteAdmin())'
     );
     expect(body).toContain('text/html|application/xhtml[+]xml|.*javascript.*');
   });
@@ -249,7 +239,6 @@ describe('storage userFileUpload()', () => {
 
 describe('storage isAdmin()', () => {
   it('requires a verified email, like firestore.rules', () => {
-    // The emulator cannot resolve firestore.exists(), so the admin branch is pinned by source.
     const rules = readFileSync(STORAGE_RULES, 'utf8');
     const body =
       /function isAdmin\(\) \{([\s\S]*?)\n {4}\}/.exec(rules)?.[1] ?? '';
@@ -274,7 +263,6 @@ describe('storage isAdmin()', () => {
       rules.slice(rules.indexOf(from), rules.indexOf(to, rules.indexOf(from)));
     const hotspotRead =
       'allow read: if (userFileOwner(userId) || isAdmin()) && viewAsReadOk();';
-    // Building admins edit building Guided Learning sets, so they may read (not write) hotspot images.
     expect(block('match /users/{userId}/hotspot_images/', '\n    }')).toContain(
       hotspotRead
     );

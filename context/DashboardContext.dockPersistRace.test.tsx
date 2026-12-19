@@ -1,5 +1,3 @@
-/** Dock persist: an edit reverted while the previous write is in flight must still be written. */
-
 import React, { useEffect } from 'react';
 import { render, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -168,7 +166,6 @@ describe('dock persist while a write is in flight', () => {
         await vi.advanceTimersByTimeAsync(ms);
       });
     await advance(10);
-    // Settle any hydration-time write so the saved baseline is DOCK_A.
     await advance(600);
     inFlight.splice(0).forEach((r) => r());
     await advance(10);
@@ -178,7 +175,6 @@ describe('dock persist while a write is in flight', () => {
     await advance(600);
     expect(dockWrites()).toEqual([DOCK_B]);
 
-    // Back to the original while the DOCK_B write has not landed yet.
     act(() => captured.toolVis?.reorderDockItems(DOCK_A));
     await advance(600);
     inFlight.splice(0).forEach((r) => r());

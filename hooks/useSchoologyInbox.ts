@@ -1,4 +1,3 @@
-// Live list of quizzes the Chrome extension sent from Schoology (docs/plans/shipped/SCHOOLOGY_QUIZ_IMPORT.md Q8).
 import { useCallback, useEffect, useState } from 'react';
 import {
   Timestamp,
@@ -18,9 +17,7 @@ import {
 
 export interface SchoologyInbox {
   items: SchoologyInboxItem[];
-  /** Deletes the entry; the server then removes its pictures. */
   remove: (itemId: string) => Promise<void>;
-  /** Downloads the entry's pictures for `attachDocumentImages`. */
   loadImages: (item: SchoologyInboxItem) => Promise<ExtractedImage[]>;
 }
 

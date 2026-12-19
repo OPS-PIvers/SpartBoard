@@ -7,14 +7,9 @@ let loaded: LucideIconMap = EMPTY;
 let pending: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
-/**
- * Fetches the full Lucide set on first use. The CJS build is a separate module graph, so the
- * thousands of icons nothing imports by name stay out of the startup bundle.
- */
 export const loadLucideIconMap = (): Promise<void> => {
   pending ??= import('lucide-react/dist/cjs/lucide-react.js')
     .then((mod) => {
-      // The CJS build arrives as `default` in the browser bundle and as named exports under Node.
       const ns = mod as unknown as LucideIconMap & { default?: LucideIconMap };
       const source = ns.default && 'Rocket' in ns.default ? ns.default : ns;
       loaded = Object.assign(
@@ -37,7 +32,6 @@ const subscribe = (notify: () => void) => {
   };
 };
 
-/** Every Lucide export by name; empty until the set has loaded. */
 export const useLucideIconMap = (): LucideIconMap =>
   useSyncExternalStore(
     subscribe,
@@ -49,7 +43,6 @@ export const getLoadedLucideIconMap = (): LucideIconMap => loaded;
 
 const namedIcons = new Map<React.ElementType, Map<string, React.ElementType>>();
 
-/** A stable icon component that shows `fallback` until the named icon has loaded. */
 export const getNamedLucideIcon = (
   name: string | undefined,
   fallback: React.ElementType
@@ -75,7 +68,6 @@ export const getNamedLucideIcon = (
 
 const nameCache = new WeakMap<LucideIconMap, string[]>();
 
-/** Sorted names of every Lucide export usable as an icon. */
 export const getLucideIconNames = (map: LucideIconMap): string[] => {
   let names = nameCache.get(map);
   if (!names) {
@@ -93,7 +85,6 @@ type NamedLucideIconProps = {
   fallback: React.ElementType;
 } & Record<string, unknown>;
 
-/** Renders the named Lucide icon, or `fallback` while the set loads or the name is unknown. */
 export const NamedLucideIcon = ({
   name,
   fallback,

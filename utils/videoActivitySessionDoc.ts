@@ -30,17 +30,14 @@ import {
 
 export const VIDEO_ACTIVITY_SESSIONS_COLLECTION = 'video_activity_sessions';
 
-/** The schedule a session is created with; per-period sessions keep only `dueAt` and `workKind`. */
 export interface VideoActivitySessionWindow {
   openAt?: number | null;
   closeAt?: number | null;
   dueAt?: number | null;
-  /** Each class's own due date by class id. */
   dueAtByClassId?: Record<string, number>;
   workKind?: WorkKind;
 }
 
-/** Admin gates the session doc honours, read from `canAccessFeature` by the calling hook. */
 export interface VideoActivitySessionGates {
   tabAwayTimerOn: boolean;
   pageProtectionsOn: boolean;
@@ -58,7 +55,6 @@ export interface BuildVideoActivitySessionDocInput {
   assignmentName: string;
   settings: VideoActivitySessionSettings;
   sessionOptions?: VideoActivitySessionOptions;
-  /** Ignored for a live run, which always starts `waiting`. */
   status: 'active' | 'ended';
   now: number;
   gates: VideoActivitySessionGates;
@@ -77,11 +73,9 @@ export interface BuildVideoActivitySessionDocInput {
 export interface VideoActivitySessionDocs {
   session: VideoActivitySession;
   key: VideoActivitySessionKeyDoc;
-  /** Per-period sessions keep the student questions here until a period opens. */
   content?: { publicQuestions: VideoActivitySession['publicQuestions'] };
 }
 
-/** The only builder for a Video Activity session doc; every assign path goes through it. */
 export function buildVideoActivitySessionDoc(
   input: BuildVideoActivitySessionDocInput
 ): VideoActivitySessionDocs {
@@ -97,7 +91,6 @@ export function buildVideoActivitySessionDoc(
     window = {},
   } = input;
   const isLive = input.sessionMode === 'teacher';
-  // Live mode: one answer per question, no require-correct (D10).
   const settings: VideoActivitySessionSettings = isLive
     ? { autoPlay: false, requireCorrectAnswer: false, allowSkipping: true }
     : input.settings;
@@ -113,10 +106,8 @@ export function buildVideoActivitySessionDoc(
     ? 'waiting'
     : input.status;
 
-  // Dedupes, so a duplicated question id can't inflate "Question X of N".
   const split = splitVideoActivitySessionQuestions(activity.questions);
   const inContent = !!periodGate?.periodAccess;
-  // Per-period sessions carry each period's window instead of a shared one.
   const openAt = inContent ? null : (window.openAt ?? null);
   const closeAt = inContent ? null : (window.closeAt ?? null);
   const dueAt = window.dueAt ?? null;
@@ -150,7 +141,6 @@ export function buildVideoActivitySessionDoc(
     allowAnonymousJoin: gates.allowAnonymousJoin,
     createdAt: input.now,
     ...(status === 'ended' ? { endedAt: input.now } : {}),
-    // `classId` mirrors `classIds[0]` for rules written before multi-class targeting.
     ...(classIds.length > 0 ? { classIds, classId: classIds[0] } : {}),
     ...(periodNames.length > 0 ? { periodNames } : {}),
     ...(rosterIds.length > 0 ? { rosterIds } : {}),
@@ -187,14 +177,17 @@ export function buildVideoActivitySessionDoc(
   };
 }
 
-/** Adds the session doc, its answer key and any per-period content doc to one batch. */
 export function setVideoActivitySessionDocs(
   batch: WriteBatch,
   db: Firestore,
-  docs: VideoActivitySessionDocs
+  docs: VideoActivitySessionDocs,
+  district: { orgId?: string } = {}
 ): void {
   const id = docs.session.id;
-  batch.set(doc(db, VIDEO_ACTIVITY_SESSIONS_COLLECTION, id), docs.session);
+  batch.set(doc(db, VIDEO_ACTIVITY_SESSIONS_COLLECTION, id), {
+    ...docs.session,
+    ...district,
+  });
   batch.set(
     doc(
       db,

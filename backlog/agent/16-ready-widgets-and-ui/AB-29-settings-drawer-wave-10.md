@@ -1,0 +1,1 @@
+- **AB-29 Settings drawer wave 10** (M). List the widgets without `settings.schema.ts` (about 85 widget folders, 58 schemas), confirm each has no settings or migrate it, then delete `components/settings/legacy/LegacySettingsSlot.tsx` and the frozen legacy palettes (`docs/plans/shipped/WIDGET_SETTINGS_DRAWER.md` D9, D12, D30).

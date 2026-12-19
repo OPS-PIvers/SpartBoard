@@ -1,13 +1,4 @@
-/**
- * The review table shown after a test document is read
- * (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D10).
- *
- * A reader is never certain, so nothing is created until the teacher has seen
- * what it made of their test. Every row can be unticked, its text corrected,
- * and its answer set from the choices the document listed — which is the
- * quick way to clear a "Needs answer" before the quiz is even created.
- */
-
+import { TextAreaField } from '@/components/common/TextField';
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, FileWarning, X } from 'lucide-react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -23,6 +14,7 @@ import type {
   QuizSection,
 } from '@/types';
 import type { ExtractedImage } from '@/utils/quizDocumentImport';
+import { rasterPreviewUrl } from '@/utils/quizDocumentImport/rasterPicture';
 import { questionNeedsKey } from '@/utils/quizNeedsKey';
 import { questionFromRows, rowsFromQuestion } from '@/utils/quizChoiceRows';
 import {
@@ -32,6 +24,7 @@ import {
 import { withTargetTag } from '@/utils/quizDocumentImport/suggestedTargets';
 import { reviewExtrasFor } from '@/utils/quizDocumentImport/toQuizData';
 import { sectionsForQuestions } from '@/utils/quizSections';
+import { matchingPairs } from '@/utils/paperSheetPlan';
 import {
   spillMessage,
   spillWarnings,
@@ -45,21 +38,17 @@ import {
   type SuggestedTargetsSlots,
 } from './QuizImportSuggestedTargets';
 import { WithKeyStandards } from './QuizImportKeyStandards';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { Checkbox } from '@/components/common/Checkbox';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 interface Props {
   data: QuizData;
   onChange: (next: QuizData) => void;
-  /**
-   * The pictures the document carried (D14). The reader proposes which
-   * questions use each one; the teacher corrects that here, before anything
-   * is uploaded.
-   */
   images?: readonly ExtractedImage[];
-  /** Target lines the reader found, by question id. */
   suggestedTargets?: ReadonlyMap<string, SuggestedTarget>;
-  /** Standard codes a test bank key listed, by question id. */
   standardCodes?: ReadonlyMap<string, readonly string[]>;
-  /** How the answer key matched the questions (R19). */
   keySummary?: KeySummaryCounts;
 }
 
@@ -72,7 +61,6 @@ const TYPE_LABEL: Record<QuizQuestionType, string> = {
   'free-response': 'Written response',
 };
 
-/** Choices printed only as pictures, shown from the read's own crops. */
 const choicePicturesOf = (
   q: QuizQuestion,
   previews: ReadonlyMap<string, string>
@@ -85,7 +73,9 @@ const choicePicturesOf = (
     })
   );
 
-/** Every choice the document listed, answer first so the order is stable. */
+const shownNumber = (q: QuizQuestion, index: number): string =>
+  q.sourceLabel?.trim() ? q.sourceLabel : String(index + 1);
+
 const choicesOf = (q: QuizQuestion): string[] => {
   if (q.type === 'MA') return multiAnswerOptions(q);
   if (q.type === 'MC') return rowsFromQuestion(q).map((row) => row.text);
@@ -115,10 +105,6 @@ const ReviewTable: React.FC<
   standardSlots,
   keySummary,
 }) => {
-  // The full set read from the document. Unticking removes a question from
-  // what gets created, so the master list has to outlive that or a row could
-  // never be ticked back on. The preview step mounts once per read.
-  // Rows the reader suggests leaving out (a survey item) arrive unticked (R9).
   const [extras] = useState(() => reviewExtrasFor(data));
   const [allQuestions, setAllQuestions] = useState<QuizQuestion[]>(
     extras?.allQuestions ?? data.questions
@@ -127,24 +113,23 @@ const ReviewTable: React.FC<
     () => new Set(extras?.untick.keys())
   );
   const [onlyFlagged, setOnlyFlagged] = useState(false);
-  // The choice order is fixed when the read lands. Deriving it from the
-  // current answer would reshuffle the radio list under the teacher's cursor
-  // the moment they pick a different one.
   const [choiceOrder] = useState<ReadonlyMap<string, string[]>>(
     () => new Map(allQuestions.map((q) => [q.id, choicesOf(q)]))
   );
-  /** Shared passages by stimulus id, for the link shown on each row (R25). */
   const passages = new Map(
     (data.stimuli ?? [])
       .filter((st) => st.type === 'text')
       .map((st) => [st.id, st.label])
   );
-  // An object URL is a browser resource, not derived state: made once for
-  // the thumbnails and released when the review step goes away.
   const [previews] = useState<ReadonlyMap<string, string>>(
-    () => new Map(images.map((img) => [img.id, URL.createObjectURL(img.blob)]))
+    () =>
+      new Map(
+        images.flatMap((img) => {
+          const url = rasterPreviewUrl(img.blob);
+          return url ? [[img.id, url] as const] : [];
+        })
+      )
   );
-  // Released a tick after unmount: StrictMode's rehearsal unmount must not empty the thumbnails.
   const release = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     clearTimeout(release.current);
@@ -156,11 +141,9 @@ const ReviewTable: React.FC<
     };
   }, [previews]);
 
-  /** "Picture 2" reads better on a row than `figure-page-3.png` does. */
   const pictureLabel = (id: string): string =>
     `Picture ${images.findIndex((img) => img.id === id) + 1}`;
 
-  /** The heading row shown above each imported section's first question (E16). */
   const sectionAbove = new Map<string, QuizSection>();
   if (extras?.order && extras.sections) {
     const records = new Map(extras.sections.map((s) => [s.id, s]));
@@ -179,7 +162,6 @@ const ReviewTable: React.FC<
     questions = allQuestions
   ) => {
     const kept = questions.filter((q) => !nextExcluded.has(q.id));
-    // Sections are cut from the full order each time, so a re-ticked row lands back in its section.
     const placed = extras?.sections
       ? sectionsForQuestions({
           questions: kept,
@@ -203,14 +185,9 @@ const ReviewTable: React.FC<
     emit(excluded, next);
   };
 
-  /**
-   * The other rows using this picture, by the number shown on the row. One
-   * upload serves them all (D14), so a teacher moving it off this question
-   * needs to see where else it lands.
-   */
-  const sharedWith = (imageId: string, questionId: string): number[] =>
+  const sharedWith = (imageId: string, questionId: string): string[] =>
     allQuestions
-      .map((q, i) => ({ q, number: i + 1 }))
+      .map((q, i) => ({ q, number: shownNumber(q, i) }))
       .filter(
         ({ q }) => q.id !== questionId && q.stimulusIds?.includes(imageId)
       )
@@ -313,12 +290,10 @@ const ReviewTable: React.FC<
 
       {flaggedCount > 0 && (
         <label className="flex items-center gap-1.5 text-xs text-slate-600">
-          <input
-            type="checkbox"
-            {...tourTypeAttr('quiz-import.review-only-flagged', 'quiz')}
+          <Checkbox
+            anchor={tourTypeAttr('quiz-import.review-only-flagged', 'quiz')}
             checked={onlyFlagged}
-            onChange={(e) => setOnlyFlagged(e.target.checked)}
-            className="accent-brand-blue-primary"
+            onChange={(checked) => setOnlyFlagged(checked)}
           />
           Show only flagged rows ({flaggedCount})
         </label>
@@ -337,8 +312,6 @@ const ReviewTable: React.FC<
           const stemSpill = rowSpills.find((w) => w.at === 'stem');
           const choices = choiceOrder.get(q.id) ?? choicesOf(q);
           const choicePictures = choicePicturesOf(q, previews);
-          // Only ids the document actually carried; a stimulus added some
-          // other way has no thumbnail to show here.
           const linked = (q.stimulusIds ?? []).filter((id) => previews.has(id));
           const unlinked = images
             .map((img) => img.id)
@@ -363,46 +336,39 @@ const ReviewTable: React.FC<
                 }`}
               >
                 <div className="flex items-start gap-2">
-                  <input
-                    type="checkbox"
-                    {...tourFieldAttr(
+                  <Checkbox
+                    anchor={tourFieldAttr(
                       'quiz-import.review-include',
                       'quiz',
                       q.id
                     )}
                     checked={included}
-                    onChange={(e) => toggle(q.id, e.target.checked)}
-                    className="mt-1 shrink-0 accent-brand-blue-primary"
-                    aria-label={`Create question ${index + 1}`}
+                    onChange={(checked) => toggle(q.id, checked)}
+                    ariaLabel={`Create question ${shownNumber(q, index)}`}
+                    className="mt-1"
                   />
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-baseline gap-2">
                       <span className="font-mono text-xs font-bold text-slate-400">
-                        {index + 1}
+                        {shownNumber(q, index)}
                       </span>
-                      {q.sourceLabel && (
-                        <span className="font-mono text-xxs text-slate-400">
-                          printed {q.sourceLabel}
-                        </span>
-                      )}
-                      <span className="rounded-sm bg-slate-100 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-slate-600">
+                      <StatusBadge tone="neutral" shape="tag">
                         {TYPE_LABEL[q.type]}
-                      </span>
+                      </StatusBadge>
                       {questionNeedsKey(q) && (
-                        <span className="rounded-sm bg-amber-100 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-amber-800">
+                        <StatusBadge tone="warn" shape="tag">
                           Needs answer
-                        </span>
+                        </StatusBadge>
                       )}
                       {rowNotes.length > 0 && rowSpills.length === 0 && (
-                        <span className="rounded-sm bg-amber-100 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-amber-800">
+                        <StatusBadge tone="warn" shape="tag">
                           Check
-                        </span>
+                        </StatusBadge>
                       )}
                       {rowSpills.length > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-sm bg-amber-100 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-amber-800">
-                          <AlertCircle className="h-3 w-3" aria-hidden />
+                        <StatusBadge tone="warn" shape="tag" icon={AlertCircle}>
                           Check text
-                        </span>
+                        </StatusBadge>
                       )}
                     </div>
 
@@ -439,22 +405,21 @@ const ReviewTable: React.FC<
                         );
                       })}
 
-                    <textarea
-                      {...tourFieldAttr(
+                    <TextAreaField
+                      anchor={tourFieldAttr(
                         'quiz-import.review-question-text',
                         'quiz',
                         q.id
                       )}
                       value={q.text}
-                      onChange={(e) =>
+                      onChange={(v) =>
                         updateQuestion(q.id, (prev) => ({
                           ...prev,
-                          text: e.target.value,
+                          text: v,
                         }))
                       }
                       rows={2}
-                      aria-label={`Question ${index + 1} text`}
-                      className="w-full resize-y rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden"
+                      aria-label={`Question ${shownNumber(q, index)} text`}
                     />
                     {hasPromptMath(q.text) && (
                       <p className="text-sm text-slate-800 whitespace-pre-line wrap-break-word">
@@ -463,18 +428,18 @@ const ReviewTable: React.FC<
                     )}
                     {stemSpill && <SpillNote warning={stemSpill} />}
 
-                    {targetSlots?.row(q, index + 1, (tag) =>
+                    {targetSlots?.row(q, shownNumber(q, index), (tag) =>
                       applyTargets(new Map([[q.id, tag]]))
                     )}
-                    {standardSlots?.row(q, index + 1, (tag) =>
+                    {standardSlots?.row(q, shownNumber(q, index), (tag) =>
                       applyTargets(new Map([[q.id, tag]]))
                     )}
 
                     {choices.length > 0 && q.type === 'MA' && (
                       <fieldset className="space-y-1">
-                        <legend className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+                        <SectionLabel as="legend" tracking="wider" space="none">
                           Correct answers
-                        </legend>
+                        </SectionLabel>
                         {choices.map((choice, choiceIndex) => {
                           const right = multiAnswerCorrectOptions(
                             q.correctAnswer
@@ -484,15 +449,14 @@ const ReviewTable: React.FC<
                               key={`${q.id}-${choiceIndex}`}
                               className="flex items-center gap-2 text-sm text-slate-700"
                             >
-                              <input
-                                type="checkbox"
-                                {...tourFieldAttr(
+                              <Checkbox
+                                anchor={tourFieldAttr(
                                   'quiz-import.review-choice-correct',
                                   'quiz',
                                   `${q.id}-${choiceIndex}`
                                 )}
                                 checked={right.includes(choice)}
-                                onChange={(e) =>
+                                onChange={(checked) =>
                                   updateQuestion(q.id, (prev) => {
                                     const all =
                                       choiceOrder.get(q.id) ?? choicesOf(prev);
@@ -501,7 +465,7 @@ const ReviewTable: React.FC<
                                         prev.correctAnswer
                                       )
                                     );
-                                    if (e.target.checked) picked.add(choice);
+                                    if (checked) picked.add(choice);
                                     else picked.delete(choice);
                                     return {
                                       ...prev,
@@ -515,8 +479,7 @@ const ReviewTable: React.FC<
                                     };
                                   })
                                 }
-                                className="shrink-0 accent-brand-blue-primary"
-                                aria-label={`Question ${index + 1}, correct answer: ${plainMathText(choice)}`}
+                                ariaLabel={`Question ${shownNumber(q, index)}, correct answer: ${plainMathText(choice)}`}
                               />
                               <span
                                 className={`min-w-0 flex-1 ${choiceSpill(choiceIndex) ? 'wrap-break-word' : 'truncate'}`}
@@ -535,78 +498,125 @@ const ReviewTable: React.FC<
                       </fieldset>
                     )}
 
-                    {choices.length > 0 && q.type !== 'MA' && (
-                      <fieldset className="space-y-1">
-                        <legend className="text-xxs font-bold uppercase tracking-wider text-slate-500">
-                          Correct answer
-                        </legend>
-                        {choices.map((choice, choiceIndex) => (
-                          <label
-                            key={`${q.id}-${choiceIndex}`}
-                            className="flex items-center gap-2 text-sm text-slate-700"
-                          >
-                            <input
-                              type="radio"
-                              {...tourFieldAttr(
-                                'quiz-import.review-answer-radio',
-                                'quiz',
-                                `${q.id}-${choiceIndex}`
-                              )}
-                              name={`answer-${q.id}`}
-                              checked={q.correctAnswer === choice}
-                              onChange={() =>
-                                updateQuestion(q.id, (prev) => {
-                                  const all =
-                                    choiceOrder.get(q.id) ?? choicesOf(prev);
-                                  const picked = all.indexOf(choice);
-                                  return {
-                                    ...prev,
-                                    correctAnswer: choice,
-                                    incorrectAnswers: all.filter(
-                                      (c) => c !== choice
-                                    ),
-                                    // The list keeps its printed order under the new answer.
-                                    ...(prev.type === 'MC'
-                                      ? {
-                                          optionOrder: questionFromRows(
-                                            all.map((text, i) => ({
-                                              text,
-                                              correct: i === picked,
-                                            })),
-                                            false
-                                          ).optionOrder,
-                                        }
-                                      : {}),
-                                    // Answering it here clears the flag, so the
-                                    // quiz can be assigned without a second pass.
-                                    needsKey: false,
-                                  };
-                                })
-                              }
-                              className="shrink-0 accent-brand-blue-primary"
-                              aria-label={`Question ${index + 1}, answer: ${plainMathText(choice)}`}
-                            />
-                            <span
-                              className={`min-w-0 flex-1 ${choiceSpill(choiceIndex) ? 'wrap-break-word' : 'truncate'}`}
-                            >
-                              <AnswerPictureText
-                                text={choice}
-                                pictures={choicePictures}
-                              />
-                            </span>
-                            {choiceSpill(choiceIndex) && (
-                              <SpillNote warning={choiceSpill(choiceIndex)} />
-                            )}
-                          </label>
-                        ))}
-                      </fieldset>
+                    {q.type === 'Matching' && q.correctAnswer.trim() && (
+                      <div className="space-y-1 text-sm text-slate-700">
+                        <SectionLabel as="p" tracking="wider" space="none">
+                          Pairs
+                        </SectionLabel>
+                        <ul className="space-y-0.5">
+                          {matchingPairs(q.correctAnswer).map(
+                            ([term, match], i) => (
+                              <li key={`${q.id}-pair-${i}`}>
+                                <MathText text={term} /> →{' '}
+                                <span className="font-bold">
+                                  <MathText text={match} />
+                                </span>
+                              </li>
+                            )
+                          )}
+                        </ul>
+                        {(q.matchingDistractors ?? []).length > 0 && (
+                          <p className="text-xs text-slate-500">
+                            Extra definitions:{' '}
+                            {(q.matchingDistractors ?? [])
+                              .map(plainMathText)
+                              .join(', ')}
+                          </p>
+                        )}
+                      </div>
                     )}
+
+                    {q.type === 'Ordering' && q.correctAnswer.trim() && (
+                      <div className="space-y-1 text-sm text-slate-700">
+                        <SectionLabel as="p" tracking="wider" space="none">
+                          Correct order
+                        </SectionLabel>
+                        <ol className="list-decimal space-y-0.5 pl-5">
+                          {q.correctAnswer.split('|').map((item, i) => (
+                            <li key={`${q.id}-order-${i}`}>
+                              <MathText text={item} />
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
+
+                    {choices.length > 0 &&
+                      q.type !== 'MA' &&
+                      q.type !== 'Matching' &&
+                      q.type !== 'Ordering' && (
+                        <fieldset className="space-y-1">
+                          <SectionLabel
+                            as="legend"
+                            tracking="wider"
+                            space="none"
+                          >
+                            Correct answer
+                          </SectionLabel>
+                          {choices.map((choice, choiceIndex) => (
+                            <label
+                              key={`${q.id}-${choiceIndex}`}
+                              className="flex items-center gap-2 text-sm text-slate-700"
+                            >
+                              <input
+                                type="radio"
+                                {...tourFieldAttr(
+                                  'quiz-import.review-answer-radio',
+                                  'quiz',
+                                  `${q.id}-${choiceIndex}`
+                                )}
+                                name={`answer-${q.id}`}
+                                checked={q.correctAnswer === choice}
+                                onChange={() =>
+                                  updateQuestion(q.id, (prev) => {
+                                    const all =
+                                      choiceOrder.get(q.id) ?? choicesOf(prev);
+                                    const picked = all.indexOf(choice);
+                                    return {
+                                      ...prev,
+                                      correctAnswer: choice,
+                                      incorrectAnswers: all.filter(
+                                        (c) => c !== choice
+                                      ),
+                                      ...(prev.type === 'MC'
+                                        ? {
+                                            optionOrder: questionFromRows(
+                                              all.map((text, i) => ({
+                                                text,
+                                                correct: i === picked,
+                                              })),
+                                              false
+                                            ).optionOrder,
+                                          }
+                                        : {}),
+                                      needsKey: false,
+                                    };
+                                  })
+                                }
+                                className="shrink-0 accent-brand-blue-primary"
+                                aria-label={`Question ${shownNumber(q, index)}, answer: ${plainMathText(choice)}`}
+                              />
+                              <span
+                                className={`min-w-0 flex-1 ${choiceSpill(choiceIndex) ? 'wrap-break-word' : 'truncate'}`}
+                              >
+                                <AnswerPictureText
+                                  text={choice}
+                                  pictures={choicePictures}
+                                />
+                              </span>
+                              {choiceSpill(choiceIndex) && (
+                                <SpillNote warning={choiceSpill(choiceIndex)} />
+                              )}
+                            </label>
+                          ))}
+                        </fieldset>
+                      )}
 
                     {images.length > 0 && (
                       <div className="space-y-1">
-                        <p className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+                        <SectionLabel as="p" tracking="wider" space="none">
                           Pictures
-                        </p>
+                        </SectionLabel>
                         <div className="flex flex-wrap items-start gap-2">
                           {linked.map((imageId) => {
                             const alsoOn = sharedWith(imageId, q.id);
@@ -615,7 +625,7 @@ const ReviewTable: React.FC<
                                 <div className="relative">
                                   <img
                                     src={previews.get(imageId)}
-                                    alt={`${pictureLabel(imageId)} on question ${index + 1}`}
+                                    alt={`${pictureLabel(imageId)} on question ${shownNumber(q, index)}`}
                                     className="h-16 w-24 rounded-lg border border-slate-200 object-contain"
                                   />
                                   <button
@@ -626,7 +636,7 @@ const ReviewTable: React.FC<
                                       `${q.id}-${imageId}`
                                     )}
                                     onClick={() => unlinkPicture(q.id, imageId)}
-                                    aria-label={`Remove ${pictureLabel(imageId)} from question ${index + 1}`}
+                                    aria-label={`Remove ${pictureLabel(imageId)} from question ${shownNumber(q, index)}`}
                                     className="absolute -right-1.5 -top-1.5 rounded-full border border-slate-300 bg-white p-0.5 text-slate-600 hover:bg-slate-100"
                                   >
                                     <X className="h-3 w-3" aria-hidden />
@@ -644,20 +654,21 @@ const ReviewTable: React.FC<
                           {unlinked.length > 0 && (
                             <label className="text-xs text-slate-600">
                               <span className="sr-only">
-                                Add a picture to question {index + 1}
+                                Add a picture to question{' '}
+                                {shownNumber(q, index)}
                               </span>
-                              <select
-                                {...tourFieldAttr(
+                              <Select
+                                anchor={tourFieldAttr(
                                   'quiz-import.review-link-picture',
                                   'quiz',
                                   q.id
                                 )}
                                 value=""
-                                onChange={(e) => {
-                                  if (e.target.value)
-                                    linkPicture(q.id, e.target.value);
+                                onChange={(value) => {
+                                  if (value) linkPicture(q.id, value);
                                 }}
-                                className="h-16 rounded-lg border border-slate-200 px-2 text-xs text-slate-600 focus:border-brand-blue-primary focus:outline-hidden"
+                                size="sm"
+                                className="w-auto"
                               >
                                 <option value="">Add a picture…</option>
                                 {unlinked.map((imageId) => (
@@ -665,7 +676,7 @@ const ReviewTable: React.FC<
                                     {pictureLabel(imageId)}
                                   </option>
                                 ))}
-                              </select>
+                              </Select>
                             </label>
                           )}
                         </div>

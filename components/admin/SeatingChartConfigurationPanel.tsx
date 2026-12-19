@@ -8,6 +8,8 @@ import {
 } from '@/config/buildings';
 import { BuildingSelector } from './BuildingSelector';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 interface SeatingChartConfigurationPanelProps {
   config: Record<string, unknown>;
   onChange: (newConfig: Record<string, unknown>) => void;
@@ -26,9 +28,7 @@ export const SeatingChartConfigurationPanel: React.FC<
     );
   }
 
-  // Cast the generic config to our specific type
   const globalConfig = config as unknown as SeatingChartGlobalConfig;
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(activeBuildingId);
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
     globalConfig.buildingDefaults ?? {}
@@ -66,9 +66,15 @@ export const SeatingChartConfigurationPanel: React.FC<
 
       <div className="p-5 space-y-6">
         <div className="space-y-4">
-          <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest">
+          <SectionLabel
+            as="h3"
+            size="sm"
+            weight="black"
+            tone="strong"
+            space="none"
+          >
             Seating Chart Building Defaults
-          </h3>
+          </SectionLabel>
           <p className="text-xs text-slate-500">
             Configure the default settings that are applied when a teacher in
             this building adds the Seating Chart widget to their dashboard.
@@ -79,25 +85,25 @@ export const SeatingChartConfigurationPanel: React.FC<
               <label className="text-xs font-bold text-slate-700 block mb-2">
                 Default Roster Source
               </label>
-              <select
-                {...tourFieldAttr(
+              <Select
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'seating-chart',
                   'rosterMode'
                 )}
                 value={currentDefaults.rosterMode ?? 'class'}
-                onChange={(e) => {
-                  const newRosterMode = e.target.value as 'class' | 'custom';
+                onChange={(next) => {
+                  const newRosterMode = next;
                   const updates: Partial<typeof currentDefaults> = {
                     rosterMode: newRosterMode,
                   };
                   updateCurrentDefaults(updates);
                 }}
-                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-blue-primary outline-hidden font-bold bg-white"
+                size="sm"
               >
                 <option value="class">ClassLink Roster</option>
                 <option value="custom">Custom Roster</option>
-              </select>
+              </Select>
             </div>
 
             {currentDefaults.rosterMode === 'custom' && (

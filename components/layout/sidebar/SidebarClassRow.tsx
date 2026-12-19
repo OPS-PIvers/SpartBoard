@@ -1,22 +1,15 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  GraduationCap,
-  HandHeart,
-  MoreVertical,
-  Pencil,
-  RefreshCw,
-  ScanEye,
-  Trash2,
-} from 'lucide-react';
+import { GraduationCap, MoreVertical, Pencil } from 'lucide-react';
 
 import type { ClassRoster } from '@/types';
-import {
-  OverflowMenu,
-  type OverflowMenuItem,
-} from '@/components/common/OverflowMenu';
+import { OverflowMenu } from '@/components/common/OverflowMenu';
+import { classActionItems, classNeedsBackfill } from './classActionItems';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 interface SidebarClassRowProps {
   roster: ClassRoster;
   classLinkEnabled: boolean;
@@ -24,18 +17,13 @@ interface SidebarClassRowProps {
   onEdit: () => void;
   onSyncClassLink: () => void;
   onLinkClassroom: () => void;
-  /** Absent when the class has no student page or the feature is off. */
   onViewStudentPage?: () => void;
   onDelete: () => void;
-  /** Absent unless the support-staff flag is on and the class comes from ClassLink. */
   onSupportStaff?: () => void;
-  /** Admin-added support staff waiting on this teacher, or new since they last opened the dialog. */
   supportStaffNote?: 'waiting' | 'new';
-  /** A section of a linked Course: syncing and the student page move to the Course menu. */
   inCourse?: boolean;
 }
 
-// Divider-row layout for My Classes: the name wraps instead of truncating.
 export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
   roster: r,
   classLinkEnabled,
@@ -50,73 +38,17 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
   inCourse = false,
 }) => {
   const { t } = useTranslation();
-  // Pre-metadata ClassLink rosters need a re-sync before student SSO sees them.
-  const needsBackfill =
-    !r.classlinkClassId && r.students.some((s) => s.classLinkSourcedId);
-
-  // A Course section only needs the picker until it has its own ClassLink class.
-  const showClassLink = !inCourse || !r.classlinkClassId;
-  const items: OverflowMenuItem[] = [];
-  if (classLinkEnabled && showClassLink) {
-    items.push({
-      id: 'sync-classlink',
-      label:
-        needsBackfill || inCourse
-          ? t('sidebar.classes.linkClassLink', {
-              defaultValue: 'Link to ClassLink class',
-            })
-          : t('sidebar.classes.syncClassLink', {
-              defaultValue: 'Sync with ClassLink',
-            }),
-      icon: RefreshCw,
-      onClick: onSyncClassLink,
-      anchor: tourFieldAttr('classes.sync-classlink', 'classes', rowKey),
-    });
-  }
-  if (classLinkEnabled) {
-    items.push({
-      id: 'link-classroom',
-      label: r.googleClassroomCourseId
-        ? t('sidebar.classes.changeGoogleClassroomLink', {
-            defaultValue: 'Change Google Classroom link',
-          })
-        : t('sidebar.classes.linkGoogleClassroom.button', {
-            defaultValue: 'Link to Google Classroom',
-          }),
-      icon: GraduationCap,
-      onClick: onLinkClassroom,
-      anchor: tourFieldAttr('classes.link-classroom', 'classes', rowKey),
-    });
-  }
-  if (onViewStudentPage && !inCourse) {
-    items.push({
-      id: 'view-student-page',
-      label: t('sidebar.classes.viewStudentPage', {
-        defaultValue: 'View Student Page',
-      }),
-      icon: ScanEye,
-      onClick: onViewStudentPage,
-      anchor: tourFieldAttr('classes.view-student-page', 'classes', rowKey),
-    });
-  }
-  if (onSupportStaff) {
-    items.push({
-      id: 'support-staff',
-      label: t('sidebar.classes.supportStaff', {
-        defaultValue: 'Support staff',
-      }),
-      icon: HandHeart,
-      onClick: onSupportStaff,
-      anchor: tourFieldAttr('classes.support-staff', 'classes', rowKey),
-    });
-  }
-  items.push({
-    id: 'delete',
-    label: t('sidebar.classes.delete', { defaultValue: 'Delete Class' }),
-    icon: Trash2,
-    destructive: true,
-    onClick: onDelete,
-    anchor: tourFieldAttr('classes.delete-roster', 'classes', rowKey),
+  const needsBackfill = classNeedsBackfill(r);
+  const items = classActionItems(t, {
+    roster: r,
+    classLinkEnabled,
+    rowKey,
+    onSyncClassLink,
+    onLinkClassroom,
+    onViewStudentPage,
+    onDelete,
+    onSupportStaff,
+    inCourse,
   });
 
   return (
@@ -135,7 +67,13 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
             })}
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 text-xxs font-semibold text-slate-400 uppercase tracking-widest">
+          <SectionLabel
+            as="div"
+            weight="semibold"
+            tone="faint"
+            block={false}
+            className="flex items-center gap-1.5"
+          >
             {t('sidebar.classes.studentCount', {
               count: r.students.length,
               defaultValue: '{{count}} Student',
@@ -156,14 +94,19 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
                 </span>
               </span>
             )}
-          </div>
+          </SectionLabel>
         )}
         {supportStaffNote && onSupportStaff && (
-          <button
-            type="button"
+          <TextLinkButton
             onClick={onSupportStaff}
-            {...tourFieldAttr('classes.support-staff-note', 'classes', rowKey)}
-            className="mt-0.5 text-xs font-semibold text-brand-blue-primary hover:underline text-left"
+            anchor={tourFieldAttr(
+              'classes.support-staff-note',
+              'classes',
+              rowKey
+            )}
+            tone="brand"
+            underline
+            className="mt-0.5 text-left"
           >
             {supportStaffNote === 'waiting'
               ? t('sidebar.classes.supportStaffWaiting', {
@@ -172,19 +115,19 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
               : t('sidebar.classes.supportStaffNew', {
                   defaultValue: 'New support staff',
                 })}
-          </button>
+          </TextLinkButton>
         )}
       </div>
-      <button
-        type="button"
+      <IconButton
+        icon={<Pencil className="w-4 h-4" />}
+        label={t('sidebar.classes.edit', { defaultValue: 'Edit Class' })}
+        variant="brand-hover"
+        size="sm"
+        shape="square"
+        className="shrink-0"
         onClick={onEdit}
         {...tourFieldAttr('classes.edit-roster', 'classes', rowKey)}
-        className="shrink-0 p-1.5 text-slate-400 hover:text-brand-blue-primary hover:bg-brand-blue-lighter rounded-lg transition-colors"
-        title={t('sidebar.classes.edit', { defaultValue: 'Edit Class' })}
-        aria-label={t('sidebar.classes.edit', { defaultValue: 'Edit Class' })}
-      >
-        <Pencil className="w-4 h-4" />
-      </button>
+      />
       <div className="shrink-0">
         <OverflowMenu
           items={items}

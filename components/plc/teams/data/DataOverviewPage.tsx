@@ -1,4 +1,3 @@
-// The `dataOverview` team page (T16–T21), live on plcs/{id}/aggregates.
 
 import React, { useMemo, useState } from 'react';
 import { usePlcAggregate } from '@/hooks/usePlcAggregate';
@@ -25,7 +24,6 @@ import {
   usePlcNavigation,
 } from './useDataOverview';
 
-/** Manage targets on the team's live list; question tags come from the aggregates. */
 export const ManageTargetsForPlc: React.FC<{
   plcId: string;
   onClose: () => void;
@@ -63,7 +61,6 @@ export default function DataOverviewPage({
   const { openMyItems } = useTeamShellActions();
   const teamNav = useTeamNav();
   const [targetsOpen, setTargetsOpen] = useState(false);
-  // With PLC Home, the layout's cards pick what Home shows; this tab keeps every section.
   const cards = teamUsesPlcHome(layout)
     ? (TEAM_LANDING_CARD_CATALOG.dataOverview ?? layout.cards)
     : layout.cards;
@@ -71,7 +68,6 @@ export default function DataOverviewPage({
     (p) => p.id === 'assessments' && p.enabled
   );
 
-  // Pins this page doesn't draw itself (docs, notes, updates, calendar) go through the shared hero dispatch.
   const ownsPin =
     !heroRef ||
     heroRef.kind === 'assessment' ||

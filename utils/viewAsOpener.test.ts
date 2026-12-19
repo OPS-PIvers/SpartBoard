@@ -84,6 +84,14 @@ describe('openViewAsTab', () => {
     );
   });
 
+  it('opens the Substitute Portal for a View as sub tab', async () => {
+    await openViewAsTab('sub@orono.k12.mn.us', 'subs');
+    expect(openSpy).toHaveBeenCalledWith('/subs?viewAs=1', '_blank');
+    expect(startMock).toHaveBeenCalledWith({
+      targetEmail: 'sub@orono.k12.mn.us',
+    });
+  });
+
   it('ignores ready messages from other origins or windows', async () => {
     await openViewAsTab('jane@orono.k12.mn.us');
     sendReady(win, 'https://evil.example');

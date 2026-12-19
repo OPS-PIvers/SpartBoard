@@ -45,7 +45,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   useDashboardMock.mockReturnValue(baseMockReturn);
   viewAs.active = false;
-  // Stub clipboard for the auto-copy path
   writeText.mockResolvedValue(undefined);
   Object.assign(navigator, { clipboard: { writeText } });
 });
@@ -54,7 +53,6 @@ const clickCreate = async () => {
   act(() => {
     fireEvent.click(screen.getByRole('button', { name: /create link/i }));
   });
-  // handleCreate is async; flush the microtask queue
   await act(async () => {
     await Promise.resolve();
   });
@@ -122,8 +120,6 @@ describe('ShareCollectionLinkCreatorModal', () => {
     expect(writeText).toHaveBeenCalledWith(url.value);
   });
 
-  // A partial commit ("3 of 5 boards committed") is the one failure the host
-  // has to see in full, so the modal surfaces the thrown message verbatim.
   it('surfaces a failed share verbatim and stays on the form', async () => {
     const shareCollection = vi
       .fn()
@@ -147,7 +143,6 @@ describe('ShareCollectionLinkCreatorModal', () => {
 
     expect(addToast).toHaveBeenCalledWith('3 of 5 boards committed', 'error');
     expect(screen.queryByLabelText('Share folder URL')).toBeNull();
-    // The button is usable again rather than stuck on "Creating…".
     expect(
       screen.getByRole('button', { name: /create link/i })
     ).not.toBeDisabled();

@@ -125,7 +125,6 @@ function stack(grid: PaperGrid, quiz: QuizData = QUIZ) {
   }).batch;
 }
 
-/** Paint the bubbles `pick` chooses on every page, read them back and import. */
 function scanAndImport(
   batch: ReturnType<typeof stack>,
   grid: PaperGrid,
@@ -184,7 +183,6 @@ describe('grouped questions on paper', () => {
       ['match', 'match', 3, 4],
       ['order', 'order', 4, 4],
     ]);
-    // Without the option they stay off the sheet, as on older paths.
     expect(analyzePaperQuiz(QUIZ).groups).toEqual([]);
   });
 
@@ -218,7 +216,6 @@ describe('grouped questions on paper', () => {
       const rows = items.filter((i) => i.questionId === 'long');
       expect(rows).toHaveLength(14);
       expect(rows[0].wrap).toBe(grid === 1 ? 6 : 10);
-      // Every bubble of every row has its own spot on the page.
       const spots = new Set<string>();
       let bubbles = 0;
       for (const map of batch.pageMaps ?? [])
@@ -281,7 +278,6 @@ describe('grouped questions on paper', () => {
       expect(items.map((i) => i.sheetRow)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
       const across = grid === 'questions';
       expect(items.filter((i) => i.across).length).toBe(across ? 7 : 0);
-      // No two rows overlap.
       const ys = items.map((i) => `${i.originMm.x}:${i.originMm.y}`);
       expect(new Set(ys).size).toBe(ys.length);
     }
@@ -322,7 +318,6 @@ describe('grouped questions on paper', () => {
 
     const items = paperGroupOrder(ORDER);
     const correct = ORDER.correctAnswer.split('|');
-    // Plain sheet: row = position, bubble = item letter.
     expect(
       groupAnswerText(
         ORDER,
@@ -332,7 +327,6 @@ describe('grouped questions on paper', () => {
         false
       )
     ).toBe(ORDER.correctAnswer);
-    // Question-text sheet: row = item, bubble = its place.
     expect(
       groupAnswerText(
         ORDER,
@@ -355,7 +349,6 @@ describe('grouped questions on paper', () => {
       marked: [],
     });
     expect(classifyMultiRow([0.9, mark * 0.8, 0, 0]).doubt).toBe('unclear');
-    // A light check beside a solid fill is not trusted either way.
     expect(classifyMultiRow([0.9, mark * 1.5, 0, 0]).doubt).toBe('unclear');
   });
 
@@ -531,7 +524,6 @@ describe('grouped questions on paper', () => {
       createdAt: 0,
     }).batch;
     const opts = batch.choiceOrder?.wide ?? [];
-    // Two bubbles on the wrapped second line, whatever the right answers' letters are.
     const picks = [...new Set([opts.indexOf('A1'), opts.indexOf('A2'), 7, 9])];
     const maps = batch.pageMaps as PaperPageMap[];
     const reads = maps.map((map) =>
@@ -677,7 +669,6 @@ describe('grouped questions on paper', () => {
         paperSeat: 1,
         answers: [
           { questionId: 'mc', answer: 'Ribosome' },
-          // Choose all: one right, one wrong.
           { questionId: 'ma', answer: 'Cell wall|Cilia' },
           { questionId: 'match', answer: MATCH.correctAnswer },
           {
@@ -700,7 +691,6 @@ describe('grouped questions on paper', () => {
         markAnswers: true,
         keyMode: 'missed',
       });
-      // mc right, ma wrong, match all right, order: first two swapped.
       expect(fill.marks).toEqual([
         'correct',
         'incorrect',
@@ -733,7 +723,6 @@ describe('grouped questions on paper', () => {
         reprint.pageCount,
         fill
       );
-      // 1 mc + 2 choose all + 3 matching + 4 ordering bubbles filled.
       expect(html.match(/class="bub filled/g)?.length).toBe(10);
       expect(html.match(/class="rowmark"/g)?.length).toBe(9);
       if (grid === 'questions') expect(html).toContain(MATCH.text);

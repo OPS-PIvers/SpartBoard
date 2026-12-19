@@ -1,18 +1,17 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Loader2, Mic, MicOff, Square } from 'lucide-react';
+import { Mic, MicOff, Square } from 'lucide-react';
 import { dictationLanguageLabel } from '@/utils/speechToText/languages';
 import type {
   DictationController,
   DictationErrorCode,
 } from '@/utils/speechToText/types';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface DictateButtonProps {
   controller: DictationController;
-  /** `compact` is the icon-only mic for a fill-in-the-blank box. */
   size?: 'full' | 'compact';
-  /** Light surface, as in self-paced quizzes and Writing. */
   light?: boolean;
   disabled?: boolean;
 }
@@ -51,10 +50,8 @@ function errorMessage(code: DictationErrorCode, t: TFunction): string {
   }
 }
 
-// Keeps the caret in the text box when the button is clicked.
 const keepFocus = (event: React.MouseEvent) => event.preventDefault();
 
-/** The student's Dictate control (D4): hidden where the browser can't listen (D6). */
 export const DictateButton: React.FC<DictateButtonProps> = ({
   controller,
   size = 'full',
@@ -84,10 +81,7 @@ export const DictateButton: React.FC<DictateButtonProps> = ({
 
   const icon = active ? (
     status === 'starting' ? (
-      <Loader2
-        aria-hidden
-        className="h-5 w-5 animate-spin motion-reduce:animate-none"
-      />
+      <Spinner size="md" className="motion-reduce:animate-none" />
     ) : (
       <span className="relative flex h-5 w-5 items-center justify-center">
         <span

@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, Minus, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
 import type {
   PDFDocumentLoadingTask,
   PDFDocumentProxy,
@@ -23,13 +23,12 @@ import {
   paintStrokes,
   toPageStroke,
 } from './pdfStrokes';
+import { Spinner } from '@/components/common/Spinner';
 
-/** Zoom steps relative to fitting the page to the widget width. */
 const PDF_ZOOM_STEPS = [1, 1.25, 1.5, 2, 3] as const;
 const PAGE_GAP_PX = 8;
 const SIDE_PAD_PX = 8;
 const CORNER_GRIP_INSET_PX = 28;
-/** Keeps one page canvas under the browser's canvas size limits. */
 const MAX_CANVAS_SIDE = 4096;
 const MAX_CANVAS_AREA = 16_000_000;
 
@@ -59,7 +58,6 @@ async function loadPdfBytes(
   return res.arrayBuffer();
 }
 
-/** Device pixels per CSS pixel for a page canvas, capped to the canvas limits. */
 function canvasScale(cssW: number, cssH: number): number {
   const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
   let s = dpr;
@@ -79,7 +77,6 @@ interface PageProps {
   scrollRoot: HTMLDivElement | null;
   strokes: PdfPageStroke[];
   drawing: { color: string; width: number } | null;
-  /** Returns false when the stroke was not saved. */
   onStroke: (pageNumber: number, points: Point[], cssWidth: number) => boolean;
 }
 
@@ -122,7 +119,6 @@ const PdfPage: React.FC<PageProps> = ({
   const pxW = Math.max(1, Math.round(cssWidth * scale));
   const pxH = Math.max(1, Math.round(cssHeight * scale));
 
-  // Paint the page itself; waits for the size to settle so a resize drag doesn't re-render every frame.
   useEffect(() => {
     if (!visible || cssWidth <= 0) return;
     let cancelled = false;
@@ -163,7 +159,6 @@ const PdfPage: React.FC<PageProps> = ({
     };
   }, [doc, pageNumber, visible, pxW, pxH, cssWidth]);
 
-  // Off-screen pages give back their canvas memory and repaint when they return.
   useEffect(() => {
     if (visible) return;
     for (const c of [pdfCanvasRef.current, inkCanvasRef.current]) {
@@ -174,7 +169,6 @@ const PdfPage: React.FC<PageProps> = ({
     }
   }, [visible]);
 
-  // Paint the saved drawing at the current size.
   useEffect(() => {
     const canvas = inkCanvasRef.current;
     if (!canvas || !visible) return;
@@ -186,7 +180,6 @@ const PdfPage: React.FC<PageProps> = ({
 
   const localPoint = (e: React.PointerEvent): Point => {
     const rect = e.currentTarget.getBoundingClientRect();
-    // The box can be CSS-transformed by board zoom; map back to layout pixels.
     const sx = rect.width > 0 ? cssWidth / rect.width : 1;
     const sy = rect.height > 0 ? cssHeight / rect.height : 1;
     return {
@@ -291,12 +284,10 @@ export interface PdfPageViewerProps {
   widgetId: string;
   widgetType: string;
   strokes: PdfPageStroke[];
-  /** Returns false when the stroke was refused. */
   onAddStroke: (stroke: PdfPageStroke) => boolean;
   onUndo: () => void;
   onClearAll: () => void;
   onLoadFailed: () => void;
-  /** Header content before the page controls (Library button and file name). */
   leading: React.ReactNode;
 }
 
@@ -337,7 +328,6 @@ export const PdfPageViewer: React.FC<PdfPageViewerProps> = ({
     failedRef.current = onLoadFailed;
   });
 
-  // Load the file once per URL; a token refresh must not reload it.
   useEffect(() => {
     let cancelled = false;
     let task: PDFDocumentLoadingTask | null = null;
@@ -358,7 +348,6 @@ export const PdfPageViewer: React.FC<PdfPageViewerProps> = ({
           const vp = page.getViewport({ scale: 1 });
           sizes.push({ w: vp.width, h: vp.height });
         }
-        // The cleanup may have run before the task existed, so destroy it here too.
         if (cancelled) {
           void task.destroy();
           return;
@@ -430,7 +419,6 @@ export const PdfPageViewer: React.FC<PdfPageViewerProps> = ({
 
   const changeZoom = (next: number) => {
     if (next < 0 || next >= PDF_ZOOM_STEPS.length || !scrollEl) return;
-    // Keep the same spot of the document at the top after the zoom.
     const ratio =
       scrollEl.scrollHeight > 0
         ? scrollEl.scrollTop / scrollEl.scrollHeight
@@ -454,7 +442,6 @@ export const PdfPageViewer: React.FC<PdfPageViewerProps> = ({
     return map;
   }, [strokes]);
 
-  // While loaded, the window's Annotate tool draws on the pages instead of the window.
   const hostRef = useRef({ onUndo, onClearAll });
   useLayoutEffect(() => {
     hostRef.current = { onUndo, onClearAll };
@@ -510,7 +497,6 @@ export const PdfPageViewer: React.FC<PdfPageViewerProps> = ({
         className="shrink-0 bg-slate-50 border-b border-slate-200 flex items-center"
         style={{
           gap: 'min(8px, 2cqmin)',
-          // The right inset keeps Zoom in clear of the window's corner resize grip.
           padding: `min(6px, 1.5cqmin) ${CORNER_GRIP_INSET_PX}px min(6px, 1.5cqmin) min(10px, 2.5cqmin)`,
         }}
       >
@@ -606,13 +592,13 @@ export const PdfPageViewer: React.FC<PdfPageViewerProps> = ({
       >
         {!doc ? (
           <div className="w-full h-full flex items-center justify-center text-slate-400">
-            <Loader2
-              className="animate-spin"
+            <Spinner
+              size="ml"
+              label="Loading PDF"
               style={{
                 width: 'min(28px, 7cqmin)',
                 height: 'min(28px, 7cqmin)',
               }}
-              aria-label="Loading PDF"
             />
           </div>
         ) : (

@@ -1,4 +1,3 @@
-// One server turn-in queue for every kind: a class Close, a run End, a sub End or a Guided Learning close queues a marker, and the sweep turns open work in when no teacher tab did.
 import { createHash } from 'node:crypto';
 import { onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
@@ -15,7 +14,6 @@ type DocRef = admin.firestore.DocumentReference;
 type Doc = Record<string, unknown>;
 
 export type TurnInKind = 'quiz' | 'videoActivity' | 'guidedLearning';
-/** A class Close turns in that class; a run End turns in the whole run. */
 export type TurnInScope = 'class' | 'run';
 
 export const SESSIONS: Record<TurnInKind, string> = {
@@ -26,22 +24,17 @@ export const SESSIONS: Record<TurnInKind, string> = {
 const VA_ASSIGNMENTS = 'video_activity_assignments';
 export const TURN_INS = 'video_class_turn_ins';
 
-/** Mirrors END_TURN_IN_DELAY_MS (utils/quizFinalizeOpenResponses.ts): the write grace plus a margin. */
 export const TURN_IN_DELAY_MS = 125_000;
 
-/** A Guided Learning closeAt this close to the server's time is a Close now, not a scheduled close. */
 export const CLOSE_NOW_SLACK_MS = 5 * 60_000;
 
-/** A marker that keeps failing is dropped after this long. */
 export const GIVE_UP_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** A failed marker waits this long times its attempt count, capped, so it can't crowd newer ones out. */
 export const RETRY_BACKOFF_MS = 15 * 60 * 1000;
 const MAX_BACKOFF_MS = 6 * 60 * 60 * 1000;
 
 export const MAX_MARKERS_PER_RUN = 100;
 
-/** A requeued marker is looked at again at least this often, so a far-off pass end can't park it. */
 export const MAX_DUE_AHEAD_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface Row {
@@ -54,9 +47,7 @@ interface MarkerRef {
   kind: TurnInKind;
   scope: TurnInScope;
   sessionId: string;
-  /** Empty for a run marker. */
   classKey: string;
-  /** The close or end stamp the marker is for; a Reopen or a later Close changes it. */
   closedAt: number;
 }
 
@@ -68,7 +59,6 @@ function rowsOf(session: Doc | undefined): Record<string, Row> {
 const hashId = (key: string): string =>
   createHash('sha256').update(key).digest('hex').slice(0, 40);
 
-/** One id per (kind, scope, session, class); the JSON array keeps owner-chosen strings from colliding. */
 export function markerId(
   sessionId: string,
   classKey: string,
@@ -78,7 +68,6 @@ export function markerId(
   return hashId(JSON.stringify([kind, scope, sessionId, classKey]));
 }
 
-/** The id Video Activity class markers had before ids were collision-free; still read so queued ones carry over. */
 export function legacyMarkerId(sessionId: string, classKey: string): string {
   return hashId(`${sessionId}\n${classKey}`);
 }
@@ -96,13 +85,10 @@ function sameMarker(prev: Doc | undefined, m: MarkerRef): boolean {
 
 interface MarkerSlot {
   ref: DocRef;
-  /** The stored marker for this same (kind, scope, session, class), if any. */
   prev: Doc | undefined;
-  /** A legacy-id marker to delete once the new id is written. */
   legacy: DocRef | null;
 }
 
-/** Reads this marker's slot; a doc there for any other marker is ignored. */
 async function readSlot(
   db: Firestore,
   tx: admin.firestore.Transaction,
@@ -123,7 +109,6 @@ async function readSlot(
   return { ref, prev: undefined, legacy: null };
 }
 
-/** Classes this write closed, keyed to their new closedAt; only the Assigned tab's Close stamps closedAt. */
 export function newlyClosed(
   before: Doc | undefined,
   after: Doc | undefined
@@ -139,7 +124,6 @@ export function newlyClosed(
   return out;
 }
 
-/** The end stamp this write gave the whole run, or null when it did not end it. */
 export function newlyEnded(
   kind: TurnInKind,
   before: Doc | undefined,
@@ -150,7 +134,6 @@ export function newlyEnded(
   if (kind === 'guidedLearning') {
     const closeAt = after.closeAt;
     if (typeof closeAt !== 'number' || closeAt === before?.closeAt) return null;
-    // A future close is a schedule; students with their own later close read it off their pointer.
     return closeAt <= serverNow + CLOSE_NOW_SLACK_MS ? closeAt : null;
   }
   if (kind !== 'quiz' || after.status !== 'ended') return null;
@@ -177,14 +160,12 @@ function reopenedOf(session: Doc | undefined): string[] {
     : [];
 }
 
-/** Writes a fresh marker unless a newer Close (by server time) already holds the id. */
 function writeMarker(
   db: Firestore,
   m: MarkerRef,
   serverNow: number,
   extra: Doc = {}
 ): Promise<void> {
-  // A retried or late event for an older Close must not replace a newer one.
   return db.runTransaction(async (tx) => {
     const { ref, prev, legacy } = await readSlot(db, tx, m);
     if (
@@ -204,7 +185,6 @@ function writeMarker(
   });
 }
 
-/** When a pass granted, or a reopen removed, by this write next needs a look; null when it changed neither. */
 function passDue(
   before: Doc | undefined,
   after: Doc | undefined,
@@ -223,7 +203,6 @@ function passDue(
   );
 }
 
-/** Keeps an existing marker for the same close, moving it earlier only; otherwise writes one due at `due`. */
 function requeueMarker(
   db: Firestore,
   m: MarkerRef,
@@ -242,7 +221,6 @@ function requeueMarker(
     if (legacy) tx.delete(legacy);
     tx.set(ref, {
       ...m,
-      // closedAt is session-written, so it never counts as later than the server's clock.
       serverClosedAt: Math.min(m.closedAt, serverNow),
       queuedAt: serverNow,
       attempts: 0,
@@ -251,7 +229,6 @@ function requeueMarker(
   });
 }
 
-/** A pass granted or a reopen removed on an already-closed class (re)queues its marker for when the pass ends. */
 async function queuePassChanges(
   db: Firestore,
   kind: TurnInKind,
@@ -288,7 +265,6 @@ async function queuePassChanges(
   await Promise.all(jobs);
 }
 
-/** Queues a turn-in for each class this session write closed, any pass change on a closed class, and a run End. */
 export async function queueSessionTurnIns(
   db: Firestore,
   kind: TurnInKind,
@@ -302,7 +278,6 @@ export async function queueSessionTurnIns(
   const passDiff =
     JSON.stringify(passesOf(before)) !== JSON.stringify(passesOf(after)) ||
     reopenedOf(before).join() !== reopenedOf(after).join();
-  // A single-line video run has no class rows; its run marker follows the pass instead.
   if (
     kind === 'videoActivity' &&
     passDiff &&
@@ -324,14 +299,12 @@ export async function queueSessionTurnIns(
     )
   );
   if (ended !== null) {
-    // A Guided Learning close set a little ahead turns in once it arrives.
     const dueAt = Math.max(serverNow, ended) + TURN_IN_DELAY_MS;
     jobs.push(
       writeMarker(
         db,
         { kind, scope: 'run', sessionId, classKey: '', closedAt: ended },
         serverNow,
-        // A close set a little ahead is the close time the stamp counts from.
         { dueAt, serverClosedAt: Math.max(serverNow, ended) }
       )
     );
@@ -340,7 +313,6 @@ export async function queueSessionTurnIns(
   return jobs.length;
 }
 
-/** Kept for the Video Activity trigger and its tests. */
 export function queueClosedClasses(
   db: Firestore,
   sessionId: string,
@@ -358,7 +330,6 @@ export function queueClosedClasses(
   );
 }
 
-/** A single-line Video Activity Close, monitor End or sub End stamps the assignment's closedAt; per-class runs turn in by class. */
 export async function queueVideoRunTurnIn(
   db: Firestore,
   sessionId: string,
@@ -375,7 +346,6 @@ export async function queueVideoRunTurnIn(
     await db.collection(SESSIONS.videoActivity).doc(sessionId).get()
   ).data();
   if (!session || session.sessionMode === 'teacher') return false;
-  // Only the session teacher's own assignment doc speaks for the run.
   if (!ownerUid || session.teacherUid !== ownerUid) return false;
   if (Object.keys(rowsOf(session)).length > 0) return false;
   await writeMarker(
@@ -386,7 +356,6 @@ export async function queueVideoRunTurnIn(
   return true;
 }
 
-/** A Let in on a closed single-line video run moves its run marker to when the pass ends. */
 async function requeueVideoRun(
   db: Firestore,
   sessionId: string,
@@ -424,7 +393,6 @@ function vaAssignmentRef(
     : null;
 }
 
-/** Still closed by the same Close or End that queued this marker; a Reopen or a later Close makes it stale. */
 function stillClosed(
   m: MarkerRef,
   session: Doc | undefined,
@@ -461,13 +429,11 @@ function unfinished(kind: TurnInKind, r: Doc): boolean {
     : r.completedAt == null;
 }
 
-/** Nothing to turn in: a blank video join, a guided join with no answer to an activity that asks questions, or a scanned row never opened (AB-152). */
 function blank(kind: TurnInKind, r: Doc, session: Doc): boolean {
   if (kind === 'quiz')
     return r.status === 'joined' && !!r.paperWrittenBatchId && !r.lastWriteAt;
   const none = !Array.isArray(r.answers) || r.answers.length === 0;
   if (kind === 'videoActivity') return none;
-  // A walkthrough with no questions never writes answers, so an empty list says nothing there.
   const steps = session.publicSteps;
   return (
     none &&
@@ -476,7 +442,6 @@ function blank(kind: TurnInKind, r: Doc, session: Doc): boolean {
   );
 }
 
-/** A class Close and a single-line video Close leave let-in students open; an End finishes everyone. */
 function honoursPasses(m: MarkerRef): boolean {
   return m.scope === 'class' || m.kind === 'videoActivity';
 }
@@ -501,11 +466,10 @@ function picked(
     session,
     { ...r, studentUid: uidOf(r, docId) },
     now,
-    { blank: isBlank }
+    { blank: isBlank, closeAt: m.closedAt }
   );
 }
 
-/** Let in past the close, or reopened: they may have worked after it, so their stamp is the real time. */
 function workedPastClose(session: Doc, uid: string, closedAt: number): boolean {
   if (!uid) return false;
   const pass = (session.studentAccess as Doc | undefined)?.[uid];
@@ -515,7 +479,6 @@ function workedPastClose(session: Doc, uid: string, closedAt: number): boolean {
   );
 }
 
-/** When a let-in student's pass ends, if they're left open only because of it. */
 function passExpiry(
   session: Doc,
   r: Doc,
@@ -537,7 +500,6 @@ async function openResponses(
     return (
       await responses.where('status', 'in', ['joined', 'in-progress']).get()
     ).docs;
-  // A guided join may have no completedAt field at all, which an equality query skips.
   if (kind === 'guidedLearning') return (await responses.get()).docs;
   return (await responses.where('completedAt', '==', null).get()).docs;
 }
@@ -558,7 +520,6 @@ async function quizMeta(sessionRef: DocRef, session: Doc): Promise<QuizMeta> {
   };
 }
 
-/** The kind's own turn-in write, stamped `stamp`; null when the row is already turned in. */
 function turnInPatch(
   kind: TurnInKind,
   r: Doc,
@@ -583,7 +544,6 @@ function turnInPatch(
 
 export type TurnInOutcome = 'stale' | 'done';
 
-/** Turns in one marker's unfinished work, as the teacher's tab would have. */
 export async function turnInMarker(
   db: Firestore,
   m: MarkerRef,
@@ -605,7 +565,6 @@ export async function turnInMarker(
   const docs = (await openResponses(m.kind, sessionRef)).filter((d) =>
     picked(m, session, d.data(), d.id, now)
   );
-  // Turned in when the teacher's tab would have done it, so a late sweep doesn't make on-time work Late.
   const at = Math.min(now, serverClosedAt + TURN_IN_DELAY_MS);
   const results = await Promise.allSettled(
     docs.map((d) =>
@@ -637,7 +596,6 @@ export async function turnInMarker(
     (r) => r.status === 'fulfilled' && r.value
   ).length;
   if (!honoursPasses(m)) return { outcome: 'done', turnedIn };
-  // Re-read so a pass granted during the run is counted; look again when the first one ends.
   const fresh = (await sessionRef.get()).data() ?? session;
   const freshAssignment = assignmentRef
     ? (await assignmentRef.get()).data()
@@ -655,7 +613,6 @@ export async function turnInMarker(
   return { outcome: 'done', turnedIn, recheckAt };
 }
 
-/** Kept for the Video Activity tests: one closed class's turn-in. */
 export function turnInClosedVideoClass(
   db: Firestore,
   sessionId: string,
@@ -693,7 +650,6 @@ export interface TurnInRunResult {
   requeued: number;
 }
 
-/** Runs every queued turn-in whose grace has passed, then clears its marker. */
 export async function runTurnIns(
   db: Firestore,
   now: number = Date.now()
@@ -715,7 +671,6 @@ export async function runTurnIns(
   for (const marker of due.docs) {
     const m: Doc = marker.data();
     const ref = readMarker(m);
-    // Only the marker as read is cleared; a newer Close rewrites it and keeps its own.
     const clear = () =>
       marker.ref.delete({ lastUpdateTime: marker.updateTime }).catch(() => {});
     if (!ref) {
@@ -778,7 +733,6 @@ export async function runTurnIns(
   return result;
 }
 
-/** Kept for the Video Activity tests. */
 export const runVideoClassTurnIns = runTurnIns;
 
 function sessionTrigger(kind: TurnInKind) {

@@ -37,11 +37,9 @@ describe('parseTime', () => {
 });
 
 describe('computeIsPast', () => {
-  // 10:00 AM expressed as minutes since midnight
   const NOW_MINUTES = 600;
 
   it('returns false when the item is currently active', () => {
-    // Even if the time is clearly in the past, active items are never "past"
     expect(computeIsPast('08:00', '07:00', true, NOW_MINUTES)).toBe(false);
   });
 
@@ -50,7 +48,6 @@ describe('computeIsPast', () => {
   });
 
   it('returns true when endTime is absent and startTime is before now', () => {
-    // Falls back to startTime
     expect(computeIsPast(undefined, '09:00', false, NOW_MINUTES)).toBe(true);
   });
 
@@ -66,23 +63,15 @@ describe('computeIsPast', () => {
     expect(computeIsPast(undefined, '11:00', false, NOW_MINUTES)).toBe(false);
   });
 
-  // --- Regression: missing/invalid time must NOT cause isPast = true ---
   it('returns false when both endTime and startTime are undefined (missing time data)', () => {
-    // Before the fix: parseTime(undefined ?? undefined) = parseTime(undefined) = -1
-    // and -1 < 600 was true, so this returned true (bug).
-    // After the fix: -1 < 0 guard short-circuits, returning false.
     expect(computeIsPast(undefined, undefined, false, NOW_MINUTES)).toBe(false);
   });
 
   it('returns false when endTime is an empty string and startTime is valid future time', () => {
-    // Regression for `||` vs `??`: with `??`, '' would be passed to parseTime
-    // and return -1, hiding the valid startTime fallback. With `||`,
-    // the empty-string endTime is skipped and startTime drives the result.
     expect(computeIsPast('', '11:00', false, NOW_MINUTES)).toBe(false);
   });
 
   it('returns false when startTime is an empty string (invalid time data)', () => {
-    // parseTime('') = -1 → should not be considered past
     expect(computeIsPast(undefined, '', false, NOW_MINUTES)).toBe(false);
   });
 
@@ -93,7 +82,6 @@ describe('computeIsPast', () => {
   });
 
   it('returns false at midnight (nowMinutes = 0) even when time is 00:00', () => {
-    // 00:00 means 0 minutes; 0 < 0 is false — item at midnight is not past at midnight
     expect(computeIsPast('00:00', '00:00', false, 0)).toBe(false);
   });
 });
@@ -118,7 +106,6 @@ describe('resolveRotationDayNumber', () => {
   });
 
   it('ignores marked school days that fall before the start date', () => {
-    // The reported bug: one leftover August day shifted every day by one.
     expect(
       resolveRotationDayNumber(
         {
@@ -189,7 +176,6 @@ describe('resolveRotationDayNumber', () => {
   });
 
   it('falls back to raw ordering when startDate is undefined', () => {
-    // Legacy building docs predate the field, so it can be absent at runtime.
     expect(
       resolveRotationDayNumber(
         { cycleLength: 6, startDate: undefined, schoolDays: SEPT },

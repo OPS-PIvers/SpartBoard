@@ -1,4 +1,3 @@
-// Drive access token for a super admin "View as" tab (docs/plans/shipped/ADMIN_VIEW_AS.md D5).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import './functionsInit';
@@ -31,10 +30,8 @@ export const getViewAsDriveTokenV1 = onCall(
     ],
   },
   async (request): Promise<ViewAsDriveTokenResponse> => {
-    // The guard checks the session doc, the kill switch and super admin.
     const claim = await assertViewAsAllowed(request, { read: true });
     const uid = request.auth?.uid;
-    // A student preview tab is signed in as the student, never the session's target.
     if (!claim || !uid || claim.student) {
       throw new HttpsError(
         'permission-denied',

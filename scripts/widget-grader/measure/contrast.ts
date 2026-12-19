@@ -39,7 +39,6 @@ export const parseColor = (value: string): Rgba | null => {
   return m ? fromMatch(m) : null;
 };
 
-/** Every colour stop in a gradient; null when the image is a URL or unparseable. */
 export const gradientColors = (image: string): Rgba[] | null => {
   if (image.includes('url(')) return null;
   const out: Rgba[] = [];
@@ -64,7 +63,6 @@ const paint = (top: Rgba, under: Rgba[] | null): Rgba[] | null => {
   return under ? under.map((u) => over(top, u)) : null;
 };
 
-/** Possible solid backdrops behind a text, one per gradient stop; null when an image makes it unknowable. */
 export const backdrops = (layers: BackgroundLayer[]): Rgba[] | null => {
   let under: Rgba[] | null = [WHITE];
   for (let i = layers.length - 1; i >= 0; i--) {
@@ -105,7 +103,6 @@ export const contrastRatio = (a: Rgba, b: Rgba): number => {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 };
 
-/** Worst-case contrast of a text colour over its layers; null when the backdrop is unknowable. */
 export const worstContrast = (
   color: string,
   layers: BackgroundLayer[]

@@ -23,7 +23,6 @@ describe('ink coordinates', () => {
 
   it('keeps a mark on the same spot in the picture when the widget changes shape', () => {
     const p = feedToInk(0, 150, frame());
-    // 16:9 camera in a 4:3 box is cropped at the sides; the left edge is not the frame's edge.
     expect(p.x).toBeGreaterThan(0.1);
     const wide = frame({ feed: { width: 1600, height: 900 } });
     const moved = inkToFeed(p, wide);

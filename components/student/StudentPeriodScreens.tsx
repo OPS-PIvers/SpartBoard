@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Loader2, Lock, PauseCircle } from 'lucide-react';
+import { ArrowRight, Lock, PauseCircle, UserX } from 'lucide-react';
 import { tourAttr, type TourAnchorId } from '@/config/tourAnchors';
 import type { PeriodLockState } from './periodLockState';
 import {
@@ -11,19 +11,16 @@ import {
   StudentScreenShell,
   StudentScreenTitle,
 } from './StudentScreenShell';
+import { Spinner } from '@/components/common/Spinner';
 
 interface StudentPeriodLockedScreenProps {
   title: string;
   lock: PeriodLockState;
-  /** The student has work saved, so this reads as a pause rather than a wait. */
   started?: boolean;
-  /** Roster PIN for anonymous joiners; empty for signed-in students. */
   pin?: string;
-  /** Link under the card, such as back to My Assignments. */
   footer?: React.ReactNode;
 }
 
-/** Shown while a student's class isn't open, in every student app. */
 export const StudentPeriodLockedScreen: React.FC<
   StudentPeriodLockedScreenProps
 > = ({ title, lock, started = false, pin = '', footer }) => {
@@ -83,21 +80,35 @@ export const StudentPeriodLockedScreen: React.FC<
   );
 };
 
+export const StudentAbsentScreen: React.FC<{ title?: string }> = ({
+  title,
+}) => {
+  const { t } = useTranslation();
+  return (
+    <StudentScreenShell>
+      <StudentScreenMark icon={UserX} />
+      {title ? <StudentScreenEyebrow>{title}</StudentScreenEyebrow> : null}
+      <StudentScreenTitle>
+        {t('studentAssignment.absentTitle')}
+      </StudentScreenTitle>
+      <p className="mt-3 text-sm text-slate-600">
+        {t('studentAssignment.absentBody')}
+      </p>
+    </StudentScreenShell>
+  );
+};
+
 interface StudentPeriodPickerProps {
-  /** The activity's name, when known before joining. */
   title?: string;
   periods: readonly string[];
-  /** The period being joined; its row shows a spinner and the list is locked. */
   pendingPeriod: string | null;
   onPick: (period: string) => void;
   error?: string | null;
-  /** Live-tour anchor on each class row; apps with no student tour surface leave it off. */
   optionTourId?: TourAnchorId;
   onBack?: () => void;
   backTourId?: TourAnchorId;
 }
 
-/** One tap on a class joins it; used by every student app that asks for a class. */
 export const StudentPeriodPicker: React.FC<StudentPeriodPickerProps> = ({
   title,
   periods,
@@ -139,10 +150,7 @@ export const StudentPeriodPicker: React.FC<StudentPeriodPickerProps> = ({
             >
               <span className="min-w-0 break-words text-left">{period}</span>
               {picked ? (
-                <Loader2
-                  className="h-4 w-4 shrink-0 animate-spin"
-                  aria-hidden
-                />
+                <Spinner size="sm" className="shrink-0" />
               ) : (
                 <ArrowRight
                   className="h-4 w-4 shrink-0 text-slate-400"

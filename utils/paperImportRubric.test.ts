@@ -9,7 +9,6 @@ import { buildImportPayload } from './paperImportPlan';
 import { paperBatchTag } from './paperSheetMarker';
 import type { RubricCriterionRead, RubricPageRead } from './paperSheetReader';
 
-// Page 1 an MC row, page 2 the rubric page (QUIZ_PAPER_RUBRIC_PAGES.md D5, D6).
 const batch: PaperBatch = {
   id: 'batch-rubric',
   quizId: 'quiz-1',
@@ -136,7 +135,6 @@ describe('assembling rubric pages', () => {
         ],
       },
     ]);
-    // Seat 2 printed version 1, which swaps in another question (D15).
     expect(sheets[1].rubrics?.[0].questionId).toBe('fr-b');
     expect(sheets[0].isBlank).toBe(false);
     expect(sheets[1].isBlank).toBe(false);
@@ -221,7 +219,6 @@ describe('rubric payload (D6)', () => {
       scanned(2, 2, 1, undefined, 1),
       scanned(3, 2, 2, rubricPage([crit('a', null, 'unclear')])),
     ]);
-    // The teacher settles seat 1's doubt in review.
     const settled = sheets.map((s) =>
       s.seat !== 1
         ? s

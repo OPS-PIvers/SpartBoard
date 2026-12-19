@@ -12,7 +12,6 @@ vi.mock('@/context/useDashboard', () => ({
     rosters: [],
   }),
 }));
-// The quiz final-score overlay reads Firestore; these tests don't cover it.
 vi.mock('@/hooks/gradebook/useFinalScoreOverlay', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/hooks/gradebook/useFinalScoreOverlay')
@@ -92,8 +91,6 @@ const show = (over?: Partial<QuizSession>) =>
   );
 
 describe('QuizResults — who started the run', () => {
-  // The stamp shows above the empty state too: a sub-launched quiz nobody
-  // answered still has to say who started it.
   it('names the substitute who launched it', () => {
     show({
       launchedBy: {

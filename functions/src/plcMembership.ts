@@ -1,4 +1,3 @@
-// PLC membership changes run here so firestore.rules no longer has to validate each transition.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { hasDeactivatedClaim, isDeactivatedOperatorMember } from './authz';
@@ -16,7 +15,6 @@ export type NonLeadRole = Exclude<PlcRole, 'lead'>;
 const NON_LEAD_ROLES: readonly NonLeadRole[] = ['coLead', 'member', 'viewer'];
 const ADDED_BY = ['admin', 'autoRoster', 'invite'] as const;
 
-/** Reasons the client maps to its own messages (most match `plc.errors.*`). */
 export type MembershipReason =
   | 'plcNotFound'
   | 'leadCannotLeave'
@@ -72,11 +70,8 @@ type MemberWrite = {
   joinedAt: unknown;
   addedBy?: (typeof ADDED_BY)[number];
   mentorRole?: 'mentor' | 'mentee';
-  /** When the member left or was removed, so an older invite can't bring them back. */
   removedAtMs?: number;
 };
-
-// ── Pure helpers, ported from hooks/usePlcs.ts so the stored shape stays identical ──
 
 function strUids(data: Data): string[] {
   return Array.isArray(data.memberUids)
@@ -108,7 +103,6 @@ function synthesizeMembers(
   return out;
 }
 
-/** The stored members map in write shape; an empty map falls back to the legacy arrays. */
 export function readMembersForWrite(
   data: Data,
   ts: unknown,
@@ -193,7 +187,6 @@ function currentLead(data: Data, members: Record<string, MemberWrite>): string {
     : (Object.values(members).find((m) => m.role === 'lead')?.uid ?? '');
 }
 
-/** Lead, or a current co-lead whose entry isn't marked removed (rules' isPlcMembershipManager). */
 export function isMembershipManager(data: Data, uid: string): boolean {
   if (!strUids(data).includes(uid)) return false;
   if (data.leadUid === uid) return true;
@@ -207,10 +200,8 @@ export function isMembershipManager(data: Data, uid: string): boolean {
 
 export interface PlanContext {
   callerUid: string;
-  /** Admin gate already evaluated by the caller (admin doc, verified email, same org). */
   callerIsOrgAdmin: boolean;
   ts: unknown;
-  /** Stamped on a removal; defaults to the clock. */
   nowMs?: number;
 }
 
@@ -219,7 +210,6 @@ export interface Plan {
   result: MembershipResult;
 }
 
-/** Decides the write for a member-facing or admin action on an existing PLC doc; throws MembershipError. */
 export function planPlcChange(
   data: Data,
   action: Exclude<MembershipAction, { action: 'acceptInvite' }>,
@@ -303,11 +293,11 @@ export function planPlcChange(
       };
     }
     case 'transferLead': {
-      if (!isMembershipManager(data, me))
-        throw new MembershipError('notAllowed', 'permission-denied');
       const toUid = action.uid;
       const members = readMembersForWrite(data, ts);
       const fromUid = currentLead(data, members);
+      if (fromUid !== me || !strUids(data).includes(me))
+        throw new MembershipError('notAllowed', 'permission-denied');
       backfillArrayMember(members, data, toUid, ts);
       const target = members[toUid];
       if (
@@ -401,7 +391,6 @@ export function planPlcChange(
   }
 }
 
-/** The PLC write for accepting a checked invite; null when the caller is already a member. */
 export function planAcceptInvite(
   data: Data,
   uid: string,
@@ -414,7 +403,6 @@ export function planAcceptInvite(
   return {
     memberUids: [...strUids(data), uid],
     memberEmails: { ...((data.memberEmails ?? {}) as Data), [uid]: emailLower },
-    // Rejoining over a stale (removed) entry resets it to an active member; otherwise the arrays alone, as before.
     ...(existing
       ? {
           members: {
@@ -433,8 +421,6 @@ export function planAcceptInvite(
     updatedAt: ts,
   };
 }
-
-// ── Payload parsing ──
 
 function str(raw: Data, key: string): string {
   const v = raw[key];
@@ -483,7 +469,6 @@ export function parseMembershipAction(input: unknown): MembershipAction {
       };
     case 'adminSetMember': {
       const t = (raw.target ?? {}) as Data;
-      // A member with no stored email sends ''; the planner keeps whatever is stored.
       const email =
         typeof t.email === 'string' && t.email.length <= 320
           ? t.email.trim().toLowerCase()
@@ -502,19 +487,15 @@ export function parseMembershipAction(input: unknown): MembershipAction {
   }
 }
 
-// ── Transaction runner ──
-
 export interface Caller {
   uid: string;
   emailLower: string;
   emailVerified: boolean;
   displayName: string;
   viewAs: boolean;
-  /** Token carries the deactivation claim (rules' notDeactivated()). */
   deactivated?: boolean;
 }
 
-/** An invite counts only while its sender still manages the PLC and it postdates the invitee's last removal. */
 export function inviteStillValid(
   plc: Data,
   invite: Data,
@@ -528,7 +509,6 @@ export function inviteStillValid(
   ];
   const removedAt = entry?.status === 'removed' ? entry.removedAtMs : undefined;
   if (typeof removedAt !== 'number') return true;
-  // The server write time, not the sender's clock, decides which came first.
   const sentAt = writtenAtMs ?? invite.invitedAt;
   return typeof sentAt === 'number' && sentAt > removedAt;
 }
@@ -551,7 +531,6 @@ function memberEmailOf(data: Data, uid: string): string {
   return typeof entry?.email === 'string' ? entry.email.toLowerCase() : '';
 }
 
-/** Pending invites on this PLC sent to or by the member. */
 async function pendingInvitesFor(
   tx: admin.firestore.Transaction,
   db: admin.firestore.Firestore,
@@ -576,14 +555,12 @@ function fail(err: MembershipError): never {
   throw new HttpsError(err.code, err.reason, { reason: err.reason });
 }
 
-/** Runs one membership action in a transaction, with the same gates the rules applied. */
 export async function runMembershipAction(
   db: admin.firestore.Firestore,
   caller: Caller,
   action: MembershipAction,
   ts: unknown = admin.firestore.FieldValue.serverTimestamp()
 ): Promise<MembershipResult> {
-  // Mirrors notDeactivated(): a deactivated operator-org member changes nothing.
   if (
     caller.deactivated ||
     (caller.emailLower &&
@@ -640,7 +617,6 @@ export async function runMembershipAction(
       const data = snap.data() as Data;
       let callerIsOrgAdmin = false;
       if (isAdminAction) {
-        // Rules' isAdmin() && isOrgMember(plc.orgId); a View as tab never gets admin writes.
         const orgId = data.orgId;
         if (
           !caller.viewAs &&
@@ -664,7 +640,6 @@ export async function runMembershipAction(
         ts,
       });
       const gone = removedUid(action, caller.uid);
-      // Invites to or from someone who just left stop working; reads come before the writes.
       const stale =
         plan.update && gone
           ? await pendingInvitesFor(

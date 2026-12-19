@@ -54,6 +54,18 @@ describe('normalizeWritingAssignment', () => {
     ).toBe(UNTITLED_WRITING_ASSIGNMENT);
   });
 
+  it('keeps learning targets and leaves the key off when there are none', () => {
+    const targets = [
+      { id: 'a1', kind: 'standard' as const, code: 'A.1', label: 'A' },
+    ];
+    expect(
+      normalizeWritingAssignment(assignment({ targets }), 1).targets
+    ).toEqual(targets);
+    expect(
+      normalizeWritingAssignment(assignment({ targets: [] }), 1)
+    ).not.toHaveProperty('targets');
+  });
+
   it('caps Stimulus tabs at the rules limit', () => {
     const stimuli = Array.from({ length: MAX_WRITING_STIMULI + 3 }, (_, i) =>
       passage(`s-${i}`)

@@ -11,6 +11,7 @@ import {
 } from '@/utils/plcRecording';
 import { RecordingPlayer } from './RecordingPlayer';
 import { formatRecordingClock } from './recordingTime';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface NoteRecordingsProps {
   plcId: string;
@@ -19,7 +20,6 @@ interface NoteRecordingsProps {
   members: PlcMember[];
   canEdit: boolean;
   onDeleteAudio: (recordingId: string) => Promise<void>;
-  /** Extra content under each recording, such as its drafted notes. */
   renderExtra?: (recording: PlcRecording) => React.ReactNode;
 }
 
@@ -31,7 +31,6 @@ const formatDay = (ms: number): string =>
       })
     : '';
 
-/** Playable recordings on a note, oldest first (MR-D10, MR-D11). */
 export const NoteRecordings: React.FC<NoteRecordingsProps> = ({
   plcId,
   noteTitle,
@@ -45,7 +44,6 @@ export const NoteRecordings: React.FC<NoteRecordingsProps> = ({
   const { showConfirm } = useDialog();
   const { addToast } = useDashboard();
 
-  // Rows without audio stay listed only when something else renders under them.
   const shown = recordings.filter(
     (r) =>
       !isPlcRecordingLive(r) &&
@@ -111,11 +109,11 @@ export const NoteRecordings: React.FC<NoteRecordingsProps> = ({
 
   return (
     <div className="shrink-0 px-4 py-3 border-t border-slate-100">
-      <h4 className="text-xxs font-bold uppercase tracking-widest text-slate-500 mb-1">
+      <SectionLabel as="h4" space="xs">
         {t('plcDashboard.notes.recording.heading', {
           defaultValue: 'Recordings',
         })}
-      </h4>
+      </SectionLabel>
       {shown.map((r) => (
         <div key={r.id}>
           {plcRecordingHasAudio(r) && r.parts.length > 0 ? (

@@ -1,12 +1,12 @@
 import React, { useId, useMemo, useRef, useState } from 'react';
+import { FilterSelect } from './AssignedFilterSelect';
 import { AssignedFocusClassContext } from './assignedFilterContext';
 import {
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
   Inbox,
-  Loader2,
   PowerOff,
+  Merge,
   Send,
   Trash2,
 } from 'lucide-react';
@@ -14,6 +14,11 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { useDialog } from '@/context/useDialog';
 import { useDashboard } from '@/context/useDashboard';
+import type { ClassRoster } from '@/types';
+import {
+  studentMatcher,
+  type AssignedTargets,
+} from '@/utils/assignedStudentSearch';
 import { logError } from '@/utils/logError';
 import {
   compareAssigned,
@@ -36,43 +41,39 @@ import {
 } from './assignedBulkContext';
 import { LibrarySelectToggle } from '../LibrarySelectToggle';
 import { SearchField } from '@/components/common/SearchField';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface AssignedListItem {
   id: string;
   status: AssignedStatus;
-  /** A view-only share: no Move to Finished or Publish scores. */
   viewOnly?: boolean;
-  /** Scores already published; bulk publish leaves the row out. */
   published?: boolean;
-  /** The assignment is still active or paused, even if every class closed by time; bulk publish skips it. */
   inProgress?: boolean;
 }
 
 interface AssignedListProps<T extends AssignedListItem> {
   items: readonly T[];
   loading: boolean;
-  /** D17: a just-assigned row sits on top of Active. */
   pinnedId?: string | null;
   renderRow: (item: T, index: number) => React.ReactNode;
-  /** Turns on the search box. */
   titleOf?: (item: T) => string;
+  targetsOf?: (item: T) => AssignedTargets;
+  rosters?: readonly ClassRoster[];
   emptyTitle: string;
   emptySub: string;
   tourWidgetType: string;
-  /** D11: renders a class left open (usually `AssignedLeftOpenFlag`); omitted shows no flags. */
   renderLeftOpen?: (
     item: T,
     cls: AssignedClass,
     index: number,
     leaveOpen: () => void
   ) => React.ReactNode;
-  /** Turns on selecting several rows. `remove` deletes them and resolves to how many failed. */
   bulk?: {
     remove: (items: T[]) => Promise<number>;
-    /** Opens the publish dialog once for these closed rows. */
-    publish?: (items: T[]) => void;
-    /** Rows that can never publish (no scores); they are left out silently. */
+    publish?: (items: T[]) => void | Promise<boolean>;
     canPublish?: (item: T) => boolean;
+    merge?: (items: T[]) => Promise<boolean>;
   };
 }
 
@@ -86,49 +87,9 @@ const STATUS_OPTIONS: [StatusFilter, string][] = [
   ['grade', 'To grade'],
   ['publish', 'To publish'],
 ];
-const FIELD_CLASS =
-  'w-full min-w-0 cursor-pointer appearance-none truncate rounded-lg border bg-white text-slate-700 transition-colors hover:bg-slate-50 focus-visible:border-brand-blue-primary focus-visible:outline-hidden';
-const FIELD_STYLE: React.CSSProperties = {
-  height: 'min(32px, 8.5cqmin)',
-  paddingLeft: 'min(10px, 2.2cqmin)',
-  paddingRight:
-    'calc(min(10px, 2.2cqmin) + min(14px, 4cqmin) + min(4px, 1cqmin))',
-  fontSize: 'calc(min(12.5px, 3.6cqmin) * var(--widget-text-scale, 1))',
-};
-const CHEVRON_STYLE: React.CSSProperties = {
-  width: 'min(14px, 4cqmin)',
-  height: 'min(14px, 4cqmin)',
-  right: 'min(10px, 2.2cqmin)',
-};
-const fieldTone = (on: boolean) =>
-  on
-    ? 'border-brand-blue-primary bg-brand-blue-lighter font-bold text-brand-blue-primary hover:bg-brand-blue-lighter'
-    : 'border-slate-300';
-
-/** A filter select in the app's own closed look, matching the Library filters. */
-const FilterSelect: React.FC<
-  React.SelectHTMLAttributes<HTMLSelectElement> & {
-    active: boolean;
-    maxWidth?: string;
-  }
-> = ({ active, maxWidth, className, style, ...props }) => (
-  <div className="relative min-w-0" style={{ maxWidth }}>
-    <select
-      {...props}
-      className={`${FIELD_CLASS} ${fieldTone(active)}${className ? ` ${className}` : ''}`}
-      style={{ ...FIELD_STYLE, ...style }}
-    />
-    <ChevronDown
-      aria-hidden="true"
-      style={CHEVRON_STYLE}
-      className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${active ? 'text-brand-blue-primary' : 'text-slate-400'}`}
-    />
-  </div>
-);
-
 const plural = (n: number) => `${n} assignment${n === 1 ? '' : 's'}`;
 
-const SectionLabel: React.FC<{ label: string; count: number }> = ({
+const LabelWithCount: React.FC<{ label: string; count: number }> = ({
   label,
   count,
 }) => (
@@ -143,6 +104,7 @@ const SectionLabel: React.FC<{ label: string; count: number }> = ({
   </>
 );
 
+// allow-uppercase-label: the Finished toggle is a button face
 const SECTION_CLASS =
   'flex items-center font-bold uppercase tracking-wider text-slate-500';
 const SECTION_STYLE: React.CSSProperties = {
@@ -151,27 +113,27 @@ const SECTION_STYLE: React.CSSProperties = {
   padding: 'min(10px, 2.4cqmin) min(6px, 1.4cqmin) min(4px, 1cqmin)',
 };
 
-/** The Assigned tab body: an Active section and a collapsed Finished section (ASSIGNED_TAB.md D12, D13). */
 export function AssignedList<T extends AssignedListItem>({
   items,
   loading,
   pinnedId,
   renderRow,
   titleOf,
+  targetsOf,
+  rosters,
   emptyTitle,
   emptySub,
   tourWidgetType,
   renderLeftOpen,
   bulk,
 }: AssignedListProps<T>): React.ReactElement {
-  const [doneOpen, setDoneOpen] = useState(false);
+  const [doneOpen, setDoneOpen] = useState(true);
   const [selectingOn, setSelecting] = useState(false);
   const selecting = !!bulk && selectingOn;
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
   const { showConfirm } = useDialog();
   const { addToast } = useDashboard();
-  // Each row's latest close and move-to-done writes, read only when an action runs.
   const ops = useRef(new Map<string, AssignedBulkOps>());
   const registerFor = (id: string) => (o: AssignedBulkOps | null) => {
     if (o) ops.current.set(id, o);
@@ -207,17 +169,26 @@ export function AssignedList<T extends AssignedListItem>({
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
     [items]
   );
-  // A class that no longer exists stops filtering.
   const focusClass = classLabels.includes(classFilter) ? classFilter : '';
   const filtering = !!query.trim() || !!focusClass || !!statusFilter;
+  const studentSearch = !!targetsOf && !!rosters;
+  const byStudent = useMemo(
+    () => (studentSearch && rosters ? studentMatcher(rosters, query) : null),
+    [studentSearch, rosters, query]
+  );
   const matches = (item: T) => {
     const q = query.trim().toLowerCase();
-    if (q && titleOf && !titleOf(item).toLowerCase().includes(q)) return false;
+    if (
+      q &&
+      titleOf &&
+      !titleOf(item).toLowerCase().includes(q) &&
+      !(byStudent && targetsOf && byStudent(targetsOf(item)))
+    )
+      return false;
     const pool = focusClass
       ? item.status.classes.filter((c) => c.label === focusClass)
       : item.status.classes;
     if (focusClass && pool.length === 0) return false;
-    // Grading and publishing are per assignment, so a picked class must also hold the work.
     if (statusFilter === 'grade')
       return (
         item.status.grading === 'needs-grading' &&
@@ -247,10 +218,9 @@ export function AssignedList<T extends AssignedListItem>({
       done: sorted.filter((i) => i.status.bucket === 'done'),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- matches reads only the listed filters
-  }, [items, pinnedId, query, focusClass, statusFilter]);
+  }, [items, pinnedId, query, focusClass, statusFilter, byStudent]);
 
   const shown = doneOpen ? [...active, ...done] : active;
-  // Only rows on screen count, so a closed Finished section is never acted on.
   const selected = shown.filter((i) => picked.has(i.id));
   const stateOf = (rows: readonly T[]): 'on' | 'off' | 'some' => {
     const n = rows.filter((i) => picked.has(i.id)).length;
@@ -288,13 +258,11 @@ export function AssignedList<T extends AssignedListItem>({
     }
     setBusy(true);
     try {
-      await action.run();
-      setPicked(new Set());
+      if ((await action.run()) !== false) setPicked(new Set());
     } finally {
       setBusy(false);
     }
   };
-  /** Runs one op on every picked row that has it, then offers one Undo for all. */
   const runOps = async (
     pick: (o: AssignedBulkOps) => (() => Promise<AssignedBulkUndo>) | undefined,
     done: (n: number) => string,
@@ -313,7 +281,6 @@ export function AssignedList<T extends AssignedListItem>({
     const bad = results.length - undos.length;
     for (const r of results)
       if (r.status === 'rejected') logError('AssignedList.bulk', r.reason);
-    // Undo puts back every row whose write can be undone.
     const back = undos.filter((u) => u != null);
     if (undos.length > 0)
       addToast(
@@ -334,7 +301,6 @@ export function AssignedList<T extends AssignedListItem>({
       );
     if (bad > 0) addToast(failed(bad), 'error');
   };
-  // Shown from each row's status; rows whose host has no such write are skipped.
   const canClose = selected.some((i) =>
     i.status.classes.some((c) => c.status !== 'closed')
   );
@@ -343,7 +309,6 @@ export function AssignedList<T extends AssignedListItem>({
   );
   const isClosed = (i: T) =>
     !i.inProgress && i.status.classes.every((c) => c.status === 'closed');
-  // Already-published rows are left out so a bulk run never re-pushes LMS grades.
   const scored = selected.filter(
     (i) => !i.viewOnly && !i.published && (bulk?.canPublish?.(i) ?? true)
   );
@@ -389,13 +354,28 @@ export function AssignedList<T extends AssignedListItem>({
                 id: 'publish',
                 label: 'Publish scores',
                 icon: Send,
-                run: () => {
-                  bulk.publish?.(publishable);
+                run: async () => {
+                  const confirmed = await bulk.publish?.(publishable);
+                  if (confirmed === false) return false;
                   if (openSkipped > 0)
                     addToast(
                       `${plural(openSkipped)} ${openSkipped === 1 ? 'was' : 'were'} skipped. ${openSkipped === 1 ? 'It is' : 'They are'} not closed yet.`,
                       'info'
                     );
+                  return undefined;
+                },
+              },
+            ]
+          : []),
+        ...(bulk.merge && n >= 2
+          ? [
+              {
+                id: 'merge',
+                label: 'Merge',
+                icon: Merge,
+                run: async () => {
+                  const merged = await bulk.merge?.(selected);
+                  return merged === false ? false : undefined;
                 },
               },
             ]
@@ -474,8 +454,8 @@ export function AssignedList<T extends AssignedListItem>({
         className="flex flex-1 flex-col items-center justify-center text-brand-blue-primary/60"
         style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
       >
-        <Loader2
-          className="animate-spin"
+        <Spinner
+          size="ml"
           style={{ width: 'min(28px, 7cqmin)', height: 'min(28px, 7cqmin)' }}
         />
         <span
@@ -506,11 +486,15 @@ export function AssignedList<T extends AssignedListItem>({
         <SearchField
           value={query}
           onChange={setQuery}
-          placeholder="Search assignments"
+          placeholder={
+            studentSearch
+              ? 'Search assignments or students'
+              : 'Search assignments'
+          }
           anchor={tourTypeAttr('library-shell.assigned-search', tourWidgetType)}
           size="scaled"
           className="flex-1"
-          style={{ minWidth: 'min(140px, 40cqmin)' }}
+          style={{ minWidth: 'min(220px, 100%)' }}
         />
       )}
       {classLabels.length > 1 && (
@@ -583,10 +567,17 @@ export function AssignedList<T extends AssignedListItem>({
             );
           })}
         {toolbar}
-        <div className={SECTION_CLASS} style={SECTION_STYLE}>
-          <SectionLabel label="Active" count={active.length} />
+        <SectionLabel
+          as="div"
+          size="inherit"
+          tracking="wider"
+          block={false}
+          className="flex items-center"
+          style={SECTION_STYLE}
+        >
+          <LabelWithCount label="Active" count={active.length} />
           {selectToggle}
-        </div>
+        </SectionLabel>
         {active.length === 0 && filtering ? (
           <p
             className="text-center text-slate-500"
@@ -634,7 +625,7 @@ export function AssignedList<T extends AssignedListItem>({
                   height: 'min(14px, 4cqmin)',
                 }}
               />
-              <SectionLabel label="Finished" count={done.length} />
+              <LabelWithCount label="Finished" count={done.length} />
             </button>
             {doneOpen && (
               <div id={doneId}>

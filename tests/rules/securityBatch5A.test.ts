@@ -1,11 +1,3 @@
-// Security batch 5A: a deactivated operator-org teacher loses the teacher branches of
-// session, response, ledger and gradebook rules; an active teacher, a teacher with no
-// operator-org member doc, substitutes, site admins and the student paths are unaffected.
-// Storage owner branches read Firestore, which the Storage emulator can't resolve, so they aren't tested here.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -340,7 +332,7 @@ describe('batch 5A: deactivated teachers lose session data access', () => {
           )
         );
         await expectRule(
-          t.allowed,
+          t.allowed && t.name !== 'no-org',
           getDocs(collection(db, `nextup_sessions/${t.uid}_n1/entries`))
         );
         await expectRule(

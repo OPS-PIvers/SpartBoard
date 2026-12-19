@@ -13,8 +13,8 @@ import {
   ViewHeader,
   LocalModal,
   Field,
-  Select,
 } from '@/components/admin/Organization/components/primitives';
+import { Select } from '@/components/common/Select';
 
 const PLAN_LABEL: Record<Plan, string> = {
   basic: 'Basic Pack',
@@ -137,7 +137,7 @@ export const AllOrganizationsView: React.FC<Props> = ({
                     seedColor={org.seedColor}
                   />
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-slate-900 truncate">
+                    <div className="text-sm font-semibold text-slate-900 break-words">
                       {org.name}
                     </div>
                     <div className="text-xs text-slate-500 font-mono">
@@ -179,7 +179,7 @@ export const AllOrganizationsView: React.FC<Props> = ({
                 <div className="text-right text-sm font-mono text-slate-700">
                   {org.buildings}
                 </div>
-                <div className="text-sm text-slate-700 font-mono truncate">
+                <div className="text-sm text-slate-700 font-mono break-all">
                   {org.primaryAdminEmail}
                 </div>
                 <div>
@@ -242,9 +242,6 @@ const CreateOrgModal: React.FC<{
   const [email, setEmail] = useState('');
 
   const slug = (s: string) => {
-    // shortCode is shown as the org avatar — clamp to the 2-4 char window the
-    // field hint advertises, padding with 'X' if the name had fewer than two
-    // letters so we never emit a 0/1-char code that breaks the avatar tile.
     const letters = s.replace(/[^a-zA-Z]/g, '').toUpperCase();
     const clamped = letters.slice(0, 4);
     return clamped.length >= 2 ? clamped : (clamped + 'XX').slice(0, 2);
@@ -308,9 +305,9 @@ const CreateOrgModal: React.FC<{
           </Field>
           <Field label="Plan">
             <Select
-              {...tourAttr('admin.org.new-org-plan')}
+              anchor={tourAttr('admin.org.new-org-plan')}
               value={plan}
-              onChange={(e) => setPlan(e.target.value as Plan)}
+              onChange={(next) => setPlan(next)}
             >
               <option value="basic">Basic Pack</option>
               <option value="expanded">Expanded Pack</option>

@@ -1,8 +1,3 @@
-/**
- * PR4: publishAssignmentScores accepts a translated FIB answer, read off the
- * teacher-owned assignment doc's `localizedFibAnswers` snapshot.
- */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
@@ -108,6 +103,8 @@ describe('useQuizAssignments — publish grades localized FIB answers', () => {
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
+      delete: vi.fn(),
       commit: batchCommit,
     });
   });
@@ -149,8 +146,6 @@ describe('useQuizAssignments — publish grades localized FIB answers', () => {
     };
   };
 
-  // The teacher-side override is what names the served locale; the response's
-  // own `locale` field is client-asserted and must never widen grading.
   const snapshot = {
     localizedFibAnswers: { q0: { es: ['París'], so: ['Baariis'] } },
     overridesByStudentUid: { 'student-1': { language: 'es' } },

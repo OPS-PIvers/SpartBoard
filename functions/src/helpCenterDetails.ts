@@ -1,7 +1,8 @@
-// Generate with AI on Admin Settings > Help Center: one model call fills a live tour item's title, description, category, audience and widgets.
 import './functionsInit';
+import { usageDistrict } from './usageDistrict';
 import { ANTHROPIC_API_KEY } from './secrets';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { withDistrictCaller } from './districtScope';
 import { randomUUID } from 'node:crypto';
 import { Type, type Schema } from '@google/genai';
 import * as admin from './firebaseAdmin';
@@ -153,7 +154,6 @@ export function buildDetailsSchema(
   };
 }
 
-/** Keeps only values the item can take; anything else falls back to the current value. */
 export function parseDetailsResponse(
   text: string,
   facts: TourFacts,
@@ -213,7 +213,6 @@ export function tourFacts(item: Data, set: Data | undefined): TourFacts {
 export interface DetailsDeps {
   isAdmin: (token: Token) => Promise<boolean>;
   canWriteItem: (token: Token, orgId: unknown) => Promise<boolean>;
-  /** Both flags on and the caller not excluded. */
   flagsOn: (token: Token) => Promise<boolean>;
   loadItem: (itemId: string) => Promise<Data | null>;
   loadSet: (setId: string) => Promise<Data | undefined>;
@@ -223,7 +222,6 @@ export interface DetailsDeps {
   generate: (prompt: string, schema: Schema) => Promise<string>;
 }
 
-/** Admin, item scope and flag checks, the daily limit, then one model call; a failed call gives its charge back. */
 export async function runHelpDetails(
   req: DetailsRequest,
   uid: string,
@@ -268,7 +266,6 @@ export async function runHelpDetails(
   }
 }
 
-/** Counts the call against the row's daily limit, which applies to admins too. */
 async function chargeDaily(
   db: Firestore,
   token: Token,
@@ -306,6 +303,7 @@ async function chargeDaily(
           count: ((snap.data()?.count as number) || 0) + 1,
           email: token.email ?? null,
           lastUsed,
+          ...usageDistrict(token),
         },
         { merge: true }
       )
@@ -375,7 +373,7 @@ export const generateHelpDetailsV1 = onCall(
     invoker: 'public',
     secrets: [ANTHROPIC_API_KEY],
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     if (!request.auth?.uid)
       throw new HttpsError('unauthenticated', 'Sign in required.');
@@ -385,5 +383,5 @@ export const generateHelpDetailsV1 = onCall(
       request.auth.token,
       defaultDeps(admin.firestore())
     );
-  }
+  })
 );

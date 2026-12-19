@@ -3,16 +3,13 @@ import type { CreateAssignmentOptions } from '@/hooks/quizAssignments/types';
 export interface AssignStart {
   initialStatus: CreateAssignmentOptions['initialStatus'];
   periodAccess?: CreateAssignmentOptions['periodAccess'];
-  /** The shared open time, for a session with no class rows. */
   openAt?: number | null;
 }
 
-/** What the teacher does next, matching how a new quiz assignment starts. */
 export function assignStartLine(start: AssignStart, now: number): string {
   if (start.initialStatus === 'paused')
     return 'Press Play when you’re ready to start.';
   const rows = Object.values(start.periodAccess ?? {});
-  // Only "Different time for each student" closes a new run's classes, each with a closed time.
   if (rows.length > 0 && rows.every((row) => row.closedAt != null))
     return 'Each student can start at their own time.';
   if (rows.some((row) => row.state === 'closed'))
@@ -24,7 +21,6 @@ export function assignStartLine(start: AssignStart, now: number): string {
   return 'Students can join now.';
 }
 
-/** The toast after a quiz assign; `link` says how the student link went. */
 export function assignCreatedToast(
   start: AssignStart,
   link: 'copied' | 'failed' | 'none',

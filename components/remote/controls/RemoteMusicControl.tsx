@@ -1,8 +1,10 @@
 import React from 'react';
-import { Music, Radio, Loader2 } from 'lucide-react';
+import { Music, Radio } from 'lucide-react';
 import { WidgetData, MusicConfig } from '@/types';
 import { useMusicStations } from '@/hooks/useMusicStations';
 import { resolveActiveStation } from '@/components/widgets/MusicWidget/mySongs';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface RemoteMusicControlProps {
   widget: WidgetData;
@@ -26,9 +28,9 @@ export const RemoteMusicControl: React.FC<RemoteMusicControlProps> = ({
     <div className="flex flex-col h-full">
       {/* Current station */}
       <div className="px-4 py-4 border-b border-white/10 shrink-0">
-        <div className="text-white/60 text-xs uppercase tracking-widest font-bold mb-2">
+        <SectionLabel as="div" size="xs" tone="onDark" space="md">
           Music
-        </div>
+        </SectionLabel>
         {currentStation ? (
           <div className="flex items-center gap-3">
             <div
@@ -55,7 +57,7 @@ export const RemoteMusicControl: React.FC<RemoteMusicControlProps> = ({
       {/* Station list */}
       {isLoading ? (
         <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-6 h-6 text-white/40 animate-spin" />
+          <Spinner size="ml" className="text-white/40" />
         </div>
       ) : stations.length === 0 ? (
         <div className="flex-1 flex items-center justify-center text-white/30 text-sm italic px-4 text-center">

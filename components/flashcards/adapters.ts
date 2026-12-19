@@ -6,6 +6,7 @@ import type {
   FlashcardSpeakProgress,
   FlashcardStudyState,
   FlashcardTestType,
+  TabExit,
 } from '@/types';
 import {
   createFlashcardStudyState,
@@ -23,7 +24,6 @@ export interface FlashcardTestRecord {
 
 export interface FlashcardProgressAdapter {
   readonly showsMarks: boolean;
-  /** False when a teacher tracks progress, so students can't wipe it. */
   readonly canReset: boolean;
   load: () => FlashcardStudyState;
   record: (
@@ -31,7 +31,6 @@ export interface FlashcardProgressAdapter {
     correct: boolean,
     currentRound: number
   ) => FlashcardStudyState;
-  /** Speak (F7, F8); the round defaults to the state's own `speakRound`. */
   recordSpeak: (
     cardId: string,
     passed: boolean,
@@ -54,7 +53,6 @@ const cloneMap = <T extends object>(
     Object.entries(map).map(([id, value]) => [id, { ...value }])
   );
 
-// Speak keys appear only once used, so a state that never ran Speak keeps today's shape.
 const cloneState = (state: FlashcardStudyState): FlashcardStudyState => ({
   cards: cloneMap(state.cards),
   starred: [...state.starred],
@@ -287,13 +285,24 @@ export class MemoryFlashcardAdapter extends BaseFlashcardAdapter {
 export type FlashcardProgressWrite = Partial<
   Omit<
     FlashcardProgress,
-    'submittedAt' | 'score' | 'total' | 'answerLog' | 'flags'
+    | 'submittedAt'
+    | 'score'
+    | 'total'
+    | 'answerLog'
+    | 'flags'
+    | 'attemptStartedAt'
   >
->;
+> & {
+  attemptStartedAt?: 'server';
+};
 
 export type FlashcardAttemptFields = Pick<
   FlashcardProgressWrite,
-  'attemptStartedAt' | 'handRaisedAt' | 'tabSwitchWarnings' | 'cardSubset'
+  | 'attemptStartedAt'
+  | 'handRaisedAt'
+  | 'tabSwitchWarnings'
+  | 'cardSubset'
+  | 'tabExits'
 >;
 
 export interface FlashcardRating {
@@ -336,7 +345,6 @@ const MAX_RATINGS_PER_CALL = 500;
 const MAX_STUDY_GAP_MS = 2 * 60 * 1000;
 const MAX_TESTS = 50;
 
-/** Assignment progress in Firestore: merges only changed cards on a debounce. */
 export class TrackedFlashcardAdapter extends BaseFlashcardAdapter {
   readonly showsMarks = true;
   override readonly canReset: boolean = false;
@@ -358,6 +366,7 @@ export class TrackedFlashcardAdapter extends BaseFlashcardAdapter {
   private dirty = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private pending: Promise<void> = Promise.resolve();
+  private lastSent: Promise<void> = Promise.resolve();
   private paused = false;
   private attemptFields: FlashcardAttemptFields = {};
 
@@ -365,7 +374,6 @@ export class TrackedFlashcardAdapter extends BaseFlashcardAdapter {
     classId: string;
     initial: Partial<FlashcardProgress> | null;
     write: (payload: FlashcardProgressWrite) => Promise<void>;
-    /** Flashcards-mode Checks: the server owns `cards`, so ratings go here instead. */
     rate?: (ratings: FlashcardRating[]) => Promise<unknown>;
     now?: () => number;
   }) {
@@ -396,7 +404,6 @@ export class TrackedFlashcardAdapter extends BaseFlashcardAdapter {
     correct: boolean,
     currentRound: number
   ): FlashcardStudyState {
-    // Mirrors the server: a card counts once per round it comes due, so a re-rate can't run ahead of it.
     if (this.rate && currentRound < (this.state.cards[cardId]?.due ?? 1)) {
       return this.load();
     }
@@ -480,32 +487,35 @@ export class TrackedFlashcardAdapter extends BaseFlashcardAdapter {
     this.schedule();
   }
 
-  /** Saves the time limit's start, a raised hand or a tab-switch count right away. */
   writeAttemptFields(fields: FlashcardAttemptFields): Promise<void> {
     this.attemptFields = { ...this.attemptFields, ...fields };
     this.dirty = true;
     return this.writeNow();
   }
 
-  /** Holds writes (the rules would refuse them) while the student's period is shut; resuming sends them. */
+  writeTabExits(tabExits: TabExit[]): Promise<void> {
+    this.attemptFields = { ...this.attemptFields, tabExits };
+    this.dirty = true;
+    const before = this.lastSent;
+    void this.writeNow();
+    return this.lastSent === before ? Promise.resolve() : this.lastSent;
+  }
+
   setPaused(paused: boolean): void {
     if (this.paused === paused) return;
     this.paused = paused;
     if (!paused) void this.writeNow();
   }
 
-  /** Cancels a pending debounce without writing. */
   dispose(): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
   }
 
-  /** True while ratings the server hasn't confirmed are queued. */
   hasUnsentRatings(): boolean {
     return this.ratings.length > 0;
   }
 
-  /** Drops unsaved work and refuses later writes, after a teacher reset deletes the progress doc. */
   discard(): void {
     this.dispose();
     this.discarded = true;
@@ -595,14 +605,21 @@ export class TrackedFlashcardAdapter extends BaseFlashcardAdapter {
     this.attemptFields = {};
     Object.assign(payload, attemptFields);
     const rate = this.rate;
-    this.pending = this.pending
-      .then(() => (this.discarded ? undefined : this.write(payload)))
+    const sent = this.pending.then(() =>
+      this.discarded ? undefined : this.write(payload)
+    );
+    this.lastSent = sent;
+    this.pending = sent
       .catch((error: unknown) => {
         for (const cardId of cardIds) this.dirtyCards.add(cardId);
         for (const cardId of checkIds) this.dirtyCheckLog.add(cardId);
-        // A refused Speak map or attempt field (e.g. a stale tab count) must not block the rest of the progress.
-        if (!isPermissionDenied(error)) {
-          this.attemptFields = { ...attemptFields, ...this.attemptFields };
+        const { tabExits, ...otherFields } = attemptFields;
+        const retry = !isPermissionDenied(error) || tabExits !== undefined;
+        if (retry) {
+          this.attemptFields = {
+            ...(isPermissionDenied(error) ? otherFields : attemptFields),
+            ...this.attemptFields,
+          };
           for (const cardId of speakIds) this.dirtySpeak.add(cardId);
           for (const token of soundIds) this.dirtySounds.add(token);
         }
@@ -610,19 +627,16 @@ export class TrackedFlashcardAdapter extends BaseFlashcardAdapter {
         console.error('[TrackedFlashcardAdapter] Progress save failed:', error);
       })
       .then(async () => {
-        // The callable takes at most 600 ratings, so a long offline queue goes in chunks.
         for (
           let start = 0;
           start < ratings.length;
           start += MAX_RATINGS_PER_CALL
         ) {
-          // A reset may land while this chain is pending; don't recreate the deleted doc.
           if (!rate || this.discarded) return;
           const chunk = ratings.slice(start, start + MAX_RATINGS_PER_CALL);
           try {
             await rate(chunk);
           } catch (error: unknown) {
-            // The server ignores a rating whose round it has already applied, so resending is safe.
             this.ratings = [...ratings.slice(start), ...this.ratings];
             this.dirty = true;
             console.error(

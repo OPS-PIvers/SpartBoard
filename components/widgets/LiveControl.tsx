@@ -6,6 +6,7 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { Z_INDEX } from '@/config/zIndex';
 import { withPreviewFlag } from '@/utils/urlHelpers';
 import { liveStudentLabels } from './liveControlLabels';
+import { IconButton } from '@/components/common/IconButton';
 
 interface LiveControlProps {
   isLive: boolean;
@@ -23,7 +24,7 @@ interface LiveControlProps {
   isGlobalFrozen: boolean;
 }
 
-const MENU_WIDTH = 256; // Width in pixels (w-64 in Tailwind = 16rem = 256px)
+const MENU_WIDTH = 256;
 
 export const LiveControl: React.FC<LiveControlProps> = ({
   isLive,
@@ -46,17 +47,14 @@ export const LiveControl: React.FC<LiveControlProps> = ({
     left: number;
   } | null>(null);
 
-  // Calculate menu position when opening
   const handleToggleMenu = () => {
     if (!showMenu && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
       const viewportWidth = window.innerWidth;
-      const horizontalMargin = 8; // pixels
+      const horizontalMargin = 8;
 
-      // Initial position aligns the menu's right edge with the button's right edge
       let left = rect.right - MENU_WIDTH;
 
-      // Clamp to keep menu within viewport bounds
       const maxLeft = viewportWidth - MENU_WIDTH - horizontalMargin;
       if (left < horizontalMargin) {
         left = horizontalMargin;
@@ -75,20 +73,10 @@ export const LiveControl: React.FC<LiveControlProps> = ({
     }
   };
 
-  // Close menu when clicking outside
   useClickOutside(menuRef, () => {
     if (showMenu) setShowMenu(false);
   }, [buttonRef]);
 
-  // Reset the menu when the live session ends — adjusting state while
-  // rendering (CLAUDE.md pattern; mirrors InlineTitle's prevValue sync
-  // below) rather than an effect, since this synchronizes local state to a
-  // prop change rather than an external system. Without this, showMenu and
-  // menuPosition survive isLive→false (the portal unmounts via the render
-  // guard below, but neither piece of state is cleared) — if a new session
-  // starts before the teacher closes the menu, the render guard passes
-  // again and the portal re-mounts at stale coordinates, re-running the
-  // focus-trap effect and stealing focus with no user gesture.
   const [prevIsLive, setPrevIsLive] = useState(isLive);
   if (prevIsLive !== isLive) {
     setPrevIsLive(isLive);
@@ -98,7 +86,6 @@ export const LiveControl: React.FC<LiveControlProps> = ({
     }
   }
 
-  // Trap focus within the menu when open
   useEffect(() => {
     if (!showMenu || !menuRef.current) return undefined;
 
@@ -106,8 +93,6 @@ export const LiveControl: React.FC<LiveControlProps> = ({
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
     );
 
-    // If no focusable elements, the menu will have no interactive content
-    // and focus should remain on the button. We don't need to trap focus.
     if (focusableElements.length === 0) {
       return undefined;
     }
@@ -117,10 +102,6 @@ export const LiveControl: React.FC<LiveControlProps> = ({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        // Portalled to <body>, outside any `.widget` ancestor — without
-        // stopPropagation the keydown bubbles to DashboardView's global
-        // Escape handler, which minimizes the topmost widget (see
-        // ActiveClassChip's fix for the same bug class).
         event.stopPropagation();
         setShowMenu(false);
         buttonRef.current?.focus();
@@ -150,7 +131,6 @@ export const LiveControl: React.FC<LiveControlProps> = ({
     };
   }, [showMenu, isLive]);
 
-  // BUTTON UI (extracted for consistency)
   const ActionButtons = (
     <div className="flex items-center gap-1.5 relative">
       <button
@@ -181,7 +161,6 @@ export const LiveControl: React.FC<LiveControlProps> = ({
     </div>
   );
 
-  // POPOUT MENU - Rendered as Portal
   if (
     !showMenu ||
     !isLive ||
@@ -292,13 +271,15 @@ export const LiveControl: React.FC<LiveControlProps> = ({
                       <Snowflake size={14} />
                     </button>
                     {/* no-tour-anchor: per-student row, exists only while students are joined */}
-                    <button
+                    <IconButton
+                      icon={<Trash2 size={14} />}
+                      label={`Remove ${label}`}
+                      variant="danger-hover"
+                      size="xs"
+                      shape="tight"
+                      className="opacity-0 group-hover:opacity-100"
                       onClick={() => onRemoveStudent(s.id)}
-                      className="p-1 rounded-sm hover:bg-red-50 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-                      aria-label={`Remove ${label}`}
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    />
                   </div>
                 </div>
               );

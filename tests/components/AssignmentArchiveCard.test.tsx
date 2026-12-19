@@ -8,8 +8,6 @@ import type {
   LibraryPrimaryAction,
 } from '@/components/common/library/types';
 
-// Captures the observed target + callback so a test can fire a resize by
-// hand — the global tests/setup.ts stub is a pure no-op and never invokes it.
 class ResizeObserverSpy {
   static instances: ResizeObserverSpy[] = [];
   observe = vi.fn();
@@ -83,7 +81,6 @@ describe('AssignmentArchiveCard', () => {
     expect(badge).toHaveTextContent('Ended');
     expect(badge.className).toContain('bg-slate-200');
     expect(badge.className).toContain('text-slate-500');
-    // Archive mode applies muted card styling (opacity-70 on root)
     const card = container.firstChild as HTMLElement;
     expect(card.className).toContain('opacity-70');
   });
@@ -104,24 +101,15 @@ describe('AssignmentArchiveCard', () => {
       />
     );
     const trigger = screen.getByRole('button', { name: 'More actions' });
-    // Menu initially closed
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     fireEvent.click(trigger);
     expect(screen.getByRole('menu')).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /Edit/ })).toBeInTheDocument();
-    // Close on outside click — `useClickOutside` listens for `pointerdown`
-    // (the source event); `mousedown` is a synthesized compatibility event
-    // that React `preventDefault()` calls on `pointerdown` would suppress.
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
   it('portals the overflow menu above widgets with an accumulated z-index', () => {
-    // widget.z is a monotonically-increasing counter bumped by bringToFront
-    // on every focus/drag (see DashboardContext) — it is never reset, so it
-    // regularly exceeds small numbers over a dashboard's lifetime. The
-    // portalled menu must out-rank it using the shared Z_INDEX.popover
-    // constant, not a hardcoded value that only looks safe in isolation.
     const secondary: LibraryMenuAction[] = [
       { id: 'edit', label: 'Edit', onClick: vi.fn() },
     ];
@@ -138,19 +126,12 @@ describe('AssignmentArchiveCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
     const menu = screen.getByRole('menu');
     const menuZ = Number(menu.style.zIndex);
-    // A widget brought to front ~75 times in normal use — well within a
-    // single class period of drag/click activity.
     const accumulatedWidgetZ = 75;
     expect(menuZ).toBeGreaterThan(accumulatedWidgetZ);
     expect(menuZ).toBe(Z_INDEX.popover);
   });
 
   it('closes the overflow menu when the host widget resizes (e.g. Alt+M maximize/restore)', () => {
-    // Alt+M and Alt+R resize/reposition the widget without any pointerdown
-    // (so useClickOutside never fires) and without a window 'resize' event
-    // (so the scroll/resize listener above never fires either) — this menu
-    // is `position: fixed` and portalled to document.body, so it would
-    // otherwise keep floating at its stale, pre-resize coordinates.
     vi.stubGlobal('ResizeObserver', ResizeObserverSpy);
     const secondary: LibraryMenuAction[] = [
       { id: 'edit', label: 'Edit', onClick: vi.fn() },
@@ -172,7 +153,6 @@ describe('AssignmentArchiveCard', () => {
 
     expect(ResizeObserverSpy.instances).toHaveLength(1);
     const instance = ResizeObserverSpy.instances[0];
-    // A real ResizeObserver always fires once immediately on observe(), before any actual resize.
     act(() => {
       instance.callback([], instance);
     });

@@ -1,4 +1,3 @@
-// Export to Sheets, then Open Sheet, for a results footer; pairs with useResultsSheetExport.
 import React from 'react';
 import { ExternalLink, FileSpreadsheet, Loader2 } from 'lucide-react';
 import type { ResultsSheetExport } from '@/hooks/useResultsSheetExport';

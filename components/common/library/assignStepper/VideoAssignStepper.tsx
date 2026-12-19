@@ -1,4 +1,3 @@
-// Video Activity on the assign stepper: pacing switch, Classes, When, rule steps, Sharing (docs/plans/shipped/ASSIGN_STEPPER.md D4).
 import { useAssignWhen } from '@/hooks/useLastAssignWhen';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -63,19 +62,12 @@ import {
 
 export interface VideoAssignStepperResult {
   pacing: VideoActivitySessionMode;
-  /** Picked classes; live keeps one class and no student picks. */
   classes: AssignClassesValue;
-  /** Modifications plus the resolved When (windows, or the Manual period plan). */
   targeting: AssignTargetingValue;
-  /** Manual: every class starts closed until the teacher starts it. */
   manualStart: boolean;
-  /** Each picked class's own due date by roster id, when the classes differ. */
   dueAtByRosterId?: Record<string, number>;
-  /** The PLC to share results with, or null. */
   plc: Plc | null;
-  /** The assignment's rules; null for a live run. */
   rules: VideoAssignRules | null;
-  /** Staff: no classes; the link needs district Google sign-in. Self-paced only. */
   audience: AssignmentAudience;
 }
 
@@ -85,19 +77,16 @@ export interface VideoAssignStepperProps {
   rosters: ClassRoster[];
   periodAccess?: AssignPeriodAccessContext;
   plcs: readonly Plc[];
-  /** `video-activity-live`: shows the pacing switch. */
   canAssignLive: boolean;
-  /** Last-used pacing (D12); null falls back to self-paced. */
   lastPacing: VideoActivitySessionMode | null;
   initialClassIds: string[];
-  /** A make-up assign's students; sorted into their classes. */
   initialStudents?: StudentTargetRef[];
   error?: string | null;
-  /** Prefill for the rule steps. */
   initialRules: VideoAssignRules;
   onSubmit: (result: VideoAssignStepperResult) => Promise<void>;
   openAssignments?: AssignOpenProps['openAssignments'];
   onAddToOpen?: AssignOpenProps['onAddToOpen'];
+  onEditOpen?: AssignOpenProps['onEditOpen'];
 }
 
 export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
@@ -115,6 +104,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
   onSubmit,
   openAssignments,
   onAddToOpen,
+  onEditOpen,
 }) => {
   const { pageProtectionsOn } = useQuizRuleGates();
   const { t } = useTranslation();
@@ -122,7 +112,6 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
     () => rosters.filter((r) => !r.loadError),
     [rosters]
   );
-  // null until the teacher picks, so a last-used value that loads late still applies.
   const [pickedPacing, setPickedPacing] =
     useState<VideoActivitySessionMode | null>(null);
   const pacing: VideoActivitySessionMode = canAssignLive
@@ -135,7 +124,6 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
   );
   const audienceState = useAssignAudience();
   const staff = !live && audienceState.audience === 'staff';
-  // Live is one whole class (D5a); Staff has none.
   const classes: AssignClassesValue = staff
     ? { classIds: [], studentsByClass: {} }
     : live
@@ -165,9 +153,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
     plcId: '',
   });
   const [modsOpen, setModsOpen] = useState(false);
-  // null until the teacher edits a rule, so a last-used value that loads late still applies.
   const [pickedRules, setRules] = useState<VideoAssignRules | null>(null);
-  // Live keeps today's rules (one attempt), so the steps are self-paced only.
   const rules = !live ? (pickedRules ?? initialRules) : null;
 
   const sharingOn = isSharingStepAvailable(plcs, 'work');
@@ -195,11 +181,13 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
     live || staff || !onAddToOpen ? null : openAssignments,
     visibleRosters,
     classes,
-    'student'
+    'student',
+    { onEdit: onEditOpen, noun: 'video activity', editLabel: 'Edit students' }
   );
 
   const bodies: Record<AssignStepId, () => AssignStepDef | null> = {
     modifications: () => null,
+    wall: () => null,
     classes: () => ({
       id: 'classes',
       title: getAssignStepTitle('classes', 'video', ctx),
@@ -362,6 +350,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
       submitLabel={live ? 'Start live' : 'Assign'}
       submitIcon={live ? Play : undefined}
       joining={openCheck.joining}
+      liveAlert={openCheck.liveAlert}
       onSubmit={() =>
         openCheck.joinTarget && onAddToOpen
           ? onAddToOpen(openCheck.joinTarget.id, openCheck.classIds)

@@ -63,7 +63,6 @@ describe('wave 9 settings-drawer widget migrations', () => {
       'blooms-taxonomy': [],
       'need-do-put-then': [
         'needItems',
-        'needItems',
         'doItems',
         'putItems',
         'thenItems',

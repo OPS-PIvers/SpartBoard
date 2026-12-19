@@ -1,14 +1,12 @@
 import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
 import { getWindowState } from '@/utils/assignmentWindow';
 
-/** STUDENT_LANDING_V2 D13: where a student stands on one piece of work. */
 export type TurnInState = 'turned-in' | 'in-progress' | 'not-started';
 
 type Kind = AssignmentSummary['kind'];
 
 const isNum = (v: unknown): v is number => typeof v === 'number';
 
-/** D13: a real submission only; a response doc that merely exists is "in progress". `null` means no doc. */
 export function readTurnInState(
   kind: Kind,
   flashcardKind: AssignmentSummary['flashcardKind'],
@@ -20,7 +18,6 @@ export function readTurnInState(
     : false;
   switch (kind) {
     case 'quiz':
-      // A teacher-reopened attempt is back in progress even after an earlier turn-in.
       if (response.unlocked === true && response.status !== 'completed')
         return 'in-progress';
       return response.status === 'completed' || retaken
@@ -33,7 +30,6 @@ export function readTurnInState(
     case 'guided-learning':
       return isNum(response.completedAt) ? 'turned-in' : 'in-progress';
     case 'flashcards':
-      // A Study set collects nothing, so its progress doc never counts.
       if (flashcardKind === 'study') return 'not-started';
       return isNum(response.submittedAt) ? 'turned-in' : 'in-progress';
     case 'mini-app':
@@ -56,7 +52,6 @@ type DueFields = Pick<
   'workKind' | 'dueAt' | 'openAt' | 'closeAt' | 'endedAt'
 >;
 
-/** D14: Work past its due date, not turned in, and still accepting submissions. */
 export function isMissingStillOpen(
   a: DueFields,
   turnIn: TurnInState,
@@ -72,7 +67,6 @@ export function isMissingStillOpen(
   );
 }
 
-/** D15: Missing-still-open first, then by due date, then no due date; ties keep newest-first. */
 export function compareByDueDate(
   a: DueFields & { createdAt?: number; title: string },
   b: DueFields & { createdAt?: number; title: string },
@@ -96,7 +90,6 @@ const sameDay = (a: Date, b: Date): boolean =>
   a.getMonth() === b.getMonth() &&
   a.getDate() === b.getDate();
 
-/** D15: "Due today, 11:59 PM" or "Due Mon, Oct 5". */
 export function formatDueLabel(dueAtMs: number, nowMs: number): string {
   const d = new Date(dueAtMs);
   if (sameDay(d, new Date(nowMs))) {

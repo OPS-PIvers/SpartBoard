@@ -1,4 +1,3 @@
-// The teacher's rubric level order (saved to their profile), with a local fallback outside AuthContext.
 import { useContext, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import type { RubricLevelOrder } from '@/types';

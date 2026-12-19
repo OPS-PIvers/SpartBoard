@@ -1,12 +1,3 @@
-// Unit coverage for the short-link validation helpers. These pure
-// functions back security-sensitive surfaces (the public /r/:code
-// resolver hands the validated destination straight to
-// window.location.replace, and the slug list shadows real SPA routes),
-// so the rules they enforce — scheme allowlist, reserved-slug
-// rejection, length bounds, and the "result is exactly `length`
-// characters" contract of `generateRandomCode` — are worth asserting
-// directly.
-
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -51,7 +42,6 @@ describe('validateSlug', () => {
   });
 
   it(`rejects slugs shorter than ${MIN_SLUG_LENGTH} characters`, () => {
-    // `MIN_SLUG_LENGTH` is 2; a single character is invalid.
     const result = validateSlug('a');
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -69,10 +59,6 @@ describe('validateSlug', () => {
   });
 
   it('rejects every reserved slug', () => {
-    // The security guarantee is "no reserved slug ever passes
-    // validation" — not which error message wins. (e.g. `'r'` is only 1
-    // character, so the length check fires before the reserved-list
-    // check.) Assert the broader invariant.
     for (const reserved of RESERVED_SLUGS) {
       const result = validateSlug(reserved);
       expect(result.ok, `expected "${reserved}" to be rejected`).toBe(false);
@@ -80,8 +66,6 @@ describe('validateSlug', () => {
   });
 
   it('flags multi-char reserved slugs with the reserved reason specifically', () => {
-    // Pick a reserved slug that comfortably clears the length check so we
-    // can assert the reserved-list message itself fires.
     const result = validateSlug('admin');
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -107,9 +91,6 @@ describe('validateDestination', () => {
   });
 
   it('rejects URLs exceeding the length cap before parsing', () => {
-    // The cap check fires before URL parsing so an absurdly long string
-    // still produces a deterministic "too long" message instead of an
-    // opaque parse failure.
     const tooLong = `https://example.com/${'a'.repeat(MAX_DESTINATION_LENGTH)}`;
     const result = validateDestination(tooLong);
     expect(result.ok).toBe(false);
@@ -151,9 +132,6 @@ describe('validateDestination', () => {
     const result = validateDestination('HTTPS://Example.com/Foo?b=1');
     expect(result.ok).toBe(true);
     if (result.ok) {
-      // `new URL().toString()` lowercases the host but preserves the
-      // path/query; assert on the resulting shape rather than a literal
-      // to keep the test robust against trailing-slash quirks.
       expect(result.url).toMatch(/^https:\/\/example\.com\/Foo\?b=1$/);
     }
   });
@@ -171,9 +149,6 @@ describe('generateRandomCode', () => {
   });
 
   it('returns exactly the requested length when length > 32 (UUID hex cap)', () => {
-    // Regression for the silent under-return bug: the UUID branch is
-    // only 32 hex chars, so any `length > 32` must fall through to the
-    // getRandomValues path which can produce arbitrary widths.
     expect(generateRandomCode(33)).toHaveLength(33);
     expect(generateRandomCode(64)).toHaveLength(64);
   });
@@ -184,10 +159,6 @@ describe('generateRandomCode', () => {
   });
 
   it('uses getRandomValues when randomUUID is missing', () => {
-    // Stub a crypto-like object exposing only getRandomValues. The
-    // function must still honor the contract — no falling back to
-    // Math.random — for callers in environments without
-    // `crypto.randomUUID` (some older WebViews).
     const getRandomValues = vi.fn((arr: Uint8Array) => {
       for (let i = 0; i < arr.length; i++) arr[i] = i;
       return arr;

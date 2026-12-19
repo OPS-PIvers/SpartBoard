@@ -97,7 +97,6 @@ describe('LinkSchoologyModal', () => {
       />
     );
 
-    // The suggest CF is asked once with ONLY the ClassLink rosters as candidates.
     await waitFor(() => expect(suggestMock).toHaveBeenCalledTimes(1));
     const suggestArgs = suggestMock.mock.calls[0][1] as {
       contextId: string;
@@ -109,7 +108,6 @@ describe('LinkSchoologyModal', () => {
       { classlinkClassId: 'cl-B' },
     ]);
 
-    // The select lands on the suggested roster (Period 2 / cl-B).
     const select = screen.getByLabelText(/Class for Algebra 1/i);
     await waitFor(() => expect(select).toHaveValue('rB'));
 
@@ -123,7 +121,6 @@ describe('LinkSchoologyModal', () => {
       classlinkClassId: 'cl-B',
       rosterId: 'rB',
     });
-    // Mirrors the link onto the roster for link-state display.
     await waitFor(() =>
       expect(updateRoster).toHaveBeenCalledWith('rB', { ltiContextId: 'ctx-1' })
     );
@@ -188,7 +185,6 @@ describe('LinkSchoologyModal', () => {
       <LinkSchoologyModal
         isOpen
         onClose={vi.fn()}
-        // The roster already mirrors ctx-1, so the section is filtered out.
         rosters={[
           { ...roster('rB', 'Period 2', 'cl-B'), ltiContextId: 'ctx-1' },
         ]}
@@ -258,7 +254,6 @@ describe('LinkSchoologyModal', () => {
 
     const select = await screen.findByLabelText(/Class to link/i);
     expect(select).toHaveValue('rB');
-    // A class with no shared students can't be picked; test classes are offered too.
     expect(
       screen.getByRole('option', { name: /Period 1 \(no shared students\)/ })
     ).toBeDisabled();

@@ -1,8 +1,9 @@
+import { Button } from '@/components/common/Button';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   X,
   Save,
-  Loader2,
   Plus,
   Trash2,
   Edit2,
@@ -38,8 +39,11 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
 import { SearchField } from '@/components/common/SearchField';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
-const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 interface CatalystConfigurationModalProps {
@@ -143,7 +147,6 @@ export const CatalystConfigurationModal: React.FC<
     }
   }, [isOpen, permission?.config]);
 
-  // Fetch / Migrate sets
   useEffect(() => {
     if (!isOpen) return;
     if (isAuthBypass) {
@@ -168,13 +171,10 @@ export const CatalystConfigurationModal: React.FC<
           snap.forEach((d) =>
             items.push({ ...d.data(), id: d.id } as CatalystSet)
           );
-          // Ensure we always have exactly 4 sets by padding or truncating if necessary,
-          // though we assume the admin only ever sees 4.
           items.sort((a, b) => a.id.localeCompare(b.id));
           setSets(items);
           setLoading(false);
         } else {
-          // Attempt migration
           const initialSets: CatalystSet[] = [
             {
               id: 'set-1',
@@ -279,7 +279,6 @@ export const CatalystConfigurationModal: React.FC<
     return preview;
   };
 
-  // A picked file or link waits as a preview until Save.
   const pickedImage = (url: string, isRoutine: boolean) => {
     if (url === imagePreviewUrlRef.current) return;
     revokePreview();
@@ -348,8 +347,6 @@ export const CatalystConfigurationModal: React.FC<
       return;
     }
     setSaving(true);
-    // Since routines are nested in a set, we don't immediately upload images to Storage here.
-    // Instead we upload to storage, and then update the Set in Firestore.
     const runSave = async () => {
       try {
         let finalImageUrl = routineEditor.imageUrl;
@@ -377,7 +374,6 @@ export const CatalystConfigurationModal: React.FC<
             : Date.now(),
         };
 
-        // Update the set editor state
         setSetEditor((prev) => {
           if (!prev) return null;
           const exists = prev.routines.some((r) => r.id === newRoutine.id);
@@ -433,7 +429,6 @@ export const CatalystConfigurationModal: React.FC<
 
   const openNewSetEditor = () => {
     revokePreview();
-    // Find the first missing slot from set-1 through set-4
     const existingIds = new Set(sets.map((s) => s.id));
     let newId = '';
     for (let i = 1; i <= 4; i++) {
@@ -493,7 +488,12 @@ export const CatalystConfigurationModal: React.FC<
       <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
         <div className="flex items-center gap-3">
           {view === 'set-editor' && (
-            <button
+            <IconButton
+              icon={<ChevronLeft className="w-5 h-5" />}
+              label="Back"
+              variant="muted"
+              size="sm"
+              shape="square"
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'catalyst',
@@ -503,13 +503,15 @@ export const CatalystConfigurationModal: React.FC<
                 setView('sets-list');
                 revokePreview();
               }}
-              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
+            />
           )}
           {view === 'routine-editor' && (
-            <button
+            <IconButton
+              icon={<ChevronLeft className="w-5 h-5" />}
+              label="Back"
+              variant="muted"
+              size="sm"
+              shape="square"
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'catalyst',
@@ -519,10 +521,7 @@ export const CatalystConfigurationModal: React.FC<
                 setView('set-editor');
                 revokePreview();
               }}
-              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
+            />
           )}
           <div className="flex items-center gap-2">
             <Zap className="w-5 h-5 text-indigo-600" />
@@ -534,20 +533,20 @@ export const CatalystConfigurationModal: React.FC<
             </h2>
           </div>
         </div>
-        <button
+        <IconButton
+          icon={<X className="w-5 h-5" />}
+          label="Close"
+          shape="square"
           {...tourTypeAttr('admin.widget-config.close', 'catalyst')}
           onClick={onClose}
-          className="p-2 rounded-lg hover:bg-slate-100 text-slate-400 transition-colors"
-        >
-          <X className="w-5 h-5" />
-        </button>
+        />
       </div>
 
       {/* Body */}
       <div className="flex-1 overflow-y-auto custom-scrollbar">
         {loading ? (
           <div className="flex items-center justify-center py-12 text-slate-400">
-            <Loader2 className="w-6 h-6 animate-spin mr-2" />
+            <Spinner size="ml" className="mr-2" />
             Loading…
           </div>
         ) : view === 'sets-list' ? (
@@ -605,9 +604,16 @@ export const CatalystConfigurationModal: React.FC<
                   <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent" />
 
                   <div className="absolute bottom-0 left-0 right-0 px-4 py-3">
-                    <p className="text-white font-black uppercase tracking-widest text-sm truncate drop-shadow-sm">
+                    <SectionLabel
+                      as="p"
+                      size="sm"
+                      weight="black"
+                      tone="white"
+                      space="none"
+                      className="truncate drop-shadow-sm"
+                    >
                       {set.title || `Unnamed Set`}
-                    </p>
+                    </SectionLabel>
                     <p className="text-white/80 text-xs mt-0.5">
                       {set.routines.length} routine
                       {set.routines.length !== 1 ? 's' : ''}
@@ -634,41 +640,38 @@ export const CatalystConfigurationModal: React.FC<
                     <label className="block text-sm font-bold text-slate-700 mb-1.5">
                       Set Title
                     </label>
-                    <input
-                      type="text"
-                      {...tourFieldAttr(
+                    <TextField
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'catalyst',
                         'setTitle'
                       )}
                       value={setEditor.title}
-                      onChange={(e) =>
-                        setSetEditor((p) =>
-                          p ? { ...p, title: e.target.value } : null
-                        )
+                      onChange={(v) =>
+                        setSetEditor((p) => (p ? { ...p, title: v } : null))
                       }
                       placeholder="e.g. Morning Blocks"
-                      className="w-full px-4 py-2 border border-slate-300 rounded-xl text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-400 focus:border-transparent"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-1.5">
                       Description (Optional)
                     </label>
-                    <textarea
-                      {...tourFieldAttr(
+                    <TextAreaField
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'catalyst',
                         'setDescription'
                       )}
                       value={setEditor.description}
-                      onChange={(e) =>
+                      onChange={(v) =>
                         setSetEditor((p) =>
-                          p ? { ...p, description: e.target.value } : null
+                          p ? { ...p, description: v } : null
                         )
                       }
                       placeholder="Brief description..."
-                      className="w-full px-4 py-2 border border-slate-300 rounded-xl text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-400 focus:border-transparent resize-none h-20"
+                      resize="none"
+                      className="h-20"
                     />
                   </div>
                 </div>
@@ -685,9 +688,15 @@ export const CatalystConfigurationModal: React.FC<
             {/* Routines in this Set */}
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest">
+                <SectionLabel
+                  as="h3"
+                  size="sm"
+                  weight="black"
+                  tone="strong"
+                  space="none"
+                >
                   Routines
-                </h3>
+                </SectionLabel>
                 <button
                   {...tourFieldAttr(
                     'admin.widget-config.field',
@@ -738,17 +747,19 @@ export const CatalystConfigurationModal: React.FC<
                       </div>
 
                       <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1 bg-slate-50 shadow-xs rounded-md border border-slate-200 p-0.5">
-                        <button
+                        <IconButton
+                          icon={<Edit2 className="w-3.5 h-3.5" />}
+                          label="Edit routine"
+                          variant="muted"
+                          size="xs"
+                          shape="tight"
                           {...tourFieldAttr(
                             'admin.widget-config.field',
                             'catalyst',
                             `editRoutine-${routine.id}`
                           )}
                           onClick={() => openRoutineEditor(routine)}
-                          className="p-1 hover:bg-slate-200 rounded-sm text-slate-600"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
+                        />
                         <button
                           {...tourFieldAttr(
                             'admin.widget-config.field',
@@ -775,43 +786,42 @@ export const CatalystConfigurationModal: React.FC<
                   <label className="block text-sm font-bold text-slate-700 mb-1.5">
                     Routine Title
                   </label>
-                  <input
-                    type="text"
-                    {...tourFieldAttr(
+                  <TextField
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'catalyst',
                       'routineTitle'
                     )}
                     value={routineEditor.title}
-                    onChange={(e) =>
+                    onChange={(v) =>
                       setRoutineEditor((p) => ({
                         ...p,
-                        title: e.target.value,
+                        title: v,
                       }))
                     }
                     placeholder="e.g. Brain Break"
-                    className="w-full px-4 py-2 border border-slate-300 rounded-xl text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-400 focus:border-transparent"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-1.5">
                     Description (Optional)
                   </label>
-                  <textarea
-                    {...tourFieldAttr(
+                  <TextAreaField
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'catalyst',
                       'routineDescription'
                     )}
                     value={routineEditor.description}
-                    onChange={(e) =>
+                    onChange={(v) =>
                       setRoutineEditor((p) => ({
                         ...p,
-                        description: e.target.value,
+                        description: v,
                       }))
                     }
                     placeholder="Brief description..."
-                    className="w-full px-4 py-2 border border-slate-300 rounded-xl text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-400 focus:border-transparent resize-none h-20"
+                    resize="none"
+                    className="h-20"
                   />
                 </div>
                 <div>
@@ -1000,7 +1010,7 @@ export const CatalystConfigurationModal: React.FC<
               Saving is disabled in demo mode.
             </p>
           )}
-          <button
+          <Button
             {...tourFieldAttr(
               'admin.widget-config.field',
               'catalyst',
@@ -1011,21 +1021,20 @@ export const CatalystConfigurationModal: React.FC<
               revokePreview();
               setSetEditor(null);
             }}
-            className="px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+            type="button"
+            variant="quiet"
+            textCase="sentence"
+            shape="xl"
           >
             Cancel
-          </button>
+          </Button>
           <button
             {...tourTypeAttr('admin.widget-config.save', 'catalyst')}
             onClick={() => void handleSaveSet()}
             disabled={saving || uploading || isAuthBypass}
             className="flex items-center gap-2 px-5 py-2 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-colors disabled:opacity-60"
           >
-            {saving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
+            {saving ? <Spinner size="sm" /> : <Save className="w-4 h-4" />}
             Save Set
           </button>
         </div>
@@ -1033,7 +1042,7 @@ export const CatalystConfigurationModal: React.FC<
 
       {view === 'routine-editor' && (
         <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 shrink-0">
-          <button
+          <Button
             {...tourFieldAttr(
               'admin.widget-config.field',
               'catalyst',
@@ -1044,10 +1053,13 @@ export const CatalystConfigurationModal: React.FC<
               revokePreview();
               setRoutineEditor(EMPTY_ROUTINE_EDITOR);
             }}
-            className="px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+            type="button"
+            variant="quiet"
+            textCase="sentence"
+            shape="xl"
           >
             Cancel
-          </button>
+          </Button>
           <button
             {...tourFieldAttr(
               'admin.widget-config.field',
@@ -1058,11 +1070,7 @@ export const CatalystConfigurationModal: React.FC<
             disabled={saving || uploading}
             className="flex items-center gap-2 px-5 py-2 bg-slate-800 text-white rounded-xl text-sm font-bold hover:bg-slate-900 transition-colors disabled:opacity-60"
           >
-            {saving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Plus className="w-4 h-4" />
-            )}
+            {saving ? <Spinner size="sm" /> : <Plus className="w-4 h-4" />}
             Apply to Set
           </button>
         </div>

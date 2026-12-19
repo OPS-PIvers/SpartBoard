@@ -9,7 +9,6 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import type { ActivityWallSubmission } from '@/types';
 import type { WallMovePatch } from './types';
 
-/** Pointer + keyboard sensors so every wall DndContext is operable without a mouse. */
 export const useWallSensors = () =>
   useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -18,14 +17,12 @@ export const useWallSensors = () =>
 
 export const UNSORTED_ID = '__unsorted';
 
-/** Move patch for a card dropped on a column; `null` clears the section. */
 export const columnsDropPatch = (event: DragEndEvent): WallMovePatch | null => {
   const target = event.over?.id;
   if (typeof target !== 'string') return null;
   return { sectionId: target === UNSORTED_ID ? null : target };
 };
 
-/** Move patch for a card dropped on a table cell; `null` clears the placement. */
 export const tableDropPatch = (event: DragEndEvent): WallMovePatch | null => {
   const target = event.over?.id;
   if (typeof target !== 'string') return null;
@@ -37,7 +34,6 @@ const orderValue = (submission: ActivityWallSubmission): number =>
     ? submission.order
     : submission.submittedAt;
 
-/** Midpoint between the neighbours the card lands between; keeps `order` a float. */
 export const orderForIndex = (
   items: ActivityWallSubmission[],
   fromIndex: number,
@@ -52,7 +48,6 @@ export const orderForIndex = (
   return (orderValue(before) + orderValue(after)) / 2;
 };
 
-/** Move patch for a reordered timeline card, or null when the drop is a no-op. */
 export const timelineDropPatch = (
   items: ActivityWallSubmission[],
   event: DragEndEvent

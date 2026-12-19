@@ -17,9 +17,6 @@ vi.mock('@/context/useDashboard');
 vi.mock('@/context/useAuth');
 vi.mock('@/hooks/useFeaturePermissions');
 
-// Controllable getTodayStr for the UTC/local-date split regression test.
-// vi.hoisted ensures the mock fn is available when the vi.mock factory below
-// runs (which is hoisted to the top of the compiled output).
 const { mockGetTodayStr, defaultGetTodayStr } = vi.hoisted(() => ({
   mockGetTodayStr: vi.fn<() => string>(),
   defaultGetTodayStr: { current: (): string => '' },
@@ -30,8 +27,6 @@ vi.mock('@/components/widgets/Schedule/utils', async (importOriginal) => {
     await importOriginal<
       typeof import('@/components/widgets/Schedule/utils')
     >();
-  // Capture the real getTodayStr so tests can restore it without duplicating
-  // the date-formatting logic (keeps the mock resilient to future changes).
   defaultGetTodayStr.current = actual.getTodayStr;
   mockGetTodayStr.mockImplementation(actual.getTodayStr);
   return {
@@ -40,29 +35,22 @@ vi.mock('@/components/widgets/Schedule/utils', async (importOriginal) => {
   };
 });
 
-// jsdom does not implement HTMLElement.prototype.scrollTo.
-// Define it once as a vi.fn() stub so that the widget's useLayoutEffect does
-// not throw and vi.spyOn can wrap it in individual tests.
 Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
   configurable: true,
   writable: true,
   value: vi.fn(),
 });
 
-// Likewise scrollIntoView, which the settings panel calls when focusing a
-// newly added event row.
 Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
   configurable: true,
   writable: true,
   value: vi.fn(),
 });
 
-// Mock useScaledFont to return a fixed size
 vi.mock('@/hooks/useScaledFont', () => ({
   useScaledFont: () => 16,
 }));
 
-// Mock lucide-react icons
 vi.mock('lucide-react', () => ({
   CalendarDays: () => <div>CalendarDays Icon</div>,
   Circle: () => <div data-testid="circle-icon" />,
@@ -130,7 +118,6 @@ describe('ScheduleWidget', () => {
     });
     mockUpdateWidget.mockClear();
     mockAddWidget.mockClear();
-    // Default: getTodayStr returns the real local date so existing tests are unaffected.
     mockGetTodayStr.mockReset();
     mockGetTodayStr.mockImplementation(defaultGetTodayStr.current);
   });
@@ -165,7 +152,6 @@ describe('ScheduleWidget', () => {
   it('renders schedule items', () => {
     render(<ScheduleWidget widget={createWidget()} />);
     expect(screen.getByText('Math')).toBeInTheDocument();
-    // No clock widget in mock → defaults to 12-hour format
     expect(screen.getByText('8:00 AM')).toBeInTheDocument();
     expect(screen.getByText('Reading')).toBeInTheDocument();
   });
@@ -191,7 +177,6 @@ describe('ScheduleWidget', () => {
   });
 
   describe('expanded current event', () => {
-    /** Sets the clock to 08:30, which makes the 08:00 "Math" item active. */
     const setTimeTo = (h: number, m: number) => {
       const date = new Date();
       date.setHours(h, m, 0, 0);
@@ -207,17 +192,6 @@ describe('ScheduleWidget', () => {
       expect(screen.getByText('Reading')).toHaveClass('truncate');
       expect(screen.getByText('Recess')).toHaveClass('truncate');
     });
-
-    // NOTE: font-size parity between expanded and truncated rows (the core
-    // promise of this feature) is not asserted here — jsdom's CSS parser drops
-    // `clamp()`/`min()` values entirely, so every `style.fontSize` reads back as
-    // an empty string and any such assertion would pass vacuously. It is
-    // guaranteed structurally instead: both branches read the same single
-    // `scheduleSize(10 * textScale, 36 * textScale)` expression in ScheduleRow,
-    // which `isExpanded` does not participate in.
-    //
-    // The badge-space reservation (`paddingRight`) is untestable here for the
-    // same reason.
 
     it('caps the expanded row height so a long title cannot fill the widget', () => {
       setTimeTo(8, 30);
@@ -243,7 +217,6 @@ describe('ScheduleWidget', () => {
     });
 
     it('expands the first upcoming item before the school day starts', () => {
-      // 07:00 — no item is active yet, so nothing carries the "Now" badge.
       setTimeTo(7, 0);
       render(<ScheduleWidget widget={createWidget()} />);
 
@@ -289,10 +262,6 @@ describe('ScheduleWidget', () => {
   });
 
   it('shows countdown for a timer-mode item chained after a preceding clock-mode item', () => {
-    // Timer-mode items chain off the previous item's effective end. The first
-    // item here is a clock-mode event that ended at 08:00; the timer item
-    // (60-minute duration) therefore runs 08:00–09:00, and at 08:30 has 30:00
-    // remaining.
     const date = new Date();
     date.setHours(8, 30, 0, 0);
     vi.setSystemTime(date);
@@ -319,14 +288,10 @@ describe('ScheduleWidget', () => {
     });
     render(<ScheduleWidget widget={widget} />);
 
-    // Chained countdown: effective end = 09:00, now = 8:30 → rem 30:00
     expect(screen.getByText('30:00')).toBeInTheDocument();
   });
 
   it('shows a first-item timer-mode event as idle (frozen full duration)', () => {
-    // First-item timer has no predecessor to chain from → stays idle and
-    // displays the full duration. Teacher can launch it manually via the
-    // timer-start icon (covered elsewhere).
     const date = new Date();
     date.setHours(8, 30, 0, 0);
     vi.setSystemTime(date);
@@ -344,14 +309,11 @@ describe('ScheduleWidget', () => {
     });
     render(<ScheduleWidget widget={widget} />);
 
-    // Duration (not live countdown) is shown; idle display is frozen at full.
     expect(screen.getByText('30:00')).toBeInTheDocument();
-    // Clock-format time should NOT appear (it's a timer item).
     expect(screen.queryByText('8:00 AM')).not.toBeInTheDocument();
   });
 
   it('auto-launches linked widgets exactly once when inside the time window', () => {
-    // 09:05 — Math starts at 09:00, ends 10:00 → window is open
     const date = new Date();
     date.setHours(9, 5, 0, 0);
     vi.setSystemTime(date);
@@ -371,21 +333,19 @@ describe('ScheduleWidget', () => {
     });
     render(<ScheduleWidget widget={widget} />);
 
-    // Launched once on mount
     expect(mockAddWidget).toHaveBeenCalledTimes(1);
     expect(mockAddWidget).toHaveBeenCalledWith('clock', expect.any(Object));
 
-    // Subsequent interval ticks must NOT re-launch
     mockAddWidget.mockClear();
     act(() => {
-      vi.advanceTimersByTime(10000); // one full interval
+      vi.advanceTimersByTime(10000);
     });
     expect(mockAddWidget).not.toHaveBeenCalled();
   });
 
   it('does NOT auto-launch when current time is before item start', () => {
     const date = new Date();
-    date.setHours(8, 55, 0, 0); // 5 minutes before 09:00
+    date.setHours(8, 55, 0, 0);
     vi.setSystemTime(date);
 
     const widget = createWidget({
@@ -405,37 +365,7 @@ describe('ScheduleWidget', () => {
     expect(mockAddWidget).not.toHaveBeenCalled();
   });
 
-  // ─── Regression: auto-launch uses UTC date instead of local date ────────────
-  //
-  // BEFORE the fix (ScheduleWidget.tsx `checkAutoLaunch`):
-  //   `const today = now.toISOString().slice(0, 10)` uses UTC date.
-  //
-  // For UTC+ users after local midnight but before UTC midnight (e.g. local
-  // 01:00 in UTC+2 = UTC 23:00 previous day), `toISOString()` still returns
-  // the OLD UTC date while getTodayStr() correctly returns the NEW local date.
-  //
-  // The symptom:
-  //   1. Day D: item launches → key `item-id-D` stored in launchedItemsRef.
-  //   2. After local midnight (new local day D+1, but UTC still D):
-  //      `toISOString()` = D, `getTodayStr()` = D+1.
-  //   3. BUG: pruning uses `today = D` → key `item-id-D` does NOT end with a
-  //      different date → NOT pruned → item appears "already launched today"
-  //      and fails to re-launch even on the NEW local day.
-  //   4. Items silently fail to re-launch for the entire UTC–local gap (up to
-  //      2 hours for UTC+2 users).
-  //
-  // Test mechanism:
-  //   - getTodayStr is mocked so we can advance "local date" independently of
-  //     what toISOString() returns.
-  //   - System time is set so the item window is active.
-  //   - Day 1: both dates agree → item launches, key stored.
-  //   - Tick with new "local" date (still same UTC date):
-  //       BUG  → today = UTC date = same as stored key → key NOT pruned
-  //               → item does NOT re-launch (fails the assertion below).
-  //       FIX  → today = getTodayStr() = new local date → key IS pruned
-  //               → item CAN re-launch → re-launches (passes assertion).
   it('REGRESSION: re-launches linked widgets when getTodayStr advances even if UTC date is unchanged', () => {
-    // --- Day 1: 08:05 UTC. Both local and UTC agree on '2024-01-15'. ---
     vi.setSystemTime(new Date('2024-01-15T08:05:00Z'));
     mockGetTodayStr.mockReturnValue('2024-01-15');
 
@@ -453,34 +383,16 @@ describe('ScheduleWidget', () => {
     });
     render(<ScheduleWidget widget={widget} />);
 
-    // Launched once on mount — both dates agree.
     expect(mockAddWidget).toHaveBeenCalledTimes(1);
     mockAddWidget.mockClear();
 
-    // --- Simulate UTC+ scenario: local date has advanced to '2024-01-16' while
-    //     UTC is still on '2024-01-15'. In a real UTC+2 case this happens
-    //     between 22:00–24:00 UTC (local midnight = UTC 22:00). For the test we
-    //     use 08:15 UTC (well within the item's 08:00–09:00 window) purely to
-    //     keep the time-window check passing, and advance the local date via the
-    //     getTodayStr mock to isolate the launch-key pruning behaviour. ---
     vi.setSystemTime(new Date('2024-01-15T08:15:00Z'));
-    mockGetTodayStr.mockReturnValue('2024-01-16'); // local date has advanced
+    mockGetTodayStr.mockReturnValue('2024-01-16');
 
     act(() => {
-      vi.advanceTimersByTime(10000); // trigger one interval tick
+      vi.advanceTimersByTime(10000);
     });
 
-    // EXPECTED (FIX): getTodayStr() returns '2024-01-16', so:
-    //   - Pruning: key 'link-item-2024-01-15' does NOT end with '2024-01-16'
-    //     → pruned from launchedItemsRef.
-    //   - New key: 'link-item-2024-01-16', not in set.
-    //   - Window still active (08:15 UTC is within 08:00–09:00).
-    //   - addWidget called once more.
-    //
-    // BUG: toISOString().slice(0,10) returns '2024-01-15', so:
-    //   - Pruning: key 'link-item-2024-01-15' DOES end with '2024-01-15'
-    //     → NOT pruned, still in launchedItemsRef.
-    //   - Item appears "already launched today" → addWidget NOT called.
     expect(mockAddWidget).toHaveBeenCalledTimes(1);
     expect(mockAddWidget).toHaveBeenCalledWith('clock', expect.any(Object));
   });
@@ -506,13 +418,11 @@ describe('ScheduleWidget', () => {
     const widget = createWidget({ fontFamily: 'mono' });
     const { container } = render(<ScheduleWidget widget={widget} />);
 
-    // The inner container should have the font class
     const contentDiv = container.querySelector('.font-mono');
     expect(contentDiv).toBeInTheDocument();
   });
 
   it('auto-progresses items even without a clock widget', () => {
-    // No clock widget
     (useDashboard as unknown as Mock).mockReturnValue({
       ...mockDashboardContext,
       activeDashboard: {
@@ -521,7 +431,6 @@ describe('ScheduleWidget', () => {
       },
     });
 
-    // Set time BEFORE render to 09:30
     const date = new Date();
     date.setHours(9, 30, 0, 0);
     vi.setSystemTime(date);
@@ -529,7 +438,6 @@ describe('ScheduleWidget', () => {
     const widget = createWidget({ autoProgress: true });
     render(<ScheduleWidget widget={widget} />);
 
-    // Should make 08:00 (Math) done, because 09:00 (Reading) has started.
     expect(mockUpdateWidget).toHaveBeenCalledWith(
       'schedule-1',
       {
@@ -546,7 +454,6 @@ describe('ScheduleWidget', () => {
   });
 
   it('marks all items as done when time is past the last item', () => {
-    // Set time BEFORE render to 11:30 (Past Recess at 10:00 + 60 mins)
     const date = new Date();
     date.setHours(11, 30, 0, 0);
     vi.setSystemTime(date);
@@ -593,7 +500,6 @@ describe('ScheduleWidget', () => {
     });
 
     it('highlights the currently active item with "Now" badge', () => {
-      // 09:15 — inside the 09:00–10:00 Reading window.
       const date = new Date();
       date.setHours(9, 15, 0, 0);
       vi.setSystemTime(date);
@@ -607,14 +513,11 @@ describe('ScheduleWidget', () => {
       });
       render(<ScheduleWidget widget={widget} />);
 
-      // "Now" badge should be visible
       expect(screen.getByText(/now/i)).toBeInTheDocument();
-      // Should be associated with the "Reading" item
       const readingItem = screen.getByText('Reading').closest('.relative');
       expect(readingItem).toHaveTextContent(/now/i);
     });
     it('calls scrollTo when an item is currently active and autoScroll is on', () => {
-      // 09:15 — inside the 09:00–10:00 Reading window.
       const date = new Date();
       date.setHours(9, 15, 0, 0);
       vi.setSystemTime(date);
@@ -643,8 +546,6 @@ describe('ScheduleWidget', () => {
     });
 
     it('identifies the active item correctly when items are in non-chronological array order', () => {
-      // 09:30 — falls inside the 09:00–10:00 window (Reading), which is stored
-      // at array index 2 in this intentionally reversed list.
       const date = new Date();
       date.setHours(9, 30, 0, 0);
       vi.setSystemTime(date);
@@ -654,7 +555,6 @@ describe('ScheduleWidget', () => {
       const widget = createWidget({
         autoScroll: true,
         items: [
-          // Deliberately reversed — Recess first, Math last.
           {
             id: '3',
             time: '10:00',
@@ -686,8 +586,6 @@ describe('ScheduleWidget', () => {
       });
       render(<ScheduleWidget widget={widget} />);
 
-      // scrollTo should be called — the active item (Reading at index 1) was found
-      // even though items are not in chronological array order.
       expect(scrollToSpy).toHaveBeenCalledWith(
         expect.objectContaining({ behavior: 'smooth' })
       );
@@ -700,7 +598,6 @@ describe('ScheduleWidget', () => {
       const widget = createWidget({});
       const { container } = render(<ScheduleWidget widget={widget} />);
       const rows = container.querySelectorAll('[style*="height: calc"]');
-      // Flex rows use auto height — no calc()
       expect(rows.length).toBe(0);
     });
 
@@ -719,8 +616,7 @@ describe('ScheduleWidget', () => {
   });
 
   it('renders the schedule matching the current day', () => {
-    // Force date to Monday
-    const monday = new Date(2023, 0, 2); // Jan 2, 2023 is Monday
+    const monday = new Date(2023, 0, 2);
     vi.setSystemTime(monday);
 
     const widget = {
@@ -748,8 +644,7 @@ describe('ScheduleWidget', () => {
     expect(screen.getByText('Math')).toBeInTheDocument();
     expect(screen.queryByText('Science')).not.toBeInTheDocument();
 
-    // Force date to Tuesday
-    const tuesday = new Date(2023, 0, 3); // Jan 3, 2023 is Tuesday
+    const tuesday = new Date(2023, 0, 3);
     vi.setSystemTime(tuesday);
     rerender(<ScheduleWidget widget={widget} />);
     expect(screen.getByText('Science')).toBeInTheDocument();
@@ -757,7 +652,7 @@ describe('ScheduleWidget', () => {
   });
 
   it('renders nothing if no schedule matches the current day (when multiple exist)', () => {
-    const sunday = new Date(2023, 0, 1); // Jan 1, 2023 is Sunday
+    const sunday = new Date(2023, 0, 1);
     vi.setSystemTime(sunday);
 
     const widget = {
@@ -881,11 +776,9 @@ describe('one-off schedule items', () => {
     });
     render(<ScheduleWidget widget={widget} />);
 
-    // Click the visible item's circle to toggle it done
     const circles = screen.getAllByTestId('circle-icon');
     fireEvent.click(circles[0]);
 
-    // updateWidget should preserve both items, including the hidden one-off
     expect(mockUpdateWidget).toHaveBeenCalledWith(
       'schedule-1',
       expect.objectContaining({

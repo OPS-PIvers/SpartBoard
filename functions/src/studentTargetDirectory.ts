@@ -1,4 +1,3 @@
-// Target refs and the teacher's target directory, kept apart from the assigning code so student sign-in doesn't redeploy with it.
 import * as admin from './firebaseAdmin';
 import axios from 'axios';
 import './functionsInit';
@@ -17,25 +16,19 @@ import {
   resolveOrgIdForDomain,
   type ClassLinkClass,
   type ClassLinkStudent,
+  computeTestStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
 } from './classlinkShared';
 import { isRevokedMemberStatus } from './authz';
+import { testMemberName } from './testClassNames';
+import { rawClassId } from './districtClassId';
 
-/** Bounds — keep one call's fan-out inside a predictable cost envelope. */
 export const MAX_TARGET_REFS = 250;
-/**
- * Ceiling for re-parsing an already-persisted `targetStudents` array. Set far
- * above `MAX_TARGET_REFS` and logged when exceeded: the A2b deletion trigger
- * recovers pointer uids from this field alone, so quietly cutting a stored
- * array strands every pointer past the cut with no path left to reap it.
- */
 export const MAX_STORED_TARGET_REFS = 2000;
 export const MAX_OWNED_CLASSES = 20;
-/** Safety ceiling when every class a teacher teaches is read; past it the read fails rather than return part of the roster. */
 export const MAX_TAUGHT_CLASSES = 200;
-/** Classes whose students are fetched at once. */
 const CLASS_FETCH_CONCURRENCY = 10;
 const ROSTER_SCAN_LIMIT = 100;
-/** OneRoster page size and ceiling (25 x 200 students) when listing a class. */
 const ONEROSTER_PAGE_LIMIT = 200;
 const ONEROSTER_MAX_PAGES = 25;
 
@@ -51,26 +44,12 @@ export type SkipReason =
   | 'duplicate'
   | 'over-limit';
 
-/**
- * Classes the caller demonstrably teaches, with the membership needed to
- * authorize each ref kind. Resolved server-side; never taken from the payload.
- */
 export interface TargetAuthorizationContext {
-  /** ClassLink `sourcedId` → the classId it is enrolled in. */
   classIdBySourcedId: Map<string, string>;
-  /** Lowercased test-class member email → the test class slug. */
   classIdByTestEmail: Map<string, string>;
-  /** `refKey()` → every one of the caller's classes the student is in, when known. */
   classIdsByRefKey?: Map<string, string[]>;
-  /**
-   * True only when the caller clears the same org-admin gate that governs the
-   * `testClasses` docs themselves. False ⇒ every `test` ref is skipped with a
-   * distinct reason rather than falling through as "not in your classes".
-   */
   testClassAuthorized: boolean;
 }
-
-// ── ref parsing / normalization ────────────────────────────────────────────
 
 export function parseRef(raw: unknown): StudentTargetRef | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -90,30 +69,18 @@ export function parseRef(raw: unknown): StudentTargetRef | null {
   return null;
 }
 
-/**
- * Kind-namespaced dedupe/override key. Test emails and ClassLink sourcedIds
- * share one `overridesBySourcedId` record, so the kind is part of the key —
- * a bare identifier could otherwise collide across kinds.
- */
 export function refKey(ref: StudentTargetRef): string {
   return ref.kind === 'classlink'
     ? `classlink:${ref.sourcedId}`
     : `test:${ref.email}`;
 }
 
-/**
- * Re-parse persisted `targetStudents` refs (assignment doc or trigger payload).
- * Unknown shapes are ignored, never thrown on. Reads the whole stored array —
- * `MAX_TARGET_REFS` bounds one call's incoming payload, not the doc's history,
- * and applying it here would hide pointers from the A2b deletion trigger.
- */
 export function targetRefsFromAssignment(
   data: Record<string, unknown> | undefined
 ): StudentTargetRef[] {
   const raw = data?.targetStudents;
   if (!Array.isArray(raw)) return [];
   if (raw.length > MAX_STORED_TARGET_REFS) {
-    // Loud rather than silent: pointers past the cap can no longer be reaped.
     console.error(
       '[studentAssignmentTargets] targetStudents exceeds the stored cap:',
       raw.length
@@ -127,11 +94,10 @@ export function targetRefsFromAssignment(
   return out;
 }
 
-/** uid derivation per ref kind — test students namespace as `test:{emailLower}`. */
 export function uidForRef(ref: StudentTargetRef, hmacSecret: string): string {
   return ref.kind === 'classlink'
-    ? computeStudentUid(ref.sourcedId, hmacSecret)
-    : computeStudentUid(`test:${ref.email}`, hmacSecret);
+    ? computeStudentUid(ref.sourcedId, hmacSecret, DEFAULT_CLASSLINK_ORG_ID)
+    : computeTestStudentUid(ref.email, hmacSecret);
 }
 
 export interface ResolvedTarget {
@@ -141,15 +107,10 @@ export interface ResolvedTarget {
   classId: string;
 }
 
-/**
- * Pure resolution: refs the caller is authorized to target become
- * `{uid, classId}`; everything else is reported in `skipped` (never dropped).
- */
 export function resolveTargets(
   refs: readonly StudentTargetRef[],
   ctx: TargetAuthorizationContext,
   hmacSecret: string,
-  /** The run's classes: the student must be in one, and their pointer files under it. */
   targetClassIds?: ReadonlySet<string>
 ): {
   resolved: ResolvedTarget[];
@@ -193,13 +154,6 @@ export function resolveTargets(
   return { resolved, skipped };
 }
 
-// ── ClassLink-backed authorization context ─────────────────────────────────
-
-/**
- * Candidate classes = classes on the caller's OWN roster docs. Roster docs are
- * client-writable, so this is a narrowing hint only; ClassLink re-verification
- * below is the actual authorization for `classlink` refs.
- */
 export async function loadOwnedRosterClasses(
   db: admin.firestore.Firestore,
   callerUid: string
@@ -228,22 +182,8 @@ export async function loadOwnedRosterClasses(
   };
 }
 
-// Operator org — the fixed path the rules' isMemberSuperAdmin() reads, since
-// CEL cannot resolve the caller's own org dynamically.
 const OPERATOR_ORG_ID = 'orono';
 
-/**
- * Mirrors the `testClasses` rules gate (`isSuperAdmin() || isDomainAdmin(org)`)
- * exactly: only someone who may legitimately read/write those docs may target
- * their members. Same-org membership alone is NOT enough — roster docs are
- * client-writable, so a plain teacher could otherwise forge a `testClassId`
- * onto their own roster and reach any test-class student in the org.
- *
- * `isSuperAdmin()` is an active operator-org member doc with
- * `roleId == 'super_admin'`. An `/admins/{email}` doc is deliberately NOT
- * a source — `organizationMembersSync` mirrors building_admins into it too, and
- * the rules gate excludes building admins.
- */
 export async function isTestClassAuthority(
   db: admin.firestore.Firestore,
   teacherEmailLower: string,
@@ -282,15 +222,12 @@ export async function loadTestClassMembership(
 ): Promise<{
   membership: Map<string, string>;
   authorized: boolean;
-  /** Set when a test class doc could not be read, so an empty answer is not final. */
   readFailed?: unknown;
 }> {
   const out = new Map<string, string>();
   if (testClassIds.length === 0) {
     return { membership: out, authorized: false };
   }
-  // Org comes from the CALLER's own verified email domain, never the payload —
-  // that is what makes cross-org test-class targeting impossible.
   const domain = normalizeEmailDomain(teacherEmail);
   const orgId = domain ? await resolveOrgIdForDomain(db, domain) : null;
   if (!orgId) return { membership: out, authorized: false };
@@ -304,7 +241,7 @@ export async function loadTestClassMembership(
   const snaps = await Promise.all(
     testClassIds.map((id) =>
       db
-        .doc(`organizations/${orgId}/testClasses/${id}`)
+        .doc(`organizations/${orgId}/testClasses/${rawClassId(id, orgId)}`)
         .get()
         .catch((err: unknown) => {
           readFailed ??= err;
@@ -323,11 +260,10 @@ export async function loadTestClassMembership(
         addClass(allClasses, `test:${lower}`, testClassIds[i]);
         if (!out.has(lower)) {
           out.set(lower, testClassIds[i]);
-          // Display name = email local-part, matching the roster import dialog.
-          names?.set(`test:${lower}`, {
-            givenName: lower.split('@')[0] || lower,
-            familyName: '',
-          });
+          names?.set(
+            `test:${lower}`,
+            testMemberName(snap.get('memberNames'), lower)
+          );
         }
       }
     }
@@ -337,7 +273,6 @@ export async function loadTestClassMembership(
     : { membership: out, authorized: true, readFailed };
 }
 
-/** Every page of a OneRoster list; a full page at the page cap throws rather than return part of it. */
 async function fetchClassLinkPages<T>(
   url: string,
   key: string,
@@ -349,7 +284,6 @@ async function fetchClassLinkPages<T>(
   const out: T[] = [];
   for (let page = 0; ; page += 1) {
     if (started !== undefined) assertWithinBudget(started);
-    // OneRoster signs the query string, so the same params go to both.
     const params = {
       limit: String(ONEROSTER_PAGE_LIMIT),
       offset: String(page * ONEROSTER_PAGE_LIMIT),
@@ -380,7 +314,6 @@ function addClass(
   else if (!list.includes(classId)) list.push(classId);
 }
 
-// Fail loudly rather than run into the function deadline with part of the roster.
 function assertWithinBudget(started: number): void {
   if (Date.now() - started > CLASSLINK_TOTAL_BUDGET_MS) {
     throw new Error('ClassLink read exceeded its time budget');
@@ -389,7 +322,6 @@ function assertWithinBudget(started: number): void {
 
 export async function loadClassLinkMembership(
   teacherEmail: string,
-  /** `null` means every class the teacher teaches; more than `MAX_TAUGHT_CLASSES` throws. */
   ownedClassIds: readonly string[] | null,
   classlinkClientId: string,
   classlinkClientSecret: string,
@@ -400,7 +332,6 @@ export async function loadClassLinkMembership(
   const out = new Map<string, string>();
   if (ownedClassIds?.length === 0) return out;
   if (!isSafeEmailForOneRosterFilter(teacherEmail)) return out;
-  // The budget covers every request, so a read ends within one request timeout of it.
   const started = Date.now();
 
   const cleanTenantUrl = tenantUrl.replace(/\/$/, '');
@@ -437,7 +368,6 @@ export async function loadClassLinkMembership(
       .map((c) => c.sourcedId)
       .filter((id): id is string => typeof id === 'string')
   );
-  // Intersection: on the caller's roster AND actually taught by them.
   const authorized = ownedClassIds
     ? ownedClassIds.filter((id) => taught.has(id)).slice(0, MAX_OWNED_CLASSES)
     : [...taught];
@@ -481,7 +411,6 @@ export async function loadClassLinkMembership(
   return out;
 }
 
-/** Display-name parts for one authorized target, keyed by `refKey()`. */
 export interface TargetDirectoryName {
   givenName: string;
   familyName: string;
@@ -489,7 +418,6 @@ export interface TargetDirectoryName {
 
 export interface TargetDirectory {
   ctx: TargetAuthorizationContext;
-  /** `refKey()` → names. In-memory only; never persisted anywhere. */
   namesByRefKey: Map<string, TargetDirectoryName>;
 }
 
@@ -499,11 +427,6 @@ export interface ClassLinkCredentials {
   tenantUrl: string;
 }
 
-/**
- * The single authorization source for ref-level targeting. `setAssignmentTargetsV1`
- * and the ref branch of `getPseudonymsForAssignmentV1` both resolve refs through
- * this, so a teacher can never name-resolve a student they cannot target.
- */
 export async function loadTargetDirectory(
   db: admin.firestore.Firestore,
   callerUid: string,

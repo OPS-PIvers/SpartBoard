@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
+import { withCourseProficiency } from '@/utils/gradebook/gradebookCore';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { useGradebookRoster } from '@/hooks/useGradebookRoster';
@@ -24,7 +25,6 @@ function readLastRoster(): string | null {
   }
 }
 
-/** `/gradebook...` entry point, mounted over the board inside the teacher shell (D4, D5, D8). */
 export const GradebookRouteHost: React.FC<{ parsed: ParsedGradebookPath }> = ({
   parsed,
 }) => {
@@ -40,7 +40,6 @@ export const GradebookRouteHost: React.FC<{ parsed: ParsedGradebookPath }> = ({
   );
   const roster = rosters.find((r) => r.id === parsed.rosterId) ?? null;
 
-  // Normalise a bare or stale URL onto a real class (history is the external system).
   const fallbackId =
     rosters.find((r) => r.id === readLastRoster())?.id ??
     rosters[0]?.id ??
@@ -59,9 +58,11 @@ export const GradebookRouteHost: React.FC<{ parsed: ParsedGradebookPath }> = ({
   }, [roster]);
 
   const join = useGradebookRoster(roster, enabled);
-  // One resolver for the grid and the settings modal (D16 fallback order).
   const gbSettings = useGradebookSettings(enabled);
-  const body = gbSettings.configForClass(roster?.id ?? '').body;
+  const body = withCourseProficiency(
+    gbSettings.configForClass(roster?.id ?? '').body,
+    gbSettings.classProficiency.get(roster?.id ?? '') ?? null
+  );
   const plcScale =
     body.scale.source === 'plc'
       ? (gbSettings.scaleOptions.find(

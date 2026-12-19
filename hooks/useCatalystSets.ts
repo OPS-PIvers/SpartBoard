@@ -48,8 +48,6 @@ export function useCatalystSets() {
           setSets(items);
           setLoading(false);
         } else {
-          // Empty, so fallback to fetching the old routines to keep them visible for users
-          // until an admin opens the config and permanently migrates them.
           const initialSets: CatalystSet[] = [
             {
               id: 'set-1',

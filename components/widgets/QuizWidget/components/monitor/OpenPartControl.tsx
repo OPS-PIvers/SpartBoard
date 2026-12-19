@@ -1,5 +1,6 @@
+import { Button } from '@/components/common/Button';
 import React, { useRef, useState } from 'react';
-import { ChevronDown, Loader2, Octagon } from 'lucide-react';
+import { ChevronDown, Octagon } from 'lucide-react';
 import type { QuizResponse, QuizSession } from '@/types';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { Z_INDEX } from '@/config/zIndex';
@@ -16,18 +17,17 @@ import {
   sessionHasStops,
   totalParts,
 } from '@/utils/quizParts';
+import { Spinner } from '@/components/common/Spinner';
 
 interface OpenPartControlProps {
   session: QuizSession;
   responses: QuizResponse[];
-  /** Class periods on the session; a menu picks one when there are several. */
   periodNames: string[];
   disabled?: boolean;
   disabledTitle?: string;
   onError: (err: unknown) => void;
 }
 
-/** "Open Part N" on a self-paced quiz with a Stop (QUIZ_IMPORT_VERSIONS.md V22). */
 export const OpenPartControl: React.FC<OpenPartControlProps> = ({
   session,
   responses,
@@ -95,7 +95,7 @@ export const OpenPartControl: React.FC<OpenPartControlProps> = ({
         />
         {`${waiting.length} waiting for Part ${part}`}
       </span>
-      <button
+      <Button
         type="button"
         onClick={() =>
           periods.length > 0
@@ -106,19 +106,18 @@ export const OpenPartControl: React.FC<OpenPartControlProps> = ({
         title={disabledTitle}
         aria-expanded={periods.length > 0 ? menuOpen : undefined}
         {...tourTypeAttr('quiz-monitor.open-part', 'quiz')}
-        className="inline-flex items-center rounded-lg bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-semibold transition-colors disabled:opacity-60"
+        textCase="sentence"
+        size="sm"
         style={{
           ...textStyle,
           gap: 'min(4px, 1cqmin)',
           padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
         }}
       >
-        {busy && (
-          <Loader2 aria-hidden className="animate-spin" style={iconStyle} />
-        )}
+        {busy && <Spinner size="ml" style={iconStyle} />}
         {label}
         {periods.length > 0 && <ChevronDown aria-hidden style={iconStyle} />}
-      </button>
+      </Button>
       {menuOpen && (
         <div
           className="absolute right-0 top-full bg-white border border-brand-gray-lighter rounded-lg shadow-lg overflow-hidden"

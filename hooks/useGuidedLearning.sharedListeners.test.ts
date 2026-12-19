@@ -51,7 +51,14 @@ vi.mock('firebase/firestore', () => ({
 
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ googleAccessToken: null, isAdmin: false }),
+  useAuth: () => ({
+    googleAccessToken: null,
+    isAdmin: false,
+    user: { uid: 'u1' },
+  }),
+}));
+vi.mock('@/utils/sessionDistrict', () => ({
+  sessionDistrictStamp: () => Promise.resolve({}),
 }));
 vi.mock('./useGoogleDrive', () => ({
   useGoogleDrive: () => ({ isConnected: false }),
@@ -111,7 +118,6 @@ const assignment = (
   archivedAt: status === 'archived' ? n : null,
 });
 
-// Board-level GL widget: every subscription the widget and its manager open.
 const useGlWidget = () => ({
   gl: useGuidedLearning('t1'),
   assignments: useGuidedLearningAssignments('t1', true),
@@ -122,10 +128,13 @@ beforeEach(() => {
   fs.listeners = [];
 });
 
+const claimRead = () => act(() => Promise.resolve());
+
 describe('GL listeners shared across widgets', () => {
-  it('two GL widgets on one board open one listener per query', () => {
+  it('two GL widgets on one board open one listener per query', async () => {
     const a = renderHook(useGlWidget);
     const b = renderHook(useGlWidget);
+    await claimRead();
     act(() =>
       active()
         .find((l) => l.target.path === 'building_guided_learning_index/_meta')
@@ -136,7 +145,6 @@ describe('GL listeners shared across widgets', () => {
       'users/t1/guided_learning': 1,
       'building_guided_learning_index/_meta': 1,
       building_guided_learning_index: 1,
-      // Open, recent and closed-through-the-tab: three queries, each shared.
       [ASSIGNMENTS]: 3,
       'users/t1/guided_learning_folders': 1,
     });
@@ -155,9 +163,10 @@ describe('GL listeners shared across widgets', () => {
     expect(active()).toHaveLength(0);
   });
 
-  it('keeps the full-collection fallback until the index marker exists', () => {
+  it('keeps the full-collection fallback until the index marker exists', async () => {
     renderHook(useGlWidget);
     renderHook(useGlWidget);
+    await claimRead();
     act(() =>
       active()
         .find((l) => l.target.path === 'building_guided_learning_index/_meta')
@@ -229,7 +238,6 @@ describe('GL assignments listener limit', () => {
     act(() => result.current.showOlder());
     expect(firstRecent?.active).toBe(false);
     expect(recentListener()?.target.constraints).toContainEqual({ limit: 100 });
-    // Keeps the loaded page until the wider snapshot lands.
     expect(result.current.assignments).toHaveLength(50);
 
     const more = [...firstPage, assignment(10, 'archived')];

@@ -1,8 +1,6 @@
-// Notes & Docs team page (TEAMS_REDESIGN T11 to T15): meeting notes from the team template, docs, old meeting records.
-
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Loader2, StickyNote, Trash2 } from 'lucide-react';
+import { ExternalLink, StickyNote, Trash2 } from 'lucide-react';
 import type { PlcDoc, PlcNote } from '@/types';
 import { getPlcGroupType } from '@/types';
 import { useAuth } from '@/context/useAuth';
@@ -55,13 +53,13 @@ import { openTeamPage, takePendingNotesItem } from './teamNotesNavigation';
 import { useTeamNav } from '@/components/plc/teams/TeamNavContext';
 import type { TeamPageProps } from '@/components/plc/teams/types';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 type Selection =
   | { kind: 'note'; id: string }
   | { kind: 'doc'; id: string }
   | { kind: 'record'; id: string };
 
-// The recorder lives above the open note so switching notes never stops a recording.
 export default function NotesDocsPage(props: TeamPageProps) {
   const recorder = useMeetingRecorder();
   return <NotesDocsInner {...props} recorder={recorder} />;
@@ -190,7 +188,6 @@ const NotesDocsInner: React.FC<
     return list.sort((a, b) => b.at - a.at);
   }, [notes, docs]);
 
-  // Open the newest note once the list loads.
   if (!selection && !loading && sorted.length > 0) {
     const first = sorted[0];
     setSelection(
@@ -424,7 +421,7 @@ const NotesDocsInner: React.FC<
   if (loading) {
     article = (
       <div className="flex flex-1 items-center justify-center text-slate-400">
-        <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
       </div>
     );
   } else if (selection?.kind === 'record') {

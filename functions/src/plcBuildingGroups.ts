@@ -1,4 +1,3 @@
-// Admin-made building groups and their auto-roster (docs/plans/shipped/MY_GROUPS.md slices 2 and 3).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
@@ -44,15 +43,10 @@ export interface BuildingGroupDeps {
   serverTimestamp: () => unknown;
 }
 
-/** Users added in one transaction; keeps each write well under the doc and request limits. */
 export const ROSTER_CHUNK = 150;
 
-/** Staff accounts vetted at once during a backfill. */
 const BACKFILL_LOOKUP_CONCURRENCY = 10;
 
-// ── Pure helpers ─────────────────────────────────────────────────────────
-
-/** Buildings gained and lost between two `selectedBuildings` values, canonicalized. */
 export function diffSelectedBuildings(
   before: unknown,
   after: unknown
@@ -65,7 +59,6 @@ export function diffSelectedBuildings(
   };
 }
 
-/** True for a building group with auto-roster switched on. */
 export function isAutoRosterGroup(data: Data | undefined): boolean {
   return (
     !!data &&
@@ -83,7 +76,6 @@ function rawMembers(data: Data): Record<string, Data> {
   return m && typeof m === 'object' ? { ...(m as Record<string, Data>) } : {};
 }
 
-/** Candidates to add; only a building change (trigger) re-adds an earlier auto-roster removal. */
 export function planAutoRosterAdds(
   data: Data,
   candidates: readonly AccountInfo[],
@@ -106,7 +98,6 @@ export function planAutoRosterAdds(
   return out;
 }
 
-/** True only for an active, auto-added member who is neither lead nor co-lead. */
 export function shouldAutoRemove(data: Data, uid: string): boolean {
   if (uid === data.leadUid) return false;
   const m = rawMembers(data)[uid];
@@ -133,7 +124,6 @@ function activeIndexes(members: Record<string, Data>): {
   return { memberUids, memberEmails };
 }
 
-/** The members map and indexes after adding `adds` as auto-rostered viewers. */
 export function applyAutoRosterAdds(
   data: Data,
   adds: readonly AccountInfo[],
@@ -158,7 +148,6 @@ export function applyAutoRosterAdds(
   return { members, ...activeIndexes(members) };
 }
 
-/** The members map and indexes after marking `uid` removed, as the client's removeMember does. */
 export function applyAutoRosterRemoval(
   data: Data,
   uid: string
@@ -235,9 +224,6 @@ export function parseCreateBuildingGroupPayload(
   };
 }
 
-// ── Firestore helpers ────────────────────────────────────────────────────
-
-/** Verified `emailLower` is a staff org member linked to this uid, or an active/invited doc on a domain only this org owns. */
 export async function isActiveOrgMember(
   db: Firestore,
   orgId: string,
@@ -254,11 +240,9 @@ export async function isActiveOrgMember(
   const status: unknown = snap.get('status');
   if (status === 'active' && memberUid === uid) return true;
   if (status !== 'active' && status !== 'invited') return false;
-  // An org admin can make a uid-less doc for any email, so it counts only on the org's own domain.
   return isDomainVerifiedOnlyFor(db, orgId, emailLower);
 }
 
-/** The account's lowercased email, or '' unless Auth has verified it. */
 function verifiedEmail(
   user: Awaited<ReturnType<BuildingGroupDeps['getUser']>>
 ): string {
@@ -266,7 +250,6 @@ function verifiedEmail(
   return user.email?.trim().toLowerCase() ?? '';
 }
 
-/** Throws unless the caller is a super/domain admin of `orgId` or the operator super admin. */
 export async function assertCallerIsOrgAdmin(
   db: Firestore,
   orgId: string,
@@ -301,7 +284,6 @@ async function assertBuildingInOrg(
   const buildings = db.collection(`organizations/${orgId}/buildings`);
   const snap = await buildings.doc(buildingId).get();
   if (snap.exists) return;
-  // An org with no building docs yet keeps any id; one with buildings must name one.
   const any = await buildings.limit(1).get();
   if (!any.empty) {
     throw new HttpsError(
@@ -311,13 +293,11 @@ async function assertBuildingInOrg(
   }
 }
 
-// Only organizations/{orgId}/domains/{doc} counts; admins can write nested `domains` docs elsewhere.
 function isOrgDomainPath(path: string): boolean {
   const seg = path.split('/');
   return seg.length === 4 && seg[0] === 'organizations' && seg[2] === 'domains';
 }
 
-/** True when the email's domain is verified for `orgId` and for no other org. */
 async function isDomainVerifiedOnlyFor(
   db: Firestore,
   orgId: string,
@@ -336,7 +316,6 @@ async function isDomainVerifiedOnlyFor(
   );
 }
 
-/** Resolve an email to an account bound to the org: its member doc's linked uid, or a verified account on a domain only this org owns. */
 export async function resolveAccount(
   deps: BuildingGroupDeps,
   orgId: string,
@@ -376,7 +355,6 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
   return out;
 }
 
-/** Add candidates to one group in a transaction; returns how many were added. */
 async function addToGroup(
   deps: BuildingGroupDeps,
   plcId: string,
@@ -404,7 +382,6 @@ async function addToGroup(
   return total;
 }
 
-/** Remove an auto-rostered member from one group; never touches leads or hand-added members. */
 async function removeFromGroup(
   deps: BuildingGroupDeps,
   plcId: string,
@@ -422,7 +399,6 @@ async function removeFromGroup(
   });
 }
 
-/** Backfill: add every signed-in org member whose profile selects the group's building. */
 export async function rosterBuildingGroup(
   deps: BuildingGroupDeps,
   plcId: string
@@ -470,7 +446,6 @@ export async function rosterBuildingGroup(
   return addToGroup(deps, plcId, candidates, 'backfill');
 }
 
-/** Trigger body: apply one user's building change to every matching auto-roster group. */
 export async function applyProfileBuildingsChange(
   deps: BuildingGroupDeps,
   uid: string,
@@ -528,7 +503,6 @@ export async function applyProfileBuildingsChange(
   return result;
 }
 
-/** Create a building group with its lead and co-leads, then backfill if auto-roster is on. */
 export async function createBuildingGroup(
   deps: BuildingGroupDeps,
   payload: CreateBuildingGroupPayload
@@ -594,7 +568,6 @@ export async function createBuildingGroup(
   return { plcId: ref.id, added };
 }
 
-/** Optionally rename and switch auto-roster, then backfill; returns the backfill count. */
 export async function syncBuildingGroup(
   deps: BuildingGroupDeps,
   plcId: string,
@@ -626,8 +599,6 @@ export async function syncBuildingGroup(
   const added = enabled ? await rosterBuildingGroup(deps, plcId) : 0;
   return { added, autoRoster: enabled };
 }
-
-// ── Deployed functions ───────────────────────────────────────────────────
 
 function defaultDeps(): BuildingGroupDeps {
   const auth = admin.auth();

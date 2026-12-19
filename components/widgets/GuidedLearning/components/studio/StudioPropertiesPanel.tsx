@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 import React, { useCallback, useRef, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -18,28 +19,19 @@ import { StudioNarration, StudioNarrationBatch } from './StudioNarration';
 import { StudioStepFields, StudioStepPlayback } from './StudioStepFields';
 import { StudioWelcomePanel } from './StudioWelcomePanel';
 import { VideoTrimBar } from '../editorShared/VideoTrimBar';
-import {
-  ChoiceGroup,
-  Field,
-  groupHeadingClass,
-  hintClass,
-  inputClass,
-} from './panelControls';
+import { ChoiceGroup, Field, hintClass, inputClass } from './panelControls';
 import type { GuidedLearningEditorController } from '../useGuidedLearningEditorState';
 import { markReviewed } from './aiDraftReview';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface StudioPropertiesPanelProps {
   state: GuidedLearningEditorController;
-  /** Deletes a step; the Studio passes one that offers Undo. */
   onDeleteStep?: (id: string) => void;
-  /** The canvas element, used to find the stage's video for trimming. */
   canvasRef: React.RefObject<HTMLElement | null>;
-  /** Offers the live-tour play mode; building sets with live tours only. */
   canOfferTour?: boolean;
-  /** Saves, closes the Studio and opens the set in the board editor. */
   onEditOnBoard?: () => void;
-  /** The pinned Welcome card is selected. */
   welcomeSelected?: boolean;
 }
 
@@ -55,7 +47,6 @@ const PACES: readonly GuidedLearningWatchPace[] = ['standard', 'calm'];
 const findStageVideo = (canvas: HTMLElement | null) =>
   canvas?.querySelector('video') ?? null;
 
-// Follows the stage's <video> for the current slide so the trim bar can scrub it.
 function useStageVideo(
   canvasRef: React.RefObject<HTMLElement | null>,
   slideKey: string
@@ -87,12 +78,13 @@ const Group: React.FC<{
   children: React.ReactNode;
 }> = ({ title, children }) => (
   <div className="flex flex-col gap-4">
-    <h3 className={groupHeadingClass}>{title}</h3>
+    <SectionLabel as="h3" tracking="wider" block={false}>
+      {title}
+    </SectionLabel>
     {children}
   </div>
 );
 
-/** Right column: the selected step and its slide, or the activity's settings and the current slide. */
 export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
   state,
   onDeleteStep,
@@ -165,19 +157,20 @@ const StepSection: React.FC<{
       </header>
       {step.aiDraft && (
         <div className="-mt-3 flex flex-wrap items-center gap-2">
-          <p className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
-            <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <StatusBadge tone="neutral" size="xs" uppercase={false} icon={Wand2}>
             {t('glRecorder.aiDraft')}
-          </p>
-          <button
+          </StatusBadge>
+          <Button
             type="button"
             {...tourAttr('studio.props-mark-reviewed')}
             onClick={() => updateStep(markReviewed(step))}
-            className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40"
+            variant="quiet"
+            textCase="sentence"
+            size="xs"
           >
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
             {t('glStudio.markReviewed')}
-          </button>
+          </Button>
         </div>
       )}
       <StudioStepFields
@@ -279,16 +272,16 @@ const ActivitySection: React.FC<{
       )}
       {steps.length > 0 && <StudioNarrationBatch state={state} />}
       {mode === 'tour' && onEditOnBoard && (
-        <button
+        <Button
           type="button"
           {...tourAttr('studio.props-edit-on-board')}
           onClick={onEditOnBoard}
           data-testid="gl-studio-edit-on-board"
-          className="flex items-center justify-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 focus-visible:ring-offset-2"
+          textCase="sentence"
         >
           <MonitorPlay className="h-4 w-4" aria-hidden="true" />
           {t('glStudio.editOnBoard')}
-        </button>
+        </Button>
       )}
       {imageUrls.length > 0 && (
         <p className={hintClass}>{t('glStudio.selectStepHint')}</p>

@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 
 const PRINT_BLOCK_CSS = '@media print { body { display: none !important; } }';
 
-/** Prints a blank page and swallows Ctrl/Cmd+P while enabled. */
 export function usePrintBlock(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return;
@@ -24,7 +23,6 @@ export function usePrintBlock(enabled: boolean): void {
   }, [enabled]);
 }
 
-/** Blocks copy, cut, paste and drop anywhere on the page while enabled. */
 export function useClipboardBlock(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return;
@@ -38,26 +36,47 @@ export function useClipboardBlock(enabled: boolean): void {
   }, [enabled]);
 }
 
+export const NO_COPY_CLASS = 'page-no-copy';
+const COPY_BLOCK_EVENTS = [
+  'copy',
+  'cut',
+  'contextmenu',
+  'dragstart',
+  'selectstart',
+] as const;
+
+export function useCopyBlock(enabled: boolean): void {
+  useEffect(() => {
+    if (!enabled) return;
+    const block = (e: Event) => e.preventDefault();
+    for (const type of COPY_BLOCK_EVENTS)
+      document.addEventListener(type, block, true);
+    document.documentElement.classList.add(NO_COPY_CLASS);
+    return () => {
+      for (const type of COPY_BLOCK_EVENTS)
+        document.removeEventListener(type, block, true);
+      document.documentElement.classList.remove(NO_COPY_CLASS);
+    };
+  }, [enabled]);
+}
+
 export const subscribeFullscreen = (onChange: () => void) => {
   document.addEventListener('fullscreenchange', onChange);
   return () => document.removeEventListener('fullscreenchange', onChange);
 };
 export const isFullscreenNow = () => document.fullscreenElement != null;
 
-/** iPhone or iPad in any browser, which has a touchscreen; an iPad asking for desktop sites reports as a Mac. */
 export const isAppleTouchDevice = (): boolean =>
   typeof navigator !== 'undefined' &&
   navigator.maxTouchPoints > 1 &&
   /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent);
 
-/** Whether this browser lets a page stay fullscreen; iPads drop it whenever an answer box takes focus, and some embeds can't open it. */
 export const fullscreenSupported = (): boolean =>
   typeof document !== 'undefined' &&
   !isAppleTouchDevice() &&
   document.fullscreenEnabled === true &&
   typeof document.documentElement.requestFullscreen === 'function';
 
-/** Opens page fullscreen; must run inside a click. Resolves false when the browser refuses. */
 export const enterFullscreen = (): Promise<boolean> =>
   document.documentElement.requestFullscreen().then(
     () => true,

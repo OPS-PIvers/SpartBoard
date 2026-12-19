@@ -1,5 +1,4 @@
-/** Suggested learning-target chips and "Add all" for the import review (QUIZ_IMPORT_RELIABILITY.md R20). */
-
+import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { Check, Plus, Target } from 'lucide-react';
 import type { QuestionTargetTag, QuizQuestion } from '@/types';
@@ -20,8 +19,8 @@ import {
   suggestionKey,
   type SuggestedTarget,
 } from '@/utils/quizDocumentImport/suggestedTargets';
+import { Select } from '@/components/common/Select';
 
-/** Hooks the review table gives this panel so tags land in its own question state. */
 export interface SuggestedTargetsSlots {
   header: (
     questions: readonly QuizQuestion[],
@@ -34,7 +33,7 @@ export interface SuggestedTargetsSlots {
   ) => React.ReactNode;
   row: (
     question: QuizQuestion,
-    number: number,
+    number: string,
     apply: (tag: QuestionTargetTag) => void
   ) => React.ReactNode;
 }
@@ -45,7 +44,6 @@ const describe = (s: SuggestedTarget): string =>
 const hasTag = (q: QuizQuestion, tag: QuestionTargetTag): boolean =>
   (q.targets ?? []).some((t) => t.id === tag.id && t.kind === tag.kind);
 
-/** Builds the slots; mounted only when the read found target lines, so other imports start no listeners. */
 const useSuggestedTargetsSlots = (
   suggestions: ReadonlyMap<string, SuggestedTarget>
 ): SuggestedTargetsSlots => {
@@ -67,7 +65,6 @@ const useSuggestedTargetsSlots = (
   );
   const [destIndex, setDestIndex] = useState(0);
   const destination = destinations[destIndex] ?? destinations[0];
-  // Targets made here, until the list listener catches up, so a second click never duplicates one.
   const [created, setCreated] = useState<
     ReadonlyMap<string, QuestionTargetTag>
   >(new Map());
@@ -81,7 +78,6 @@ const useSuggestedTargetsSlots = (
     return resolved.kind === 'existing' ? resolved.tag : null;
   };
 
-  /** Creates what's missing in the chosen list and returns every tag by suggestion key. */
   const ensureTargets = async (
     wanted: readonly SuggestedTarget[]
   ): Promise<Map<string, QuestionTargetTag> | null> => {
@@ -176,34 +172,36 @@ const useSuggestedTargetsSlots = (
               : `${rows.length} ${rows.length === 1 ? 'question lists' : 'questions list'} a learning target`}
           </p>
           {pending.length > 0 && (
-            <button
+            <Button
               type="button"
               {...tourTypeAttr('quiz-import.targets-add-all', 'quiz')}
               onClick={() => void addAll()}
               disabled={disabled}
-              className="rounded-lg bg-brand-blue-primary px-2.5 py-1 text-xs font-bold text-white hover:bg-brand-blue-dark disabled:opacity-50"
+              textCase="sentence"
+              size="xs"
             >
               {busy
                 ? 'Adding…'
                 : `Add all ${distinct.size} suggested ${distinct.size === 1 ? 'target' : 'targets'}`}
-            </button>
+            </Button>
           )}
         </div>
         {destinations.length > 1 && pending.length > 0 && (
           <label className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
             New targets go in
-            <select
-              {...tourTypeAttr('quiz-import.targets-destination', 'quiz')}
-              value={destIndex}
-              onChange={(e) => setDestIndex(Number(e.target.value))}
-              className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-xs text-slate-700 focus:border-brand-blue-primary focus:outline-hidden"
+            <Select
+              anchor={tourTypeAttr('quiz-import.targets-destination', 'quiz')}
+              value={String(destIndex)}
+              onChange={(value) => setDestIndex(Number(value))}
+              size="xs"
+              className="w-auto"
             >
               {destinations.map((d, i) => (
                 <option key={d.kind === 'plc' ? d.plcId : 'personal'} value={i}>
                   {d.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         {error && (
@@ -244,17 +242,19 @@ const useSuggestedTargetsSlots = (
           <span className="font-bold">Suggested target:</span>
           <span className="min-w-0 truncate">{describe(s)}</span>
         </span>
-        <button
+        <Button
           type="button"
           {...tourFieldAttr('quiz-import.targets-add-one', 'quiz', question.id)}
           onClick={() => void onClick()}
           disabled={!tag && disabled}
           aria-label={`${tag ? 'Add target' : 'Create target'} ${describe(s)} to question ${number}`}
-          className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-xs font-bold text-brand-blue-primary hover:bg-slate-50 disabled:opacity-50"
+          variant="outline"
+          textCase="sentence"
+          size="xs"
         >
           <Plus className="h-3 w-3" aria-hidden />
           {tag ? 'Add' : 'Create target'}
-        </button>
+        </Button>
       </div>
     );
   };
@@ -262,7 +262,6 @@ const useSuggestedTargetsSlots = (
   return { header, row };
 };
 
-/** Mounts the listeners only when there are suggestions, then renders the review with the slots. */
 export const WithSuggestedTargets: React.FC<{
   suggestions: ReadonlyMap<string, SuggestedTarget>;
   children: (slots: SuggestedTargetsSlots) => React.ReactNode;

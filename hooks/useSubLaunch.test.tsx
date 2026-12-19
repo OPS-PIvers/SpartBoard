@@ -61,8 +61,6 @@ describe('useSubLaunch', () => {
     expect(result.current.result).toEqual({ sessionId: 's1', code: 'AB12CD' });
   });
 
-  // The callable refuses a request with neither, so leaving them out is the
-  // whole feature failing. See utils/subLaunchRunSettings.ts.
   it('sends how the run should behave', async () => {
     callable.mockResolvedValue({ data: { sessionId: 's1', code: 'AB12CD' } });
     const { result } = launched();
@@ -134,8 +132,6 @@ describe('useSubLaunch', () => {
     expect(sent.kind).toBe('guidedLearning');
     expect(sent.session.assignmentMode).toBe('submissions');
     expect(sent.assignment.status).toBe('active');
-    // Guided Learning's own `mode` is the play mode, so the callable refuses
-    // an assignment mode sent under that name.
     expect(sent.session.mode).toBeUndefined();
     expect(result.current.result).toEqual({ sessionId: 's1' });
   });
@@ -156,8 +152,6 @@ describe('useSubLaunch', () => {
     };
     expect(sent.kind).toBe('flashcards');
     expect(sent.session).toEqual({ status: 'active' });
-    // The Study kind is the server's to write, so a sub cannot ask for the
-    // graded Check that publishes scores.
     expect(sent.session.kind).toBeUndefined();
     expect(sent.assignment.kind).toBeUndefined();
   });
@@ -185,16 +179,12 @@ describe('useSubLaunch', () => {
     expect(callable).not.toHaveBeenCalled();
   });
 
-  // The callable would refuse an empty roster list anyway; not asking spares
-  // the substitute a round trip that ends in an error they cannot fix.
   it('does not call out without a class', async () => {
     const { result } = launched();
     await act(() => result.current.launch([]));
     expect(callable).not.toHaveBeenCalled();
   });
 
-  // Two calls would mint two live sessions, each with its own join code, in
-  // the teacher's account.
   it('starts one run however fast the button is pressed twice', async () => {
     let settle: (value: unknown) => void = () => undefined;
     callable.mockReturnValue(
@@ -232,8 +222,6 @@ describe('useSubLaunch', () => {
     await waitFor(() => expect(result.current.status).toBe('launched'));
   });
 
-  // The callable's refusals are written for this reader and tell apart an
-  // expired share, one that does not name them, and a switched-off feature.
   it('shows the callable its own words when it refuses', async () => {
     callable.mockRejectedValue(
       refusal('functions/permission-denied', 'This share has expired.')

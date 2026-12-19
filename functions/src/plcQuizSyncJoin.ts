@@ -1,20 +1,3 @@
-/**
- * PLC quiz sync-join Cloud Function (Phase 2).
- *
- * Sibling of `syncedQuizGroups.handleJoinSyncedQuizGroup` for the PLC
- * Quiz Library entry point. Where the existing handler uses a
- * `shared_assignments/{shareId}` doc to resolve `syncGroupId`, this one
- * uses `plcs/{plcId}/quizzes/{plcQuizId}` and additionally verifies that
- * the caller is a current member of the parent PLC.
- *
- * Membership validation is server-side (Admin SDK bypasses Firestore
- * rules — clients can't write `participants` directly); we don't accept
- * the caller's word that they belong to a given PLC.
- *
- * Idempotent: re-joining is a no-op (returns `alreadyJoined: true`)
- * without bumping `version`, matching the share-id sibling.
- */
-
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import type { SyncedParticipant } from './syncedQuizGroups';
@@ -44,17 +27,6 @@ export interface JoinPlcQuizSyncGroupResponse {
   alreadyJoined: boolean;
 }
 
-/**
- * Verify membership + group join in one transaction so a member who's
- * removed mid-flow can't sneak into the participants map.
- *
- * Throws `HttpsError`:
- *   - `not-found` if the PLC, the PLC quiz entry, or the synced group
- *     can't be located.
- *   - `permission-denied` if the caller isn't a current PLC member.
- *   - `failed-precondition` if the PLC quiz entry's `syncGroupId` field
- *     is missing/non-string (data shape regression).
- */
 export async function handleJoinPlcQuizSyncGroup(
   db: admin.firestore.Firestore,
   uid: string,
@@ -65,10 +37,6 @@ export async function handleJoinPlcQuizSyncGroup(
   const plcQuizRef = plcRef.collection('quizzes').doc(plcQuizId);
 
   return db.runTransaction(async (tx) => {
-    // Read membership + plc quiz inside the transaction so a member who
-    // is removed from `memberUids` mid-flow can't sneak into the synced
-    // group's `participants` map (the membership read becomes a
-    // contention point that forces a retry on concurrent change).
     const [plcSnap, plcQuizSnap] = await Promise.all([
       tx.get(plcRef),
       tx.get(plcQuizRef),
@@ -132,9 +100,6 @@ export async function handleJoinPlcQuizSyncGroup(
       participants[uid] = plcJoinSeat(now, plcId);
       tx.update(groupRef, {
         participants,
-        // updatedAt tracks any server-side touch; updatedBy is intentionally
-        // left at the last content-writer's uid so attribution doesn't
-        // flicker on membership changes. Mirrors `syncedQuizGroups.ts`.
         updatedAt: now,
       });
     }

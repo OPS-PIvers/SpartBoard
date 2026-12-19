@@ -5,7 +5,6 @@ interface Store {
   docs: Record<string, Doc | undefined>;
   updates: Array<[string, Doc]>;
   queries: unknown[];
-  /** Runs inside each transaction, before its reads. */
   onTx?: () => void;
 }
 

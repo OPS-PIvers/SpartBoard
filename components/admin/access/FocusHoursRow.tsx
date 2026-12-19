@@ -1,6 +1,7 @@
+import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { Clock, Loader2 } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -11,6 +12,7 @@ import { DEFAULT_FOCUS_WINDOW, type FocusWindow } from '@/utils/focus/contract';
 import { parseFocusSettings, validFocusWindow } from '@/utils/focus/settings';
 import { useAuth } from '@/context/useAuth';
 import { isSuperAdminActor } from '@/utils/superAdmin';
+import { Spinner } from '@/components/common/Spinner';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAY_NAMES = [
@@ -29,7 +31,6 @@ const sameWindow = (a: FocusWindow, b: FocusWindow) =>
   a.timeZone === b.timeZone &&
   [...a.days].sort().join() === [...b.days].sort().join();
 
-/** F6: the hours and days focus sessions may run, in Central time; the server enforces them. */
 export const FocusHoursRow: React.FC = () => {
   const { user, roleId, orgId } = useAuth();
   const locked = !isSuperAdminActor(user?.email, roleId, orgId);
@@ -109,7 +110,7 @@ export const FocusHoursRow: React.FC = () => {
         </span>
       </span>
       {!shown ? (
-        !error && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+        !error && <Spinner size="sm" tone="muted" />
       ) : (
         <span className="flex flex-wrap items-center gap-2">
           <input
@@ -158,18 +159,17 @@ export const FocusHoursRow: React.FC = () => {
               );
             })}
           </span>
-          <button
+          <Button
             type="button"
             {...tourAttr('admin.previews.focus-hours-save')}
             onClick={() => void save()}
             disabled={locked || saving || !dirty || !valid}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-blue-primary text-white text-xs font-bold hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed"
+            textCase="sentence"
+            size="xs"
           >
-            {saving && (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
-            )}
+            {saving && <Spinner size="xs" />}
             Save
-          </button>
+          </Button>
         </span>
       )}
     </div>

@@ -1,12 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
-import {
-  AlertCircle,
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  XCircle,
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2, ExternalLink, XCircle } from 'lucide-react';
 import { functions } from '@/config/firebase';
 import type {
   FieldCtx,
@@ -19,6 +13,7 @@ import { useEmbedConfig } from './hooks/useEmbedConfig';
 import { TRUSTED_EMBED_HOSTNAMES } from './trustedHostnames';
 import type { EmbedConfig } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 interface CompatibilityResult {
   isEmbeddable: boolean;
@@ -29,7 +24,6 @@ interface CompatibilityResult {
 
 type Props = FieldCtx & { updateConfig: UpdateConfig };
 
-// schema-gap: asyncVerify — Cloud Function check writing isEmbeddable + blockedReason together; url edits reset isEmbeddable.
 const EmbedVerifyControlImpl: React.FC<Props> = ({
   config,
   widget,
@@ -60,7 +54,6 @@ const EmbedVerifyControlImpl: React.FC<Props> = ({
     [globalConfig?.whitelistUrls]
   );
 
-  // Reset the stale verify result whenever the teacher edits the URL, matching the legacy input's per-keystroke reset.
   const prevUrlRef = useRef(url);
   useEffect(() => {
     if (prevUrlRef.current === url) return;
@@ -69,7 +62,6 @@ const EmbedVerifyControlImpl: React.FC<Props> = ({
     updateConfig({ isEmbeddable: true });
   }, [url, updateConfig]);
 
-  // Tracks the latest url synchronously so an in-flight verify can tell it went stale; assigned in the render body per repo convention, not an effect.
   const currentUrlRef = useRef(url);
   currentUrlRef.current = url;
 
@@ -107,12 +99,10 @@ const EmbedVerifyControlImpl: React.FC<Props> = ({
         CompatibilityResult
       >(functions, 'checkUrlCompatibility');
       const result = await checkCompatibility({ url: verifiedUrl });
-      // The teacher edited the url while this was in flight; discard the stale result.
       if (currentUrlRef.current !== verifiedUrl) return;
       const data = result.data;
 
       if (data.uncertain) {
-        // The probe never reached the site, so leave the saved verdict alone rather than claiming either answer.
         setVerifyStatus('error');
         setErrorMsg(label('verifyErrorGeneric'));
       } else if (data.isEmbeddable) {
@@ -136,10 +126,7 @@ const EmbedVerifyControlImpl: React.FC<Props> = ({
   if (isLoading) {
     return (
       <div className="flex justify-center p-2">
-        <Loader2
-          className="w-4 h-4 animate-spin text-slate-400"
-          aria-hidden="true"
-        />
+        <Spinner size="sm" tone="muted" />
       </div>
     );
   }
@@ -156,11 +143,7 @@ const EmbedVerifyControlImpl: React.FC<Props> = ({
           disabled={!url || isVerifying}
           className="px-3 py-2 bg-slate-900 text-white rounded-lg text-xxs font-bold hover:bg-slate-800 disabled:bg-slate-200 transition-all flex items-center gap-2 shrink-0"
         >
-          {isVerifying ? (
-            <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
-          ) : (
-            label('verifyButton')
-          )}
+          {isVerifying ? <Spinner size="xxs" /> : label('verifyButton')}
         </button>
         {url && (
           <a

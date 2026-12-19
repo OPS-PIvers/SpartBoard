@@ -1,10 +1,10 @@
-// Loads one Writing session's results and its grader; WritingResultsView and WritingGrader draw them.
 import React, { useMemo, useState } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
 import {
   returnWriting,
   saveWritingFeedback,
+  setWritingResults,
   useWritingAllDrafts,
   useWritingRecord,
   useWritingResults,
@@ -19,12 +19,16 @@ import { exportWritingResults } from '@/utils/writingResultsExport';
 import { WritingResultsView } from './WritingResultsView';
 import { WritingGrader } from './WritingGrader';
 import { lastFirst } from '@/utils/studentName';
+import { useDashboard } from '@/context/useDashboard';
+import type { StudentResultsActions } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 
 export const WritingResults: React.FC<{
   sessionId: string;
   onBack: () => void;
-}> = ({ sessionId, onBack }) => {
-  const { user, orgId } = useAuth();
+  pageViews?: React.ReactNode;
+}> = ({ sessionId, onBack, pageViews }) => {
+  const { user, orgId, canAccessFeature } = useAuth();
+  const { addToast } = useDashboard();
   const record = useWritingRecord(user?.uid, sessionId);
   const { session, responses, loading, error } = useWritingResults(sessionId);
   const classIds = session?.classIds ?? record?.classIds ?? null;
@@ -45,7 +49,6 @@ export const WritingResults: React.FC<{
     [gradable]
   );
   const drafts = useWritingAllDrafts(grading ? sessionId : null, gradableUids);
-  // Opens once every copy has loaded, then stays open while new copies arrive.
   const [opened, setOpened] = useState<string | null>(null);
   if (grading && !drafts.loading && opened !== grading) setOpened(grading);
   if (!grading && opened !== null) setOpened(null);
@@ -66,6 +69,41 @@ export const WritingResults: React.FC<{
     'WritingResults.export'
   );
 
+  const perStudent = canAccessFeature('writing-student-results');
+  const resultsActions = useMemo<StudentResultsActions | undefined>(
+    () =>
+      perStudent
+        ? {
+            publish: (studentUids, visibility, expiresAt) =>
+              setWritingResults({
+                sessionId,
+                studentUids,
+                action: 'show',
+                visibility:
+                  visibility === 'score-only'
+                    ? 'score-only'
+                    : 'score-and-responses',
+                expiresAt,
+              }),
+            hide: async (studentUids) => {
+              await setWritingResults({
+                sessionId,
+                studentUids,
+                action: 'hide',
+              });
+            },
+            clear: async (studentUids) => {
+              await setWritingResults({
+                sessionId,
+                studentUids,
+                action: 'clear',
+              });
+            },
+          }
+        : undefined,
+    [perStudent, sessionId]
+  );
+
   return (
     <>
       <WritingResultsView
@@ -78,6 +116,15 @@ export const WritingResults: React.FC<{
         onGrade={setGrading}
         sheet={sheet}
         canExport={responses.length > 0}
+        pageViews={pageViews}
+        resultsActions={resultsActions}
+        onReturn={
+          perStudent
+            ? (studentUid, revise) =>
+                returnWriting({ sessionId, studentUid }, revise)
+            : undefined
+        }
+        addToast={addToast}
       />
       {opened && session && (
         <WritingGrader

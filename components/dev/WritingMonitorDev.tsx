@@ -1,4 +1,4 @@
-// `/writing-dev?view=monitor`: the Writing monitor on fake responses, sized like the widget; needs VITE_AUTH_BYPASS.
+import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import React, { useState } from 'react';
 import type {
   WritingAssignmentSession,
@@ -87,7 +87,10 @@ const response = (
 
 const RESPONSES: WritingResponse[] = [
   response('s1', 'draft', 412, 0, 72_000, 2),
-  response('s2', 'draft', 88, 6),
+  {
+    ...response('s2', 'draft', 88, 6),
+    supportAction: { action: 'reopen', at: NOW - 5 * MIN, byName: 'Kim Lee' },
+  },
   response('s3', 'turned-in', 534, 12),
   response('s4', 'draft', 0, 0),
   response('s5', 'revising', 301, 1, 15_000, 1),
@@ -105,7 +108,6 @@ const gate = (label: string, state: 'open' | 'paused') => ({
   label,
 });
 
-// ?classes=manual shows the per-class Start and Pause bar.
 const PERIOD_BAR = {
   periodAccess: {
     p1: gate('Period 1', 'open'),
@@ -118,12 +120,9 @@ const PERIOD_BAR = {
   dueAt: null,
 };
 
-export const WritingMonitorDev: React.FC = () => {
+export const WritingMonitorScene: React.FC = () => {
   const [classId, setClassId] = useState('');
-  const [width, setWidth] = useState(520);
   const [words, setWords] = useState(false);
-  if (import.meta.env.VITE_AUTH_BYPASS !== 'true')
-    return <p className="p-6">Set VITE_AUTH_BYPASS=true for this page.</p>;
   const names = new Map(
     NAMES.map(([uid, givenName, familyName]) => [
       uid,
@@ -133,6 +132,45 @@ export const WritingMonitorDev: React.FC = () => {
   const rosterUids = NAMES.map(([uid]) => uid).filter(
     (uid) => !classId || uid !== 's8'
   );
+  const manual =
+    new URLSearchParams(window.location.search).get('classes') === 'manual';
+  return (
+    <WritingMonitorView
+      session={
+        manual ? { ...SESSION, periodAccess: PERIOD_BAR.periodAccess } : SESSION
+      }
+      onRowAction={() => undefined}
+      onPause={() => undefined}
+      canLetIn={manual}
+      pageViews={
+        new URLSearchParams(window.location.search).has('page') ? (
+          <AssignmentPageViews
+            view="students"
+            onView={() => undefined}
+            tourWidgetType="writing"
+          />
+        ) : undefined
+      }
+      periodBar={manual ? PERIOD_BAR : null}
+      fallbackClasses={{ classIds: [], periodNames: [] }}
+      responses={RESPONSES}
+      names={names}
+      rosterUids={rosterUids}
+      loading={false}
+      missing={false}
+      classId={classId}
+      onClassChange={setClassId}
+      showWordCounts={words}
+      onShowWordCounts={setWords}
+      onBack={() => undefined}
+    />
+  );
+};
+
+export const WritingMonitorDev: React.FC = () => {
+  const [width, setWidth] = useState(520);
+  if (import.meta.env.VITE_AUTH_BYPASS !== 'true')
+    return <p className="p-6">Set VITE_AUTH_BYPASS=true for this page.</p>;
   return (
     <DialogProvider>
       <AuthProvider>
@@ -162,27 +200,7 @@ export const WritingMonitorDev: React.FC = () => {
                     containerType: 'size',
                   }}
                 >
-                  <WritingMonitorView
-                    session={SESSION}
-                    periodBar={
-                      new URLSearchParams(window.location.search).get(
-                        'classes'
-                      ) === 'manual'
-                        ? PERIOD_BAR
-                        : null
-                    }
-                    fallbackClasses={{ classIds: [], periodNames: [] }}
-                    responses={RESPONSES}
-                    names={names}
-                    rosterUids={rosterUids}
-                    loading={false}
-                    missing={false}
-                    classId={classId}
-                    onClassChange={setClassId}
-                    showWordCounts={words}
-                    onShowWordCounts={setWords}
-                    onBack={() => undefined}
-                  />
+                  <WritingMonitorScene />
                 </div>
               </div>
             </DashboardProvider>

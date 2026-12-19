@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, X } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { pieceMarker } from '@/utils/pieceMarker';
 
 type SearchFieldSize = 'sm' | 'md' | 'scaled';
 
@@ -8,18 +9,13 @@ export interface SearchFieldProps {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
-  /** Defaults to the placeholder. */
   ariaLabel?: string;
   anchor?: TourAnchorAttrs;
-  /** Tour anchor for the clear button, where a tour points at it. */
   clearAnchor?: TourAnchorAttrs;
   clearLabel?: string;
-  /** sm for dense panels, md for dialogs, scaled for widget faces. */
   size?: SearchFieldSize;
-  /** Layout classes for the wrapper, e.g. flex-1 or max-w-md. */
   className?: string;
   style?: React.CSSProperties;
-  /** Extra classes for the input, e.g. a rounder corner. */
   inputClassName?: string;
   autoFocus?: boolean;
   id?: string;
@@ -57,7 +53,6 @@ const SCALED_ICON: React.CSSProperties = {
   height: 'min(14px, 5.5cqmin)',
 };
 
-/** The app's one search box: icon, clear button, and Escape clears before it closes anything. */
 export const SearchField: React.FC<SearchFieldProps> = ({
   value,
   onChange,
@@ -82,7 +77,11 @@ export const SearchField: React.FC<SearchFieldProps> = ({
   const scaled = size === 'scaled';
   const sz = scaled ? null : SIZES[size];
   return (
-    <div className={`relative ${className}`} style={style}>
+    <div
+      {...pieceMarker('SearchField', { placeholder, size, disabled })}
+      className={`relative ${className}`}
+      style={style}
+    >
       <Search
         aria-hidden
         className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-slate-400 ${sz ? `${sz.icon} ${sz.left}` : ''}`}
@@ -99,7 +98,6 @@ export const SearchField: React.FC<SearchFieldProps> = ({
         onKeyDown={(e) => {
           onKeyDown?.(e);
           if (e.defaultPrevented || e.key !== 'Escape' || value === '') return;
-          // A full box clears first, so the dialog or widget behind stays open.
           e.preventDefault();
           e.stopPropagation();
           onChange('');
@@ -107,7 +105,6 @@ export const SearchField: React.FC<SearchFieldProps> = ({
         onFocus={onFocus}
         onBlur={onBlur}
         placeholder={placeholder}
-        // An id means a <label htmlFor> names the box.
         aria-label={ariaLabel ?? (id ? undefined : placeholder)}
         autoFocus={autoFocus}
         disabled={disabled}

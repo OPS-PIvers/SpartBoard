@@ -1,9 +1,3 @@
-/**
- * Shape tests for `useCollections`. Pins the public API so future changes
- * can't silently drop a field or rename a method. Real Firestore behavior
- * (create → rename → move → delete) is covered by integration tests.
- */
-
 import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useCollections } from '@/hooks/useCollections';

@@ -1,30 +1,3 @@
-/**
- * Synced Video Activity group membership Cloud Functions. Counterpart to
- * `syncedQuizGroups.ts`, scoped to Video Activity's parallel collections:
- *
- *  - `/shared_video_activity_assignments/{shareId}` — pasted share doc
- *  - `/synced_video_activities/{groupId}` — canonical synced content
- *
- * Two v2 onCall functions back the synced-mode share flow:
- *
- *  - joinSyncedVideoActivityGroup: invoked when a teacher pastes a synced
- *    share URL and picks "Synced" in the import-mode picker. Validates that
- *    the presented `shareId` resolves to a doc carrying a `syncGroupId`
- *    whose author is still a participant, then adds the caller's uid to that group's `participants` map. Admin
- *    SDK bypasses Firestore rules — clients can't write to `participants`
- *    directly.
- *
- *  - leaveSyncedVideoActivityGroup: invoked when a teacher chooses "Stop
- *    syncing" on a synced activity card. Removes the caller from
- *    `participants`. Empty groups are left intact; a share whose author has
- *    left no longer admits joiners.
- *
- * Business logic is exposed via thin handlers that take an Admin SDK
- * Firestore reference plus the validated request fields, so unit tests can
- * drive them with the firebase-admin emulator without rebuilding the onCall
- * wrapper. Mirrors syncedQuizGroups.ts pattern.
- */
-
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { isAiTeacherCaller } from './aiCallerGate';
@@ -113,9 +86,6 @@ export async function handleJoinSyncedVideoActivityGroup(
       participants[uid] = shareJoinSeat(now);
       tx.update(groupRef, {
         participants,
-        // updatedAt tracks any server-side touch; updatedBy is intentionally
-        // left at the last content-writer's uid so attribution doesn't
-        // flicker on membership changes. Mirrors `syncedQuizGroups.ts`.
         updatedAt: now,
       });
     }
@@ -133,7 +103,6 @@ export async function handleLeaveSyncedVideoActivityGroup(
   groupId: string
 ): Promise<LeaveSyncedVideoActivityGroupResponse> {
   const groupRef = db.collection(SYNCED_COLLECTION).doc(groupId);
-  // Read before the transaction; markers are written below only if uid is a participant.
   const headers = await findLeaverPlcHeaders(
     db,
     'video-activity',

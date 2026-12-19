@@ -10,10 +10,8 @@ import type {
   StepsViewStep,
 } from './stepsModel';
 
-/** The widest a picture is drawn: never past its own pixels, nor 1.5 times the width it had on the page. */
 const MAX_MAGNIFY = 1.5;
 
-/** The target as a reader sees it: a ring that shows on any page colour, with the picture left at full brightness. */
 export const TargetRing: React.FC<{
   target: NonNullable<StepsViewStep['picture']>['target'];
 }> = ({ target }) =>
@@ -33,12 +31,10 @@ export const TargetRing: React.FC<{
     </span>
   );
 
-/** About the width a picture prints at, so the ring keeps the size it has on screen. */
 const PRINT_W = 680;
 const PAD = 6;
 const RADIUS = 10;
 
-/** The spotlight as it prints: drawn in the picture's own space, so it needs no measuring (the print copy is never laid out on screen). */
 export const PrintSpotlight: React.FC<{
   target: NonNullable<NonNullable<StepsViewStep['picture']>['target']>;
   ratio: number;
@@ -90,13 +86,11 @@ export const PrintSpotlight: React.FC<{
   );
 };
 
-/** One step's picture in the article: loading, ready with its target ringed, or a one-line notice when it can't show. Draws nothing for a step with no picture. */
 export const StepPicture: React.FC<{
   step: StepsViewStep;
   index: number;
   state: StepPictureState | undefined;
   labels: StepsLabels;
-  /** Picture markup (arrows, boxes, numbers) is drawn here, over the ring, in the picture's own 0-1 space. */
   markup?: React.ReactNode;
 }> = ({ step, index, state, labels, markup }) => {
   const pic = step.picture;

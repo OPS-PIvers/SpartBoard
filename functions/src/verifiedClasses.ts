@@ -1,4 +1,3 @@
-// Refreshes and fills each teacher's verified class list (see verifiedClassList.ts).
 import * as admin from './firebaseAdmin';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
@@ -24,20 +23,16 @@ import {
   type VerifiedClassesDoc,
 } from './verifiedClassList';
 
-/** Kill switch for the fill job. Absent doc == off. */
 export const VERIFIED_CLASSES_FILL_PATH =
   'admin_settings/verified_classes_fill';
 const MAX_TEST_CLASSES = 50;
-/** Minimum gap between one teacher's refreshMyClassesV1 runs. */
 export const REFRESH_COOLDOWN_MS = 60_000;
-/** The fill job re-reads a list whose ClassLink part is this old. */
 export const FILL_STALE_MS = 7 * 24 * 60 * 60 * 1000;
 const FILL_MAX_TEACHERS_PER_RUN = 400;
 const FILL_BUDGET_MS = 420_000;
 const FILL_CONCURRENCY = 4;
 const AUTH_GET_USERS_MAX = 100;
 
-/** Test class ids the caller may target: every org test class, for a test-class authority only. */
 export async function loadAuthorizedTestClassIds(
   db: admin.firestore.Firestore,
   email: string
@@ -66,7 +61,6 @@ const readCreds = (): ClassLinkCreds => ({
   tenantUrl: CLASSLINK_TENANT_URL.value(),
 });
 
-/** ClassLink's taught classes; [] for a non-teacher or a list too long to read; null when ClassLink can't answer (keep the stored list). */
 async function taughtClassIdsOrNull(
   email: string,
   creds: ClassLinkCreds
@@ -81,7 +75,6 @@ async function taughtClassIdsOrNull(
   }
 }
 
-/** Re-reads every source for one teacher and stores the list. */
 export async function refreshVerifiedClasses(
   db: admin.firestore.Firestore,
   uid: string,
@@ -96,7 +89,6 @@ export async function refreshVerifiedClasses(
   return writeVerifiedClasses(db, uid, { classlink, test }, now);
 }
 
-/** Claims the refresh slot; returns the stored doc when the last claim is still inside the cooldown. */
 async function claimRefreshSlot(
   db: admin.firestore.Firestore,
   uid: string,
@@ -127,7 +119,6 @@ export const refreshMyClassesV1 = onCall(
     invoker: 'public',
   },
   async (request) => {
-    // Recomputes only server-verified data for the signed-in uid, so a read-only View as tab may run it.
     await assertViewAsAllowed(request, { read: true });
     if (!request.auth) {
       throw new HttpsError('unauthenticated', 'Sign in required.');
@@ -152,7 +143,6 @@ export const refreshMyClassesV1 = onCall(
 
 type RosterOwnerRow = { uid: string; email: string };
 
-/** Roster owners who are verified, non-student accounts. */
 async function rosterOwners(
   db: admin.firestore.Firestore
 ): Promise<RosterOwnerRow[]> {
@@ -160,7 +150,6 @@ async function rosterOwners(
   const uids = new Set<string>();
   for (const doc of snap.docs) {
     const owner = doc.ref.parent.parent;
-    // Only users/{uid}/rosters/{id}.
     if (owner && owner.parent.id === 'users') uids.add(owner.id);
   }
   const out: RosterOwnerRow[] = [];
@@ -179,7 +168,6 @@ async function rosterOwners(
   return out;
 }
 
-/** Fills or refreshes the list for every roster owner whose list is missing or stale. */
 export async function runVerifiedClassesFill(
   db: admin.firestore.Firestore,
   now: number = Date.now(),
@@ -201,7 +189,6 @@ export async function runVerifiedClassesFill(
       ...group.map((o) => db.doc(`${VERIFIED_CLASSES_COLLECTION}/${o.uid}`))
     );
     snaps.forEach((snap, i) => {
-      // Keyed on ClassLink's last answer, so an outage during a fill is retried.
       const at: unknown = snap.exists ? snap.get('classlinkAt') : null;
       if (typeof at === 'number' && now - at < FILL_STALE_MS) skipped += 1;
       else due.push(group[i]);
@@ -216,7 +203,6 @@ export async function runVerifiedClassesFill(
       group.map((o) => refreshVerifiedClasses(db, o.uid, o.email, creds, now))
     );
     for (const r of results) {
-      // A list ClassLink didn't answer for stays due for the next run.
       if (r.status === 'fulfilled' && r.value.classlinkAt === now) written += 1;
       else if (r.status === 'rejected') {
         console.error(
@@ -237,7 +223,6 @@ export async function runVerifiedClassesFill(
 
 export const verifiedClassesFill = onSchedule(
   {
-    // 03:15 America/Chicago, after the ClassLink roster sync.
     schedule: '15 3 * * *',
     timeZone: 'America/Chicago',
     memory: '512MiB',

@@ -1,5 +1,3 @@
-// Screen 8: a PLC meeting note from the team template, with live Data and Decision blocks (T11 to T15).
-
 import React, { useMemo } from 'react';
 import {
   BarChart3,
@@ -18,7 +16,8 @@ import {
   ItemAnalysisLegend,
 } from './charts/ItemAnalysisChart';
 import { plcOverviewData } from './fixtures';
-import { ActionItem, EYEBROW, META, RowList, TextLink } from './ui';
+import { ActionItem, META, RowList, TextLink } from './ui';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const NOTES: [string, string, boolean?][] = [
   ['PLC meeting Oct 9', 'Today', true],
@@ -88,7 +87,14 @@ export const MeetingNoteMock: React.FC<{ onData: () => void }> = ({
           {NOTES.map(([t, m, active]) => (
             <NoteListItem key={t} title={t} meta={m} active={active} />
           ))}
-          <h4 className={`${EYEBROW} px-3 pb-1 pt-4`}>Earlier meetings</h4>
+          <SectionLabel
+            as="h4"
+            size="xs"
+            space="none"
+            className="px-3 pb-1 pt-4"
+          >
+            Earlier meetings
+          </SectionLabel>
           <NoteListItem title="Meeting record May 14" meta="Read-only" icon />
           <NoteListItem title="Meeting record Apr 30" meta="Read-only" icon />
         </div>

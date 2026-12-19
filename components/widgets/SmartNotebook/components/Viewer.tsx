@@ -27,13 +27,14 @@ import {
   visiblePositionOf,
 } from '@/utils/notebookPages';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 interface ViewerProps {
   activeNotebook: NotebookItem;
   hasAssets: boolean | undefined;
   showAssets: boolean;
   setShowAssets: (show: boolean) => void;
-  /** Omitted in a sub share, where the notebook is all there is to show. */
   handleClose?: () => void;
   onShare?: (e: React.MouseEvent) => void;
   currentPage: number;
@@ -52,10 +53,8 @@ interface ViewerProps {
   onMovePage?: (dir: -1 | 1) => void;
   canMoveEarlier?: boolean;
   canMoveLater?: boolean;
-  /** Hide/unhide the current page from presenting. */
   onToggleHiddenPage?: () => void;
   pageOpBusy?: boolean;
-  /** Dev-harness only: open the page-jump menu on mount for screenshots. */
   initialJumpMenuOpen?: boolean;
 }
 
@@ -84,7 +83,6 @@ export const Viewer: React.FC<ViewerProps> = ({
   initialJumpMenuOpen = false,
 }) => {
   const [jumpMenuOpen, setJumpMenuOpen] = useState(initialJumpMenuOpen);
-  // Fit resets whenever the page or the notebook changes.
   const zoom = useNotebookZoom(`${activeNotebook.id}:${currentPage}`);
   const jumpTriggerRef = useRef<HTMLButtonElement>(null);
   const iconStyle = {
@@ -94,19 +92,11 @@ export const Viewer: React.FC<ViewerProps> = ({
   const toolBtnClass =
     'rounded-xl bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition-all shadow-xs disabled:opacity-40';
   const toolBtnStyle = { padding: 'min(8px, 2cqmin)' };
-  // Optional lesson grouping (derived from the notebook's manifest at import,
-  // for both raw .notebook and converted .spartnb files). Find which lesson
-  // the current page falls in.
-  // Hidden pages (answer keys) are skipped by prev/next and excluded from the
-  // page counter/progress, but stay reachable from the jump menu.
   const totalPages = activeNotebook.pageUrls.length;
   const hiddenPages = effectiveHiddenPages(
     activeNotebook.hiddenPages,
     totalPages
   );
-  // Raw (non-effective) hidden state drives the badge/toggle so an
-  // all-hidden notebook still shows the page as hidden instead of unhiding
-  // it on click; prev/next/counter/progress use the effective set above.
   const isCurrentHidden = normalizeHiddenPages(
     activeNotebook.hiddenPages,
     totalPages
@@ -138,8 +128,13 @@ export const Viewer: React.FC<ViewerProps> = ({
           style={{ padding: 'min(16px, 3.5cqmin)' }}
         >
           <div>
-            <h3
-              className="font-black text-slate-700 uppercase tracking-widest truncate"
+            <SectionLabel
+              as="h3"
+              size="inherit"
+              weight="black"
+              tone="strong"
+              space="none"
+              className="truncate"
               style={{
                 fontSize:
                   'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
@@ -147,7 +142,7 @@ export const Viewer: React.FC<ViewerProps> = ({
               }}
             >
               {activeNotebook.title}
-            </h3>
+            </SectionLabel>
             <p
               className="font-bold text-slate-400 uppercase tracking-tighter"
               style={{
@@ -179,27 +174,26 @@ export const Viewer: React.FC<ViewerProps> = ({
             style={{ gap: 'min(8px, 2cqmin)' }}
           >
             {sections && sections.length > 1 && (
-              <select
+              <Select
                 aria-label="Jump to lesson"
-                {...tourTypeAttr('smart-notebook.lesson-jump', 'smartNotebook')}
-                value={currentSectionIndex >= 0 ? currentSectionIndex : 0}
-                onChange={(e) =>
-                  setCurrentPage(sections[Number(e.target.value)].startIndex)
+                anchor={tourTypeAttr(
+                  'smart-notebook.lesson-jump',
+                  'smartNotebook'
+                )}
+                size="scaled"
+                scaledFontSize="calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))"
+                className="w-auto max-w-[44cqmin]"
+                value={String(
+                  currentSectionIndex >= 0 ? currentSectionIndex : 0
+                )}
+                onChange={(value) =>
+                  setCurrentPage(sections[Number(value)].startIndex)
                 }
-                className="rounded-xl bg-white text-slate-700 font-bold uppercase tracking-tight border border-slate-200 shadow-xs cursor-pointer hover:bg-slate-50 transition-all"
-                style={{
-                  fontSize:
-                    'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
-                  padding: 'min(8px, 2cqmin) min(10px, 2.5cqmin)',
-                  maxWidth: '44cqmin',
-                }}
-              >
-                {sections.map((s, i) => (
-                  <option key={`${s.title}-${s.startIndex}`} value={i}>
-                    {s.title}
-                  </option>
-                ))}
-              </select>
+                options={sections.map((s, i) => ({
+                  value: String(i),
+                  label: s.title,
+                }))}
+              />
             )}
             {onMovePage && (
               <ReorderPageControl
@@ -391,8 +385,12 @@ export const Viewer: React.FC<ViewerProps> = ({
               }}
             >
               <div className="text-center">
-                <h4
-                  className="font-black text-slate-400 uppercase tracking-widest"
+                <SectionLabel
+                  as="h4"
+                  size="inherit"
+                  weight="black"
+                  tone="faint"
+                  space="none"
                   style={{
                     fontSize:
                       'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
@@ -400,7 +398,7 @@ export const Viewer: React.FC<ViewerProps> = ({
                   }}
                 >
                   Assets
-                </h4>
+                </SectionLabel>
                 <p
                   className="font-bold text-indigo-500 uppercase tracking-tighter animate-pulse"
                   style={{
@@ -473,15 +471,19 @@ export const Viewer: React.FC<ViewerProps> = ({
               aria-expanded={jumpMenuOpen}
               title="Jump to page"
             >
-              <span
-                className="font-black text-slate-700 tracking-widest uppercase"
+              <SectionLabel
+                as="span"
+                size="inherit"
+                weight="black"
+                tone="strong"
+                block={false}
                 style={{
                   fontSize:
                     'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {visiblePosition} / {visibleCount}
-              </span>
+              </SectionLabel>
               <ChevronUp
                 className={`text-slate-400 transition-transform ${jumpMenuOpen ? '' : 'rotate-180'}`}
                 style={{

@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-/**
- * Static allowlist (§3 item 11): the drawer's surfaces are light, so every
- * slate text token it uses must clear AA on white. `slate-700` is the minimum
- * for headings and body copy; `slate-600` is allowed for help lines and icons.
- */
 const ALLOWED_SLATE_TEXT = new Set([
   'text-slate-600',
   'text-slate-700',

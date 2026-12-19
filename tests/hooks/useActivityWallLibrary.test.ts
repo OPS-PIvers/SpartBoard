@@ -5,6 +5,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   orderBy,
   setDoc,
@@ -21,6 +22,14 @@ vi.mock('firebase/firestore', () => ({
   deleteDoc: vi.fn(),
   doc: vi.fn(),
   getDoc: vi.fn(),
+  getDocs: vi.fn(() => Promise.resolve({ docs: [] })),
+  where: vi.fn(),
+  writeBatch: vi.fn(() => ({
+    set: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    commit: vi.fn(() => Promise.resolve()),
+  })),
   onSnapshot: vi.fn(),
   orderBy: vi.fn((field: string, dir: 'asc' | 'desc') => ({
     __orderBy: { field, dir },
@@ -49,6 +58,7 @@ const mockSetDoc = setDoc as Mock;
 const mockDeleteDoc = deleteDoc as Mock;
 const mockUpdateDoc = updateDoc as Mock;
 const mockGetDoc = getDoc as Mock;
+const mockGetDocs = getDocs as Mock;
 const mockClear = clearWallSubmissions as Mock;
 const mockOrderBy = orderBy as Mock;
 
@@ -68,8 +78,6 @@ const baseEntry = (
   ...overrides,
 });
 
-// useActivityWallLibrary reads `snap.docs.map(...)`, so the fake snapshot
-// exposes a `docs` array whose entries carry an `id` and a `data()` getter.
 const fakeSnap = (
   docs: Array<{ id: string; data: Record<string, unknown> }>
 ) => ({
@@ -144,7 +152,6 @@ describe('useActivityWallLibrary — snapshot mapping', () => {
             },
           },
           {
-            // Sparse doc — every field falls back to its default.
             id: 'doc-b',
             data: {},
           },
@@ -178,7 +185,6 @@ describe('useActivityWallLibrary — snapshot mapping', () => {
       allowStudentDelete: false,
       acceptingResponses: true,
     });
-    // Falls back to the Firestore doc id, empty strings, and 'text'/'anonymous'.
     expect(b).toEqual({
       id: 'doc-b',
       title: '',
@@ -230,10 +236,6 @@ describe('useActivityWallLibrary — snapshot mapping', () => {
   });
 
   it('preserves classIds (Phase 5A) when present in the Firestore doc', () => {
-    // Regression: the old hand-enumerated literal dropped classIds silently.
-    // Each onSnapshot refresh would strip classIds from the in-memory state,
-    // and a subsequent saveActivity call would permanently delete it from
-    // Firestore. Students would no longer see the activity on /my-assignments.
     let cb: (snap: unknown) => void = () => undefined;
     mockOnSnapshot.mockImplementation((_q, onNext) => {
       cb = onNext;
@@ -338,9 +340,6 @@ describe('useActivityWallLibrary — saveActivity', () => {
   });
 
   it('includes classIds in the payload when present (Phase 5A regression)', async () => {
-    // Regression: the old hand-enumerated payload silently dropped classIds,
-    // so a saveActivity call after a snapshot refresh would permanently delete
-    // the multi-class targeting from Firestore.
     mockOnSnapshot.mockReturnValue(() => undefined);
     const { result } = renderHook(() => useActivityWallLibrary(USER_UID));
 
@@ -604,5 +603,48 @@ describe('useActivityWallLibrary — userId transitions', () => {
 
     expect(result.current.activities).toEqual([]);
     expect(result.current.loading).toBe(false);
+  });
+});
+
+describe('useActivityWallLibrary — assignment reads', () => {
+  beforeEach(() => {
+    mockOnSnapshot.mockReturnValue(() => undefined);
+    mockGetDocs.mockReset();
+    mockGetDocs.mockResolvedValue({ docs: [] });
+  });
+
+  it('runs the class-wall mirror on save', async () => {
+    const { result } = renderHook(() => useActivityWallLibrary(USER_UID));
+    await act(async () => {
+      await result.current.saveActivity(baseEntry());
+    });
+    expect(mockGetDocs).toHaveBeenCalled();
+  });
+
+  it('still clears posts when the assignment lookup fails', async () => {
+    mockGetDocs.mockRejectedValue(new Error('permission-denied'));
+    const errSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    try {
+      const { result } = renderHook(() => useActivityWallLibrary(USER_UID));
+      await act(async () => {
+        await result.current.clearActivityPosts('act-1');
+      });
+      expect(mockClear).toHaveBeenCalledTimes(1);
+    } finally {
+      errSpy.mockRestore();
+    }
+  });
+
+  it('aborts delete when the assignment lookup fails', async () => {
+    mockGetDocs.mockRejectedValue(new Error('permission-denied'));
+    const { result } = renderHook(() => useActivityWallLibrary(USER_UID));
+    await act(async () => {
+      await expect(result.current.deleteActivity('act-1')).rejects.toThrow(
+        'permission-denied'
+      );
+    });
+    expect(mockDeleteDoc).not.toHaveBeenCalled();
   });
 });

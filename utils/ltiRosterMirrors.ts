@@ -5,7 +5,6 @@ type UpdateRoster = (
   updates: Partial<ClassRoster>
 ) => Promise<void>;
 
-/** Point `rosterId`'s mirror at `contextId` and clear any other roster mirroring it or a replaced link. */
 export async function syncRosterMirrors(
   rosters: ClassRoster[],
   rosterId: string,
@@ -21,7 +20,6 @@ export async function syncRosterMirrors(
   );
 }
 
-/** One set of mirror writes for several links: linked rosters are set, never cleared. */
 export async function syncRosterMirrorsBatch(
   rosters: ClassRoster[],
   links: { rosterId: string; contextId: string }[],
@@ -42,7 +40,6 @@ export async function syncRosterMirrorsBatch(
       writes.push([r.id, '']);
     }
   }
-  // Each write stands alone so one failure doesn't leave the others stale.
   const results = await Promise.allSettled(
     writes.map(([id, ltiContextId]) => updateRoster(id, { ltiContextId }))
   );

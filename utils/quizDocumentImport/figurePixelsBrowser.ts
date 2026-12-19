@@ -1,4 +1,3 @@
-// Browser decoding for figureMatch; kept apart so the comparison stays testable without a canvas.
 import type { Pixels } from './figureMatch';
 
 export async function decodeFigurePixels(blob: Blob): Promise<Pixels | null> {

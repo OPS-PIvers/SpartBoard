@@ -10,13 +10,14 @@ import {
   type TourPublishStatus,
 } from '@/components/tours/tourSnapshot';
 import { iconBtn } from '@/components/tours/tourButtons';
-import { inputLight } from '@/components/common/lightChrome';
 import { isHelpCenterSet } from '@/components/widgets/GuidedLearning/utils/helpCenterSets';
 import { useTourEditTarget } from './tourEditStore';
 import { TourMaterialsSection } from './TourMaterialsSection';
 import type { TourEditorSession } from './useTourEditorSession';
 import { TourHelpVisibility } from './TourHelpVisibility';
 import { ClaudeNoteField } from './ClaudeNoteField';
+import { Checkbox } from '@/components/common/Checkbox';
+import { Select } from '@/components/common/Select';
 
 const INTERNAL_TOOLS: readonly string[] = [
   'record',
@@ -37,10 +38,7 @@ const STATUS_ICON: Record<
 };
 
 const sectionTitle = 'text-xs font-semibold text-slate-700';
-const checkbox =
-  'mt-0.5 h-4 w-4 shrink-0 rounded-sm border-slate-300 accent-brand-blue-primary scheme-light';
 
-/** The editor's Settings tab: publish state, Help visibility and how the tour starts. */
 export const TourEditorSettings: React.FC<{ session: TourEditorSession }> = ({
   session,
 }) => {
@@ -49,7 +47,6 @@ export const TourEditorSettings: React.FC<{ session: TourEditorSession }> = ({
   const v2 = !!useTourEditTarget()?.v2;
   const patchSetup = (patch: Partial<NonNullable<typeof setup>>) => {
     const next = { ...setup, widgets: setup?.widgets ?? [], ...patch };
-    // Firestore rejects undefined, so a cleared flag is removed, not set to undefined.
     if (!next.useTeacherBoard) delete next.useTeacherBoard;
     if (!next.autopilot) delete next.autopilot;
     if (!next.materials) delete next.materials;
@@ -186,14 +183,13 @@ const SetupWidgets: React.FC<{
       ) : (
         <p className="text-xs text-slate-500">{t('glStudio.tourSetupNone')}</p>
       )}
-      <select
+      <Select
         value=""
         aria-label={t('glStudio.tourSetupAdd')}
-        onChange={(e) => {
-          const type = WIDGET_TYPES.find((w) => w === e.target.value);
+        onChange={(value: string) => {
+          const type = WIDGET_TYPES.find((w) => w === value);
           if (type) onChange([...unique, type]);
         }}
-        className={`w-full rounded-lg px-2.5 py-1.5 text-sm ${inputLight}`}
       >
         <option value="">{t('glStudio.tourSetupAdd')}</option>
         {addable.map((type) => (
@@ -201,7 +197,7 @@ const SetupWidgets: React.FC<{
             {labelOf(type)}
           </option>
         ))}
-      </select>
+      </Select>
       <p className="text-xs text-slate-500">
         {layoutCount > 0
           ? t('glStudio.tourLayoutCount', { count: layoutCount })
@@ -228,25 +224,21 @@ const StartOptions: React.FC<{
         className="flex items-start gap-2 text-sm text-slate-700"
         title={t('glStudio.tourUseTeacherBoardHint')}
       >
-        <input
-          type="checkbox"
+        <Checkbox
           checked={setup?.useTeacherBoard === true}
-          onChange={(e) =>
-            onChange({ useTeacherBoard: e.target.checked || undefined })
+          onChange={(checked) =>
+            onChange({ useTeacherBoard: checked || undefined })
           }
-          className={checkbox}
+          className="mt-0.5 scheme-light"
         />
         {t('glStudio.tourUseTeacherBoard')}
       </label>
       <label className="flex items-start gap-2 text-sm text-slate-700">
-        <input
-          type="checkbox"
-          data-testid="tour-editor-autopilot"
+        <Checkbox
+          testId="tour-editor-autopilot"
           checked={setup?.autopilot === true}
-          onChange={(e) =>
-            onChange({ autopilot: e.target.checked || undefined })
-          }
-          className={checkbox}
+          onChange={(checked) => onChange({ autopilot: checked || undefined })}
+          className="mt-0.5 scheme-light"
         />
         {t('tours.editor.startAutopilot')}
       </label>

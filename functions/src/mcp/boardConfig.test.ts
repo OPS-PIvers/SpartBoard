@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as admin from '../firebaseAdmin';
 import {
   buildWidgetConfig,
@@ -7,11 +7,18 @@ import {
   widgetConfigSources,
   type WidgetAccessContext,
 } from './boardConfig';
-import { checkWidgetSettings } from './widgetConfigValidator';
+import {
+  checkWidgetSettings,
+  loadWidgetSchemas,
+} from './widgetConfigValidator';
 import { WIDGET_CONFIG_RUNTIME } from './widgetConfigRuntime.gen';
 import { WIDGET_CONFIG_SCHEMAS } from './widgetConfigSchemas.gen';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
 import { makeStubFirestore } from '../testing/stubFirestore';
+
+beforeAll(async () => {
+  await loadWidgetSchemas();
+});
 
 const archive = vi.hoisted(() => ({
   featureGranted: true,
@@ -52,7 +59,6 @@ describe('widget config schemas', () => {
       expect(WIDGET_CONFIG_SCHEMAS.widgets[type], type).toBeDefined();
   });
 
-  // Default keys no config type declares; the widget never reads them.
   const DEAD_DEFAULT_KEYS: Record<string, string[]> = {
     stickers: ['cardColor', 'cardOpacity'],
     'syntax-framer': ['fontSize'],

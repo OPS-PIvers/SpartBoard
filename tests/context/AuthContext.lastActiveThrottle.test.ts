@@ -61,7 +61,6 @@ describe('canWriteLastActive / stampLastActive', () => {
 
   it('allows the first write; stampLastActive records the timestamp', () => {
     expect(canWriteLastActive(uid, orgId, t0, storage)).toBe(true);
-    // Critical: check alone must NOT stamp — callers stamp only on success.
     expect(storage.getItem(lastActiveStorageKey(uid, orgId))).toBeNull();
     stampLastActive(uid, orgId, t0, storage);
     expect(storage.getItem(lastActiveStorageKey(uid, orgId))).toBe(
@@ -76,10 +75,6 @@ describe('canWriteLastActive / stampLastActive', () => {
   });
 
   it('allows a retry after a failed write (no stamp)', () => {
-    // Simulate: canWriteLastActive returned true, Firestore write failed,
-    // caller did NOT call stampLastActive. Next call in the same window
-    // should still allow the write — this is the exact behavior the
-    // previous eager-stamp implementation got wrong.
     expect(canWriteLastActive(uid, orgId, t0, storage)).toBe(true);
     expect(canWriteLastActive(uid, orgId, t0 + 1000, storage)).toBe(true);
   });
@@ -93,7 +88,6 @@ describe('canWriteLastActive / stampLastActive', () => {
   it('falls back to allowing writes when localStorage throws', () => {
     const throwing = new ThrowingStorage();
     expect(canWriteLastActive(uid, orgId, t0, throwing)).toBe(true);
-    // stampLastActive must not propagate the throw.
     expect(() => stampLastActive(uid, orgId, t0, throwing)).not.toThrow();
     expect(canWriteLastActive(uid, orgId, t0 + 1000, throwing)).toBe(true);
   });
@@ -114,8 +108,6 @@ describe('canWriteLastActive / stampLastActive', () => {
   it('throttles per orgId independently (org switch on same uid)', () => {
     stampLastActive(uid, 'orono', t0, storage);
     expect(canWriteLastActive(uid, 'orono', t0 + 1000, storage)).toBe(false);
-    // Switching orgs inside the window must still allow a fresh write for
-    // the new org — otherwise the new org's member doc never gets stamped.
     expect(canWriteLastActive(uid, 'other-org', t0 + 1000, storage)).toBe(true);
   });
 });

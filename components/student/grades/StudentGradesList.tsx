@@ -49,7 +49,6 @@ const GradeRow: React.FC<{
   href?: string;
 }> = ({ row, isNew, href }) => {
   const due = formatDueDate(row.dueAt);
-  // The score column already says Excused.
   const flags =
     row.status === 'excluded'
       ? row.flags.filter((f) => f.id !== 'excused')
@@ -117,7 +116,6 @@ interface StudentGradesListProps {
   rows: StudentGradeRow[];
   isNew: (row: StudentGradeRow) => boolean;
   hrefFor?: (row: StudentGradeRow) => string | undefined;
-  /** Teacher preview adds the lines the prototype shows only to the teacher. */
   teacherPreview?: boolean;
 }
 

@@ -1,6 +1,5 @@
 import type { FlashcardStudySettings, FlashcardTestType } from '@/types';
 
-/** Matches the student player's defaults, unlocked. */
 export const DEFAULT_FLASHCARDS_STUDY_VALUE: FlashcardStudySettings = {
   showFirst: 'term',
   shuffle: false,
@@ -11,7 +10,6 @@ export const DEFAULT_FLASHCARDS_STUDY_VALUE: FlashcardStudySettings = {
 
 const TEST_TYPES: readonly FlashcardTestType[] = ['mc', 'fib'];
 
-/** A saved or stamped value, or null when it isn't one. */
 export const parseFlashcardsStudyValue = (
   raw: unknown
 ): FlashcardStudySettings | null => {
@@ -32,7 +30,6 @@ export const parseFlashcardsStudyValue = (
   };
 };
 
-/** Closed-step summary: which side shows first, and whether it is locked. */
 export const formatFlashcardsStudyValue = (
   value: FlashcardStudySettings
 ): string => {

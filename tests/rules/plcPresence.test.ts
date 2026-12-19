@@ -1,14 +1,3 @@
-// Firestore security rules regression coverage for `plcs/{plcId}/presence`.
-// Pins the Wave-2 presence invariants (Decision 2.1, §3.3):
-//   - Any current PLC member can read every presence doc ("who's here").
-//   - A member may write ONLY the doc keyed to their own uid (no spoofing).
-//   - On write: `uid` must equal the caller, schema is locked, `lastActiveAt`
-//     dual-accepts int || timestamp (serverTimestamp rollout).
-//   - Non-members cannot read or write.
-//   - A member may delete their own presence doc.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -100,10 +89,6 @@ const validPresence = (
   ...overrides,
 });
 
-// ---------------------------------------------------------------------------
-// Read
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId}/presence — read', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -126,10 +111,6 @@ describe('plcs/{plcId}/presence — read', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Write (create / update / heartbeat)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/presence — write', () => {
   it('a member can write their own presence doc', async () => {
@@ -210,10 +191,6 @@ describe('plcs/{plcId}/presence — write', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Delete
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/presence — delete', () => {
   beforeEach(async () => {

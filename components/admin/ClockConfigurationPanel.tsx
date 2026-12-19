@@ -7,11 +7,13 @@ import {
 } from '@/config/buildings';
 import { BuildingSelector } from './BuildingSelector';
 import { ClockGlobalConfig, BuildingClockDefaults } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { STANDARD_COLORS } from '@/config/colors';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { Card } from '@/components/common/Card';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
+import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 
 interface ClockConfigurationPanelProps {
@@ -44,7 +46,6 @@ export const ClockConfigurationPanel: React.FC<
   const fontFamilyLabelId = useId();
   const clockStyleLabelId = useId();
   const themeColorLabelId = useId();
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(
@@ -81,27 +82,23 @@ export const ClockConfigurationPanel: React.FC<
       </div>
 
       <Card rounded="xl" shadow="none" className="bg-slate-50 space-y-4">
-        {/* 24-hour format toggle */}
-        <div className="flex items-center justify-between p-2 bg-white rounded-lg border border-slate-200">
-          <div>
-            <span className="text-xxs font-bold text-slate-700 block">
-              24-Hour Format
-            </span>
-            <span className="text-xxs text-slate-400">Widget default: On</span>
-          </div>
-          <Toggle
-            label="24-Hour Format"
-            checked={currentBuildingConfig.format24 ?? true}
-            onChange={(checked) => handleUpdateBuilding({ format24: checked })}
-            size="xs"
-            showLabels={false}
-            anchor={tourFieldAttr(
+        <SettingsRow
+          className="p-2 bg-white rounded-lg border border-slate-200"
+          labelClassName="text-xxs font-bold text-slate-700"
+          label="24-Hour Format"
+          hint="Widget default: On"
+          toggle={{
+            checked: currentBuildingConfig.format24 ?? true,
+            onChange: (checked) => handleUpdateBuilding({ format24: checked }),
+            size: 'xs',
+            showLabels: false,
+            anchor: tourFieldAttr(
               'admin.widget-config.field',
               'clock',
               'format24'
-            )}
-          />
-        </div>
+            ),
+          }}
+        />
 
         {/* Font Family */}
         <div>
@@ -172,30 +169,31 @@ export const ClockConfigurationPanel: React.FC<
               className="w-10 h-8 rounded-sm border border-slate-200 cursor-pointer p-0.5 bg-white"
               title="Pick theme color"
             />
-            <input
-              type="text"
-              {...tourFieldAttr(
+            <TextField
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'clock',
                 'themeColor'
               )}
+              aria-label="Theme color"
+              size="xs"
+              variant="mono"
               value={currentBuildingConfig.themeColor ?? ''}
-              onChange={(e) =>
-                handleUpdateBuilding({
-                  themeColor: e.target.value || undefined,
-                })
+              onChange={(v) =>
+                handleUpdateBuilding({ themeColor: v || undefined })
               }
               placeholder="#ffffff"
-              className="flex-1 px-2 py-1.5 text-xs font-mono border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden"
+              className="flex-1"
             />
             {currentBuildingConfig.themeColor && (
-              <button
-                {...tourTypeAttr('admin.widget-config.remove', 'clock')}
+              <TextLinkButton
+                anchor={tourTypeAttr('admin.widget-config.remove', 'clock')}
                 onClick={() => handleUpdateBuilding({ themeColor: undefined })}
-                className="text-xxs text-slate-400 hover:text-red-500 font-bold transition-colors"
+                tone="danger-hover"
+                size="xxs"
               >
                 Clear
-              </button>
+              </TextLinkButton>
             )}
           </div>
         </div>
@@ -246,22 +244,19 @@ export const ClockConfigurationPanel: React.FC<
         </div>
 
         {/* Glow */}
-        <div className="flex items-center justify-between p-2 bg-white rounded-lg border border-slate-200">
-          <div>
-            <span className="text-xxs font-bold text-slate-700 block">
-              Glow Effect
-            </span>
-            <span className="text-xxs text-slate-400">Widget default: Off</span>
-          </div>
-          <Toggle
-            label="Glow Effect"
-            checked={currentBuildingConfig.glow ?? false}
-            onChange={(checked) => handleUpdateBuilding({ glow: checked })}
-            size="xs"
-            showLabels={false}
-            anchor={tourFieldAttr('admin.widget-config.field', 'clock', 'glow')}
-          />
-        </div>
+        <SettingsRow
+          className="p-2 bg-white rounded-lg border border-slate-200"
+          labelClassName="text-xxs font-bold text-slate-700"
+          label="Glow Effect"
+          hint="Widget default: Off"
+          toggle={{
+            checked: currentBuildingConfig.glow ?? false,
+            onChange: (checked) => handleUpdateBuilding({ glow: checked }),
+            size: 'xs',
+            showLabels: false,
+            anchor: tourFieldAttr('admin.widget-config.field', 'clock', 'glow'),
+          }}
+        />
       </Card>
     </div>
   );

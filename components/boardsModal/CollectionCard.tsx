@@ -1,5 +1,5 @@
 import React from 'react';
-import { Folder, Copy, Share2, Loader2, Pencil } from 'lucide-react';
+import { Folder, Copy, Share2, Pencil } from 'lucide-react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { useTranslation } from 'react-i18next';
 import { tourAttr } from '@/config/tourAnchors';
@@ -8,6 +8,7 @@ import { hexToRgba, collectionTextColor } from '@/utils/collectionColor';
 import { DropInsertionBar } from './DropInsertionBar';
 import { FolderNameInput } from '@/components/common/library/FolderNameInput';
 import { useDropMode } from './dropIndicator';
+import { Spinner } from '@/components/common/Spinner';
 
 interface CollectionCardProps {
   collection: Collection;
@@ -15,14 +16,10 @@ interface CollectionCardProps {
   childBoardsCount: number;
   isSelected: boolean;
   canShare: boolean;
-  // True while a duplicate of this collection is in-flight. Disables the
-  // Duplicate button and swaps its icon for a spinner so rapid clicks
-  // don't queue multiple copies.
   isDuplicating?: boolean;
   onClick: () => void;
   onToggleSelect: () => void;
   onContextMenu: (e: React.MouseEvent) => void;
-  /** Opens the Collection's action menu under the Edit button. */
   onEdit: (anchor: HTMLElement) => void;
   onDuplicate: () => void;
   onShare: () => void;
@@ -58,20 +55,14 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
     isDragging,
   } = useDraggable({ id: draggableId });
   const { setNodeRef: setDropRef } = useDroppable({ id: draggableId });
-  // Edges reorder; only the middle of the card files the dragged item inside.
   const dropMode = useDropMode(draggableId);
   const isOver = dropMode === 'into';
 
-  // Combine drag + drop refs for this dual-purpose element.
   const setRef = (node: HTMLDivElement | null) => {
     setDragRef(node);
     setDropRef(node);
   };
 
-  // Tint the card with a faded wash of the Collection color so the visual
-  // tie between this card, its badge on Board cards, and its sidebar entry
-  // is obvious at a glance. Selection and drop-over states still win — they
-  // need the strong brand-blue highlight to read as "happening right now".
   const tintColor =
     !isSelected && !isOver && collection.color ? collection.color : undefined;
   const useColorTint = Boolean(tintColor);
@@ -81,10 +72,6 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
         borderColor: hexToRgba(tintColor, 0.4),
       }
     : undefined;
-  // Text takes the Collection color too — full hue when the color is dark
-  // enough to read on the faded background, blended toward slate-900 when
-  // the color is too light. Subtitle uses the same color at reduced
-  // opacity so the visual hierarchy survives the hue shift.
   const textColor = tintColor ? collectionTextColor(tintColor) : undefined;
 
   return (
@@ -148,10 +135,6 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
 
       <Folder
         className="w-7 h-7 mb-2"
-        // When a Collection has a color, fill the folder solid (matching
-        // the stroke) so the icon visually anchors the card the same way
-        // the badge anchors a Board card. Unstyled (outline-only) when
-        // the Collection has no color set.
         style={
           collection.color
             ? { color: collection.color, fill: collection.color }
@@ -251,7 +234,7 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
           }`}
         >
           {isDuplicating ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <Spinner size="xs" />
           ) : (
             <Copy className="w-3.5 h-3.5" />
           )}
@@ -261,10 +244,6 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
   );
 };
 
-// Lightweight visual stand-in rendered inside DndContext's <DragOverlay>
-// while a Collection is being dragged. Same tint and folder treatment as
-// the real card so the drag preview reads as "this Collection" without
-// needing any DnD wiring or click handlers attached.
 export const CollectionCardDragPreview: React.FC<{
   collection: Collection;
 }> = ({ collection }) => {
@@ -301,7 +280,6 @@ export const CollectionCardDragPreview: React.FC<{
   );
 };
 
-/** The card a new collection is named on, first in the grid. */
 export const NewCollectionCard: React.FC<{
   onCommit: (name: string) => void;
   onCancel: () => void;

@@ -1,12 +1,3 @@
-/**
- * Shape tests for `useFolders`.
- *
- * Wave 3-B implements the hook against Firestore. These tests pin the
- * public shape so future changes can't silently drop a field or change a
- * signature. Real Firestore behavior (create → rename → move → delete) is
- * covered by integration tests in a follow-up PR.
- */
-
 import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useFolders, folderCollectionName } from '@/hooks/useFolders';

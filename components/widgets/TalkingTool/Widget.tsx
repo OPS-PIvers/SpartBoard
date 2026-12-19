@@ -6,22 +6,26 @@ import {
   TalkingToolConfig,
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
-import { DEFAULT_TALKING_TOOL_CATEGORIES } from '@/config/talkingToolData';
+import {
+  DEFAULT_TALKING_TOOL_CATEGORIES,
+  resolveBuildingContent,
+} from '@/config/talkingToolData';
+import { ArtsLettersFace } from './ArtsLettersFace';
+import { DiscourseFace } from './DiscourseFace';
 import { getIcon } from './constants';
 import { hexToRgba } from '@/utils/styles';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
   widget,
 }) => {
-  const { featurePermissions } = useAuth();
+  const { featurePermissions, selectedBuildings, canAccessFeature } = useAuth();
   const widgetConfig = widget.config as TalkingToolConfig;
   const cardColor = widgetConfig.cardColor ?? '#ffffff';
   const cardOpacity = widgetConfig.cardOpacity ?? 1;
   const surfaceBg = hexToRgba(cardColor, cardOpacity);
-  // Window text size scales the stems; the sidebar only grows with the widget.
 
-  // Get config from feature permissions
   const permission = featurePermissions.find(
     (p) => p.widgetType === 'talking-tool'
   );
@@ -29,12 +33,17 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
   const config = permission?.config as
     Partial<TalkingToolGlobalConfig> | undefined;
 
-  const categories = config?.categories?.length
-    ? config.categories
-    : DEFAULT_TALKING_TOOL_CATEGORIES;
+  const buildingSet = canAccessFeature('student-discourse')
+    ? resolveBuildingContent(config?.buildingContent, selectedBuildings)
+    : null;
+
+  const categories = buildingSet?.categories?.length
+    ? buildingSet.categories
+    : config?.categories?.length
+      ? config.categories
+      : DEFAULT_TALKING_TOOL_CATEGORIES;
 
   const [activeTab, setActiveTab] = useState<string>(categories[0]?.id ?? '');
-  // Resync activeTab during render if the admin-configured category set changed underneath it
   const categoryKey = categories.map((c) => c.id).join('|');
   const [lastCategoryKey, setLastCategoryKey] = useState(categoryKey);
   if (categoryKey !== lastCategoryKey) {
@@ -46,7 +55,29 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
 
   const activeCat = categories.find((c) => c.id === activeTab) ?? categories[0];
 
+  if (buildingSet && !buildingSet.categories?.length) {
+    return (
+      <DiscourseFace
+        widget={widget}
+        content={buildingSet}
+        surfaceBg={surfaceBg}
+      />
+    );
+  }
+
   if (!activeCat) return null;
+
+  if (canAccessFeature('student-discourse')) {
+    return (
+      <ArtsLettersFace
+        widget={widget}
+        categories={categories}
+        activeId={activeCat.id}
+        onSelect={setActiveTab}
+        surfaceBg={surfaceBg}
+      />
+    );
+  }
 
   return (
     <div
@@ -65,15 +96,19 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
           className="border-b border-slate-200"
           style={{ padding: '3cqmin' }}
         >
-          <label
-            className="font-black uppercase text-slate-400 tracking-widest leading-normal block"
+          <SectionLabel
+            size="inherit"
+            weight="black"
+            tone="faint"
+            space="none"
+            className="leading-normal"
             style={{
               fontSize: 'calc(2.2cqmin * min(var(--widget-text-scale, 1), 1))',
               marginBottom: '1cqmin',
             }}
           >
             Scaffolding
-          </label>
+          </SectionLabel>
           <div
             className="flex items-center text-slate-700 font-bold uppercase tracking-tight leading-normal"
             style={{

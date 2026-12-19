@@ -7,10 +7,8 @@ import {
   type SpeechEndOptions,
 } from './speechEnd';
 
-// A timer, not animation frames, so a covered or backgrounded window still ends the take.
 const POLL_MS = 30;
 
-/** Calls onEnd once while `stream` is live and the student has finished speaking (or never started). */
 export function useSpeechEnd(
   stream: MediaStream | null,
   onEnd: (event: SpeechEndEvent) => void,

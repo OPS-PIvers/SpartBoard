@@ -1,15 +1,3 @@
-/**
- * Student-facing matching question input. Shows terms with drop zones on the
- * left and a shuffled word bank below. Students drag definitions into zones
- * (or tap-to-place on touch devices), then submit through the parent's
- * SUBMIT button. Builds the legacy `term:def|term:def` wire format on
- * every change so grading on the teacher side is unchanged.
- *
- * The bank includes both real definitions and any `matchingDistractors`,
- * shuffled together so the teacher's distractors are indistinguishable from
- * real answers.
- */
-
 import React from 'react';
 import {
   DndContext,
@@ -32,6 +20,7 @@ import {
   AnswerImageZoomButton,
   AnswerLabel,
   ZoomableAnswerImage,
+  AnswerImageReloadArea,
 } from './AnswerImage';
 import { seededBankOrder } from '@/utils/quizShuffle';
 import { pictureOnlyName } from './pictureOnlyName';
@@ -44,6 +33,7 @@ import {
 import { READ_ALOUD_HIGHLIGHT_CLASS } from './readAloud/readAloudHighlight';
 import type { ReadAloudItemControls } from './readAloud/useQuizReadAloud';
 import { tourAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface MatchingResponseInputProps {
   question: QuizPublicQuestion;
@@ -51,11 +41,8 @@ interface MatchingResponseInputProps {
   onChange: (answer: string) => void;
   disabled?: boolean;
   light?: boolean;
-  /** D8 speaker beside every term and definition; absent when read-aloud is off. */
   readAloud?: ReadAloudItemControls;
-  /** False keeps the word bank below the list, for narrow hosts like the review game. */
   sideBank?: boolean;
-  /** Per student and attempt, so each student's word bank order differs. */
   shuffleSeed?: string;
 }
 
@@ -68,15 +55,9 @@ interface DraggableChipProps {
   selected: boolean;
   disabled?: boolean;
   onTap: () => void;
-  /** Explicit accessible label so screen readers announce the chip's
-   *  relationship (e.g., "Paris, matched to France") instead of just the
-   *  visible text, which loses pairing context when the chip is placed.
-   */
   ariaLabel?: string;
   light?: boolean;
-  /** Placed in a match zone: a compact row with the picture beside the text. */
   placed?: boolean;
-  /** The answer is only a picture; `label` is its spoken name. */
   pictureOnly?: boolean;
 }
 
@@ -113,10 +94,10 @@ const DraggableChip: React.FC<DraggableChipProps> = ({
           : selected
             ? light
               ? 'bg-brand-blue-primary border-brand-blue-light text-white shadow-xs ring-2 ring-brand-blue-light/40'
-              : 'bg-violet-500 border-violet-400 text-white shadow-lg ring-2 ring-violet-300'
+              : 'bg-brand-blue-light border-brand-blue-lighter text-white shadow-lg ring-2 ring-brand-blue-lighter'
             : light
               ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-brand-blue-light/60'
-              : 'bg-slate-700 border-slate-600 text-white hover:bg-slate-600 hover:border-violet-500/60'
+              : 'bg-slate-700 border-slate-600 text-white hover:bg-slate-600 hover:border-brand-blue-lighter/60'
       } ${disabled ? 'cursor-default opacity-60' : 'cursor-grab active:cursor-grabbing'}`}
       {...listeners}
       {...attributes}
@@ -163,9 +144,6 @@ interface DropZoneProps {
   onTap: () => void;
   onChipTap: () => void;
   disabled?: boolean;
-  /** Term this zone belongs to — used to build the empty-state aria-label
-   *  ("Drop zone for France") so screen readers can identify the target.
-   */
   termLabel?: string;
   light?: boolean;
 }
@@ -209,11 +187,11 @@ const DropZone: React.FC<DropZoneProps> = ({
         isOver
           ? light
             ? 'border-brand-blue-light bg-brand-blue-lighter text-brand-blue-primary'
-            : 'border-violet-400 bg-violet-500/20 text-white'
+            : 'border-brand-blue-lighter bg-brand-blue-light/40 text-white'
           : filledLabel
             ? light
               ? 'border-brand-blue-primary/40 bg-brand-blue-lighter text-slate-900 border-solid'
-              : 'border-violet-500/40 bg-violet-500/10 text-white border-solid'
+              : 'border-brand-blue-lighter/40 bg-brand-blue-light/20 text-white border-solid'
             : light
               ? 'border-slate-300 bg-slate-50 text-slate-500'
               : 'border-slate-600 bg-slate-800/40 text-slate-500'
@@ -278,10 +256,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
   const optionName = (index: number) =>
     optionPicture(index) ?? allOptions[index];
 
-  // ─── Initial state ────────────────────────────────────────────────────────
-  // Map term -> placed option index (into allOptions). null = empty zone.
-  // Each option index appears in at most one zone OR in the bank — never
-  // both at once. Bank order is seeded by question id, so it stays put on remount.
   const [placements, bankOrder] = React.useMemo(() => {
     const initialPlacements: Record<string, number | null> = {};
     terms.forEach((t) => {
@@ -289,10 +263,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     });
 
     if (savedAnswer) {
-      // Hydrate placements from savedAnswer ("term:def|term:def"). Match
-      // each pair's right side against allOptions to find the option index.
-      // First-match wins (ties broken by lower index) so the same definition
-      // string appearing in multiple terms still hydrates deterministically.
       const used = new Set<number>();
       for (const pair of savedAnswer.split('|')) {
         const sep = pair.indexOf(':');
@@ -310,11 +280,9 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
       }
     }
 
-    // Bank starts as every option index NOT placed in a zone, shuffled.
     const placedIndices = new Set(
       Object.values(initialPlacements).filter((v): v is number => v !== null)
     );
-    // Shuffle the full list, then drop placed items, so the bank keeps its order.
     const remaining = seededBankOrder(
       allOptions.length,
       `${shuffleSeed}:${question.id}`,
@@ -350,7 +318,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     })
   );
 
-  // ─── Emit serialized answer on placement changes ─────────────────────────
   const emit = React.useCallback(
     (zones: Record<string, number | null>) => {
       const answer = terms
@@ -365,18 +332,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     [terms, allOptions, onChange]
   );
 
-  // ─── Move helpers ────────────────────────────────────────────────────────
-  /**
-   * Place an option (by index) into a zone. Source can be the bank or
-   * another zone. Anything currently in the target zone is bounced back
-   * to the bank — order preserved for the bank items already there, with
-   * the bounced item appended at the end (most recently freed).
-   *
-   * Computes both `next` placements and `nextBank` from current state in
-   * one synchronous pass, then issues the state setters and `emit()` —
-   * never inside a setState updater (React purity contract; updaters get
-   * invoked twice in StrictMode).
-   */
   const placeInZone = (
     optionIndex: number,
     targetTerm: string,
@@ -402,7 +357,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     emit(next);
   };
 
-  /** Return a placed option from a zone back to the bank. */
   const returnToBank = (term: string) => {
     const idx = zonePlacements[term];
     if (idx === null || idx === undefined) return;
@@ -439,7 +393,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     setUndo(null);
   };
 
-  // ─── Drag handlers ────────────────────────────────────────────────────────
   const handleDragEnd = (e: DragEndEvent) => {
     if (disabled) return;
     const { active, over } = e;
@@ -447,7 +400,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     const activeId = String(active.id);
     const overId = String(over.id);
 
-    // Active id encodes source: "bank-<idx>" or "zone-<term>"
     if (activeId.startsWith('bank-')) {
       const optionIndex = Number(activeId.slice('bank-'.length));
       if (overId.startsWith('zone-')) {
@@ -469,7 +421,6 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     }
   };
 
-  // ─── Tap-to-place handlers ────────────────────────────────────────────────
   const handleBankChipTap = (optionIndex: number) => {
     if (disabled) return;
     if (
@@ -498,10 +449,7 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     if (disabled) return;
     const optionIndex = zonePlacements[term];
     if (optionIndex === null || optionIndex === undefined) return;
-    // Toggle selection on the placed chip (long-press alternative would be
-    // a drag back to the bank — supported via dnd-kit too).
     if (selectedSource?.kind === 'zone' && selectedSource.term === term) {
-      // Already selected → tap again to send back to bank.
       returnToBank(term);
       return;
     }
@@ -509,150 +457,158 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
   };
 
   return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={rectIntersection}
-      onDragEnd={handleDragEnd}
-    >
-      <div className={`space-y-4 ${side ? SIDE_BANK_WRAPPER : ''}`}>
-        {/* Term + zone rows */}
-        <div className="space-y-2">
-          {terms.map((term, termIndex) => {
-            const placedIdx = zonePlacements[term];
-            const placedLabel =
-              placedIdx !== null && placedIdx !== undefined
-                ? allOptions[placedIdx]
-                : null;
-            const termName = termPicture(termIndex);
-            const placedSelected =
-              selectedSource?.kind === 'zone' && selectedSource.term === term;
-            return (
-              <div key={term} className="flex items-center gap-3">
-                <span
-                  className={`flex w-1/2 min-w-0 gap-2 rounded-xl text-sm font-bold wrap-break-word items-center ${light ? 'text-slate-700' : 'text-slate-200'} ${rowHighlight('matchingLeft', term)}`}
-                  title={term}
-                >
-                  <span
-                    data-testid="matching-term"
-                    className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2"
-                  >
-                    {termImages?.[termIndex] && (
-                      <ZoomableAnswerImage
-                        src={termImages[termIndex]}
-                        label={termName ?? term}
-                        layout="compact"
-                      />
-                    )}
-                    <span
-                      className={
-                        termName ? 'sr-only' : 'min-w-0 flex-1 wrap-break-word'
-                      }
-                    >
-                      {termName ?? term}
-                    </span>
-                  </span>
-                  {speaker('matchingLeft', term)}
-                </span>
-                {placedLabel ? (
-                  <span
-                    className={`flex flex-1 items-center gap-1 rounded-xl ${rowHighlight('matchingRight', placedLabel)}`}
-                  >
-                    <DraggableChip
-                      id={`zone-${term}`}
-                      label={optionName(placedIdx as number)}
-                      pictureOnly={!!optionPicture(placedIdx as number)}
-                      image={
-                        placedIdx !== null && placedIdx !== undefined
-                          ? optionImages?.[placedIdx]
-                          : undefined
-                      }
-                      selected={placedSelected}
-                      disabled={disabled}
-                      onTap={() => handleZoneChipTap(term)}
-                      ariaLabel={t('quizStudent.matchedTo', {
-                        name: optionName(placedIdx as number),
-                        term: termName ?? term,
-                      })}
-                      light={light}
-                      placed
-                    />
-                    {speaker('matchingRight', placedLabel)}
-                  </span>
-                ) : (
-                  <DropZone
-                    id={`zone-${term}`}
-                    filledLabel={null}
-                    selectedChipId={null}
-                    onTap={() => handleZoneTap(term)}
-                    onChipTap={() => handleZoneChipTap(term)}
-                    disabled={disabled}
-                    termLabel={termName ?? term}
-                    light={light}
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Word bank */}
-        <BankDropZone light={light} side={side}>
-          <div className="flex items-center justify-between mb-2">
-            <span
-              className={`text-xs uppercase tracking-wider font-bold ${light ? 'text-slate-500' : 'text-slate-400'}`}
-            >
-              {t('quizStudent.wordBank')}
-            </span>
-            <button
-              {...tourAttr('student.quiz.matching-reset')}
-              type="button"
-              onClick={undo ? undoReset : reset}
-              disabled={disabled}
-              className={`flex items-center gap-1 min-h-[44px] px-3 text-xs font-bold rounded-lg transition-colors disabled:opacity-30 ${light ? 'text-slate-600 hover:text-slate-700 hover:bg-slate-100' : 'text-slate-400 hover:text-white hover:bg-slate-700'}`}
-              aria-label={
-                undo ? t('quizStudent.undoReset') : t('quizStudent.resetAll')
-              }
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              {undo ? t('quizSubmit.undo') : t('quizStudent.reset')}
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-2 min-h-[48px]">
-            {bankItems.length === 0 && (
-              <span className="text-xs text-slate-500 italic px-2 py-1">
-                {t('quizStudent.allOptionsPlaced')}
-              </span>
-            )}
-            {bankItems.map((optionIndex) => {
-              const selected =
-                selectedSource?.kind === 'bank' &&
-                selectedSource.optionIndex === optionIndex;
+    <AnswerImageReloadArea light={light === true}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={rectIntersection}
+        onDragEnd={handleDragEnd}
+      >
+        <div className={`space-y-4 ${side ? SIDE_BANK_WRAPPER : ''}`}>
+          {/* Term + zone rows */}
+          <div className="space-y-2">
+            {terms.map((term, termIndex) => {
+              const placedIdx = zonePlacements[term];
+              const placedLabel =
+                placedIdx !== null && placedIdx !== undefined
+                  ? allOptions[placedIdx]
+                  : null;
+              const termName = termPicture(termIndex);
+              const placedSelected =
+                selectedSource?.kind === 'zone' && selectedSource.term === term;
               return (
-                <span
-                  key={optionIndex}
-                  className={`inline-flex ${optionImages?.[optionIndex] ? 'items-stretch' : 'items-center self-center'} gap-1 rounded-xl ${rowHighlight('matchingRight', allOptions[optionIndex])}`}
-                >
-                  <DraggableChip
-                    id={`bank-${optionIndex}`}
-                    label={optionName(optionIndex)}
-                    pictureOnly={!!optionPicture(optionIndex)}
-                    image={optionImages?.[optionIndex]}
-                    selected={selected}
-                    disabled={disabled}
-                    onTap={() => handleBankChipTap(optionIndex)}
-                    ariaLabel={t('quizStudent.inWordBank', {
-                      name: optionName(optionIndex),
-                    })}
-                    light={light}
-                  />
-                  {speaker('matchingRight', allOptions[optionIndex])}
-                </span>
+                <div key={term} className="flex items-center gap-3">
+                  <span
+                    className={`flex w-1/2 min-w-0 gap-2 rounded-xl text-sm font-bold wrap-break-word items-center ${light ? 'text-slate-700' : 'text-slate-200'} ${rowHighlight('matchingLeft', term)}`}
+                    title={term}
+                  >
+                    <span
+                      data-testid="matching-term"
+                      className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2"
+                    >
+                      {termImages?.[termIndex] && (
+                        <ZoomableAnswerImage
+                          src={termImages[termIndex]}
+                          label={termName ?? term}
+                          layout="compact"
+                        />
+                      )}
+                      <span
+                        className={
+                          termName
+                            ? 'sr-only'
+                            : 'min-w-0 flex-1 wrap-break-word'
+                        }
+                      >
+                        {termName ?? term}
+                      </span>
+                    </span>
+                    {speaker('matchingLeft', term)}
+                  </span>
+                  {placedLabel ? (
+                    <span
+                      className={`flex flex-1 items-center gap-1 rounded-xl ${rowHighlight('matchingRight', placedLabel)}`}
+                    >
+                      <DraggableChip
+                        id={`zone-${term}`}
+                        label={optionName(placedIdx as number)}
+                        pictureOnly={!!optionPicture(placedIdx as number)}
+                        image={
+                          placedIdx !== null && placedIdx !== undefined
+                            ? optionImages?.[placedIdx]
+                            : undefined
+                        }
+                        selected={placedSelected}
+                        disabled={disabled}
+                        onTap={() => handleZoneChipTap(term)}
+                        ariaLabel={t('quizStudent.matchedTo', {
+                          name: optionName(placedIdx as number),
+                          term: termName ?? term,
+                        })}
+                        light={light}
+                        placed
+                      />
+                      {speaker('matchingRight', placedLabel)}
+                    </span>
+                  ) : (
+                    <DropZone
+                      id={`zone-${term}`}
+                      filledLabel={null}
+                      selectedChipId={null}
+                      onTap={() => handleZoneTap(term)}
+                      onChipTap={() => handleZoneChipTap(term)}
+                      disabled={disabled}
+                      termLabel={termName ?? term}
+                      light={light}
+                    />
+                  )}
+                </div>
               );
             })}
           </div>
-        </BankDropZone>
-      </div>
-    </DndContext>
+
+          {/* Word bank */}
+          <BankDropZone light={light} side={side}>
+            <div className="flex items-center justify-between mb-2">
+              <SectionLabel
+                as="span"
+                size="xs"
+                tracking="wider"
+                tone={light ? 'muted' : 'faint'}
+                block={false}
+              >
+                {t('quizStudent.wordBank')}
+              </SectionLabel>
+              <button
+                {...tourAttr('student.quiz.matching-reset')}
+                type="button"
+                onClick={undo ? undoReset : reset}
+                disabled={disabled}
+                className={`flex items-center gap-1 min-h-[44px] px-3 text-xs font-bold rounded-lg transition-colors disabled:opacity-30 ${light ? 'text-slate-600 hover:text-slate-700 hover:bg-slate-100' : 'text-slate-400 hover:text-white hover:bg-slate-700'}`}
+                aria-label={
+                  undo ? t('quizStudent.undoReset') : t('quizStudent.resetAll')
+                }
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                {undo ? t('quizSubmit.undo') : t('quizStudent.reset')}
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2 min-h-[48px]">
+              {bankItems.length === 0 && (
+                <span className="text-xs text-slate-500 italic px-2 py-1">
+                  {t('quizStudent.allOptionsPlaced')}
+                </span>
+              )}
+              {bankItems.map((optionIndex) => {
+                const selected =
+                  selectedSource?.kind === 'bank' &&
+                  selectedSource.optionIndex === optionIndex;
+                return (
+                  <span
+                    key={optionIndex}
+                    className={`inline-flex ${optionImages?.[optionIndex] ? 'items-stretch' : 'items-center self-center'} gap-1 rounded-xl ${rowHighlight('matchingRight', allOptions[optionIndex])}`}
+                  >
+                    <DraggableChip
+                      id={`bank-${optionIndex}`}
+                      label={optionName(optionIndex)}
+                      pictureOnly={!!optionPicture(optionIndex)}
+                      image={optionImages?.[optionIndex]}
+                      selected={selected}
+                      disabled={disabled}
+                      onTap={() => handleBankChipTap(optionIndex)}
+                      ariaLabel={t('quizStudent.inWordBank', {
+                        name: optionName(optionIndex),
+                      })}
+                      light={light}
+                    />
+                    {speaker('matchingRight', allOptions[optionIndex])}
+                  </span>
+                );
+              })}
+            </div>
+          </BankDropZone>
+        </div>
+      </DndContext>
+    </AnswerImageReloadArea>
   );
 };
 
@@ -669,7 +625,7 @@ const BankDropZone: React.FC<{
         isOver
           ? light
             ? 'border-brand-blue-light bg-brand-blue-lighter'
-            : 'border-violet-400 bg-violet-500/10'
+            : 'border-brand-blue-lighter bg-brand-blue-light/20'
           : light
             ? 'border-slate-300 bg-slate-50'
             : 'border-slate-700 bg-slate-900/40'

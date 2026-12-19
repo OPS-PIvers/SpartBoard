@@ -108,7 +108,6 @@ describe('useFlashcardAssignments updateAssignmentSettings', () => {
       },
       periodAccessEdits: { p1: { closeAt: 9 }, p2: { closeAt: 9 } },
     });
-    // Class edit (assignment, session), then the row edits (assignment, session).
     expect(batchUpdate).toHaveBeenCalledTimes(4);
     const rowWrite = batchUpdate.mock.calls[2] as unknown[];
     const paths = rowWrite

@@ -1,4 +1,3 @@
-// MCP Apps preview cards: the ui:// page and the data each card draws.
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { ToolContext } from './activity';
@@ -20,16 +19,12 @@ import {
 } from './videoStore';
 import { safeErr } from '../safeLog';
 
-/** Bump the suffix when the page changes shape, so Claude never pairs new data with a cached old page. */
 export const PREVIEW_URI = 'ui://spartboard/preview-v3';
 export const APP_MIME = 'text/html;profile=mcp-app';
-/** Where `vite.mcp-app.config.ts` puts the card page on the app's own hosting. */
 export const CARD_PAGE_PATH = '/mcp-app/mcpApps/quiz-preview.html';
-/** Present only in the card page, so the SPA fallback is never cached as the card. */
 export const CARD_MARKER = 'spartboard-mcp-card';
 const CARD_CACHE_MS = 5 * 60 * 1000;
 
-/** Google Fonts (Lexend), plus the hosts quiz pictures are served from. */
 const MEDIA_HOSTS = [
   'https://fonts.googleapis.com',
   'https://fonts.gstatic.com',
@@ -42,46 +37,61 @@ const MEDIA_HOSTS = [
 const FALLBACK_HTML =
   '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light"></head><body style="margin:0;background:#fff;font:14px system-ui,sans-serif;color:#475569"><p style="padding:16px">This preview could not load. Open the quiz in SpartBoard to see it.</p></body></html>';
 
-let cardCache: { origin: string; html: string; at: number } | null = null;
+const cardCache = new Map<
+  string,
+  { origin: string; html: string; at: number }
+>();
 
-/** The card page from the deployed app, with a base URL so its /mcp-app and /mathlive paths load from there. */
 export async function cardHtml(
   fetcher: typeof fetch = fetch,
-  now = Date.now()
+  now = Date.now(),
+  path = CARD_PAGE_PATH,
+  fallback = FALLBACK_HTML
 ): Promise<string> {
   const origin = publicOrigin();
-  if (
-    cardCache &&
-    cardCache.origin === origin &&
-    now - cardCache.at < CARD_CACHE_MS
-  ) {
-    return cardCache.html;
+  const cached = cardCache.get(path);
+  if (cached && cached.origin === origin && now - cached.at < CARD_CACHE_MS) {
+    return cached.html;
   }
   try {
-    const res = await fetcher(`${origin}${CARD_PAGE_PATH}`);
+    const res = await fetcher(`${origin}${path}`);
     if (!res.ok) throw new Error(`card page ${res.status}`);
     const page = await res.text();
     if (!page.includes('<head>')) throw new Error('card page has no head');
-    // Absolute asset URLs, so the card still loads in a host that ignores the base URL.
     const html = page
       .replace(/\b(src|href)="\/(?!\/)/g, `$1="${origin}/`)
       .replace('<head>', `<head><base href="${origin}/">`);
-    // A page without the marker (live app older than this code, or the SPA fallback) is served but not cached.
-    if (page.includes(CARD_MARKER)) cardCache = { origin, html, at: now };
+    if (page.includes(CARD_MARKER))
+      cardCache.set(path, { origin, html, at: now });
     return html;
   } catch (err) {
-    console.error('[mcpServer] preview card page failed to load', {
+    console.error('[mcpServer] app page failed to load', {
+      path,
       err: safeErr(err),
     });
-    return FALLBACK_HTML;
+    return fallback;
   }
 }
 
 export function resetCardCacheForTests(): void {
-  cardCache = null;
+  cardCache.clear();
 }
 
-/** Tool `_meta` that points Claude at the preview page (both the nested and the legacy flat key). */
+export const SKETCH_CANVAS_URI = 'ui://spartboard/sketch-canvas-v1';
+export const SKETCH_CANVAS_PATH = '/mcp-app/mcpApps/sketch-canvas.html';
+
+const SKETCH_FALLBACK_HTML =
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light"></head><body style="margin:0;background:#fff;font:14px system-ui,sans-serif;color:#475569"><p style="padding:16px">This sketch could not load. Open it in SpartBoard.</p></body></html>';
+
+export const sketchCanvasMeta: Record<string, unknown> = {
+  ui: { resourceUri: SKETCH_CANVAS_URI },
+  'ui/resourceUri': SKETCH_CANVAS_URI,
+};
+
+export const sketchCanvasOnlyMeta: Record<string, unknown> = {
+  ui: { resourceUri: SKETCH_CANVAS_URI, visibility: ['app'] },
+};
+
 export const previewMeta: Record<string, unknown> = {
   ui: { resourceUri: PREVIEW_URI },
   'ui/resourceUri': PREVIEW_URI,
@@ -121,9 +131,45 @@ export function registerAppResources(server: McpServer): void {
       };
     }
   );
+
+  server.registerResource(
+    'SpartBoard sketch canvas',
+    SKETCH_CANVAS_URI,
+    {
+      mimeType: APP_MIME,
+      description:
+        'The Playground canvas for a sketch, where an admin moves and edits its Frames and Pieces.',
+    },
+    async () => {
+      const origin = publicOrigin();
+      return {
+        contents: [
+          {
+            uri: SKETCH_CANVAS_URI,
+            mimeType: APP_MIME,
+            text: await cardHtml(
+              fetch,
+              Date.now(),
+              SKETCH_CANVAS_PATH,
+              SKETCH_FALLBACK_HTML
+            ),
+            _meta: {
+              ui: {
+                prefersBorder: true,
+                csp: {
+                  resourceDomains: [origin, ...MEDIA_HOSTS],
+                  baseUriDomains: [origin],
+                  frameDomains: [origin],
+                },
+              },
+            },
+          },
+        ],
+      };
+    }
+  );
 }
 
-/** run() plus the card data the preview card draws. */
 export async function runWithPreview(
   name: string,
   ctx: ToolContext,
@@ -141,7 +187,6 @@ export async function runWithPreview(
   return out.isError || !view ? out : { ...out, structuredContent: view };
 }
 
-/** A rubric as the card draws it; level ids are left out because the card never edits. */
 export function rubricCard(rubric: Rubric) {
   return {
     title: rubric.title,
@@ -173,7 +218,6 @@ export function rubricView(rubric: Rubric) {
 const questionPoints = (q: StoredQuestion): number =>
   typeof q.points === 'number' ? q.points : 1;
 
-/** JSON with object keys sorted, so key order never reads as a change. */
 function stableStringify(value: unknown): string {
   return JSON.stringify(value, (_k, v: unknown) =>
     v && typeof v === 'object' && !Array.isArray(v)
@@ -184,7 +228,6 @@ function stableStringify(value: unknown): string {
   );
 }
 
-/** Question ids that are new or differ from the saved version before this edit. */
 export function changedQuestionIds(
   previous: StoredQuestion[],
   next: StoredQuestion[]
@@ -217,7 +260,6 @@ export function quizView(
     bank_pulls: count(content.bankSlots),
     removed_questions: edit?.removed ?? 0,
     open_url: publicOrigin(),
-    // The saved quiz and its settings, so the card can run the real student player.
     quiz: content,
     behavior: (meta.behavior as Record<string, unknown> | undefined) ?? null,
     questions: content.questions.map((q, i) => {

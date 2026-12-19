@@ -6,10 +6,8 @@ export {
   withRubricExamples,
 } from './rubricExamples';
 
-/** Point ceiling for one scoring-guide row; 0..max levels must stay within the 2-6 level limit. */
 export const GUIDE_MAX_POINTS = 5;
 
-/** A scoring guide (AP-style rows with example responses) rather than a levels rubric. */
 export const isScoringGuide = (rubric: Rubric): boolean =>
   (rubric.criteria ?? []).some((c) => c.guide !== undefined);
 
@@ -21,7 +19,6 @@ const guideLevelLabel = (points: number, max: number): string => {
   return `${points} of ${max}`;
 };
 
-/** 0..max levels for a guide row, keeping the ids of point values that already existed so saved scores still match. */
 export function guideLevels(
   max: number,
   existing: RubricLevel[] = []
@@ -41,16 +38,12 @@ export const newGuideRow = (): RubricCriterion => ({
   guide: { examples: [] },
 });
 
-/** Converts a rubric between templates; level wording is dropped when becoming a guide. */
 export function convertRubricTemplate(
   rubric: Rubric,
   toGuide: boolean
 ): Rubric {
-  // A levels rubric has no Scale.
-  const { scale, ...rest } = rubric;
   return {
-    ...rest,
-    ...(toGuide && scale ? { scale } : {}),
+    ...rubric,
     criteria: rubric.criteria.map((c) => {
       if (toGuide) {
         if (c.guide) return c;

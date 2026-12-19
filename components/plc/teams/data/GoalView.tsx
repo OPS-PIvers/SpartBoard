@@ -1,8 +1,7 @@
-// Goals card and goal hero (T21), with the lead's goal coach check (T22): it refines and never writes.
 
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Pin, Wand2 } from 'lucide-react';
+import { Pin, Wand2 } from 'lucide-react';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import type { PlcGoal } from '@/types';
 import type { GoalCoachDraft, GoalCoachResult } from '@/config/goalCoachRubric';
@@ -14,22 +13,18 @@ import {
 } from '@/components/plc/redesignMockup/ui';
 import { GoalProgressMeter } from './GoalProgressMeter';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface GoalViewProps {
   goal: PlcGoal | null;
-  /** Practice wording, routine names resolved. */
   practices: string[];
   isLead: boolean;
   hero?: boolean;
-  /** Shows the pinned label; set on a pinned goal hero. */
   pinned?: boolean;
-  /** Name of whoever pinned this hero. */
   pinnedBy?: string;
   onEdit?: (goal: PlcGoal) => void;
   onAdd?: () => void;
-  /** Present only when the lead can use the goal coach. */
   coach?: (draft: GoalCoachDraft) => Promise<GoalCoachResult>;
-  /** Fixture result for the dev harness. */
   initialResult?: GoalCoachResult | null;
 }
 
@@ -73,7 +68,6 @@ export const GoalView: React.FC<GoalViewProps> = ({
   const [result, setResult] = useState<GoalCoachResult | null>(initialResult);
   const [failed, setFailed] = useState(false);
   const [checkedFor, setCheckedFor] = useState(goal?.updatedAt ?? 0);
-  // A saved edit makes an earlier check stale.
   if ((goal?.updatedAt ?? 0) !== checkedFor) {
     setCheckedFor(goal?.updatedAt ?? 0);
     setResult(null);
@@ -201,10 +195,7 @@ export const GoalView: React.FC<GoalViewProps> = ({
                 onClick={() => void check()}
               >
                 {checking && (
-                  <Loader2
-                    className="h-3.5 w-3.5 animate-spin"
-                    aria-hidden="true"
-                  />
+                  <Spinner size="xs" />
                 )}
                 {t('plcDataOverview.checkGoal', {
                   defaultValue: 'Check this goal',
