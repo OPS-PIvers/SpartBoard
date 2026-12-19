@@ -19,13 +19,14 @@ describe('pdfFrameSrc', () => {
     });
   });
 
-  it.each(['global_pdfs%2Fa.pdf', 'users%2Fu1%2Fpdfs%2F1-a.pdf'])(
-    'trusts the PDF folder %s in the project bucket',
-    (objectPath) => {
-      const url = `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${objectPath}?alt=media&token=t`;
-      expect(pdfFrameSrc(url, BUCKET)).toEqual({ trusted: true, src: url });
-    }
-  );
+  it.each([
+    'global_pdfs%2Fa.pdf',
+    'global_pdfs%2F1-Unit%203..final.pdf',
+    'users%2Fu1%2Fpdfs%2F1-a.pdf',
+  ])('trusts the PDF folder %s in the project bucket', (objectPath) => {
+    const url = `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${objectPath}?alt=media&token=t`;
+    expect(pdfFrameSrc(url, BUCKET)).toEqual({ trusted: true, src: url });
+  });
 
   it.each([
     'https://evil.example/page.html',

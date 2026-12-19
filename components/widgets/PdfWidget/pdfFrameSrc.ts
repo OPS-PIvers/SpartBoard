@@ -1,4 +1,5 @@
 import { drivePreviewUrl } from '@/utils/driveAssetUpload';
+import { storageObjectPath } from '@/utils/storageObjectPath';
 import { driveFileIdFromUrl } from './pdfStrokes';
 
 export type PdfFrameSrc =
@@ -31,7 +32,7 @@ export function pdfFrameSrc(
     parsed?.hostname === STORAGE_HOST &&
     !parsed.port &&
     storageBucket &&
-    isPdfObject(parsed.pathname, storageBucket)
+    isPdfObject(parsed, storageBucket)
   ) {
     return { trusted: true, src: parsed.href };
   }
@@ -40,13 +41,7 @@ export function pdfFrameSrc(
 
 const PDF_OBJECT_PATH = /^(?:global_pdfs\/[^/]+|users\/[^/]+\/pdfs\/.+)$/;
 
-function isPdfObject(pathname: string, storageBucket: string): boolean {
-  const prefix = `/v0/b/${encodeURIComponent(storageBucket)}/o/`;
-  if (!pathname.startsWith(prefix)) return false;
-  try {
-    const objectPath = decodeURIComponent(pathname.slice(prefix.length));
-    return PDF_OBJECT_PATH.test(objectPath) && !objectPath.includes('..');
-  } catch {
-    return false;
-  }
+function isPdfObject(url: URL, storageBucket: string): boolean {
+  const objectPath = storageObjectPath(url.href, storageBucket);
+  return !!objectPath && PDF_OBJECT_PATH.test(objectPath);
 }
