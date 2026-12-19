@@ -1,5 +1,5 @@
 const SHEET_PATH =
-  /^\/spreadsheets(?:\/u\/\d+)?\/d\/([A-Za-z0-9_-]+)(?:\/.*)?$/;
+  /^(?:\/a\/[^/]+)?\/spreadsheets(?:\/u\/\d+)?\/d\/([A-Za-z0-9_-]+)(?:\/.*)?$/;
 
 export function extractGoogleSheetId(raw: string): string | null {
   let parsed: URL;

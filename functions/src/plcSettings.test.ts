@@ -397,6 +397,16 @@ describe('member settings', () => {
     ).toEqual({ action: 'setSharedSheetUrl', plcId: 'p', url: SHEET_A });
   });
 
+  it('accepts a domain-scoped sheet link and stores its standard form', () => {
+    expect(
+      parseSettingsAction({
+        action: 'setSharedSheetUrl',
+        plcId: 'p',
+        url: 'https://docs.google.com/a/orono.k12.mn.us/spreadsheets/d/AAAAAAAAAAAAAAAAAAAA/edit',
+      })
+    ).toEqual({ action: 'setSharedSheetUrl', plcId: 'p', url: SHEET_A });
+  });
+
   it('lets any current member set features and the digest flag', async () => {
     const { stub, run } = setup();
     await run(caller('view'), {

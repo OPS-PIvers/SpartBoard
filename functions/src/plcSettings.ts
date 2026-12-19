@@ -537,7 +537,7 @@ export function gbSettingsOk(d: Data): boolean {
 }
 
 const SHEET_PATH =
-  /^\/spreadsheets(?:\/u\/\d+)?\/d\/([A-Za-z0-9_-]{10,200})(?:\/.*)?$/;
+  /^(?:\/a\/[^/]+)?\/spreadsheets(?:\/u\/\d+)?\/d\/([A-Za-z0-9_-]{10,200})(?:\/.*)?$/;
 
 export function canonicalSheetUrl(raw: string | undefined): string | null {
   if (!raw) return null;
