@@ -85,6 +85,8 @@ export interface PlcActivityEventInput {
   targetTitle?: string;
 }
 
+const MAX_ACTIVITY_TITLE = 200;
+
 export async function writePlcActivityEvent(
   plcId: string,
   event: PlcActivityEventInput
@@ -102,7 +104,11 @@ export async function writePlcActivityEvent(
           : {}),
         ...(event.targetId !== undefined ? { targetId: event.targetId } : {}),
         ...(event.targetTitle !== undefined
-          ? { targetTitle: event.targetTitle }
+          ? {
+              targetTitle: [...event.targetTitle]
+                .slice(0, MAX_ACTIVITY_TITLE)
+                .join(''),
+            }
           : {}),
       },
     });

@@ -1,4 +1,5 @@
 import { Plc, PlcLinkage, PlcMember, PlcRole } from '@/types';
+import { isGoogleSheetUrl } from '@/utils/googleSheetUrl';
 
 export function tsToMillis(value: unknown): number {
   const maybeTs = value as { toMillis?: () => number } | null | undefined;
@@ -102,7 +103,9 @@ export function plcLinkageFor(plc: Plc): PlcLinkage {
     id: plc.id,
     name: plc.name,
     memberEmails: getPlcMemberEmails(plc),
-    ...(plc.sharedSheetUrl ? { sheetUrl: plc.sharedSheetUrl } : {}),
+    ...(isGoogleSheetUrl(plc.sharedSheetUrl)
+      ? { sheetUrl: plc.sharedSheetUrl }
+      : {}),
   };
 }
 

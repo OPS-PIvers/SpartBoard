@@ -91,20 +91,18 @@ export interface TeamItemCaller {
 
 export const MAX_TODO_IDS = 100;
 
-export const ACTIVITY_TYPES = [
-  'member_joined',
+export const CLIENT_ACTIVITY_TYPES = [
   'member_left',
   'role_changed',
-  'assessment_created',
-  'assessment_shared',
-  'assessment_results_ready',
   'meeting_held',
   'note_created',
   'comment_added',
   'item_deleted',
   'item_restored',
-  'paper_printed',
 ] as const;
+
+export const MAX_ACTIVITY_TITLE = 200;
+const MAX_ACTIVITY_FIELD = 128;
 
 const DOC_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
@@ -214,8 +212,6 @@ export function gateFor(action: TeamItemAction['action']): Gate {
     case 'postTask':
     case 'deleteTask':
       return 'manager';
-    case 'logActivity':
-      return 'reader';
     default:
       return 'editor';
   }
@@ -417,11 +413,15 @@ export function activityShapeOk(
     keysOnly(d, ACTIVITY_KEYS) &&
     d.id === eventId &&
     d.actorUid === uid &&
-    (ACTIVITY_TYPES as readonly unknown[]).includes(d.type) &&
+    (CLIENT_ACTIVITY_TYPES as readonly unknown[]).includes(d.type) &&
     isStr(d.actorName) &&
-    (!('targetType' in d) || isStr(d.targetType)) &&
-    (!('targetId' in d) || isStr(d.targetId)) &&
-    (!('targetTitle' in d) || isStr(d.targetTitle)) &&
+    len(d.actorName) <= MAX_ACTIVITY_TITLE &&
+    (!('targetType' in d) ||
+      (isStr(d.targetType) && len(d.targetType) <= MAX_ACTIVITY_FIELD)) &&
+    (!('targetId' in d) ||
+      (isStr(d.targetId) && len(d.targetId) <= MAX_ACTIVITY_FIELD)) &&
+    (!('targetTitle' in d) ||
+      (isStr(d.targetTitle) && len(d.targetTitle) <= MAX_ACTIVITY_TITLE)) &&
     timeFieldOk(d, 'createdAt', ts)
   );
 }
@@ -636,7 +636,7 @@ export async function runTeamItemAction(
             id: ref.id,
             type: e.type,
             actorUid: e.actorUid,
-            actorName: e.actorName,
+            actorName: name,
             ...(e.targetType !== undefined ? { targetType: e.targetType } : {}),
             ...(e.targetId !== undefined ? { targetId: e.targetId } : {}),
             ...(e.targetTitle !== undefined

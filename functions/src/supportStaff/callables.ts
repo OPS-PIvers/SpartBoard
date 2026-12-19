@@ -14,6 +14,7 @@ import {
   loadTeacherClassIds,
 } from '../studentIdentity';
 import { assertViewAsAllowed } from '../viewAsGuard';
+import { fetchSupportStaffStudent } from './adminRouteCallables';
 import {
   handleAddSupportStaff,
   handleListSupportStaff,
@@ -54,6 +55,7 @@ const liveDeps: SupportStaffDeps = {
     loadTaughtClassEnrollment(email, classId, creds()),
   mockClassesOpen: () => process.env.GCLOUD_PROJECT === 'spartboard-dev',
   staffClassStudents,
+  fetchStudent: fetchSupportStaffStudent,
 };
 
 function callerOf(request: CallableRequest): SupportStaffCaller | null {

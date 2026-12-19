@@ -7,6 +7,12 @@ import {
 } from '../classlinkShared';
 import { isDistrictStaffEmail } from '../districtStaff';
 import {
+  resolveAdminScope,
+  scopeCovers,
+  type AdminScope,
+  type CaseloadStudent,
+} from './adminRoute';
+import {
   addLogEntry,
   assertSupportStaffFeature,
   loadStaffGrants,
@@ -44,6 +50,7 @@ export interface SupportStaffDeps {
     staffEmail: string,
     skipClassId: string
   ) => Promise<Set<string> | null>;
+  fetchStudent: (sourcedId: string) => Promise<CaseloadStudent | null>;
 }
 
 const bad = (message: string): never => {
@@ -293,6 +300,38 @@ export async function handleAddSupportStaff(
   return { added, skipped };
 }
 
+async function liveAdminScope(
+  db: Firestore,
+  email: string,
+  claims: unknown
+): Promise<AdminScope | null> {
+  if (!(await isLiveAdmin(db, email, claims))) return null;
+  try {
+    return await resolveAdminScope(db, email);
+  } catch (err) {
+    if (err instanceof HttpsError && err.code === 'permission-denied')
+      return null;
+    throw err;
+  }
+}
+
+async function coveredStudents(
+  scope: AdminScope | null,
+  studentIds: readonly string[],
+  deps: SupportStaffDeps
+): Promise<Set<string>> {
+  if (!scope) return new Set();
+  const unique = [...new Set(studentIds)];
+  if (scope.kind === 'district') return new Set(unique);
+  const students = await Promise.all(unique.map((id) => deps.fetchStudent(id)));
+  return new Set(
+    unique.filter((_, i) => {
+      const s = students[i];
+      return s !== null && scopeCovers(scope, s);
+    })
+  );
+}
+
 export async function handleRemoveSupportStaff(
   db: Firestore,
   caller: SupportStaffCaller | null,
@@ -310,8 +349,8 @@ export async function handleRemoveSupportStaff(
 
   const isTeacher = teacherUid === c.uid;
   const isSelf = staffEmail === email;
-  const isAdmin = await isLiveAdmin(db, email, c.claims);
-  if (!isTeacher && !isSelf && !isAdmin)
+  const scope = await liveAdminScope(db, email, c.claims);
+  if (!isTeacher && !isSelf && !scope)
     denied('Only the class teacher can remove staff.');
 
   const now = deps.now();
@@ -320,15 +359,24 @@ export async function handleRemoveSupportStaff(
       g.data.staffEmail === staffEmail &&
       (only === null || only.includes(g.data.studentSourcedId))
   );
+  const covered = await coveredStudents(
+    scope,
+    targets.map((g) => g.data.studentSourcedId),
+    deps
+  );
+  const adminOver = (g: (typeof targets)[number]) =>
+    covered.has(g.data.studentSourcedId);
+  if (!isTeacher && !isSelf && !targets.every(adminOver))
+    denied('Student is not in your building.');
   const allowed = targets.filter(
-    (g) => isSelf || isAdmin || g.data.route === 'teacher'
+    (g) => isSelf || adminOver(g) || g.data.route === 'teacher'
   );
   if (targets.length > 0 && allowed.length === 0)
     denied('Only an admin can remove staff an admin added.');
 
   const batch = db.batch();
   for (const g of allowed) {
-    const decline = isSelf && !isAdmin && g.data.route === 'admin';
+    const decline = isSelf && !adminOver(g) && g.data.route === 'admin';
     if (decline) batch.update(g.ref, { approval: 'declined' });
     else batch.delete(g.ref);
     addLogEntry(db, batch, {
@@ -405,7 +453,10 @@ export async function handleListSupportStaffLog(
       .where('classlinkClassId', '==', cls.classId);
   } else if (data.staffEmail !== undefined) {
     const staffEmail = readEmail(data.staffEmail);
-    if (staffEmail !== email && !(await isLiveAdmin(db, email, c.claims)))
+    if (
+      staffEmail !== email &&
+      (await liveAdminScope(db, email, c.claims))?.kind !== 'district'
+    )
       denied('You can read only your own record.');
     query = query.where('staffEmail', '==', staffEmail);
   } else if (data.studentSourcedId !== undefined) {
