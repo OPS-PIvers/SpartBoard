@@ -885,7 +885,7 @@ describe('activity_wall_sessions/submissions — student-role gate', () => {
   const validSub = () => ({
     id: 'sub-1',
     content: 'Hello world',
-    submittedAt: 1000,
+    submittedAt: Date.now(),
     status: 'approved' as const,
   });
 
@@ -945,7 +945,7 @@ describe('activity_wall_sessions/submissions — classIds list gate', () => {
   const validSub = () => ({
     id: 'sub-1',
     content: 'Hello world',
-    submittedAt: 1000,
+    submittedAt: Date.now(),
     status: 'approved' as const,
   });
 
@@ -1051,7 +1051,7 @@ describe('activity_wall_sessions/submissions — moderation status gate', () => 
   const subFor = (status: 'approved' | 'pending') => ({
     id: 'sub-1',
     content: 'Hello world',
-    submittedAt: 1000,
+    submittedAt: Date.now(),
     status,
   });
 
@@ -1118,7 +1118,7 @@ describe('activity_wall_sessions/submissions — field-injection whitelist', () 
     id: 'sub-1',
     activityId: 'activity-1',
     content: 'Hello world',
-    submittedAt: 1000,
+    submittedAt: Date.now(),
     status: 'approved',
   };
 

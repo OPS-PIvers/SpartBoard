@@ -135,7 +135,7 @@ const glProgress = () => ({
 const post = (id: string, authorUid?: string) => ({
   id,
   content: 'hello',
-  submittedAt: 1000,
+  submittedAt: Date.now(),
   status: 'approved',
   ...(authorUid ? { authorUid, type: 'text' } : {}),
 });

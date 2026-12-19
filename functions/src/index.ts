@@ -28,6 +28,7 @@ export { submitLunchCountV1 } from './lunchCountSubmit';
 export {
   archiveActivityWallSubmissionOnCreate,
   archiveActivityWallSubmissionOnUpdate,
+  unshareActivityWallSubmissionOnDelete,
 } from './activityWallArchive';
 export { sweepActivityWallArchives } from './sweepActivityWallArchives';
 

@@ -200,6 +200,10 @@ service cloud.firestore {
     function joinedAtOk(t) {
       return t is number && t > request.time.toMillis() - 300000 && t < request.time.toMillis() + 300000;
     }
+    // A client-stamped sort key the archive sweeps order by: an int within a day of server time (wide for a wrong device clock), so a client can't backdate itself far ahead of their queue.
+    function recentMs(t) {
+      return t is int && t > nowMs() - 86400000 && t < nowMs() + 86400000;
+    }
     // Sessions with no ClassLink class take any PIN length, and check retirement only for an off-clock join.
     function pinOpen(s) {
       return s.get('classIds', []).size() == 0;
@@ -5356,14 +5360,15 @@ service cloud.firestore {
                  d.content is string &&
                  d.content.size() > 0 &&
                  d.content.size() <= 5000 &&
-                 d.submittedAt is int &&
+                 recentMs(d.submittedAt) &&
                  d.status == (awSessionModerationEnabled() ? 'pending' : 'approved') &&
                  awFieldTypesOk() &&
                  wallLabelOk(wallNamesHidden(awSession())) &&
                  (!('authorUid' in d) ||
                   (d.authorUid == u &&
                    d.authorUid.size() <= 200)) &&
-                 (!('archiveStatus' in d) || d.archiveStatus == 'firebase') &&
+                 // archiveStatus queues a post for the archive sweep, so it comes only with an own-prefix upload.
+                 (!('archiveStatus' in d) || (d.archiveStatus == 'firebase' && d.get('storagePath', null) is string)) &&
                  awStoragePathOk() &&
                  awUploadPathOk() &&
                  (!awIsPadletSession() ||
@@ -5388,14 +5393,14 @@ service cloud.firestore {
                  d.content is string &&
                  d.content.size() > 0 &&
                  d.content.size() <= 5000 &&
-                 d.submittedAt is int &&
+                 recentMs(d.submittedAt) &&
                  d.status == 'approved' &&
                  d.authorRole == 'teacher' &&
                  d.authorUid == u &&
                  'type' in d &&
                  awFieldTypesOk() &&
                  awTypeAllowed() &&
-                 (!('archiveStatus' in d) || d.archiveStatus == 'firebase') &&
+                 (!('archiveStatus' in d) || (d.archiveStatus == 'firebase' && d.get('storagePath', null) is string)) &&
                  // Co-teachers post only text, words and links, so the media path checks run for the owner and admins.
                  (sessionId.matches(u + '_.*')
                    ? notDeactivated() && awStoragePathOk() && awUploadPathOk()
@@ -6321,9 +6326,11 @@ service cloud.firestore {
                              + incoming().get('fileName', '')
                         && isStr('fileName')
                         && incoming().fileName.size() > 0
+                        // One path segment: the archive refuses a nested name, so the sweep would only rescan it.
+                        && !incoming().fileName.matches('.*/.*')
                         && isStr('contentType')
                         && isInt('sizeBytes')
-                        && isInt('uploadedAt')
+                        && recentMs(incoming().uploadedAt)
                         && (pjIsRunTeacher(u)
                             || (pjGroupMember(u) && pjOpenFor(pjGroup())));
           }

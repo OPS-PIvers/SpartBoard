@@ -74,6 +74,7 @@
       "getQuizArtifactPlaybackUrl",
       "archiveActivityWallSubmissionOnCreate",
       "archiveActivityWallSubmissionOnUpdate",
+      "unshareActivityWallSubmissionOnDelete",
       "sweepActivityWallArchives",
       "fetchExternalProxy",
       "checkUrlCompatibility",

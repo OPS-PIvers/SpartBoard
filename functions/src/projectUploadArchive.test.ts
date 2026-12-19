@@ -30,6 +30,7 @@ vi.mock('firebase-functions/v2/https', () => {
 vi.mock('firebase-functions/v2/firestore', () => ({
   onDocumentCreated: (_opts: unknown, handler: unknown) => handler,
   onDocumentUpdated: (_opts: unknown, handler: unknown) => handler,
+  onDocumentDeleted: (_opts: unknown, handler: unknown) => handler,
 }));
 
 vi.mock('firebase-functions/v2/scheduler', () => ({
@@ -200,6 +201,7 @@ function makeDeps(
     discardTempFile: vi.fn(() => Promise.resolve()),
     setDrivePermission: vi.fn(() => Promise.resolve()),
     deleteDriveFile: vi.fn(() => Promise.resolve()),
+    removeSharedPermissions: vi.fn(() => Promise.resolve()),
     recordDriveUpload: vi.fn(() => Promise.resolve()),
     isRecordedDriveUpload: vi.fn(() => Promise.resolve(true)),
     now: () => NOW,

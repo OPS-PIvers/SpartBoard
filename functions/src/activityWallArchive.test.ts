@@ -30,6 +30,7 @@ vi.mock('firebase-functions/v2/https', () => {
 vi.mock('firebase-functions/v2/firestore', () => ({
   onDocumentCreated: (_opts: unknown, handler: unknown) => handler,
   onDocumentUpdated: (_opts: unknown, handler: unknown) => handler,
+  onDocumentDeleted: (_opts: unknown, handler: unknown) => handler,
 }));
 
 vi.mock('firebase-functions/v2/scheduler', () => ({
@@ -68,6 +69,11 @@ import {
   sanitizeDriveNameSegment,
   shouldArchiveSubmission,
   teacherUidFromSessionId,
+  wallPostSharingAction,
+  syncWallPostSharing,
+  unshareDeletedWallPost,
+  removeSharedDrivePermissions,
+  HELD_FOR_REVIEW_PERMISSION,
   MAX_ARCHIVE_ATTEMPTS,
   SESSIONS_COLLECTION,
   CLEANUP_QUEUE_COLLECTION,
@@ -85,6 +91,8 @@ import {
   CLEANUP_BUDGET_MS,
   type StorageObject,
   STUCK_SUBMISSION_AGE_MS,
+  MAX_STRAGGLERS_SCANNED_PER_RUN,
+  CONSENT_RETRY_BACKOFF_MS,
 } from './sweepActivityWallArchives';
 
 const TEACHER_UID = 'teacher-1';
@@ -218,6 +226,7 @@ function makeDeps(
     discardTempFile: vi.fn(() => Promise.resolve()),
     setDrivePermission: vi.fn(() => Promise.resolve()),
     deleteDriveFile: vi.fn(() => Promise.resolve()),
+    removeSharedPermissions: vi.fn(() => Promise.resolve()),
     recordDriveUpload: vi.fn(() => Promise.resolve()),
     isRecordedDriveUpload: vi.fn(() => Promise.resolve(true)),
     now: () => NOW,
@@ -936,7 +945,10 @@ describe('sweepActivityWallArchives', () => {
         }),
       }),
       collection: () => ({
-        doc: () => ({ collection: () => ({ doc: () => submissionRef }) }),
+        doc: () => ({
+          get: () => Promise.resolve({ data: () => undefined }),
+          collection: () => ({ doc: () => submissionRef }),
+        }),
       }),
     };
     const deleteObject = vi.fn(() => Promise.resolve());
@@ -1335,6 +1347,8 @@ describe('sweepActivityWallArchives', () => {
       return {
         id,
         ref: {
+          path: `${SESSIONS_COLLECTION}/${SESSION_ID}/submissions/${id}`,
+          update: vi.fn(() => Promise.resolve()),
           parent: {
             parent: {
               id: SESSION_ID,
@@ -1346,17 +1360,17 @@ describe('sweepActivityWallArchives', () => {
       };
     }
     const stuckFailed = makeDocSnap('sub-stuck', {
-      storagePath: GOOD_PATH,
+      storagePath: `activity_wall_media/${SESSION_ID}/sub-stuck/photo.jpg`,
       archiveStatus: 'failed',
       submittedAt: NOW - STUCK_SUBMISSION_AGE_MS,
     });
     const staleSyncing = makeDocSnap('sub-stale-syncing', {
-      storagePath: GOOD_PATH,
+      storagePath: `activity_wall_media/${SESSION_ID}/sub-stale-syncing/photo.jpg`,
       archiveStatus: 'syncing',
       archiveStartedAt: NOW - STUCK_SUBMISSION_AGE_MS,
     });
     const freshSyncing = makeDocSnap('sub-fresh-syncing', {
-      storagePath: GOOD_PATH,
+      storagePath: `activity_wall_media/${SESSION_ID}/sub-fresh-syncing/photo.jpg`,
       archiveStatus: 'syncing',
       archiveStartedAt: NOW - 1000,
     });
@@ -1380,6 +1394,12 @@ describe('sweepActivityWallArchives', () => {
           limit: () => ({
             get: () => Promise.resolve({ empty: true, size: 0, docs: [] }),
           }),
+        }),
+      }),
+      collection: () => ({
+        doc: () => ({
+          get: () => Promise.resolve({ data: () => undefined }),
+          set: () => Promise.resolve(),
         }),
       }),
     };
@@ -1406,6 +1426,199 @@ describe('sweepActivityWallArchives', () => {
     });
     expect(summary.retried).toBe(2);
     expect(summary.recovered).toBe(2);
+  });
+
+  function makeStragglerDb(seed: Record<string, Bag>) {
+    const docs = new Map<string, Bag>(
+      Object.entries(seed).map(([k, v]) => [k, { ...v }])
+    );
+    const cursor: Bag = {};
+    const ref = (path: string) => {
+      const parts = path.split('/');
+      return {
+        id: parts[parts.length - 1],
+        path,
+        parent: {
+          parent: {
+            id: parts[1],
+            parent: { id: parts[0] },
+          },
+        },
+        update: (patch: Bag) => {
+          const current = docs.get(path);
+          if (!current) return Promise.reject(new Error('not-found'));
+          docs.set(path, mergeInto({ ...current }, patch));
+          return Promise.resolve();
+        },
+      };
+    };
+    const snap = (path: string) => ({
+      id: path.split('/').pop(),
+      exists: docs.has(path),
+      ref: ref(path),
+      data: () => (docs.has(path) ? { ...docs.get(path) } : undefined),
+    });
+    const key = (path: string): [number, string] => [
+      Number(docs.get(path)?.submittedAt ?? 0),
+      path,
+    ];
+    const before = (a: [number, string], b: [number, string]) =>
+      a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
+    const query = (
+      statuses: unknown[],
+      limit: number,
+      after: [number, string] | null
+    ): Bag => ({
+      where: (_f: string, _op: string, value: unknown[]) =>
+        query(value, limit, after),
+      orderBy: () => query(statuses, limit, after),
+      limit: (n: number) => query(statuses, n, after),
+      startAfter: (at: number | { ref: { path: string }; data: () => Bag }) =>
+        query(
+          statuses,
+          limit,
+          typeof at === 'number'
+            ? [at, '\uffff']
+            : [Number(at.data()?.submittedAt ?? 0), at.ref.path]
+        ),
+      get: () => {
+        const page = [...docs.keys()]
+          .filter((p) => statuses.includes(docs.get(p)?.archiveStatus))
+          .map(key)
+          .filter((k) => !after || before(after, k))
+          .sort((a, b) => (before(a, b) ? -1 : before(b, a) ? 1 : 0))
+          .slice(0, limit)
+          .map(([, p]) => snap(p));
+        return Promise.resolve({
+          empty: page.length === 0,
+          size: page.length,
+          docs: page,
+        });
+      },
+    });
+    const db = {
+      collectionGroup: () => query([], Infinity, null),
+      doc: (path: string) => ({ get: () => Promise.resolve(snap(path)) }),
+      collection: () => ({
+        doc: () => ({
+          get: () => Promise.resolve({ data: () => ({ ...cursor }) }),
+          set: (data: Bag) => {
+            for (const k of Object.keys(cursor)) delete cursor[k];
+            Object.assign(cursor, data);
+            return Promise.resolve();
+          },
+          create: () => Promise.resolve(),
+          collection: () => ({ doc: (id: string) => ref(id) }),
+        }),
+        orderBy: () => ({
+          endBefore: () => ({
+            limit: () => ({
+              get: () => Promise.resolve({ empty: true, size: 0, docs: [] }),
+            }),
+          }),
+        }),
+      }),
+    };
+    return { db, docs, cursor };
+  }
+
+  const subPath = (id: string) =>
+    `${SESSIONS_COLLECTION}/${SESSION_ID}/submissions/${id}`;
+  const ownMedia = (id: string) =>
+    `activity_wall_media/${SESSION_ID}/${id}/photo.jpg`;
+
+  it('settles text posts and foreign paths, and reaches a real straggler behind more than a run of junk', async () => {
+    const seed: Record<string, Bag> = {};
+    const TEXT = 3000;
+    const CONSENT = MAX_STRAGGLERS_SCANNED_PER_RUN + 200;
+    for (let i = 0; i < TEXT; i++) {
+      const id = `t${String(i).padStart(5, '0')}`;
+      seed[subPath(id)] = {
+        type: 'text',
+        archiveStatus: 'firebase',
+        submittedAt: -1_000_000 + i,
+      };
+    }
+    for (let i = 0; i < CONSENT; i++) {
+      const id = `c${String(i).padStart(5, '0')}`;
+      seed[subPath(id)] = {
+        storagePath: ownMedia(id),
+        archiveStatus: 'failed',
+        archiveError: 'needs-consent',
+        lastAttemptAt: NOW - 2 * STUCK_SUBMISSION_AGE_MS,
+        submittedAt: i,
+      };
+    }
+    seed[subPath('foreign')] = {
+      storagePath: ownMedia('someone-else'),
+      archiveStatus: 'firebase',
+      submittedAt: CONSENT + 1,
+    };
+    seed[subPath('real')] = {
+      storagePath: ownMedia('real'),
+      archiveStatus: 'firebase',
+      submittedAt: NOW - 2 * STUCK_SUBMISSION_AGE_MS,
+    };
+    const { db, docs } = makeStragglerDb(seed);
+    const archived: string[] = [];
+    const archiveOne = vi.fn((input: { submissionId: string }) => {
+      archived.push(input.submissionId);
+      return Promise.resolve();
+    });
+    const reached = () =>
+      archiveOne.mock.calls.some(([input]) => input.submissionId === 'real');
+    let runs = 0;
+    while (runs < 6 && !reached()) {
+      await runSweepActivityWallArchives(db as never, {
+        archiveOne,
+        listObjects: vi.fn(() => Promise.resolve([])),
+        deleteObject: vi.fn(() => Promise.resolve()),
+        now: () => NOW,
+      });
+      runs++;
+    }
+    expect(reached()).toBe(true);
+    expect(runs).toBeLessThanOrEqual(2);
+    expect(
+      archiveOne.mock.calls.some(([input]) =>
+        input.submissionId.startsWith('c')
+      )
+    ).toBe(false);
+    expect(docs.get(subPath('t00000'))?.archiveStatus).toBeUndefined();
+    expect(docs.get(subPath('foreign'))?.archiveStatus).toBe('lost');
+    expect(docs.get(subPath('c00000'))?.archiveStatus).toBe('failed');
+  });
+
+  it('passes over a pending upload without retrying it', async () => {
+    const { db } = makeStragglerDb({
+      [subPath('held')]: {
+        storagePath: ownMedia('held'),
+        archiveStatus: 'firebase',
+        status: 'pending',
+        submittedAt: NOW - 2 * STUCK_SUBMISSION_AGE_MS,
+      },
+    });
+    const archiveOne = vi.fn(() => Promise.resolve());
+    const summary = await runSweepActivityWallArchives(db as never, {
+      archiveOne,
+      listObjects: vi.fn(() => Promise.resolve([])),
+      deleteObject: vi.fn(() => Promise.resolve()),
+      now: () => NOW,
+    });
+    expect(archiveOne).not.toHaveBeenCalled();
+    expect(summary.retried).toBe(0);
+  });
+
+  it('retries a needs-consent failure only after a day', () => {
+    const consent = {
+      archiveStatus: 'failed',
+      archiveError: 'needs-consent',
+      lastAttemptAt: NOW - 2 * STUCK_SUBMISSION_AGE_MS,
+    };
+    expect(isStuckSubmission(consent, NOW)).toBe(false);
+    expect(isStuckSubmission(consent, NOW + CONSENT_RETRY_BACKOFF_MS)).toBe(
+      true
+    );
   });
 
   it('records a phase error but still runs the remaining phases', async () => {
@@ -1489,5 +1702,258 @@ describe('deleteDriveFile', () => {
   it('throws on 500', async () => {
     stubFetch(500);
     await expect(deleteDriveFile('tok', 'f')).rejects.toThrow(/\(500\)/);
+  });
+});
+
+describe('Activity Wall moderation and Drive sharing', () => {
+  const DOMAIN_PERMISSION = {
+    type: 'domain',
+    domain: 'school.org',
+    role: 'reader',
+    allowFileDiscovery: false,
+  };
+  const archivedPost = (overrides: Bag = {}): SeedOptions =>
+    baseSeed({
+      submission: {
+        archiveStatus: 'archived',
+        storagePath: undefined,
+        driveFileId: 'drive-1',
+        status: 'approved',
+        ...overrides,
+      },
+    });
+  const input = { sessionId: SESSION_ID, submissionId: SUBMISSION_ID };
+
+  it('leaves a pending post in Storage until it is approved', async () => {
+    const { db, state } = makeStubDb(
+      baseSeed({
+        session: { driveVisibility: 'anyone' },
+        submission: { status: 'pending' },
+      })
+    );
+    const deps = makeDeps(db);
+    await expect(call(deps)).resolves.toEqual({ archiveStatus: 'skipped' });
+    expect(deps.uploadToDrive).not.toHaveBeenCalled();
+    expect(deps.setDrivePermission).not.toHaveBeenCalled();
+    expect(deps.deleteObject).not.toHaveBeenCalled();
+    expect(state?.archiveStatus).toBe('firebase');
+    expect(state?.storagePath).toBe(GOOD_PATH);
+  });
+
+  it('archives a held upload once it is approved, and not before', () => {
+    const pending = {
+      storagePath: GOOD_PATH,
+      archiveStatus: 'firebase',
+      status: 'pending',
+    };
+    const approved = { ...pending, status: 'approved' };
+    expect(shouldArchiveSubmission(pending)).toBe(false);
+    expect(shouldArchiveSubmission(approved)).toBe(true);
+    expect(shouldArchiveSubmission({ ...pending, status: undefined })).toBe(
+      true
+    );
+  });
+
+  it('decides the sharing change from status and the held marker', () => {
+    expect(
+      wallPostSharingAction({
+        archiveStatus: 'archived',
+        driveFileId: 'd',
+        status: 'approved',
+        drivePermission: HELD_FOR_REVIEW_PERMISSION,
+      })
+    ).toBe('share');
+    expect(
+      wallPostSharingAction({
+        archiveStatus: 'archived',
+        driveFileId: 'd',
+        status: 'pending',
+        drivePermission: 'anyone',
+      })
+    ).toBe('unshare');
+    expect(
+      wallPostSharingAction({
+        archiveStatus: 'archived',
+        driveFileId: 'd',
+        status: 'pending',
+      })
+    ).toBe('unshare');
+    expect(
+      wallPostSharingAction({
+        archiveStatus: 'archived',
+        driveFileId: 'd',
+        status: 'approved',
+      })
+    ).toBeNull();
+    expect(
+      wallPostSharingAction({ archiveStatus: 'syncing', status: 'pending' })
+    ).toBeNull();
+  });
+
+  it('shares a held post once it is approved', async () => {
+    const { db, state } = makeStubDb(
+      archivedPost({ drivePermission: HELD_FOR_REVIEW_PERMISSION })
+    );
+    const deps = makeDeps(db);
+    await expect(syncWallPostSharing(deps, input)).resolves.toBe('shared');
+    expect(deps.setDrivePermission).toHaveBeenCalledWith(
+      'token',
+      'drive-1',
+      DOMAIN_PERMISSION
+    );
+    expect(state?.drivePermission).toBe('domain');
+  });
+
+  it('unshares a post that goes back to pending', async () => {
+    const { db, state } = makeStubDb(
+      archivedPost({ status: 'pending', drivePermission: 'anyone' })
+    );
+    const deps = makeDeps(db);
+    await expect(syncWallPostSharing(deps, input)).resolves.toBe('unshared');
+    expect(deps.removeSharedPermissions).toHaveBeenCalledWith(
+      'token',
+      'drive-1'
+    );
+    expect(deps.setDrivePermission).not.toHaveBeenCalled();
+    expect(state?.drivePermission).toBe(HELD_FOR_REVIEW_PERMISSION);
+  });
+
+  it('never touches a Drive file the archive did not record', async () => {
+    const { db, state } = makeStubDb(
+      archivedPost({ drivePermission: HELD_FOR_REVIEW_PERMISSION })
+    );
+    const deps = makeDeps(db, {
+      isRecordedDriveUpload: vi.fn(() => Promise.resolve(false)),
+    });
+    await expect(syncWallPostSharing(deps, input)).resolves.toBe('unchanged');
+    expect(deps.getAccessToken).not.toHaveBeenCalled();
+    expect(deps.setDrivePermission).not.toHaveBeenCalled();
+    expect(state?.drivePermission).toBe(HELD_FOR_REVIEW_PERMISSION);
+  });
+
+  it('takes the share back when the post returns to pending while it was being shared', async () => {
+    const seeded = makeStubDb(
+      archivedPost({ drivePermission: HELD_FOR_REVIEW_PERMISSION })
+    );
+    const deps = makeDeps(seeded.db, {
+      setDrivePermission: vi.fn(() => {
+        if (seeded.state) seeded.state.status = 'pending';
+        return Promise.resolve();
+      }),
+    });
+    await expect(syncWallPostSharing(deps, input)).resolves.toBe('unshared');
+    expect(deps.setDrivePermission).toHaveBeenCalledTimes(1);
+    expect(deps.removeSharedPermissions).toHaveBeenCalledWith(
+      'token',
+      'drive-1'
+    );
+    expect(seeded.state?.drivePermission).toBe(HELD_FOR_REVIEW_PERMISSION);
+  });
+
+  it('takes the share back when the post is deleted while it was being shared', async () => {
+    const seeded = makeStubDb(
+      archivedPost({ drivePermission: HELD_FOR_REVIEW_PERMISSION })
+    );
+    const deps = makeDeps(seeded.db, {
+      setDrivePermission: vi.fn(() => {
+        seeded.deleteSubmission();
+        return Promise.resolve();
+      }),
+    });
+    await expect(syncWallPostSharing(deps, input)).resolves.toBe('unchanged');
+    expect(deps.removeSharedPermissions).toHaveBeenCalledWith(
+      'token',
+      'drive-1'
+    );
+  });
+
+  it('unshares the Drive copy of a deleted post', async () => {
+    const deps = makeDeps({});
+    await expect(
+      unshareDeletedWallPost(deps, input, {
+        driveFileId: 'drive-1',
+        drivePermission: 'anyone',
+      })
+    ).resolves.toBe(true);
+    expect(deps.isRecordedDriveUpload).toHaveBeenCalledWith(
+      `${SESSIONS_COLLECTION}/${SESSION_ID}/submissions/${SUBMISSION_ID}`,
+      'drive-1'
+    );
+    expect(deps.removeSharedPermissions).toHaveBeenCalledWith(
+      'token',
+      'drive-1'
+    );
+  });
+
+  it('unshares a deleted post whatever its recorded sharing says', async () => {
+    const deps = makeDeps({});
+    for (const drivePermission of [HELD_FOR_REVIEW_PERMISSION, 'private']) {
+      await expect(
+        unshareDeletedWallPost(deps, input, {
+          driveFileId: 'drive-1',
+          drivePermission,
+        })
+      ).resolves.toBe(true);
+    }
+    expect(deps.removeSharedPermissions).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves unrecorded and unarchived deleted posts alone', async () => {
+    const unrecorded = makeDeps(
+      {},
+      { isRecordedDriveUpload: vi.fn(() => Promise.resolve(false)) }
+    );
+    await expect(
+      unshareDeletedWallPost(unrecorded, input, { driveFileId: 'x' })
+    ).resolves.toBe(false);
+    const deps = makeDeps({});
+    await expect(
+      unshareDeletedWallPost(deps, input, { storagePath: GOOD_PATH })
+    ).resolves.toBe(false);
+    expect(unrecorded.removeSharedPermissions).not.toHaveBeenCalled();
+    expect(deps.removeSharedPermissions).not.toHaveBeenCalled();
+  });
+});
+
+describe('removeSharedDrivePermissions', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('deletes only the anyone and domain permissions', async () => {
+    const fetchMock = vi.fn((url: string, init?: { method?: string }) =>
+      Promise.resolve(
+        init?.method === 'DELETE'
+          ? { ok: true, status: 204, json: () => Promise.resolve({}) }
+          : {
+              ok: true,
+              status: 200,
+              json: () =>
+                Promise.resolve({
+                  permissions: [
+                    { id: 'owner-1', type: 'user' },
+                    { id: 'anyoneWithLink', type: 'anyone' },
+                    { id: 'dom-1', type: 'domain' },
+                  ],
+                }),
+            }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    await removeSharedDrivePermissions('tok', 'file-1');
+    const deleted = fetchMock.mock.calls
+      .filter(([, init]) => init?.method === 'DELETE')
+      .map(([url]) => url);
+    expect(deleted).toHaveLength(2);
+    expect(deleted[0]).toContain('/files/file-1/permissions/anyoneWithLink');
+    expect(deleted[1]).toContain('/files/file-1/permissions/dom-1');
+  });
+
+  it('treats a missing file as already unshared', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve({ ok: false, status: 404 }))
+    );
+    await expect(
+      removeSharedDrivePermissions('tok', 'gone')
+    ).resolves.toBeUndefined();
   });
 });

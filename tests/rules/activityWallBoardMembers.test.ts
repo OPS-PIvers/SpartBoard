@@ -100,7 +100,7 @@ const session = (ownerUid: string, boardShareIds?: unknown) => ({
 const post = (status: 'approved' | 'pending') => ({
   type: 'text',
   content: 'A student answer',
-  submittedAt: 1_000_000,
+  submittedAt: Date.now(),
   status,
   authorUid: 'author-uid',
   participantLabel: 'Ann',
@@ -338,7 +338,7 @@ const teacherPost = (uid: string) => ({
   id: 'new-1',
   type: 'text',
   content: 'A teacher note',
-  submittedAt: 1_000_000,
+  submittedAt: Date.now(),
   status: 'approved',
   authorUid: uid,
   authorRole: 'teacher',
