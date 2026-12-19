@@ -97,7 +97,7 @@ const post = (extra: Record<string, unknown> = {}) => ({
   id: 'p1',
   activityId: 'act-1',
   content: 'Hello',
-  submittedAt: 1,
+  submittedAt: Date.now(),
   status: 'approved',
   type: 'text',
   authorUid: STUDENT,

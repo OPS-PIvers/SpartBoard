@@ -248,6 +248,12 @@ describe('useFirestore – shareDashboard records the board’s items as the hos
           id: 'w3',
           config: { selectedQuizId: 'theirs', selectedQuizOwnerUid: 'co' },
         },
+        {
+          ...withItems.widgets[0],
+          id: 'w4',
+          type: 'activity-wall',
+          config: { activeActivityId: 'wall-placed-by-anyone' },
+        },
       ] as Dashboard['widgets'],
       linkedShareId: 'old',
       linkedShareRole: 'owner',

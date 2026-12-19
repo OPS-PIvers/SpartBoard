@@ -81,7 +81,7 @@ const studentPost = (uid: string) => ({
   activityId: ACTIVITY_ID,
   type: 'text',
   content: 'My answer',
-  submittedAt: 1_000_000,
+  submittedAt: Date.now(),
   status: 'approved',
   authorUid: uid,
   participantLabel: 'Ann',

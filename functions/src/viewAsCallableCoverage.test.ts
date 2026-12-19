@@ -7,6 +7,8 @@ type Mode = 'read' | 'write' | 'outward' | 'session' | 'mixed';
 const CALLABLE_MODES: Record<string, Mode> = {
   checkUrlCompatibility: 'read',
   fetchExternalProxy: 'read',
+  openWeatherCurrentV1: 'read',
+  pexelsPhotosV1: 'read',
   fetchImportImage: 'read',
   fetchImportPageV1: 'read',
   fetchLinkPreview: 'read',
