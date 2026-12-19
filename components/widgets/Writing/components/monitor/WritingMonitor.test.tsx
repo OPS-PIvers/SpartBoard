@@ -197,6 +197,7 @@ describe('WritingMonitorView row actions', () => {
 
 describe('WritingMonitorView support note', () => {
   it('shows a menu on every row and the note only on the marked one', () => {
+    const onRowAction = vi.fn();
     render(
       <WritingMonitorView
         session={session()}
@@ -236,12 +237,30 @@ describe('WritingMonitorView support note', () => {
         classId=""
         onClassChange={vi.fn()}
         onBack={vi.fn()}
+        onRowAction={onRowAction}
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /In progress/ }));
     const triggers = screen.getAllByRole('button', { name: /Actions for/ });
     expect(triggers).toHaveLength(2);
-    fireEvent.click(screen.getByRole('button', { name: 'Actions for Ava Ng' }));
+    const attrs = (el: HTMLElement) =>
+      Object.fromEntries(
+        Array.from(el.attributes)
+          .filter((a) => a.name !== 'aria-label' && a.name !== 'title')
+          .map((a) => [a.name, a.value])
+      );
+    const marked = screen.getByRole('button', { name: 'Actions for Ava Ng' });
+    const plain = screen.getByRole('button', { name: 'Actions for Bo Li' });
+    const clean = (o: Record<string, string>) =>
+      Object.fromEntries(
+        Object.entries(o).filter(([k]) => !k.startsWith('data-tour'))
+      );
+    expect(clean(attrs(marked))).toEqual(clean(attrs(plain)));
+    fireEvent.click(marked);
     expect(screen.getByText(/Reopened by Kim Lee/)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: /No actions right now/ })
+    );
+    expect(onRowAction).not.toHaveBeenCalled();
   });
 });
