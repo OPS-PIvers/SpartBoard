@@ -17,6 +17,8 @@ import {
   readBoardItemPicks,
   recordBoardItemPicks,
   resetBoardItemPickSeeds,
+  restoredBoardItemPicks,
+  showsLibraryItem,
   seedLegacyBoardItemPicks,
 } from './boardItemPicks';
 
@@ -46,6 +48,14 @@ describe('boardItemPickOf', () => {
       'notebook_n'
     );
     expect(boardItemPickOf('projects', { projectId: 'p' })).toBe('project_p');
+    expect(boardItemPickOf('activity-wall', { activeActivityId: 'w' })).toBe(
+      'activityWall_w'
+    );
+  });
+
+  it('keeps the Activity Wall out of the library-item widgets', () => {
+    expect(showsLibraryItem('activity-wall')).toBe(false);
+    expect(showsLibraryItem('quiz')).toBe(true);
   });
 
   it('is null for other widgets and empty selections', () => {
@@ -171,6 +181,11 @@ describe('seedLegacyBoardItemPicks', () => {
             type: 'flashcards',
             config: { presentSetId: 'f1', presentSetOwnerUid: 'co' },
           },
+          { type: 'activity-wall', config: { activeActivityId: 'w1' } },
+          {
+            type: 'activity-wall',
+            config: { activeActivityId: 'w2', activeActivityOwnerUid: 'me' },
+          },
         ],
       },
     };
@@ -226,5 +241,40 @@ describe('seedLegacyBoardItemPicks', () => {
     );
     await expect(seedLegacyBoardItemPicks('me', 'share-1')).resolves.toBe(true);
     expect(fs.setDoc).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('restoredBoardItemPicks', () => {
+  it('picks the teacher’s own items an undo or redo brings back', () => {
+    const before = [
+      { id: 'a', type: 'quiz' as const, config: { selectedQuizId: 'q1' } },
+      {
+        id: 'b',
+        type: 'activity-wall' as const,
+        config: { activeActivityId: 'w2' },
+      },
+    ];
+    const after = [
+      before[0],
+      {
+        id: 'b',
+        type: 'activity-wall' as const,
+        config: { activeActivityId: 'w1', activeActivityOwnerUid: 'me' },
+      },
+      {
+        id: 'c',
+        type: 'activity-wall' as const,
+        config: { activeActivityId: 'w3' },
+      },
+      {
+        id: 'd',
+        type: 'activity-wall' as const,
+        config: { activeActivityId: 'w4', activeActivityOwnerUid: 'co' },
+      },
+    ];
+    expect(restoredBoardItemPicks(before, after, 'me').sort()).toEqual([
+      'activityWall_w1',
+      'activityWall_w3',
+    ]);
   });
 });

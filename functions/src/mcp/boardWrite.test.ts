@@ -978,6 +978,42 @@ describe('edit_board', () => {
     ).toBe(false);
   });
 
+  it('records the activity wall it puts on a live shared board as this teacher’s pick', async () => {
+    const s = seed();
+    s[BOARD] = {
+      ...s[BOARD],
+      linkedShareId: 'sh',
+      linkedShareRole: 'owner',
+      linkedShareEnded: false,
+    };
+    s['shared_boards/sh'] = {
+      originalAuthor: 'u1',
+      intendedMode: 'synced',
+      participants: { u2: { role: 'collaborator' } },
+      widgets: s[BOARD].widgets,
+    };
+    s['users/u1/activity_wall_activities/w1'] = { title: 'Exit ticket' };
+    const { db, docs } = fakeDb(s);
+    const call = await connect(db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      changes: [
+        {
+          op: 'add_widget',
+          type: 'activity-wall',
+          zone_id: 'full',
+          layout_id: 'full',
+          library_item_id: 'w1',
+        },
+      ],
+    });
+    expect(out.error).toBeUndefined();
+    const picks = docs.get('users/u1/board_item_picks/sh')?.items as {
+      isEqual: (o: unknown) => boolean;
+    };
+    expect(picks.isEqual(FieldValue.arrayUnion('activityWall_w1'))).toBe(true);
+  });
+
   it('renames the board in the synced collection it belongs to', async () => {
     const s = seed();
     s[BOARD] = {

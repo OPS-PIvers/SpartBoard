@@ -33,8 +33,17 @@ import {
   syncSharedWallAssignments,
 } from '@/utils/activityWallAssign';
 import { isSandboxed } from '@/utils/tourSandbox';
+import {
+  boardItemPickKey,
+  recordBoardItemPicks,
+  watchBoardItemPick,
+} from '@/utils/boardItemPicks';
 
 const CLEAR_CHUNK_SIZE = 400;
+
+export const LEGACY_WALL_PICKS_CUTOFF_MS = Date.UTC(2027, 0, 31);
+
+const legacyWallPicks = new Set<string>();
 
 export const writeSessionMirror = async (
   uid: string,
@@ -262,6 +271,7 @@ export const useActivityWallSession = (
     sessionId: string | null;
     latestShareCode: string | undefined;
     latestShareId: string | undefined;
+    boardAccessAt?: number;
   }>({ sessionId: null, latestShareCode: undefined, latestShareId: undefined });
 
   useEffect(() => {
@@ -274,6 +284,7 @@ export const useActivityWallSession = (
           sessionId,
           latestShareCode: data?.latestShareCode,
           latestShareId: data?.latestShareId,
+          boardAccessAt: data?.boardAccessAt,
         });
       },
       (err) => {
@@ -323,26 +334,61 @@ export const useActivityWallSession = (
     !knownBoardShareIds.includes(boardShareEntry)
       ? JSON.stringify(knownBoardShareIds)
       : null;
+  const pickKey = entry ? boardItemPickKey('activityWall', entry.id) : null;
   useEffect(() => {
-    if (!accessSessionId || !boardShareEntry || !missingBoardShareKey) return;
-    if (viewAsSuppressesBackgroundWrites()) return;
+    if (!uid || !pickKey || !accessSessionId || !boardShareEntry)
+      return undefined;
+    if (!missingBoardShareKey || viewAsSuppressesBackgroundWrites())
+      return undefined;
     const known = JSON.parse(missingBoardShareKey) as string[];
-    void nextWallBoardShareIds(known, boardShareEntry)
-      .then(async (next) => {
-        if (!next) return;
-        await setDoc(
-          wallBoardAccessDoc(accessSessionId),
-          { boardShareIds: next },
-          { merge: true }
-        );
-        await updateDoc(doc(db, 'activity_wall_sessions', accessSessionId), {
-          boardAccessAt: Date.now(),
-        });
-      })
-      .catch((err) => {
-        console.error('[ActivityWall] Failed to open wall to board:', err);
-      });
-  }, [accessSessionId, boardShareEntry, missingBoardShareKey]);
+    let opening = false;
+    return watchBoardItemPick(
+      uid,
+      boardShareEntry.split('/')[0],
+      pickKey,
+      () => {
+        if (opening) return;
+        opening = true;
+        void nextWallBoardShareIds(known, boardShareEntry)
+          .then(async (next) => {
+            if (!next) return;
+            await setDoc(
+              wallBoardAccessDoc(accessSessionId),
+              { boardShareIds: next },
+              { merge: true }
+            );
+            await updateDoc(
+              doc(db, 'activity_wall_sessions', accessSessionId),
+              { boardAccessAt: Date.now() }
+            );
+          })
+          .catch((err) => {
+            console.error('[ActivityWall] Failed to open wall to board:', err);
+          });
+      }
+    );
+  }, [uid, pickKey, accessSessionId, boardShareEntry, missingBoardShareKey]);
+
+  const legacyAccessAt =
+    shareInfo.sessionId === accessSessionId
+      ? shareInfo.boardAccessAt
+      : undefined;
+  const legacyPickKey =
+    uid &&
+    pickKey &&
+    boardShareEntry &&
+    knownBoardShareIds?.includes(boardShareEntry) &&
+    typeof legacyAccessAt === 'number' &&
+    legacyAccessAt < LEGACY_WALL_PICKS_CUTOFF_MS
+      ? `${uid}/${boardShareEntry.split('/')[0]}/${pickKey}`
+      : null;
+  useEffect(() => {
+    if (!legacyPickKey || legacyWallPicks.has(legacyPickKey)) return;
+    if (viewAsSuppressesBackgroundWrites()) return;
+    legacyWallPicks.add(legacyPickKey);
+    const [owner, shareId, key] = legacyPickKey.split('/');
+    void recordBoardItemPicks(owner, shareId, [key]);
+  }, [legacyPickKey]);
 
   const seededEntryIdRef = useRef<string | null>(null);
   const needsEngagementSeed =

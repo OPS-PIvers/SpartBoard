@@ -91,6 +91,7 @@ import {
   boardItemPickFromPatch,
   boardItemPickOf,
   recordBoardItemPicks,
+  restoredBoardItemPicks,
 } from '@/utils/boardItemPicks';
 import i18n from '@/i18n';
 import { useFirestore, type SharedBoardSnapshot } from '@/hooks/useFirestore';
@@ -6510,6 +6511,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     [markHistoryAfter]
   );
 
+  const historyPickUid = user?.uid;
   const applyHistoryEntry = useCallback(
     (
       entry: WidgetHistoryEntry,
@@ -6522,6 +6524,20 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
       lastUpdateWasSettingsOnly.current = false;
       const current = dashboardsRef.current.find((d) => d.id === id);
+      const pickShareId = current?.linkedShareEnded
+        ? null
+        : current?.linkedShareId;
+      if (current && pickShareId && historyPickUid) {
+        void recordBoardItemPicks(
+          historyPickUid,
+          pickShareId,
+          restoredBoardItemPicks(
+            current.widgets,
+            apply(entry, current.widgets),
+            historyPickUid
+          )
+        );
+      }
       if (current) {
         const kept = new Set(apply(entry, current.widgets).map((w) => w.id));
         for (const w of current.widgets) {
@@ -6542,7 +6558,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       );
       setWidgetHistoryVersion((v) => v + 1);
     },
-    []
+    [historyPickUid]
   );
 
   const isHistoryTargetActive = useCallback(

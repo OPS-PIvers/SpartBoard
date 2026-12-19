@@ -714,6 +714,89 @@ describe('view-only members cannot write the owner wall', () => {
         { boardShareIds: [ENTRY] }
       )
     );
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(
+        doc(ctx.firestore(), `users/${HOST_UID}/board_item_picks/${SHARE_ID}`),
+        {
+          items: [`activityWall_${ACTIVITY_ID}`],
+        }
+      )
+    );
+    await assertSucceeds(
+      setDoc(doc(asTeacher(HOST_UID), path), { boardShareIds: [ENTRY] })
+    );
+  });
+});
+
+describe('a wall opens to a board share only after its owner picked it there', () => {
+  const path = `activity_wall_sessions/${HOST_SESSION}/boardAccess/boards`;
+  const pick = (items: string[], shareId = SHARE_ID) =>
+    testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(
+        doc(ctx.firestore(), `users/${HOST_UID}/board_item_picks/${shareId}`),
+        { items }
+      )
+    );
+
+  it('the owner cannot add a share they never picked the wall on', async () => {
+    await seed({ [HOST_SESSION]: session(HOST_UID) });
+    const db = asTeacher(HOST_UID);
+    await assertFails(setDoc(doc(db, path), { boardShareIds: [ENTRY] }));
+    await pick(['activityWall_other-wall', `quiz_${ACTIVITY_ID}`]);
+    await assertFails(setDoc(doc(db, path), { boardShareIds: [ENTRY] }));
+    await pick([`activityWall_${ACTIVITY_ID}`], OTHER_SHARE_ID);
+    await assertFails(setDoc(doc(db, path), { boardShareIds: [ENTRY] }));
+    await assertFails(approvedQuery(asTeacher(VIEWER_UID), HOST_SESSION));
+  });
+
+  it('a picked share is added, and members then read approved posts', async () => {
+    await seed({ [HOST_SESSION]: session(HOST_UID) });
+    await pick([`activityWall_${ACTIVITY_ID}`]);
+    await assertSucceeds(
+      setDoc(doc(asTeacher(HOST_UID), path), { boardShareIds: [ENTRY] })
+    );
+    await assertSucceeds(approvedQuery(asTeacher(VIEWER_UID), HOST_SESSION));
+  });
+
+  it('a class wall session checks the pick for its wall id', async () => {
+    const classSession = `${HOST_SESSION}__assign-1`;
+    await seed({ [classSession]: { ...session(HOST_UID), id: classSession } });
+    const classPath = `activity_wall_sessions/${classSession}/boardAccess/boards`;
+    await assertFails(
+      setDoc(doc(asTeacher(HOST_UID), classPath), { boardShareIds: [ENTRY] })
+    );
+    await pick([`activityWall_${ACTIVITY_ID}`]);
+    await assertSucceeds(
+      setDoc(doc(asTeacher(HOST_UID), classPath), { boardShareIds: [ENTRY] })
+    );
+  });
+
+  it('an unpicked share cannot ride along with a picked one or behind an existing entry', async () => {
+    await seed({ [HOST_SESSION]: session(HOST_UID, [OTHER_ENTRY]) });
+    await pick([`activityWall_${ACTIVITY_ID}`]);
+    const db = asTeacher(HOST_UID);
+    await assertFails(
+      setDoc(doc(db, path), {
+        boardShareIds: [ENTRY, OTHER_ENTRY, 'share-3/someone'],
+      })
+    );
+    await assertFails(
+      setDoc(doc(db, path), { boardShareIds: [OTHER_ENTRY, ENTRY] })
+    );
+    await assertSucceeds(
+      setDoc(doc(db, path), { boardShareIds: [ENTRY, OTHER_ENTRY] })
+    );
+  });
+
+  it('existing entries stay readable and can be removed without a pick', async () => {
+    await seed({ [HOST_SESSION]: session(HOST_UID, [ENTRY, OTHER_ENTRY]) });
+    await assertSucceeds(getDoc(doc(asTeacher(VIEWER_UID), path)));
+    await assertSucceeds(approvedQuery(asTeacher(VIEWER_UID), HOST_SESSION));
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(HOST_UID), path), {
+        boardShareIds: arrayRemove(OTHER_ENTRY),
+      })
+    );
     await assertSucceeds(
       setDoc(doc(asTeacher(HOST_UID), path), { boardShareIds: [ENTRY] })
     );
@@ -787,6 +870,11 @@ describe('the owner closes walls to a board', () => {
     batch.update(doc(db, `activity_wall_sessions/${HOST_SESSION}`), {
       boardAccessAt: deleteField(),
     });
+    batch.set(
+      doc(db, `users/${HOST_UID}/board_item_picks/${SHARE_ID}`),
+      { items: arrayRemove(`activityWall_${ACTIVITY_ID}`) },
+      { merge: true }
+    );
     await assertSucceeds(batch.commit());
     await assertFails(approvedQuery(asTeacher(VIEWER_UID), HOST_SESSION));
   });

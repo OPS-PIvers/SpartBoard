@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getWidgetShareLink } from '@/utils/widgetShareLinks';
@@ -175,6 +175,7 @@ vi.mock('@/config/firebase', () => ({
 
 vi.mock('firebase/firestore', () => ({
   arrayRemove: vi.fn((...ids: unknown[]) => ({ __arrayRemove: ids })),
+  arrayUnion: vi.fn((...ids: unknown[]) => ({ __arrayUnion: ids })),
   collection: vi.fn((...args: unknown[]) => args.join('/')),
   doc: vi.fn((...args: unknown[]) => ({ __path: args.slice(1).join('/') })),
   onSnapshot: mockOnSnapshot,
@@ -213,6 +214,9 @@ const makeEntry = (
   acceptingResponses: true,
   ...overrides,
 });
+
+const PICKS_PATH = 'users/teacher-1/board_item_picks/share-1';
+const WALL_PICKED = { [PICKS_PATH]: { items: ['activityWall_wall-1'] } };
 
 const baseWidget: WidgetData = {
   id: 'widget-1',
@@ -736,6 +740,7 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
     mockRecordedHost.current = null;
     mockLibraryEntries.current = [makeEntry()];
     sessionDocData = {
+      ...WALL_PICKED,
       'activity_wall_sessions/teacher-1_wall-1/boardAccess/boards': {
         boardShareIds: [],
       },
@@ -1015,6 +1020,7 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
   it("lists the board in the owner's private access doc so members can read it", async () => {
     mockLibraryEntries.current = [makeEntry()];
     sessionDocData = {
+      ...WALL_PICKED,
       'activity_wall_sessions/teacher-1_wall-1/boardAccess/boards': {
         boardShareIds: ['old-share/x'],
       },
@@ -1052,6 +1058,7 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
     mockRecordedHost.current = 'recorded-host';
     mockLibraryEntries.current = [makeEntry()];
     sessionDocData = {
+      ...WALL_PICKED,
       'activity_wall_sessions/teacher-1_wall-1/boardAccess/boards': {
         boardShareIds: [],
       },
@@ -1073,6 +1080,7 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
     mockRecordedHost.current = 'host-1';
     mockLibraryEntries.current = [makeEntry()];
     sessionDocData = {
+      ...WALL_PICKED,
       'activity_wall_sessions/teacher-1_wall-1/boardAccess/boards': {
         boardShareIds: [],
       },
@@ -1097,6 +1105,7 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
       data: () => ({ originalAuthor: 'host-1' }),
     });
     sessionDocData = {
+      ...WALL_PICKED,
       'activity_wall_sessions/teacher-1_wall-1/boardAccess/boards': {
         boardShareIds: ['a/x', 'b/x', 'c/x'],
       },
@@ -1140,9 +1149,115 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
     );
   });
 
+  it("never opens the wall to the board when the owner didn't pick it there", async () => {
+    mockLibraryEntries.current = [makeEntry()];
+    sessionDocData = {
+      [PICKS_PATH]: { items: ['activityWall_wall-2', 'quiz_wall-1'] },
+      'activity_wall_sessions/teacher-1_wall-1/boardAccess/boards': {
+        boardShareIds: [],
+      },
+    };
+    renderWidget();
+    await screen.findByText('Warm Up');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(mockSetDoc).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        __path: 'activity_wall_sessions/teacher-1_wall-1/boardAccess/boards',
+      }),
+      expect.anything(),
+      expect.anything()
+    );
+    expect(mockUpdateDoc).not.toHaveBeenCalled();
+  });
+
+  it('opens the wall once the owner pick arrives', async () => {
+    mockLibraryEntries.current = [makeEntry()];
+    sessionDocData = {
+      'activity_wall_sessions/teacher-1_wall-1/boardAccess/boards': {
+        boardShareIds: [],
+      },
+    };
+    const pickListener = () =>
+      mockOnSnapshot.mock.calls.find(
+        ([ref]) => (ref as { __path?: string }).__path === PICKS_PATH
+      )?.[1] as ((snap: unknown) => void) | undefined;
+    renderWidget();
+    await screen.findByText('Warm Up');
+    await waitFor(() => expect(pickListener()).toBeDefined());
+    expect(mockSetDoc).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        __path: 'activity_wall_sessions/teacher-1_wall-1/boardAccess/boards',
+      }),
+      expect.anything(),
+      expect.anything()
+    );
+    act(() => {
+      pickListener()?.({
+        exists: () => true,
+        data: () => ({ items: ['activityWall_wall-1'] }),
+      });
+    });
+    await waitFor(() =>
+      expect(mockSetDoc).toHaveBeenCalledWith(
+        expect.objectContaining({
+          __path: 'activity_wall_sessions/teacher-1_wall-1/boardAccess/boards',
+        }),
+        { boardShareIds: ['share-1/host-1'] },
+        { merge: true }
+      )
+    );
+  });
+
+  it('records a pick for a wall already open to the board before picks existed', async () => {
+    mockLibraryEntries.current = [makeEntry({ id: 'wall-legacy' })];
+    sessionDocData = {
+      'activity_wall_sessions/teacher-1_wall-legacy': { boardAccessAt: 1 },
+      'activity_wall_sessions/teacher-1_wall-legacy/boardAccess/boards': {
+        boardShareIds: ['share-1/host-1'],
+      },
+    };
+    render(
+      <ActivityWallWidget
+        widget={{ ...baseWidget, config: { activeActivityId: 'wall-legacy' } }}
+      />
+    );
+    await waitFor(() =>
+      expect(mockSetDoc).toHaveBeenCalledWith(
+        expect.objectContaining({ __path: PICKS_PATH }),
+        { items: { __arrayUnion: ['activityWall_wall-legacy'] } },
+        { merge: true }
+      )
+    );
+  });
+
+  it('records no pick for an open wall the owner listed after picks shipped', async () => {
+    mockLibraryEntries.current = [makeEntry({ id: 'wall-new' })];
+    sessionDocData = {
+      'activity_wall_sessions/teacher-1_wall-new': {
+        boardAccessAt: Date.UTC(2027, 1, 1),
+      },
+      'activity_wall_sessions/teacher-1_wall-new/boardAccess/boards': {
+        boardShareIds: ['share-1/host-1'],
+      },
+    };
+    render(
+      <ActivityWallWidget
+        widget={{ ...baseWidget, config: { activeActivityId: 'wall-new' } }}
+      />
+    );
+    await screen.findByText('Warm Up');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(mockSetDoc).not.toHaveBeenCalledWith(
+      expect.objectContaining({ __path: PICKS_PATH }),
+      expect.anything(),
+      expect.anything()
+    );
+  });
+
   it("doesn't rewrite the list when the board is already on it", async () => {
     mockLibraryEntries.current = [makeEntry()];
     sessionDocData = {
+      ...WALL_PICKED,
       'activity_wall_sessions/teacher-1_wall-1/boardAccess/boards': {
         boardShareIds: ['other-board', 'share-1/host-1'],
       },
@@ -1194,6 +1309,7 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
   it("uses its own board's share, not the active board's, when mounted hidden", async () => {
     mockLibraryEntries.current = [makeEntry()];
     sessionDocData = {
+      ...WALL_PICKED,
       'activity_wall_sessions/teacher-1_wall-1/boardAccess/boards': {
         boardShareIds: [],
       },

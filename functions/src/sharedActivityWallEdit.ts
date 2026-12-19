@@ -294,14 +294,21 @@ export async function handleSaveSharedActivityWall(
     .doc(input.ownerUid)
     .collection('activity_wall_activities')
     .doc(input.activityId);
+  const picksRef = db
+    .collection('users')
+    .doc(input.ownerUid)
+    .collection('board_item_picks')
+    .doc(input.shareId);
 
   return db.runTransaction(async (tx) => {
-    const [shareSnap, sessionSnap, accessSnap, entrySnap] = await Promise.all([
-      tx.get(shareRef),
-      tx.get(sessionRef),
-      tx.get(accessRef),
-      tx.get(entryRef),
-    ]);
+    const [shareSnap, sessionSnap, accessSnap, entrySnap, picksSnap] =
+      await Promise.all([
+        tx.get(shareRef),
+        tx.get(sessionRef),
+        tx.get(accessRef),
+        tx.get(entryRef),
+        tx.get(picksRef),
+      ]);
     if (!shareSnap.exists)
       throw new HttpsError('not-found', 'This board is no longer shared.');
     const share: Record<string, unknown> = shareSnap.data() ?? {};
@@ -318,7 +325,11 @@ export async function handleSaveSharedActivityWall(
       throw new HttpsError('not-found', 'Wall not found.');
     const access: Record<string, unknown> = accessSnap.data() ?? {};
     const entryKey = `${input.shareId}/${String(share.originalAuthor)}`;
-    if (!storedIds(access.boardShareIds).includes(entryKey))
+    const picks: Record<string, unknown> = picksSnap.data() ?? {};
+    if (
+      !storedIds(access.boardShareIds).includes(entryKey) ||
+      !storedIds(picks.items).includes(`activityWall_${input.activityId}`)
+    )
       throw new HttpsError('permission-denied', 'Wall not on this board.');
     const entry: Record<string, unknown> = entrySnap.data() ?? {};
 
