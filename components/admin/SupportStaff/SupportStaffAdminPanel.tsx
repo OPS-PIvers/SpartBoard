@@ -180,6 +180,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
     null
   );
   const [district, setDistrict] = useState(false);
+  const [truncated, setTruncated] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
@@ -216,6 +217,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
         if (!live) return;
         setEntries(res.entries);
         setDistrict(res.district);
+        setTruncated(res.truncated);
         setLoadError(null);
       },
       (err: unknown) => {
@@ -868,6 +870,11 @@ export const SupportStaffAdminPanel: React.FC = () => {
               ))}
           </div>
         </div>
+        {truncated && !loadError && (
+          <p role="status" className="text-sm text-amber-700 mb-2">
+            Some students could not be loaded. Reload the page to try again.
+          </p>
+        )}
         {loadError ? (
           <p role="alert" className="text-sm text-brand-red-primary">
             {loadError}
