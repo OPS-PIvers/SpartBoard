@@ -1,26 +1,36 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockGetDocs, mockGetDoc, mockUpdate, mockCommit } = vi.hoisted(() => ({
-  mockGetDocs: vi.fn(),
-  mockGetDoc: vi.fn(),
-  mockUpdate: vi.fn(),
-  mockCommit: vi.fn(),
-}));
+const { mockGetDocs, mockGetDoc, mockUpdate, mockSet, mockCommit } = vi.hoisted(
+  () => ({
+    mockGetDocs: vi.fn(),
+    mockGetDoc: vi.fn(),
+    mockUpdate: vi.fn(),
+    mockSet: vi.fn(),
+    mockCommit: vi.fn(),
+  })
+);
 
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 
 vi.mock('firebase/firestore', () => ({
   arrayRemove: vi.fn((...ids: unknown[]) => ({ __arrayRemove: ids })),
+  arrayUnion: vi.fn(),
+  onSnapshot: vi.fn(),
+  setDoc: vi.fn(),
   deleteField: vi.fn(() => '__deleteField'),
   collection: vi.fn((_db: unknown, path: string) => path),
-  doc: vi.fn((parent: { __path: string }, ...segments: string[]) => ({
-    __path: [parent.__path, ...segments].join('/'),
+  doc: vi.fn((parent: { __path?: string }, ...segments: string[]) => ({
+    __path: [parent.__path, ...segments].filter(Boolean).join('/'),
   })),
   getDoc: mockGetDoc,
   getDocs: mockGetDocs,
   query: vi.fn((...args: unknown[]) => args),
   where: vi.fn((...args: unknown[]) => args),
-  writeBatch: vi.fn(() => ({ update: mockUpdate, commit: mockCommit })),
+  writeBatch: vi.fn(() => ({
+    update: mockUpdate,
+    set: mockSet,
+    commit: mockCommit,
+  })),
 }));
 
 import { closeWallsToBoard } from './activityWallBoardAccess';
@@ -76,6 +86,12 @@ describe('closeWallsToBoard', () => {
       { boardAccessAt: expect.any(Number) as number }
     );
     expect(mockGetDoc).toHaveBeenCalledTimes(2);
+    expect(mockSet).toHaveBeenCalledTimes(1);
+    expect(mockSet).toHaveBeenCalledWith(
+      { __path: 'users/teacher-1/board_item_picks/share-1' },
+      { items: { __arrayRemove: ['activityWall_removed'] } },
+      { merge: true }
+    );
   });
 
   it('closes every wall when nothing is kept', async () => {

@@ -10,6 +10,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
+import { boardItemPickKey } from '@/utils/boardItemPicks';
 
 export const closeWallsToBoard = async (
   uid: string,
@@ -42,6 +43,13 @@ export const closeWallsToBoard = async (
       if (listed.length === 0) return;
       const batch = writeBatch(db);
       batch.update(accessRef, { boardShareIds: arrayRemove(...listed) });
+      if (typeof activityId === 'string' && activityId) {
+        batch.set(
+          doc(db, 'users', uid, 'board_item_picks', boardShareId),
+          { items: arrayRemove(boardItemPickKey('activityWall', activityId)) },
+          { merge: true }
+        );
+      }
       batch.update(session.ref, {
         boardAccessAt:
           listed.length === all.length ? deleteField() : Date.now(),

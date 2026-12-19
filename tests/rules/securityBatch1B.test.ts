@@ -95,7 +95,7 @@ const post = (id: string, overrides: Record<string, unknown> = {}) => ({
   authorUid: STUDENT_UID,
   isGuest: false,
   participantLabel: 'Anonymous',
-  submittedAt: 1_700_000,
+  submittedAt: Date.now(),
   status: 'pending',
   ...overrides,
 });

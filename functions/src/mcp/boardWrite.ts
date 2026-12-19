@@ -225,6 +225,7 @@ const PICK_KINDS: Readonly<Record<string, string>> = {
   video_activity: 'videoActivity',
   flashcard_set: 'flashcards',
   guided_learning: 'guidedLearning',
+  activity_wall: 'activityWall',
 };
 
 async function openSession(

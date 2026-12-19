@@ -15,6 +15,7 @@ import {
   UPLOADS_COLLECTION,
   archiveProjectUploadCore,
   enqueueProjectStorageCleanup,
+  hasProjectUploadStoragePrefix,
   type ArchiveProjectUploadRequest,
 } from './projectUploadArchive';
 import {
@@ -83,7 +84,7 @@ export function isStuckProjectUpload(
   const swept =
     typeof data.sweepAttemptedAt === 'number' ? data.sweepAttemptedAt : 0;
   const lastTouched = Math.max(started, attempted, uploaded, swept);
-  if (lastTouched === 0) return false;
+  if (lastTouched <= 0) return true;
   const attempts =
     typeof data.attemptCount === 'number' ? data.attemptCount : 0;
   const sweeps =
@@ -119,6 +120,8 @@ function projectUploadIds(
   return { runId: runRef.id, groupId: groupRef.id, uploadId: ref.id };
 }
 
+class UnarchivableUploadError extends Error {}
+
 function errorCode(err: unknown): string {
   const code: unknown =
     typeof err === 'object' && err !== null
@@ -133,7 +136,8 @@ export async function settleIfUnrecoverable(
   err: unknown,
   now: number
 ): Promise<boolean> {
-  const notFound = errorCode(err) === 'not-found';
+  const notFound =
+    errorCode(err) === 'not-found' || err instanceof UnarchivableUploadError;
   try {
     return await db.runTransaction(async (tx) => {
       const fresh = await tx.get(ref);
@@ -207,6 +211,25 @@ async function retryStuckUploads(
       if (!ids) continue;
       summary.scanned++;
       const data = (docSnap.data() ?? {}) as Record<string, unknown>;
+      const storagePath =
+        typeof data.storagePath === 'string' ? data.storagePath : '';
+      if (
+        !hasProjectUploadStoragePrefix(
+          storagePath,
+          ids.runId,
+          ids.groupId,
+          ids.uploadId
+        )
+      ) {
+        const settled = await settleIfUnrecoverable(
+          db,
+          docSnap.ref,
+          new UnarchivableUploadError('Upload path is not its own.'),
+          now
+        );
+        if (settled) summary.settledLost++;
+        continue;
+      }
       if (!isStuckProjectUpload(data, now)) continue;
       const sweeps =
         typeof data.sweepAttempts === 'number' ? data.sweepAttempts : 0;

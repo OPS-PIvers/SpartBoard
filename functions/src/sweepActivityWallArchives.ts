@@ -11,6 +11,7 @@ import {
   SUBMISSIONS_COLLECTION,
   archiveActivityWallMediaCore,
   buildDefaultWallArchiveDeps,
+  hasActivityWallStoragePrefix,
 } from './activityWallArchive';
 import {
   GROUPS_COLLECTION,
@@ -24,6 +25,9 @@ type Firestore = admin.firestore.Firestore;
 
 export const STUCK_SUBMISSION_AGE_MS = 10 * 60 * 1000;
 export const MAX_SUBMISSIONS_PER_RUN = 500;
+export const MAX_STRAGGLERS_SCANNED_PER_RUN = 5000;
+export const CONSENT_RETRY_BACKOFF_MS = 24 * 60 * 60 * 1000;
+export const STRAGGLER_CURSOR_DOC = '_straggler_cursor';
 export const SUBMISSION_PAGE_SIZE = 100;
 export const MAX_CLEANUP_RETRIES_PER_RUN = 200;
 export const CLEANUP_BUDGET_MS = 180 * 1000;
@@ -55,6 +59,7 @@ export interface WallSweepSummary {
   retried: number;
   recovered: number;
   stillStuck: number;
+  settled: number;
   objectsScanned: number;
   objectsDeleted: number;
   markedLost: number;
@@ -75,7 +80,11 @@ export function isStuckSubmission(
     typeof data?.submittedAt === 'number' ? data.submittedAt : 0;
   const lastTouched = Math.max(started, attempted, submitted);
   if (lastTouched === 0) return false;
-  return now - lastTouched >= STUCK_SUBMISSION_AGE_MS;
+  const wait =
+    data?.archiveError === 'needs-consent'
+      ? CONSENT_RETRY_BACKOFF_MS
+      : STUCK_SUBMISSION_AGE_MS;
+  return now - lastTouched >= wait;
 }
 
 export function parseMediaObjectName(
@@ -108,33 +117,110 @@ export function isOrphanedObject(
   return submission.storagePath !== objectName;
 }
 
+async function settleUnarchivable(
+  docSnap: admin.firestore.QueryDocumentSnapshot,
+  sessionId: string,
+  data: Record<string, unknown>
+): Promise<boolean> {
+  const storagePath =
+    typeof data.storagePath === 'string' ? data.storagePath : '';
+  if (!storagePath) {
+    await docSnap.ref.update({
+      archiveStatus: admin.firestore.FieldValue.delete(),
+    });
+    return true;
+  }
+  if (!storagePath.startsWith(`${ACTIVITY_WALL_MEDIA_ROOT}/`)) return false;
+  if (hasActivityWallStoragePrefix(storagePath, sessionId, docSnap.id)) {
+    return false;
+  }
+  await docSnap.ref.update({
+    archiveStatus: 'lost',
+    archiveError: 'Submission storage path is outside this wall.',
+  });
+  return true;
+}
+
+interface StragglerCursor {
+  path: string;
+  submittedAt: number | null;
+}
+
+async function loadStragglerCursor(db: Firestore): Promise<StragglerCursor> {
+  const data = (
+    await db
+      .collection(CLEANUP_QUEUE_COLLECTION)
+      .doc(STRAGGLER_CURSOR_DOC)
+      .get()
+  ).data();
+  return {
+    path: typeof data?.path === 'string' ? data.path : '',
+    submittedAt:
+      typeof data?.submittedAt === 'number' ? data.submittedAt : null,
+  };
+}
+
 async function retryStragglers(
   db: Firestore,
   deps: WallSweepDeps,
   summary: WallSweepSummary,
   now: number
 ): Promise<void> {
-  let cursor: admin.firestore.QueryDocumentSnapshot | null = null;
-  while (summary.scanned < MAX_SUBMISSIONS_PER_RUN) {
+  const saved = await loadStragglerCursor(db);
+  let after: admin.firestore.DocumentSnapshot | number | null = null;
+  if (saved.path) {
+    const snap = await db.doc(saved.path).get();
+    after = snap.exists ? snap : saved.submittedAt;
+  }
+  let next: StragglerCursor = { path: '', submittedAt: null };
+  let exhausted = false;
+  scan: while (
+    summary.scanned < MAX_STRAGGLERS_SCANNED_PER_RUN &&
+    summary.retried < MAX_SUBMISSIONS_PER_RUN
+  ) {
     let query = db
       .collectionGroup(SUBMISSIONS_COLLECTION)
       .where('archiveStatus', 'in', ['firebase', 'failed', 'syncing'])
       .orderBy('submittedAt')
       .limit(SUBMISSION_PAGE_SIZE);
-    if (cursor) query = query.startAfter(cursor);
+    if (after !== null) query = query.startAfter(after);
     const page = await query.get();
-    if (page.empty) break;
-    cursor = page.docs[page.docs.length - 1] ?? null;
+    if (page.empty) {
+      exhausted = true;
+      break;
+    }
+    after = page.docs[page.docs.length - 1] ?? null;
 
     for (const docSnap of page.docs) {
+      if (
+        summary.scanned >= MAX_STRAGGLERS_SCANNED_PER_RUN ||
+        summary.retried >= MAX_SUBMISSIONS_PER_RUN
+      ) {
+        break scan;
+      }
+      const data = (docSnap.data() ?? {}) as Record<string, unknown>;
+      next = {
+        path: docSnap.ref.path,
+        submittedAt:
+          typeof data.submittedAt === 'number' ? data.submittedAt : null,
+      };
       const sessionRef = docSnap.ref.parent.parent;
       if (!sessionRef || sessionRef.parent.id !== SESSIONS_COLLECTION) continue;
       summary.scanned++;
-      const data = (docSnap.data() ?? {}) as Record<string, unknown>;
-      if (typeof data.storagePath !== 'string' || !data.storagePath) continue;
+      const settled = await settleUnarchivable(
+        docSnap,
+        sessionRef.id,
+        data
+      ).catch(() => false);
+      if (settled) {
+        summary.settled++;
+        continue;
+      }
+      if (typeof data.storagePath !== 'string') continue;
       if (!data.storagePath.startsWith(`${ACTIVITY_WALL_MEDIA_ROOT}/`)) {
         continue;
       }
+      if (data.status === 'pending') continue;
       if (!isStuckSubmission(data, now)) continue;
       summary.retried++;
       try {
@@ -148,7 +234,17 @@ async function retryStragglers(
       }
     }
 
-    if (page.size < SUBMISSION_PAGE_SIZE) break;
+    if (page.size < SUBMISSION_PAGE_SIZE) {
+      exhausted = true;
+      break;
+    }
+  }
+  if (exhausted) next = { path: '', submittedAt: null };
+  if (next.path !== saved.path) {
+    await db
+      .collection(CLEANUP_QUEUE_COLLECTION)
+      .doc(STRAGGLER_CURSOR_DOC)
+      .set(next);
   }
 }
 
@@ -411,6 +507,7 @@ export async function runSweepActivityWallArchives(
     retried: 0,
     recovered: 0,
     stillStuck: 0,
+    settled: 0,
     objectsScanned: 0,
     objectsDeleted: 0,
     markedLost: 0,

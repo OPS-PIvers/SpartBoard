@@ -9,7 +9,6 @@ const DUMMY_ENV = [
   'VITE_FIREBASE_MESSAGING_SENDER_ID',
   'VITE_FIREBASE_APP_ID',
   'VITE_GOOGLE_CLIENT_ID',
-  'VITE_OPENWEATHER_API_KEY',
 ];
 
 export default defineConfig({

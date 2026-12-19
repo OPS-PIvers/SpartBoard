@@ -73,6 +73,7 @@ const SHARE = 'shared_boards/share-1';
 const SESSION = 'activity_wall_sessions/owner-1_wall-1';
 const ACCESS = `${SESSION}/boardAccess/boards`;
 const ENTRY = 'users/owner-1/activity_wall_activities/wall-1';
+const PICKS = 'users/owner-1/board_item_picks/share-1';
 
 const caller = (
   over: Partial<SharedWallEditCaller> = {}
@@ -86,9 +87,16 @@ const caller = (
 });
 
 function seed(
-  over: { share?: Doc; session?: Doc; access?: Doc; entry?: Doc } = {}
+  over: {
+    share?: Doc;
+    session?: Doc;
+    access?: Doc;
+    entry?: Doc;
+    picks?: Doc;
+  } = {}
 ) {
   return {
+    [PICKS]: { items: ['quiz_q1', 'activityWall_wall-1'], ...over.picks },
     [SHARE]: {
       originalAuthor: 'owner-1',
       intendedMode: 'synced',
@@ -348,6 +356,23 @@ describe('handleSaveSharedActivityWall', () => {
       'permission-denied'
     );
     expect(docs[ENTRY].title).toBe('Old');
+  });
+
+  it('denies when the owner never picked the wall on this board', async () => {
+    for (const items of [[], ['activityWall_other-wall'], ['quiz_wall-1']]) {
+      const docs = seed({ picks: { items } });
+      await expectCode(
+        handleSaveSharedActivityWall(makeDeps(docs), caller(), input()),
+        'permission-denied'
+      );
+      expect(docs[ENTRY].title).toBe('Old');
+    }
+    const docs = seed();
+    delete docs[PICKS];
+    await expectCode(
+      handleSaveSharedActivityWall(makeDeps(docs), caller(), input()),
+      'permission-denied'
+    );
   });
 
   it('denies an entry pinned to another host, as after a share id is re-created', async () => {

@@ -50,7 +50,6 @@ import { useDialog } from '@/context/useDialog';
 import { ListPresetRow } from './ListPresetRow';
 import { GridPresetCard } from './GridPresetCard';
 import { StockPhotoPicker, type StockPhotoSelection } from './StockPhotoPicker';
-import { isPexelsConfigured } from '@/utils/pexelsService';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import type { BatchResult } from '@/components/common/imagePicker/useImageSources';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -700,16 +699,14 @@ export const BackgroundManager: React.FC = () => {
             >
               Restore Defaults
             </Button>
-            {isPexelsConfigured() && (
-              <Button
-                variant="secondary"
-                {...tourAttr('admin.backgrounds.stock-photos')}
-                onClick={() => setShowStockPicker(true)}
-                icon={<ImageIcon size={16} />}
-              >
-                Stock Photos
-              </Button>
-            )}
+            <Button
+              variant="secondary"
+              {...tourAttr('admin.backgrounds.stock-photos')}
+              onClick={() => setShowStockPicker(true)}
+              icon={<ImageIcon size={16} />}
+            >
+              Stock Photos
+            </Button>
           </div>
 
           <Button
