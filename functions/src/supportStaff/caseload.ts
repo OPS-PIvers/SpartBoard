@@ -69,7 +69,7 @@ const TITLE_FIELDS: Record<CaseloadKind, string[]> = {
   writing: ['title'],
 };
 
-const SESSION_FIELDS = [
+export const SESSION_FIELDS = [
   'teacherUid',
   'rosterIds',
   'classIds',
@@ -100,6 +100,7 @@ const SESSION_FIELDS = [
   'studentAccess',
   'studentAccessFrom',
   'studentLetIn',
+  'pausedStudents',
   'absentUntil',
   'studentWindows',
   'dueLocks',
