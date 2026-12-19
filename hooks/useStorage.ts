@@ -85,7 +85,7 @@ export const useStorage = () => {
   };
 
   const uploadBackgroundImage = async (
-    userId: string,
+    _userId: string,
     file: File
   ): Promise<string> => {
     if (driveService) {
@@ -296,7 +296,7 @@ export const useStorage = () => {
   };
 
   const uploadHotspotImage = async (
-    userId: string,
+    _userId: string,
     file: File
   ): Promise<string> => {
     if (driveService) {
@@ -318,7 +318,7 @@ export const useStorage = () => {
   };
 
   const uploadScreenshot = async (
-    userId: string,
+    _userId: string,
     blob: Blob
   ): Promise<string> => {
     if (driveService) {
@@ -468,7 +468,7 @@ export const useStorage = () => {
   };
 
   const uploadPdf = async (
-    userId: string,
+    _userId: string,
     file: File
   ): Promise<{ url: string; storagePath: string }> => {
     if (driveService) {
