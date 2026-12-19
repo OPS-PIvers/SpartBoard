@@ -197,8 +197,8 @@ describe('quizGradeDoc', () => {
     points: { earned: 1, possible: 2, attempt: 2 },
   };
   const verdicts = [
-    { questionId: 'q0', answer: 'a', isCorrect: true },
-    { questionId: 'q1', answer: 'a', isCorrect: false },
+    { questionId: 'q0', answer: 'a', answeredAt: 1, isCorrect: true },
+    { questionId: 'q1', answer: 'a', answeredAt: 2, isCorrect: false },
   ];
 
   it('keeps verdicts and grading off the doc unless responses are shown', () => {
@@ -327,7 +327,9 @@ describe('useQuizAssignments writes the grade doc beside the response', () => {
       score: 50,
       scorePoints: { earned: 1, possible: 2, attempt: 2 },
       grading: { q1: grade },
-      answers: [{ questionId: 'q0', answer: 'a', isCorrect: true }],
+      answers: [
+        { questionId: 'q0', answer: 'a', answeredAt: 1, isCorrect: true },
+      ],
     });
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
     await act(async () => {
