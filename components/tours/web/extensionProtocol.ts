@@ -1,3 +1,4 @@
+import { isAllowedLocatorCss } from './locatorCss';
 import {
   WEB_TOUR_ATTR_KEYS,
   type WebTourAction,
@@ -413,6 +414,7 @@ function parseLocator(v: unknown): WebTourLocator | null {
     if (!optStr(v[key], MAX_CLUE)) return null;
     if (v[key]) out[key] = v[key];
   }
+  if (out.css && !isAllowedLocatorCss(out.css)) delete out.css;
   if (v.attrs !== undefined) {
     const a = v.attrs;
     if (!isPlainObject(a) || !onlyKeys(a, WEB_TOUR_ATTR_KEYS)) return null;

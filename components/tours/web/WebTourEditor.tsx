@@ -94,6 +94,7 @@ import {
   applyFix,
   clearFoundSuggestion,
   dismissFix,
+  localCheckSuggestion,
   recordCheckSuggestion,
   runSuggestions,
   suggestionFor,
@@ -278,6 +279,15 @@ const WebTourEditorBody: React.FC<{
   const [onSite, setOnSite] = useState(false);
   const [viaPanel, setViaPanel] = useState(false);
   const retaking = useRef(new Set<string>());
+  const [ownFixes, setOwnFixes] = useState<Record<string, WebTourSuggestion>>(
+    {}
+  );
+  const forgetOwnFix = (stepId: string) =>
+    setOwnFixes((cur) => {
+      if (!cur[stepId]) return cur;
+      const { [stepId]: _gone, ...rest } = cur;
+      return rest;
+    });
 
   useEffect(() => {
     let cancelled = false;
@@ -310,12 +320,26 @@ const WebTourEditorBody: React.FC<{
     onStart: (sig) => saveCheck((s) => startCheckRun(s, uid, sig)),
     onResult: (sig, stepId, result) => {
       saveCheck((s) => recordCheckResult(s, sig, stepId, result));
-      if (result === 'found') saveFixes((s) => clearFoundSuggestion(s, stepId));
+      if (result === 'found') {
+        forgetOwnFix(stepId);
+        saveFixes((s) => clearFoundSuggestion(s, stepId));
+      }
     },
-    onSuggest: (sig, stepId, locator) =>
+    onSuggest: (sig, stepId, locator) => {
+      const at = Date.now();
+      const own = localCheckSuggestion(
+        latest.current,
+        sig,
+        stepId,
+        locator,
+        at,
+        matcher
+      );
+      if (own) setOwnFixes((cur) => ({ ...cur, [stepId]: own }));
       saveFixes((s) =>
-        recordCheckSuggestion(s, sig, stepId, locator, Date.now(), matcher)
-      ),
+        recordCheckSuggestion(s, sig, stepId, locator, at, matcher)
+      );
+    },
     onStatus: setStatus,
     summary: () => {
       const results = currentCheckResults(latest.current) ?? {};
@@ -513,7 +537,7 @@ const WebTourEditorBody: React.FC<{
   );
   const fixes = new Map(
     steps.flatMap((s) => {
-      const fix = suggestionFor(set, s, fromRuns);
+      const fix = suggestionFor(set, s, fromRuns, ownFixes[s.id]);
       return fix ? [[s.id, fix] as const] : [];
     })
   );
@@ -1173,10 +1197,12 @@ const WebTourEditorBody: React.FC<{
           onFix={() => fixOnSite(step, index)}
           onUseFix={() => {
             const fix = fixes.get(step.id);
+            forgetOwnFix(step.id);
             if (fix) change((s) => applyFix(s, step.id, fix));
           }}
           onDismissFix={() => {
             const fix = fixes.get(step.id);
+            forgetOwnFix(step.id);
             if (fix) saveFixes((s) => dismissFix(s, step.id, fix));
           }}
         />

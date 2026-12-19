@@ -78,7 +78,8 @@ export function suggestionFor(
     'webSuggestions' | 'webFixDismissed' | 'webTourChecked'
   >,
   step: GuidedLearningStep,
-  fromRuns: ReadonlyMap<string, WebTourSuggestion>
+  fromRuns: ReadonlyMap<string, WebTourSuggestion>,
+  local?: WebTourSuggestion
 ): WebTourSuggestion | null {
   const locator = step.web?.locator;
   if (!locator) return null;
@@ -93,6 +94,7 @@ export function suggestionFor(
   const foundSince =
     set.webTourChecked?.results[step.id] === 'found' ||
     isConfirmedWeak(set.webTourChecked, step);
+  if (!foundSince && usable(local)) return local ?? null;
   if (!foundSince && usable(check)) return check ?? null;
   const run = fromRuns.get(step.id);
   return usable(run) ? (run ?? null) : null;
@@ -154,6 +156,36 @@ export const clearFoundSuggestion = (
     ? { ...set, webSuggestions: withoutStep(set.webSuggestions, stepId) }
     : set;
 
+function checkSuggestionFrom(
+  set: GuidedLearningSet,
+  sig: string,
+  stepId: string,
+  locator: WebTourLocator,
+  at: number,
+  clues: typeof runFixClues,
+  matcher: NameMatcher | null
+): WebTourSuggestion | null {
+  const step = set.steps.find((s) => s.id === stepId);
+  if (!step?.web || targetsSignature(set) !== sig) return null;
+  return {
+    locator: clues(scrubLocator(locator), step.web.locator, matcher),
+    source: 'check',
+    count: 1,
+    at,
+    base: fixKey(step.web.locator),
+  };
+}
+
+export const localCheckSuggestion = (
+  set: GuidedLearningSet,
+  sig: string,
+  stepId: string,
+  locator: WebTourLocator,
+  at: number,
+  matcher: NameMatcher | null = null
+): WebTourSuggestion | null =>
+  checkSuggestionFrom(set, sig, stepId, locator, at, checkFixClues, matcher);
+
 export function recordCheckSuggestion(
   set: GuidedLearningSet,
   sig: string,
@@ -162,22 +194,20 @@ export function recordCheckSuggestion(
   at: number,
   matcher: NameMatcher | null = null
 ): GuidedLearningSet {
-  const step = set.steps.find((s) => s.id === stepId);
-  if (!step?.web || targetsSignature(set) !== sig) return set;
-  const clues = checkFixClues(scrubLocator(locator), step.web.locator, matcher);
+  const shared = checkSuggestionFrom(
+    set,
+    sig,
+    stepId,
+    locator,
+    at,
+    runFixClues,
+    matcher
+  );
+  if (!shared) return set;
   const old = set.webSuggestions?.[stepId];
-  if (old && fixKey(old.locator) === fixKey(clues)) return set;
+  if (old && fixKey(old.locator) === fixKey(shared.locator)) return set;
   return {
     ...set,
-    webSuggestions: {
-      ...set.webSuggestions,
-      [stepId]: {
-        locator: clues,
-        source: 'check',
-        count: 1,
-        at,
-        base: fixKey(step.web.locator),
-      },
-    },
+    webSuggestions: { ...set.webSuggestions, [stepId]: shared },
   };
 }

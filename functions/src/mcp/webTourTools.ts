@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isAllowedLocatorCss } from '../webTourLocatorCss';
 import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
@@ -507,9 +508,9 @@ export function writtenLocator(
   }
   const css = (raw.css ?? '').trim();
   if (css) {
-    if (/[{};<\n\r]/.test(css))
+    if (!isAllowedLocatorCss(css))
       throw new ToolError(
-        `${at} locator.css must be one CSS selector, such as [data-tour="import-notice.open"].`
+        `${at} locator.css must be SpartBoard's [data-tour="..."] selector or a path of tags, #ids, .classes, > and :nth-of-type(n), such as main > div.toolbar > button:nth-of-type(2). Use attrs for other attributes.`
       );
     checkText(`${at} locator.css`, css, warnings);
     out.css = css;

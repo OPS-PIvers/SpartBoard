@@ -1,4 +1,5 @@
 import { webTourTextHits } from './webTourStudentData';
+import { isAllowedLocatorCss } from '../webTourLocatorCss';
 
 export const MIN_TEACHER_RUNS = 2;
 
@@ -38,7 +39,7 @@ export function runFixClues(fix: Obj, recorded: Obj): Obj {
   if (typeof fix.role === 'string' && ROLE.test(fix.role)) out.role = fix.role;
   for (const k of ['name', 'text', 'heading'] as const)
     if (str(recorded[k])) out[k] = recorded[k];
-  if (clean(fix.css)) out.css = fix.css;
+  if (clean(fix.css) && isAllowedLocatorCss(fix.css)) out.css = fix.css;
   const fromRecorded = isObj(recorded.attrs) ? recorded.attrs : {};
   const fromFix = isObj(fix.attrs) ? fix.attrs : {};
   const attrs: Obj = {};

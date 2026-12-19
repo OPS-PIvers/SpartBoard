@@ -284,6 +284,35 @@ describe('loadTour', () => {
     expect(old.pickAny).toBeUndefined();
   });
 
+  it('never serves a css clue outside the recorder grammar', async () => {
+    const withCss = (id: string, css: string) => {
+      const s = step(id, 'https://sis.example.com/');
+      return { ...s, web: { ...s.web, locator: { ...s.web.locator, css } } };
+    };
+    const tour = await loadTour(
+      'set1',
+      snapshot([
+        withCss('a', 'a[href^="/student/1"]'),
+        withCss('b', 'tr:has(td.flag)'),
+        withCss('c', 'main > div.list > a:nth-of-type(2)'),
+        withCss('d', '[data-tour="grades.export"]'),
+      ]),
+      storeOf(3)
+    );
+    const css = tour.steps.map((s) =>
+      'web' in s ? (s.web.locator as { css?: string }).css : undefined
+    );
+    expect(css).toEqual([
+      undefined,
+      undefined,
+      'main > div.list > a:nth-of-type(2)',
+      '[data-tour="grades.export"]',
+    ]);
+    expect(tour.steps[0]).toMatchObject({
+      web: { locator: { role: 'link', name: 'Gradebook' } },
+    });
+  });
+
   it('drops private notes and questions and returns pictures by step', async () => {
     const tour = await loadTour(
       'set1',

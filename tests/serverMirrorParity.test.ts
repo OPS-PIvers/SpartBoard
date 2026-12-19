@@ -19,6 +19,8 @@ import * as clientReminders from '@/utils/groupReminders';
 import * as serverReminders from '@/functions/src/groupReminderSchedule';
 import * as clientName from '@/utils/studentName';
 import * as serverName from '@/functions/src/studentName.gen';
+import { isAllowedLocatorCss as clientLocatorCss } from '@/components/tours/web/locatorCss';
+import { isAllowedLocatorCss as serverLocatorCss } from '@/functions/src/webTourLocatorCss';
 
 describe('building id aliases', () => {
   it('match config/buildings.ts', () => {
@@ -366,5 +368,24 @@ describe('quiz modification levels', () => {
       await format(text, { ...config, filepath: LEVELS_FILE })
     );
     expect(readFileSync(LEVELS_FILE, 'utf8')).not.toMatch(/^import /m);
+  });
+});
+
+describe('web tour locator css', () => {
+  it('allows the same selectors on both sides', () => {
+    for (const css of [
+      '#main-nav > a',
+      'ul > li:nth-of-type(2) > button.go',
+      '#\\31 23 > span',
+      '[data-tour="grades.export"]',
+      'a[href^="/x"]',
+      'tr:has(td)',
+      'div a',
+      '',
+    ])
+      expect(serverLocatorCss(css)).toBe(clientLocatorCss(css));
+    expect(
+      readFileSync(resolve('functions/src/webTourLocatorCss.ts'), 'utf8')
+    ).toBe(readFileSync(resolve('components/tours/web/locatorCss.ts'), 'utf8'));
   });
 });

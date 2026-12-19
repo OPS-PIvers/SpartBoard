@@ -5,6 +5,7 @@ import {
 } from '@/types';
 import type { NameMatcher } from '@/components/widgets/GuidedLearning/components/recorder/redaction';
 import { findStudentData } from './studentData';
+import { isAllowedLocatorCss } from './locatorCss';
 
 export const FIX_CLUES = ['role', 'name', 'text', 'css', 'heading'] as const;
 
@@ -40,7 +41,8 @@ export function runFixClues(
   const out: WebTourLocator = {};
   if (fix.role && ROLE.test(fix.role)) out.role = fix.role;
   for (const k of WORDS) if (recorded[k]) out[k] = recorded[k];
-  if (clean(fix.css, matcher)) out.css = fix.css;
+  if (clean(fix.css, matcher) && isAllowedLocatorCss(fix.css ?? ''))
+    out.css = fix.css;
   const attrs: WebTourStableAttrs = {};
   for (const k of WORD_ATTRS) {
     const v = recorded.attrs?.[k];
