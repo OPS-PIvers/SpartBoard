@@ -1518,3 +1518,59 @@ describe('tidy_board', () => {
     );
   });
 });
+
+describe('seating chart furniture sent through board tools', () => {
+  const desk = {
+    id: 'd1',
+    type: 'desk',
+    x: 100,
+    y: 100,
+    width: 60,
+    height: 40,
+    rotation: 0,
+  };
+  const addSeating = (settings: Data) => ({
+    op: 'add_widget',
+    type: 'seating-chart',
+    zone_id: 'full',
+    layout_id: 'full',
+    settings,
+  });
+
+  it('refuses out-of-range pieces and rooms and saves nothing', async () => {
+    const { db, docs } = fakeDb(seed());
+    const call = await connect(db);
+    const before = structuredClone(docs.get(BOARD));
+    for (const settings of [
+      { furniture: [{ ...desk, width: 1e12 }] },
+      { furniture: [{ ...desk, x: -1e9 }] },
+      { furniture: [{ ...desk, height: -40 }] },
+      { furniture: [{ ...desk, rotation: 1e9 }] },
+      { furniture: Array.from({ length: 2001 }, () => desk) },
+      { furniture: [desk], room: { w: 1e9, h: 800 } },
+      { furniture: [desk], room: { w: 1000, h: 0 } },
+    ]) {
+      const out = await call('edit_board', {
+        board_id: 'b1',
+        changes: [addSeating(settings)],
+      });
+      expect(out.error).toMatch(
+        /furniture(\[\d+\] needs| can hold)|room needs/
+      );
+    }
+    expect(docs.get(BOARD)).toEqual(before);
+  });
+
+  it('saves pieces inside the room', async () => {
+    const { db, docs } = fakeDb(seed());
+    const call = await connect(db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      changes: [addSeating({ furniture: [desk], room: { w: 1200, h: 800 } })],
+    });
+    expect(out.error).toBeUndefined();
+    const widgets = docs.get(BOARD)!.widgets as Data[];
+    const seating = widgets.find((w) => w.type === 'seating-chart');
+    expect((seating?.config as Data).furniture).toEqual([desk]);
+  });
+});

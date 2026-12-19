@@ -4,7 +4,11 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type * as admin from '../firebaseAdmin';
 import type { ToolContext } from './activity';
-import { registerMiniAppTools, restoreMiniAppRevision } from './miniAppTools';
+import {
+  applyHtmlEdits,
+  registerMiniAppTools,
+  restoreMiniAppRevision,
+} from './miniAppTools';
 import { summarizeMiniAppSubmissions } from './resultsTools';
 import {
   checkMiniAppSource,
@@ -360,6 +364,91 @@ describe('large mini-apps', () => {
       html_edits: [{ find: '<p>', replace: '<p>more' }],
     });
     expect(grow.error).toMatch(/already over the limit/);
+  });
+
+  it('refuses oversized html and edits before scanning them, and saves nothing', async () => {
+    const { db, docs } = fakeDb(seed('<p>one</p>'));
+    const call = await connect(db);
+    const opening = '<script data-spart-preview>';
+    const start = performance.now();
+    const created = await call('create_mini_app', {
+      title: 'Huge',
+      html: opening.repeat(Math.ceil(310_000 / opening.length)),
+    });
+    expect(created.error).toMatch(/limit through Claude is 300k/);
+    const overArg = await call('create_mini_app', {
+      title: 'Huge',
+      html: opening.repeat(Math.ceil(1_000_000 / opening.length)),
+    });
+    expect(overArg.error).toBeTruthy();
+    const growing = await call('update_mini_app', {
+      app_id: 'a1',
+      html_edits: Array.from({ length: 3 }, (_, i) => ({
+        find: i === 0 ? 'one' : `grow${i}`,
+        replace: `${'x'.repeat(150_000)}grow${i + 1}`,
+      })),
+    });
+    expect(growing.error).toMatch(/Not saved/);
+    const pile = await call('update_mini_app', {
+      app_id: 'a1',
+      html_edits: Array.from({ length: 50 }, () => ({
+        find: 'one',
+        replace: 'y'.repeat(200_000),
+      })),
+    });
+    expect(pile.error).toBeTruthy();
+    expect(performance.now() - start).toBeLessThan(5000);
+    expect(docs.get('users/u1/miniapps/a1')?.html).toBe('<p>one</p>');
+    expect(
+      [...docs.keys()].filter((k) => k.startsWith('users/u1/miniapps/'))
+    ).toHaveLength(1);
+  });
+
+  it('names the edits as too big when they are', () => {
+    expect(() =>
+      applyHtmlEdits('<p>one</p>', [
+        { find: 'one', replace: 'y'.repeat(1_000_000) },
+      ])
+    ).toThrow(/The edits hold 1000k characters in all/);
+  });
+
+  it('refuses an answer key past its size limits', async () => {
+    const { db, docs } = fakeDb({
+      'global_permissions/assignment-modes': { config: { miniApp: 'submit' } },
+    });
+    const call = await connect(db);
+    const base = {
+      title: 'Quiz',
+      html: EXAMPLE_HTML,
+      collects_results: true,
+      manifest: MANIFEST,
+    };
+    const tooManyQuestions = await call('create_mini_app', {
+      ...base,
+      answer_key: {
+        questions: Object.fromEntries(
+          Array.from({ length: 201 }, (_, i) => [`q${i}`, { correct: 1 }])
+        ),
+      },
+    });
+    expect(tooManyQuestions.error).toBeTruthy();
+    const tooManyValues = await call('create_mini_app', {
+      ...base,
+      answer_key: {
+        questions: {
+          q1: { accepted: Array.from({ length: 101 }, (_, i) => `a${i}`) },
+        },
+      },
+    });
+    expect(tooManyValues.error).toBeTruthy();
+    const tooLong = await call('create_mini_app', {
+      ...base,
+      answer_key: { questions: { q1: { correct: 'a'.repeat(501) } } },
+    });
+    expect(tooLong.error).toBeTruthy();
+    expect(
+      [...docs.keys()].filter((k) => k.startsWith('users/u1/miniapps/'))
+    ).toHaveLength(0);
   });
 });
 

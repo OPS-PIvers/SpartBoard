@@ -6,7 +6,7 @@ import {
   normalizeText,
   type Rgb,
 } from './boardWireframe';
-import { FURNITURE, type FurnitureType } from './seatingLayouts.gen';
+import { FURNITURE, MAX_ROOM, type FurnitureType } from './seatingLayouts.gen';
 
 export interface RoomPiece {
   type: string;
@@ -67,6 +67,35 @@ const UNDERFOOT = new Set(['rug', 'door', 'window', 'board']);
 
 const num = (n: unknown, fallback = 0) =>
   typeof n === 'number' && Number.isFinite(n) ? n : fallback;
+
+const MAX_DRAWN_PIECES = 200;
+const MIN_DRAWN_ROOM = 40;
+const DRAW_LIMIT = { w: MAX_ROOM.w * 2, h: MAX_ROOM.h * 2 };
+
+const clamp = (n: number, lo: number, hi: number) =>
+  Math.min(hi, Math.max(lo, n));
+
+const drawableRoom = (room: unknown): { w: number; h: number } => {
+  const r =
+    typeof room === 'object' && room !== null
+      ? (room as Record<string, unknown>)
+      : {};
+  return {
+    w: clamp(num(r.w, 1000), MIN_DRAWN_ROOM, DRAW_LIMIT.w),
+    h: clamp(num(r.h, 700), MIN_DRAWN_ROOM, DRAW_LIMIT.h),
+  };
+};
+
+const drawablePiece = (p: RoomPiece): RoomPiece => ({
+  ...p,
+  type: String(p.type),
+  x: clamp(num(p.x), -DRAW_LIMIT.w, DRAW_LIMIT.w),
+  y: clamp(num(p.y), -DRAW_LIMIT.h, DRAW_LIMIT.h),
+  width: clamp(num(p.width, 1), 1, DRAW_LIMIT.w),
+  height: clamp(num(p.height, 1), 1, DRAW_LIMIT.h),
+  rotation: num(p.rotation) % 360,
+  label: typeof p.label === 'string' ? p.label : undefined,
+});
 
 export const pieceSeats = (p: RoomPiece): number => {
   const usual = FURNITURE[p.type as FurnitureType]?.seats ?? 0;
@@ -193,10 +222,7 @@ export const checkRoom = (
 
 export const renderRoomPicture = (input: RoomPictureInput): RoomPicture => {
   const font = getFonts().label;
-  const room = {
-    w: Math.max(1, num(input.room.w, 1000)),
-    h: Math.max(1, num(input.room.h, 700)),
-  };
+  const room = drawableRoom(input.room);
   const scale = Math.min(MAX_W / room.w, MAX_H / room.h);
   const rw = Math.round(room.w * scale);
   const rh = Math.round(room.h * scale);
@@ -205,7 +231,10 @@ export const renderRoomPicture = (input: RoomPictureInput): RoomPicture => {
   const canvas = new Canvas(width, height, PAGE);
   const ox = MARGIN;
   const oy = HEADER_H;
-  const pieces = input.furniture.slice(0, 200);
+  const pieces = (Array.isArray(input.furniture) ? input.furniture : [])
+    .slice(0, MAX_DRAWN_PIECES)
+    .filter((p) => typeof p === 'object' && p !== null)
+    .map(drawablePiece);
   const seats = pieces.reduce((n, p) => n + pieceSeats(p), 0);
 
   const title = normalizeText(
