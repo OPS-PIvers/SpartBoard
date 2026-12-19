@@ -21,6 +21,7 @@ import {
 } from './classlinkShared';
 import { isRevokedMemberStatus } from './authz';
 import { testMemberName } from './testClassNames';
+import { rawClassId } from './districtClassId';
 
 export const MAX_TARGET_REFS = 250;
 export const MAX_STORED_TARGET_REFS = 2000;
@@ -240,7 +241,7 @@ export async function loadTestClassMembership(
   const snaps = await Promise.all(
     testClassIds.map((id) =>
       db
-        .doc(`organizations/${orgId}/testClasses/${id}`)
+        .doc(`organizations/${orgId}/testClasses/${rawClassId(id, orgId)}`)
         .get()
         .catch((err: unknown) => {
           readFailed ??= err;

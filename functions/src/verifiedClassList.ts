@@ -1,4 +1,6 @@
 import * as admin from './firebaseAdmin';
+import { rawClassId } from './districtClassId';
+import { issuerOrgForEmail, mayCarryDistrictPrefix } from './issuerClassId';
 
 export const VERIFIED_CLASSES_COLLECTION = 'verified_classes';
 
@@ -166,7 +168,25 @@ export async function unverifiedClassIds(
   if (ids.length === 0) return [];
   const verified = await loadVerifiedClassIds(db, uid);
   if (!verified) return [];
-  return ids.filter((id) => !verified.has(id));
+  const missing = ids.filter((id) => !verified.has(id));
+  if (!missing.some(mayCarryDistrictPrefix)) return missing;
+  const orgId = await issuerOrgForUid(db, uid);
+  if (!orgId) return missing;
+  return missing.filter((id) => !verified.has(rawClassId(id, orgId)));
+}
+
+async function issuerOrgForUid(
+  db: admin.firestore.Firestore,
+  uid: string
+): Promise<string | null> {
+  let user: { email?: string; emailVerified?: boolean };
+  try {
+    user = await admin.auth().getUser(uid);
+  } catch {
+    return null;
+  }
+  if (!user.email || !user.emailVerified) return null;
+  return issuerOrgForEmail(db, user.email);
 }
 
 const RULE_LMS_ID = /^(?:schoology|classroom):[^\n]+$/;

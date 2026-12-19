@@ -3077,6 +3077,63 @@ describe('getPseudonymsForAssignmentV1', () => {
     expect(res.skipped).toBeUndefined();
   });
 
+  it('strips the district prefix of the verified org before asking ClassLink', async () => {
+    seedOneRoster();
+    h.docStore.set('organizations/lakeview/members/teacher@orono.k12.mn.us', {
+      role: 'teacher',
+    });
+    const raw = await callPseudonymsForAssignment({
+      auth: TEACHER,
+      data: { assignmentId: ASSIGNMENT, classId: 'CL1', orgId: 'lakeview' },
+    });
+    const qualified = await callPseudonymsForAssignment({
+      auth: TEACHER,
+      data: {
+        assignmentId: ASSIGNMENT,
+        classId: 'lakeview:CL1',
+        orgId: 'lakeview',
+      },
+    });
+    expect(Object.keys(qualified.pseudonyms).sort()).toEqual([
+      'SID-A',
+      'SID-B',
+    ]);
+    expect(qualified.pseudonyms).toEqual(raw.pseudonyms);
+  });
+
+  it('passes an Orono id through unchanged with the orono org', async () => {
+    seedOneRoster();
+    h.docStore.set('organizations/orono/members/teacher@orono.k12.mn.us', {
+      role: 'teacher',
+    });
+    const res = await callPseudonymsForAssignment({
+      auth: TEACHER,
+      data: { assignmentId: ASSIGNMENT, classId: 'CL1', orgId: 'orono' },
+    });
+    expect(Object.keys(res.pseudonyms).sort()).toEqual(['SID-A', 'SID-B']);
+  });
+
+  it('fails closed on a qualified id with no org to strip it', async () => {
+    seedOneRoster();
+    await expectCode(
+      callPseudonymsForAssignment({
+        auth: TEACHER,
+        data: { assignmentId: ASSIGNMENT, classId: 'lakeview:CL1' },
+      }),
+      'permission-denied'
+    );
+  });
+
+  it('rejects an orgId with a colon', async () => {
+    await expectCode(
+      callPseudonymsForAssignment({
+        auth: TEACHER,
+        data: { assignmentId: ASSIGNMENT, classId: 'CL1', orgId: 'a:b' },
+      }),
+      'invalid-argument'
+    );
+  });
+
   it('names a student who has left the class apart from the class list, and remembers who is in it now', async () => {
     seedOneRoster();
     const base = h.axiosGet!;
