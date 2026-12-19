@@ -4,7 +4,7 @@ import * as logger from 'firebase-functions/logger';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { isSiteSuperAdmin } from './authz';
+import { isVerifiedSiteSuperAdmin } from './authz';
 import {
   GRADE_INDEX,
   isGradeIndexEnabled,
@@ -27,6 +27,7 @@ const MAX_ATTEMPT = 1000;
 export interface DeleteAttemptCaller {
   uid: string;
   email: string;
+  emailVerified: boolean;
   anonymous: boolean;
   studentRole: boolean;
 }
@@ -78,7 +79,10 @@ export async function handleDeleteQuizAttempt(
   const owner = session.teacherUid === caller.uid;
   if (
     !owner &&
-    !(caller.email && (await isSiteSuperAdmin(db, caller.email.toLowerCase())))
+    !(await isVerifiedSiteSuperAdmin(db, {
+      email: caller.email,
+      email_verified: caller.emailVerified,
+    }))
   )
     throw new HttpsError(
       'permission-denied',
@@ -204,6 +208,7 @@ export const deleteQuizAttemptV1 = onCall(
       ? {
           uid: auth.uid,
           email: typeof auth.token.email === 'string' ? auth.token.email : '',
+          emailVerified: auth.token.email_verified === true,
           anonymous: auth.token.firebase?.sign_in_provider === 'anonymous',
           studentRole: auth.token.studentRole === true,
         }

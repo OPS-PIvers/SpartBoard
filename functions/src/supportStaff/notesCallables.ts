@@ -20,6 +20,7 @@ import {
   type OwnFileCheck,
 } from './notes';
 import { SUPPORT_NOTE_MAX_TEXT } from './shared.gen';
+import { staffNameForUid } from '../staffName';
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const MAX_BYTES = SUPPORT_NOTE_MAX_TEXT * 4;
@@ -90,12 +91,7 @@ async function checkOwnFile(
 }
 
 async function teacherName(uid: string): Promise<string> {
-  try {
-    const user = await admin.auth().getUser(uid);
-    return user.displayName || user.email?.split('@')[0] || '';
-  } catch {
-    return '';
-  }
+  return staffNameForUid(admin.firestore(), admin.auth(), uid);
 }
 
 const OPTIONS = {

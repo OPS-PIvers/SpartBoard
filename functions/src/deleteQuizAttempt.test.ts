@@ -45,6 +45,7 @@ const SCORES = `${SESSION}/attemptScores/u1`;
 const teacher: DeleteAttemptCaller = {
   uid: 't1',
   email: 't1@orono.k12.mn.us',
+  emailVerified: true,
   anonymous: false,
   studentRole: false,
 };
@@ -258,6 +259,47 @@ describe('handleDeleteQuizAttempt', () => {
     );
     await expect(
       call(stub, 2, { ...teacher, uid: 'boss', email: 'Boss@orono.k12.mn.us' })
+    ).resolves.toEqual({ current: 1 });
+  });
+
+  it('refuses the admin override on an unverified email', async () => {
+    const live = {
+      studentUid: 'u1',
+      status: 'in-progress',
+      completedAttempts: 1,
+    };
+    for (const caller of [
+      {
+        ...teacher,
+        uid: 'x',
+        email: 'boss@orono.k12.mn.us',
+        emailVerified: false,
+      },
+      {
+        ...teacher,
+        uid: 'x',
+        email: 'Boss@orono.k12.mn.us',
+        emailVerified: false,
+      },
+    ]) {
+      const stub = seed(live, {
+        'admins/boss@orono.k12.mn.us': { roleId: 'super_admin' },
+      });
+      await expect(call(stub, 2, caller)).rejects.toMatchObject({
+        code: 'permission-denied',
+      });
+      expect(stub.store.get(RESPONSE)).toEqual(live);
+    }
+  });
+
+  it('still lets the owner delete with an unverified token flag', async () => {
+    const stub = seed({
+      studentUid: 'u1',
+      status: 'in-progress',
+      completedAttempts: 1,
+    });
+    await expect(
+      call(stub, 2, { ...teacher, emailVerified: false })
     ).resolves.toEqual({ current: 1 });
   });
 

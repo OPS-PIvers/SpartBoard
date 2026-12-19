@@ -12,6 +12,8 @@ if (!admin.apps.length) {
 
 const GOOGLE_TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
 const GOOGLE_REVOKE_ENDPOINT = 'https://oauth2.googleapis.com/revoke';
+export const GOOGLE_TOKENINFO_ENDPOINT =
+  'https://oauth2.googleapis.com/tokeninfo';
 
 const GOOGLE_API_TIMEOUT_MS = 10_000;
 
@@ -43,6 +45,7 @@ interface StoredGoogleAuth {
   encryptedRefreshToken: Ciphertext;
   updatedAt: number;
   scope: string;
+  googleSub?: string;
 }
 
 function encryptRefreshToken(plaintext: string, key: string): Ciphertext {
@@ -98,7 +101,48 @@ function parseStoredGoogleAuth(data: unknown): StoredGoogleAuth | null {
     encryptedRefreshToken: d.encryptedRefreshToken as Ciphertext,
     updatedAt: d.updatedAt,
     scope: d.scope,
+    ...(typeof d.googleSub === 'string' && d.googleSub
+      ? { googleSub: d.googleSub }
+      : {}),
   };
+}
+
+export async function linkedGoogleSub(uid: string): Promise<string | null> {
+  const user = await admin
+    .auth()
+    .getUser(uid)
+    .catch((err: unknown) => {
+      if ((err as { code?: unknown })?.code === 'auth/user-not-found')
+        return null;
+      throw err;
+    });
+  if (!user) return null;
+  const google = user.providerData.find((p) => p.providerId === 'google.com');
+  return google?.uid ? google.uid : null;
+}
+
+async function googleSubForAccessToken(accessToken: string): Promise<string> {
+  const res = await axios.post<{ sub?: unknown }>(
+    GOOGLE_TOKENINFO_ENDPOINT,
+    new URLSearchParams({ access_token: accessToken }).toString(),
+    {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      timeout: GOOGLE_API_TIMEOUT_MS,
+    }
+  );
+  const sub = res.data?.sub;
+  if (typeof sub !== 'string' || !sub)
+    throw new Error('Google token info returned no account id.');
+  return sub;
+}
+
+async function revokeQuietly(token: string, scope: string): Promise<void> {
+  await axios
+    .post(GOOGLE_REVOKE_ENDPOINT, new URLSearchParams({ token }).toString(), {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      timeout: GOOGLE_API_TIMEOUT_MS,
+    })
+    .catch((err: unknown) => logWarn(scope, err));
 }
 
 type RefreshErrorDetails =
@@ -108,7 +152,8 @@ type RefreshErrorDetails =
         | 'no-stored-token'
         | 'decrypt-failed'
         | 'invalid-grant'
-        | 'partial-consent';
+        | 'partial-consent'
+        | 'identity-mismatch';
     }
   | { reason: 'transient' };
 
@@ -144,6 +189,11 @@ export const exchangeGoogleAuthCode = onCall(
   async (req) => {
     await assertViewAsAllowed(req);
     const uid = requireAuthUid(req.auth?.uid);
+    if (req.auth?.token.email_verified !== true)
+      throw new HttpsError(
+        'permission-denied',
+        'Sign in with your school Google account to connect Google Drive.'
+      );
     const raw = (req.data ?? {}) as Record<string, unknown>;
     const code = typeof raw.code === 'string' ? raw.code : '';
     const redirectUri =
@@ -154,6 +204,15 @@ export const exchangeGoogleAuthCode = onCall(
     if (!redirectUri) {
       throw new HttpsError('invalid-argument', 'redirectUri is required.');
     }
+    const callerGoogleSub = await linkedGoogleSub(uid).catch((err: unknown) => {
+      logWarn('exchangeGoogleAuthCode.getUser', err, { uid });
+      return null;
+    });
+    if (!callerGoogleSub)
+      throw new HttpsError(
+        'permission-denied',
+        'Sign in with your school Google account to connect Google Drive.'
+      );
 
     let tokens: GoogleTokenResponse;
     try {
@@ -202,6 +261,25 @@ export const exchangeGoogleAuthCode = onCall(
       );
     }
 
+    let issuerSub: string;
+    try {
+      issuerSub = await googleSubForAccessToken(tokens.access_token);
+    } catch (err) {
+      logWarn('exchangeGoogleAuthCode.tokenInfo', err, { uid });
+      throw transientError('Could not confirm which Google account answered.');
+    }
+    if (issuerSub !== callerGoogleSub) {
+      logWarn('exchangeGoogleAuthCode.identityMismatch', null, { uid });
+      await revokeQuietly(
+        tokens.refresh_token ?? tokens.access_token,
+        'exchangeGoogleAuthCode.revokeMismatch'
+      );
+      throw new HttpsError(
+        'permission-denied',
+        'Choose the same Google account you signed in with.'
+      );
+    }
+
     if (tokens.refresh_token) {
       const encrypted = encryptRefreshToken(
         tokens.refresh_token,
@@ -211,6 +289,7 @@ export const exchangeGoogleAuthCode = onCall(
         encryptedRefreshToken: encrypted,
         updatedAt: Date.now(),
         scope: tokens.scope ?? '',
+        googleSub: issuerSub,
       };
       await admin.firestore().doc(PRIVATE_DOC_PATH(uid)).set(stored);
     }
@@ -275,6 +354,25 @@ export async function refreshGoogleAccessTokenForUid(
     );
   }
 
+  const accountSub = await linkedGoogleSub(uid).catch((err: unknown) => {
+    logWarn('refreshGoogleAccessToken.getUser', err, { uid });
+    throw transientError('Could not read the account. Retry.');
+  });
+  const refuseMismatch = async (): Promise<never> => {
+    logWarn('refreshGoogleAccessToken.identityMismatch', null, { uid });
+    await dropStoredIfUnchanged(stored.encryptedRefreshToken).catch(
+      (delErr: unknown) => {
+        logWarn('refreshGoogleAccessToken.deleteMismatch', delErr, { uid });
+      }
+    );
+    throw needsConsent(
+      'identity-mismatch',
+      'needs-consent: the stored grant belongs to a different Google account.'
+    );
+  };
+  if (!accountSub || (stored.googleSub && stored.googleSub !== accountSub))
+    return refuseMismatch();
+
   let refreshToken: string;
   try {
     refreshToken = decryptRefreshToken(
@@ -292,6 +390,7 @@ export async function refreshGoogleAccessTokenForUid(
     );
   }
 
+  let minted: { accessToken: string; expiresIn: number };
   try {
     const res = await axios.post<GoogleTokenResponse>(
       GOOGLE_TOKEN_ENDPOINT,
@@ -320,7 +419,7 @@ export async function refreshGoogleAccessTokenForUid(
         );
       }
     }
-    return {
+    minted = {
       accessToken: res.data.access_token,
       expiresIn: res.data.expires_in,
     };
@@ -363,6 +462,25 @@ export async function refreshGoogleAccessTokenForUid(
       `Google refresh failed: ${err instanceof Error ? err.message : String(err)}`
     );
   }
+  if (stored.googleSub) return minted;
+  let issuerSub: string;
+  try {
+    issuerSub = await googleSubForAccessToken(minted.accessToken);
+  } catch (err) {
+    logWarn('refreshGoogleAccessToken.tokenInfo', err, { uid });
+    throw transientError('Could not confirm which Google account answered.');
+  }
+  if (issuerSub !== accountSub) return refuseMismatch();
+  await db
+    .runTransaction(async (tx) => {
+      const fresh = parseStoredGoogleAuth((await tx.get(ref)).data());
+      if (fresh?.encryptedRefreshToken === stored.encryptedRefreshToken)
+        tx.update(ref, { googleSub: issuerSub });
+    })
+    .catch((err: unknown) =>
+      logWarn('refreshGoogleAccessToken.bindLegacy', err, { uid })
+    );
+  return minted;
 }
 
 export const refreshGoogleAccessToken = onCall(
