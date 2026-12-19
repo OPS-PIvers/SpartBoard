@@ -148,6 +148,8 @@ function fakeDb(seed: Record<string, Data> = {}) {
   const db = {
     collection,
     doc: docRef,
+    getAll: (...refs: { path: string }[]) =>
+      Promise.resolve(refs.map((r) => snap(r.path))),
     batch,
     runTransaction: async (fn: (tx: unknown) => Promise<unknown>) => {
       const ops: { path: string; kind: string; data: Data; merge?: boolean }[] =
@@ -871,6 +873,50 @@ describe('edit_board', () => {
       canvasWidth: 1600,
     });
     expect(board.linkedShareId).toBe('sh');
+  });
+
+  it('mirrors a slim Mini App to the share with its html and keeps the board slim', async () => {
+    const s = seed();
+    const own = s[BOARD].widgets as Data[];
+    const slim = {
+      id: 'w9',
+      type: 'miniApp',
+      ...zone('grid-2x2', 'bottom-right'),
+      z: 4,
+      version: 1,
+      config: { activeApp: { id: 'm1', title: 'Sorter' } },
+    };
+    s[BOARD] = {
+      ...s[BOARD],
+      linkedShareId: 'sh',
+      linkedShareRole: 'owner',
+      linkedShareEnded: false,
+      widgets: [...own, slim],
+    };
+    s['shared_boards/sh'] = {
+      originalAuthor: 'u1',
+      intendedMode: 'synced',
+      participants: { u2: { role: 'collaborator' } },
+      name: 'Period 2',
+      updatedAt: old,
+      widgets: [...own, slim],
+    };
+    const { db, docs } = fakeDb(s);
+    const call = await connect(db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      changes: [{ op: 'rename', name: 'Renamed' }],
+    });
+    expect(out.error).toBeUndefined();
+    const app = (
+      ((docs.get('shared_boards/sh')!.widgets as Data[]).at(-1) as Data)
+        .config as Data
+    ).activeApp;
+    expect(app).toMatchObject({ id: 'm1', html: '<p>hi</p>' });
+    const boardApp = (
+      ((docs.get(BOARD)!.widgets as Data[]).at(-1) as Data).config as Data
+    ).activeApp as Data;
+    expect(boardApp.html).toBeUndefined();
   });
 
   it('records the quiz it puts on a live shared board as this teacher’s pick, and nothing on a private board', async () => {

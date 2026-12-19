@@ -54,6 +54,49 @@ export async function readBoard(
   return { ...data, id: boardId };
 }
 
+export async function fillSlimMiniApps(
+  ctx: ToolContext,
+  widgets: Doc[]
+): Promise<Doc[]> {
+  const slimId = (w: Doc): string | null => {
+    const app = isObject(w.config) ? w.config.activeApp : null;
+    if (!isObject(app) || app.html || app.htmlFile) return null;
+    return typeof app.id === 'string' && BOARD_ID.test(app.id) ? app.id : null;
+  };
+  const ids = [
+    ...new Set(widgets.map(slimId).filter((id): id is string => !!id)),
+  ].slice(0, MAX_WIDGETS_LISTED);
+  if (!ids.length) return widgets;
+  const found = new Map<string, Doc>();
+  try {
+    const snaps = await ctx.db.getAll(
+      ...ids.map((id) => ctx.db.doc(`users/${ctx.uid}/miniapps/${id}`))
+    );
+    snaps.forEach((snap, i) => {
+      const data = snap.exists ? snap.data() : undefined;
+      found.set(ids[i], isObject(data) ? data : {});
+    });
+  } catch (err) {
+    console.error('[mcpServer] mini app fill failed', {
+      uid: ctx.uid,
+      err: safeErr(err),
+    });
+    return widgets;
+  }
+  return widgets.map((w) => {
+    const id = slimId(w);
+    const lib = id ? found.get(id) : undefined;
+    if (!id || !lib || !isObject(w.config) || !isObject(w.config.activeApp))
+      return w;
+    const activeApp: Doc = {
+      ...w.config.activeApp,
+      html: typeof lib.html === 'string' ? lib.html : '',
+      ...(isObject(lib.htmlFile) ? { htmlFile: lib.htmlFile } : {}),
+    };
+    return { ...w, config: { ...w.config, activeApp } };
+  });
+}
+
 export const boardWidgets = (board: Doc): Doc[] =>
   Array.isArray(board.widgets) ? board.widgets.filter(isObject) : [];
 

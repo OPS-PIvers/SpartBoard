@@ -40,6 +40,7 @@ import {
   boardName,
   boardWidgets,
   boardsPath,
+  fillSlimMiniApps,
   hiddenKey,
   layoutWidget,
   libraryItemOf,
@@ -1078,7 +1079,13 @@ async function commitBoardAttempts(
       ctx,
       batch,
       shared,
-      { name, background, widgets: boardWidgets(board) },
+      {
+        name,
+        background,
+        widgets: shared.share
+          ? await fillSlimMiniApps(ctx, boardWidgets(board))
+          : [],
+      },
       now
     );
     if (shared.share && next.picks?.length)
