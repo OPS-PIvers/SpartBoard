@@ -7,7 +7,7 @@ import { registerBoardTools } from './boardTools';
 import { loadWidgetSchemas } from './widgetConfigValidator';
 import {
   inUseNote,
-  readBoard,
+  fillSlimMiniApps,
   summarizeSettings,
   zoneOf,
   IN_USE_WINDOW_MS,
@@ -476,42 +476,78 @@ describe('board helpers', () => {
   });
 });
 
-describe('readBoard with slim Mini Apps', () => {
-  const widget = (activeApp: Data | null) => ({
-    id: 'w',
+describe('fillSlimMiniApps', () => {
+  const widget = (id: string, activeApp: Data | null): Data => ({
+    id,
     type: 'miniApp',
     config: { activeApp },
   });
-  const board = (activeApp: Data | null): Record<string, Data> => ({
-    'users/u1/dashboards/b1': { name: 'B', widgets: [widget(activeApp)] },
+  const lib = (): Record<string, Data> => ({
     'users/u1/miniapps/m1': {
       title: 'Sorter',
       html: '<p>hi</p>',
       htmlFile: { url: 'https://x/y.html' },
     },
+    'users/u1/miniapps/m2': { title: 'File', html: '', htmlFile: { url: 'u' } },
   });
-  const appOf = async (seedDocs: Record<string, Data>) => {
-    const b = await readBoard(ctxFor(fakeDb(seedDocs).db), 'b1');
-    const w = (b.widgets as Data[])[0];
-    return (w.config as Data).activeApp as Data | null;
-  };
+  const run = async (widgets: Data[], db: unknown = fakeDb(lib()).db) =>
+    (await fillSlimMiniApps(ctxFor(db), widgets)).map(
+      (w) => (w.config as Data).activeApp as Data | null
+    );
 
   it('fills html and htmlFile for a slim activeApp', async () => {
-    expect(await appOf(board({ id: 'm1', title: 'Sorter' }))).toMatchObject({
+    const [app] = await run([widget('a', { id: 'm1', title: 'Sorter' })]);
+    expect(app).toMatchObject({
       id: 'm1',
       html: '<p>hi</p>',
       htmlFile: { url: 'https://x/y.html' },
     });
   });
 
-  it('leaves html empty when the library doc is missing', async () => {
-    const docs = board({ id: 'gone' });
-    expect(await appOf(docs)).toEqual({ id: 'gone', html: '' });
+  it('fills htmlFile when the library doc has no html', async () => {
+    const [app] = await run([widget('a', { id: 'm2' })]);
+    expect(app).toEqual({ id: 'm2', html: '', htmlFile: { url: 'u' } });
   });
 
-  it('keeps an inline app as it is and skips other widgets', async () => {
+  it('leaves html empty when the library doc is missing', async () => {
+    expect(await run([widget('a', { id: 'gone' })])).toEqual([
+      { id: 'gone', html: '' },
+    ]);
+  });
+
+  it('keeps inline apps and other widgets as they are', async () => {
     const inline = { id: 'm1', html: '<b>old</b>' };
-    expect(await appOf(board(inline))).toEqual(inline);
-    expect(await appOf(board(null))).toBeNull();
+    expect(await run([widget('a', inline), widget('b', null)])).toEqual([
+      inline,
+      null,
+    ]);
+  });
+
+  it('reads each id once and never reads a slash or .. id', async () => {
+    const fake = fakeDb(lib());
+    const getAll = vi.fn(fake.db.getAll);
+    const db = { ...fake.db, getAll };
+    await run(
+      [
+        widget('a', { id: 'm1' }),
+        widget('b', { id: 'm1' }),
+        widget('c', { id: 'x/y' }),
+        widget('d', { id: '..' }),
+      ],
+      db
+    );
+    const refs = getAll.mock.calls[0] as { path: string }[];
+    expect(refs.map((r) => r.path)).toEqual(['users/u1/miniapps/m1']);
+  });
+
+  it('returns the widgets unchanged when the read fails', async () => {
+    const fake = fakeDb(lib());
+    const db = {
+      ...fake.db,
+      getAll: () => Promise.reject(new Error('down')),
+    };
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await run([widget('a', { id: 'm1' })], db)).toEqual([{ id: 'm1' }]);
+    err.mockRestore();
   });
 });
