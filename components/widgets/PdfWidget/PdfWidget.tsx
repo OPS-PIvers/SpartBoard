@@ -27,6 +27,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { db } from '@/config/firebase';
+import { pdfFrameSrc } from './pdfFrameSrc';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { useStorage, MAX_PDF_SIZE_BYTES } from '@/hooks/useStorage';
@@ -347,6 +348,11 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       );
     }
 
+    const frame = pdfFrameSrc(
+      activeUrl,
+      import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined
+    );
+
     return (
       <WidgetLayout
         padding="p-0"
@@ -365,11 +371,21 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             </div>
 
             {/* PDF iframe — browser renders PDF natively */}
-            <iframe
-              src={activeUrl}
-              className="flex-1 w-full border-none bg-white"
-              title={config.activePdfName ?? 'PDF Viewer'}
-            />
+            {frame.trusted ? (
+              <iframe
+                src={frame.src}
+                className="flex-1 w-full border-none bg-white"
+                title={config.activePdfName ?? 'PDF Viewer'}
+              />
+            ) : (
+              <iframe
+                src={frame.src}
+                sandbox=""
+                referrerPolicy="no-referrer"
+                className="flex-1 w-full border-none bg-white"
+                title={config.activePdfName ?? 'PDF Viewer'}
+              />
+            )}
           </div>
         }
       />
