@@ -38,6 +38,19 @@ const ITEM_KEYS: Partial<
   projects: { key: 'projectId', owner: 'projectOwnerUid', kind: 'project' },
 };
 
+export type BoardItemPickKind = SharedBoardItemKind | 'activityWall';
+
+const PICK_KEYS: Partial<
+  Record<WidgetType, { key: string; owner: string; kind: BoardItemPickKind }>
+> = {
+  ...ITEM_KEYS,
+  'activity-wall': {
+    key: 'activeActivityId',
+    owner: 'activeActivityOwnerUid',
+    kind: 'activityWall',
+  },
+};
+
 export interface BoardItemWidget {
   type: WidgetType;
   config?: unknown;
@@ -47,7 +60,7 @@ const picksRef = (uid: string, shareId: string) =>
   doc(db, 'users', uid, 'board_item_picks', shareId);
 
 export function boardItemPickKey(
-  kind: SharedBoardItemKind,
+  kind: BoardItemPickKind,
   itemId: string
 ): string {
   return `${kind}_${itemId}`;
@@ -60,7 +73,7 @@ export function boardItemPickOf(
   type: WidgetType,
   config: Record<string, unknown> | undefined
 ): string | null {
-  const ref = ITEM_KEYS[type];
+  const ref = PICK_KEYS[type];
   const id = ref ? config?.[ref.key] : undefined;
   return ref && typeof id === 'string' && id
     ? boardItemPickKey(ref.kind, id)
@@ -69,7 +82,8 @@ export function boardItemPickOf(
 
 export function ownBoardItemPicks(
   widgets: readonly BoardItemWidget[],
-  uid: string
+  uid: string,
+  libraryItemsOnly = false
 ): string[] {
   const picks = new Set<string>();
   for (const w of widgets) {
@@ -77,8 +91,9 @@ export function ownBoardItemPicks(
       w.config && typeof w.config === 'object'
         ? (w.config as Record<string, unknown>)
         : undefined;
-    const ref = ITEM_KEYS[w.type];
-    const owner = ref ? config?.[ref.owner] : undefined;
+    const ref = (libraryItemsOnly ? ITEM_KEYS : PICK_KEYS)[w.type];
+    if (!ref) continue;
+    const owner = config?.[ref.owner];
     if (typeof owner === 'string' && owner && owner !== uid) continue;
     const pick = boardItemPickOf(w.type, config);
     if (pick) picks.add(pick);
@@ -91,7 +106,7 @@ export function boardItemPickFromPatch(
   before: Record<string, unknown> | undefined,
   patch: Record<string, unknown> | undefined
 ): string | null {
-  const ref = ITEM_KEYS[type];
+  const ref = PICK_KEYS[type];
   if (!ref || !patch || !(ref.key in patch)) return null;
   if (patch[ref.key] === before?.[ref.key]) return null;
   return boardItemPickOf(type, patch);
@@ -202,7 +217,7 @@ export function seedLegacyBoardItemPicks(
     if (picks.exists() && picks.data().legacySeeded === true) return false;
     const widgets: unknown = data.widgets;
     const keys = Array.isArray(widgets)
-      ? ownBoardItemPicks(widgets.filter(isBoardItemWidget), uid)
+      ? ownBoardItemPicks(widgets.filter(isBoardItemWidget), uid, true)
       : [];
     await setDoc(
       picksRef(uid, shareId),

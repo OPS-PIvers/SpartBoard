@@ -5174,7 +5174,22 @@ service cloud.firestore {
       match /boardAccess/{docId} {
         function awAccessGetOk(u) { return awIsOwner(u) || (docId == 'boards' && awBoardMemberOk(false, u)); }
         allow get: if signedIn() && awAccessGetOk(authUid());
-        allow create, update, delete: if signedIn() && notAnon() && docId == 'boards' && awIsOwner(authUid());
+        allow delete: if signedIn() && notAnon() && docId == 'boards' && awIsOwner(authUid());
+        // A share joins the list only when the owner picked this wall on that board
+        // (users/{owner}/board_item_picks/{shareId} holds activityWall_{activityId}), so a co-editor's
+        // config edit can't make the owner's client open the wall. The client adds one share at
+        // index 0; removals and unchanged lists need no pick.
+        allow create, update: if signedIn() && notAnon() && docId == 'boards' && awIsOwner(authUid()) && awAccessAddOk();
+        function awAccessAddOk() {
+          let ids = incoming().get('boardShareIds', []);
+          let old = noDoc() ? [] : existing().get('boardShareIds', []);
+          let added = ids.toSet().difference(old.toSet()).size();
+          return ids is list && (added == 0 || (added == 1 && !(ids[0] in old) && awPicked(ids[0])));
+        }
+        function awPicked(entry) {
+          return ('activityWall_' + sessionId.replace('^[^_]*_', '').split('__')[0])
+            in dbGet4('users', sessionId.split('_')[0], 'board_item_picks', entry.split('/')[0]).data.get('items', []);
+        }
       }
       // Engagement (likes/comments) reads are an unfiltered collection listen
       // (useWallEngagement.ts has no per-post `where`, by design), so the list-query rule

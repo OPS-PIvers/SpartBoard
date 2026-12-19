@@ -141,6 +141,8 @@ interface ContextSnapshot {
   activeDashboard: Dashboard | null;
   updateWidget: DashboardContextValue['updateWidget'];
   addWidget: DashboardContextValue['addWidget'];
+  undoWidgets: DashboardContextValue['undoWidgets'];
+  redoWidgets: DashboardContextValue['redoWidgets'];
 }
 
 const TestConsumer: React.FC<{
@@ -152,6 +154,8 @@ const TestConsumer: React.FC<{
       activeDashboard: ctx.activeDashboard,
       updateWidget: ctx.updateWidget,
       addWidget: ctx.addWidget,
+      undoWidgets: ctx.undoWidgets,
+      redoWidgets: ctx.redoWidgets,
     };
   });
   return null;
@@ -270,6 +274,38 @@ describe('DashboardProvider board item picks', () => {
     expect(recordPicks).toHaveBeenCalledWith('test-user', 'sh', [
       'quiz_planted',
     ]);
+  });
+
+  it('never records a wall an undo or redo brings back from a co-editor’s change', async () => {
+    const wallBoard = (wallId: string): Dashboard => ({
+      ...board('q1'),
+      widgets: [
+        {
+          ...quizWidget('q1'),
+          id: 'w',
+          type: 'activity-wall',
+          config: { activeActivityId: wallId },
+        },
+      ],
+    });
+    const stateRef = await mount(wallBoard('w-mine'));
+    await push([wallBoard('w-planted')]);
+    act(() =>
+      stateRef.current?.updateWidget(
+        'w',
+        { config: { activeActivityId: 'w-chosen' } },
+        { pickItem: true }
+      )
+    );
+    expect(recordPicks).toHaveBeenCalledWith('test-user', 'sh', [
+      'activityWall_w-chosen',
+    ]);
+    recordPicks.mockReset();
+    act(() => stateRef.current?.undoWidgets());
+    expect(configOf(stateRef).activeActivityId).toBe('w-planted');
+    act(() => stateRef.current?.redoWidgets());
+    act(() => stateRef.current?.undoWidgets());
+    expect(recordPicks).not.toHaveBeenCalled();
   });
 
   it('records nothing on a private board or one whose share ended', async () => {

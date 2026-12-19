@@ -785,7 +785,8 @@ export const useFirestore = (
       const seedPicks = async (id: string) => {
         if (!userId || intendedMode === 'copy') return;
         const oldShareId = dashboard.linkedShareId;
-        const own = () => ownBoardItemPicks(dashboard.widgets ?? [], userId);
+        const own = () =>
+          ownBoardItemPicks(dashboard.widgets ?? [], userId, true);
         if (oldShareId) {
           const old = await readBoardItemPicks(userId, oldShareId);
           if (dashboard.linkedShareRole !== 'owner') {
