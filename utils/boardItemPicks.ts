@@ -101,27 +101,6 @@ export function ownBoardItemPicks(
   return [...picks];
 }
 
-export function restoredBoardItemPicks(
-  before: readonly (BoardItemWidget & { id: string })[],
-  after: readonly (BoardItemWidget & { id: string })[],
-  uid: string
-): string[] {
-  const had = new Map(
-    before.map((w) => [
-      w.id,
-      boardItemPickOf(w.type, w.config as Record<string, unknown> | undefined),
-    ])
-  );
-  const restored = after.filter((w) => {
-    const pick = boardItemPickOf(
-      w.type,
-      w.config as Record<string, unknown> | undefined
-    );
-    return pick !== null && had.get(w.id) !== pick;
-  });
-  return ownBoardItemPicks(restored, uid);
-}
-
 export function boardItemPickFromPatch(
   type: WidgetType,
   before: Record<string, unknown> | undefined,

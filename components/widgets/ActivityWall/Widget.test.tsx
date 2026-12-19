@@ -1138,14 +1138,18 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
     );
 
     await waitFor(() =>
-      expect(mockUpdateWidget).toHaveBeenCalledWith('widget-1', {
-        config: {
-          activeActivityId: 'wall-1',
-          activeActivityOwnerUid: 'teacher-1',
-          activeClassWallId: null,
-          libraryOverWallId: null,
+      expect(mockUpdateWidget).toHaveBeenCalledWith(
+        'widget-1',
+        {
+          config: {
+            activeActivityId: 'wall-1',
+            activeActivityOwnerUid: 'teacher-1',
+            activeClassWallId: null,
+            libraryOverWallId: null,
+          },
         },
-      })
+        { pickItem: true }
+      )
     );
   });
 
@@ -1289,14 +1293,18 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
     });
     await userEvent.click(buttons[buttons.length - 1]);
     await waitFor(() =>
-      expect(mockUpdateWidget).toHaveBeenLastCalledWith('widget-1', {
-        config: {
-          activeActivityId: 'wall-2',
-          activeActivityOwnerUid: 'teacher-1',
-          activeClassWallId: null,
-          libraryOverWallId: null,
+      expect(mockUpdateWidget).toHaveBeenLastCalledWith(
+        'widget-1',
+        {
+          config: {
+            activeActivityId: 'wall-2',
+            activeActivityOwnerUid: 'teacher-1',
+            activeClassWallId: null,
+            libraryOverWallId: null,
+          },
         },
-      })
+        { pickItem: true }
+      )
     );
     expect(mockUpdateDoc).not.toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1357,12 +1365,40 @@ describe('ActivityWallWidget with the library on the widget', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: /open on board/i })
     );
-    expect(mockUpdateWidget).toHaveBeenCalledWith('widget-1', {
-      config: expect.objectContaining({
-        activeActivityId: 'wall-1',
-        libraryOverWallId: null,
-      }) as object,
-    });
+    expect(mockUpdateWidget).toHaveBeenCalledWith(
+      'widget-1',
+      {
+        config: expect.objectContaining({
+          activeActivityId: 'wall-1',
+          libraryOverWallId: null,
+        }) as object,
+      },
+      { pickItem: true }
+    );
+  });
+
+  it('re-picks the wall already on the widget when the teacher opens it again', async () => {
+    render(
+      <ActivityWallWidget
+        widget={{
+          ...baseWidget,
+          config: { activeActivityId: 'wall-1', libraryOverWallId: 'wall-1' },
+        }}
+      />
+    );
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: /open on board/i })
+    );
+    expect(mockUpdateWidget).toHaveBeenCalledWith(
+      'widget-1',
+      {
+        config: expect.objectContaining({
+          activeActivityId: 'wall-1',
+        }) as object,
+      },
+      { pickItem: true }
+    );
   });
 
   it('shows the open wall until the teacher goes back to the library', async () => {
