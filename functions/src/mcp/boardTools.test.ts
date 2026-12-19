@@ -7,6 +7,7 @@ import { registerBoardTools } from './boardTools';
 import { loadWidgetSchemas } from './widgetConfigValidator';
 import {
   inUseNote,
+  readBoard,
   summarizeSettings,
   zoneOf,
   IN_USE_WINDOW_MS,
@@ -472,5 +473,45 @@ describe('board helpers', () => {
     expect(
       inUseNote({ updatedAt: t - 1000, claudeEditedAt: t - 1000 }, t)
     ).toBeNull();
+  });
+});
+
+describe('readBoard with slim Mini Apps', () => {
+  const widget = (activeApp: Data | null) => ({
+    id: 'w',
+    type: 'miniApp',
+    config: { activeApp },
+  });
+  const board = (activeApp: Data | null): Record<string, Data> => ({
+    'users/u1/dashboards/b1': { name: 'B', widgets: [widget(activeApp)] },
+    'users/u1/miniapps/m1': {
+      title: 'Sorter',
+      html: '<p>hi</p>',
+      htmlFile: { url: 'https://x/y.html' },
+    },
+  });
+  const appOf = async (seedDocs: Record<string, Data>) => {
+    const b = await readBoard(ctxFor(fakeDb(seedDocs).db), 'b1');
+    const w = (b.widgets as Data[])[0];
+    return (w.config as Data).activeApp as Data | null;
+  };
+
+  it('fills html and htmlFile for a slim activeApp', async () => {
+    expect(await appOf(board({ id: 'm1', title: 'Sorter' }))).toMatchObject({
+      id: 'm1',
+      html: '<p>hi</p>',
+      htmlFile: { url: 'https://x/y.html' },
+    });
+  });
+
+  it('leaves html empty when the library doc is missing', async () => {
+    const docs = board({ id: 'gone' });
+    expect(await appOf(docs)).toEqual({ id: 'gone', html: '' });
+  });
+
+  it('keeps an inline app as it is and skips other widgets', async () => {
+    const inline = { id: 'm1', html: '<b>old</b>' };
+    expect(await appOf(board(inline))).toEqual(inline);
+    expect(await appOf(board(null))).toBeNull();
   });
 });
