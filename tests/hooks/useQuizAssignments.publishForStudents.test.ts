@@ -111,6 +111,8 @@ describe('useQuizAssignments — per-student results publishing', () => {
     batchCommit.mockReset().mockResolvedValue(undefined);
     (writeBatch as Mock).mockReturnValue({
       update: batchUpdate,
+      set: vi.fn(),
+      delete: vi.fn(),
       commit: batchCommit,
     });
     (getDoc as Mock).mockImplementation((path: string) => {
@@ -129,6 +131,8 @@ describe('useQuizAssignments — per-student results publishing', () => {
         fn({
           get: (ref: string): unknown => (getDoc as Mock)(ref) as unknown,
           update: batchUpdate,
+          set: vi.fn(),
+          delete: vi.fn(),
         })
     );
   });

@@ -5,6 +5,7 @@ import {
   getDoc,
   runTransaction,
   writeBatch,
+  type SetOptions,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import {
@@ -20,6 +21,7 @@ import {
   type AssignmentLifecyclePatches,
 } from '@/utils/sessionLifecycle';
 import { QUIZ_SESSIONS_COLLECTION } from '../useQuizSession';
+import { clearPublishedGrade, type GradeWrite } from './gradeDocs';
 
 export const QUIZ_ASSIGNMENTS_COLLECTION = 'quiz_assignments';
 
@@ -112,7 +114,39 @@ const RESPONSE_BATCH_WRITES = 400;
 
 export interface ResponsePatch {
   ref: ReturnType<typeof doc>;
+  patch: Record<string, unknown> | null;
+  grade?: GradeWrite;
+}
+
+export interface ResponseWrite {
   patch: Record<string, unknown>;
+  grade?: GradeWrite;
+}
+
+interface WriteTarget {
+  update(ref: ReturnType<typeof doc>, data: Record<string, unknown>): unknown;
+  set(
+    ref: ReturnType<typeof doc>,
+    data: Record<string, unknown>,
+    options?: SetOptions
+  ): unknown;
+  delete(ref: ReturnType<typeof doc>): unknown;
+}
+
+const opsOf = (p: ResponsePatch) => (p.patch ? 1 : 0) + (p.grade ? 1 : 0);
+
+export function applyGradeWrite(target: WriteTarget, grade: GradeWrite): void {
+  if ('clearPublishedAt' in grade)
+    target.set(grade.ref, clearPublishedGrade(grade.clearPublishedAt), {
+      merge: true,
+    });
+  else if (grade.data) target.set(grade.ref, { ...grade.data });
+  else target.delete(grade.ref);
+}
+
+function applyResponsePatch(target: WriteTarget, p: ResponsePatch): void {
+  if (p.patch) target.update(p.ref, p.patch);
+  if (p.grade) applyGradeWrite(target, p.grade);
 }
 
 export async function commitResponsePatches(
@@ -120,32 +154,27 @@ export async function commitResponsePatches(
   reserved: number,
   patches: ResponsePatch[]
 ): Promise<void> {
-  const firstChunk = Math.min(patches.length, RESPONSE_BATCH_WRITES - reserved);
-  for (let i = 0; i < firstChunk; i++) {
-    firstBatch.update(patches[i].ref, patches[i].patch);
-  }
-  await firstBatch.commit();
-  for (
-    let cursor = firstChunk;
-    cursor < patches.length;
-    cursor += RESPONSE_BATCH_WRITES
-  ) {
-    const chunkBatch = writeBatch(db);
-    for (const u of patches.slice(cursor, cursor + RESPONSE_BATCH_WRITES)) {
-      chunkBatch.update(u.ref, u.patch);
+  let batch = firstBatch;
+  let used = reserved;
+  for (const p of patches) {
+    const ops = opsOf(p);
+    if (ops === 0) continue;
+    if (used + ops > RESPONSE_BATCH_WRITES) {
+      await batch.commit();
+      batch = writeBatch(db);
+      used = 0;
     }
-    await chunkBatch.commit();
+    applyResponsePatch(batch, p);
+    used += ops;
   }
+  await batch.commit();
 }
 
 const PAPER_TRANSACTION_CONCURRENCY = 10;
 
 export async function commitPaperWrittenPatches(
   refs: ReturnType<typeof doc>[],
-  buildPatch: (
-    data: QuizResponse,
-    responseKey: string
-  ) => Record<string, unknown> | null
+  buildPatch: (data: QuizResponse, responseKey: string) => ResponseWrite | null
 ): Promise<number> {
   let written = 0;
   for (let i = 0; i < refs.length; i += PAPER_TRANSACTION_CONCURRENCY) {
@@ -154,9 +183,10 @@ export async function commitPaperWrittenPatches(
         runTransaction(db, async (tx) => {
           const snap = await tx.get(ref);
           if (!snap.exists()) return false;
-          const patch = buildPatch(snap.data() as QuizResponse, snap.id);
-          if (!patch) return false;
-          tx.update(ref, patch);
+          const write = buildPatch(snap.data() as QuizResponse, snap.id);
+          if (!write) return false;
+          tx.update(ref, write.patch);
+          if (write.grade) applyGradeWrite(tx, write.grade);
           return true;
         })
       )

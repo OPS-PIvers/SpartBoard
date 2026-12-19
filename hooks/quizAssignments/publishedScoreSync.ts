@@ -24,10 +24,15 @@ import { stableStringify } from '@/utils/stableStringify';
 import { QUIZ_SESSIONS_COLLECTION } from '@/hooks/quizSession/collections';
 import {
   buildResponseGradingContext,
-  classPublishPatcher,
+  classPublishWriter,
 } from './publishGrading';
+import { quizGradeRef, type GradeWrite } from './gradeDocs';
 import { refreshScoreOnSubmitKey } from './refreshScoreKey';
-import { QUIZ_ASSIGNMENTS_COLLECTION, readSessionSections } from './writers';
+import {
+  applyGradeWrite,
+  QUIZ_ASSIGNMENTS_COLLECTION,
+  readSessionSections,
+} from './writers';
 
 export type PublishPatcher<T> = (
   data: T,
@@ -43,6 +48,7 @@ export interface PublishedScoreSource<T> {
 export interface PublishedPatcher<T> {
   patch: PublishPatcher<T>;
   visibility: string;
+  grade?: (data: T, responseKey: string) => GradeWrite;
 }
 
 const isDelete = (value: unknown): boolean =>
@@ -102,6 +108,8 @@ export async function syncPublishedResponses<T extends object>(
           const drift = publishDrift(data, patcher(data, snap.id));
           if (!drift) return false;
           tx.update(ref, drift);
+          if (published.grade)
+            applyGradeWrite(tx, published.grade(data, snap.id));
           return true;
         })
       )
@@ -133,19 +141,24 @@ export async function loadPublishedPatcher(
     !hasEveryCurrentAnswerKey(quizData)
   )
     return null;
+  const write = classPublishWriter(
+    quizData,
+    { ...buildResponseGradingContext(quizData, assignment), sections },
+    {
+      visibility,
+      now: Date.now,
+      showExplanations:
+        (assignment.sessionOptions as QuizSessionOptions | undefined)
+          ?.showExplanations === true,
+    }
+  );
   return {
     visibility,
-    patch: classPublishPatcher(
-      quizData,
-      { ...buildResponseGradingContext(quizData, assignment), sections },
-      {
-        visibility,
-        now: Date.now,
-        showExplanations:
-          (assignment.sessionOptions as QuizSessionOptions | undefined)
-            ?.showExplanations === true,
-      }
-    ),
+    patch: (data, key) => write(data, key).patch,
+    grade: (data, key) => ({
+      ref: quizGradeRef(assignmentId, key),
+      data: write(data, key).grade,
+    }),
   };
 }
 

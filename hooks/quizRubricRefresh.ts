@@ -30,7 +30,10 @@ import {
   refreshedKeyFields,
   rescoreReveals,
   verdictsPatch,
+  type PublishGrade,
 } from '@/hooks/quizAssignments/publishGrading';
+import { quizGradeDoc, quizGradeRef } from '@/hooks/quizAssignments/gradeDocs';
+import { applyGradeWrite } from '@/hooks/quizAssignments/writers';
 import {
   QUIZ_CONTENT_COLLECTION,
   QUIZ_CONTENT_DOC,
@@ -411,15 +414,18 @@ async function rescoreSessionResponses(opts: {
             new FieldPath('grading', key),
             grade,
           ]);
+          const next: QuizResponse = regraded.length
+            ? {
+                ...data,
+                grading: { ...data.grading, ...Object.fromEntries(regraded) },
+              }
+            : data;
+          let rescored: PublishGrade | null = null;
+          let written = next.answers;
           if (typeof data.score === 'number') {
-            const next: QuizResponse = regraded.length
-              ? {
-                  ...data,
-                  grading: { ...data.grading, ...Object.fromEntries(regraded) },
-                }
-              : data;
             const graded = gradeResponseForPublish(next, ctx, d.id);
             if (graded.score !== null) {
+              rescored = graded;
               const shown = rescoreReveals(data, session, Date.now());
               fields.push(
                 ...Object.entries({
@@ -435,12 +441,24 @@ async function rescoreSessionResponses(opts: {
                 })
               );
               const answers = verdictsPatch(data, graded, shown.verdicts);
-              if (answers) fields.push(['answers', answers]);
+              if (answers) {
+                fields.push(['answers', answers]);
+                written = answers;
+              }
             }
           }
           if (fields.length === 0) return;
           const [[field, value], ...rest] = fields;
           tx.update(d.ref, field, value, ...rest.flat());
+          applyGradeWrite(tx, {
+            ref: quizGradeRef(opts.sessionId, d.id),
+            data: quizGradeDoc(
+              { ...next, answers: written },
+              rescored,
+              session.scoreVisibility,
+              Date.now()
+            ),
+          });
         })
       )
     );

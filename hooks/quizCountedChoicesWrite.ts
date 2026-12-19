@@ -27,6 +27,8 @@ import {
   RESPONSES_COLLECTION,
 } from '@/hooks/useQuizSession';
 import { answersWithoutVerdicts } from '@/utils/quizResultsVisibility';
+import { quizGradeDoc, quizGradeRef } from '@/hooks/quizAssignments/gradeDocs';
+import { applyGradeWrite } from '@/hooks/quizAssignments/writers';
 
 export async function saveCountedChoices(opts: {
   sessionId: string;
@@ -75,8 +77,11 @@ export async function saveCountedChoices(opts: {
       countedChoices: patch.countedChoices ?? deleteField(),
       answers: patch.answers,
     };
+    let rescored: ReturnType<typeof gradeResponseForPublish> | null = null;
+    let written = patch.answers;
     if (typeof data.score === 'number') {
       const graded = gradeResponseForPublish(next, ctx, opts.responseKey);
+      rescored = graded;
       const shown = rescoreReveals(data, session, Date.now());
       Object.assign(
         update,
@@ -90,12 +95,23 @@ export async function saveCountedChoices(opts: {
           shown.classKey
         )
       );
-      update.answers =
+      written =
         shown.verdicts && hasVerdicts(data)
           ? graded.answers
           : answersWithoutVerdicts(graded.answers);
+      update.answers = written;
     }
     tx.update(responseRef, update);
+    if (rescored)
+      applyGradeWrite(tx, {
+        ref: quizGradeRef(opts.sessionId, opts.responseKey),
+        data: quizGradeDoc(
+          { ...next, answers: written },
+          rescored,
+          session.scoreVisibility,
+          Date.now()
+        ),
+      });
   });
 }
 
@@ -143,6 +159,15 @@ export async function applySectionCounts(opts: {
           const data = fresh.data() as QuizResponse | undefined;
           if (!data || typeof data.score !== 'number') return;
           const graded = gradeResponseForPublish(data, ctx, d.id);
+          applyGradeWrite(tx, {
+            ref: quizGradeRef(opts.sessionId, d.id),
+            data: quizGradeDoc(
+              data,
+              graded,
+              session.scoreVisibility,
+              Date.now()
+            ),
+          });
           tx.update(d.ref, {
             ...publishScoreFields(graded),
             ...refreshedKeyFields(

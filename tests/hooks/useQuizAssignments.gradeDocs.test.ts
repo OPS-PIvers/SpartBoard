@@ -1,0 +1,504 @@
+import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  runTransaction,
+  writeBatch,
+} from 'firebase/firestore';
+import { useQuizAssignments } from '@/hooks/useQuizAssignments';
+import { acceptFibAnswer } from '@/hooks/quizAcceptFibAnswer';
+import {
+  applySectionCounts,
+  saveCountedChoices,
+} from '@/hooks/quizCountedChoicesWrite';
+import {
+  quizGradeDoc,
+  writeQuizGrading,
+} from '@/hooks/quizAssignments/gradeDocs';
+import { commitResponsePatches } from '@/hooks/quizAssignments/writers';
+import type { QuizData, QuizResponse, WrittenAnswerGrade } from '@/types';
+
+const DELETE_FIELD_SENTINEL = Symbol('test:deleteField()');
+vi.mock('firebase/firestore', () => ({
+  arrayUnion: vi.fn((...v: unknown[]) => ({ __arrayUnion: v })),
+  collection: vi.fn(),
+  deleteField: vi.fn(() => DELETE_FIELD_SENTINEL),
+  doc: vi.fn(),
+  documentId: vi.fn(() => '__documentId'),
+  FieldPath: class {
+    segments: string[];
+    constructor(...segments: string[]) {
+      this.segments = segments;
+    }
+  },
+  getDoc: vi.fn(),
+  getDocs: vi.fn(),
+  limit: vi.fn(),
+  onSnapshot: vi.fn(),
+  addDoc: vi.fn(),
+  query: vi.fn(),
+  startAfter: vi.fn(),
+  where: vi.fn(),
+  orderBy: vi.fn(),
+  runTransaction: vi.fn(),
+  updateDoc: vi.fn(),
+  writeBatch: vi.fn(),
+}));
+
+vi.mock('@/hooks/useSyncedQuizGroups', () => ({
+  callJoinSyncedQuizGroup: vi.fn(),
+  callLeaveSyncedQuizGroup: vi.fn(),
+  createSyncedQuizGroup: vi.fn(),
+  pullSyncedQuizContent: vi.fn(),
+  publishSyncedQuiz: vi.fn(),
+  useSyncedQuizGroupsByIds: vi.fn(() => ({
+    groups: new Map(),
+    loading: false,
+  })),
+  SyncedQuizVersionConflictError: class extends Error {},
+}));
+
+vi.mock('@/config/firebase', () => ({
+  db: {},
+  auth: { currentUser: null },
+}));
+
+vi.mock('@/hooks/usePlcAssignmentIndex', () => ({
+  writePlcAssignmentIndexEntry: vi.fn().mockResolvedValue(undefined),
+  mirrorPlcAssignmentStatus: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@/hooks/usePlcAssignments', () => ({
+  writePlcAssignmentTemplate: vi.fn().mockResolvedValue(undefined),
+}));
+
+const TEACHER_UID = 'teacher-1';
+const ASSIGNMENT_ID = 'assignment-1';
+const SESSION = `quiz_sessions/${ASSIGNMENT_ID}`;
+const RESPONSES = `${SESSION}/responses`;
+const GRADES = `${SESSION}/grades`;
+
+const quizData = {
+  id: 'quiz-1',
+  title: 'Test Quiz',
+  questions: [
+    {
+      id: 'q0',
+      text: 'Q0',
+      type: 'MC' as const,
+      correctAnswer: 'a',
+      incorrectAnswers: ['b', 'c', 'd'],
+      timeLimit: 30,
+      points: 1,
+    },
+    {
+      id: 'q1',
+      text: 'Q1',
+      type: 'MC' as const,
+      correctAnswer: 'b',
+      incorrectAnswers: ['a'],
+      timeLimit: 30,
+      points: 1,
+    },
+  ],
+  createdAt: 0,
+  updatedAt: 0,
+} satisfies QuizData;
+
+const grade: WrittenAnswerGrade = {
+  pointsAwarded: 1,
+  overallComment: 'Nice',
+  gradedBy: 'teacher-1',
+  gradedAt: 5,
+};
+
+const completed = (over: Partial<QuizResponse> = {}) => ({
+  studentUid: 's1',
+  status: 'completed',
+  completedAttempts: 2,
+  answers: [
+    { questionId: 'q0', answer: 'a', answeredAt: 1 },
+    { questionId: 'q1', answer: 'a', answeredAt: 2 },
+  ],
+  ...over,
+});
+
+const docs: Record<string, Record<string, unknown> | undefined> = {};
+const writes: {
+  kind: 'update' | 'set' | 'delete';
+  ref: string;
+  data?: unknown;
+}[] = [];
+
+const writer = () => ({
+  update: (ref: string, ...args: unknown[]) =>
+    writes.push({
+      kind: 'update',
+      ref,
+      data: args.length === 1 ? args[0] : args,
+    }),
+  set: (ref: string, data: unknown) => writes.push({ kind: 'set', ref, data }),
+  delete: (ref: string) => writes.push({ kind: 'delete', ref }),
+});
+
+const last = (kind: 'update' | 'set' | 'delete', ref: string) =>
+  writes.filter((w) => w.kind === kind && w.ref === ref).at(-1)?.data as
+    Record<string, unknown> | undefined;
+
+const join = (...parts: unknown[]) => parts.map(String).join('/');
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  writes.length = 0;
+  for (const k of Object.keys(docs)) delete docs[k];
+  (doc as Mock).mockImplementation((base: unknown, ...segs: string[]) =>
+    typeof base === 'string' ? join(base, ...segs) : segs.join('/')
+  );
+  (collection as Mock).mockImplementation((base: unknown, ...segs: string[]) =>
+    typeof base === 'string' ? join(base, ...segs) : segs.join('/')
+  );
+  (onSnapshot as Mock).mockReturnValue(() => undefined);
+  (writeBatch as Mock).mockImplementation(() => ({
+    ...writer(),
+    commit: vi.fn().mockResolvedValue(undefined),
+  }));
+  (getDoc as Mock).mockImplementation((path: string) =>
+    Promise.resolve({
+      ref: path,
+      id: path.split('/').pop(),
+      exists: () => docs[path] != null,
+      data: () => docs[path],
+    })
+  );
+  (getDocs as Mock).mockImplementation(() =>
+    Promise.resolve({
+      docs: Object.keys(docs)
+        .filter((p) => p.startsWith(`${RESPONSES}/`))
+        .map((p) => ({
+          id: p.split('/').pop(),
+          ref: p,
+          data: () => docs[p],
+        })),
+    })
+  );
+  (runTransaction as Mock).mockImplementation(
+    (_db: unknown, fn: (tx: unknown) => Promise<unknown>) =>
+      fn({ get: (ref: string) => getDoc(ref as never), ...writer() })
+  );
+});
+
+describe('quizGradeDoc', () => {
+  const graded = {
+    score: 50,
+    points: { earned: 1, possible: 2, attempt: 2 },
+  };
+  const verdicts = [
+    { questionId: 'q0', answer: 'a', isCorrect: true },
+    { questionId: 'q1', answer: 'a', isCorrect: false },
+  ];
+
+  it('keeps verdicts and grading off the doc unless responses are shown', () => {
+    const data = completed({
+      grading: { q1: grade },
+      answers: verdicts,
+    }) as QuizResponse;
+    expect(quizGradeDoc(data, graded, 'score-only', 9)).toEqual({
+      score: 50,
+      scorePoints: graded.points,
+      attempt: 2,
+      updatedAt: 9,
+    });
+    expect(quizGradeDoc(data, graded, undefined, 9)).not.toHaveProperty(
+      'isCorrect'
+    );
+    expect(quizGradeDoc(data, graded, 'score-and-responses', 9)).toEqual({
+      score: 50,
+      scorePoints: graded.points,
+      isCorrect: { q0: true, q1: false },
+      grading: { q1: grade },
+      attempt: 2,
+      updatedAt: 9,
+    });
+  });
+
+  it('follows a per-student override', () => {
+    const shown = completed({
+      answers: verdicts,
+      resultsOverride: {
+        mode: 'shown',
+        visibility: 'score-and-responses',
+        publishedAt: 1,
+      },
+    }) as QuizResponse;
+    expect(quizGradeDoc(shown, graded, 'score-only', 9).isCorrect).toEqual({
+      q0: true,
+      q1: false,
+    });
+    const hidden = completed({
+      answers: verdicts,
+      resultsOverride: { mode: 'hidden', publishedAt: 1 },
+    }) as QuizResponse;
+    expect(
+      quizGradeDoc(hidden, graded, 'score-and-responses', 9)
+    ).not.toHaveProperty('isCorrect');
+  });
+
+  it('takes the score from the response when nothing was regraded', () => {
+    const data = completed({
+      score: 70,
+      scorePoints: { earned: 7, possible: 10, attempt: 2 },
+    }) as QuizResponse;
+    expect(quizGradeDoc(data, null, 'none', 9)).toEqual({
+      score: 70,
+      scorePoints: { earned: 7, possible: 10, attempt: 2 },
+      attempt: 2,
+      updatedAt: 9,
+    });
+  });
+});
+
+describe('useQuizAssignments writes the grade doc beside the response', () => {
+  it('class publish writes the same score with attempt and updatedAt', async () => {
+    docs[`${RESPONSES}/k1`] = completed();
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    await act(async () => {
+      await result.current.publishAssignmentScores(
+        ASSIGNMENT_ID,
+        quizData,
+        'score-and-responses'
+      );
+    });
+    const response = last('update', `${RESPONSES}/k1`);
+    const gradeDoc = last('set', `${GRADES}/k1`);
+    expect(response?.score).toBe(50);
+    expect(gradeDoc).toEqual({
+      score: response?.score,
+      scorePoints: response?.scorePoints,
+      isCorrect: { q0: true, q1: false },
+      attempt: 2,
+      updatedAt: expect.any(Number),
+    });
+  });
+
+  it('class publish at score-only leaves verdicts off the grade doc', async () => {
+    docs[`${RESPONSES}/k1`] = completed();
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    await act(async () => {
+      await result.current.publishAssignmentScores(
+        ASSIGNMENT_ID,
+        quizData,
+        'score-only'
+      );
+    });
+    expect(last('set', `${GRADES}/k1`)).toEqual({
+      score: 50,
+      scorePoints: { earned: 1, possible: 2, attempt: 2 },
+      attempt: 2,
+      updatedAt: expect.any(Number),
+    });
+  });
+
+  it('per-student publish writes the grade doc in the same batch', async () => {
+    docs[`${RESPONSES}/k1`] = completed();
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    await act(async () => {
+      await result.current.publishResultsForStudents(
+        ASSIGNMENT_ID,
+        quizData,
+        ['k1'],
+        'score-and-responses',
+        null
+      );
+    });
+    expect(last('update', `${RESPONSES}/k1`)?.score).toBe(50);
+    expect(last('set', `${GRADES}/k1`)).toMatchObject({
+      score: 50,
+      isCorrect: { q0: true, q1: false },
+      attempt: 2,
+    });
+  });
+
+  it('unpublish keeps the score and clears the published fields', async () => {
+    docs[`${RESPONSES}/k1`] = completed({
+      score: 50,
+      scorePoints: { earned: 1, possible: 2, attempt: 2 },
+      grading: { q1: grade },
+      answers: [{ questionId: 'q0', answer: 'a', isCorrect: true }],
+    });
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    await act(async () => {
+      await result.current.unpublishAssignmentScores(ASSIGNMENT_ID);
+    });
+    expect(last('set', `${GRADES}/k1`)).toEqual({
+      score: 50,
+      scorePoints: { earned: 1, possible: 2, attempt: 2 },
+      attempt: 2,
+      updatedAt: expect.any(Number),
+    });
+  });
+
+  it('hiding a student clears the published fields of their grade doc', async () => {
+    docs[`${RESPONSES}/k1`] = completed({ score: 50 });
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    await act(async () => {
+      await result.current.hideResultsForStudents(ASSIGNMENT_ID, ['k1']);
+    });
+    expect(last('set', `${GRADES}/k1`)).toEqual({
+      isCorrect: DELETE_FIELD_SENTINEL,
+      grading: DELETE_FIELD_SENTINEL,
+      updatedAt: expect.any(Number),
+    });
+  });
+});
+
+describe('deleteAssignment', () => {
+  it('deletes each grade doc with its response', async () => {
+    docs[`${RESPONSES}/k1`] = completed({ score: 50 });
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    await act(async () => {
+      await result.current.deleteAssignment(ASSIGNMENT_ID);
+    });
+    const deleted = writes.filter((w) => w.kind === 'delete').map((w) => w.ref);
+    expect(deleted).toEqual(
+      expect.arrayContaining([`${RESPONSES}/k1`, `${GRADES}/k1`])
+    );
+  });
+});
+
+describe('rescoring writers write the grade doc beside the response', () => {
+  beforeEach(() => {
+    docs[SESSION] = {
+      teacherUid: TEACHER_UID,
+      scoreVisibility: 'score-and-responses',
+    };
+  });
+
+  it('accepting a fill-in answer rescores both docs', async () => {
+    docs[`${RESPONSES}/k1`] = completed({ score: 0 });
+    await acceptFibAnswer({
+      sessionId: ASSIGNMENT_ID,
+      questionId: 'q1',
+      answer: 'a',
+      quiz: quizData,
+    });
+    const response = last('update', `${RESPONSES}/k1`);
+    expect(last('set', `${GRADES}/k1`)).toMatchObject({
+      score: response?.score,
+      scorePoints: response?.scorePoints,
+      attempt: 2,
+      updatedAt: expect.any(Number),
+    });
+  });
+
+  it('a section count change rescores both docs', async () => {
+    docs[`${RESPONSES}/k1`] = completed({ score: 0 });
+    docs[SESSION] = {
+      ...docs[SESSION],
+      sections: [{ id: 'sec', title: 'Part A', questionIds: ['q0', 'q1'] }],
+    };
+    await applySectionCounts({
+      sessionId: ASSIGNMENT_ID,
+      changes: new Map([['sec', 1]]),
+      quiz: quizData,
+    });
+    const response = last('update', `${RESPONSES}/k1`);
+    expect(response).toBeDefined();
+    expect(last('set', `${GRADES}/k1`)).toMatchObject({
+      score: response?.score,
+      attempt: 2,
+    });
+  });
+
+  it('saving counted choices rescores both docs and keeps verdicts off both when the response had none', async () => {
+    docs[`${RESPONSES}/k1`] = completed({ score: 50 });
+    docs[SESSION] = {
+      ...docs[SESSION],
+      sections: [
+        {
+          id: 'sec',
+          title: 'Part A',
+          chooseCount: 1,
+          questionIds: ['q0', 'q1'],
+        },
+      ],
+    };
+    await saveCountedChoices({
+      sessionId: ASSIGNMENT_ID,
+      responseKey: 'k1',
+      sectionId: 'sec',
+      picked: ['q0'],
+      quiz: quizData,
+    });
+    const response = last('update', `${RESPONSES}/k1`);
+    expect(response?.score).toBe(100);
+    expect(last('set', `${GRADES}/k1`)).toEqual({
+      score: 100,
+      scorePoints: response?.scorePoints,
+      attempt: 2,
+      updatedAt: expect.any(Number),
+    });
+  });
+});
+
+describe('writeQuizGrading', () => {
+  it('writes the grade to both docs when responses are shown', async () => {
+    await writeQuizGrading({
+      sessionId: ASSIGNMENT_ID,
+      responseKey: 'k1',
+      gradingKey: 'q1',
+      grade,
+      response: completed() as QuizResponse,
+      classVisibility: 'score-and-responses',
+    });
+    expect(writes[0]).toMatchObject({ kind: 'update', ref: `${RESPONSES}/k1` });
+    expect((writes[0].data as unknown[])[1]).toBe(grade);
+    expect(last('set', `${GRADES}/k1`)).toEqual({
+      grading: { q1: grade },
+      attempt: 2,
+      updatedAt: expect.any(Number),
+    });
+  });
+
+  it('writes only the response while responses are not shown', async () => {
+    await writeQuizGrading({
+      sessionId: ASSIGNMENT_ID,
+      responseKey: 'k1',
+      gradingKey: 'q1',
+      grade: null,
+      response: completed() as QuizResponse,
+      classVisibility: 'score-only',
+    });
+    expect(writes).toHaveLength(1);
+    expect((writes[0].data as unknown[])[1]).toBe(DELETE_FIELD_SENTINEL);
+  });
+});
+
+describe('commitResponsePatches', () => {
+  it('counts each grade doc write toward the batch limit', async () => {
+    const batches: number[] = [];
+    (writeBatch as Mock).mockImplementation(() => {
+      let ops = 0;
+      return {
+        update: () => (ops += 1),
+        set: () => (ops += 1),
+        delete: () => (ops += 1),
+        commit: vi.fn(() => {
+          batches.push(ops);
+          return Promise.resolve();
+        }),
+      };
+    });
+    const patches = Array.from({ length: 450 }, (_, i) => ({
+      ref: `${RESPONSES}/k${i}` as never,
+      patch: { score: 1 },
+      grade: { ref: `${GRADES}/k${i}` as never, data: null },
+    }));
+    await commitResponsePatches(writeBatch({} as never), 2, patches);
+    expect(batches.every((n) => n <= 400)).toBe(true);
+    expect(batches.reduce((a, b) => a + b, 0)).toBe(900);
+  });
+});

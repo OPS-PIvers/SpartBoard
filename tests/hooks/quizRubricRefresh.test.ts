@@ -103,6 +103,7 @@ vi.mock('firebase/firestore', async (importOriginal) => {
       fn: (tx: unknown) => Promise<void>
     ) => {
       const pending: Array<[string, unknown[]]> = [];
+      const sets: Array<[string, Record<string, unknown>]> = [];
       const reads: string[] = [];
       await fn({
         get: (r: { path: string }) => {
@@ -111,11 +112,14 @@ vi.mock('firebase/firestore', async (importOriginal) => {
         },
         update: (r: { path: string }, ...args: unknown[]) =>
           pending.push([r.path, args]),
+        set: (r: { path: string }, data: Record<string, unknown>) =>
+          sets.push([r.path, data]),
       });
       const session = reads[0]?.match(/^quiz_sessions\/([^/]+)$/)?.[1];
       if (session && failRefreshFor.has(session)) throw new Error('offline');
       if (reads[0] && failRefreshFor.has(reads[0])) throw new Error('offline');
       for (const [path, args] of pending) applyUpdate(path, args);
+      for (const [path, data] of sets) store.set(path, data);
     },
   };
 });
@@ -368,6 +372,43 @@ describe('refreshRubricForSession', () => {
       possible: 8,
     });
     expect(response('a1').score).toBe(100);
+  });
+
+  it('writes the rescored grade to the grade doc beside the response', async () => {
+    seedSession('a1', { scoreVisibility: 'score-and-responses' });
+    await refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: rubric(5),
+      before: rubric(2),
+      quiz: edited(5),
+    });
+    const r = store.get('quiz_sessions/a1/responses/s1') as Record<
+      string,
+      unknown
+    >;
+    expect(store.get('quiz_sessions/a1/grades/s1')).toEqual({
+      score: r.score,
+      scorePoints: r.scorePoints,
+      grading: r.grading,
+      attempt: 0,
+      updatedAt: expect.any(Number),
+    });
+  });
+
+  it('keeps grading off the grade doc while the class sees only scores', async () => {
+    seedSession('a1', { scoreVisibility: 'score-only' });
+    await refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: rubric(5),
+      before: rubric(2),
+      quiz: edited(5),
+    });
+    expect(store.get('quiz_sessions/a1/grades/s1')).toEqual({
+      score: 100,
+      scorePoints: response('a1').scorePoints,
+      attempt: 0,
+      updatedAt: expect.any(Number),
+    });
   });
 
   it('still rescores when the served-question refresh fails, then reports it', async () => {

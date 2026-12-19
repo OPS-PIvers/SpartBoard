@@ -50,6 +50,7 @@ import {
 } from '@/utils/quizResultsVisibility';
 import { wellFormedAnswers } from '@/utils/quizResponseShape';
 import { gradeAnswer, isPaperWrittenSlotAwaiting } from '../useQuizSession';
+import { quizGradeDoc, type QuizGradeDoc } from './gradeDocs';
 export type QuizTranslationsByLocale = Record<string, QuizTranslation>;
 
 export function selectQuestionTranslations(
@@ -537,7 +538,7 @@ export function classPublishPatch(
     explanations: RevealedExplanations | null;
     rubrics: RevealedRubrics | null;
   }
-): Record<string, unknown> {
+): Record<string, unknown> & { answers: QuizResponseAnswer[] } {
   const withhold = withholdsPublishedResults(data, opts.now);
   const override = activeResultsOverride(data.resultsOverride, opts.now);
   const keepVerdicts =
@@ -586,7 +587,12 @@ export function hiddenResultsPatch(
   };
 }
 
-export function classPublishPatcher(
+export interface PublishWrite {
+  patch: Record<string, unknown>;
+  grade: QuizGradeDoc;
+}
+
+export function classPublishWriter(
   quizData: QuizData,
   ctx: ResponseGradingContext,
   opts: {
@@ -594,7 +600,7 @@ export function classPublishPatcher(
     now: number | (() => number);
     showExplanations: boolean;
   }
-): (data: QuizResponse, responseKey: string) => Record<string, unknown> {
+): (data: QuizResponse, responseKey: string) => PublishWrite {
   const { visibility } = opts;
   const clock = opts.now;
   const answers = visibility === 'score-responses-and-answers';
@@ -607,10 +613,12 @@ export function classPublishPatcher(
     answers && opts.showExplanations
       ? buildRevealedExplanations(quizData)
       : null;
-  return (data, responseKey) =>
-    classPublishPatch(data, gradeResponseForPublish(data, ctx, responseKey), {
+  return (data, responseKey) => {
+    const now = typeof clock === 'number' ? clock : clock();
+    const graded = gradeResponseForPublish(data, ctx, responseKey);
+    const patch = classPublishPatch(data, graded, {
       visibility,
-      now: typeof clock === 'number' ? clock : clock(),
+      now,
       answerKey: withCalcRevealed(
         answerKey,
         ctx.questionsById.values(),
@@ -622,4 +630,14 @@ export function classPublishPatcher(
       explanations,
       rubrics: revealedRubricsFor(rubrics, servedModificationLevel(ctx, data)),
     });
+    return {
+      patch,
+      grade: quizGradeDoc(
+        { ...data, answers: patch.answers },
+        graded,
+        visibility,
+        now
+      ),
+    };
+  };
 }
