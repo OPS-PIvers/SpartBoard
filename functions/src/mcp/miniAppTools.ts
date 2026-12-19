@@ -34,6 +34,10 @@ const MAX_HTML_BYTES = 700_000;
 const MAX_DOC_HTML_BYTES = 900_000;
 export const READ_PART = 100_000;
 const MAX_EDITS = 50;
+const MAX_HTML_ARG = MAX_DOC_HTML_BYTES + MINI_APP_PREVIEW_SCRIPT.length;
+const MAX_KEY_QUESTIONS = 200;
+const MAX_KEY_VALUES = 100;
+const MAX_KEY_TEXT = 500;
 const SHRINK_TIP =
   'Make it smaller: drop base64 images and embedded fonts, build repeated parts with JS loops over a data list, and trim comments and unused CSS. Then send it again.';
 const MAX_SCAN = 500;
@@ -81,21 +85,30 @@ const manifestSchema = z
 
 const answerKeySchema = z
   .object({
-    questions: z.record(
-      z.string(),
-      z.object({
-        correct: z
-          .union([
-            z.string(),
-            z.number(),
-            z.boolean(),
-            z.array(z.union([z.string(), z.number()])),
-          ])
-          .optional(),
-        tolerance: z.number().min(0).optional(),
-        accepted: z.array(z.string()).optional(),
-      })
-    ),
+    questions: z
+      .record(
+        z.string().max(128),
+        z.object({
+          correct: z
+            .union([
+              z.string().max(MAX_KEY_TEXT),
+              z.number(),
+              z.boolean(),
+              z
+                .array(z.union([z.string().max(MAX_KEY_TEXT), z.number()]))
+                .max(MAX_KEY_VALUES),
+            ])
+            .optional(),
+          tolerance: z.number().min(0).optional(),
+          accepted: z
+            .array(z.string().max(MAX_KEY_TEXT))
+            .max(MAX_KEY_VALUES)
+            .optional(),
+        })
+      )
+      .refine((q) => Object.keys(q).length <= MAX_KEY_QUESTIONS, {
+        message: `An answer key can hold at most ${MAX_KEY_QUESTIONS} questions.`,
+      }),
   })
   .describe(
     'Correct answers by question id. Saved apart from the app; students never see it.'
@@ -191,7 +204,16 @@ function summarize(id: string, data: Record<string, unknown>) {
 
 const utf8 = (text: string) => Buffer.byteLength(text, 'utf8');
 
+const tooBig = (length: number, previous: string) =>
+  new ToolError(
+    `Not saved. The app is ${Math.round(length / 1000)}k characters; the limit through Claude is ${MAX_HTML / 1000}k.${previous.length > MAX_HTML ? " This app was already over the limit, so an edit can't make it bigger." : ''} ${SHRINK_TIP}`
+  );
+
+const maxRawChars = (previous: string) =>
+  Math.max(MAX_HTML, previous.length) + MINI_APP_PREVIEW_SCRIPT.length;
+
 export function assertHtml(html: string, previous = ''): string {
+  if (html.length > maxRawChars(previous)) throw tooBig(html.length, previous);
   const trimmed = stripMiniAppPreview(html).trim();
   if (!trimmed) throw new ToolError('html is empty.');
   const maxChars = Math.max(MAX_HTML, previous.length);
@@ -199,11 +221,8 @@ export function assertHtml(html: string, previous = ''): string {
     MAX_DOC_HTML_BYTES,
     Math.max(MAX_HTML_BYTES, utf8(previous))
   );
-  if (trimmed.length > maxChars || utf8(trimmed) > maxBytes) {
-    throw new ToolError(
-      `Not saved. The app is ${Math.round(trimmed.length / 1000)}k characters; the limit through Claude is ${MAX_HTML / 1000}k.${previous.length > MAX_HTML ? " This app was already over the limit, so an edit can't make it bigger." : ''} ${SHRINK_TIP}`
-    );
-  }
+  if (trimmed.length > maxChars || utf8(trimmed) > maxBytes)
+    throw tooBig(trimmed.length, previous);
   return trimmed;
 }
 
@@ -225,6 +244,14 @@ export function applyHtmlEdits(
   edits: { find: string; replace: string }[]
 ): string {
   let out = html;
+  const editChars = edits.reduce(
+    (n, { find, replace }) => n + find.length + replace.length,
+    0
+  );
+  if (editChars > MAX_HTML_ARG)
+    throw new ToolError(
+      `Not saved. The edits hold ${Math.round(editChars / 1000)}k characters in all; the limit is ${Math.round(MAX_HTML_ARG / 1000)}k. Send fewer or smaller edits, or send the whole html. No edits were applied.`
+    );
   edits.forEach(({ find, replace }, i) => {
     const first = out.indexOf(find);
     const count =
@@ -234,6 +261,8 @@ export function applyHtmlEdits(
         `Not saved. Edit ${i + 1}: the text to find ${count === 0 ? 'is not in the app' : 'appears more than once'}. ${count === 0 ? 'Copy it exactly from get_mini_app.' : 'Include more of the text around it so it matches once.'} No edits were applied.`
       );
     }
+    const grown = out.length - find.length + replace.length;
+    if (grown > maxRawChars(html)) throw tooBig(grown, html);
     out = out.slice(0, first) + replace + out.slice(first + find.length);
   });
   return out;
@@ -443,7 +472,7 @@ export function registerMiniAppTools(
       description: `Saves a single-file HTML app (inline CSS and JS, no server) to the Mini App library. Runs sandboxed on the classroom board. Limit ${MAX_HTML / 1000}k characters; keep it lean (no base64 images or embedded fonts, build repeated parts from a data list in JS). Build it as an artifact in the chat first and send the exact HTML the teacher tried.`,
       inputSchema: {
         title: z.string().trim().min(1).max(MAX_TITLE),
-        html: z.string().min(1),
+        html: z.string().min(1).max(MAX_HTML_ARG),
         folder_id: z
           .string()
           .optional()
@@ -512,11 +541,26 @@ export function registerMiniAppTools(
       inputSchema: {
         app_id: z.string().min(1),
         title: z.string().trim().min(1).max(MAX_TITLE).optional(),
-        html: z.string().min(1).optional(),
+        html: z.string().min(1).max(MAX_HTML_ARG).optional(),
         html_edits: z
-          .array(z.object({ find: z.string().min(1), replace: z.string() }))
+          .array(
+            z.object({
+              find: z.string().min(1).max(MAX_HTML_ARG),
+              replace: z.string().max(MAX_HTML_ARG),
+            })
+          )
           .min(1)
           .max(MAX_EDITS)
+          .refine(
+            (edits) =>
+              edits.reduce(
+                (n, { find, replace }) => n + find.length + replace.length,
+                0
+              ) <= MAX_HTML_ARG,
+            {
+              message: `html_edits can hold at most ${MAX_HTML_ARG} characters in all.`,
+            }
+          )
           .optional()
           .describe(
             'Find-and-replace changes to the saved html, applied in order. Each find must match the saved html exactly once.'

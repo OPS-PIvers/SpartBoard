@@ -29,6 +29,7 @@ import {
   type CaseloadKind,
   type CaseloadStudent,
 } from './caseload';
+import { staffNameForUid } from '../staffName';
 
 type Doc = Record<string, unknown>;
 
@@ -92,12 +93,7 @@ async function loadNames(ids: string[]): Promise<Map<string, CaseloadStudent>> {
 }
 
 async function teacherName(uid: string): Promise<string> {
-  try {
-    const user = await admin.auth().getUser(uid);
-    return user.displayName || user.email?.split('@')[0] || '';
-  } catch {
-    return '';
-  }
+  return staffNameForUid(admin.firestore(), admin.auth(), uid);
 }
 
 export async function frozenQuizQuestions(

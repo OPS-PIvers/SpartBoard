@@ -1,5 +1,6 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
+import { staffNameForUid } from './staffName';
 import { hasDeactivatedClaim, isDeactivatedOperatorMember } from './authz';
 import { assertViewAsAllowed, readViewAsClaim } from './viewAsGuard';
 
@@ -685,7 +686,11 @@ export const plcMembershipV1 = onCall(
       emailLower:
         typeof token.email === 'string' ? token.email.trim().toLowerCase() : '',
       emailVerified: token.email_verified === true,
-      displayName: typeof token.name === 'string' ? token.name : '',
+      displayName: await staffNameForUid(
+        admin.firestore(),
+        admin.auth(),
+        request.auth.uid
+      ),
       viewAs: readViewAsClaim(request) !== null,
       deactivated: hasDeactivatedClaim(token),
     };

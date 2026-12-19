@@ -5,6 +5,7 @@ import {
 } from './plProgressLogic';
 import { assignedPeople } from './plReportLogic';
 import type { PlMember } from './plProgressLogic';
+import { boundedName, MAX_STAFF_NAME } from './staffNameText';
 
 export const DAY_MS = 86_400_000;
 export const DUE_SOON_MS = 3 * DAY_MS;
@@ -174,11 +175,12 @@ export function remindMail(
   sender: string,
   origin: string
 ): PlMail {
+  const from = boundedName(sender, MAX_STAFF_NAME);
   return mail(
     `Reminder: ${named(title)}`,
     [
-      sender
-        ? `${sender} sent a reminder to finish ${named(title)}.`
+      from
+        ? `${from} sent a reminder to finish ${named(title)}.`
         : `This is a reminder to finish ${named(title)}.`,
       ...(dueAt !== null ? [`It is due ${dateText(dueAt)}.`] : []),
     ],

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const h = vi.hoisted(() => ({
-  config: undefined as Record<string, unknown> | undefined,
-  docPaths: [] as string[],
+const h = vi.hoisted((): { db: unknown; staff: boolean } => ({
+  db: null,
+  staff: true,
 }));
 
 vi.mock('firebase-functions/v2/https', () => {
@@ -25,23 +25,15 @@ vi.mock('./viewAsGuard', () => ({
   assertViewAsAllowed: vi.fn(() => Promise.resolve(null)),
 }));
 vi.mock('./districtStaff', () => ({
-  isDistrictStaffToken: vi.fn(() => Promise.resolve(false)),
+  isDistrictStaffToken: vi.fn(() => Promise.resolve(h.staff)),
 }));
 vi.mock('./firebaseAdmin', () => ({
-  firestore: () => ({
-    doc: (path: string) => {
-      h.docPaths.push(path);
-      return {
-        get: () =>
-          Promise.resolve({
-            get: (f: string) => (f === 'config' ? h.config : undefined),
-          }),
-      };
-    },
-  }),
+  firestore: () => h.db,
 }));
 
 import {
+  LUNCH_SEND_WINDOW_MS,
+  LUNCH_SENDS_PER_WINDOW,
   NO_SHEET_MESSAGE,
   NO_URL_MESSAGE,
   parseLunchReport,
@@ -51,6 +43,7 @@ import {
   type SubmitDeps,
 } from './lunchCountSubmit';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { makeStubFirestore, type StubData } from './testing/stubFirestore';
 
 const URL = 'https://script.google.com/macros/s/abc/exec';
 const CONFIG = {
@@ -222,9 +215,31 @@ describe('submitLunchCountV1', () => {
   const fetchMock = vi.fn();
   const token = { email: 't@orono.k12.mn.us', email_verified: true };
 
+  const NOW = Date.now();
+  let stub: ReturnType<typeof makeStubFirestore>;
+  const seedDb = (extra: Record<string, StubData> = {}) => {
+    stub = makeStubFirestore({
+      'feature_permissions/lunchCount': { config: CONFIG },
+      ...extra,
+    });
+    h.db = stub.db;
+  };
+  const subShare = (over: StubData = {}): StubData => ({
+    intendedMode: 'substitute',
+    subEmails: ['sub@orono.k12.mn.us'],
+    expiresAt: NOW + 60 * 60 * 1000,
+    hostUid: 'host1',
+    ...over,
+  });
+  const subToken = {
+    email: 'sub@orono.k12.mn.us',
+    email_verified: true,
+    firebase: { sign_in_provider: 'google.com' },
+  };
+
   beforeEach(() => {
-    h.config = CONFIG;
-    h.docPaths = [];
+    h.staff = true;
+    seedDb();
     fetchMock.mockReset();
     fetchMock.mockResolvedValue({
       ok: true,
@@ -241,7 +256,6 @@ describe('submitLunchCountV1', () => {
     expect(assertViewAsAllowed).toHaveBeenCalledWith(expect.anything(), {
       outward: true,
     });
-    expect(h.docPaths).toEqual(['feature_permissions/lunchCount']);
     const [url, init] = fetchMock.mock.calls[0] as [
       string,
       {
@@ -267,26 +281,79 @@ describe('submitLunchCountV1', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('lets a verified Google teacher with no staff record send', async () => {
+  it('refuses a district Google account that is not known staff, such as a student', async () => {
+    h.staff = false;
     await expect(
       handler({
         auth: {
-          uid: 'u2',
-          token: { email: 'new@orono.k12.mn.us', email_verified: true },
+          uid: 'kid',
+          token: { email: 'kid@orono.k12.mn.us', email_verified: true },
+        },
+        data: report,
+      })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('lets a live admin with no staff record send', async () => {
+    h.staff = false;
+    seedDb({ 'admins/boss@orono.k12.mn.us': { roleId: 'super_admin' } });
+    await expect(
+      handler({
+        auth: {
+          uid: 'b1',
+          token: { email: 'Boss@orono.k12.mn.us', email_verified: true },
         },
         data: report,
       })
     ).resolves.toEqual({ result: 'Success' });
   });
 
-  it('lets a substitute signed in through the portal send', async () => {
-    const sub = {
-      email: 'sub@orono.k12.mn.us',
-      email_verified: true,
-      firebase: { sign_in_provider: 'google.com' },
-    };
+  it('lets a substitute named on a live substitute share send', async () => {
+    h.staff = false;
+    seedDb({ 'shared_collections/s1': subShare() });
     await expect(
-      handler({ auth: { uid: 'sub1', token: sub }, data: report })
+      handler({ auth: { uid: 'sub1', token: subToken }, data: report })
+    ).resolves.toEqual({ result: 'Success' });
+  });
+
+  it.each([
+    ['expired', { expiresAt: NOW - 1 }],
+    ['not open yet', { availableFrom: NOW + 60 * 60 * 1000 }],
+    ['not a substitute share', { intendedMode: 'plc' }],
+    ['naming someone else', { subEmails: ['other@orono.k12.mn.us'] }],
+  ])('refuses a non-staff caller whose share is %s', async (_l, over) => {
+    h.staff = false;
+    seedDb({ 'shared_collections/s1': subShare(over) });
+    await expect(
+      handler({ auth: { uid: 'sub1', token: subToken }, data: report })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('limits how often one account can send', async () => {
+    for (let i = 0; i < LUNCH_SENDS_PER_WINDOW; i++)
+      await handler({ auth: { uid: 'u1', token }, data: report });
+    await expect(
+      handler({ auth: { uid: 'u1', token }, data: report })
+    ).rejects.toMatchObject({ code: 'resource-exhausted' });
+    expect(fetchMock).toHaveBeenCalledTimes(LUNCH_SENDS_PER_WINDOW);
+    await expect(
+      handler({ auth: { uid: 'u2', token }, data: report })
+    ).resolves.toEqual({ result: 'Success' });
+  });
+
+  it('lets an account send again once the window has passed', async () => {
+    seedDb({
+      'lunch_count_sends/u1': {
+        at: Array.from(
+          { length: LUNCH_SENDS_PER_WINDOW },
+          () => NOW - LUNCH_SEND_WINDOW_MS - 1
+        ),
+      },
+    });
+    await expect(
+      handler({ auth: { uid: 'u1', token }, data: report })
     ).resolves.toEqual({ result: 'Success' });
   });
 
@@ -325,7 +392,7 @@ describe('submitLunchCountV1', () => {
   });
 
   it('refuses when the admin config is missing', async () => {
-    h.config = undefined;
+    seedDb({ 'feature_permissions/lunchCount': {} });
     await expect(
       handler({ auth: { uid: 'u1', token }, data: report })
     ).rejects.toMatchObject({

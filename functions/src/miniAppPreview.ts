@@ -70,10 +70,31 @@ export const PREVIEW_SOURCE = `(function () {
 
 export const MINI_APP_PREVIEW_SCRIPT = `<script ${PREVIEW_ATTR}>${PREVIEW_SOURCE}</script>`;
 
-const PREVIEW_TAG = new RegExp(
-  `<script\\b[^>]*\\b${PREVIEW_ATTR}\\b[^>]*>[\\s\\S]*?</script>\\s*`,
-  'gi'
-);
+const SCRIPT_CLOSE_LENGTH = '</script>'.length;
 
-export const stripMiniAppPreview = (html: string): string =>
-  html.replace(PREVIEW_TAG, '');
+export function stripMiniAppPreview(html: string): string {
+  const open = /<script\b/gi;
+  const close = /<\/script>/gi;
+  const trailingSpace = /\s*/y;
+  const marked = new RegExp(`\\b${PREVIEW_ATTR}\\b`, 'i');
+  let out = '';
+  let copied = 0;
+  for (let match = open.exec(html); match; match = open.exec(html)) {
+    const start = match.index;
+    const tagEnd = html.indexOf('>', open.lastIndex);
+    if (tagEnd === -1) break;
+    if (!marked.test(html.slice(open.lastIndex, tagEnd))) {
+      open.lastIndex = tagEnd + 1;
+      continue;
+    }
+    close.lastIndex = tagEnd + 1;
+    const closing = close.exec(html);
+    if (!closing) break;
+    trailingSpace.lastIndex = closing.index + SCRIPT_CLOSE_LENGTH;
+    trailingSpace.exec(html);
+    out += html.slice(copied, start);
+    copied = trailingSpace.lastIndex;
+    open.lastIndex = copied;
+  }
+  return out + html.slice(copied);
+}

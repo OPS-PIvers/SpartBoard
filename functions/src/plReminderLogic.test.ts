@@ -132,6 +132,17 @@ describe('emails', () => {
     );
   });
 
+  it('bounds the sender name in a reminder', () => {
+    const text = remindMail(
+      'Safety',
+      null,
+      `Pat\nLee ${'x'.repeat(500)}`,
+      'https://spartboard.web.app'
+    ).text;
+    expect(text).toContain('Pat Lee x');
+    expect(text).not.toContain('x'.repeat(100));
+  });
+
   it('keys days in Minnesota time', () => {
     expect(dayKey(Date.UTC(2026, 9, 6, 3))).toBe('2026-10-05');
   });

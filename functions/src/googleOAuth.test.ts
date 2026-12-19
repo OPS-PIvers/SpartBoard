@@ -11,23 +11,54 @@ interface DocSnap {
 const firestoreDocs = new Map<string, unknown>();
 const deletedPaths: string[] = [];
 
+const googleSubs = new Map<string, string>();
+
 const clearFirestoreState = () => {
   firestoreDocs.clear();
   deletedPaths.length = 0;
+  googleSubs.clear();
 };
 
 vi.mock('./firebaseAdmin', () => {
   return {
     apps: [{ name: '[DEFAULT]' }],
     initializeApp: vi.fn(),
+    auth: () => ({
+      getUser: async (uid: string) => {
+        if (uid === 'missing-user')
+          throw Object.assign(new Error('gone'), {
+            code: 'auth/user-not-found',
+          });
+        const sub = googleSubs.get(uid);
+        return {
+          uid,
+          providerData: sub
+            ? [
+                {
+                  providerId: 'google.com',
+                  uid: sub,
+                  email: 'Teacher@orono.k12.mn.us',
+                },
+              ]
+            : [{ providerId: 'password', uid: 'x@orono.k12.mn.us' }],
+        };
+      },
+    }),
     firestore: vi.fn(() => ({
       runTransaction: async <T>(
         fn: (tx: {
           get: (ref: { path: string }) => Promise<DocSnap>;
           delete: (ref: { path: string }) => void;
+          update: (ref: { path: string }, data: object) => void;
         }) => Promise<T>
       ): Promise<T> =>
         fn({
+          update: (ref, data) => {
+            firestoreDocs.set(ref.path, {
+              ...(firestoreDocs.get(ref.path) as object),
+              ...data,
+            });
+          },
           get: async (ref) =>
             firestoreDocs.has(ref.path)
               ? { exists: true, data: () => firestoreDocs.get(ref.path) }
@@ -92,6 +123,14 @@ let axiosHandler: AxiosHandler = () => {
 const setAxiosHandler = (h: AxiosHandler) => {
   axiosHandler = h;
 };
+let tokenInfoHandler: AxiosHandler = () => ({ data: { sub: 'g-teacher' } });
+const tokenInfoCalls: string[] = [];
+const revokeCalls: string[] = [];
+let driveAboutHandler: () => Promise<{ data: unknown }> = () =>
+  Promise.resolve({
+    data: { user: { emailAddress: 'teacher@orono.k12.mn.us' } },
+  });
+const driveAboutCalls: string[] = [];
 
 class FakeAxiosError extends Error {
   isAxiosError = true;
@@ -103,13 +142,33 @@ class FakeAxiosError extends Error {
 }
 
 let viewAsClaim: Record<string, unknown> | null = null;
+let skipRevokeStub = false;
 vi.mock('./viewAsGuard', () => ({
   assertViewAsAllowed: () => Promise.resolve(viewAsClaim),
 }));
 
 vi.mock('axios', () => ({
   default: {
-    post: (url: string, body: string) => axiosHandler(url, body),
+    get: (
+      url: string,
+      cfg: { headers: Record<string, string>; params: Record<string, string> }
+    ) => {
+      if (url !== 'https://www.googleapis.com/drive/v3/about')
+        throw new Error(`axios.get not stubbed for ${url}`);
+      driveAboutCalls.push(`${cfg.headers.Authorization}|${cfg.params.fields}`);
+      return driveAboutHandler();
+    },
+    post: (url: string, body: string) => {
+      if (url === 'https://oauth2.googleapis.com/tokeninfo') {
+        tokenInfoCalls.push(body);
+        return tokenInfoHandler(url, body);
+      }
+      if (url === 'https://oauth2.googleapis.com/revoke' && skipRevokeStub) {
+        revokeCalls.push(body);
+        return Promise.resolve({ data: {} });
+      }
+      return axiosHandler(url, body);
+    },
     isAxiosError: (err: unknown) =>
       err instanceof FakeAxiosError ||
       (err instanceof Error &&
@@ -138,7 +197,10 @@ function callAuthed(
   data: unknown,
   uid: string = TEST_UID
 ): Promise<unknown> {
-  return (fn as RawHandler)({ auth: { uid }, data });
+  return (fn as RawHandler)({
+    auth: { uid, token: { email_verified: true } },
+    data,
+  });
 }
 
 interface ThrownHttpsError extends Error {
@@ -159,6 +221,16 @@ async function expectThrows(
 
 beforeEach(() => {
   clearFirestoreState();
+  googleSubs.set(TEST_UID, 'g-teacher');
+  tokenInfoHandler = () => ({ data: { sub: 'g-teacher' } });
+  tokenInfoCalls.length = 0;
+  revokeCalls.length = 0;
+  skipRevokeStub = false;
+  driveAboutCalls.length = 0;
+  driveAboutHandler = () =>
+    Promise.resolve({
+      data: { user: { emailAddress: 'teacher@orono.k12.mn.us' } },
+    });
   setAxiosHandler(() => {
     throw new Error('axios.post not stubbed for this test');
   });
@@ -758,5 +830,225 @@ describe('revokeGoogleRefreshToken', () => {
     expect(result.revoked).toBe(true);
     expect(revokeCalled).toBe(false);
     expect(deletedPaths).toContain(PRIVATE_DOC_PATH_FOR(TEST_UID));
+  });
+});
+
+describe('Google identity binding', () => {
+  const GRANT = {
+    data: {
+      access_token: 'access-1',
+      expires_in: 3600,
+      refresh_token: 'refresh-1',
+      scope: ALL_SCOPES,
+      token_type: 'Bearer',
+    },
+  };
+  const exchange = (
+    token: Record<string, unknown> = { email_verified: true }
+  ) =>
+    (exchangeGoogleAuthCode as unknown as RawHandler)({
+      auth: { uid: TEST_UID, token },
+      data: { code: 'c', redirectUri: 'postmessage' },
+    });
+  const storedDoc = () =>
+    firestoreDocs.get(PRIVATE_DOC_PATH_FOR(TEST_UID)) as
+      Record<string, unknown> | undefined;
+  async function seedLegacyGrant() {
+    setAxiosHandler(async () => GRANT);
+    await exchange();
+    const legacy = { ...storedDoc() };
+    delete legacy.googleSub;
+    firestoreDocs.set(PRIVATE_DOC_PATH_FOR(TEST_UID), legacy);
+  }
+
+  it('records the Google account id on a stored grant', async () => {
+    setAxiosHandler(async () => GRANT);
+    await exchange();
+    expect(storedDoc()?.googleSub).toBe('g-teacher');
+  });
+
+  it('refuses an unverified caller before talking to Google', async () => {
+    let called = false;
+    setAxiosHandler(async () => {
+      called = true;
+      return GRANT;
+    });
+    const err = await expectThrows(() => exchange({ email_verified: false }));
+    expect(err.code).toBe('permission-denied');
+    expect(called).toBe(false);
+    expect(storedDoc()).toBeUndefined();
+  });
+
+  it('refuses a caller with no linked Google sign-in', async () => {
+    googleSubs.delete(TEST_UID);
+    setAxiosHandler(async () => GRANT);
+    const err = await expectThrows(() => exchange());
+    expect(err.code).toBe('permission-denied');
+    expect(storedDoc()).toBeUndefined();
+  });
+
+  it('stores nothing and revokes nothing when the code came from another Google account', async () => {
+    skipRevokeStub = true;
+    tokenInfoHandler = () => ({ data: { sub: 'g-attacker' } });
+    setAxiosHandler(async () => GRANT);
+    const err = await expectThrows(() => exchange());
+    expect(err.code).toBe('permission-denied');
+    expect(storedDoc()).toBeUndefined();
+    expect(revokeCalls).toHaveLength(0);
+  });
+
+  it('falls back to the Drive account email when token info has no account id', async () => {
+    tokenInfoHandler = () => ({ data: { scope: 'drive.file' } });
+    setAxiosHandler(async () => GRANT);
+    await exchange();
+    expect(driveAboutCalls).toEqual([
+      'Bearer access-1|user(emailAddress,permissionId)',
+    ]);
+    expect(storedDoc()?.googleEmail).toBe('teacher@orono.k12.mn.us');
+    expect(storedDoc()?.googleSub).toBeUndefined();
+  });
+
+  it('falls back to Drive when token info fails, and refuses another Drive account', async () => {
+    tokenInfoHandler = () => {
+      throw new FakeAxiosError('down');
+    };
+    driveAboutHandler = () =>
+      Promise.resolve({
+        data: { user: { emailAddress: 'kid@orono.k12.mn.us' } },
+      });
+    setAxiosHandler(async () => GRANT);
+    const err = await expectThrows(() => exchange());
+    expect(err.code).toBe('permission-denied');
+    expect(storedDoc()).toBeUndefined();
+  });
+
+  it('returns a retryable error and stores nothing when no lookup answers', async () => {
+    tokenInfoHandler = () => ({ data: {} });
+    driveAboutHandler = () => Promise.reject(new FakeAxiosError('down'));
+    setAxiosHandler(async () => GRANT);
+    const err = await expectThrows(() => exchange());
+    expect(err.code).toBe('internal');
+    expect((err.details as { reason: string }).reason).toBe('transient');
+    expect(storedDoc()).toBeUndefined();
+  });
+
+  it('refuses an email-bound grant once the linked Google account changes', async () => {
+    tokenInfoHandler = () => ({ data: {} });
+    setAxiosHandler(async () => GRANT);
+    await exchange();
+    expect(storedDoc()?.googleEmail).toBe('teacher@orono.k12.mn.us');
+    tokenInfoCalls.length = 0;
+    driveAboutCalls.length = 0;
+    setAxiosHandler(async () => ({
+      data: { access_token: 'fresh', expires_in: 3600, scope: ALL_SCOPES },
+    }));
+    await expect(refreshGoogleAccessTokenForUid(TEST_UID)).resolves.toEqual({
+      accessToken: 'fresh',
+      expiresIn: 3600,
+    });
+    expect(tokenInfoCalls).toHaveLength(0);
+    expect(driveAboutCalls).toHaveLength(0);
+    firestoreDocs.set(PRIVATE_DOC_PATH_FOR(TEST_UID), {
+      ...storedDoc(),
+      googleEmail: 'someone@orono.k12.mn.us',
+    });
+    const err = await expectThrows(() =>
+      refreshGoogleAccessTokenForUid(TEST_UID)
+    );
+    expect((err.details as { cause: string }).cause).toBe('identity-mismatch');
+  });
+
+  it('keeps a legacy grant and refuses only this call when no lookup answers', async () => {
+    await seedLegacyGrant();
+    tokenInfoHandler = () => {
+      throw new FakeAxiosError('down');
+    };
+    driveAboutHandler = () => Promise.reject(new FakeAxiosError('down'));
+    setAxiosHandler(async () => ({
+      data: { access_token: 'fresh', expires_in: 3600, scope: ALL_SCOPES },
+    }));
+    const err = await expectThrows(() =>
+      refreshGoogleAccessTokenForUid(TEST_UID)
+    );
+    expect((err.details as { reason: string }).reason).toBe('transient');
+    expect(storedDoc()?.encryptedRefreshToken).toBeDefined();
+    tokenInfoHandler = () => ({ data: { sub: 'g-teacher' } });
+    await expect(refreshGoogleAccessTokenForUid(TEST_UID)).resolves.toEqual({
+      accessToken: 'fresh',
+      expiresIn: 3600,
+    });
+    expect(storedDoc()?.googleSub).toBe('g-teacher');
+  });
+
+  it('refuses and drops a bound grant for a different Google account without refreshing', async () => {
+    setAxiosHandler(async () => GRANT);
+    await exchange();
+    googleSubs.set(TEST_UID, 'g-someone-else');
+    let refreshed = false;
+    setAxiosHandler(async () => {
+      refreshed = true;
+      return GRANT;
+    });
+    const err = await expectThrows(() =>
+      refreshGoogleAccessTokenForUid(TEST_UID)
+    );
+    expect(err.code).toBe('failed-precondition');
+    expect(err.details).toEqual({
+      reason: 'needs-consent',
+      cause: 'identity-mismatch',
+    });
+    expect(refreshed).toBe(false);
+    expect(storedDoc()).toBeUndefined();
+  });
+
+  it('refuses a grant on an account with no Google sign-in', async () => {
+    setAxiosHandler(async () => GRANT);
+    await exchange();
+    googleSubs.delete(TEST_UID);
+    const err = await expectThrows(() =>
+      callAuthed(refreshGoogleAccessToken, {})
+    );
+    expect((err.details as { cause: string }).cause).toBe('identity-mismatch');
+    expect(storedDoc()).toBeUndefined();
+  });
+
+  it('binds a legacy grant that belongs to the account and keeps working', async () => {
+    await seedLegacyGrant();
+    setAxiosHandler(async () => ({
+      data: { access_token: 'fresh', expires_in: 3600, scope: ALL_SCOPES },
+    }));
+    const res = await refreshGoogleAccessTokenForUid(TEST_UID);
+    expect(res.accessToken).toBe('fresh');
+    expect(storedDoc()?.googleSub).toBe('g-teacher');
+    tokenInfoCalls.length = 0;
+    await refreshGoogleAccessTokenForUid(TEST_UID);
+    expect(tokenInfoCalls).toHaveLength(0);
+  });
+
+  it('never hands out a token from a legacy grant for another Google account', async () => {
+    await seedLegacyGrant();
+    tokenInfoHandler = () => ({ data: { sub: 'g-attacker' } });
+    setAxiosHandler(async () => ({
+      data: { access_token: 'planted', expires_in: 3600, scope: ALL_SCOPES },
+    }));
+    const err = await expectThrows(() =>
+      callAuthed(refreshGoogleAccessToken, {})
+    );
+    expect((err.details as { cause: string }).cause).toBe('identity-mismatch');
+    expect(JSON.stringify(err)).not.toContain('planted');
+    expect(storedDoc()).toBeUndefined();
+  });
+
+  it('keeps a mismatched grant in place for View as but still refuses it', async () => {
+    await seedLegacyGrant();
+    tokenInfoHandler = () => ({ data: { sub: 'g-attacker' } });
+    setAxiosHandler(async () => ({
+      data: { access_token: 'planted', expires_in: 3600, scope: ALL_SCOPES },
+    }));
+    const err = await expectThrows(() =>
+      refreshGoogleAccessTokenForUid(TEST_UID, { keepStoredOnFailure: true })
+    );
+    expect((err.details as { cause: string }).cause).toBe('identity-mismatch');
+    expect(storedDoc()).toBeDefined();
   });
 });
