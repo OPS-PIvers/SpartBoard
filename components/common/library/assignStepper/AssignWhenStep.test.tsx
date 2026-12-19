@@ -13,6 +13,7 @@ import {
   type AssignWhenValue,
   type AssignWhenVariant,
 } from './assignWhenValue';
+import { pinAssignClock } from '@/tests/helpers/pinAssignClock';
 
 const roster = (n: number): ClassRoster => ({
   id: `r${n}`,
@@ -665,6 +666,8 @@ describe('Closes when ended', () => {
 });
 
 describe('Default end of class that already rang', () => {
+  pinAssignClock();
+
   it('moves Closes to 11:59 PM today', () => {
     const today = new Date();
     const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -706,6 +709,8 @@ describe('Default end of class that already rang', () => {
 });
 
 describe('Default end of class with one bell still to ring', () => {
+  pinAssignClock();
+
   it('keeps End of class', () => {
     const today = new Date();
     const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;

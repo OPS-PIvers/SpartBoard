@@ -14,6 +14,9 @@ import type {
   VideoActivityMetadata,
 } from '@/types';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
+import { pinAssignClock } from '@/tests/helpers/pinAssignClock';
+
+pinAssignClock();
 
 vi.mock('@/hooks/useSessionViewCount', () => ({
   useSessionViewCount: () => ({ count: 0 }),

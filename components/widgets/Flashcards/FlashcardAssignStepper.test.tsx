@@ -8,6 +8,9 @@ import { DEFAULT_FLASHCARD_ASSIGN_FORM } from './utils/flashcardAssign';
 import type { FlashcardAssignSubmission } from './utils/flashcardAssign';
 import type { FlashcardAssignRules } from '@/hooks/useLastFlashcardAssignSettings';
 import { FlashcardAssignStepper } from './FlashcardAssignStepper';
+import { pinAssignClock } from '@/tests/helpers/pinAssignClock';
+
+pinAssignClock();
 
 const lastUsed = vi.hoisted(() => ({
   value: null as FlashcardAssignRules | null,
