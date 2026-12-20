@@ -53,6 +53,8 @@ vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
   query: vi.fn(),
   where: vi.fn(),
+  doc: vi.fn((_db: unknown, ...path: string[]) => path.join('/')),
+  getDoc: (...args: unknown[]): unknown => getDocMock(...args),
   onSnapshot: vi.fn((_q, next) => {
     onSnapshotCallback = next;
     return () => undefined;
@@ -62,6 +64,11 @@ vi.mock('firebase/firestore', () => ({
 vi.mock('@/config/firebase', () => ({
   db: {},
   isAuthBypass: false,
+}));
+
+const getDocMock = vi.fn();
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({ user: { uid: 'owner-1' } }),
 }));
 
 const createCollection = vi.fn().mockResolvedValue('new-coll-id');
@@ -136,6 +143,42 @@ describe('CreateFromTemplateModal', () => {
     await waitFor(() => expect(createNewDashboard).toHaveBeenCalledTimes(1));
     expect(createCollection).not.toHaveBeenCalled();
     expect(createNewDashboard.mock.calls[0][0]).toBe('Board T');
+  });
+
+  it('fills a slim Mini App back in from the signed-in library', async () => {
+    getDocMock.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ html: '<p>full</p>' }),
+    });
+    const slim = {
+      ...boardTemplate,
+      widgets: [
+        {
+          id: 'w1',
+          type: 'miniApp',
+          x: 0,
+          y: 0,
+          w: 1,
+          h: 1,
+          z: 1,
+          flipped: false,
+          config: { activeApp: { id: 'app1', title: 'A', html: '' } },
+        },
+      ],
+    };
+    render(<CreateFromTemplateModal isOpen onClose={() => undefined} />);
+    onSnapshotCallback({ docs: [{ id: 'bt1', data: () => slim }] });
+    await waitFor(() => screen.getByText('Board T'));
+    fireEvent.click(screen.getByText('Board T'));
+
+    await waitFor(() => expect(createNewDashboard).toHaveBeenCalledTimes(1));
+    expect(getDocMock).toHaveBeenCalledTimes(1);
+    const widgets = (
+      createNewDashboard.mock.calls[0][1] as {
+        widgets: { config: { activeApp: { html: string } } }[];
+      }
+    ).widgets;
+    expect(widgets[0].config.activeApp.html).toBe('<p>full</p>');
   });
 
   it("carries a Board template's Connections onto the new board", async () => {

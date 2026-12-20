@@ -60,6 +60,45 @@ describe('useFirestore – shareDashboard with a fixed share id', () => {
     expect(tx.set).toHaveBeenCalledTimes(1);
   });
 
+  it('fills a slim Mini App with its full html in the shared board', async () => {
+    const tx = mockTx(null);
+    (firestore.getDoc as unknown as Fn).mockResolvedValue({
+      exists: () => true,
+      data: () => ({ html: '<p>full</p>' }),
+    });
+    const miniApp = (config: Record<string, unknown>) =>
+      ({
+        id: 'w',
+        type: 'miniApp',
+        x: 0,
+        y: 0,
+        w: 1,
+        h: 1,
+        z: 1,
+        flipped: false,
+        config,
+      }) as unknown as Dashboard['widgets'][number];
+    const slim = {
+      ...board,
+      widgets: [miniApp({ activeApp: { id: 'a', title: 'A', html: '' } })],
+    };
+    await renderHook(() => useFirestore('host')).result.current.shareDashboard(
+      slim,
+      'copy',
+      'Host',
+      undefined,
+      undefined,
+      'S1'
+    );
+    const written = tx.set.mock.calls[0][1] as {
+      widgets: { config: { activeApp: { html: string } } }[];
+    };
+    expect(written.widgets[0].config.activeApp.html).toBe('<p>full</p>');
+    expect(slim.widgets[0].config).toEqual({
+      activeApp: { id: 'a', title: 'A', html: '' },
+    });
+  });
+
   it('always writes shareConnections on a new share, empty when the board has none', async () => {
     const tx = mockTx(null);
     await shareFixed('host');

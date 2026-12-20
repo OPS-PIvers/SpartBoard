@@ -49,6 +49,7 @@ import {
   WidgetConnection,
   WidgetData,
 } from '@/types';
+import { hydrateMiniAppHtml } from '@/utils/hydrateMiniAppHtml';
 
 export type SharedBoardSnapshot = Dashboard & {
   intendedMode?: SharedBoardIntendedMode;
@@ -764,6 +765,7 @@ export const useFirestore = (
         linkedShareEnded: _lse,
         ...data
       } = dashboard;
+      data.widgets = await hydrateMiniAppHtml(data.widgets ?? [], userId);
 
       const payload = {
         ...data,
@@ -882,6 +884,7 @@ export const useFirestore = (
         linkedShareEnded: _lse,
         ...data
       } = dashboard;
+      data.widgets = await hydrateMiniAppHtml(data.widgets ?? [], userId);
 
       const initialState = JSON.parse(
         JSON.stringify(data.widgets ?? [])
