@@ -17,6 +17,8 @@ import {
   type SupportCaller,
 } from './accommodations';
 import type { ClassLive } from './classLive';
+import { rawClassId } from '../districtClassId';
+import { teacherIssuerOrgs } from '../issuerClassId';
 
 type Doc = Record<string, unknown>;
 
@@ -58,14 +60,32 @@ export const sessionClassIds = (session: Doc): string[] =>
     (c): c is string => typeof c === 'string'
   );
 
+export const heldClassIds = (
+  session: Doc,
+  issuerOrgId: string | null
+): string[] => [
+  ...new Set(sessionClassIds(session).map((c) => rawClassId(c, issuerOrgId))),
+];
+
+export function sessionIssuerOrg(
+  db: Firestore,
+  session: Doc
+): Promise<string | null> {
+  return teacherIssuerOrgs(db)(
+    typeof session.teacherUid === 'string' ? session.teacherUid : '',
+    sessionClassIds(session)
+  );
+}
+
 export const isWaitingForStart = (
   hold: SupportStartHoldDoc | null,
   session: Doc,
-  sessionId: string
+  sessionId: string,
+  issuerOrgId: string | null = null
 ): boolean =>
   hold !== null &&
   hold.started[sessionId] === undefined &&
-  sessionClassIds(session).some((c) => hold.classes[c] === true);
+  heldClassIds(session, issuerOrgId).some((c) => hold.classes[c] === true);
 
 export interface StartHoldDeps {
   now: number;
@@ -190,13 +210,14 @@ export async function recordStart(
   sessionId: string,
   session: Doc,
   onlyClassId: string | null,
-  now: number
+  now: number,
+  issuerOrgId: string | null = null
 ): Promise<{ classlinkClassId: string; studentSourcedId: string }> {
   if (session.status === 'ended') throw refuse('ended');
   const ref = startHoldRef(db, uid);
   return db.runTransaction(async (tx) => {
     const hold = readStartHold((await tx.get(ref)).data(), now);
-    const classId = sessionClassIds(session).find(
+    const classId = heldClassIds(session, issuerOrgId).find(
       (c) =>
         hold?.classes[c] === true && (onlyClassId === null || c === onlyClassId)
     );
@@ -238,7 +259,8 @@ export async function handleTeacherStart(
     sessionId,
     session,
     null,
-    deps.now
+    deps.now,
+    await sessionIssuerOrg(db, session)
   );
   await db
     .collection(SUPPORT_STAFF_LOG_COLLECTION)
@@ -279,7 +301,10 @@ export async function handleCheckStartHold(
   }
   const session =
     (await db.collection('quiz_sessions').doc(sessionId).get()).data() ?? {};
-  const mine = sessionClassIds(session).filter((c) => hold.classes[c]);
+  const mine = heldClassIds(
+    session,
+    await sessionIssuerOrg(db, session)
+  ).filter((c) => hold.classes[c]);
   if (mine.length === 0 || hold.started[sessionId] !== undefined)
     return { waiting: false, released: false };
   const teacherUid =

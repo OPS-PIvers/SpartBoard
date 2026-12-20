@@ -156,6 +156,36 @@ describe('buildNotJoined', () => {
     expect(out.map((s) => s.name)).toEqual(['Ben Lee', 'Dee Lee']);
   });
 
+  it('reads a district-qualified session the same as its raw ids', () => {
+    const whole = roster(
+      'r2',
+      [student('s9', 'Dee', { classLinkSourcedId: 'D' })],
+      { classlinkClassId: 'class-2' }
+    );
+    const run = (orgId: string | null) =>
+      buildNotJoined({
+        ...base,
+        orgId,
+        session: {
+          rosterIds: ['r1', 'r2'],
+          classIds: ['lakeview:class-1', 'lakeview:class-2'],
+          classPeriodByClassId: { 'lakeview:class-2': 'Period 6' },
+        },
+        rosters: [cl, whole],
+        responses: [],
+        targets: {
+          targetMode: 'class',
+          targetStudents: [{ kind: 'classlink', sourcedId: 'B' }],
+          studentTargetClassIds: ['lakeview:class-1'],
+        },
+      }).map((s) => [s.name, s.period]);
+    expect(run('lakeview')).toEqual([
+      ['Ben Lee', 'Class r1'],
+      ['Dee Lee', 'Period 6'],
+    ]);
+    expect(run(null)).toEqual([]);
+  });
+
   it('shows nobody until the assignment targeting is known', () => {
     expect(buildNotJoined({ ...base, targets: null, responses: [] })).toEqual(
       []

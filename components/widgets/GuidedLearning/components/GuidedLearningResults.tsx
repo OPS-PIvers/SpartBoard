@@ -96,6 +96,7 @@ import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { iconBtn } from '@/components/common/lightChrome';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
+import { sameClassId } from '@/utils/districtClassMatch';
 
 type PeriodSession = PeriodAccessSessionFields & {
   id: string;
@@ -496,8 +497,10 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
   const periodAccess = perPeriod ? periodSession?.periodAccess : undefined;
   const classLabel = (classId: string): string =>
     periodAccess?.[classId]?.label ??
-    (rosters ?? []).find(
-      (r) => r.classlinkClassId === classId || r.testClassId === classId
+    (rosters ?? []).find((r) =>
+      [r.classlinkClassId, r.testClassId].some(
+        (id) => !!id && sameClassId(classId, id, orgId)
+      )
     )?.name ??
     classId;
   const classKeys = !viewOnly

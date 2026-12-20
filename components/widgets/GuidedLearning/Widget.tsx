@@ -1370,6 +1370,7 @@ const TeacherGuidedLearningWidget: React.FC<{
         <AssignmentClassesModal
           rosters={rosters}
           assignment={editingClasses}
+          orgId={orgId}
           onClose={() => setEditingClasses(null)}
           onSave={async (edit) => {
             try {

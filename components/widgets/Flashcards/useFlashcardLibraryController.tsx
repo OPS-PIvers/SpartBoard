@@ -140,6 +140,7 @@ export const useFlashcardLibraryController = ({
     canAccessFeature,
     appSettings,
     updateAppSettings,
+    orgId,
   } = useAuth();
   const joinCodeAllowed = canShowJoinCode(useAuth());
   const claudeReview = useClaudeReview('flashcard_sets');
@@ -753,6 +754,7 @@ export const useFlashcardLibraryController = ({
           key={settingsTarget.id}
           assignment={settingsTarget}
           rosters={rosters}
+          orgId={orgId}
           plcs={plcSharing.enabled ? plcSharing.editablePlcs : []}
           onClose={() => setSettingsTarget(null)}
           onSave={handleSaveSettings}

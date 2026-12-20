@@ -19,6 +19,7 @@ export interface AssignmentClassEdit extends SessionTargets {
   periodAccessRows?: Record<string, PeriodAccess | null>;
   removedRosterNames?: string[];
   removedClassIds?: string[];
+  issuerOrgId?: string;
 }
 
 export function previousRosterIdsFor(
@@ -51,6 +52,7 @@ export function planAssignmentClassEdit({
   periodAccess,
   accessMode,
   dueLockAt,
+  orgId,
 }: {
   rosters: readonly ClassRoster[];
   rosterIds: readonly string[];
@@ -58,6 +60,7 @@ export function planAssignmentClassEdit({
   periodAccess?: Record<string, PeriodAccess>;
   accessMode?: AccessMode;
   dueLockAt?: number | null;
+  orgId?: string | null;
 }): AssignmentClassEdit {
   const selected = rosters.filter((r) => rosterIds.includes(r.id));
   const unchecked = rosters.filter(
@@ -77,6 +80,7 @@ export function planAssignmentClassEdit({
     classPeriodByClassId,
     removedRosterNames,
     removedClassIds: uncheckedRosterClassIds(unchecked),
+    ...(orgId ? { issuerOrgId: orgId } : {}),
   };
   if (!accessMode || !periodAccess || Object.keys(periodAccess).length === 0)
     return targets;
@@ -178,7 +182,8 @@ export function stageAssignmentClassEdit(
       periodAccessKeys: [...nextRowKeys],
     },
     edit.removedRosterNames ?? [],
-    edit.removedClassIds ?? []
+    edit.removedClassIds ?? [],
+    edit.issuerOrgId ?? null
   );
   const optional: Record<OptionalSessionField, unknown> = {
     classId: classIds[0] ?? '',

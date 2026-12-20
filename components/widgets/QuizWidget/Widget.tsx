@@ -3045,7 +3045,8 @@ const TeacherQuizWidget: React.FC<{
               targets,
               periodAccessRows,
               removedRosterNames,
-              uncheckedRosterClassIds(uncheckedRosters)
+              uncheckedRosterClassIds(uncheckedRosters),
+              orgId
             );
           }
           if ((extra?.overridesByKey || extra?.classes) && user?.uid) {
