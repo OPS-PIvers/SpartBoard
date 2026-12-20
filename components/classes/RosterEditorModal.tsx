@@ -271,7 +271,6 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   const dialog = useContext(DialogContext);
   const auth = useContext(AuthContext);
   const authUid = auth?.user?.uid ?? null;
-  const showPhotos = !!auth?.canAccessFeature?.('seating-chart-v2');
   const sharedSets = useTeacherSharedAccommodations(authUid, { fresh: true });
   const sharedChangesByStudent = useMemo(() => {
     const classId = roster ? rosterSupportClassId(roster) : null;
@@ -781,13 +780,11 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
               />
             ) : (
               <RosterPhotos
-                enabled={showPhotos}
                 notify={(message, kind) => {
                   if (kind === 'error') void dialog?.showAlert(message);
                 }}
               >
                 <RosterHeader
-                  showPhotos={showPhotos}
                   photoLabel={t('sidebar.classes.photo', {
                     defaultValue: 'Photo',
                   })}
@@ -871,7 +868,6 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
                         bulkPasteInto(row.id, text, showLastNames)
                       }
                       supportContacts={supportContacts.get(row.id)}
-                      showPhotos={showPhotos}
                       onToggleRestriction={(otherId) =>
                         toggleRestriction(row.id, otherId)
                       }
@@ -993,22 +989,18 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
 };
 
 const RosterPhotos: React.FC<{
-  enabled: boolean;
   notify: StudentPhotoNotify;
   children: React.ReactNode;
-}> = ({ enabled, notify, children }) =>
-  enabled ? (
-    <StudentPhotosProvider enabled>
-      <StudentPhotoPickerProvider
-        tourScope={{ type: 'roster-editor', field: 'student-photo' }}
-        notify={notify}
-      >
-        {children}
-      </StudentPhotoPickerProvider>
-    </StudentPhotosProvider>
-  ) : (
-    <>{children}</>
-  );
+}> = ({ notify, children }) => (
+  <StudentPhotosProvider enabled>
+    <StudentPhotoPickerProvider
+      tourScope={{ type: 'roster-editor', field: 'student-photo' }}
+      notify={notify}
+    >
+      {children}
+    </StudentPhotoPickerProvider>
+  </StudentPhotosProvider>
+);
 
 interface RosterHeaderProps {
   showLastNames: boolean;
@@ -1020,7 +1012,6 @@ interface RosterHeaderProps {
   pinLabel: string;
   emailLabel: string;
   restrictionsLabel: string;
-  showPhotos?: boolean;
   photoLabel?: string;
 }
 
@@ -1034,7 +1025,6 @@ const RosterHeader: React.FC<RosterHeaderProps> = ({
   pinLabel,
   emailLabel,
   restrictionsLabel,
-  showPhotos = false,
   photoLabel,
 }) => {
   return (
@@ -1045,13 +1035,12 @@ const RosterHeader: React.FC<RosterHeaderProps> = ({
           showLastNames,
           showPins,
           showEmails,
-          showRestrictions,
-          showPhotos
+          showRestrictions
         ),
       }}
     >
       <span className="text-right pr-1">#</span>
-      {showPhotos && <span>{photoLabel}</span>}
+      <span>{photoLabel}</span>
       {showPins && <span>{pinLabel}</span>}
       <span>{firstLabel}</span>
       {showLastNames && <span>{lastLabel}</span>}
@@ -1083,7 +1072,6 @@ interface RosterRowProps {
   onBulkPaste: (text: string) => void;
   onToggleRestriction: (otherId: string) => void;
   supportContacts?: SupportContact[];
-  showPhotos?: boolean;
 }
 
 const RosterRow: React.FC<RosterRowProps> = ({
@@ -1107,7 +1095,6 @@ const RosterRow: React.FC<RosterRowProps> = ({
   onBulkPaste,
   onToggleRestriction,
   supportContacts,
-  showPhotos = false,
 }) => {
   const handleFirstNamePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     const text = e.clipboardData.getData('text');
@@ -1143,28 +1130,25 @@ const RosterRow: React.FC<RosterRowProps> = ({
           showLastNames,
           showPins,
           showEmails,
-          showRestrictions,
-          showPhotos
+          showRestrictions
         ),
       }}
     >
       <span className="text-xs text-slate-400 font-mono text-right pr-1">
         {index + 1}
       </span>
-      {showPhotos && (
-        <StudentPhotoButton
-          target={{
-            key: row.classLinkSourcedId ?? row.id,
-            name: `${row.firstName} ${row.lastName}`.trim() || `#${index + 1}`,
-            first: row.firstName.trim() || `#${index + 1}`,
-          }}
-          anchor={tourFieldAttr(
-            'roster-editor.photo',
-            'roster-editor',
-            `row-${index + 1}`
-          )}
-        />
-      )}
+      <StudentPhotoButton
+        target={{
+          key: row.classLinkSourcedId ?? row.id,
+          name: `${row.firstName} ${row.lastName}`.trim() || `#${index + 1}`,
+          first: row.firstName.trim() || `#${index + 1}`,
+        }}
+        anchor={tourFieldAttr(
+          'roster-editor.photo',
+          'roster-editor',
+          `row-${index + 1}`
+        )}
+      />
       {showPins && (
         <input
           className={`px-2 py-1.5 text-sm font-mono text-center rounded-md border outline-hidden focus:ring-2 focus:ring-brand-blue-primary/20 transition-colors ${
@@ -1301,11 +1285,9 @@ function buildGridTemplate(
   showLastNames: boolean,
   showPins: boolean,
   showEmails: boolean,
-  showRestrictions: boolean,
-  showPhotos = false
+  showRestrictions: boolean
 ): string {
-  const parts = ['2rem'];
-  if (showPhotos) parts.push('3rem');
+  const parts = ['2rem', '3rem'];
   if (showPins) parts.push('5rem');
   parts.push('minmax(5rem, 1fr)');
   if (showLastNames) parts.push('minmax(5rem, 1fr)');

@@ -59,7 +59,7 @@ describe('wave 10 settings-drawer widget migrations', () => {
 
     expect(customKeys).toEqual({
       materials: ['title', 'selectedItems', 'titleFont'],
-      'seating-chart': ['furniture'],
+      'seating-chart': [],
       schedule: ['schedules'],
       recessGear: [],
       pdf: ['activePdfId'],

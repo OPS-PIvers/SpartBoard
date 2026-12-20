@@ -1467,27 +1467,7 @@ export const SETTINGS_FIELD_LIST: Readonly<
       kind: 'color',
     },
   ],
-  'seating-chart': [
-    {
-      anchor: 'settings.group:seating-chart#content',
-      label: 'Content',
-    },
-    {
-      anchor: 'settings.field:seating-chart#rosterMode',
-      label: 'Roster',
-      kind: 'rosterPicker',
-    },
-    {
-      anchor: 'settings.field:seating-chart#names',
-      label: 'Custom roster',
-      kind: 'textarea',
-    },
-    {
-      anchor: 'settings.field:seating-chart#furniture',
-      label: 'Actions',
-      kind: 'custom',
-    },
-  ],
+  'seating-chart': [],
   schedule: [
     {
       anchor: 'settings.group:schedule#content',

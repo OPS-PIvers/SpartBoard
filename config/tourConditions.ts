@@ -164,6 +164,7 @@ export const RETIRED_TOUR_FEATURES: readonly string[] = [
   'quiz-export',
   'mini-app-student-results',
   'comment-bank',
+  'seating-chart-v2',
 ];
 
 export type TourConditionRef = TourFact | `feature:${GlobalFeature}`;

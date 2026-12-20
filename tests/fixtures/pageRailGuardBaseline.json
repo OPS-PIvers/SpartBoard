@@ -28,6 +28,5 @@
   "components/widgets/Projects/components/ProjectGrader.tsx": 1,
   "components/widgets/QuizWidget/components/DistrictLibraryModal.tsx": 1,
   "components/widgets/QuizWidget/components/FreeResponseGrader.tsx": 2,
-  "components/widgets/SeatingChart/SeatingChartSidebar.tsx": 1,
   "components/widgets/SeatingChart/v2/EditorShells.tsx": 1
 }

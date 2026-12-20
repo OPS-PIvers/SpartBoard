@@ -6391,9 +6391,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           }
         : undefined;
       const room =
-        withMyDefault &&
-        type === 'seating-chart' &&
-        !!canAccessFeature?.('seating-chart-v2')
+        withMyDefault && type === 'seating-chart'
           ? readNewestSavedRoom(savedWidgetPresets)
           : undefined;
       const layer =

@@ -1,54 +1,6 @@
-import React from 'react';
 import { defineSettings } from '@/components/settings/schema/defineSettings';
-import type {
-  CustomRenderCtx,
-  FieldCtx,
-} from '@/components/settings/schema/types';
 import type { SeatingChartConfig } from '@/types';
-import { SeatingChartActionsField } from './settingsFields';
-import { detachPlan } from './seatingPlans';
-
-const classOnly = (ctx: FieldCtx) => ctx.canAccessFeature('seating-chart-v2');
-const isCustomRoster = (ctx: FieldCtx) =>
-  ctx.config.rosterMode === 'custom' && !classOnly(ctx);
-
-const renderActions = (ctx: CustomRenderCtx) =>
-  React.createElement(SeatingChartActionsField, { ctx });
 
 export default defineSettings<SeatingChartConfig>({
-  groups: [
-    {
-      id: 'content',
-      fields: [
-        {
-          key: 'rosterMode',
-          type: 'rosterPicker',
-          label: 'rosterMode',
-          classOnlyWhen: classOnly,
-          visibleWhen: (ctx) => !classOnly(ctx),
-          toPatch: (value, ctx) => ({
-            ...detachPlan(ctx.config as unknown as SeatingChartConfig),
-            rosterMode: value,
-          }),
-        },
-        {
-          key: 'names',
-          type: 'textarea',
-          label: 'customRoster',
-          placeholder: 'customRosterPlaceholder',
-          rows: 8,
-          readValue: (ctx) => ctx.config.names ?? '',
-          visibleWhen: isCustomRoster,
-        },
-        {
-          key: 'furniture',
-          type: 'custom',
-          label: 'actions',
-          searchTerms: ['clearAssignments', 'clearFurniture'],
-          render: renderActions,
-          visibleWhen: (ctx) => !classOnly(ctx),
-        },
-      ],
-    },
-  ],
+  groups: [],
 });
