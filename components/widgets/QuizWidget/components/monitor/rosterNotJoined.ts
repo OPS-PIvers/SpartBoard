@@ -14,6 +14,7 @@ import {
 } from '@/utils/studentTargetRef';
 import { periodKeyForRoster } from '@/utils/periodPlan';
 import { paperSeatKey } from '@/utils/paperCopySeats';
+import { byRawClassId, rawClassIdSet } from '@/utils/districtClassMatch';
 
 export interface NotJoinedStudent {
   key: string;
@@ -69,6 +70,7 @@ export function buildNotJoined(params: {
   responseName: (r: QuizResponse) => string;
   today: string;
   paperSeats?: ReadonlySet<string>;
+  orgId?: string | null;
 }): NotJoinedStudent[] {
   const {
     session,
@@ -81,6 +83,7 @@ export function buildNotJoined(params: {
     responseName,
     today,
     paperSeats,
+    orgId,
   } = params;
   const studentsMode = targets?.targetMode === 'students';
   if (!targets || (session.individualTargeting && !studentsMode)) return [];
@@ -88,12 +91,13 @@ export function buildNotJoined(params: {
   const matched = (session.rosterIds ?? [])
     .map((id) => rosters.find((r) => r.id === id))
     .filter((r): r is ClassRoster => !!r);
-  const lookedUp = new Set(
+  const lookedUp = rawClassIdSet(
     session.classIds?.length
       ? session.classIds
       : session.classId
         ? [session.classId]
-        : []
+        : [],
+    orgId
   );
 
   const uidByRefKey = new Map<string, string>();
@@ -107,7 +111,10 @@ export function buildNotJoined(params: {
     (targets?.targetStudents ?? []).map(studentTargetRefKey)
   );
   const targeted = studentsMode ? targetKeys : null;
-  const narrowedClassIds = new Set(targets?.studentTargetClassIds ?? []);
+  const narrowedClassIds = rawClassIdSet(
+    targets?.studentTargetClassIds ?? [],
+    orgId
+  );
   const isNarrowed = (roster: ClassRoster): boolean =>
     [roster.classlinkClassId, roster.testClassId].some(
       (id) => !!id?.trim() && narrowedClassIds.has(id.trim())
@@ -117,8 +124,9 @@ export function buildNotJoined(params: {
   const seen = new Set<string>();
   const rosterIds = session.rosterIds ?? [];
   const savedNames = session.periodNames ?? [];
+  const periodByClassId = byRawClassId(session.classPeriodByClassId, orgId);
   const savedPeriod = (roster: ClassRoster, periodKey: string): string =>
-    session.classPeriodByClassId?.[periodKey] ??
+    periodByClassId[periodKey] ??
     (savedNames.length === rosterIds.length
       ? savedNames[rosterIds.indexOf(roster.id)]
       : undefined) ??

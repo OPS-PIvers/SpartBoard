@@ -97,7 +97,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     activeDashboard,
     updateDashboard,
   } = useDashboard();
-  const { user, getAssignmentMode, canAccessFeature } = useAuth();
+  const { user, getAssignmentMode, canAccessFeature, orgId } = useAuth();
   const connectionsOn = useConnectionsEnabled();
   const assignmentMode: AssignmentMode = getAssignmentMode('miniApp');
   const resultsOn = miniAppResultsOn(assignmentMode);
@@ -552,6 +552,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     <AssignmentClassesModal
       rosters={rosters}
       assignment={editingClasses}
+      orgId={orgId}
       onClose={() => setEditingClasses(null)}
       onSave={async (edit) => {
         try {

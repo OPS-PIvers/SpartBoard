@@ -1377,7 +1377,8 @@ export const useQuizAssignments = (
       targets,
       periodAccessRows,
       removedRosterNames,
-      removedClassIds
+      removedClassIds,
+      issuerOrgId
     ) => {
       if (!userId) throw new Error('Not authenticated');
       const now = Date.now();
@@ -1428,7 +1429,8 @@ export const useQuizAssignments = (
           periodAccessKeys: [...nextRowKeys],
         },
         removedRosterNames ?? [],
-        removedClassIds ?? []
+        removedClassIds ?? [],
+        issuerOrgId ?? null
       );
       const sessionPatch: Record<string, unknown> = {
         removedClasses,

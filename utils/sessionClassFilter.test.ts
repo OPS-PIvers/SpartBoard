@@ -115,6 +115,34 @@ describe('nextRemovedClasses', () => {
     });
   });
 
+  it('records a qualified class unchecked by its raw roster id', () => {
+    const qualified = {
+      classIds: ['lakeview:cl-A', 'lakeview:cl-B'],
+      classPeriodByClassId: { 'lakeview:cl-B': 'Period 2' },
+    };
+    const next = {
+      classIds: ['lakeview:cl-A'],
+      periodNames: ['Period 1'],
+      periodAccessKeys: [],
+    };
+    expect(
+      nextRemovedClasses(qualified, next, [], ['cl-B'], 'lakeview')
+    ).toEqual({ classIds: ['lakeview:cl-B'], periodNames: ['Period 2'] });
+    expect(nextRemovedClasses(qualified, next, [], ['cl-B'])).toEqual({
+      classIds: [],
+      periodNames: [],
+    });
+    expect(
+      nextRemovedClasses(
+        { classIds: ['other:cl-B'] },
+        { classIds: [], periodNames: [], periodAccessKeys: [] },
+        [],
+        ['cl-B'],
+        'lakeview'
+      )
+    ).toEqual({ classIds: [], periodNames: [] });
+  });
+
   it('never records an LMS section as removed', () => {
     expect(
       nextRemovedClasses(

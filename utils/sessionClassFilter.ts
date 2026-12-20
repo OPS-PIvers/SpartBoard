@@ -1,3 +1,5 @@
+import { rawClassId } from '@/utils/districtClassId';
+
 export interface SessionClassTargets {
   classIds?: unknown;
   classId?: unknown;
@@ -174,19 +176,25 @@ export function nextRemovedClasses(
     periodAccessKeys: string[];
   },
   removedRosterNames: readonly string[],
-  uncheckedClassIds: readonly string[]
+  uncheckedClassIds: readonly string[],
+  orgId: string | null = null
 ): RemovedClasses {
   const prior = record(current?.removedClasses);
   const currentMap = record(current?.classPeriodByClassId);
   const currentRows = record(current?.periodAccess);
   const nextIds = new Set([...next.classIds, ...next.periodAccessKeys]);
   const nextPeriods = new Set(next.periodNames);
+  const unchecked = new Set(
+    uncheckedClassIds.map((id) => rawClassId(id, orgId))
+  );
   const droppedIds = [
     ...strings(current?.classIds),
     ...Object.keys(currentRows),
   ].filter(
     (id) =>
-      !nextIds.has(id) && !isLinkedSection(id) && uncheckedClassIds.includes(id)
+      !nextIds.has(id) &&
+      !isLinkedSection(id) &&
+      unchecked.has(rawClassId(id, orgId))
   );
   const droppedPeriods = [
     ...removedRosterNames,

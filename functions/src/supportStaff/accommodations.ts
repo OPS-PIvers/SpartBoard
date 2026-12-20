@@ -49,11 +49,13 @@ import {
   assignedInClass,
   loadTeacherSessions,
   pointerKey,
+  sessionClassIdsIn,
   sessionTargetsClass,
   schoolYearStart,
   toMillis,
   type CaseloadKind,
 } from './caseload';
+import { teacherIssuerOrgs } from '../issuerClassId';
 
 const KEY_SET = new Set<string>(SUPPORT_ACCOMMODATION_KEYS);
 const MAX_ID = 200;
@@ -418,11 +420,19 @@ export async function refanSupportAccommodations(
   };
   const sessionsByTeacher = new Map<string, Promise<KindSession[]>>();
   const visited = new Set<string>();
+  const issuerOrgs = teacherIssuerOrgs(db);
   const unstarted = async (g: SupportStaffGrant, s: KindSession) => {
     const assignmentId = pointerKey(s.kind, s.id, s.data);
     if (pointerIds.has(assignmentId)) return;
     if (s.data.individualTargeting === true) return;
-    if (!sessionTargetsClass(s.data, g.classlinkClassId, g.rosterId)) return;
+    const issuerOrgId = await issuerOrgs(
+      g.teacherUid,
+      sessionClassIdsIn(s.data)
+    );
+    if (
+      !sessionTargetsClass(s.data, g.classlinkClassId, g.rosterId, issuerOrgId)
+    )
+      return;
     const doneKey = `${g.teacherUid}\u0000${s.kind}\u0000${s.id}`;
     if (visited.has(doneKey)) return;
     visited.add(doneKey);
@@ -440,7 +450,7 @@ export async function refanSupportAccommodations(
       .doc(assignmentId)
       .get();
     const pointer = pointerSnap.exists ? pointerSnap.data() : undefined;
-    if (!assignedInClass(s.kind, s.id, s.data, pointer, g)) return;
+    if (!assignedInClass(s.kind, s.id, s.data, pointer, g, issuerOrgId)) return;
     if (await hasStarted(db, s.kind, s.id, uid)) {
       result.skippedStarted += 1;
       return;

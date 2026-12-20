@@ -16,6 +16,24 @@ export async function issuerOrgForEmail(
   return domain ? resolveOrgIdForDomain(db, domain) : null;
 }
 
+export async function issuerOrgForUid(
+  db: admin.firestore.Firestore,
+  uid: string
+): Promise<string | null> {
+  let user: { email?: string; emailVerified?: boolean };
+  try {
+    user = await admin.auth().getUser(uid);
+  } catch {
+    return null;
+  }
+  if (!user.email || !user.emailVerified) return null;
+  try {
+    return await issuerOrgForEmail(db, user.email);
+  } catch {
+    return null;
+  }
+}
+
 export async function rawClassIdForEmail(
   db: admin.firestore.Firestore,
   id: string,
@@ -24,4 +42,40 @@ export async function rawClassIdForEmail(
   if (!mayCarryDistrictPrefix(id)) return id;
   const orgId = await issuerOrgForEmail(db, email);
   return orgId ? rawClassId(id, orgId) : id;
+}
+
+export async function rawClassIdsForEmail(
+  db: admin.firestore.Firestore,
+  ids: readonly string[],
+  email: string | undefined
+): Promise<(id: string) => string> {
+  if (!email || !ids.some(mayCarryDistrictPrefix)) return (id) => id;
+  let orgId: string | null;
+  try {
+    orgId = await issuerOrgForEmail(db, email);
+  } catch {
+    orgId = null;
+  }
+  return (id) => (orgId ? rawClassId(id, orgId) : id);
+}
+
+export type TeacherIssuerOrg = (
+  teacherUid: string,
+  ids: Iterable<string>
+) => Promise<string | null>;
+
+export function teacherIssuerOrgs(
+  db: admin.firestore.Firestore
+): TeacherIssuerOrg {
+  const byUid = new Map<string, Promise<string | null>>();
+  return (teacherUid, ids) => {
+    if (!teacherUid || ![...ids].some(mayCarryDistrictPrefix))
+      return Promise.resolve(null);
+    let org = byUid.get(teacherUid);
+    if (!org) {
+      org = issuerOrgForUid(db, teacherUid);
+      byUid.set(teacherUid, org);
+    }
+    return org;
+  };
 }

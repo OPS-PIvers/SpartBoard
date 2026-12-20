@@ -20,7 +20,15 @@ vi.mock('firebase-functions', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 vi.mock('../functionsInit', () => ({}));
-vi.mock('../firebaseAdmin', () => ({ firestore: () => ({}) }));
+const { getUser } = vi.hoisted(() => ({
+  getUser: vi.fn(() =>
+    Promise.resolve({ email: 'teacher@lakeview.org', emailVerified: true })
+  ),
+}));
+vi.mock('../firebaseAdmin', () => ({
+  firestore: () => ({}),
+  auth: () => ({ getUser }),
+}));
 
 import type { Firestore } from 'firebase-admin/firestore';
 import { makeStubFirestore, type StubData } from '../testing/stubFirestore';
@@ -404,5 +412,83 @@ describe("the student's own check", () => {
       classes: { [C]: true },
       started: { q1: NOW },
     });
+  });
+});
+
+describe('a district-qualified class id', () => {
+  const LAKEVIEW_DOMAIN: [string, StubData] = [
+    'organizations/lakeview/domains/d1',
+    { domain: '@lakeview.org', status: 'verified' },
+  ];
+  const qualifiedSeed = (
+    classId: string,
+    extra: [string, StubData][] = []
+  ) => ({
+    ...seed([LAKEVIEW_DOMAIN, ...extra]),
+    'quiz_sessions/q1': {
+      teacherUid: T,
+      quizTitle: 'Fractions check',
+      classIds: [classId],
+      rosterIds: [R],
+      createdAt: NOW - 3_600_000,
+      status: 'active',
+      sessionMode: 'student',
+    },
+  });
+  const live = (stub: Stub) =>
+    handleRunLive(fdb(stub), { ...staff, name: 'Pat Para' }, quiz('s1'), {
+      ...runDeps(),
+      quizQuestions: () => Promise.resolve([]),
+      scorer: () => Promise.resolve(null),
+    });
+
+  it('holds and starts a student the same as its raw id', async () => {
+    const stub = makeStubFirestore(qualifiedSeed(`lakeview:${C}`, [held()]));
+    expect((await live(stub)).waitingForStart).toBe(true);
+    await start(stub, 's1');
+    expect(stub.store.get(HOLD)).toMatchObject({ started: { q1: NOW } });
+    expect(logs(stub)).toEqual([
+      expect.objectContaining({ action: 'run-start', classlinkClassId: C }),
+    ]);
+  });
+
+  it('lets the teacher start a held student', async () => {
+    const stub = makeStubFirestore(qualifiedSeed(`lakeview:${C}`, [held()]));
+    await handleTeacherStart(
+      fdb(stub),
+      teacher,
+      { sessionId: 'q1', studentUid: uid('s1') },
+      deps()
+    );
+    expect(stub.store.get(HOLD)).toMatchObject({ started: { q1: NOW } });
+  });
+
+  it('keeps the student waiting on their own check', async () => {
+    const stub = makeStubFirestore(
+      qualifiedSeed(`lakeview:${C}`, [held(), marked])
+    );
+    expect(
+      await handleCheckStartHold(fdb(stub), uid('s1'), { sessionId: 'q1' }, NOW)
+    ).toEqual({ waiting: true, released: false });
+  });
+
+  it('never matches another district prefix', async () => {
+    const stub = makeStubFirestore(qualifiedSeed(`other:${C}`, [held()]));
+    await expect(start(stub, 's1')).rejects.toMatchObject({
+      details: { reason: 'not-held' },
+    });
+    expect(
+      await handleCheckStartHold(fdb(stub), uid('s1'), { sessionId: 'q1' }, NOW)
+    ).toEqual({ waiting: false, released: false });
+  });
+
+  it('looks nothing up for a raw Orono id', async () => {
+    getUser.mockClear();
+    const stub = makeStubFirestore(seed([held(), marked]));
+    expect((await live(stub)).waitingForStart).toBe(true);
+    expect(
+      await handleCheckStartHold(fdb(stub), uid('s1'), { sessionId: 'q1' }, NOW)
+    ).toEqual({ waiting: true, released: false });
+    expect(getUser).not.toHaveBeenCalled();
   });
 });

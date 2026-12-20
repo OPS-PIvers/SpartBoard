@@ -23,6 +23,7 @@ interface AssignmentClassesModalProps {
   };
   onClose: () => void;
   onSave: (edit: AssignmentClassEdit) => Promise<void>;
+  orgId?: string | null;
 }
 
 export const AssignmentClassesModal: React.FC<AssignmentClassesModalProps> = ({
@@ -30,6 +31,7 @@ export const AssignmentClassesModal: React.FC<AssignmentClassesModalProps> = ({
   assignment,
   onClose,
   onSave,
+  orgId,
 }) => {
   const initial = (assignment.rosterIds ?? []).filter((id) =>
     rosters.some((r) => r.id === id)
@@ -54,6 +56,7 @@ export const AssignmentClassesModal: React.FC<AssignmentClassesModalProps> = ({
           previousRosterIds: assignment.rosterIds,
           periodAccess: assignment.periodAccess,
           accessMode: assignment.accessMode,
+          orgId,
         })
       );
       onClose();

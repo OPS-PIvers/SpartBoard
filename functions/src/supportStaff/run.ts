@@ -31,6 +31,7 @@ import {
   pointerKey,
   questionOrderOf,
   schoolYearStart,
+  sessionClassIdsIn,
   studentDoc,
   titleOf,
   toMillis,
@@ -58,9 +59,11 @@ import {
   isWaitingForStart,
   readStartHold,
   recordStart,
+  sessionIssuerOrg,
   startHoldRef,
 } from './startHold';
 import { checkStaffBatch, isDoc } from './paperCopyBatch';
+import { teacherIssuerOrgs } from '../issuerClassId';
 
 type Doc = Record<string, unknown>;
 
@@ -125,6 +128,7 @@ export interface RunTarget {
   session: Doc;
   uid: string;
   classlinkClassId: string;
+  issuerOrgId: string | null;
   pointer: Doc | undefined;
 }
 
@@ -165,8 +169,19 @@ export async function resolveRunTarget(
       .doc(pointerKey(input.kind, input.sessionId, session))
       .get()
   ).data();
+  const issuerOrgId = await teacherIssuerOrgs(db)(
+    input.teacherUid,
+    sessionClassIdsIn(session, pointer)
+  );
   const group = groups.find((g) =>
-    assignedInClass(input.kind, input.sessionId, session, pointer, g)
+    assignedInClass(
+      input.kind,
+      input.sessionId,
+      session,
+      pointer,
+      g,
+      issuerOrgId
+    )
   );
   if (!group) throw denied();
   return {
@@ -175,6 +190,7 @@ export async function resolveRunTarget(
     session,
     uid,
     classlinkClassId: group.classlinkClassId,
+    issuerOrgId,
     pointer:
       pointer &&
       !isForeignPointer(pointer, {
@@ -384,7 +400,8 @@ async function runQuiz(
       target.input.sessionId,
       target.session,
       target.classlinkClassId,
-      now
+      now,
+      target.issuerOrgId
     );
     return;
   }
@@ -662,7 +679,8 @@ export async function runLiveState(
           deps.now
         ),
         session,
-        sessionId
+        sessionId,
+        await sessionIssuerOrg(db, session)
       ),
     timed,
     deadline:

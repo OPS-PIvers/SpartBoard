@@ -284,6 +284,7 @@ export function useMonitorData(
           responseName: (r) =>
             resolveResponseDisplayName(r, pinToName, byStudentUid),
           paperSeats,
+          orgId,
         })
       : [];
     return showRoster ? rows : rows.filter((s) => s.onPaper);
@@ -300,6 +301,7 @@ export function useMonitorData(
     namesLoading,
     namesError,
     pinToName,
+    orgId,
   ]);
   const allNames = useMemo(
     () =>
