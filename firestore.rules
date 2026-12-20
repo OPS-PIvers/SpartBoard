@@ -3552,6 +3552,23 @@ service cloud.firestore {
                   (oneUnscanned(e.answers.removeAll(d.answers)) || (e.status == 'completed' && d.status == 'joined')));
         }
 
+        // No null answer entry (eGoZa). In a teacher- or auto-paced run a write changes one
+        // entry, for a question whose answer is not revealed and not while the podium shows
+        // (J9fiz): a student can't rewrite a past answer once the key is on the session doc.
+        // Clearing every answer (a retake) stays allowed.
+        // shorthands: off (compile cost)
+        function pacedAnswerOk(s, n) {
+          let a = n.removeAll(resource.data.answers);
+          let r = resource.data.answers.removeAll(n);
+          return n.size() == 0 ||
+            (!(null in n) &&
+             (!(s.get('sessionMode', '') in ['teacher', 'auto']) ||
+              (a.size() == 1 && r.size() <= 1 && s.get('questionPhase', '') != 'reviewing' &&
+               !(a[0].questionId in s.get('revealedAnswers', {})) &&
+               (r.size() == 0 || r[0].questionId == a[0].questionId))));
+        }
+        // shorthands: on
+
         function oneUnscanned(l) {
           return l.size() == 0 || (l.size() == 1 && !('paperScanId' in l[0]));
         }
@@ -3782,10 +3799,8 @@ service cloud.firestore {
            // One k.hasAny() check for all three: this function sits near the 1,000-expression limit.
            (!k.hasAny(['answers']) ||
             (s.get('sessionMode', '') != 'game' && clockOk(s) && isList('answers') &&
-             // An open attempt's answers carry no null entry (eGoZa); a turned-in one only reopens or retakes.
-             // shorthands: off (compile cost)
-             (existing().get('status', '') != 'completed' ? !(null in request.resource.data.answers) :
-             // shorthands: on
+             // An open attempt's answer write passes the shape and paced checks; a turned-in one only reopens or retakes.
+             (existing().get('status', '') != 'completed' ? pacedAnswerOk(s, incoming().answers) :
               (existing().get('unlocked', false) == true || incoming().get('status', '') == 'joined')) &&
              paperKept(existing(), incoming()))) &&
            // submittedAt is near server time (grading trusts the server's turn-in stamp), or cleared for a retake or teacher unlock.
