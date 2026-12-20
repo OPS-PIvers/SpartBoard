@@ -32,6 +32,7 @@ export interface AssignAvailability {
   opensOnAssign?: boolean;
   closesManually?: boolean;
   manualDue?: ManualDue;
+  defaultClose?: AvailabilityPoint;
   byStudent?: Record<string, AvailabilitySpec>;
 }
 
@@ -132,6 +133,42 @@ export function defaultAvailability(
             closes: { day, time: '23:59' },
           },
     allowLate: false,
+    ...(bellAvailable && !bellOver
+      ? {}
+      : { defaultClose: { day, time: '23:59' } }),
+  };
+}
+
+export function rollDefaultClose(
+  availability: AssignAvailability,
+  now: Date
+): AssignAvailability {
+  const seeded = availability.defaultClose;
+  const { closes } = availability.all;
+  if (
+    !seeded ||
+    seeded.day !== closes.day ||
+    seeded.time !== closes.time ||
+    closes.time === 'bell'
+  )
+    return availability;
+  const closeAt = combineDateAndTime(closes.day, closes.time);
+  if (closeAt == null || closeAt > now.getTime()) return availability;
+  const today = getLocalIsoDate(now);
+  const todayAt = combineDateAndTime(today, closes.time);
+  const rolled: AvailabilityPoint = {
+    day:
+      todayAt != null && todayAt > now.getTime()
+        ? today
+        : getLocalIsoDate(
+            new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+          ),
+    time: closes.time,
+  };
+  return {
+    ...availability,
+    defaultClose: rolled,
+    all: { ...availability.all, closes: rolled },
   };
 }
 
@@ -190,9 +227,12 @@ export function availabilityBackwards(
   value: Pick<AssignTargetingValue, 'availability' | 'workKind'>,
   rosters: readonly PeriodRoster[],
   bellWindow: BellWindowFn | undefined,
-  students?: readonly AvailabilityStudent[]
+  students?: readonly AvailabilityStudent[],
+  now: Date = new Date()
 ): boolean {
-  const availability = value.availability;
+  const availability = value.availability
+    ? rollDefaultClose(value.availability, now)
+    : undefined;
   if (!availability) return false;
   const resource = value.workKind === 'resource';
   if (!resource && timesEachStudent(availability, students))
@@ -218,7 +258,7 @@ export function availabilityBackwards(
     ? availability.opensNow
     : availability.opensOnAssign && !perClass;
   const spec = (s: AvailabilitySpec): AvailabilitySpec =>
-    opensNow ? opensFromNow(s) : s;
+    opensNow ? opensFromNow(s, now) : s;
   return perClass
     ? rosters.some((r) =>
         closesBeforeOpens(
@@ -243,13 +283,14 @@ export function closesInPast(
 }
 
 export function resolveAvailability(
-  availability: AssignAvailability,
+  stored: AssignAvailability,
   rosters: readonly PeriodRoster[],
   bellWindow: BellWindowFn | undefined,
   workKind?: WorkKind,
   now: Date = new Date(),
   students?: readonly AvailabilityStudent[]
 ): ResolvedAvailability {
+  const availability = rollDefaultClose(stored, now);
   if (workKind !== 'resource' && timesEachStudent(availability, students))
     return resolveStudentTimes(
       availability,

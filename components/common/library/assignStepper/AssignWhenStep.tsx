@@ -225,6 +225,7 @@ export const AssignWhenStep: React.FC<{
     opensOnAssign: availability.opensOnAssign,
     closesManually: availability.closesManually,
     manualDue: availability.manualDue,
+    defaultClose: availability.defaultClose,
     ...(available
       ? { opensNow: availability.opensNow, noEnd: availability.noEnd }
       : {}),

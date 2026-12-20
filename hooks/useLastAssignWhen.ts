@@ -8,7 +8,11 @@ import {
 import type { AssignWhenValue } from '@/components/common/library/assignStepper/assignWhenValue';
 import type { AssignActivity } from '@/components/common/library/assignStepper/assignSteps';
 import { getLocalIsoDate } from '@/utils/localDate';
-import { manualDueAt, type ManualDue } from '@/utils/assignAvailability';
+import {
+  manualDueAt,
+  rollDefaultClose,
+  type ManualDue,
+} from '@/utils/assignAvailability';
 
 export const lastAssignWhenField = (activity: AssignActivity): string =>
   `lastAssignWhen_${activity}`;
@@ -155,9 +159,13 @@ export function useAssignWhen(
     seed: AssignWhenValue;
     edited: AssignWhenValue | null;
   }>(() => ({ seed: seed(), edited: null }));
-  const when =
+  const now = new Date();
+  const base =
     state.edited ??
-    withRememberedWhen(state.seed, last.lastUsed, new Date(), manualDue);
+    withRememberedWhen(state.seed, last.lastUsed, now, manualDue);
+  const rolled = rollDefaultClose(base.availability, now);
+  const when =
+    rolled === base.availability ? base : { ...base, availability: rolled };
   return {
     when,
     setWhen: (next) => setState((s) => ({ ...s, edited: next })),
