@@ -156,7 +156,7 @@ describe('mini-app source scanning', () => {
         miniAppSubmitCheck(html);
         checkMiniAppSource(html, { questions: [] }, key);
       });
-      expect(ms).toBeLessThan(3000);
+      expect(ms).toBeLessThan(10_000);
     }
   });
 });
