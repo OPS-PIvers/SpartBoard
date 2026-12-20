@@ -49,7 +49,7 @@ import {
   WidgetConnection,
   WidgetData,
 } from '@/types';
-import { hydrateMiniAppHtml } from '@/utils/hydrateMiniAppHtml';
+import { hydrateBoardMiniApps } from '@/utils/hydrateMiniAppHtml';
 
 export type SharedBoardSnapshot = Dashboard & {
   intendedMode?: SharedBoardIntendedMode;
@@ -764,8 +764,7 @@ export const useFirestore = (
         linkedShareHostUid: _lshu,
         linkedShareEnded: _lse,
         ...data
-      } = dashboard;
-      data.widgets = await hydrateMiniAppHtml(data.widgets ?? [], userId);
+      } = await hydrateBoardMiniApps(dashboard, userId ?? undefined);
 
       const payload = {
         ...data,
@@ -883,8 +882,7 @@ export const useFirestore = (
         linkedShareHostUid: _lshu,
         linkedShareEnded: _lse,
         ...data
-      } = dashboard;
-      data.widgets = await hydrateMiniAppHtml(data.widgets ?? [], userId);
+      } = await hydrateBoardMiniApps(dashboard, userId ?? undefined);
 
       const initialState = JSON.parse(
         JSON.stringify(data.widgets ?? [])
@@ -952,7 +950,8 @@ export const useFirestore = (
 
       if (!userId) return undefined;
       const docRef = doc(db, 'shared_boards', shareId);
-      const toPatch = (board: Dashboard) => {
+      const toPatch = async (raw: Dashboard) => {
+        const board = await hydrateBoardMiniApps(raw, userId);
         const {
           id: _id,
           linkedShareId: _ls,
@@ -974,19 +973,19 @@ export const useFirestore = (
         };
       };
       if (!baseline) {
-        await updateDoc(docRef, toPatch(dashboard));
+        await updateDoc(docRef, await toPatch(dashboard));
         return dashboard;
       }
       try {
         return await runTransaction(db, async (tx) => {
           const snap = await tx.get(docRef);
           const written = withServer(snap.exists() ? snap.data() : null);
-          tx.update(docRef, toPatch(written));
+          tx.update(docRef, await toPatch(written));
           return written;
         });
       } catch (err) {
         if (!isOfflineError(err)) throw err;
-        await updateDoc(docRef, toPatch(dashboard));
+        await updateDoc(docRef, await toPatch(dashboard));
         return dashboard;
       }
     },

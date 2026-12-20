@@ -32,7 +32,9 @@ const htmlOf = (w: WidgetData) =>
   (w.config as unknown as { activeApp: { html: string } }).activeApp.html;
 
 describe('hydrateMiniAppHtml', () => {
-  beforeEach(() => getDocMock.mockReset());
+  beforeEach(() => {
+    getDocMock.mockReset();
+  });
 
   it('fills a slim app from the owner library', async () => {
     getDocMock.mockResolvedValue(
@@ -77,6 +79,29 @@ describe('hydrateMiniAppHtml', () => {
     expect((await hydrateMiniAppHtml(widgets, 'owner'))[0]).toBe(widgets[0]);
     getDocMock.mockRejectedValueOnce(new Error('denied'));
     expect(await hydrateMiniAppHtml(widgets, 'owner')).toBe(widgets);
+  });
+
+  it('keeps the apps that read when another read fails', async () => {
+    getDocMock.mockImplementation((path: string) =>
+      path.endsWith('/a')
+        ? Promise.reject(new Error('denied'))
+        : Promise.resolve(snap({ html: 'ok' }))
+    );
+    const out = await hydrateMiniAppHtml(
+      [miniApp('a', {}), miniApp('b', {})],
+      'owner'
+    );
+    expect(htmlOf(out[0])).toBeUndefined();
+    expect(htmlOf(out[1])).toBe('ok');
+  });
+
+  it('keeps a board slim when hydrating would pass the size budget', async () => {
+    getDocMock.mockResolvedValue(snap({ html: 'x'.repeat(950_000) }));
+    const slim = {
+      id: 'b',
+      widgets: [miniApp('a', {})],
+    } as unknown as Dashboard;
+    expect(await hydrateBoardMiniApps(slim, 'o')).toBe(slim);
   });
 
   it('does nothing without an owner', async () => {

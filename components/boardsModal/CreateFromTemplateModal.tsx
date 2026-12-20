@@ -7,7 +7,6 @@ import { Modal } from '@/components/common/Modal';
 import { db, isAuthBypass } from '@/config/firebase';
 import { DEFAULT_BOARD_BACKGROUND } from '@/config/backgrounds';
 import { useDashboard } from '@/context/useDashboard';
-import { useAuth } from '@/context/useAuth';
 import { hydrateCollectionTemplate } from '@/utils/collectionTemplateHydration';
 import {
   AnyTemplate,
@@ -18,7 +17,6 @@ import {
 } from '@/types';
 import { logError } from '@/utils/logError';
 import { migrateBoardWidgets } from '@/utils/migration';
-import { hydrateMiniAppHtml } from '@/utils/hydrateMiniAppHtml';
 import { importedConnections } from '@/utils/dashboardSanitize';
 import { mockTemplateStore } from '@/hooks/useTemplateStore';
 import { Spinner } from '@/components/common/Spinner';
@@ -35,8 +33,6 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
-  const { user } = useAuth();
-  const uid = user?.uid;
   const { collectionsApi, dashboards, createNewDashboard, addToast } =
     useDashboard();
   const { createCollection, setCollectionDefaultBoard, deleteCollection } =
@@ -89,15 +85,11 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
     async (tpl: DashboardTemplate) => {
       setBusyTemplateId(tpl.id);
       try {
-        const widgets = await hydrateMiniAppHtml(
-          migrateBoardWidgets(tpl.widgets ?? []),
-          uid
-        );
         const dashboard = {
           id: crypto.randomUUID(),
           name: tpl.name,
           background: tpl.background ?? DEFAULT_BOARD_BACKGROUND,
-          widgets,
+          widgets: migrateBoardWidgets(tpl.widgets ?? []),
           createdAt: Date.now(),
           order: baseOrder + 1,
           ...(tpl.globalStyle !== undefined && {
@@ -115,7 +107,7 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
         setBusyTemplateId(null);
       }
     },
-    [baseOrder, createNewDashboard, onClose, uid]
+    [baseOrder, createNewDashboard, onClose]
   );
 
   const pickCollectionTemplate = useCallback(
@@ -134,13 +126,7 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
           try {
             await createNewDashboard(
               board.name,
-              {
-                ...board,
-                widgets: await hydrateMiniAppHtml(
-                  migrateBoardWidgets(board.widgets ?? []),
-                  uid
-                ),
-              },
+              { ...board, widgets: migrateBoardWidgets(board.widgets ?? []) },
               {
                 collectionId: newCollectionId,
                 silent: true,
@@ -195,7 +181,6 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
       deleteCollection,
       setCollectionDefaultBoard,
       onClose,
-      uid,
     ]
   );
 

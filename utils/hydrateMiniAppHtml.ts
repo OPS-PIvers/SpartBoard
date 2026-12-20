@@ -4,6 +4,7 @@ import type { Dashboard, WidgetData } from '@/types';
 import { logError } from '@/utils/logError';
 
 const MAX_LIBRARY_READS = 60;
+export const MAX_HYDRATED_BOARD_BYTES = 900_000;
 
 const slimAppId = (widget: WidgetData): string | null => {
   if (widget.type !== 'miniApp') return null;
@@ -26,17 +27,18 @@ export async function hydrateMiniAppHtml(
   if (!ids.length) return widgets;
 
   const found = new Map<string, Record<string, unknown>>();
-  try {
-    const snaps = await Promise.all(
-      ids.map((id) => getDoc(doc(db, 'users', ownerUid, 'miniapps', id)))
-    );
-    snaps.forEach((snap, i) => {
-      if (snap.exists()) found.set(ids[i], snap.data());
-    });
-  } catch (err) {
-    logError('hydrateMiniAppHtml', err, { ownerUid });
-    return widgets;
-  }
+  const results = await Promise.allSettled(
+    ids.map((id) => getDoc(doc(db, 'users', ownerUid, 'miniapps', id)))
+  );
+  results.forEach((result, i) => {
+    if (result.status === 'rejected') {
+      logError('hydrateMiniAppHtml', result.reason, { ownerUid });
+    } else if (result.value.exists()) {
+      found.set(ids[i], result.value.data());
+    }
+  });
+
+  if (!found.size) return widgets;
 
   return widgets.map((widget) => {
     const id = slimAppId(widget);
@@ -58,5 +60,7 @@ export async function hydrateBoardMiniApps<T extends Dashboard>(
 ): Promise<T> {
   if (!Array.isArray(board.widgets)) return board;
   const widgets = await hydrateMiniAppHtml(board.widgets, ownerUid);
-  return widgets === board.widgets ? board : { ...board, widgets };
+  if (widgets === board.widgets) return board;
+  const next = { ...board, widgets };
+  return JSON.stringify(next).length > MAX_HYDRATED_BOARD_BYTES ? board : next;
 }

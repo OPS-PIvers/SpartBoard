@@ -425,4 +425,34 @@ describe('useFirestore – shares record the host’s board id', () => {
       .calls[0][1] as unknown;
     expect(patch).not.toHaveProperty('hostDashboardId');
   });
+
+  it('a synced mirror push keeps the Mini App html filled in', async () => {
+    (firestore.getDoc as unknown as Fn).mockResolvedValue({
+      exists: () => true,
+      data: () => ({ html: '<p>full</p>' }),
+    });
+    const slim = {
+      ...board,
+      widgets: [
+        {
+          id: 'w',
+          type: 'miniApp',
+          x: 0,
+          y: 0,
+          w: 1,
+          h: 1,
+          z: 1,
+          flipped: false,
+          config: { activeApp: { id: 'a', title: 'A', html: '' } },
+        },
+      ],
+    } as unknown as Dashboard;
+    await renderHook(() =>
+      useFirestore('host')
+    ).result.current.mirrorSharedBoard('s1', slim);
+    const patch = (firestore.updateDoc as unknown as Fn).mock.calls[0][1] as {
+      widgets: { config: { activeApp: { html: string } } }[];
+    };
+    expect(patch.widgets[0].config.activeApp.html).toBe('<p>full</p>');
+  });
 });
