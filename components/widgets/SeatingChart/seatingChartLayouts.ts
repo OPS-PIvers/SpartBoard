@@ -174,7 +174,7 @@ export function generateHorseshoeLayout(
 export function generatePodsLayout(
   numStudents: number,
   canvasW: number,
-  canvasH: number,
+  _canvasH: number,
   gridSize: number
 ): FurnitureItem[] {
   if (numStudents <= 0) return [];

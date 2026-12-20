@@ -87,7 +87,7 @@ export const FlashcardCheckRoster: React.FC<{
       ? Math.min(testCount, session.cards.length)
       : session.cards.length;
   const firstBelow = rows.reduce<number[]>(
-    (starts, s, i) => [
+    (starts, _s, i) => [
       ...starts,
       i === 0 ? 0 : starts[i - 1] + belowCount(rows[i - 1].studentUid),
     ],
