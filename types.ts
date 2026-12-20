@@ -7946,14 +7946,12 @@ export type GlobalFeature =
   | 'help-center-ai'
   /** Embed: a Reload button on the floating toolbar that reloads just the embedded page. */
   | 'embed-reload'
-  /** Mini App results: Show, Hide or Follow class for one student on the results page (AB-520). */
   /** Mini Apps: AI builds graded apps, with questions and an answer key, for teachers with Mini App submissions. */
   | 'mini-app-ai-graded'
   /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6). */
   | 'quiz-blank-types'
   /** Need Do Put Then redesign: toggled columns, inline editing, Materials sync. */
   | 'need-do-put-then-redesign'
-  /** Students can show their answers from the last attempt during a retake. */
   /** Weather: a details panel (dew point, humidity, wind and more) in buildings the admin allows. */
   | 'weather-details'
   /** Seating Chart saved seating plans, shuffle rules and print (poll-pro/SEATING_CHART_PLAN.md). */
@@ -8023,7 +8021,6 @@ export type GlobalFeature =
   | 'student-live-tours'
   /** Student Overview shows published results, and Up next rows say View results. */
   | 'student-results-overview'
-  /** Quiz questions get a second Modified version, Level 2, for students with more significant needs. */
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
   /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/CASELOAD_REDESIGN.md C24). */
@@ -8036,12 +8033,10 @@ export type GlobalFeature =
   | 'district-admins'
   /** Writing results: show or hide one student's score and feedback apart from Return. */
   | 'writing-student-results'
-  /** Quiz card menu: export a quiz as a PDF or CSV, with or without its answer key. */
   /** Dice widget: coin flip, spinner, random number, tally and add/remove on the face. */
   | 'dice-modes'
   /** Scoreboard: click a team name on the widget to rename it. */
   | 'scoreboard-face-edit'
-  /** Grading: a teacher's reusable Comment bank on written-answer highlights (docs/plans/COMMENT_BANK.md). */
   /** Quiz Print paper copies: pick Blank copies or Specific students first. */
   | 'paper-copies-choice'
   /** Quiz passwords: one for the class and one for any student, checked on the server before the quiz opens. */

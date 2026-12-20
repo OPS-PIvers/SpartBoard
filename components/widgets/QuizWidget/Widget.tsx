@@ -3862,6 +3862,7 @@ const TeacherQuizWidget: React.FC<{
             tabAwayTimerOn={canAccessFeature('tab-away-timer')}
             versions={studentView.versions}
             initialVersionId={studentView.initialVersionId}
+            levelsOn
             onExit={() => setStudentView(null)}
           />
         </Suspense>

@@ -82,6 +82,7 @@ type QuizStudentViewProps = (
   tabAwayTimerOn: boolean;
   versions?: StudentViewVersion[];
   initialVersionId?: string;
+  levelsOn?: boolean;
   onExit: () => void;
 };
 
@@ -125,6 +126,7 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
   passageToolsOn = false,
   versions,
   initialVersionId,
+  levelsOn = false,
   onExit,
 }) => {
   const [versionId, setVersionId] = useState(
@@ -177,7 +179,8 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
     () => withFocusSettings(base, focus, tabAwayTimerOn),
     [base, focus, tabAwayTimerOn]
   );
-  const showLevels = base.publicQuestions.some((q) => hasModifiedVersion(q));
+  const showLevels =
+    levelsOn && base.publicQuestions.some((q) => hasModifiedVersion(q));
   const override = showLevels
     ? atLevel(version?.override, level)
     : version?.override;
