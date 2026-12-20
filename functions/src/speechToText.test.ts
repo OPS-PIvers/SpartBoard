@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const INCREMENT = Symbol('increment');
@@ -52,6 +54,8 @@ import {
   monthlySpeechToTextUsageShardIds,
   speechUsageShard,
   webmDurationMs,
+  mp4DurationMs,
+  speechTrueUpSeconds,
   normalizeSpeechRowConfig,
   parseAccessRequest,
   speechChargeSeconds,
@@ -129,6 +133,10 @@ function webmClip(clusters: { at: number; blocks: number[] }[]): string {
 
 const AUDIO = webmClip([{ at: 0, blocks: [0, 4200] }]);
 const NOT_WEBM = 'QUJDREVGR0hJSktMTU5PUA==';
+const fixture = (name: string): Buffer =>
+  readFileSync(join(__dirname, '__fixtures__', name));
+const MP4_PLAIN = fixture('speech-clip-2500ms.m4a');
+const MP4_FRAGMENTED = fixture('speech-clip-fragmented-6328ms.m4a');
 
 function makeDb(docs: Record<string, Doc>) {
   const writes: { path: string; patch: Doc }[] = [];
@@ -451,6 +459,187 @@ describe('webmDurationMs', () => {
   });
 });
 
+const u32 = (n: number): number[] => [
+  (n >>> 24) & 0xff,
+  (n >>> 16) & 0xff,
+  (n >>> 8) & 0xff,
+  n & 0xff,
+];
+const ALL_ONES_64 = Array<number>(8).fill(0xff);
+const mp4Box = (type: string, ...bodies: number[][]): number[] => {
+  const body = bodies.flat();
+  return [...u32(8 + body.length), ...Buffer.from(type, 'latin1'), ...body];
+};
+const fullHeader = (version: number, flags = 0): number[] => [
+  version,
+  (flags >>> 16) & 0xff,
+  (flags >>> 8) & 0xff,
+  flags & 0xff,
+];
+const timeHeader = (type: string, timescale: number, duration: number) =>
+  mp4Box(type, fullHeader(0), u32(0), u32(0), u32(timescale), u32(duration));
+const wideTimeHeader = (type: string, timescale: number) =>
+  mp4Box(
+    type,
+    fullHeader(1),
+    Array<number>(16).fill(0),
+    u32(timescale),
+    ALL_ONES_64
+  );
+const FTYP = mp4Box('ftyp', [...Buffer.from('M4A ')], u32(0));
+const TKHD = mp4Box('tkhd', fullHeader(0), u32(0), u32(0), u32(1));
+const stts = (entries: [number, number][]) =>
+  mp4Box(
+    'stts',
+    fullHeader(0),
+    u32(entries.length),
+    ...entries.map(([count, delta]) => [...u32(count), ...u32(delta)])
+  );
+const plainMp4 = (
+  mvhd: number[],
+  mdhd: number[],
+  sampleTable: number[] = []
+): Buffer =>
+  Buffer.from([
+    ...FTYP,
+    ...mp4Box(
+      'moov',
+      mvhd,
+      mp4Box(
+        'trak',
+        TKHD,
+        mp4Box('mdia', mdhd, mp4Box('minf', mp4Box('stbl', sampleTable)))
+      )
+    ),
+  ]);
+
+describe('mp4DurationMs', () => {
+  it('reads the sample table when the headers claim a short clip', () => {
+    const clip = plainMp4(
+      timeHeader('mvhd', 1000, 200),
+      timeHeader('mdhd', 8000, 1600),
+      stts([[50, 1024]])
+    );
+    expect(mp4DurationMs(clip)).toBe(6400);
+  });
+
+  it('reads the track header length when it beats the movie header', () => {
+    const clip = plainMp4(
+      timeHeader('mvhd', 1000, 200),
+      timeHeader('mdhd', 8000, 24_000)
+    );
+    expect(mp4DurationMs(clip)).toBe(3000);
+  });
+
+  it('treats an all-ones length as unknown in version 0 and version 1 headers', () => {
+    expect(
+      mp4DurationMs(
+        plainMp4(
+          timeHeader('mvhd', 1000, 0xffffffff),
+          timeHeader('mdhd', 8000, 0xffffffff),
+          stts([[10, 1024]])
+        )
+      )
+    ).toBe(1280);
+    expect(
+      mp4DurationMs(
+        plainMp4(
+          wideTimeHeader('mvhd', 1000),
+          wideTimeHeader('mdhd', 8000),
+          stts([[10, 1024]])
+        )
+      )
+    ).toBe(1280);
+  });
+
+  it.each([
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map((size) => ({
+      name: `a box that says it is ${size} bytes`,
+      bytes: [
+        ...u32(size),
+        ...Buffer.from('ftyp'),
+        ...Array<number>(8).fill(0),
+      ],
+    })),
+    {
+      name: 'a 64-bit box size past the end',
+      bytes: [...u32(1), ...Buffer.from('ftyp'), ...ALL_ONES_64],
+    },
+    {
+      name: 'a run with more samples than its box holds',
+      bytes: [
+        ...FTYP,
+        ...mp4Box(
+          'moov',
+          timeHeader('mvhd', 1000, 0),
+          mp4Box('trak', TKHD, mp4Box('mdia', timeHeader('mdhd', 8000, 0)))
+        ),
+        ...mp4Box(
+          'moof',
+          mp4Box(
+            'traf',
+            mp4Box('tfhd', fullHeader(0), u32(1)),
+            mp4Box('trun', fullHeader(0, 0x100), u32(1_000_000), u32(1024))
+          )
+        ),
+      ],
+    },
+    {
+      name: 'a sample table with more entries than its box holds',
+      bytes: [
+        ...plainMp4(
+          timeHeader('mvhd', 1000, 0),
+          timeHeader('mdhd', 8000, 0),
+          mp4Box('stts', fullHeader(0), u32(1_000_000), u32(1), u32(1024))
+        ),
+      ],
+    },
+    {
+      name: 'a movie timescale of 0',
+      bytes: [
+        ...plainMp4(timeHeader('mvhd', 0, 200), timeHeader('mdhd', 8000, 0)),
+      ],
+    },
+    {
+      name: 'a track timescale of 0',
+      bytes: [
+        ...plainMp4(timeHeader('mvhd', 1000, 200), timeHeader('mdhd', 0, 0)),
+      ],
+    },
+  ])('is null for $name', ({ bytes }) => {
+    expect(() => mp4DurationMs(Buffer.from(bytes))).not.toThrow();
+    expect(mp4DurationMs(Buffer.from(bytes))).toBeNull();
+  });
+
+  it('reads a plain MP4 clip, its encoder priming samples included', () => {
+    expect(mp4DurationMs(MP4_PLAIN)).toBe(2628);
+  });
+
+  it('adds up the fragment sample durations of a fragmented MP4 clip', () => {
+    expect(mp4DurationMs(MP4_FRAGMENTED)).toBe(6328);
+  });
+
+  it('is null for bytes that are not a whole MP4 file', () => {
+    expect(mp4DurationMs(Buffer.from(NOT_WEBM, 'base64'))).toBeNull();
+    expect(mp4DurationMs(new Uint8Array(0))).toBeNull();
+    expect(mp4DurationMs(MP4_PLAIN.subarray(0, 200))).toBeNull();
+  });
+});
+
+describe('speechTrueUpSeconds', () => {
+  it('charges only the seconds the model heard past the bill and the slack', () => {
+    expect(speechTrueUpSeconds(5, 12 * 32)).toBe(6);
+    expect(speechTrueUpSeconds(5, 6 * 32)).toBe(0);
+    expect(speechTrueUpSeconds(30, 30 * 32)).toBe(0);
+    expect(speechTrueUpSeconds(5, 600 * 32)).toBe(25);
+  });
+
+  it('adds nothing without an audio token count', () => {
+    expect(speechTrueUpSeconds(5, undefined)).toBe(0);
+    expect(speechTrueUpSeconds(5, 0)).toBe(0);
+  });
+});
+
 describe('transcribeSpeech', () => {
   it('returns the trimmed transcript and counts the clip', async () => {
     const { deps, docs, generate } = setup({}, '  Hello there.\n');
@@ -504,22 +693,122 @@ describe('transcribeSpeech', () => {
     expect(writes).toEqual([]);
   });
 
-  it('refuses a WebM clip with no readable length, and bills MP4 by its stated length', async () => {
-    const webm = setup();
+  it('refuses a WebM clip with no readable length', async () => {
+    const run = setup();
     await expect(
-      transcribeSpeech({ ...CLIP, audioBase64: NOT_WEBM }, STUDENT, webm.deps)
+      transcribeSpeech({ ...CLIP, audioBase64: NOT_WEBM }, STUDENT, run.deps)
     ).resolves.toEqual({ fallback: 'error' });
-    expect(webm.generate).not.toHaveBeenCalled();
-    expect(webm.writes).toEqual([]);
-    const mp4 = setup();
+    expect(run.generate).not.toHaveBeenCalled();
+    expect(run.writes).toEqual([]);
+  });
+
+  it('bills an unreadable MP4 clip by its stated length or size and logs it', async () => {
+    const { deps, docs } = setup();
     await expect(
       transcribeSpeech(
         { ...CLIP, audioBase64: NOT_WEBM, mimeType: 'audio/mp4' },
         STUDENT,
-        mp4.deps
+        deps
       )
     ).resolves.toEqual({ text: 'Hello there.' });
-    expect(mp4.docs[USAGE]).toMatchObject({ seconds: 5 });
+    expect(docs[USAGE]).toMatchObject({ seconds: 5, clips: 1 });
+    const big = setup();
+    const unreadable = Buffer.alloc(200_000, 7).toString('base64');
+    await transcribeSpeech(
+      { ...CLIP, audioBase64: unreadable, mimeType: 'audio/mp4' },
+      STUDENT,
+      big.deps
+    );
+    expect(big.docs[USAGE]).toMatchObject({ seconds: 13, clips: 1 });
+    const logged = logSpies.flatMap((spy) => spy.mock.calls);
+    expect(logged).toContainEqual([
+      '[speechToText] clip transcribed',
+      expect.objectContaining({ containerUnreadable: true }),
+    ]);
+  });
+
+  it('bills an MP4 clip by its own length, not the length the page states', async () => {
+    const { deps, docs } = setup();
+    await expect(
+      transcribeSpeech(
+        {
+          ...CLIP,
+          audioBase64: MP4_FRAGMENTED.toString('base64'),
+          mimeType: 'audio/mp4',
+          durationMs: 200,
+        },
+        STUDENT,
+        deps
+      )
+    ).resolves.toEqual({ text: 'Hello there.' });
+    expect(docs[USAGE]).toMatchObject({ seconds: 7, clips: 1 });
+  });
+
+  it('trues up a clip the model heard as longer than it was billed', async () => {
+    const { deps, docs, generate, writes } = setup();
+    generate.mockResolvedValue(
+      aiResult('Hello there.', { audioInputTokens: 12 * 32 })
+    );
+    await expect(transcribeSpeech(CLIP, STUDENT, deps)).resolves.toEqual({
+      text: 'Hello there.',
+    });
+    expect(docs[USAGE]).toMatchObject({ seconds: 11, clips: 1 });
+    expect(docs[CLIP_DAY]).toMatchObject({ count: 1 });
+    expect(writes.map((w) => w.path)).toEqual([CLIP_DAY, USAGE, USAGE]);
+  });
+
+  it('adds nothing when the model heard about the billed length', async () => {
+    const { deps, docs, generate, writes } = setup();
+    generate.mockResolvedValue(
+      aiResult('Hello there.', { audioInputTokens: 6 * 32 })
+    );
+    await transcribeSpeech(CLIP, STUDENT, deps);
+    expect(docs[USAGE]).toMatchObject({ seconds: 5, clips: 1 });
+    expect(writes.map((w) => w.path)).toEqual([CLIP_DAY, USAGE]);
+  });
+
+  it('keeps the reserved charge and the answer when the true-up write fails', async () => {
+    const { deps, docs, generate } = setup();
+    generate.mockResolvedValue(
+      aiResult('Hello there.', { audioInputTokens: 12 * 32 })
+    );
+    const db = deps.db as unknown as {
+      collection: (name: string) => { doc: (id: string) => object };
+    };
+    const failingWrites = {
+      ...db,
+      collection: (name: string) => ({
+        doc: (id: string) => ({
+          ...db.collection(name).doc(id),
+          set: () => Promise.reject(new Error('unavailable')),
+        }),
+      }),
+    } as unknown as SpeechToTextDeps['db'];
+    await expect(
+      transcribeSpeech(CLIP, STUDENT, { ...deps, db: failingWrites })
+    ).resolves.toEqual({ text: 'Hello there.' });
+    expect(docs[USAGE]).toMatchObject({ seconds: 5, clips: 1 });
+    expect(docs[CLIP_DAY]).toMatchObject({ count: 1 });
+  });
+
+  it('caps the true-up at the longest clip allowed', async () => {
+    const { deps, docs, generate } = setup();
+    generate.mockResolvedValue(
+      aiResult('Hello there.', { audioInputTokens: 600 * 32 })
+    );
+    await transcribeSpeech(CLIP, STUDENT, deps);
+    expect(docs[USAGE]).toMatchObject({ seconds: 30, clips: 1 });
+  });
+
+  it('refunds a failed clip without truing it up', async () => {
+    const { deps, docs, generate } = setup();
+    generate.mockResolvedValue(
+      aiResult('Hello th', { stopped: 'max_tokens', audioInputTokens: 900 })
+    );
+    await expect(transcribeSpeech(CLIP, STUDENT, deps)).resolves.toEqual({
+      fallback: 'error',
+    });
+    expect(docs[USAGE]).toMatchObject({ seconds: 0, clips: 0 });
   });
 
   it('refuses once the assignment is closed, skipped or gone', async () => {
@@ -927,7 +1216,7 @@ describe('transcribeSpeech', () => {
   });
 
   it('never writes or logs the audio or the transcript', async () => {
-    const audio = 'U0VDUkVUQVVESU9QQVlMT0FE';
+    const audio = MP4_PLAIN.toString('base64');
     const spoken = 'my secret sentence';
     const runs = [
       setup({}, spoken),

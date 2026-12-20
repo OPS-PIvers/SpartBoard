@@ -68,8 +68,29 @@ export interface AiResult {
   finishReason?: string;
   inputTokens: number;
   outputTokens: number;
+  audioInputTokens?: number;
   fellBack: boolean;
   usedFallbackConfig: boolean;
+}
+
+interface PromptTokenUsage {
+  promptTokensDetails?: { modality?: string; tokenCount?: number }[];
+}
+
+export function audioInputTokensOf(
+  usage: PromptTokenUsage | undefined
+): { audioInputTokens: number } | Record<string, never> {
+  const audio = (usage?.promptTokensDetails ?? []).filter(
+    (detail) => detail.modality === 'AUDIO'
+  );
+  return audio.length === 0
+    ? {}
+    : {
+        audioInputTokens: audio.reduce(
+          (sum, detail) => sum + (detail.tokenCount ?? 0),
+          0
+        ),
+      };
 }
 
 const CLAUDE_MEDIA = new Set([
@@ -200,6 +221,7 @@ async function callTranscriber(
           : 'other',
     finishReason,
     inputTokens: usage?.promptTokenCount ?? 0,
+    ...audioInputTokensOf(usage),
     outputTokens: usage?.candidatesTokenCount ?? 0,
   };
 }
@@ -237,6 +259,7 @@ async function callGemini(
           : 'other',
     finishReason,
     inputTokens: usage?.promptTokenCount ?? 0,
+    ...audioInputTokensOf(usage),
     outputTokens:
       (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0),
   };
