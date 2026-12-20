@@ -17,7 +17,7 @@ const renderStep = (
     <AuthContext.Provider
       value={
         {
-          canAccessFeature: (id: string) => id === 'previous-attempt-answers',
+          canAccessFeature: () => false,
         } as unknown as AuthContextType
       }
     >

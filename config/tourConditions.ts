@@ -158,6 +158,12 @@ export const RETIRED_TOUR_FEATURES: readonly string[] = [
   'scoreboard-custom-points',
   'checklist-face-edit',
   'library-folder-sharing',
+  'previous-attempt-answers',
+  'choose-all-extra-picks',
+  'modification-levels',
+  'quiz-export',
+  'mini-app-student-results',
+  'comment-bank',
 ];
 
 export type TourConditionRef = TourFact | `feature:${GlobalFeature}`;

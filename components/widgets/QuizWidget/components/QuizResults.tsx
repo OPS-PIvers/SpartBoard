@@ -295,7 +295,6 @@ import { readLmsLink, schoologyLinkedTargets } from '@/utils/gradebook/lmsPush';
 import { buildToolColumnGrades } from '@/utils/schoologyToolColumns';
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
 import {
   ModificationLevelBadge,
   ModToggle,
@@ -671,7 +670,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     setStudentView(next);
     writeStudentView(user?.uid, next);
   };
-  const levelsOn = canAccessFeature(MODIFICATION_LEVELS_FEATURE);
   const selection = useStudentResultsSelection();
   const [screen, setScreen] = useState<
     'home' | 'questions' | 'targets' | 'students'
@@ -2571,7 +2569,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           )}
           {effectiveScreen === 'students' && (
             <StudentsScreen
-              levelsOn={levelsOn}
               rubricFor={printRubric}
               liveLogByKey={liveLogByKey}
               paperCopyBatchIds={paperCopyBatchIds}
@@ -4479,7 +4476,6 @@ const StudentsScreen: React.FC<{
   resultsTabWarningThreshold: number;
   addToast: (message: string, type?: import('@/types').Toast['type']) => void;
   fibGrading?: FibGradingContext | null;
-  levelsOn?: boolean;
   studentResultsActions?: StudentResultsActions;
   onPrintStudents?: (responseKeys: string[]) => void;
   onReopenStudents?: (responseKeys: string[]) => Promise<boolean>;
@@ -4519,7 +4515,6 @@ const StudentsScreen: React.FC<{
   resultsTabWarningThreshold,
   addToast,
   fibGrading = null,
-  levelsOn = false,
   studentResultsActions,
   onPrintStudents,
   onReopenStudents,
@@ -4549,9 +4544,9 @@ const StudentsScreen: React.FC<{
   const resultsActions = selection ? studentResultsActions : undefined;
   const classVisibility = session?.scoreVisibility ?? 'none';
   const allKeys = responses.map((r) => getResponseDocKey(r) as string);
-  const hasLevels =
-    levelsOn &&
-    responses.some((r) => modificationLevelForResponse(r, fibGrading) > 0);
+  const hasLevels = responses.some(
+    (r) => modificationLevelForResponse(r, fibGrading) > 0
+  );
   const allSelected =
     allKeys.length > 0 &&
     allKeys.every((k) => selection?.selectedResponseKeys.has(k));
@@ -4968,7 +4963,7 @@ const StudentsScreen: React.FC<{
                       </span>
                     ) : null;
                   })()}
-                  {levelsOn && view.levels && (
+                  {view.levels && (
                     <ModificationLevelBadge response={r} source={fibGrading} />
                   )}
                   {servedVersionLabels(

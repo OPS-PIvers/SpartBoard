@@ -1,6 +1,4 @@
 // Generated from utils/quizModificationLevels.ts by tests/serverMirrorParity.test.ts; rerun it with UPDATE_MODIFICATION_LEVELS_COPY=1.
-export const MODIFICATION_LEVELS_FEATURE = 'modification-levels';
-
 export type ModificationLevel = 1 | 2;
 export type ServedModificationLevel = 0 | ModificationLevel;
 

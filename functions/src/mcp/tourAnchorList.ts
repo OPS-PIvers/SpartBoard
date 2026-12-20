@@ -95290,30 +95290,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "roster-editor.accommodations-modified-questions",
-    "label": "Modified questions switch for a student or group in the roster editor Accommodations tab",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.roster-editor",
-        "kind": "modal",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.classes",
-          "classes.edit-roster:classes"
-        ],
-        "opened_by": [
-          "classes.new-class",
-          "classes.new-class-empty"
-        ],
-        "needs": [
-          "class"
-        ]
-      }
-    ]
-  },
-  {
     "id": "roster-editor.accommodations-modification-level",
     "label": "Modified questions Off, Level 1 or Level 2 choice for a student or group in the roster editor Accommodations tab",
     "scope": "board",

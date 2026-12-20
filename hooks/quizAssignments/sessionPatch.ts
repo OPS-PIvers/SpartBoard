@@ -35,14 +35,12 @@ type SessionGates = {
   scoreOnSubmitOn: boolean;
   stimulusQuotesOn: boolean;
   pageProtectionsOn: boolean;
-  previousAnswersOn?: boolean;
   reviewGame: boolean;
 };
 
 const MIRRORED_OPTIONS: ReadonlyArray<{
   key: keyof QuizSessionOptions;
-  gate?:
-    'stimulusQuotesOn' | 'scoreOnSubmitOn' | 'previousAnswersOn' | 'reviewGame';
+  gate?: 'stimulusQuotesOn' | 'scoreOnSubmitOn' | 'reviewGame';
 }> = [
   { key: 'tabWarningsEnabled' },
   { key: 'tabWarningThreshold' },
@@ -64,9 +62,9 @@ const MIRRORED_OPTIONS: ReadonlyArray<{
   { key: 'readAloudAll' },
   { key: 'showScoreOnSubmit', gate: 'scoreOnSubmitOn' },
   { key: 'showRightWrongOnSubmit', gate: 'scoreOnSubmitOn' },
-  { key: 'showPreviousAnswers', gate: 'previousAnswersOn' },
-  { key: 'showPreviousVerdicts', gate: 'previousAnswersOn' },
-  { key: 'allowPreviousAnswerCopy', gate: 'previousAnswersOn' },
+  { key: 'showPreviousAnswers' },
+  { key: 'showPreviousVerdicts' },
+  { key: 'allowPreviousAnswerCopy' },
 ];
 
 export function sessionOptionsToSessionPatch(

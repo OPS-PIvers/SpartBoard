@@ -752,7 +752,7 @@
   "tests/utils/videoActivityGrading.test.ts": 4,
   "tests/utils/videoActivityNormalize.test.ts": 1,
   "tests/utils/writtenAnnotations.test.tsx": 1,
-  "types.ts": 119,
+  "types.ts": 114,
   "types/organization.ts": 4,
   "utils/ai.ts": 4,
   "utils/ai_security.ts": 1,

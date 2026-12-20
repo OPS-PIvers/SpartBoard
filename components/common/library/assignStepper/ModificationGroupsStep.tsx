@@ -30,7 +30,6 @@ import {
   uncoveredLocalesForTargets,
 } from '@/utils/quizTranslationAdvisory';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
 import type { QuizSupport } from '@/types';
 import type { ModificationsQuizContext } from './ModificationsView';
 import type { ModificationClassGroup } from './ModificationsView.helpers';
@@ -165,8 +164,6 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
   const speechToTextOn =
     auth?.canAccessFeature?.(SPEECH_TO_TEXT_FEATURE) === true;
   const translationOn = auth?.canAccessFeature?.('quiz-translation') === true;
-  const levelsOn =
-    auth?.canAccessFeature?.(MODIFICATION_LEVELS_FEATURE) === true;
   const fewerQuestionsOn =
     quizContext.fewerQuestions === true && quizContext.questions.length > 1;
   const questionsRowFor = (g: ModificationGroup) =>
@@ -381,8 +378,7 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
               />
             )}
             {hasModifiedQuestions &&
-              (levelsOn &&
-              (hasLevel2Questions || group.modificationLevel === 2) ? (
+              (hasLevel2Questions || group.modificationLevel === 2 ? (
                 <ModificationRow<ModificationLevelChoice>
                   label="Modified questions"
                   choice={{
