@@ -1174,7 +1174,7 @@ describe('quiz passwords', () => {
     await assertSucceeds(getDoc(doc(asStudent(), contentPath)));
   });
 
-  it('with only student passwords, refuses an anonymous PIN seat its join and the questions (jiMyp)', async () => {
+  it('with only student passwords, refuses a new anonymous PIN join but keeps a seated one reading (jiMyp)', async () => {
     await withPasswords({
       accessMode: 'assignment',
       passwordStudents: { [OTHER_UID]: true },
@@ -1199,7 +1199,7 @@ describe('quiz passwords', () => {
       pin: '1234',
     });
     await seedSeat(S, ANON_UID, ANON_KEY);
-    await assertFails(getDoc(doc(asAnon(), contentPath)));
+    await assertSucceeds(getDoc(doc(asAnon(), contentPath)));
 
     await assertSucceeds(
       setDoc(respRef(asStudent()), joinDoc(STUDENT_UID, { classId: CLASS_A }))

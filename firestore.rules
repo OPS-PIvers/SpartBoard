@@ -458,14 +458,10 @@ service cloud.firestore {
       return s.get('studentAccess', {}).get(u, 0) > request.time.toMillis() &&
              s.get('studentAccessFrom', {}).get(u, 0) <= request.time.toMillis() + 120000;
     }
-    // Quiz password: they entered it (unlockQuizWithPasswordV1 writes passwordPassed), or
-    // none applies to this student. Once any student has a password, only a caller with a
-    // student identity counts as "not listed": an anonymous PIN seat is a
-    // fresh uid, so a listed student could sign out and join around their password (jiMyp).
+    // Quiz password: none applies to this student, or they entered it (unlockQuizWithPasswordV1 writes passwordPassed).
     function pwOk(s, u) {
-      return u in s.get('passwordPassed', {}) ||
-             (s.get('passwordAll', false) != true &&
-              (s.get('passwordStudents', {}).size() == 0 || (isStudentRoleUser() && !(u in s.passwordStudents))));
+      return !(s.get('passwordAll', false) == true || u in s.get('passwordStudents', {})) ||
+             u in s.get('passwordPassed', {});
     }
     // Marked Absent in a monitor: no join until the mark ends or the teacher lets the student in.
     function notAbsent(s, u) {
@@ -3676,7 +3672,11 @@ service cloud.firestore {
         // cross-auth-type paths are closed.
         allow create: if signedIn() && qrCreateOk(pinUid());
         function qrCreateOk(u) {
+          // Once any student has a password, a join needs a student token: an anonymous PIN seat is
+          // a fresh uid, so a listed student could sign out and join around their password (jiMyp).
+          // Seats already taken keep reading the questions.
           return incoming().studentUid == u && pwOk(sessionData(), u) &&
+          (sessionData().get('passwordStudents', {}).size() == 0 || isStudentRoleUser()) &&
           // If supplied, lastWriteAt must be server-stamped (== request.time).
           // Optional (legacy joins/fixtures); worst case it's missed by the idle
           // auto-submit sweep, not data loss.
