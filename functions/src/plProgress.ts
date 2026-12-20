@@ -47,6 +47,7 @@ import {
   completePathsWith,
   finishPath,
   learnerFacts,
+  pathModuleAccess,
   pathReach,
   pathsWithModule,
 } from './plPaths';
@@ -312,6 +313,13 @@ async function recordPath(
 ): Promise<RecordOutcome> {
   const path = readPath(data);
   if (!path) return fail('not-found', 'This path is not available.');
+  const access = await pathModuleAccess(
+    db,
+    pathId,
+    data,
+    path.nodes.map((n) => n.moduleId)
+  );
+  if (access.foreign) return fail('not-found', 'This path is not available.');
   const me = await learnerFacts(db, who.email);
   const assignmentId = await pathReach(db, pathId, path, me);
   if (assignmentId === undefined) {

@@ -14,6 +14,8 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { makeStubFirestore, type StubData } from '../testing/stubFirestore';
 import {
   assignedInClass,
+  dueAtForClass,
+  sessionTargetsClass,
   buildCaseload,
   buildCaseloadStudent,
   buildCaseloadWork,
@@ -513,6 +515,60 @@ describe('assignedInClass', () => {
         g
       )
     ).toBe(false);
+  });
+});
+
+describe('a district-qualified class id', () => {
+  const g = { teacherUid: T, classlinkClassId: C, rosterId: R };
+  const q = `lakeview:${C}`;
+
+  it('targets the same Class as its raw id', () => {
+    for (const s of [
+      { classIds: [q] },
+      { classId: q },
+      { periodAccess: { [q]: {} } },
+    ]) {
+      expect(sessionTargetsClass(s, C, 'other-roster', 'lakeview')).toBe(true);
+      expect(assignedInClass('quiz', 'x', s, undefined, g, 'lakeview')).toBe(
+        true
+      );
+    }
+  });
+
+  it('matches a pointer and a narrowed class by their raw id', () => {
+    const s = { classIds: [q], studentTargetClassIds: [q] };
+    expect(assignedInClass('quiz', 'x', s, undefined, g, 'lakeview')).toBe(
+      false
+    );
+    expect(
+      assignedInClass(
+        'quiz',
+        'x',
+        { individualTargeting: true },
+        { sessionId: 'x', teacherUid: T, classId: q },
+        g,
+        'lakeview'
+      )
+    ).toBe(true);
+  });
+
+  it('never matches another district or an unresolved org', () => {
+    const s = { classIds: [`other:${C}`], periodAccess: { [q]: {} } };
+    expect(sessionTargetsClass(s, C, 'other-roster', 'other-org')).toBe(false);
+    expect(sessionTargetsClass({ classIds: [q] }, C, 'other-roster')).toBe(
+      false
+    );
+  });
+
+  it('reads the due date by the raw id and keeps Orono ids exact', () => {
+    expect(
+      dueAtForClass({ dueAtByClassId: { [q]: 5 }, dueAt: 9 }, C, 'lakeview')
+    ).toBe(5);
+    expect(dueAtForClass({ dueAtByClassId: { [q]: 5 }, dueAt: 9 }, C)).toBe(9);
+    expect(dueAtForClass({ dueAtByClassId: { [C]: 4 }, dueAt: 9 }, C)).toBe(4);
+    expect(sessionTargetsClass({ classIds: [C] }, C, 'other-roster')).toBe(
+      true
+    );
   });
 });
 

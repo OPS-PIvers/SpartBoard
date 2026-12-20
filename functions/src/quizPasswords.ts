@@ -204,6 +204,23 @@ export function planPasswordChange(
   };
 }
 
+const REOPEN_ANONYMOUS_JOIN = 'reopenAnonymousJoin';
+
+export function anonymousJoinChange(
+  hasStudentPasswords: boolean,
+  sessionAllowsAnonymous: unknown,
+  closedByPasswords: boolean
+): { allowAnonymousJoin?: boolean; reopenLater: boolean } {
+  if (hasStudentPasswords) {
+    if (sessionAllowsAnonymous === false)
+      return { reopenLater: closedByPasswords };
+    return { allowAnonymousJoin: false, reopenLater: true };
+  }
+  return closedByPasswords
+    ? { allowAnonymousJoin: true, reopenLater: false }
+    : { reopenLater: false };
+}
+
 const hasAnyPassword = (s: StoredQuizPasswords) =>
   s.everyone !== null || Object.keys(s.byUid).length > 0;
 
@@ -252,8 +269,14 @@ export async function handleSetQuizPasswords(
     const prior = readStoredPasswords(keySnap.data());
     const passed = Object.keys(asRecord(liveSession.get('passwordPassed')));
     const plan = planPasswordChange(prior, input, uidOfRef, passed);
+    const anonymous = anonymousJoinChange(
+      Object.keys(plan.passwordStudents).length > 0,
+      liveSession.get('allowAnonymousJoin'),
+      keySnap.get(REOPEN_ANONYMOUS_JOIN) === true
+    );
     tx.set(keyRef, {
       ...plan.stored,
+      ...(anonymous.reopenLater ? { [REOPEN_ANONYMOUS_JOIN]: true } : {}),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
     const del = admin.firestore.FieldValue.delete();
@@ -267,6 +290,8 @@ export async function handleSetQuizPasswords(
         ? plan.passwordStudents
         : del,
     ];
+    if (anonymous.allowAnonymousJoin !== undefined)
+      pairs.push('allowAnonymousJoin', anonymous.allowAnonymousJoin);
     if (!anyLeft) pairs.push('passwordPassed', del);
     else
       for (const uid of plan.revoke)

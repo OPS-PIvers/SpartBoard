@@ -101,10 +101,26 @@ const EVENT_LABELS: Record<string, string> = {
   item_restored: 'restored an item',
 };
 
+export const MAX_DIGEST_ACTOR = 80;
+export const MAX_DIGEST_TARGET = 120;
+
+function clip(raw: string, max: number): string {
+  const chars = [...raw.trim()];
+  return chars.length > max
+    ? `${chars
+        .slice(0, max - 1)
+        .join('')
+        .trimEnd()}…`
+    : chars.join('');
+}
+
 export function describeDigestEvent(event: DigestActivityEvent): string {
-  const verb = EVENT_LABELS[event.type] ?? event.type.replace(/_/g, ' ');
-  const actor = event.actorName.trim() || 'A member';
-  const target = event.targetTitle?.trim();
+  const verb =
+    EVENT_LABELS[event.type] ?? clip(event.type.replace(/_/g, ' '), 40);
+  const actor = clip(event.actorName, MAX_DIGEST_ACTOR) || 'A member';
+  const target = event.targetTitle
+    ? clip(event.targetTitle, MAX_DIGEST_TARGET)
+    : undefined;
   return target ? `${actor} ${verb}: ${target}` : `${actor} ${verb}`;
 }
 

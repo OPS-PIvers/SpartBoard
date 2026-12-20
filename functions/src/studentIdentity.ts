@@ -17,6 +17,11 @@ import { fetchOneRosterPages } from './oneRosterPages';
 import { computeAssignmentPseudonym } from './assignmentPseudonym';
 import { rawClassId } from './districtClassId';
 import {
+  issuerOrgForEmail,
+  mayCarryDistrictPrefix,
+  rawClassIdForEmail,
+} from './issuerClassId';
+import {
   ALLOWED_ORIGINS,
   CLASSLINK_TIMEOUT_MS,
   ONEROSTER_BASE,
@@ -908,7 +913,20 @@ export const getPseudonymsForAssignmentV1 = onCall(
     if (orgId.includes(':')) {
       throw new HttpsError('invalid-argument', 'Invalid orgId.');
     }
-    const rosterClassId = rawClassId(classId, orgId);
+    let rosterClassId = classId;
+    if (mayCarryDistrictPrefix(classId)) {
+      const issuerOrgId = await issuerOrgForEmail(
+        admin.firestore(),
+        teacherEmail
+      ).catch(() => null);
+      if (!issuerOrgId || (orgId && orgId !== issuerOrgId)) {
+        throw new HttpsError(
+          'permission-denied',
+          'This class is not from your district.'
+        );
+      }
+      rosterClassId = rawClassId(classId, issuerOrgId);
+    }
 
     const hmacSecret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
     const classlinkClientId = CLASSLINK_CLIENT_ID.value();
@@ -1350,9 +1368,12 @@ export async function loadTaughtClassEnrollment(
   classId: string,
   creds: ClassLinkCreds
 ): Promise<Set<string> | null> {
+  const rosterClassId = mayCarryDistrictPrefix(classId)
+    ? await rawClassIdForEmail(admin.firestore(), classId, teacherEmail)
+    : classId;
   const taught = await loadTeacherClassIds(teacherEmail, creds);
-  if (!taught?.has(classId)) return null;
-  return loadClassStudentIds(classId, creds);
+  if (!taught?.has(rosterClassId)) return null;
+  return loadClassStudentIds(rosterClassId, creds);
 }
 
 export interface CommitRosterPinIndexEntry {

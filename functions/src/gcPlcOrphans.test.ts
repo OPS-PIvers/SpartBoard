@@ -23,6 +23,7 @@ import {
   isStaleActivity,
   isEmptyGroup,
   runGcPlcOrphans,
+  REAPED_SYNC_GROUPS,
   STALE_PRESENCE_MS,
   TOMBSTONE_GRACE_MS,
   ACTIVITY_RETENTION_MS,
@@ -193,6 +194,7 @@ function makeStubDb(seed: {
   };
 
   interface Ref {
+    id: string;
     __doc: StubDoc;
     __parent: StubDoc[];
     path: string;
@@ -207,6 +209,8 @@ function makeStubDb(seed: {
     offset: (n: number) => CollectionRef;
     get: () => Promise<{ docs: DocSnap[]; size: number }>;
     doc: (id: string) => {
+      __backing: StubDoc[];
+      __id: string;
       get: () => Promise<{ exists: boolean; data: () => unknown }>;
       collection: (name: string) => CollectionRef;
     };
@@ -222,6 +226,7 @@ function makeStubDb(seed: {
   let peakInFlight = 0;
   const parentIds = new Map<StubDoc[], number>();
   const makeRef = (doc: StubDoc, parent: StubDoc[]): Ref => ({
+    id: doc.id,
     __doc: doc,
     __parent: parent,
     path: `c${parentIds.get(parent) ?? parentIds.set(parent, parentIds.size).size}/${doc.id}`,
@@ -263,6 +268,8 @@ function makeStubDb(seed: {
     doc: (id: string) => {
       const found = backing.find((d) => d.id === id);
       return {
+        __backing: backing,
+        __id: id,
         get: () =>
           Promise.resolve({
             exists: backing.some((d) => d.id === id),
@@ -334,12 +341,28 @@ function makeStubDb(seed: {
     },
     batch: () => {
       const pending: Ref[] = [];
+      const sets: {
+        target: { __backing: StubDoc[]; __id: string };
+        data: Record<string, unknown>;
+      }[] = [];
       return {
+        set: (
+          target: { __backing: StubDoc[]; __id: string },
+          data: Record<string, unknown>
+        ) => {
+          sets.push({ target, data });
+        },
         delete: (ref: Ref) => {
           pending.push(ref);
         },
         commit: () => {
           commits += 1;
+          for (const { target, data } of sets) {
+            const rows = target.__backing;
+            const at = rows.findIndex((d) => d.id === target.__id);
+            if (at >= 0) rows.splice(at, 1);
+            rows.push({ id: target.__id, data });
+          }
           for (const ref of pending) {
             const idx = ref.__parent.indexOf(ref.__doc);
             if (idx >= 0) ref.__parent.splice(idx, 1);
@@ -379,6 +402,25 @@ describe('runGcPlcOrphans — empty synced groups (category a)', () => {
     expect(counts.emptyGroups).toBe(3);
     expect(root.synced_quizzes.map((d) => d.id)).toEqual(['live-q']);
     expect(root.synced_video_activities.map((d) => d.id)).toEqual(['live-va']);
+  });
+
+  it('leaves a tombstone for every reaped group so its id cannot be claimed again', async () => {
+    const { db, root } = makeStubDb({
+      synced_quizzes: [
+        { id: 'empty-q', data: { participants: {} } },
+        { id: 'live-q', data: { participants: { uidA: { joinedAt: 1 } } } },
+      ],
+      synced_video_activities: [{ id: 'empty-va', data: { participants: {} } }],
+    });
+
+    await runGcPlcOrphans(db, NOW);
+
+    expect(
+      root[REAPED_SYNC_GROUPS].map((d) => [d.id, d.data.collection])
+    ).toEqual([
+      ['empty-q', 'synced_quizzes'],
+      ['empty-va', 'synced_video_activities'],
+    ]);
   });
 });
 

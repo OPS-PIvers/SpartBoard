@@ -7,7 +7,12 @@ vi.mock('./firebaseAdmin', () => ({
   auth: () => ({ getUser }),
 }));
 
-import { mayCarryDistrictPrefix, rawClassIdForEmail } from './issuerClassId';
+import {
+  mayCarryDistrictPrefix,
+  rawClassIdForEmail,
+  rawClassIdsForEmail,
+  teacherIssuerOrgs,
+} from './issuerClassId';
 import { unverifiedClassIds } from './verifiedClassList';
 import { loadTestClassMembership } from './studentTargetDirectory';
 
@@ -92,6 +97,51 @@ describe('rawClassIdForEmail', () => {
     expect(
       await rawClassIdForEmail(db, 'lakeview:sec-1', 't@unknown.org')
     ).toBe('lakeview:sec-1');
+  });
+});
+
+describe('rawClassIdsForEmail', () => {
+  it('returns ids unchanged with no lookup when none can carry a prefix', async () => {
+    const { db, lookups } = stubDb({}, domains);
+    const raw = await rawClassIdsForEmail(
+      db,
+      ['sec-1', 'schoology:2'],
+      't@lakeview.org'
+    );
+    expect(raw('sec-1')).toBe('sec-1');
+    expect(lookups).toEqual([]);
+  });
+
+  it('strips only the teacher district and keeps it when unknown', async () => {
+    const { db } = stubDb({}, domains);
+    const raw = await rawClassIdsForEmail(db, ['lakeview:a'], 't@lakeview.org');
+    expect(raw('lakeview:a')).toBe('a');
+    expect(raw('other:a')).toBe('other:a');
+    const none = await rawClassIdsForEmail(db, ['lakeview:a'], undefined);
+    expect(none('lakeview:a')).toBe('lakeview:a');
+  });
+});
+
+describe('teacherIssuerOrgs', () => {
+  it('looks nothing up for raw ids and once per teacher otherwise', async () => {
+    getUser.mockResolvedValue({ email: 't@lakeview.org', emailVerified: true });
+    const { db, lookups } = stubDb({}, domains);
+    const orgs = teacherIssuerOrgs(db);
+    expect(await orgs('t1', ['sec-1', 'roster:r'])).toBeNull();
+    expect(getUser).not.toHaveBeenCalled();
+    expect(await orgs('t1', ['lakeview:sec-1'])).toBe('lakeview');
+    expect(await orgs('t1', ['lakeview:sec-2'])).toBe('lakeview');
+    expect(getUser).toHaveBeenCalledTimes(1);
+    expect(lookups).toEqual(['@lakeview.org']);
+  });
+
+  it('gives no org for an unverified teacher', async () => {
+    getUser.mockResolvedValue({
+      email: 't@lakeview.org',
+      emailVerified: false,
+    });
+    const { db } = stubDb({}, domains);
+    expect(await teacherIssuerOrgs(db)('t1', ['lakeview:sec-1'])).toBeNull();
   });
 });
 

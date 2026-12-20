@@ -1,6 +1,12 @@
 import type { FurnitureItem, RoomFrontSide } from '@/types';
 import { escapeHtml, type PrintableDocument } from '@/utils/printHtmlDocument';
-import { chartBox, stretchChart, stretchFor, type RoomSize } from './roomModel';
+import {
+  chartBox,
+  normalizeFurniture,
+  stretchChart,
+  stretchFor,
+  type RoomSize,
+} from './roomModel';
 import {
   bleedLayout,
   bleedPhoto,
@@ -170,7 +176,8 @@ const pieceHtml = (
 
 export const buildRoomPrint = (job: RoomPrintJob): PrintableDocument => {
   const side = job.frontSide ?? 'top';
-  const cropped = chartBox(job.furniture, job.room, side);
+  const saved = normalizeFurniture(job.furniture);
+  const cropped = chartBox(saved, job.room, side);
   const landscape = cropped.w >= cropped.h;
   const area = landscape ? AREA_MM.landscape : AREA_MM.portrait;
   const fill =
@@ -178,7 +185,7 @@ export const buildRoomPrint = (job: RoomPrintJob): PrintableDocument => {
       ? { w: area.w - 8, h: area.h + 6 }
       : area;
   const { ax, ay } = stretchFor(cropped, fill);
-  const { furniture, box } = stretchChart(job.furniture, cropped, ax, ay);
+  const { furniture, box } = stretchChart(saved, cropped, ax, ay);
   const scaleMm = Math.min(fill.w / box.w, fill.h / box.h);
   const k = scaleMm * PX_PER_MM;
   const date = job.date.toLocaleDateString(undefined, {

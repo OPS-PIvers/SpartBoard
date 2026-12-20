@@ -19,6 +19,7 @@ import {
   type TokenInfo,
 } from './extensionAuth';
 import { safeErr } from './safeLog';
+import { isAllowedLocatorCss } from './webTourLocatorCss';
 import { authorPassesFlag, isListedTourAuthor } from './tourAuthors';
 
 export {
@@ -328,6 +329,15 @@ export interface LoadedTour {
   >;
 }
 
+export function playableLocator(locator: unknown): unknown {
+  if (!locator || typeof locator !== 'object' || Array.isArray(locator))
+    return {};
+  const { css, ...rest } = locator as Record<string, unknown>;
+  return typeof css === 'string' && isAllowedLocatorCss(css)
+    ? { ...rest, css }
+    : rest;
+}
+
 export async function loadTour(
   setId: string,
   snap: StoredSnapshot | null,
@@ -438,7 +448,7 @@ export async function loadTour(
         web: {
           urlPattern: str(step.web?.urlPattern),
           action: step.web?.action,
-          locator: step.web?.locator ?? {},
+          locator: playableLocator(step.web?.locator),
         },
       };
     }),

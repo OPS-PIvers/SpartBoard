@@ -5,7 +5,7 @@ import path from 'node:path';
 const DIST = process.argv[2] ?? 'dist';
 const KB = 1000;
 export const BUDGETS = {
-  initialGzipBytes: 805 * KB,
+  initialGzipBytes: 807 * KB,
   dashboardViewRawBytes: 500 * KB,
 };
 

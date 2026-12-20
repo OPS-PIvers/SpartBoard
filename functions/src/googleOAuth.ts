@@ -12,6 +12,10 @@ if (!admin.apps.length) {
 
 const GOOGLE_TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
 const GOOGLE_REVOKE_ENDPOINT = 'https://oauth2.googleapis.com/revoke';
+export const GOOGLE_DRIVE_ABOUT_ENDPOINT =
+  'https://www.googleapis.com/drive/v3/about';
+export const GOOGLE_TOKENINFO_ENDPOINT =
+  'https://oauth2.googleapis.com/tokeninfo';
 
 const GOOGLE_API_TIMEOUT_MS = 10_000;
 
@@ -43,6 +47,8 @@ interface StoredGoogleAuth {
   encryptedRefreshToken: Ciphertext;
   updatedAt: number;
   scope: string;
+  googleSub?: string;
+  googleEmail?: string;
 }
 
 function encryptRefreshToken(plaintext: string, key: string): Ciphertext {
@@ -98,8 +104,101 @@ function parseStoredGoogleAuth(data: unknown): StoredGoogleAuth | null {
     encryptedRefreshToken: d.encryptedRefreshToken as Ciphertext,
     updatedAt: d.updatedAt,
     scope: d.scope,
+    ...(typeof d.googleSub === 'string' && d.googleSub
+      ? { googleSub: d.googleSub }
+      : {}),
+    ...(typeof d.googleEmail === 'string' && d.googleEmail
+      ? { googleEmail: d.googleEmail }
+      : {}),
   };
 }
+
+export interface LinkedGoogleAccount {
+  sub: string;
+  email: string;
+}
+
+export interface IssuerIdentity {
+  sub?: string;
+  email?: string;
+}
+
+export async function linkedGoogleAccount(
+  uid: string
+): Promise<LinkedGoogleAccount | null> {
+  const user = await admin
+    .auth()
+    .getUser(uid)
+    .catch((err: unknown) => {
+      if ((err as { code?: unknown })?.code === 'auth/user-not-found')
+        return null;
+      throw err;
+    });
+  if (!user) return null;
+  const google = user.providerData.find((p) => p.providerId === 'google.com');
+  if (!google?.uid) return null;
+  const email = (google.email || (user.emailVerified ? (user.email ?? '') : ''))
+    .trim()
+    .toLowerCase();
+  return { sub: google.uid, email };
+}
+
+async function tokenInfoSub(accessToken: string): Promise<string | null> {
+  const res = await axios.post<{ sub?: unknown }>(
+    GOOGLE_TOKENINFO_ENDPOINT,
+    new URLSearchParams({ access_token: accessToken }).toString(),
+    {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      timeout: GOOGLE_API_TIMEOUT_MS,
+    }
+  );
+  const sub = res.data?.sub;
+  return typeof sub === 'string' && sub ? sub : null;
+}
+
+async function driveAccountEmail(accessToken: string): Promise<string> {
+  const res = await axios.get<{ user?: { emailAddress?: unknown } }>(
+    GOOGLE_DRIVE_ABOUT_ENDPOINT,
+    {
+      params: { fields: 'user(emailAddress,permissionId)' },
+      headers: { Authorization: `Bearer ${accessToken}` },
+      timeout: GOOGLE_API_TIMEOUT_MS,
+    }
+  );
+  const email = res.data?.user?.emailAddress;
+  if (typeof email !== 'string' || !email.trim())
+    throw new Error('Google Drive did not name the signed-in account.');
+  return email.trim().toLowerCase();
+}
+
+export async function issuerIdentity(
+  accessToken: string
+): Promise<IssuerIdentity> {
+  const sub = await tokenInfoSub(accessToken).catch(() => null);
+  if (sub) return { sub };
+  return { email: await driveAccountEmail(accessToken) };
+}
+
+export function sameGoogleAccount(
+  issuer: IssuerIdentity,
+  linked: LinkedGoogleAccount
+): boolean {
+  if (issuer.sub) return issuer.sub === linked.sub;
+  return !!issuer.email && !!linked.email && issuer.email === linked.email;
+}
+
+function boundIdentityMismatch(
+  stored: StoredGoogleAuth,
+  linked: LinkedGoogleAccount
+): boolean {
+  if (stored.googleSub) return stored.googleSub !== linked.sub;
+  if (stored.googleEmail)
+    return !linked.email || stored.googleEmail !== linked.email;
+  return false;
+}
+
+const identityFields = (issuer: IssuerIdentity) =>
+  issuer.sub ? { googleSub: issuer.sub } : { googleEmail: issuer.email };
 
 type RefreshErrorDetails =
   | {
@@ -108,7 +207,8 @@ type RefreshErrorDetails =
         | 'no-stored-token'
         | 'decrypt-failed'
         | 'invalid-grant'
-        | 'partial-consent';
+        | 'partial-consent'
+        | 'identity-mismatch';
     }
   | { reason: 'transient' };
 
@@ -144,6 +244,11 @@ export const exchangeGoogleAuthCode = onCall(
   async (req) => {
     await assertViewAsAllowed(req);
     const uid = requireAuthUid(req.auth?.uid);
+    if (req.auth?.token.email_verified !== true)
+      throw new HttpsError(
+        'permission-denied',
+        'Sign in with your school Google account to connect Google Drive.'
+      );
     const raw = (req.data ?? {}) as Record<string, unknown>;
     const code = typeof raw.code === 'string' ? raw.code : '';
     const redirectUri =
@@ -154,6 +259,17 @@ export const exchangeGoogleAuthCode = onCall(
     if (!redirectUri) {
       throw new HttpsError('invalid-argument', 'redirectUri is required.');
     }
+    const callerGoogle = await linkedGoogleAccount(uid).catch(
+      (err: unknown) => {
+        logWarn('exchangeGoogleAuthCode.getUser', err, { uid });
+        throw transientError('Could not read the account. Retry.');
+      }
+    );
+    if (!callerGoogle)
+      throw new HttpsError(
+        'permission-denied',
+        'Sign in with your school Google account to connect Google Drive.'
+      );
 
     let tokens: GoogleTokenResponse;
     try {
@@ -202,6 +318,21 @@ export const exchangeGoogleAuthCode = onCall(
       );
     }
 
+    let issuer: IssuerIdentity;
+    try {
+      issuer = await issuerIdentity(tokens.access_token);
+    } catch (err) {
+      logWarn('exchangeGoogleAuthCode.identity', err, { uid });
+      throw transientError('Could not confirm which Google account answered.');
+    }
+    if (!sameGoogleAccount(issuer, callerGoogle)) {
+      logWarn('exchangeGoogleAuthCode.identityMismatch', null, { uid });
+      throw new HttpsError(
+        'permission-denied',
+        'Choose the same Google account you signed in with.'
+      );
+    }
+
     if (tokens.refresh_token) {
       const encrypted = encryptRefreshToken(
         tokens.refresh_token,
@@ -211,6 +342,7 @@ export const exchangeGoogleAuthCode = onCall(
         encryptedRefreshToken: encrypted,
         updatedAt: Date.now(),
         scope: tokens.scope ?? '',
+        ...identityFields(issuer),
       };
       await admin.firestore().doc(PRIVATE_DOC_PATH(uid)).set(stored);
     }
@@ -275,6 +407,25 @@ export async function refreshGoogleAccessTokenForUid(
     );
   }
 
+  const account = await linkedGoogleAccount(uid).catch((err: unknown) => {
+    logWarn('refreshGoogleAccessToken.getUser', err, { uid });
+    throw transientError('Could not read the account. Retry.');
+  });
+  const refuseMismatch = async (): Promise<never> => {
+    logWarn('refreshGoogleAccessToken.identityMismatch', null, { uid });
+    await dropStoredIfUnchanged(stored.encryptedRefreshToken).catch(
+      (delErr: unknown) => {
+        logWarn('refreshGoogleAccessToken.deleteMismatch', delErr, { uid });
+      }
+    );
+    throw needsConsent(
+      'identity-mismatch',
+      'needs-consent: the stored grant belongs to a different Google account.'
+    );
+  };
+  if (!account || boundIdentityMismatch(stored, account))
+    return refuseMismatch();
+
   let refreshToken: string;
   try {
     refreshToken = decryptRefreshToken(
@@ -292,6 +443,7 @@ export async function refreshGoogleAccessTokenForUid(
     );
   }
 
+  let minted: { accessToken: string; expiresIn: number };
   try {
     const res = await axios.post<GoogleTokenResponse>(
       GOOGLE_TOKEN_ENDPOINT,
@@ -320,7 +472,7 @@ export async function refreshGoogleAccessTokenForUid(
         );
       }
     }
-    return {
+    minted = {
       accessToken: res.data.access_token,
       expiresIn: res.data.expires_in,
     };
@@ -363,6 +515,25 @@ export async function refreshGoogleAccessTokenForUid(
       `Google refresh failed: ${err instanceof Error ? err.message : String(err)}`
     );
   }
+  if (stored.googleSub || stored.googleEmail) return minted;
+  let issuer: IssuerIdentity;
+  try {
+    issuer = await issuerIdentity(minted.accessToken);
+  } catch (err) {
+    logWarn('refreshGoogleAccessToken.identity', err, { uid });
+    throw transientError('Could not confirm which Google account answered.');
+  }
+  if (!sameGoogleAccount(issuer, account)) return refuseMismatch();
+  await db
+    .runTransaction(async (tx) => {
+      const fresh = parseStoredGoogleAuth((await tx.get(ref)).data());
+      if (fresh?.encryptedRefreshToken === stored.encryptedRefreshToken)
+        tx.update(ref, identityFields(issuer));
+    })
+    .catch((err: unknown) =>
+      logWarn('refreshGoogleAccessToken.bindLegacy', err, { uid })
+    );
+  return minted;
 }
 
 export const refreshGoogleAccessToken = onCall(

@@ -5125,3 +5125,13 @@ rather than "no data") is also still open.
 - Reviews posted: 2
   - Needs changes: #7524 (superseded; suggest closing), #7203 (code ready; release sequencing still needs Paul's call).
 - Notes: I ran no local checks because I changed no code. This log goes to the session branch through a PR into `dev-paul`, not to `scheduled-tasks`, because this session may push only its own branch.
+
+## 2026-12-20
+
+- PRs reviewed: #7987 docs: release 2026.12.19 follow-ups (#7978) (#7980), which is actually a security fix into `main` for the rubric `textPt` markup injection; #7203 Security: keep Lunch Count submit URL and sheet ids off the public permissions mirror (release 2 of 2)
+- Comments processed: 0 total. Neither PR had an unresolved reviewer comment. On #7987, the bot comment found no issues and its review was skipped for lack of usage. On #7203, the one inline thread was resolved on Dec 3, and nothing new has been posted since the Dec 19 merge of `dev-paul`.
+- Fixes pushed: none.
+- Reviews posted: 2
+  - Ready with minor notes: #7987. Retitle it and add a description. `dev-paul` doesn't have the fix yet, so it needs carrying back after the merge into `main`.
+  - Ready with minor notes: #7203. The code is ready, but the release order is still Paul's call (open `lunch-count-server-send` on prod first, or split the release).
+- Notes: I ran no local checks because I changed no code. This log goes to the session branch through a PR into `dev-paul`, not to `scheduled-tasks`, because this session may push only its own branch.

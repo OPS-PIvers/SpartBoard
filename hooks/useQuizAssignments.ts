@@ -1,4 +1,5 @@
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 import {
   QUIZ_TIME_LIMIT_FEATURE,
   clampQuizTimeLimitMinutes,
@@ -1376,7 +1377,8 @@ export const useQuizAssignments = (
       targets,
       periodAccessRows,
       removedRosterNames,
-      removedClassIds
+      removedClassIds,
+      issuerOrgId
     ) => {
       if (!userId) throw new Error('Not authenticated');
       const now = Date.now();
@@ -1427,7 +1429,8 @@ export const useQuizAssignments = (
           periodAccessKeys: [...nextRowKeys],
         },
         removedRosterNames ?? [],
-        removedClassIds ?? []
+        removedClassIds ?? [],
+        issuerOrgId ?? null
       );
       const sessionPatch: Record<string, unknown> = {
         removedClasses,
@@ -1941,7 +1944,9 @@ export const useQuizAssignments = (
       return responsesAnsweringRemoved(
         previousIds,
         nextIds,
-        responsesSnap.docs.map((d) => d.data() as QuizResponse)
+        responsesSnap.docs.map((d) =>
+          wellFormedQuizResponse(d.data() as QuizResponse)
+        )
       );
     },
     [userId]
@@ -2362,7 +2367,7 @@ export const useQuizAssignments = (
       )
     );
     return countPendingPaperTranscripts(
-      docs.map((d) => d.data() as QuizResponse)
+      docs.map((d) => wellFormedQuizResponse(d.data() as QuizResponse))
     );
   }, []);
 

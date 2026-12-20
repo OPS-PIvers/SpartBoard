@@ -105,7 +105,7 @@ const submission = (overrides: Record<string, unknown> = {}) => ({
   id: 'sub-1',
   activityId: ACTIVITY_ID,
   content: 'Hello wall',
-  submittedAt: 1_700_000,
+  submittedAt: Date.now(),
   status: 'approved',
   type: 'text',
   authorUid: OTHER_STUDENT_UID,

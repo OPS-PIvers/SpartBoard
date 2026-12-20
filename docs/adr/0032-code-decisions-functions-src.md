@@ -588,7 +588,7 @@ Status: accepted. 831 entries.
 
 ## `functions/src/lunchCountSubmit.ts`
 
-- **lunch-count-auth**: District Google accounts only: teachers and substitutes, never students or PIN sessions.
+- **lunch-count-auth**: District Google accounts that are positively staff: an active non-student org member, a live admin, or a substitute named on a live substitute share. A district address alone is not enough, because students share the domain. Each account may send 20 reports an hour (`lunch_count_sends/{uid}`, Admin SDK only).
 
 ## `functions/src/mailRecipients.ts`
 

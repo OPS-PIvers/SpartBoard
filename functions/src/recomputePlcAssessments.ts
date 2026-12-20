@@ -26,6 +26,7 @@ import {
   type SubmittedFlashcardCheck,
 } from './plcFlashcardAggregate';
 import { activePlcMemberUids } from './plcActiveMembers';
+import { syncedGroupHasParticipant } from './syncedGroupTrust';
 import { sessionClassPredicate } from './sessionClassFilter';
 import { calcAttemptKey } from './quizCalculated';
 
@@ -201,16 +202,11 @@ export function teacherNamesFromPlc(
 }
 
 export function syncedGroupEntitled(
-  plcId: string,
   group: Record<string, unknown> | undefined,
   contributorUids: Iterable<string>
 ): boolean {
-  if (!group) return false;
-  if (group.plcId === plcId) return true;
-  const participants = group.participants;
-  if (typeof participants !== 'object' || participants === null) return false;
   for (const uid of contributorUids) {
-    if (Object.prototype.hasOwnProperty.call(participants, uid)) return true;
+    if (syncedGroupHasParticipant(group, uid)) return true;
   }
   return false;
 }
@@ -562,7 +558,6 @@ export async function recomputeOnePlcAssessment(
   const groupQuestions = resolveGroupQuestions(
     syncedSnap.exists &&
       syncedGroupEntitled(
-        plcId,
         syncedSnap.data(),
         sessions.map((session) => session.teacherUid)
       )

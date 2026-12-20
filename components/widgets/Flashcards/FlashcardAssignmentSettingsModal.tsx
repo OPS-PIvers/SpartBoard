@@ -56,6 +56,7 @@ interface FlashcardAssignmentSettingsModalProps {
   onSave: (patch: FlashcardAssignmentSettingsPatch) => Promise<void>;
   onShareResults?: () => void;
   onStopSharing?: () => void | Promise<void>;
+  orgId?: string | null;
 }
 
 const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
@@ -71,6 +72,7 @@ export const FlashcardAssignmentSettingsModal: React.FC<
   onSave,
   onShareResults,
   onStopSharing,
+  orgId,
 }) => {
   const { t } = useTranslation();
   const gates = useQuizRuleGates();
@@ -118,6 +120,7 @@ export const FlashcardAssignmentSettingsModal: React.FC<
       rosters,
       rosterIds: classes.classIds,
       previousRosterIds: assignment.rosterIds,
+      orgId,
     });
     if (!perPeriod || !assignment.accessMode) return edit;
     return {

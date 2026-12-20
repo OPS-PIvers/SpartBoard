@@ -1,5 +1,6 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { MAX_PAGE, MAX_SEAT } from '../paperBatchPlan';
+import { TEXT_PT } from '../paperRubricPlan';
 
 type Doc = Record<string, unknown>;
 
@@ -21,6 +22,8 @@ const MAX_STAFF_SPARES = 20;
 const MAX_ROW_CHOICES = 10;
 const MAX_CHOICE_COUNT = 5;
 const MAX_ORDER_LENGTH = 200;
+const PAGE_ITEM_KINDS: readonly unknown[] = ['mc', 'written', 'rubric'];
+const RUBRIC_TEXT_PT: readonly unknown[] = TEXT_PT;
 
 const STAFF_BATCH_FIELDS = new Set([
   'id',
@@ -233,8 +236,12 @@ export function checkStaffBatch(batch: Doc, ctx: StaffBatchContext): string {
       if (!isDoc(map) || map.page !== i + 1 || !Array.isArray(map.items))
         throw bad();
       if ('prompt' in map && !isServedId(map.prompt)) throw bad();
+      if ('orientation' in map && map.orientation !== 'landscape') throw bad();
       for (const item of map.items) {
         if (!isDoc(item) || !isServedId(item.questionId)) throw bad();
+        if (!PAGE_ITEM_KINDS.includes(item.kind)) throw bad();
+        if (item.kind === 'rubric' && !RUBRIC_TEXT_PT.includes(item.textPt))
+          throw bad();
         if (item.kind === 'mc') sheetRows.push(item.sheetRow);
       }
     });

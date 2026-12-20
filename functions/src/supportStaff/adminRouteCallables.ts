@@ -54,6 +54,7 @@ import {
   type SupportStaffCaseloadRow,
   type SupportStaffCaseloadClass,
 } from './shared.gen';
+import { staffNameForUid } from '../staffName';
 
 const SECRETS = [
   CLASSLINK_CLIENT_ID,
@@ -103,6 +104,12 @@ function deps(): AdminRouteDeps {
     }
   );
   return withMockClasses(admin.firestore(), live, IS_DEV_PROJECT);
+}
+
+export function fetchSupportStaffStudent(
+  sourcedId: string
+): Promise<CaseloadStudent | null> {
+  return deps().fetchStudent(sourcedId);
 }
 
 async function staffCaller(
@@ -353,12 +360,7 @@ export async function caseloadClassInfo(
 }
 
 async function authTeacherName(uid: string): Promise<string> {
-  try {
-    const user = await admin.auth().getUser(uid);
-    return user.displayName || user.email?.split('@')[0] || '';
-  } catch {
-    return '';
-  }
+  return staffNameForUid(admin.firestore(), admin.auth(), uid);
 }
 
 export function caseloadCursorKey(secret: string): Buffer {

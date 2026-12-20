@@ -375,14 +375,18 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
 
   const setActiveEntry = useCallback(
     (entryId: string | null) => {
-      updateWidget(widget.id, {
-        config: {
-          activeActivityId: entryId,
-          activeActivityOwnerUid: entryId ? (user?.uid ?? null) : null,
-          libraryOverWallId: null,
-          activeClassWallId: null,
+      updateWidget(
+        widget.id,
+        {
+          config: {
+            activeActivityId: entryId,
+            activeActivityOwnerUid: entryId ? (user?.uid ?? null) : null,
+            libraryOverWallId: null,
+            activeClassWallId: null,
+          },
         },
-      });
+        { pickItem: true }
+      );
     },
     [updateWidget, user?.uid, widget.id]
   );
@@ -410,14 +414,18 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     loading: wallAssignmentsLoading || libraryLoading,
     open: (a) => {
       if (!entries.some((e) => e.id === a.activityId)) return false;
-      updateWidget(widget.id, {
-        config: {
-          activeActivityId: a.activityId,
-          activeActivityOwnerUid: user?.uid ?? null,
-          libraryOverWallId: null,
-          activeClassWallId: a.wallMode === 'per-class' ? a.id : null,
+      updateWidget(
+        widget.id,
+        {
+          config: {
+            activeActivityId: a.activityId,
+            activeActivityOwnerUid: user?.uid ?? null,
+            libraryOverWallId: null,
+            activeClassWallId: a.wallMode === 'per-class' ? a.id : null,
+          },
         },
-      });
+        { pickItem: true }
+      );
       return true;
     },
     onPage: !showLibraryFace && !!activeEntry,

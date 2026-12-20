@@ -1,5 +1,5 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import type * as admin from './firebaseAdmin';
+import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
@@ -56,17 +56,68 @@ export async function buildingAdminScope(
   return ids.length ? new Set(ids.flatMap(buildingIdVariants)) : null;
 }
 
+export type VerifiedStaffEmails = (
+  uids: readonly string[]
+) => Promise<Map<string, string>>;
+
+const AUTH_BATCH = 100;
+
+export const authVerifiedEmails: VerifiedStaffEmails = async (uids) => {
+  const out = new Map<string, string>();
+  for (let i = 0; i < uids.length; i += AUTH_BATCH) {
+    const { users } = await admin
+      .auth()
+      .getUsers(uids.slice(i, i + AUTH_BATCH).map((uid) => ({ uid })));
+    for (const u of users) {
+      if (
+        !u.disabled &&
+        u.emailVerified &&
+        typeof u.email === 'string' &&
+        u.customClaims?.studentRole !== true
+      )
+        out.set(u.uid, u.email.trim().toLowerCase());
+    }
+  }
+  return out;
+};
+
+function licensureOwnerUid(
+  ref: admin.firestore.DocumentReference
+): string | null {
+  const owner = ref.parent.parent;
+  return ref.id === 'licensure' &&
+    ref.parent.id === 'userProfile' &&
+    owner !== null &&
+    owner.parent.id === 'users' &&
+    owner.parent.parent === null
+    ? owner.id
+    : null;
+}
+
 export async function licensureTopicCounts(
   db: Db,
-  staff: ReadonlySet<string>
+  staff: ReadonlySet<string>,
+  verifiedEmails: VerifiedStaffEmails = authVerifiedEmails
 ): Promise<PlTopicCounts> {
   const snap = await db
     .collectionGroup('userProfile')
     .where('plLicensure', '==', true)
     .get();
-  const profiles = snap.docs.flatMap((d) => {
-    const p = d.id === 'licensure' ? readLicensure(d.data()) : null;
-    return p && staff.has(p.email) ? [p] : [];
+  const owned = snap.docs.flatMap((d) => {
+    const uid = licensureOwnerUid(d.ref);
+    const p = uid ? readLicensure(d.data()) : null;
+    return uid && p ? [{ uid, p }] : [];
+  });
+  const authEmails = await verifiedEmails([
+    ...new Set(owned.map((o) => o.uid)),
+  ]);
+  const seen = new Set<string>();
+  const profiles = owned.flatMap(({ uid, p }) => {
+    const email = authEmails.get(uid);
+    if (!email || email !== p.email || !staff.has(email) || seen.has(email))
+      return [];
+    seen.add(email);
+    return [p];
   });
   const emails = [...new Set(profiles.map((p) => p.email))];
   const records = new Map<string, PlTopicRecord[]>();

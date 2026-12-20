@@ -28,6 +28,7 @@ import {
   withoutAnswerVerdict,
   type AnswerVerdictFields,
 } from './quizAnswerVerdict';
+import { quizGradeDoc, quizGradeRef } from './quizGradeDocs';
 
 const SESSIONS = 'quiz_sessions';
 
@@ -237,6 +238,7 @@ export async function handleScoreQuizOnSubmit(
     throw new HttpsError('permission-denied', 'Join the quiz first.');
   const session = sessionSnap.data() ?? {};
   const responseRef = responseSnap.docs[0].ref;
+  const responseKey = responseSnap.docs[0].id;
   const first = responseSnap.docs[0].data();
   if (typeof first.score === 'number') return { score: first.score };
   if (responseSnap.docs.length > 1) return { score: null };
@@ -306,19 +308,25 @@ export async function handleScoreQuizOnSubmit(
       snap.id
     );
     if (!result) return { score: null };
+    const now = Date.now();
     const { visibility } = resolveServerResultsVisibility(
       session,
       { ...data, score: result.score, answers: result.answers },
-      Date.now()
+      now
     );
-    tx.update(responseRef, {
+    const patch = {
       score: result.score,
       scorePoints: result.points,
       answers: visibilityIncludesResponses(visibility)
         ? result.answers
         : withoutVerdicts(result.answers),
       scoredOnSubmitAttempt: attempt,
-    });
+    };
+    tx.update(responseRef, patch);
+    tx.set(
+      quizGradeRef(sessionRef, responseKey),
+      quizGradeDoc({ ...data, ...patch }, session.scoreVisibility, now)
+    );
     return { score: result.score };
   });
 }

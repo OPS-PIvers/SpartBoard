@@ -15,6 +15,8 @@ import {
   CLASS_PAGE_TEACHERS_SUBCOLLECTION,
 } from '../course/shared.gen';
 import { isForeignPointer } from '../pointerOwnership';
+import { rawClassId } from '../districtClassId';
+import { teacherIssuerOrgs } from '../issuerClassId';
 import {
   activeAtOf,
   detailOf,
@@ -151,19 +153,46 @@ export function pointerKey(kind: CaseloadKind, id: string, s: Doc): string {
   return own || id;
 }
 
+export function sessionClassIdsIn(s: Doc, pointer?: Doc): string[] {
+  return [
+    ...asStrings(s.classIds),
+    ...asStrings([s.classId]),
+    ...Object.keys(asRecord(s.periodAccess)),
+    ...asStrings(s.studentTargetClassIds),
+    ...Object.keys(asRecord(s.dueAtByClassId)),
+    ...asStrings([pointer?.classId]),
+  ];
+}
+
+export function dueAtForClass(
+  s: Doc,
+  classlinkClassId: string,
+  issuerOrgId: string | null = null
+): number | null {
+  const byClass = asRecord(s.dueAtByClassId);
+  const key =
+    classlinkClassId in byClass
+      ? classlinkClassId
+      : Object.keys(byClass).find(
+          (k) => rawClassId(k, issuerOrgId) === classlinkClassId
+        );
+  return (key ? toMillis(byClass[key]) : null) ?? toMillis(s.dueAt);
+}
+
 export function sessionTargetsClass(
   s: Doc,
   classlinkClassId: string,
-  rosterId: string
+  rosterId: string,
+  issuerOrgId: string | null = null
 ): boolean {
-  const classIds = new Set([
-    ...asStrings(s.classIds),
-    ...asStrings([s.classId]),
-  ]);
+  const raw = (id: string) => rawClassId(id, issuerOrgId);
+  const classIds = new Set(
+    [...asStrings(s.classIds), ...asStrings([s.classId])].map(raw)
+  );
   if (classIds.has(classlinkClassId)) return true;
   if (asStrings(s.rosterIds).includes(rosterId)) return true;
   const access = asRecord(s.periodAccess);
-  if (classlinkClassId in access) return true;
+  if (Object.keys(access).some((k) => raw(k) === classlinkClassId)) return true;
   return Object.values(access).some(
     (p) => asString(asRecord(p).rosterId) === rosterId
   );
@@ -174,7 +203,11 @@ export function assignedInClass(
   sessionId: string,
   s: Doc,
   pointer: Doc | undefined,
-  grant: Pick<SupportStaffGrant, 'teacherUid' | 'classlinkClassId' | 'rosterId'>
+  grant: Pick<
+    SupportStaffGrant,
+    'teacherUid' | 'classlinkClassId' | 'rosterId'
+  >,
+  issuerOrgId: string | null = null
 ): boolean {
   const own =
     pointer &&
@@ -185,13 +218,20 @@ export function assignedInClass(
   const viaClass = sessionTargetsClass(
     s,
     grant.classlinkClassId,
-    grant.rosterId
+    grant.rosterId,
+    issuerOrgId
   );
-  const pointerClass = own ? asString(own.classId) : '';
+  const pointerClass = own
+    ? rawClassId(asString(own.classId), issuerOrgId)
+    : '';
   if (own && (!pointerClass || pointerClass === grant.classlinkClassId))
     return pointerClass ? true : viaClass;
   if (s.individualTargeting === true) return false;
-  if (asStrings(s.studentTargetClassIds).includes(grant.classlinkClassId))
+  if (
+    asStrings(s.studentTargetClassIds)
+      .map((id) => rawClassId(id, issuerOrgId))
+      .includes(grant.classlinkClassId)
+  )
     return false;
   void kind;
   return viaClass;
@@ -392,6 +432,7 @@ export async function buildCaseload(
   const allStudentIds = [...new Set(groups.flatMap((g) => g.studentIds))];
 
   const sessionsByTeacher = teacherSessions(db, groups, since);
+  const issuerOrgs = teacherIssuerOrgs(db);
   const pointersByStudent = new Map(
     await Promise.all(
       allStudentIds.map(
@@ -412,6 +453,10 @@ export async function buildCaseload(
         deps.teacherName(group.teacherUid),
         sessionsByTeacher.get(group.teacherUid) ?? Promise.resolve([]),
       ]);
+      const issuerOrgId = await issuerOrgs(
+        group.teacherUid,
+        sessions.flatMap((x) => sessionClassIdsIn(x.data))
+      );
       const work: CaseloadWorkItem[] = [];
       for (const { kind, id, data } of sessions) {
         const key = pointerKey(kind, id, data);
@@ -421,7 +466,8 @@ export async function buildCaseload(
             id,
             data,
             pointersByStudent.get(sid)?.get(key),
-            { ...group }
+            { ...group },
+            issuerOrgId
           )
         );
         if (studentIds.length === 0) continue;
@@ -737,6 +783,10 @@ export async function buildCaseloadWork(
   if (createdAt !== null && createdAt < schoolYearStart(deps.now))
     throw denied();
   const key = pointerKey(input.kind, input.sessionId, session);
+  const issuerOrgId = await teacherIssuerOrgs(db)(
+    input.teacherUid,
+    sessionClassIdsIn(session)
+  );
   const live = await liveGroups(groups, deps.classLive);
   const pairs = live.flatMap((g) =>
     g.studentIds.map((sid) => ({ sid, group: g }))
@@ -755,7 +805,8 @@ export async function buildCaseloadWork(
         input.sessionId,
         session,
         pointer.data(),
-        group
+        group,
+        issuerOrgId
       )
         ? { sid, uid }
         : null;
@@ -1005,6 +1056,7 @@ export async function buildCaseloadStudent(
     groups,
     schoolYearStart(deps.now)
   );
+  const issuerOrgs = teacherIssuerOrgs(db);
   const [pointers, seen] = await Promise.all([
     loadPointers(db, uid),
     loadSeen(db, staffEmail, deps.now),
@@ -1048,13 +1100,18 @@ export async function buildCaseloadStudent(
           .doc(group.teacherUid)
           .get(),
       ]);
+      const issuerOrgId = await issuerOrgs(
+        group.teacherUid,
+        sessions.flatMap((x) => sessionClassIdsIn(x.data))
+      );
       const given = sessions.filter(({ kind, id, data }) =>
         assignedInClass(
           kind,
           id,
           data,
           pointers.get(pointerKey(kind, id, data)),
-          group
+          group,
+          issuerOrgId
         )
       );
       const work = await Promise.all(
@@ -1074,9 +1131,7 @@ export async function buildCaseloadStudent(
             title: titleOf(kind, data),
             createdAt,
             openAt: toMillis(data.openAt),
-            dueAt:
-              toMillis(asRecord(data.dueAtByClassId)[group.classlinkClassId]) ??
-              toMillis(data.dueAt),
+            dueAt: dueAtForClass(data, group.classlinkClassId, issuerOrgId),
             closeAt,
             isNew:
               !(seenKey(kind, id) in seen) &&

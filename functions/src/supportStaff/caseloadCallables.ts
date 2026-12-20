@@ -17,6 +17,7 @@ import {
   DEFAULT_CLASSLINK_ORG_ID,
 } from '../classlinkShared';
 import { assertViewAsAllowed } from '../viewAsGuard';
+import { syncedGroupHasParticipant } from '../syncedGroupTrust';
 import { assertSupportStaffFeature, hasSupportStaffCaseload } from './grants';
 import { classLive } from './classLive';
 import {
@@ -29,6 +30,7 @@ import {
   type CaseloadKind,
   type CaseloadStudent,
 } from './caseload';
+import { staffNameForUid } from '../staffName';
 
 type Doc = Record<string, unknown>;
 
@@ -92,12 +94,7 @@ async function loadNames(ids: string[]): Promise<Map<string, CaseloadStudent>> {
 }
 
 async function teacherName(uid: string): Promise<string> {
-  try {
-    const user = await admin.auth().getUser(uid);
-    return user.displayName || user.email?.split('@')[0] || '';
-  } catch {
-    return '';
-  }
+  return staffNameForUid(admin.firestore(), admin.auth(), uid);
 }
 
 export async function frozenQuizQuestions(
@@ -139,7 +136,12 @@ async function readFrozenQuizQuestions(
   if (syncGroupId) {
     const synced = await db.doc(`synced_quizzes/${syncGroupId}`).get();
     const qs: unknown = synced.get('questions');
-    if (Array.isArray(qs) && qs.length > 0) return qs as unknown[];
+    if (
+      Array.isArray(qs) &&
+      qs.length > 0 &&
+      syncedGroupHasParticipant(synced.data(), teacherUid)
+    )
+      return qs as unknown[];
   }
   const fileId = [
     assignment.frozenDriveFileId,

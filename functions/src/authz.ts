@@ -43,6 +43,26 @@ export async function isSiteSuperAdmin(
   );
 }
 
+export function verifiedTokenEmailLower(token: unknown): string {
+  if (!token || typeof token !== 'object') return '';
+  const t = token as Record<string, unknown>;
+  return t.email_verified === true && typeof t.email === 'string'
+    ? t.email.trim().toLowerCase()
+    : '';
+}
+
+export async function isVerifiedSiteSuperAdmin(
+  db: admin.firestore.Firestore,
+  token: unknown
+): Promise<boolean> {
+  const email = verifiedTokenEmailLower(token);
+  return (
+    email !== '' &&
+    !hasDeactivatedClaim(token) &&
+    (await isSiteSuperAdmin(db, email))
+  );
+}
+
 export function isRevokedMemberStatus(status: unknown): boolean {
   return status !== undefined && status !== 'active' && status !== 'invited';
 }

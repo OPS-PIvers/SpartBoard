@@ -6,6 +6,7 @@ import {
   type DocumentReference,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { wellFormedGlAnswers } from '@/utils/guidedLearningResponseShape';
 import type {
   GuidedLearningResponse,
   GuidedLearningStep,
@@ -245,7 +246,7 @@ export function gradeGuidedLearningResponseForPublish(
   stepsById: ReadonlyMap<string, GuidedLearningStep>,
   gradableCount: number
 ): { score: number; answers: GuidedLearningResponse['answers'] } {
-  const answers = Array.isArray(data.answers) ? data.answers : [];
+  const answers = wellFormedGlAnswers(data.answers);
   let correctCount = 0;
   const scoredStepIds = new Set<string>();
   const gradedAnswers = answers.map((a) => {

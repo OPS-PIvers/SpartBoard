@@ -167,6 +167,7 @@ const TeacherVideoActivityWidget: React.FC<{
     canAccessFeature,
     getAssignmentMode,
     appSettings,
+    orgId,
   } = useAuth();
   const joinCodeAllowed = canShowJoinCode(useAuth());
   const viewAsDrive = useViewAsDriveStatus();
@@ -1297,6 +1298,7 @@ const TeacherVideoActivityWidget: React.FC<{
         <AssignmentClassesModal
           rosters={rosters}
           assignment={editingClasses}
+          orgId={orgId}
           onClose={() => setEditingClasses(null)}
           onSave={async (edit) => {
             try {

@@ -41,7 +41,8 @@ import {
   assertSupportStaffFeature,
   loadStaffGrants,
 } from './grants';
-import { assignedInClass } from './caseload';
+import { assignedInClass, sessionClassIdsIn } from './caseload';
+import { teacherIssuerOrgs } from '../issuerClassId';
 import { isForeignPointer } from '../pointerOwnership';
 import {
   modificationLevelOf,
@@ -299,6 +300,10 @@ async function staffStudentsForQuiz(
       : []
   ).filter((sess) => sess.get('teacherUid') === teacherUid);
   const assigned = new Set<string>();
+  const issuerOrgId = await teacherIssuerOrgs(db)(
+    teacherUid,
+    sessions.flatMap((sess) => sessionClassIdsIn(sess.data() ?? {}))
+  );
   await Promise.all(
     grants.flatMap((g) =>
       sessions.map(async (sess) => {
@@ -311,7 +316,16 @@ async function staffStudentsForQuiz(
                 .get()
             ).data()
           : undefined;
-        if (assignedInClass('quiz', sess.id, sess.data() ?? {}, pointer, g)) {
+        if (
+          assignedInClass(
+            'quiz',
+            sess.id,
+            sess.data() ?? {},
+            pointer,
+            g,
+            issuerOrgId
+          )
+        ) {
           assigned.add(g.studentSourcedId);
         }
       })

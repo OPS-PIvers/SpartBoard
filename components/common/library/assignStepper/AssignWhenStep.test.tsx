@@ -5,7 +5,10 @@ import i18n from '@/i18n';
 import type { ClassRoster } from '@/types';
 import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 import { AssignWhenStep } from './AssignWhenStep';
-import type { AvailabilityStudent } from '@/utils/assignAvailability';
+import {
+  defaultAvailability,
+  type AvailabilityStudent,
+} from '@/utils/assignAvailability';
 import {
   defaultWhenValue,
   formatWhenValue,
@@ -13,6 +16,7 @@ import {
   type AssignWhenValue,
   type AssignWhenVariant,
 } from './assignWhenValue';
+import { pinAssignClock } from '@/tests/helpers/pinAssignClock';
 
 const roster = (n: number): ClassRoster => ({
   id: `r${n}`,
@@ -665,6 +669,8 @@ describe('Closes when ended', () => {
 });
 
 describe('Default end of class that already rang', () => {
+  pinAssignClock();
+
   it('moves Closes to 11:59 PM today', () => {
     const today = new Date();
     const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -706,6 +712,8 @@ describe('Default end of class that already rang', () => {
 });
 
 describe('Default end of class with one bell still to ring', () => {
+  pinAssignClock();
+
   it('keeps End of class', () => {
     const today = new Date();
     const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -736,5 +744,32 @@ describe('Default end of class with one bell still to ring', () => {
       />
     );
     expect(onValue).not.toHaveBeenCalled();
+  });
+
+  it('keeps the default close marker across the class scope links', () => {
+    const onValue = vi.fn<(v: AssignWhenValue) => void>();
+    const availability = defaultAvailability(
+      new Date(2026, 9, 2, 23, 58),
+      false
+    );
+    render(
+      <Harness
+        initial={{ mode: 'scheduled', availability }}
+        rosters={[roster(1), roster(2)]}
+        onValue={onValue}
+      />
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Different time for each class' })
+    );
+    expect(onValue.mock.lastCall?.[0].availability.defaultClose).toEqual(
+      availability.defaultClose
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Same time for all classes' })
+    );
+    expect(onValue.mock.lastCall?.[0].availability.defaultClose).toEqual(
+      availability.defaultClose
+    );
   });
 });

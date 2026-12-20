@@ -10,6 +10,9 @@ import { useMiniAppAssignments } from '@/hooks/useMiniAppAssignments';
 import { useFolders } from '@/hooks/useFolders';
 import { useMiniAppSync } from './hooks/useMiniAppSync';
 import type { AssignmentMode, MiniAppItem, WidgetData } from '@/types';
+import { pinAssignClock } from '@/tests/helpers/pinAssignClock';
+
+pinAssignClock();
 
 const loadKey = vi.fn();
 vi.mock('@/hooks/useLibraryPlacements', async (importOriginal) => {

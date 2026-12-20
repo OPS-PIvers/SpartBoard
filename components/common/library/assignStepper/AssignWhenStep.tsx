@@ -150,6 +150,7 @@ export const AssignWhenStep: React.FC<{
       ...value,
       availability: {
         ...value.availability,
+        defaultClose: { day: closes.day, time: '23:59' },
         all: {
           ...value.availability.all,
           closes: { ...closes, time: '23:59' },
@@ -225,6 +226,7 @@ export const AssignWhenStep: React.FC<{
     opensOnAssign: availability.opensOnAssign,
     closesManually: availability.closesManually,
     manualDue: availability.manualDue,
+    defaultClose: availability.defaultClose,
     ...(available
       ? { opensNow: availability.opensNow, noEnd: availability.noEnd }
       : {}),

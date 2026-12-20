@@ -9,7 +9,9 @@ import {
   groupGrants,
   liveGroups,
   pointerKey,
+  dueAtForClass,
   schoolYearStart,
+  sessionClassIdsIn,
   studentDoc,
   teacherSessions,
   titleOf,
@@ -27,6 +29,7 @@ import {
   type SessionProgressInfo,
 } from './progress';
 import { startHoldRef } from './startHold';
+import { teacherIssuerOrgs } from '../issuerClassId';
 
 type Doc = Record<string, unknown>;
 
@@ -200,6 +203,23 @@ export async function buildCaseloadNow(
     createdAt,
   }));
   if (sessions.length === 0) return { rows: [], sessions: keep };
+  const issuerOrgs = teacherIssuerOrgs(db);
+  const issuerOrgOf = new Map(
+    await Promise.all(
+      [...new Set(sessions.map((s) => s.teacherUid))].map(
+        async (teacherUid) =>
+          [
+            teacherUid,
+            await issuerOrgs(
+              teacherUid,
+              sessions
+                .filter((s) => s.teacherUid === teacherUid)
+                .flatMap((s) => sessionClassIdsIn(s.data))
+            ),
+          ] as const
+      )
+    )
+  );
 
   const pairs = groups.flatMap((group) =>
     sessions
@@ -233,7 +253,8 @@ export async function buildCaseloadNow(
         p.s.sessionId,
         p.s.data,
         pointerDocs[i]?.data(),
-        p.group
+        p.group,
+        issuerOrgOf.get(p.s.teacherUid) ?? null
       )
     )
       return false;
@@ -306,10 +327,11 @@ export async function buildCaseloadNow(
               holdOf.get(sid) ?? null
             )
           : NO_CLOCK;
-      const dueAt =
-        toMillis(
-          (s.data.dueAtByClassId as Doc | undefined)?.[group.classlinkClassId]
-        ) ?? toMillis(s.data.dueAt);
+      const dueAt = dueAtForClass(
+        s.data,
+        group.classlinkClassId,
+        issuerOrgOf.get(s.teacherUid) ?? null
+      );
       const out: CaseloadNowRow = {
         teacherUid: group.teacherUid,
         rosterId: group.rosterId,

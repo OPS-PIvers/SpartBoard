@@ -17,6 +17,7 @@ import {
   readBoardItemPicks,
   recordBoardItemPicks,
   resetBoardItemPickSeeds,
+  showsLibraryItem,
   seedLegacyBoardItemPicks,
 } from './boardItemPicks';
 
@@ -46,6 +47,14 @@ describe('boardItemPickOf', () => {
       'notebook_n'
     );
     expect(boardItemPickOf('projects', { projectId: 'p' })).toBe('project_p');
+    expect(boardItemPickOf('activity-wall', { activeActivityId: 'w' })).toBe(
+      'activityWall_w'
+    );
+  });
+
+  it('keeps the Activity Wall out of the library-item widgets', () => {
+    expect(showsLibraryItem('activity-wall')).toBe(false);
+    expect(showsLibraryItem('quiz')).toBe(true);
   });
 
   it('is null for other widgets and empty selections', () => {
@@ -170,6 +179,11 @@ describe('seedLegacyBoardItemPicks', () => {
           {
             type: 'flashcards',
             config: { presentSetId: 'f1', presentSetOwnerUid: 'co' },
+          },
+          { type: 'activity-wall', config: { activeActivityId: 'w1' } },
+          {
+            type: 'activity-wall',
+            config: { activeActivityId: 'w2', activeActivityOwnerUid: 'me' },
           },
         ],
       },

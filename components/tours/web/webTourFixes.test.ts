@@ -8,6 +8,7 @@ import {
   clearFoundSuggestion,
   dismissFix,
   fixKey,
+  localCheckSuggestion,
   recordCheckSuggestion,
   runSuggestions,
   suggestionFor,
@@ -215,7 +216,7 @@ describe('suggestionFor, applyFix and dismissFix', () => {
       s,
       sig,
       'b',
-      { role: 'button', name: 'Post for kid@school.org' },
+      { role: 'button', name: 'Post for kid@school.org', css: 'form > button' },
       7
     );
     const saved = next.webSuggestions?.b;
@@ -225,10 +226,41 @@ describe('suggestionFor, applyFix and dismissFix', () => {
     expect(recordCheckSuggestion(s, 'old-sig', 'b', fix, 7)).toBe(s);
   });
 
+  it("keeps the checker's page words out of the shared draft until they use the fix", () => {
+    const s = set();
+    const sig = targetsSignature(s);
+    const seen = {
+      role: 'button',
+      name: 'Post for Jordan Avery',
+      text: 'Grade 7 Science',
+      heading: 'Jordan Avery',
+      css: 'main > form > button.post',
+      attrs: { ariaLabel: 'Jordan Avery', testId: 'post', href: '/c/*/post' },
+    };
+    const shared = recordCheckSuggestion(s, sig, 'b', seen, 3);
+    const stored = JSON.stringify(shared.webSuggestions);
+    for (const words of ['Jordan', 'Grade 7', 'Science'])
+      expect(stored).not.toContain(words);
+    expect(shared.webSuggestions?.b?.locator).toMatchObject({
+      role: 'button',
+      name: 'Post',
+      css: 'main > form > button.post',
+      attrs: { testId: 'post', href: '/c/*/post' },
+    });
+    const own = localCheckSuggestion(s, sig, 'b', seen, 3);
+    if (!own) throw new Error('expected a local fix');
+    expect(own.locator.name).toBe('Post for Jordan Avery');
+    expect(suggestionFor(shared, shared.steps[1], new Map(), own)).toBe(own);
+    const used = applyFix(shared, 'b', own);
+    expect(used.steps[1].web?.locator.name).toBe('Post for Jordan Avery');
+    expect(localCheckSuggestion(s, 'old-sig', 'b', seen, 3)).toBeNull();
+  });
+
   it("drops a check's fix once a later check finds the step clearly", () => {
     let s = set();
     const sig = targetsSignature(s);
     s = recordCheckSuggestion(s, sig, 'b', { ...fix, name: 'Post now' }, 1);
+    expect(s.webSuggestions?.b?.locator.name).toBe('Post');
     expect(suggestionFor(s, s.steps[1], new Map())).not.toBeNull();
     s = recordCheckResult(startCheckRun(s, 'admin', sig), sig, 'b', 'found');
     expect(suggestionFor(s, s.steps[1], new Map())).toBeNull();

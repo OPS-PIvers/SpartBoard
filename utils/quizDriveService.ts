@@ -38,6 +38,7 @@ import { applyMediaSlots, scoringGradeFor } from '@/utils/mediaGrading';
 import { normalizeQuizData } from '@/utils/quizQuestionNormalize';
 import { normalizeQuizTranslation } from '@/utils/quizTranslationNormalize';
 import { displayFibAnswer, fibKeyFromSheetCell } from '@/utils/quizFibBlanks';
+import { extractGoogleSheetId } from '@/utils/googleSheetUrl';
 
 export function makeQuizGradeFn(fibGrading?: FibGradingContext | null) {
   return (
@@ -390,8 +391,7 @@ export class QuizDriveService {
   }
 
   static extractSheetId(url: string): string | null {
-    const match = url.match(/\/spreadsheets(?:\/u\/\d+)?\/d\/([a-zA-Z0-9_-]+)/);
-    return match ? match[1] : null;
+    return extractGoogleSheetId(url);
   }
 
   async importFromGoogleSheet(

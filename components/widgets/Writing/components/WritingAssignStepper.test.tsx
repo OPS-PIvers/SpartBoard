@@ -5,6 +5,9 @@ import type { ClassRoster, WritingAssignmentDefinition } from '@/types';
 import { AuthContext } from '@/context/AuthContextValue';
 import type { WritingAssignSubmission } from '@/utils/writingAssign';
 import { WritingAssignStepper } from './WritingAssignStepper';
+import { pinAssignClock } from '@/tests/helpers/pinAssignClock';
+
+pinAssignClock();
 
 const roster = (id: string, name: string): ClassRoster => ({
   id,

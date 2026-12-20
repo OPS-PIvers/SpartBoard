@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
+import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 import { AuthContext } from '@/context/AuthContextValue';
 import { QuizDriveService } from '@/utils/quizDriveService';
 import { useVideoActivityKeyQuestions } from '@/hooks/useVideoActivityKeyQuestions';
@@ -166,7 +167,7 @@ export function useItemAnalysis(
           getDocs(collection(db, 'quiz_sessions', sessionId, 'responses')),
         ]);
         const responses = snap.docs
-          .map((d) => d.data() as QuizResponse)
+          .map((d) => wellFormedQuizResponse(d.data() as QuizResponse))
           .filter((r) => inClass.has(r.studentUid));
         done(
           quizItemRows(

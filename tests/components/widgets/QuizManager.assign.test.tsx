@@ -17,6 +17,9 @@ import type {
   QuizBehaviorSettings,
 } from '@/types';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
+import { pinAssignClock } from '@/tests/helpers/pinAssignClock';
+
+pinAssignClock();
 
 let mockPlcs: { id: string; name: string }[] = [];
 vi.mock('@/hooks/usePlcs', () => ({

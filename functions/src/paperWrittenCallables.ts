@@ -47,6 +47,7 @@ import {
   withoutAnswerVerdict,
   type AnswerVerdictFields,
 } from './quizAnswerVerdict';
+import { quizGradeDoc, quizGradeRef } from './quizGradeDocs';
 
 export const MAX_CROP_BYTES = 3 * 1024 * 1024;
 
@@ -215,14 +216,30 @@ async function requireSessionTeacher(
   db: Firestore,
   sessionId: string,
   uid: string
-): Promise<void> {
+): Promise<Rec> {
   const snap = await sessionRefOf(db, sessionId).get();
-  if (!snap.exists || snap.data()?.teacherUid !== uid) {
+  const session = snap.data();
+  if (!snap.exists || session?.teacherUid !== uid) {
     throw new HttpsError(
       'permission-denied',
       'Only the teacher who imported these answers can change them.'
     );
   }
+  return session ?? {};
+}
+
+function setGradeDoc(
+  tx: Transaction,
+  db: Firestore,
+  t: AnswerTarget,
+  response: Rec,
+  session: Rec,
+  now: number
+): void {
+  tx.set(
+    quizGradeRef(sessionRefOf(db, t.sessionId), t.responseKey),
+    quizGradeDoc(response, session.scoreVisibility, now)
+  );
 }
 
 const MAX_BUBBLE_ANSWER_CHARS = 2000;
@@ -246,7 +263,11 @@ export async function handleSetPaperBubbleAnswer(
     throw new HttpsError('invalid-argument', 'This answer is too long.');
   }
   const text = data.answer;
-  await requireSessionTeacher(deps.db, target.sessionId, caller.uid);
+  const session = await requireSessionTeacher(
+    deps.db,
+    target.sessionId,
+    caller.uid
+  );
   const responseRef = responseRefOf(deps.db, target);
   return deps.db.runTransaction(async (tx) => {
     const response = (await tx.get(responseRef)).data();
@@ -279,9 +300,17 @@ export async function handleSetPaperBubbleAnswer(
           unresponded: 'passed',
           paperBubbleEditedAt: deps.now(),
         };
-    tx.update(responseRef, {
-      answers: answers.map((a, i) => (i === index ? next : a)),
-    });
+    const nextAnswers = answers.map((a, i) => (i === index ? next : a));
+    tx.update(responseRef, { answers: nextAnswers });
+    if (typeof answers[index].isCorrect === 'boolean')
+      setGradeDoc(
+        tx,
+        deps.db,
+        target,
+        { ...response, answers: nextAnswers },
+        session,
+        deps.now()
+      );
     return { answer: text };
   });
 }
@@ -741,7 +770,11 @@ export async function handleUpdatePaperTranscript(
     typeof data.expectedScanId === 'string' ? data.expectedScanId : undefined;
   const confirm = data.confirmSnapshotRewrite === true;
 
-  await requireSessionTeacher(deps.db, target.sessionId, caller.uid);
+  const session = await requireSessionTeacher(
+    deps.db,
+    target.sessionId,
+    caller.uid
+  );
   const responseRef = responseRefOf(deps.db, target);
   const privateRef = privateRefOf(responseRef, target.questionId);
   const now = deps.now();
@@ -809,7 +842,7 @@ export async function handleUpdatePaperTranscript(
     const nextAnswers = answers.map((a, i) =>
       i === index ? { ...a, answer: html, paperTranscript: 'done' } : a
     );
-    tx.update(responseRef, {
+    const responsePatch = {
       answers: nextAnswers,
       ...(hasSnapshot
         ? {
@@ -819,7 +852,17 @@ export async function handleUpdatePaperTranscript(
             },
           }
         : {}),
-    });
+    };
+    tx.update(responseRef, responsePatch);
+    if (hasSnapshot)
+      setGradeDoc(
+        tx,
+        deps.db,
+        target,
+        { ...response, ...responsePatch },
+        session,
+        now
+      );
     const prev = privateSnap.data() ?? {};
     tx.set(privateRef, {
       ...prev,
@@ -848,7 +891,11 @@ export async function handleApplyPaperNewerScan(
 ): Promise<ApplyNewerScanResult> {
   const caller = requireTeacherCaller(rawCaller);
   const target = parseTarget(raw);
-  await requireSessionTeacher(deps.db, target.sessionId, caller.uid);
+  const session = await requireSessionTeacher(
+    deps.db,
+    target.sessionId,
+    caller.uid
+  );
   const responseRef = responseRefOf(deps.db, target);
   const privateRef = privateRefOf(responseRef, target.questionId);
 
@@ -987,7 +1034,7 @@ export async function handleApplyPaperNewerScan(
     );
     const grading = isRec(data?.grading) ? data.grading : {};
     const grade = grading[target.questionId];
-    tx.update(responseRef, {
+    const responsePatch = {
       answers: nextAnswers,
       ...(isRec(grade)
         ? {
@@ -997,7 +1044,17 @@ export async function handleApplyPaperNewerScan(
             },
           }
         : {}),
-    });
+    };
+    tx.update(responseRef, responsePatch);
+    if (isRec(grade))
+      setGradeDoc(
+        tx,
+        deps.db,
+        target,
+        { ...data, ...responsePatch },
+        session,
+        now
+      );
     const privateDoc: PaperPrivateAnswer = {
       scanId: newScanId,
       seat,

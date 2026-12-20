@@ -978,6 +978,42 @@ describe('edit_board', () => {
     ).toBe(false);
   });
 
+  it('records the activity wall it puts on a live shared board as this teacher’s pick', async () => {
+    const s = seed();
+    s[BOARD] = {
+      ...s[BOARD],
+      linkedShareId: 'sh',
+      linkedShareRole: 'owner',
+      linkedShareEnded: false,
+    };
+    s['shared_boards/sh'] = {
+      originalAuthor: 'u1',
+      intendedMode: 'synced',
+      participants: { u2: { role: 'collaborator' } },
+      widgets: s[BOARD].widgets,
+    };
+    s['users/u1/activity_wall_activities/w1'] = { title: 'Exit ticket' };
+    const { db, docs } = fakeDb(s);
+    const call = await connect(db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      changes: [
+        {
+          op: 'add_widget',
+          type: 'activity-wall',
+          zone_id: 'full',
+          layout_id: 'full',
+          library_item_id: 'w1',
+        },
+      ],
+    });
+    expect(out.error).toBeUndefined();
+    const picks = docs.get('users/u1/board_item_picks/sh')?.items as {
+      isEqual: (o: unknown) => boolean;
+    };
+    expect(picks.isEqual(FieldValue.arrayUnion('activityWall_w1'))).toBe(true);
+  });
+
   it('renames the board in the synced collection it belongs to', async () => {
     const s = seed();
     s[BOARD] = {
@@ -1516,5 +1552,61 @@ describe('tidy_board', () => {
     expect(shared.map((w) => w.xProp)).toEqual(
       widgetsOf(docs).map((w) => w.xProp)
     );
+  });
+});
+
+describe('seating chart furniture sent through board tools', () => {
+  const desk = {
+    id: 'd1',
+    type: 'desk',
+    x: 100,
+    y: 100,
+    width: 60,
+    height: 40,
+    rotation: 0,
+  };
+  const addSeating = (settings: Data) => ({
+    op: 'add_widget',
+    type: 'seating-chart',
+    zone_id: 'full',
+    layout_id: 'full',
+    settings,
+  });
+
+  it('refuses out-of-range pieces and rooms and saves nothing', async () => {
+    const { db, docs } = fakeDb(seed());
+    const call = await connect(db);
+    const before = structuredClone(docs.get(BOARD));
+    for (const settings of [
+      { furniture: [{ ...desk, width: 1e12 }] },
+      { furniture: [{ ...desk, x: -1e9 }] },
+      { furniture: [{ ...desk, height: -40 }] },
+      { furniture: [{ ...desk, rotation: 1e9 }] },
+      { furniture: Array.from({ length: 2001 }, () => desk) },
+      { furniture: [desk], room: { w: 1e9, h: 800 } },
+      { furniture: [desk], room: { w: 1000, h: 0 } },
+    ]) {
+      const out = await call('edit_board', {
+        board_id: 'b1',
+        changes: [addSeating(settings)],
+      });
+      expect(out.error).toMatch(
+        /furniture(\[\d+\] needs| can hold)|room needs/
+      );
+    }
+    expect(docs.get(BOARD)).toEqual(before);
+  });
+
+  it('saves pieces inside the room', async () => {
+    const { db, docs } = fakeDb(seed());
+    const call = await connect(db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      changes: [addSeating({ furniture: [desk], room: { w: 1200, h: 800 } })],
+    });
+    expect(out.error).toBeUndefined();
+    const widgets = docs.get(BOARD)!.widgets as Data[];
+    const seating = widgets.find((w) => w.type === 'seating-chart');
+    expect((seating?.config as Data).furniture).toEqual([desk]);
   });
 });

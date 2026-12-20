@@ -200,6 +200,10 @@ service cloud.firestore {
     function joinedAtOk(t) {
       return t is number && t > request.time.toMillis() - 300000 && t < request.time.toMillis() + 300000;
     }
+    // A client-stamped sort key the archive sweeps order by: an int within a day of server time (wide for a wrong device clock), so a client can't backdate itself far ahead of their queue.
+    function recentMs(t) {
+      return t is int && t > nowMs() - 86400000 && t < nowMs() + 86400000;
+    }
     // Sessions with no ClassLink class take any PIN length, and check retirement only for an off-clock join.
     function pinOpen(s) {
       return s.get('classIds', []).size() == 0;
@@ -847,6 +851,16 @@ service cloud.firestore {
           allow read, write: if ownsUserTeacher(userId);
         }
       }
+      // A member of the Synced or View-Only share this board hosts reads its pages and objects.
+      // The share ends when its doc is deleted; writes stay owner-only.
+      match /drawings/{widgetId}/pages/{rest=**} {
+        allow read: if drawShareOk();
+        function drawShareOk() {
+          let s = dbGet('shared_boards', dbGet4('users', userId, 'dashboards', dashboardId).data.linkedShareId).data;
+          return s.originalAuthor == userId && s.hostDashboardId == dashboardId &&
+            s.intendedMode in ['synced', 'view-only'] && authUid() in s.participants;
+        }
+      }
     }
 
     // Rosters - users can only access their own rosters in their subcollection.
@@ -1358,21 +1372,25 @@ service cloud.firestore {
     // Professional Learning modules (L7, L17, L27): site admins and Managers reach every module, an Author only their own.
     // A view-as tab never counts, as for tour authors. ownerEmail never changes.
     match /pl_modules/{moduleId} {
-      // District staff read published modules (L13); editors also read drafts.
-      allow read: if isSiteAdmin() ||
-                     (isDistrictStaff() && (existing().status == 'published' || plSees(existing().ownerEmail)));
-      // One owner check for create, update and delete; an update keeps the owner.
-      allow write: if plEditor((request.resource == null ? resource : request.resource).data.ownerEmail) &&
-                      (resource == null || request.resource == null || unchanged('ownerEmail'));
+      // District staff read published modules (L13); editors also read drafts and
+      // create, update and delete their own; an update keeps the owner.
+      // One rule for reads and writes so the admin and staff helpers expand once.
+      allow read, write: if (isSiteAdmin() ||
+                             (isDistrictStaff() &&
+                              ((request.method in ['get', 'list'] && existing().status == 'published') ||
+                               plSees((request.method in ['get', 'list', 'delete'] ? resource : request.resource).data.ownerEmail)))) &&
+                            (request.method != 'update' || unchanged('ownerEmail'));
     }
     // Required assignments (L13): staff read those naming nobody or naming them; the module's editors read and write all.
     match /pl_assignments/{assignmentId} {
-      allow read: if isSiteAdmin() ||
-                     (isDistrictStaff() &&
-                      (existing().emails == [] || tok().email.lower() in existing().emails || plSees(existing().ownerEmail)));
-      allow create, delete: if plEditor((request.resource == null ? resource : request.resource).data.ownerEmail) &&
-                               (request.resource == null ||
-                                get(/databases/$(database)/documents/pl_modules/$(incoming().moduleId)).data.ownerEmail == incoming().ownerEmail);
+      // One rule for reads, creates and deletes so the admin and staff helpers expand once.
+      allow read, create, delete: if (isSiteAdmin() ||
+                                      (isDistrictStaff() &&
+                                       ((request.method in ['get', 'list'] &&
+                                         (existing().emails == [] || tok().email.lower() in existing().emails)) ||
+                                        plSees((request.method == 'create' ? request.resource : resource).data.ownerEmail)))) &&
+                                     (request.method != 'create' ||
+                                      get(/databases/$(database)/documents/pl_modules/$(incoming().moduleId)).data.ownerEmail == incoming().ownerEmail);
     }
     // A person's progress (L8): only they read it; plProgressV1 is its only writer.
     match /pl_progress/{email}/items/{moduleId} {
@@ -1390,9 +1408,6 @@ service cloud.firestore {
     match /pl_certificates/{code} {
       allow get: if true;
       allow list: if isAdmin();
-    }
-    function plEditor(owner) {
-      return isSiteAdmin() || (isDistrictStaff() && plSees(owner));
     }
     function plSees(owner) {
       return tok().get('viewAs', null) == null &&
@@ -2370,7 +2385,10 @@ service cloud.firestore {
 
       // hasOnly(...) pins the top-level field surface so a client can't smuggle
       // extra fields downstream consumers might trust.
-      allow create: if signedIn()
+      // Staff accounts only (never anonymous or studentRole), and never at an id
+      // gcPlcOrphans reaped: sessions and PLC assessments still point there (jG7iA).
+      allow create: if staffSignedIn()
+        && !exists(/databases/$(database)/documents/reaped_sync_groups/$(groupId))
         && syncedQuizKeysOk()
         && incoming().id == groupId
         && myDistrictDoc(incoming())
@@ -2608,7 +2626,9 @@ service cloud.firestore {
       // every synced activity. Clients know the groupId via their
       // video_activity_metadata or a share URL.
 
-      allow create: if signedIn()
+      // Staff only, never at a reaped id (see synced_quizzes).
+      allow create: if staffSignedIn()
+        && !exists(/databases/$(database)/documents/reaped_sync_groups/$(groupId))
         && syncedVideoKeysOk()
         && incoming().id == groupId
         && myDistrictDoc(incoming())
@@ -3542,6 +3562,23 @@ service cloud.firestore {
                   (oneUnscanned(e.answers.removeAll(d.answers)) || (e.status == 'completed' && d.status == 'joined')));
         }
 
+        // No null answer entry (eGoZa). In a teacher- or auto-paced run a write changes one
+        // entry, for a question whose answer is not revealed and not while the podium shows
+        // (J9fiz): a student can't rewrite a past answer once the key is on the session doc.
+        // Clearing every answer (a retake) stays allowed.
+        // shorthands: off (compile cost)
+        function pacedAnswerOk(s, n) {
+          let a = n.removeAll(resource.data.answers);
+          let r = resource.data.answers.removeAll(n);
+          return n.size() == 0 ||
+            (!(null in n) &&
+             (!(s.get('sessionMode', '') in ['teacher', 'auto']) ||
+              (a.size() == 1 && r.size() <= 1 && s.get('questionPhase', '') != 'reviewing' &&
+               !(a[0].questionId in s.get('revealedAnswers', {})) &&
+               (r.size() == 0 || r[0].questionId == a[0].questionId))));
+        }
+        // shorthands: on
+
         function oneUnscanned(l) {
           return l.size() == 0 || (l.size() == 1 && !('paperScanId' in l[0]));
         }
@@ -3663,7 +3700,11 @@ service cloud.firestore {
         // cross-auth-type paths are closed.
         allow create: if signedIn() && qrCreateOk(pinUid());
         function qrCreateOk(u) {
+          // Once any student has a password, a join needs a student token: an anonymous PIN seat is
+          // a fresh uid, so a listed student could sign out and join around their password (jiMyp).
+          // Seats already taken keep reading the questions.
           return incoming().studentUid == u && pwOk(sessionData(), u) &&
+          (sessionData().get('passwordStudents', {}).size() == 0 || isStudentRoleUser()) &&
           // If supplied, lastWriteAt must be server-stamped (== request.time).
           // Optional (legacy joins/fixtures); worst case it's missed by the idle
           // auto-submit sweep, not data loss.
@@ -3674,6 +3715,9 @@ service cloud.firestore {
            (incoming().attemptStartedAt == request.time && timedRun(sessionData()))) &&
           // A join starts a fresh attempt in the join state the sweeps look for, with a list of answers.
           incoming().get('status', '') == 'joined' && isList('answers') &&
+          // shorthands: off (compile cost)
+          !(null in request.resource.data.answers) && request.resource.data.get('classPeriod', '') is string &&
+          // shorthands: on
           incoming().get('submittedAt', null) == null &&
           // Students cannot forge a score on creation
           incoming().score == null &&
@@ -3765,8 +3809,9 @@ service cloud.firestore {
            // One k.hasAny() check for all three: this function sits near the 1,000-expression limit.
            (!k.hasAny(['answers']) ||
             (s.get('sessionMode', '') != 'game' && clockOk(s) && isList('answers') &&
-             (existing().get('status', '') != 'completed' ||
-              existing().get('unlocked', false) == true || incoming().get('status', '') == 'joined') &&
+             // An open attempt's answer write passes the shape and paced checks; a turned-in one only reopens or retakes.
+             (existing().get('status', '') != 'completed' ? pacedAnswerOk(s, incoming().answers) :
+              (existing().get('unlocked', false) == true || incoming().get('status', '') == 'joined')) &&
              paperKept(existing(), incoming()))) &&
            // submittedAt is near server time (grading trusts the server's turn-in stamp), or cleared for a retake or teacher unlock.
            (!k.hasAny(['submittedAt']) ||
@@ -3775,8 +3820,10 @@ service cloud.firestore {
              nearServerNow(incoming().submittedAt))) &&
            // A PIN-keyed doc keeps the period its key names.
            // shorthands: off (raw uid first: this update runs close to the 1,000-expression limit)
-           (responseKey == request.auth.uid || !k.hasAny(['classPeriod']) ||
-            responseKey.matches('pin-' + keySeg(incoming().get('classPeriod', '')) + '-.*')) &&
+           (!k.hasAny(['classPeriod']) ||
+            (request.resource.data.get('classPeriod', '') is string &&
+             (responseKey == request.auth.uid ||
+              responseKey.matches('pin-' + keySeg(incoming().get('classPeriod', '')) + '-.*')))) &&
            // shorthands: on
            k.hasOnly(['answers', 'status', 'submittedAt', 'tabSwitchWarnings', 'completedAttempts', 'classPeriod', 'score', 'preSyncVersion', 'unlocked', 'resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt', 'lastWriteAt', 'handRaisedAt', 'stimulusPlays', 'stimulusErrors', 'servedQuestionIds', 'recordingNoticeAckedAt', 'tabExits', 'attemptStartedAt', 'timeUp', 'partsDone', 'partHeld', 'revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'profileBlocked', 'grading', 'countedChoices']) &&
            // The school Chrome profile cover's flag is true or cleared; the teacher's allowAnyBrowser stays off this list.
@@ -3896,9 +3943,10 @@ service cloud.firestore {
           // The dictated marker comes alone too.
           (u == existing().studentUid && changedOnly(['dictated']) && dictatedOk()) ||
           // The teacher can update any field but the student identity the gradebook keys on (a missing class may be filled in); another admin also can't touch the server-written archive, override and paper fields.
-          (liveU(sessionTeacherUid(), u) && !changed(['studentUid']) &&
+          // Staff identity is the joiner's own (staffJoinOk); PL records trust it, so the owner and admins never change it.
+          (liveU(sessionTeacherUid(), u) && !changed(['studentUid', 'staffEmail', 'staffName']) &&
            (!changed(['classId']) || existing().get('classId', null) in [null, ''])) ||
-          (docSiteAdmin(sessionData()) && !changed(['studentUid', 'artifactArchive', 'hasStuckArchive', 'resultsOverride', 'paperSeat', 'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'backTranslations', 'liveView', 'countedChoices']))
+          (docSiteAdmin(sessionData()) && !changed(['studentUid', 'staffEmail', 'staffName', 'artifactArchive', 'hasStuckArchive', 'resultsOverride', 'paperSeat', 'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'backTranslations', 'liveView', 'countedChoices']))
           );
         }
         allow delete: if signedIn() &&
@@ -4639,7 +4687,8 @@ service cloud.firestore {
         function vrUpdateOk(u) {
           return (
           // Teacher branch; the student identity the gradebook keys on stays as the student wrote it, and the archive fields are server-written.
-          (vaOwner(vaS(), u) && !changed(['studentUid', 'classId', 'hasStuckArchive', 'artifactArchive'])) ||
+          // staffEmail/staffName are the joiner's own (staffJoinOk); PL records trust them.
+          (vaOwner(vaS(), u) && !changed(['studentUid', 'classId', 'hasStuckArchive', 'artifactArchive', 'staffEmail', 'staffName'])) ||
           // Student results-view counters; allowed after close like quiz's.
           (existing().studentUid == u && vaGate() && resultsGuardWrite()) ||
           // Student branch — same invariants as before PR3.
@@ -4970,6 +5019,9 @@ service cloud.firestore {
       function glNear(t) {
         return t is number && t > request.time.toMillis() - 120000 && t < request.time.toMillis() + 120000;
       }
+      // A student-written response always carries an answers list with no null entry (eGoZa;
+      // the create checks the list, the update's size compare already needs one). Rules
+      // can't walk a list, so teacher readers also skip malformed entries (wellFormedGlResponse).
       function glOpen(u) {
         return seatOpen('guided_learning_sessions', sessionId, glSession(), u);
       }
@@ -4989,7 +5041,10 @@ service cloud.firestore {
           incoming().studentAnonymousId == u &&
           incoming().sessionId == sessionId &&
           newKeys().hasOnly(['sessionId', 'studentAnonymousId', 'pin', 'answers', 'startedAt', 'completedAt', 'score', 'classPeriod', 'classId', 'staffEmail', 'staffName']) &&
-          incoming().score == null &&
+          incoming().score == null && isList('answers') &&
+          // shorthands: off (compile cost)
+          !(null in request.resource.data.answers) &&
+          // shorthands: on
           staffJoinOk(glSession(), incoming()) &&
           // A signed-in student is graded under their own uid, so carries no PIN (XWLC); turn-in time is server-near (YPom).
           (!isStudentRoleUser() || !('pin' in incoming())) &&
@@ -5012,7 +5067,8 @@ service cloud.firestore {
         function glRespUpdateOk(u) {
           return
           // Teacher branch; the archive fields are server-written (the stuck-archive sweep reads every responses doc).
-          (glIsTeacher(u) && !changed(['hasStuckArchive', 'artifactArchive'])) ||
+          // staffEmail/staffName are the joiner's own (staffJoinOk); PL records trust them.
+          (glIsTeacher(u) && !changed(['hasStuckArchive', 'artifactArchive', 'staffEmail', 'staffName'])) ||
           // Student results-view counters; allowed after close like quiz's.
           (studentUid == u && glClassGate() && resultsGuardWrite()) ||
           // Student branch — unchanged.
@@ -5027,6 +5083,9 @@ service cloud.firestore {
             unchanged('startedAt') &&
             unchanged('score') &&
             changedOnly(['answers', 'completedAt']) &&
+            // shorthands: off (compile cost)
+            !(null in request.resource.data.answers) &&
+            // shorthands: on
             incoming().answers.size() >= existing().answers.size() &&
             // Turning in sets completedAt once; a turned-in response keeps its answers.
             (existing().get('completedAt', null) == null
@@ -5174,7 +5233,22 @@ service cloud.firestore {
       match /boardAccess/{docId} {
         function awAccessGetOk(u) { return awIsOwner(u) || (docId == 'boards' && awBoardMemberOk(false, u)); }
         allow get: if signedIn() && awAccessGetOk(authUid());
-        allow create, update, delete: if signedIn() && notAnon() && docId == 'boards' && awIsOwner(authUid());
+        allow delete: if signedIn() && notAnon() && docId == 'boards' && awIsOwner(authUid());
+        // A share joins the list only when the owner picked this wall on that board
+        // (users/{owner}/board_item_picks/{shareId} holds activityWall_{activityId}), so a co-editor's
+        // config edit can't make the owner's client open the wall. The client adds one share at
+        // index 0; removals and unchanged lists need no pick.
+        allow create, update: if signedIn() && notAnon() && docId == 'boards' && awIsOwner(authUid()) && awAccessAddOk();
+        function awAccessAddOk() {
+          let ids = incoming().get('boardShareIds', []);
+          let old = noDoc() ? [] : existing().get('boardShareIds', []);
+          let added = ids.toSet().difference(old.toSet()).size();
+          return ids is list && (added == 0 || (added == 1 && !(ids[0] in old) && awPicked(ids[0])));
+        }
+        function awPicked(entry) {
+          return ('activityWall_' + sessionId.replace('^[^_]*_', '').split('__')[0])
+            in dbGet4('users', sessionId.split('_')[0], 'board_item_picks', entry.split('/')[0]).data.get('items', []);
+        }
       }
       // Engagement (likes/comments) reads are an unfiltered collection listen
       // (useWallEngagement.ts has no per-post `where`, by design), so the list-query rule
@@ -5341,14 +5415,15 @@ service cloud.firestore {
                  d.content is string &&
                  d.content.size() > 0 &&
                  d.content.size() <= 5000 &&
-                 d.submittedAt is int &&
+                 recentMs(d.submittedAt) &&
                  d.status == (awSessionModerationEnabled() ? 'pending' : 'approved') &&
                  awFieldTypesOk() &&
                  wallLabelOk(wallNamesHidden(awSession())) &&
                  (!('authorUid' in d) ||
                   (d.authorUid == u &&
                    d.authorUid.size() <= 200)) &&
-                 (!('archiveStatus' in d) || d.archiveStatus == 'firebase') &&
+                 // archiveStatus queues a post for the archive sweep, so it comes only with an own-prefix upload.
+                 (!('archiveStatus' in d) || (d.archiveStatus == 'firebase' && d.get('storagePath', null) is string)) &&
                  awStoragePathOk() &&
                  awUploadPathOk() &&
                  (!awIsPadletSession() ||
@@ -5373,14 +5448,14 @@ service cloud.firestore {
                  d.content is string &&
                  d.content.size() > 0 &&
                  d.content.size() <= 5000 &&
-                 d.submittedAt is int &&
+                 recentMs(d.submittedAt) &&
                  d.status == 'approved' &&
                  d.authorRole == 'teacher' &&
                  d.authorUid == u &&
                  'type' in d &&
                  awFieldTypesOk() &&
                  awTypeAllowed() &&
-                 (!('archiveStatus' in d) || d.archiveStatus == 'firebase') &&
+                 (!('archiveStatus' in d) || (d.archiveStatus == 'firebase' && d.get('storagePath', null) is string)) &&
                  // Co-teachers post only text, words and links, so the media path checks run for the owner and admins.
                  (sessionId.matches(u + '_.*')
                    ? notDeactivated() && awStoragePathOk() && awUploadPathOk()
@@ -6306,9 +6381,11 @@ service cloud.firestore {
                              + incoming().get('fileName', '')
                         && isStr('fileName')
                         && incoming().fileName.size() > 0
+                        // One path segment: the archive refuses a nested name, so the sweep would only rescan it.
+                        && !incoming().fileName.matches('.*/.*')
                         && isStr('contentType')
                         && isInt('sizeBytes')
-                        && isInt('uploadedAt')
+                        && recentMs(incoming().uploadedAt)
                         && (pjIsRunTeacher(u)
                             || (pjGroupMember(u) && pjOpenFor(pjGroup())));
           }

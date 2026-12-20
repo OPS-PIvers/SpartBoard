@@ -352,11 +352,6 @@ export const usePlcs = (options?: UsePlcsOptions): UsePlcsResult => {
     async (plcId: string) => {
       if (!user) return;
       await callPlcMembership({ action: 'leave', plcId });
-      void writePlcActivityEvent(plcId, {
-        type: 'member_left',
-        actorUid: user.uid,
-        actorName: resolveActorName(user),
-      });
     },
     [user]
   );

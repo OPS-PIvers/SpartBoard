@@ -117,7 +117,8 @@ export interface UseQuizAssignmentsResult {
     targets: SessionTargets,
     periodAccessRows?: Record<string, PeriodAccess | null>,
     removedRosterNames?: string[],
-    removedClassIds?: string[]
+    removedClassIds?: string[],
+    issuerOrgId?: string | null
   ) => Promise<void>;
   setAssignmentExportUrl: (assignmentId: string, url: string) => Promise<void>;
   setAssignmentTargetSkippedCount: (

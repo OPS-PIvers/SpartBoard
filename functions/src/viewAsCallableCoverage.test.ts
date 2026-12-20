@@ -7,6 +7,8 @@ type Mode = 'read' | 'write' | 'outward' | 'session' | 'mixed';
 const CALLABLE_MODES: Record<string, Mode> = {
   checkUrlCompatibility: 'read',
   fetchExternalProxy: 'read',
+  openWeatherCurrentV1: 'read',
+  pexelsPhotosV1: 'read',
   fetchImportImage: 'read',
   fetchImportPageV1: 'read',
   fetchLinkPreview: 'read',
@@ -203,6 +205,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   setAssignmentTargetsV1: 'outward',
   plProgressV1: 'outward',
   plPublishModuleV1: 'outward',
+  plCuratePathV1: 'write',
   plModuleReportV1: 'read',
   plPathReportV1: 'read',
   plDistrictReportV1: 'read',

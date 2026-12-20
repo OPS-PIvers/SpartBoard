@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto';
 import type * as admin from './firebaseAdmin';
 import { OPERATOR_ORG_ID } from './authz';
 import { safeErr } from './safeLog';
+import { plEditorRole } from './plRoles';
 import {
   assignmentReaches,
   certificateCode,
@@ -85,6 +86,72 @@ export async function pathReach(
   return path.catalog ? null : undefined;
 }
 
+const lowerText = (v: unknown): string =>
+  typeof v === 'string' ? v.trim().toLowerCase() : '';
+
+export async function pathModuleAccess(
+  db: Db,
+  pathId: string,
+  pathData: Record<string, unknown>,
+  moduleIds: readonly string[]
+): Promise<{ usable: Set<string>; foreign: boolean }> {
+  const owner = lowerText(pathData.ownerEmail);
+  const ids = [...new Set(moduleIds)].filter(Boolean);
+  const [snaps, role, curation] = await Promise.all([
+    ids.length > 0
+      ? db.getAll(...ids.map((id) => db.doc(`pl_modules/${id}`)))
+      : Promise.resolve([]),
+    owner ? plEditorRole(db, owner) : Promise.resolve(null),
+    db.doc(`${PATH_CURATION_COLLECTION}/${pathId}`).get(),
+  ]);
+  const curationData = curation.data();
+  const curated = new Set(
+    owner !== '' && lowerText(curationData?.ownerEmail) === owner
+      ? strings(curationData?.moduleIds)
+      : []
+  );
+  const broad = role === 'admin' || role === 'manager';
+  const usable = new Set<string>();
+  let foreign = false;
+  ids.forEach((id, i) => {
+    const snap = snaps[i];
+    if (!snap?.exists) return;
+    if (
+      broad ||
+      curated.has(id) ||
+      (owner !== '' && lowerText(snap.data()?.ownerEmail) === owner)
+    )
+      usable.add(id);
+    else foreign = true;
+  });
+  return { usable, foreign };
+}
+
+export const PATH_CURATION_COLLECTION = 'pl_path_curation';
+
+export async function curatePath(
+  db: Db,
+  email: string,
+  pathId: string,
+  savedModuleIds: readonly string[]
+): Promise<boolean> {
+  const role = await plEditorRole(db, email);
+  if (role !== 'admin' && role !== 'manager') return false;
+  const data = (await db.doc(`pl_modules/${pathId}`).get()).data();
+  const path = readPath(data);
+  if (!path) return false;
+  const saved = new Set(savedModuleIds);
+  await db.doc(`${PATH_CURATION_COLLECTION}/${pathId}`).set({
+    ownerEmail: lowerText(data?.ownerEmail),
+    moduleIds: [...new Set(path.nodes.map((n) => n.moduleId))].filter(
+      (id) => id && saved.has(id)
+    ),
+    by: email.toLowerCase(),
+    at: Date.now(),
+  });
+  return true;
+}
+
 export interface ReachingPath {
   id: string;
   data: Record<string, unknown>;
@@ -106,6 +173,13 @@ export async function pathsWithModule(
     const data = doc.data();
     const path = readPath(data);
     if (!path || !path.nodes.some((n) => n.moduleId === moduleId)) continue;
+    const access = await pathModuleAccess(
+      db,
+      doc.id,
+      data,
+      path.nodes.map((n) => n.moduleId)
+    );
+    if (access.foreign || !access.usable.has(moduleId)) continue;
     const assignmentId = await pathReach(db, doc.id, path, me);
     if (assignmentId === undefined) continue;
     out.push({ id: doc.id, data, path, assignmentId });

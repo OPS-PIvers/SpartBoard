@@ -537,6 +537,28 @@ describe('runMembershipAction', () => {
     expect(stub.get('plcs/p')?.memberUids).toEqual(['lead', 'co']);
   });
 
+  it('records a member_left event for the leaver under their own name', async () => {
+    const { stub, db } = setup();
+    await runMembershipAction(
+      db,
+      caller('mem', { displayName: 'Mem Ber' }),
+      { action: 'leave', plcId: 'p' },
+      TS
+    );
+    const events = [...stub.store.entries()].filter(([k]) =>
+      k.startsWith('plcs/p/activity/')
+    );
+    expect(events).toHaveLength(1);
+    const [path, doc] = events[0];
+    expect(doc).toEqual({
+      id: path.split('/').pop(),
+      type: 'member_left',
+      actorUid: 'mem',
+      actorName: 'Mem Ber',
+      createdAt: TS,
+    });
+  });
+
   it('maps a planner refusal to an HttpsError carrying the reason', async () => {
     const { db } = setup();
     expect(

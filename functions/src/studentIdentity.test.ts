@@ -387,6 +387,7 @@ import {
   loadTeacherClassIds,
   loadConfirmableTeacherClassIds,
   loadClassStudentIds,
+  loadTaughtClassEnrollment,
   PIN_LOGIN_MAX_CALLERS_PER_STUDENT,
   PIN_LOGIN_SESSION_MAX_FAILURES,
   PIN_LOGIN_SESSION_MAX_DAILY_FAILURES,
@@ -3077,17 +3078,27 @@ describe('getPseudonymsForAssignmentV1', () => {
     expect(res.skipped).toBeUndefined();
   });
 
-  it('strips the district prefix of the verified org before asking ClassLink', async () => {
-    seedOneRoster();
-    h.docStore.set('organizations/lakeview/members/teacher@orono.k12.mn.us', {
+  const LAKEVIEW_TEACHER = {
+    uid: 'teacher2',
+    token: { email: 'teacher@lakeview.org', email_verified: true },
+  };
+
+  function seedLakeviewTeacher() {
+    seedDomain('lakeview', '@lakeview.org');
+    h.docStore.set('organizations/lakeview/members/teacher@lakeview.org', {
       role: 'teacher',
     });
+  }
+
+  it('strips the district prefix of the teacher district before asking ClassLink', async () => {
+    seedOneRoster();
+    seedLakeviewTeacher();
     const raw = await callPseudonymsForAssignment({
-      auth: TEACHER,
+      auth: LAKEVIEW_TEACHER,
       data: { assignmentId: ASSIGNMENT, classId: 'CL1', orgId: 'lakeview' },
     });
     const qualified = await callPseudonymsForAssignment({
-      auth: TEACHER,
+      auth: LAKEVIEW_TEACHER,
       data: {
         assignmentId: ASSIGNMENT,
         classId: 'lakeview:CL1',
@@ -3099,6 +3110,64 @@ describe('getPseudonymsForAssignmentV1', () => {
       'SID-B',
     ]);
     expect(qualified.pseudonyms).toEqual(raw.pseudonyms);
+  });
+
+  it('strips the prefix by the teacher district when no orgId is sent', async () => {
+    seedOneRoster();
+    seedLakeviewTeacher();
+    const res = await callPseudonymsForAssignment({
+      auth: LAKEVIEW_TEACHER,
+      data: { assignmentId: ASSIGNMENT, classId: 'lakeview:CL1' },
+    });
+    expect(Object.keys(res.pseudonyms).sort()).toEqual(['SID-A', 'SID-B']);
+  });
+
+  it('refuses an orgId that is not the teacher district', async () => {
+    seedOneRoster();
+    seedDomain('lakeview', '@lakeview.org');
+    h.docStore.set('organizations/lakeview/members/teacher@orono.k12.mn.us', {
+      role: 'teacher',
+    });
+    await expectCode(
+      callPseudonymsForAssignment({
+        auth: TEACHER,
+        data: {
+          assignmentId: ASSIGNMENT,
+          classId: 'lakeview:CL1',
+          orgId: 'lakeview',
+        },
+      }),
+      'permission-denied'
+    );
+  });
+
+  it('loads a taught class the same by its qualified or raw id', async () => {
+    seedOneRoster();
+    seedDomain('lakeview', '@lakeview.org');
+    const creds = {
+      classlinkClientId: 'cl-id',
+      classlinkClientSecret: 'cl-secret',
+      tenantUrl: 'https://tenant.example.com',
+    };
+    const raw = await loadTaughtClassEnrollment(
+      'teacher@lakeview.org',
+      'CL1',
+      creds
+    );
+    const qualified = await loadTaughtClassEnrollment(
+      'teacher@lakeview.org',
+      'lakeview:CL1',
+      creds
+    );
+    expect([...(qualified ?? [])].sort()).toEqual(['SID-A', 'SID-B']);
+    expect(qualified).toEqual(raw);
+    expect(
+      await loadTaughtClassEnrollment(
+        'teacher@orono.k12.mn.us',
+        'lakeview:CL1',
+        creds
+      )
+    ).toBeNull();
   });
 
   it('passes an Orono id through unchanged with the orono org', async () => {
@@ -3126,12 +3195,10 @@ describe('getPseudonymsForAssignmentV1', () => {
 
   it('refuses another district prefix sent by a lakeview member', async () => {
     seedOneRoster();
-    h.docStore.set('organizations/lakeview/members/teacher@orono.k12.mn.us', {
-      role: 'teacher',
-    });
+    seedLakeviewTeacher();
     await expectCode(
       callPseudonymsForAssignment({
-        auth: TEACHER,
+        auth: LAKEVIEW_TEACHER,
         data: {
           assignmentId: ASSIGNMENT,
           classId: 'other:CL1',

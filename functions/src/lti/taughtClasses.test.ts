@@ -12,7 +12,38 @@ import { taughtClassLinkClassIds } from './taughtClasses';
 
 let verified: Record<string, unknown> | undefined;
 const docPaths: string[] = [];
+const domainOrgs: Record<string, string> = {
+  '@orono.k12.mn.us': 'orono',
+  '@lakeview.org': 'lakeview',
+};
+const domainLookups: string[] = [];
 const db = {
+  collectionGroup: () => {
+    let domain = '';
+    const q = {
+      where: (field: string, _op: string, value: string) => {
+        if (field === 'domain') domain = value;
+        return q;
+      },
+      get: async () => {
+        domainLookups.push(domain);
+        const orgId = domainOrgs[domain];
+        return {
+          docs: orgId
+            ? [
+                {
+                  ref: {
+                    path: `organizations/${orgId}/domains/d1`,
+                    parent: { parent: { id: orgId } },
+                  },
+                },
+              ]
+            : [],
+        };
+      },
+    };
+    return q;
+  },
   doc: (path: string) => {
     docPaths.push(path);
     return {
@@ -32,6 +63,7 @@ const CREDS = {
 beforeEach(() => {
   verified = undefined;
   docPaths.length = 0;
+  domainLookups.length = 0;
   loadTeacherClassIdsMock.mockReset().mockResolvedValue(new Set(['cl-live']));
 });
 
@@ -102,5 +134,46 @@ describe('taughtClassLinkClassIds', () => {
     );
     expect(res.taught.size).toBe(0);
     expect(loadTeacherClassIdsMock).not.toHaveBeenCalled();
+  });
+
+  it('passes Orono ids through with no district lookup', async () => {
+    verified = { classlink: ['cl-1'] };
+    const res = await taughtClassLinkClassIds(
+      db,
+      'teacher-1',
+      't@orono.k12.mn.us',
+      ['cl-1', 'cl-live'],
+      CREDS
+    );
+    expect([...res.taught].sort()).toEqual(['cl-1', 'cl-live']);
+    expect(domainLookups).toEqual([]);
+  });
+
+  it('matches a qualified id to its raw id on the list and in ClassLink', async () => {
+    verified = { classlink: ['lakeview:cl-1', 'cl-2'] };
+    const res = await taughtClassLinkClassIds(
+      db,
+      'teacher-1',
+      't@lakeview.org',
+      ['cl-1', 'lakeview:cl-2', 'lakeview:cl-live'],
+      CREDS
+    );
+    expect([...res.taught].sort()).toEqual([
+      'cl-1',
+      'lakeview:cl-2',
+      'lakeview:cl-live',
+    ]);
+  });
+
+  it('keeps another district prefix from matching', async () => {
+    verified = { classlink: ['cl-1'] };
+    const res = await taughtClassLinkClassIds(
+      db,
+      'teacher-1',
+      't@lakeview.org',
+      ['other:cl-1', 'other:cl-live'],
+      CREDS
+    );
+    expect(res.taught.size).toBe(0);
   });
 });

@@ -109,7 +109,7 @@ describe('ScheduleWidget', () => {
       canAccessFeature: () => false,
     });
     (useFeaturePermissions as unknown as Mock).mockReturnValue({
-      subscribeToPermission: vi.fn((type, cb) => {
+      subscribeToPermission: vi.fn((_type, cb) => {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-call
         cb({ config: { blockedDates: [], buildingDefaults: {} } });
         // eslint-disable-next-line @typescript-eslint/no-empty-function

@@ -17,6 +17,7 @@ import {
 } from './gradebook/gradeRowMath';
 import type { IndexAttempt } from './gradebook/types';
 import { PAPER_PRIVATE_SUBCOLLECTION } from './paperWrittenTypes';
+import { quizGradeDoc, quizGradeRef } from './quizGradeDocs';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -119,6 +120,16 @@ const responseRef = (db: Firestore, sessionId: string, responseKey: string) =>
     .doc(sessionId)
     .collection('responses')
     .doc(responseKey);
+
+const gradeRef = (db: Firestore, sessionId: string, responseKey: string) =>
+  quizGradeRef(db.collection('quiz_sessions').doc(sessionId), responseKey);
+
+const gradeIsFromAttempt = (grade: Doc | undefined, before: Doc): boolean => {
+  if (!grade) return false;
+  const done =
+    typeof before.completedAttempts === 'number' ? before.completedAttempts : 0;
+  return typeof grade.attempt !== 'number' || grade.attempt <= done;
+};
 
 const scoresRef = (db: Firestore, sessionId: string, responseKey: string) =>
   db
@@ -227,10 +238,16 @@ async function clearCarriedGrades(
   before: Doc
 ): Promise<void> {
   const ref = responseRef(db, w.sessionId, w.responseKey);
+  const grades = gradeRef(db, w.sessionId, w.responseKey);
   await db.runTransaction(async (tx) => {
-    const fresh = (await tx.get(ref)).data();
+    const [freshSnap, gradeSnap] = await Promise.all([
+      tx.get(ref),
+      tx.get(grades),
+    ]);
+    const fresh = freshSnap.data();
     if (!fresh || isCompleted(fresh) || fresh.unlocked === true) return;
     if (fresh.completedAttempts !== before.completedAttempts) return;
+    if (gradeIsFromAttempt(gradeSnap.data(), before)) tx.delete(grades);
     if (fresh.grading === undefined) return;
     if (stableStringify(fresh.grading) !== stableStringify(before.grading))
       return;
@@ -257,6 +274,26 @@ async function clearCarriedPaperEdits(
       if (typeof p.updatedAt === 'number' && p.updatedAt > w.eventAt) continue;
       tx.update(d.ref, { editedAt: del, editedBy: del, newerScan: del });
     }
+  });
+}
+
+async function clearRemovedGrade(
+  db: Firestore,
+  w: AttemptWrite
+): Promise<void> {
+  const live = responseRef(db, w.sessionId, w.responseKey);
+  const grades = gradeRef(db, w.sessionId, w.responseKey);
+  await db.runTransaction(async (tx) => {
+    const [liveSnap, gradeSnap] = await Promise.all([
+      tx.get(live),
+      tx.get(grades),
+    ]);
+    const grade: Doc | undefined = gradeSnap.data();
+    if (!grade) return;
+    const newer =
+      typeof grade.updatedAt === 'number' && grade.updatedAt > w.eventAt;
+    if (liveSnap.exists && newer) return;
+    tx.delete(grades);
   });
 }
 
@@ -476,6 +513,22 @@ export function restorePatch(copy: Doc, n: number): Doc {
   return patch;
 }
 
+export function restoredResponse(live: Doc, copy: Doc, n: number): Doc {
+  const out: Doc = {
+    ...live,
+    status: 'completed',
+    unlocked: false,
+    completedAttempts: n,
+  };
+  for (const f of COPIED_FIELDS) {
+    if (KEPT_ON_RESTORE.has(f)) continue;
+    if (copy[f] !== undefined) out[f] = copy[f];
+    else delete out[f];
+  }
+  out.score = null;
+  return out;
+}
+
 export async function restoreEarlierAttempt(
   db: Firestore,
   w: AttemptWrite
@@ -483,6 +536,8 @@ export async function restoreEarlierAttempt(
   const liveRef = responseRef(db, w.sessionId, w.responseKey);
   const listRef = scoresRef(db, w.sessionId, w.responseKey);
   const indexOn = await isGradeIndexEnabled(db);
+  const grades = gradeRef(db, w.sessionId, w.responseKey);
+  const sessionRef = db.collection('quiz_sessions').doc(w.sessionId);
   const restored = await db.runTransaction(async (tx) => {
     const liveSnap = await tx.get(liveRef);
     const live: Doc | undefined = liveSnap.data();
@@ -520,6 +575,8 @@ export async function restoreEarlierAttempt(
     const legacySnap = legacyRef ? await tx.get(legacyRef) : null;
     const indexSnap = newSnap?.exists ? newSnap : legacySnap;
     const rowRef = newSnap?.exists ? indexRef : legacyRef;
+    const classVisibility: unknown = (await tx.get(sessionRef)).data()
+      ?.scoreVisibility;
 
     const count = (v: unknown): number =>
       typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
@@ -530,6 +587,15 @@ export async function restoreEarlierAttempt(
       ...restorePatch(keep.data, keep.n),
       [DISCARDED_ATTEMPTS_FIELD]: discarded,
     });
+    const now = Date.now();
+    tx.set(
+      grades,
+      quizGradeDoc(
+        restoredResponse(live, keep.data, keep.n),
+        classVisibility,
+        now
+      )
+    );
     tx.update(keep.ref, {
       closed: admin.firestore.FieldValue.delete(),
       eventAt: w.eventAt + 1,
@@ -601,6 +667,7 @@ export async function applyAttemptWrite(
         }
         return;
       case 'removed':
+        await clearRemovedGrade(db, w);
         await moveRemovedAttempts(db, w);
         return;
     }

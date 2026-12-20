@@ -1,5 +1,6 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
+import { staffNameForUid } from './staffName';
 import { hasDeactivatedClaim, isDeactivatedOperatorMember } from './authz';
 import { assertViewAsAllowed, readViewAsClaim } from './viewAsGuard';
 
@@ -652,6 +653,18 @@ export async function runMembershipAction(
           : [];
       if (plan.update) tx.update(ref, plan.update);
       for (const d of stale) tx.delete(d);
+      if (action.action === 'leave' && plan.result.changed) {
+        const event = db.collection(`plcs/${action.plcId}/activity`).doc();
+        tx.set(event, {
+          id: event.id,
+          type: 'member_left',
+          actorUid: caller.uid,
+          actorName: [...(caller.displayName || caller.emailLower)]
+            .slice(0, 200)
+            .join(''),
+          createdAt: ts,
+        });
+      }
       return plan.result;
     });
   } catch (err) {
@@ -673,7 +686,11 @@ export const plcMembershipV1 = onCall(
       emailLower:
         typeof token.email === 'string' ? token.email.trim().toLowerCase() : '',
       emailVerified: token.email_verified === true,
-      displayName: typeof token.name === 'string' ? token.name : '',
+      displayName: await staffNameForUid(
+        admin.firestore(),
+        admin.auth(),
+        request.auth.uid
+      ),
       viewAs: readViewAsClaim(request) !== null,
       deactivated: hasDeactivatedClaim(token),
     };

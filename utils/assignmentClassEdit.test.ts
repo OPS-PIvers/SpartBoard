@@ -143,6 +143,32 @@ describe('stageAssignmentClassEdit', () => {
       },
     });
   });
+  it('records an unchecked class of a district-qualified session', () => {
+    const update = vi.fn();
+    const batch = { update } as unknown as WriteBatch;
+    const edit = planAssignmentClassEdit({
+      rosters,
+      rosterIds: ['1'],
+      previousRosterIds: ['1', '2'],
+      orgId: 'lakeview',
+    });
+    expect(edit.issuerOrgId).toBe('lakeview');
+    stageAssignmentClassEdit(batch, {
+      assignmentRef: 'a' as unknown as DocumentReference,
+      sessionRef: 's' as unknown as DocumentReference,
+      edit,
+      now: 1,
+      sessionFields: [],
+      currentSession: {
+        classIds: ['lakeview:cl.1', 'lakeview:cl-2'],
+        classPeriodByClassId: { 'lakeview:cl-2': 'Period 2' },
+      },
+    });
+    const sessionCall = update.mock.calls.find(([ref]) => ref === 's');
+    expect(sessionCall?.[1]).toMatchObject({
+      removedClasses: { classIds: ['lakeview:cl-2'] },
+    });
+  });
 });
 
 describe('externalClassIds', () => {

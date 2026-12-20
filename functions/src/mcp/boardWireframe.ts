@@ -201,6 +201,45 @@ const intersect = (a: Box, b: Box): Box | null => {
   return x1 > x0 && y1 > y0 ? { x0, y0, x1, y1 } : null;
 };
 
+const onCanvasFrom = (start: number): number =>
+  start < 0 ? start + Math.ceil(-start) : start;
+
+const allFinite = (points: readonly (readonly [number, number])[]): boolean =>
+  points.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
+
+type Point = readonly [number, number];
+
+export const clipSegment = (
+  a: Point,
+  b: Point,
+  area: Box
+): [Point, Point] | null => {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  let enter = 0;
+  let leave = 1;
+  const edges: [number, number][] = [
+    [-dx, a[0] - area.x0],
+    [dx, area.x1 - a[0]],
+    [-dy, a[1] - area.y0],
+    [dy, area.y1 - a[1]],
+  ];
+  for (const [p, q] of edges) {
+    if (p === 0) {
+      if (q < 0) return null;
+      continue;
+    }
+    const t = q / p;
+    if (p < 0) enter = Math.max(enter, t);
+    else leave = Math.min(leave, t);
+    if (enter > leave) return null;
+  }
+  return [
+    enter === 0 ? a : [a[0] + enter * dx, a[1] + enter * dy],
+    leave === 1 ? b : [a[0] + leave * dx, a[1] + leave * dy],
+  ];
+};
+
 export class Canvas {
   readonly pixels: Uint8Array;
 
@@ -233,20 +272,25 @@ export class Canvas {
   }
 
   fill(b: Box, c: Rgb) {
-    for (let y = b.y0; y < b.y1; y++) {
-      for (let x = b.x0; x < b.x1; x++) this.set(x, y, c);
+    const x1 = Math.min(b.x1, this.width);
+    const y1 = Math.min(b.y1, this.height);
+    for (let y = onCanvasFrom(b.y0); y < y1; y++) {
+      for (let x = onCanvasFrom(b.x0); x < x1; x++) this.set(x, y, c);
     }
   }
 
   stroke(b: Box, c: Rgb, thickness: number, dash = 0) {
     const on = (i: number) => dash === 0 || Math.floor(i / dash) % 2 === 0;
-    for (let t = 0; t < thickness; t++) {
-      for (let x = b.x0; x < b.x1; x++) {
+    const x1 = Math.min(b.x1, this.width);
+    const y1 = Math.min(b.y1, this.height);
+    const layers = Math.min(thickness, Math.max(this.width, this.height));
+    for (let t = 0; t < layers; t++) {
+      for (let x = onCanvasFrom(b.x0); x < x1; x++) {
         if (!on(x - b.x0)) continue;
         this.set(x, b.y0 + t, c);
         this.set(x, b.y1 - 1 - t, c);
       }
-      for (let y = b.y0; y < b.y1; y++) {
+      for (let y = onCanvasFrom(b.y0); y < y1; y++) {
         if (!on(y - b.y0)) continue;
         this.set(b.x0 + t, y, c);
         this.set(b.x1 - 1 - t, y, c);
@@ -255,7 +299,7 @@ export class Canvas {
   }
 
   polygon(points: readonly (readonly [number, number])[], c: Rgb) {
-    if (points.length < 3) return;
+    if (points.length < 3 || !allFinite(points)) return;
     const ys = points.map((p) => p[1]);
     const y0 = Math.max(0, Math.floor(Math.min(...ys)));
     const y1 = Math.min(this.height - 1, Math.ceil(Math.max(...ys)));
@@ -270,7 +314,12 @@ export class Canvas {
       }
       xs.sort((a, b) => a - b);
       for (let k = 0; k + 1 < xs.length; k += 2)
-        for (let x = Math.ceil(xs[k] - 0.5); x < xs[k + 1] - 0.5; x++)
+        for (
+          let x = Math.max(0, Math.ceil(xs[k] - 0.5)),
+            end = Math.min(this.width, xs[k + 1] - 0.5);
+          x < end;
+          x++
+        )
           this.set(x, y, c);
     }
   }
@@ -280,10 +329,18 @@ export class Canvas {
     c: Rgb,
     thickness = 1
   ) {
-    const r = thickness / 2;
+    if (!allFinite(points)) return;
+    const r = Math.min(thickness, 16) / 2;
+    const reach = r + 1;
     for (let i = 0; i < points.length; i++) {
-      const [ax, ay] = points[i];
-      const [bx, by] = points[(i + 1) % points.length];
+      const segment = clipSegment(points[i], points[(i + 1) % points.length], {
+        x0: -reach,
+        y0: -reach,
+        x1: this.width + reach,
+        y1: this.height + reach,
+      });
+      if (!segment) continue;
+      const [[ax, ay], [bx, by]] = segment;
       const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay)));
       for (let k = 0; k <= steps; k++) {
         const x = ax + ((bx - ax) * k) / steps;
@@ -296,8 +353,10 @@ export class Canvas {
   }
 
   hatch(b: Box, c: Rgb) {
-    for (let y = b.y0; y < b.y1; y++) {
-      for (let x = b.x0; x < b.x1; x++) {
+    const x1 = Math.min(b.x1, this.width);
+    const y1 = Math.min(b.y1, this.height);
+    for (let y = onCanvasFrom(b.y0); y < y1; y++) {
+      for (let x = onCanvasFrom(b.x0); x < x1; x++) {
         if ((x + y) % 10 < 3) this.set(x, y, c);
       }
     }

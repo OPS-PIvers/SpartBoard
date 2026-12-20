@@ -26,6 +26,7 @@ import {
   plOwner,
   quizSessionDoc,
   readSessionEntries,
+  sessionLinkedToPart,
   videoSessionDocs,
 } from './plSessions';
 
@@ -217,5 +218,24 @@ describe('partsNeedingSessions', () => {
       'd',
       'f',
     ]);
+  });
+});
+
+describe('sessionLinkedToPart', () => {
+  const data = {
+    parts: { a: { kind: 'quiz', itemId: 'q', sessionId: 'now' } },
+    history: { a: ['quiz/old'], b: ['quiz/elsewhere'] },
+  };
+
+  it('accepts the current session and sessions the server replaced', () => {
+    expect(sessionLinkedToPart(data, 'a', 'quiz', 'now')).toBe(true);
+    expect(sessionLinkedToPart(data, 'a', 'quiz', 'old')).toBe(true);
+  });
+
+  it('refuses other sessions, kinds and parts', () => {
+    expect(sessionLinkedToPart(data, 'a', 'quiz', 'mine')).toBe(false);
+    expect(sessionLinkedToPart(data, 'a', 'video-activity', 'now')).toBe(false);
+    expect(sessionLinkedToPart(data, 'a', 'quiz', 'elsewhere')).toBe(false);
+    expect(sessionLinkedToPart(undefined, 'a', 'quiz', 'now')).toBe(false);
   });
 });

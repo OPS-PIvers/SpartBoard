@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { isGoogleSheetUrl } from '@/utils/googleSheetUrl';
 import { roundScore } from '@/utils/formatScore';
 import { promptLabel } from '@/utils/quizPromptText';
 import { MathText } from '@/components/common/MathText';
@@ -67,6 +68,7 @@ import {
   type QuizLiveLogEntry,
   type Rubric,
 } from '@/types';
+import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 import {
   buildReviewRanking,
   type ReviewRankRow,
@@ -704,7 +706,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   }, [rosters]);
 
   const responses = useMemo(() => {
-    return rawResponses.map((r) => {
+    return rawResponses.map((raw) => {
+      const r = wellFormedQuizResponse(raw);
       if (r.classPeriod) return r;
       if (r.classId) {
         const resolved = classIdToPeriodName.get(r.classId);
@@ -1625,14 +1628,10 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     return { url, canonical };
   };
 
-  const configPlcSheetUrl =
-    config.plcSheetUrl &&
-    plcs.some((p) => p.sharedSheetUrl === config.plcSheetUrl)
-      ? config.plcSheetUrl
-      : null;
-  const plcSheetCandidate = assignmentPlcSheetUrl ?? configPlcSheetUrl;
   const sharedSheetUrl =
-    config.plcMode && plcSheetCandidate ? plcSheetCandidate : null;
+    config.plcMode && isGoogleSheetUrl(assignmentPlcSheetUrl)
+      ? assignmentPlcSheetUrl
+      : null;
   const exportsToSharedSheet = !!sharedSheetUrl;
 
   const exportAttempts = async () => {
