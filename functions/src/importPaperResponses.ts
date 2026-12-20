@@ -46,6 +46,7 @@ import {
 import { finalizedSupportRun } from './quizFinalize';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { assertPointerKeyUnclaimed } from './studentAssignmentTargets';
+import { quizGradeDoc, quizGradeRef } from './quizGradeDocs';
 
 export { PAPER_SETTINGS_PATH };
 
@@ -937,6 +938,11 @@ export async function handleImportPaperResponses(
     db.runTransaction((tx) =>
       importSeat(tx, {
         ref: responses.doc(r.responseKey),
+        gradeRef: quizGradeRef(
+          db.collection('quiz_sessions').doc(input.assignmentId),
+          r.responseKey
+        ),
+        classVisibility: session.scoreVisibility,
         printedLevel,
         jobs,
         resolved: r,
@@ -1049,6 +1055,8 @@ export async function handleImportPaperResponses(
 
 interface SeatContext {
   ref: admin.firestore.DocumentReference;
+  gradeRef: admin.firestore.DocumentReference;
+  classVisibility: unknown;
   printedLevel?: ServedModificationLevel | null;
   jobs: admin.firestore.CollectionReference;
   resolved: {
@@ -1564,59 +1572,63 @@ async function importSeat(
       ? { grading: { ...grading, ...paperGrades } }
       : {};
   const heldRun = finalizedSupportRun(existing?.supportRun, ctx.now);
-  tx.set(
-    ctx.ref,
-    ctx.hybrid
-      ? {
-          ...hybridResponseFields(ctx, existing, answers),
-          ...pageFields,
-          ...gradeFields,
-          countedChoices: admin.firestore.FieldValue.delete(),
-        }
-      : {
-          ...pageFields,
-          ...gradeFields,
-          countedChoices: admin.firestore.FieldValue.delete(),
-          studentUid,
-          pin: sheet.pin,
-          ...(sheet.classPeriod ? { classPeriod: sheet.classPeriod } : {}),
-          ...(classId ? { classId } : {}),
-          joinedAt:
-            typeof existing?.joinedAt === 'number'
-              ? existing.joinedAt
-              : ctx.now,
-          submittedAt: ctx.now,
-          ...(heldRun
-            ? {
-                supportRun: {
-                  ...heldRun,
-                  pausedAt: admin.firestore.FieldValue.delete(),
-                },
-              }
-            : {}),
-          status: 'completed',
-          score: null,
-          answers,
-          completedAttempts: 1,
-          paperBatchId: ctx.batchId,
-          paperSeat: sheet.seat,
-          modificationLevel:
-            ctx.printedLevel ?? admin.firestore.FieldValue.delete(),
-          lastWriteAt: admin.firestore.FieldValue.serverTimestamp(),
-          ...(existing && existing.paperBatchId !== ctx.batchId
-            ? Object.fromEntries(
-                DEVICE_ATTEMPT_FIELDS.map((f) => [
-                  f,
-                  admin.firestore.FieldValue.delete(),
-                ])
-              )
-            : {}),
-          ...(ctx.servedQuestionIds
-            ? { servedQuestionIds: ctx.servedQuestionIds }
-            : {}),
-        },
-    { merge: true }
-  );
+  const responsePatch: Record<string, unknown> = ctx.hybrid
+    ? {
+        ...hybridResponseFields(ctx, existing, answers),
+        ...pageFields,
+        ...gradeFields,
+        countedChoices: admin.firestore.FieldValue.delete(),
+      }
+    : {
+        ...pageFields,
+        ...gradeFields,
+        countedChoices: admin.firestore.FieldValue.delete(),
+        studentUid,
+        pin: sheet.pin,
+        ...(sheet.classPeriod ? { classPeriod: sheet.classPeriod } : {}),
+        ...(classId ? { classId } : {}),
+        joinedAt:
+          typeof existing?.joinedAt === 'number' ? existing.joinedAt : ctx.now,
+        submittedAt: ctx.now,
+        ...(heldRun
+          ? {
+              supportRun: {
+                ...heldRun,
+                pausedAt: admin.firestore.FieldValue.delete(),
+              },
+            }
+          : {}),
+        status: 'completed',
+        score: null,
+        answers,
+        completedAttempts: 1,
+        paperBatchId: ctx.batchId,
+        paperSeat: sheet.seat,
+        modificationLevel:
+          ctx.printedLevel ?? admin.firestore.FieldValue.delete(),
+        lastWriteAt: admin.firestore.FieldValue.serverTimestamp(),
+        ...(existing && existing.paperBatchId !== ctx.batchId
+          ? Object.fromEntries(
+              DEVICE_ATTEMPT_FIELDS.map((f) => [
+                f,
+                admin.firestore.FieldValue.delete(),
+              ])
+            )
+          : {}),
+        ...(ctx.servedQuestionIds
+          ? { servedQuestionIds: ctx.servedQuestionIds }
+          : {}),
+      };
+  tx.set(ctx.ref, responsePatch, { merge: true });
+  if (!ctx.hybrid || !existing || Object.keys(gradeFields).length > 0)
+    tx.set(
+      ctx.gradeRef,
+      quizGradeDoc(
+        { ...(existing ?? {}), ...responsePatch },
+        ctx.classVisibility,
+        ctx.now
+      )
+    );
   for (const w of privateWrites) {
     if (w.merge) tx.set(privateRef(w.questionId), w.data, { merge: true });
     else tx.set(privateRef(w.questionId), w.data);

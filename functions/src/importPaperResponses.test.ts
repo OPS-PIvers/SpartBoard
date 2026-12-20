@@ -303,6 +303,20 @@ describe('handleImportPaperResponses', () => {
     ]);
   });
 
+  it('writes a grade doc beside each imported response, with the score cleared', async () => {
+    const docs = baseDocs();
+    docs[`quiz_sessions/${ASSIGNMENT}/grades/pin-period_1-01`] = {
+      score: 90,
+      attempt: 1,
+      updatedAt: 1,
+    };
+    await call(docs, [sheet(1)]);
+    expect(docs[`quiz_sessions/${ASSIGNMENT}/grades/pin-period_1-01`]).toEqual({
+      attempt: 1,
+      updatedAt: NOW,
+    });
+  });
+
   it('keys an indexed student by the SSO pseudonym so the result reaches My Assignments', async () => {
     const { docs } = await call(baseDocs(), [sheet(2)]);
     const doc = docs[`quiz_sessions/${ASSIGNMENT}/responses/pseudo-s2`];
@@ -1505,6 +1519,23 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       expect(none.docs[RESP].grading).toBeUndefined();
     });
 
+    it('puts bubbled grades in the grade doc only where responses are shown', async () => {
+      const GRADE = `quiz_sessions/${ASSIGNMENT}/grades/pin-period_1-01`;
+      const hidden = await callV2(scoredDocs(), [scored(3.5)]);
+      expect(hidden.docs[GRADE]).toEqual({ attempt: 1, updatedAt: NOW });
+      const docs = scoredDocs();
+      docs[`quiz_sessions/${ASSIGNMENT}`] = {
+        ...docs[`quiz_sessions/${ASSIGNMENT}`],
+        scoreVisibility: 'score-and-responses',
+      };
+      const shown = await callV2(docs, [scored(3.5)]);
+      expect(shown.docs[GRADE]).toEqual({
+        grading: shown.docs[RESP].grading,
+        attempt: 1,
+        updatedAt: NOW,
+      });
+    });
+
     it("keeps other questions' grades when it adds one", async () => {
       const docs = scoredDocs();
       const other = { pointsAwarded: 1, gradedBy: UID, gradedAt: 1 };
@@ -2369,6 +2400,15 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       expect(assignment.hasPaperWritten).toBe(true);
       expect(assignment).not.toHaveProperty('hasPaperResponses');
       expect(assignment.paperWrittenScanned).toBe(1);
+    });
+
+    it('leaves the grade doc alone when a hybrid scan writes no grade', async () => {
+      const docs = hybridDocs();
+      docs[DEVICE] = deviceRow();
+      const grade = DEVICE.replace('/responses/', '/grades/');
+      docs[grade] = { score: 80, attempt: 1, updatedAt: 1 };
+      await callV2(docs, [hybridSheet(2)]);
+      expect(docs[grade]).toEqual({ score: 80, attempt: 1, updatedAt: 1 });
     });
 
     it('scanned mid-attempt, leaves the device attempt open', async () => {

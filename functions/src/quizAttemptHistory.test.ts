@@ -31,6 +31,7 @@ type Db = Parameters<typeof applyAttemptWrite>[0];
 const T = 1_700_000_000_000;
 const RESPONSE = 'quiz_sessions/qs1/responses/u1';
 const SCORES = 'quiz_sessions/qs1/attemptScores/u1';
+const GRADE = 'quiz_sessions/qs1/grades/u1';
 
 const session: StubData = {
   teacherUid: 't1',
@@ -304,6 +305,22 @@ describe('applyAttemptWrite', () => {
     expect(stub.get(RESPONSE)?.grading).toBe(DELETE);
   });
 
+  it('clears the last attempt’s grade doc at a retake', async () => {
+    const stub = seed();
+    const graded = done();
+    await apply(stub, write(undefined, graded));
+    stub.store.set(GRADE, { score: 100, attempt: 1, updatedAt: T });
+    await apply(stub, write(graded, reset()));
+    expect(stub.has(GRADE)).toBe(false);
+  });
+
+  it('keeps the grade doc when the doc moved on before the retake event arrived', async () => {
+    const stub = seed({ [GRADE]: { score: 50, attempt: 2, updatedAt: T } });
+    stub.store.set(RESPONSE, reset({ completedAttempts: 2 }));
+    await applyAttemptWrite(stub.db as unknown as Db, write(done(), reset()));
+    expect(stub.get(GRADE)).toEqual({ score: 50, attempt: 2, updatedAt: T });
+  });
+
   it('clears attempt 1 paper edits and held rescans at a retake so the next scan lands', async () => {
     const P = `${RESPONSE}/paperPrivate/q1`;
     const stub = seed({
@@ -388,6 +405,34 @@ describe('applyAttemptWrite', () => {
     expect(
       stub.get('quiz_sessions/qs1/archived_responses/u1__2')?.attemptScores
     ).toEqual([{ n: 1, at: T, points: 2, max: 2, state: 'scored' }]);
+  });
+
+  it('clears a removed student’s grade doc', async () => {
+    const stub = seed({ [GRADE]: { score: 100, attempt: 1, updatedAt: T } });
+    await apply(stub, write(done(), undefined, T + 5));
+    expect(stub.has(GRADE)).toBe(false);
+  });
+
+  it('keeps a grade doc written for the re-joined occupant after the removal', async () => {
+    const stub = seed({
+      [GRADE]: { score: 40, attempt: 1, updatedAt: T + 9 },
+    });
+    stub.store.set(RESPONSE, done({ studentUid: 'intruder' }));
+    await applyAttemptWrite(
+      stub.db as unknown as Db,
+      write(done(), undefined, T + 5)
+    );
+    expect(stub.get(GRADE)).toEqual({
+      score: 40,
+      attempt: 1,
+      updatedAt: T + 9,
+    });
+    stub.store.set(GRADE, { score: 100, attempt: 1, updatedAt: T });
+    await applyAttemptWrite(
+      stub.db as unknown as Db,
+      write(done(), undefined, T + 5)
+    );
+    expect(stub.has(GRADE)).toBe(false);
   });
 
   it('finishes a non-rejoined removal retried after the attempts were deleted', async () => {
@@ -602,6 +647,19 @@ describe('blank retakes', () => {
     expect(stub.get(SCORES)?.attempts).toEqual([
       { n: 1, at: T, points: 2, max: 2, state: 'scored' },
     ]);
+  });
+
+  it('writes the restored attempt’s grade doc', async () => {
+    const stub = await retaken();
+    expect(stub.has(GRADE)).toBe(false);
+    stub.store.set('quiz_sessions/qs1', {
+      ...session,
+      scoreVisibility: 'score-and-responses',
+    });
+    const blank = done({ submittedAt: T + 100, answers: abandoned });
+    await apply(stub, write(reset(), blank, T + 100));
+    expect(stub.get(GRADE)).toMatchObject({ grading: graded, attempt: 1 });
+    expect(stub.get(GRADE)).not.toHaveProperty('score');
   });
 
   it('puts attempt 1 back when a student submits a retake with nothing answered', async () => {

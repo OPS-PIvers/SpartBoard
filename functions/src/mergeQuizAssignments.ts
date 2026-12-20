@@ -14,6 +14,7 @@ import {
   uidForRef,
 } from './studentAssignmentTargets';
 import { STUDENT_VERSIONS_COLLECTION } from './supportStaff/shared.gen';
+import { quizGradeRef } from './quizGradeDocs';
 
 type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
@@ -740,6 +741,11 @@ async function moveResponse(
   if (scores.exists) await scoresTo.set(map(scores.data() ?? {}));
   else await scoresTo.delete();
 
+  const grade = await quizGradeRef(source.sessionRef, key).get();
+  const gradeTo = quizGradeRef(target.sessionRef, destKey);
+  if (grade.exists) await gradeTo.set(map(grade.data() ?? {}));
+  else await gradeTo.delete();
+
   const seats = await source.sessionRef
     .collection('seats')
     .where('responseKey', '==', key)
@@ -1007,6 +1013,7 @@ async function dropResponse(
   const { db } = deps;
   await deps.deleteTree(target.sessionRef.collection('responses').doc(key));
   await target.sessionRef.collection('attemptScores').doc(key).delete();
+  await quizGradeRef(target.sessionRef, key).delete();
   for (const [ref, name] of [
     [target.sessionRef, 'seats'],
     [target.assignmentRef, 'live_log'],

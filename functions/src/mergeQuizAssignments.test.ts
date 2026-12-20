@@ -121,6 +121,8 @@ function seed(): Record<string, StubData> {
   };
   out['quiz_sessions/a2/responses/u3/attempts/1'] = { n: 1, sessionId: 'a2' };
   out['quiz_sessions/a2/attemptScores/u3'] = { sessionId: 'a2', attempts: [] };
+  out['quiz_sessions/a2/grades/u3'] = { score: 50, attempt: 1, updatedAt: 1 };
+  out['quiz_sessions/a1/grades/u2'] = { score: 100, attempt: 1, updatedAt: 1 };
   out['quiz_sessions/a2/seats/anon3'] = { responseKey: 'u3' };
   out['quiz_attempt_ledger/a2__u3'] = {
     completedAttempts: 1,
@@ -362,6 +364,12 @@ describe('applyMerge', () => {
       sessionId: 'a1',
     });
     expect(get('quiz_sessions/a1/attemptScores/u3')?.sessionId).toBe('a1');
+    expect(get('quiz_sessions/a1/grades/u3')).toEqual({
+      score: 50,
+      attempt: 1,
+      updatedAt: 1,
+    });
+    expect(stub.has('quiz_sessions/a1/grades/u2')).toBe(false);
     expect(get('quiz_sessions/a1/seats/anon3')).toEqual({ responseKey: 'u3' });
     expect(get('quiz_attempt_ledger/a1__u3')?.lastSessionId).toBe('a1');
     expect(get('gradebook_marks/a1__u3')).toMatchObject({
@@ -410,6 +418,7 @@ describe('applyMerge', () => {
       T + 100
     );
     expect(stub.get('student_assignments/u2/items/a1')?.mine).toBe(true);
+    expect(stub.get('quiz_sessions/a1/grades/u2')?.score).toBe(100);
   });
 
   it('refuses when more than one has a Schoology column', async () => {
@@ -644,6 +653,8 @@ describe('applyMerge', () => {
     };
     data['quiz_sessions/a2/seats/anon8'] = { responseKey: 'pin-period_1-42' };
     data['quiz_sessions/a2/attemptScores/pin-period_1-42'] = { attempts: [] };
+    data['quiz_sessions/a1/grades/pin-p1-42'] = { score: 10, attempt: 1 };
+    data['quiz_sessions/a2/grades/pin-period_1-42'] = { score: 90, attempt: 1 };
     data['quiz_attempt_ledger/a2__anon8'] = {
       completedAttempts: 1,
       lastSessionId: 'a2',
@@ -682,6 +693,8 @@ describe('applyMerge', () => {
       responseKey: 'pin-p1-42',
     });
     expect(env.stub.has('quiz_sessions/a1/attemptScores/pin-p1-42')).toBe(true);
+    expect(env.stub.get('quiz_sessions/a1/grades/pin-p1-42')?.score).toBe(90);
+    expect(env.stub.has('quiz_sessions/a1/grades/pin-period_1-42')).toBe(false);
     expect(env.stub.has('quiz_attempt_ledger/a1__anon8')).toBe(true);
   });
 
