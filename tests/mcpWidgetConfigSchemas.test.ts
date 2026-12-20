@@ -34,7 +34,7 @@ interface RootSchema {
 }
 
 function schemas() {
-  const root = createGenerator({
+  const generator = createGenerator({
     path: ENTRY,
     tsconfig: resolve(process.cwd(), 'tsconfig.json'),
     type: 'WidgetConfigSchemaRoot',
@@ -43,7 +43,15 @@ function schemas() {
     jsDoc: 'basic',
     topRef: false,
     additionalProperties: false,
-  }).createSchema('WidgetConfigSchemaRoot') as unknown as RootSchema;
+  });
+  let root: RootSchema;
+  try {
+    root = generator.createSchema(
+      'WidgetConfigSchemaRoot'
+    ) as unknown as RootSchema;
+  } finally {
+    generator.dispose();
+  }
   let text = JSON.stringify({
     widgets: root.properties,
     definitions: root.definitions ?? {},

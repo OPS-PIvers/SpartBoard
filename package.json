@@ -179,7 +179,7 @@
     "prettier": "3.10.3",
     "tailwindcss": "^4.3.5",
     "tailwindcss-animate": "^1.0.7",
-    "ts-json-schema-generator": "^2.10.0",
+    "ts-json-schema-generator": "^3.0.0",
     "typescript": "~6.0.3",
     "typescript-7": "npm:typescript@~7.0.2",
     "typescript-eslint": "~8.76.0",
