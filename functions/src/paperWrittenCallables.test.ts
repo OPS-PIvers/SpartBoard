@@ -56,6 +56,7 @@ import {
 const NOW = Date.parse('2026-09-25T15:00:00Z');
 const SESSION = 'quiz_sessions/s1';
 const RESPONSE = `${SESSION}/responses/r1`;
+const GRADE = `${SESSION}/grades/r1`;
 const PRIV = (q: string) => `${RESPONSE}/paperPrivate/${q}`;
 const JOBS = 'users/t1/paper_transcription_jobs';
 const crop = (q: string, scan = 'scan1') =>
@@ -659,6 +660,28 @@ describe('setPaperBubbleAnswerV1', () => {
     expect(saved[0]).not.toHaveProperty('rightPicks');
   });
 
+  it('drops the changed verdict from the grade doc too', async () => {
+    const base = seed()[RESPONSE];
+    const answers = (base.answers as StubData[]).map((a, i) =>
+      i === 0 ? { ...a, isCorrect: true } : a
+    );
+    const { deps, stub } = makeDeps(
+      paper({ answers, status: 'completed', score: 80, completedAttempts: 1 })
+    );
+    await handleSetPaperBubbleAnswer(deps, TEACHER, { ...bubble, answer: 'C' });
+    expect(stub.get(GRADE)).toEqual({
+      score: 80,
+      attempt: 1,
+      updatedAt: NOW,
+    });
+  });
+
+  it('writes no grade doc when the answer had no verdict', async () => {
+    const { deps, stub } = makeDeps(paper());
+    await handleSetPaperBubbleAnswer(deps, TEACHER, { ...bubble, answer: 'C' });
+    expect(stub.get(GRADE)).toBeUndefined();
+  });
+
   it('records a cleared bubble as blank', async () => {
     const { deps, stub } = makeDeps(paper());
     await handleSetPaperBubbleAnswer(deps, TEACHER, { ...bubble, answer: '' });
@@ -793,6 +816,31 @@ describe('updatePaperTranscriptV1', () => {
       gradedBy: 't1',
     });
     expect(grading.q9).toEqual({ pointsAwarded: 1, gradedBy: 't1' });
+    expect(stub.get(GRADE)).toMatchObject({ attempt: 0, updatedAt: NOW });
+    expect(stub.get(GRADE)).not.toHaveProperty('grading');
+  });
+
+  it('copies the rewritten grade into the grade doc where responses are shown', async () => {
+    const store = seed();
+    store[RESPONSE] = {
+      ...store[RESPONSE],
+      status: 'completed',
+      completedAttempts: 2,
+      grading: {
+        q1: { pointsAwarded: 2, gradingSnapshot: '<p>old</p>', gradedBy: 't1' },
+      },
+    };
+    const { deps, stub } = makeDeps(store);
+    await handleUpdatePaperTranscript(deps, TEACHER, {
+      ...target,
+      text: 'fixed',
+      confirmSnapshotRewrite: true,
+    });
+    expect(stub.get(GRADE)).toEqual({
+      grading: stub.get(RESPONSE)?.grading,
+      attempt: 2,
+      updatedAt: NOW,
+    });
   });
 
   it('refuses typed answers, other teachers and students', async () => {
@@ -890,6 +938,7 @@ describe('applyPaperNewerScanV1', () => {
     });
     const grading = stub.get(RESPONSE)?.grading as Record<string, StubData>;
     expect(grading.q1).toEqual({ pointsAwarded: 2, gradedBy: 't1' });
+    expect(stub.get(GRADE)).toEqual({ attempt: 0, updatedAt: NOW });
     expect(stub.get(`${JOBS}/scan2_3_1_0`)).toMatchObject({
       status: 'queued',
       attempt: 0,

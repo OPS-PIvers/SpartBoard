@@ -92,6 +92,9 @@ function makeDb(docs: Record<string, Doc>) {
         update: (ref: { path: string }, data: Doc) => {
           docs[ref.path] = { ...docs[ref.path], ...data };
         },
+        set: (ref: { path: string }, data: Doc) => {
+          docs[ref.path] = { ...data };
+        },
       }),
     batch: () => {
       const ops: (() => void)[] = [];
@@ -111,6 +114,7 @@ function makeDb(docs: Record<string, Doc>) {
 
 const SESSION = 'quiz_sessions/s1';
 const RESPONSE = `${SESSION}/responses/r1`;
+const GRADE = `${SESSION}/grades/r1`;
 const KEY = 'users/t1/quiz_assignments/s1/key/answers';
 const QUESTIONS = [
   {
@@ -251,6 +255,41 @@ describe('handleScoreQuizOnSubmit', () => {
     await handleScoreQuizOnSubmit(makeDb(hidden), 'stu', { sessionId: 's1' });
     for (const a of hidden[RESPONSE].answers as Doc[])
       expect(a).not.toHaveProperty('isCorrect');
+  });
+
+  it('writes the grade doc with the score and attempt', async () => {
+    const docs = world({
+      session: { scoreVisibility: 'score-and-responses' },
+      response: {
+        completedAttempts: 2,
+        answers: [
+          { questionId: 'q1', answer: 'Rome', answeredAt: 1 },
+          { questionId: 'q2', answer: 'Azure', answeredAt: 2 },
+        ],
+      },
+    });
+    await handleScoreQuizOnSubmit(makeDb(docs), 'stu', { sessionId: 's1' });
+    expect(docs[GRADE]).toMatchObject({
+      score: 50,
+      scorePoints: { earned: 1, possible: 2, attempt: 2 },
+      isCorrect: { q1: false, q2: true },
+      attempt: 2,
+    });
+    expect(typeof docs[GRADE].updatedAt).toBe('number');
+  });
+
+  it('keeps right/wrong off the grade doc when responses are not shown', async () => {
+    const docs = world({ session: { showRightWrongOnSubmit: true } });
+    await handleScoreQuizOnSubmit(makeDb(docs), 'stu', { sessionId: 's1' });
+    expect(docs[GRADE].score).toBe(100);
+    expect(docs[GRADE]).not.toHaveProperty('isCorrect');
+    expect(docs[GRADE].attempt).toBe(0);
+  });
+
+  it('writes no grade doc when it scores nothing', async () => {
+    const docs = world({ response: { status: 'joined' } });
+    await handleScoreQuizOnSubmit(makeDb(docs), 'stu', { sessionId: 's1' });
+    expect(docs[GRADE]).toBeUndefined();
   });
 
   it('does nothing when the setting is off', async () => {
