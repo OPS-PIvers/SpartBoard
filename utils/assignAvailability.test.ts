@@ -1180,4 +1180,31 @@ describe('a default window carried past midnight', () => {
     const av = seeded();
     expect(rollDefaultClose(av, new Date(2026, 9, 2, 23, 58))).toBe(av);
   });
+
+  it('rolls each class whose close is still the default', () => {
+    const base = seeded();
+    const edited = { day: '2026-10-02', time: '23:30' };
+    const perClass: AssignAvailability = {
+      ...base,
+      byRoster: {
+        r3: base.all,
+        r5: { ...base.all, closes: edited },
+      },
+    };
+    const rolled = rollDefaultClose(perClass, new Date(2026, 9, 3, 7, 30));
+    expect(rolled.byRoster?.r3.closes).toEqual({
+      day: '2026-10-03',
+      time: '23:59',
+    });
+    expect(rolled.byRoster?.r5.closes).toEqual(edited);
+    expect(
+      availabilityBackwards(
+        { availability: { ...perClass, byRoster: { r3: base.all } } },
+        [p3, p5],
+        undefined,
+        undefined,
+        new Date(2026, 9, 3, 7, 30)
+      )
+    ).toBe(false);
+  });
 });

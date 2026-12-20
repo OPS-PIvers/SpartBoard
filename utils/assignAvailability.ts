@@ -144,18 +144,13 @@ export function rollDefaultClose(
   now: Date
 ): AssignAvailability {
   const seeded = availability.defaultClose;
-  const { closes } = availability.all;
-  if (
-    !seeded ||
-    seeded.day !== closes.day ||
-    seeded.time !== closes.time ||
-    closes.time === 'bell'
-  )
-    return availability;
-  const closeAt = combineDateAndTime(closes.day, closes.time);
+  if (!seeded || seeded.time === 'bell') return availability;
+  const matches = (spec: AvailabilitySpec): boolean =>
+    spec.closes.day === seeded.day && spec.closes.time === seeded.time;
+  const closeAt = combineDateAndTime(seeded.day, seeded.time);
   if (closeAt == null || closeAt > now.getTime()) return availability;
   const today = getLocalIsoDate(now);
-  const todayAt = combineDateAndTime(today, closes.time);
+  const todayAt = combineDateAndTime(today, seeded.time);
   const rolled: AvailabilityPoint = {
     day:
       todayAt != null && todayAt > now.getTime()
@@ -163,12 +158,27 @@ export function rollDefaultClose(
         : getLocalIsoDate(
             new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
           ),
-    time: closes.time,
+    time: seeded.time,
   };
+  const anyMatch =
+    matches(availability.all) ||
+    Object.values(availability.byRoster ?? {}).some(matches);
+  if (!anyMatch) return availability;
+  const move = (spec: AvailabilitySpec): AvailabilitySpec =>
+    matches(spec) ? { ...spec, closes: rolled } : spec;
+  const byRoster = availability.byRoster
+    ? Object.fromEntries(
+        Object.entries(availability.byRoster).map(([id, spec]) => [
+          id,
+          move(spec),
+        ])
+      )
+    : undefined;
   return {
     ...availability,
     defaultClose: rolled,
-    all: { ...availability.all, closes: rolled },
+    all: move(availability.all),
+    ...(byRoster ? { byRoster } : {}),
   };
 }
 
