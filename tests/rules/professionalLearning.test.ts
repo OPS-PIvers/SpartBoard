@@ -245,47 +245,20 @@ describe('pl_modules', () => {
   });
 });
 
-describe('path curated module list', () => {
-  const path = (extra: Record<string, unknown> = {}) => ({
-    ...moduleDoc(AUTHOR_EMAIL),
-    type: 'path',
-    nodes: [],
-    moduleIds: ['by-manager'],
-    ...extra,
-  });
-
-  it('lets only a Manager or site admin set or change it', async () => {
-    const author = as(AUTHOR_EMAIL);
-    await assertFails(
-      setDoc(
-        doc(author, MODULES, 'p1'),
-        path({ curatedModuleIds: ['by-manager'] })
-      )
-    );
-    await assertSucceeds(setDoc(doc(author, MODULES, 'p1'), path()));
-    await assertSucceeds(
-      updateDoc(doc(as(MANAGER_EMAIL), MODULES, 'p1'), {
-        curatedModuleIds: ['by-manager'],
-      })
-    );
-    await assertSucceeds(getDoc(doc(author, MODULES, 'p1')));
-    await assertSucceeds(
-      setDoc(
-        doc(author, MODULES, 'p1'),
-        path({ title: 'Renamed', curatedModuleIds: ['by-manager'] })
-      )
-    );
-    await assertFails(
-      updateDoc(doc(author, MODULES, 'p1'), {
-        curatedModuleIds: ['by-manager', 'other'],
-      })
-    );
-    await assertFails(setDoc(doc(author, MODULES, 'p1'), path()));
-    await assertSucceeds(
-      updateDoc(doc(as(ADMIN_EMAIL), MODULES, 'p1'), {
-        curatedModuleIds: [],
-      })
-    );
+describe('pl_path_curation', () => {
+  it('is server-only: no client, Manager or admin reads or writes it', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'pl_path_curation/p1'), {
+        moduleIds: ['by-author'],
+      });
+    });
+    for (const email of [AUTHOR_EMAIL, MANAGER_EMAIL, ADMIN_EMAIL]) {
+      const db = as(email);
+      await assertFails(getDoc(doc(db, 'pl_path_curation/p1')));
+      await assertFails(
+        setDoc(doc(db, 'pl_path_curation/p2'), { moduleIds: ['by-manager'] })
+      );
+    }
   });
 });
 

@@ -1362,25 +1362,25 @@ service cloud.firestore {
     // Professional Learning modules (L7, L17, L27): site admins and Managers reach every module, an Author only their own.
     // A view-as tab never counts, as for tour authors. ownerEmail never changes.
     match /pl_modules/{moduleId} {
-      // District staff read published modules (L13); editors also read drafts.
-      allow read: if isSiteAdmin() ||
-                     (isDistrictStaff() && (existing().status == 'published' || plSees(existing().ownerEmail)));
-      // One owner check for create, update and delete; an update keeps the owner.
-      allow write: if plEditor((request.resource == null ? resource : request.resource).data.ownerEmail) &&
-                      (resource == null || request.resource == null || unchanged('ownerEmail')) &&
-                      // A path's curatedModuleIds lets it reach other owners' modules, so only a Manager or site admin sets or changes it.
-                      (request.resource == null ||
-                       incoming().get('curatedModuleIds', null) == (resource == null ? null : existing().get('curatedModuleIds', null)) ||
-                       isSiteAdmin() || plManager());
+      // District staff read published modules (L13); editors also read drafts and
+      // create, update and delete their own; an update keeps the owner.
+      // One rule for reads and writes so the admin and staff helpers expand once.
+      allow read, write: if (isSiteAdmin() ||
+                             (isDistrictStaff() &&
+                              ((request.method in ['get', 'list'] && existing().status == 'published') ||
+                               plSees((request.method in ['get', 'list', 'delete'] ? resource : request.resource).data.ownerEmail)))) &&
+                            (request.method != 'update' || unchanged('ownerEmail'));
     }
     // Required assignments (L13): staff read those naming nobody or naming them; the module's editors read and write all.
     match /pl_assignments/{assignmentId} {
-      allow read: if isSiteAdmin() ||
-                     (isDistrictStaff() &&
-                      (existing().emails == [] || tok().email.lower() in existing().emails || plSees(existing().ownerEmail)));
-      allow create, delete: if plEditor((request.resource == null ? resource : request.resource).data.ownerEmail) &&
-                               (request.resource == null ||
-                                get(/databases/$(database)/documents/pl_modules/$(incoming().moduleId)).data.ownerEmail == incoming().ownerEmail);
+      // One rule for reads, creates and deletes so the admin and staff helpers expand once.
+      allow read, create, delete: if (isSiteAdmin() ||
+                                      (isDistrictStaff() &&
+                                       ((request.method in ['get', 'list'] &&
+                                         (existing().emails == [] || tok().email.lower() in existing().emails)) ||
+                                        plSees((request.method == 'create' ? request.resource : resource).data.ownerEmail)))) &&
+                                     (request.method != 'create' ||
+                                      get(/databases/$(database)/documents/pl_modules/$(incoming().moduleId)).data.ownerEmail == incoming().ownerEmail);
     }
     // A person's progress (L8): only they read it; plProgressV1 is its only writer.
     match /pl_progress/{email}/items/{moduleId} {
@@ -1398,13 +1398,6 @@ service cloud.firestore {
     match /pl_certificates/{code} {
       allow get: if true;
       allow list: if isAdmin();
-    }
-    function plEditor(owner) {
-      return isSiteAdmin() || (isDistrictStaff() && plSees(owner));
-    }
-    function plManager() {
-      return tok().get('viewAs', null) == null &&
-             get(/databases/$(database)/documents/pl_roles/$(tok().email.lower())).data.get('role', '') == 'manager';
     }
     function plSees(owner) {
       return tok().get('viewAs', null) == null &&

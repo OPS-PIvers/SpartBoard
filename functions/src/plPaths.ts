@@ -91,18 +91,20 @@ const lowerText = (v: unknown): string =>
 
 export async function pathModuleAccess(
   db: Db,
+  pathId: string,
   pathData: Record<string, unknown>,
   moduleIds: readonly string[]
 ): Promise<{ usable: Set<string>; foreign: boolean }> {
   const owner = lowerText(pathData.ownerEmail);
-  const curated = new Set(strings(pathData.curatedModuleIds));
   const ids = [...new Set(moduleIds)].filter(Boolean);
-  const [snaps, role] = await Promise.all([
+  const [snaps, role, curation] = await Promise.all([
     ids.length > 0
       ? db.getAll(...ids.map((id) => db.doc(`pl_modules/${id}`)))
       : Promise.resolve([]),
     owner ? plEditorRole(db, owner) : Promise.resolve(null),
+    db.doc(`${PATH_CURATION_COLLECTION}/${pathId}`).get(),
   ]);
+  const curated = new Set(strings(curation.data()?.moduleIds));
   const broad = role === 'admin' || role === 'manager';
   const usable = new Set<string>();
   let foreign = false;
@@ -118,6 +120,25 @@ export async function pathModuleAccess(
     else foreign = true;
   });
   return { usable, foreign };
+}
+
+export const PATH_CURATION_COLLECTION = 'pl_path_curation';
+
+export async function curatePath(
+  db: Db,
+  email: string,
+  pathId: string
+): Promise<boolean> {
+  const role = await plEditorRole(db, email);
+  if (role !== 'admin' && role !== 'manager') return false;
+  const path = readPath((await db.doc(`pl_modules/${pathId}`).get()).data());
+  if (!path) return false;
+  await db.doc(`${PATH_CURATION_COLLECTION}/${pathId}`).set({
+    moduleIds: [...new Set(path.nodes.map((n) => n.moduleId))].filter(Boolean),
+    by: email.toLowerCase(),
+    at: Date.now(),
+  });
+  return true;
 }
 
 export interface ReachingPath {
@@ -143,6 +164,7 @@ export async function pathsWithModule(
     if (!path || !path.nodes.some((n) => n.moduleId === moduleId)) continue;
     const access = await pathModuleAccess(
       db,
+      doc.id,
       data,
       path.nodes.map((n) => n.moduleId)
     );

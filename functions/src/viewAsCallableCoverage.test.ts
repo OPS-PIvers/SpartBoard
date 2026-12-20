@@ -205,6 +205,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   setAssignmentTargetsV1: 'outward',
   plProgressV1: 'outward',
   plPublishModuleV1: 'outward',
+  plCuratePathV1: 'write',
   plModuleReportV1: 'read',
   plPathReportV1: 'read',
   plDistrictReportV1: 'read',

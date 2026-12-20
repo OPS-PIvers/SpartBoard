@@ -254,7 +254,8 @@ describe('recordPart with paths', () => {
         ownerEmail: 'bo@orono.k12.mn.us',
       }),
       'pl_modules/m2': linkModule('Data privacy'),
-      'pl_modules/path1': twoStepPath({ curatedModuleIds: ['m1', 'm2'] }),
+      'pl_modules/path1': twoStepPath(),
+      'pl_path_curation/path1': { moduleIds: ['m1', 'm2'] },
     });
     expect(await recordPart(db, who, 'm1', 'p', '')).toMatchObject({
       ok: true,
