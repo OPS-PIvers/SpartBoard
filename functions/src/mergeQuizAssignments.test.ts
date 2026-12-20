@@ -367,7 +367,7 @@ describe('applyMerge', () => {
     expect(get('quiz_sessions/a1/grades/u3')).toEqual({
       score: 50,
       attempt: 1,
-      updatedAt: 1,
+      updatedAt: T + 9999,
     });
     expect(stub.has('quiz_sessions/a1/grades/u2')).toBe(false);
     expect(get('quiz_sessions/a1/seats/anon3')).toEqual({ responseKey: 'u3' });
@@ -693,7 +693,11 @@ describe('applyMerge', () => {
       responseKey: 'pin-p1-42',
     });
     expect(env.stub.has('quiz_sessions/a1/attemptScores/pin-p1-42')).toBe(true);
-    expect(env.stub.get('quiz_sessions/a1/grades/pin-p1-42')?.score).toBe(90);
+    expect(env.stub.get('quiz_sessions/a1/grades/pin-p1-42')).toEqual({
+      score: 90,
+      attempt: 1,
+      updatedAt: T + 9999,
+    });
     expect(env.stub.has('quiz_sessions/a1/grades/pin-period_1-42')).toBe(false);
     expect(env.stub.has('quiz_attempt_ledger/a1__anon8')).toBe(true);
   });

@@ -80,3 +80,19 @@ export function quizGradeDoc(
     updatedAt: now,
   };
 }
+
+export function movedQuizGrade(
+  grade: Doc,
+  response: Doc,
+  classVisibility: unknown,
+  now: number
+): Doc {
+  const { isCorrect, grading, ...rest } = grade;
+  const shows = quizGradeShowsResponses(response, classVisibility, now);
+  return {
+    ...rest,
+    ...(shows && isCorrect !== undefined ? { isCorrect } : {}),
+    ...(shows && grading !== undefined ? { grading } : {}),
+    updatedAt: now,
+  };
+}

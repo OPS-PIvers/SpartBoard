@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { quizGradeDoc, quizGradeShowsResponses } from './quizGradeDocs';
+import {
+  movedQuizGrade,
+  quizGradeDoc,
+  quizGradeShowsResponses,
+} from './quizGradeDocs';
 
 const NOW = 1_000;
 
@@ -99,5 +103,29 @@ describe('quizGradeShowsResponses', () => {
         NOW
       )
     ).toBe(true);
+  });
+});
+
+describe('movedQuizGrade', () => {
+  const grade = {
+    score: 75,
+    isCorrect: { q1: true },
+    grading: { q3: { pointsAwarded: 1 } },
+    attempt: 2,
+    updatedAt: 1,
+  };
+
+  it('keeps verdicts and grading where the target class shows responses', () => {
+    expect(
+      movedQuizGrade(grade, response(), 'score-and-responses', NOW)
+    ).toEqual({ ...grade, updatedAt: NOW });
+  });
+
+  it('drops verdicts and grading where the target class hides responses', () => {
+    expect(movedQuizGrade(grade, response(), 'score-only', NOW)).toEqual({
+      score: 75,
+      attempt: 2,
+      updatedAt: NOW,
+    });
   });
 });
