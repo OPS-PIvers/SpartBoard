@@ -36,6 +36,7 @@ import { getServerNow } from '@/utils/serverTime';
 import { toPublicStep } from '@/utils/guidedLearningPublicStep';
 import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 import { assertGuidedLearningDocFits } from '@/utils/firestoreDocSize';
+import { wellFormedGlResponse } from '@/utils/guidedLearningResponseShape';
 import type { WorkKind } from '@/utils/gradebook/gradebookCore';
 import { useSandboxedGuidedLearningSession } from './useTourSandboxed';
 
@@ -259,7 +260,9 @@ export const useGuidedLearningSessionTeacher = (
       const unsub = onSnapshot(
         q,
         (snap) => {
-          const list = snap.docs.map((d) => d.data() as GuidedLearningResponse);
+          const list = snap.docs.map((d) =>
+            wellFormedGlResponse(d.data() as GuidedLearningResponse)
+          );
           setResponses(list);
           setResponsesLoading(false);
         },

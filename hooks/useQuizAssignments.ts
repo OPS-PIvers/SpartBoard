@@ -1,4 +1,5 @@
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 import {
   QUIZ_TIME_LIMIT_FEATURE,
   clampQuizTimeLimitMinutes,
@@ -1941,7 +1942,9 @@ export const useQuizAssignments = (
       return responsesAnsweringRemoved(
         previousIds,
         nextIds,
-        responsesSnap.docs.map((d) => d.data() as QuizResponse)
+        responsesSnap.docs.map((d) =>
+          wellFormedQuizResponse(d.data() as QuizResponse)
+        )
       );
     },
     [userId]
@@ -2362,7 +2365,7 @@ export const useQuizAssignments = (
       )
     );
     return countPendingPaperTranscripts(
-      docs.map((d) => d.data() as QuizResponse)
+      docs.map((d) => wellFormedQuizResponse(d.data() as QuizResponse))
     );
   }, []);
 

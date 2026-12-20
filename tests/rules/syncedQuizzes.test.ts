@@ -578,3 +578,127 @@ describe('synced_quizzes — delete', () => {
     );
   });
 });
+
+describe('synced groups — who may create, and reaped ids (jG7iA)', () => {
+  const COLLECTIONS = ['synced_quizzes', 'synced_video_activities'] as const;
+  const groupFor = (
+    coll: (typeof COLLECTIONS)[number],
+    uid: string,
+    id = GROUP_ID
+  ) =>
+    coll === 'synced_quizzes'
+      ? seededGroup({
+          id,
+          participants: { [uid]: { joinedAt: 1000 } },
+          updatedBy: uid,
+        })
+      : {
+          id,
+          version: 1,
+          title: 'Video',
+          youtubeUrl: 'https://youtu.be/x',
+          questions: [],
+          participants: { [uid]: { joinedAt: 1000 } },
+          createdAt: 1000,
+          updatedAt: 1000,
+          updatedBy: uid,
+        };
+
+  const asAnonymous = () =>
+    testEnv
+      .authenticatedContext('anon-uid', {
+        firebase: { sign_in_provider: 'anonymous' },
+      })
+      .firestore();
+  const asStudent = () =>
+    testEnv
+      .authenticatedContext('student-uid', {
+        email: 'kid@orono.k12.mn.us',
+        email_verified: true,
+        studentRole: true,
+        classIds: ['class-1'],
+      })
+      .firestore();
+
+  beforeEach(async () => {
+    await testEnv.clearFirestore();
+    await reseedStaff();
+  });
+
+  for (const coll of COLLECTIONS) {
+    it(`${coll}: anonymous and studentRole tokens cannot create a group`, async () => {
+      await assertFails(
+        setDoc(
+          doc(asAnonymous(), `${coll}/${GROUP_ID}`),
+          groupFor(coll, 'anon-uid')
+        )
+      );
+      await assertFails(
+        setDoc(
+          doc(asStudent(), `${coll}/${GROUP_ID}`),
+          groupFor(coll, 'student-uid')
+        )
+      );
+    });
+
+    it(`${coll}: a staff teacher can create at a fresh id`, async () => {
+      await assertSucceeds(
+        setDoc(
+          doc(asTeacherA(), `${coll}/${GROUP_ID}`),
+          groupFor(coll, TEACHER_A_UID)
+        )
+      );
+    });
+
+    it(`${coll}: once the nightly sweep reaped an id, no one can create there again`, async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), `reaped_sync_groups/${GROUP_ID}`), {
+          collection: coll,
+          reapedAt: 1000,
+        });
+      });
+      await assertFails(
+        setDoc(
+          doc(asStaffPeer(), `${coll}/${GROUP_ID}`),
+          groupFor(coll, 'staff-peer-uid')
+        )
+      );
+      await assertFails(
+        setDoc(
+          doc(asTeacherA(), `${coll}/${GROUP_ID}`),
+          groupFor(coll, TEACHER_A_UID)
+        )
+      );
+      const reaped = await assertSucceeds(
+        getDoc(doc(asStaffPeer(), `${coll}/${GROUP_ID}`))
+      );
+      expect(reaped.exists()).toBe(false);
+      await assertSucceeds(
+        setDoc(
+          doc(asStaffPeer(), `${coll}/other-group`),
+          groupFor(coll, 'staff-peer-uid', 'other-group')
+        )
+      );
+    });
+  }
+
+  it('nobody reads or writes the reaped-id tombstones', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `reaped_sync_groups/${GROUP_ID}`), {
+        collection: 'synced_quizzes',
+        reapedAt: 1000,
+      });
+    });
+    await assertFails(
+      getDoc(doc(asTeacherA(), `reaped_sync_groups/${GROUP_ID}`))
+    );
+    await assertFails(
+      deleteDoc(doc(asTeacherA(), `reaped_sync_groups/${GROUP_ID}`))
+    );
+    await assertFails(
+      setDoc(doc(asTeacherA(), 'reaped_sync_groups/new-id'), {
+        collection: 'synced_quizzes',
+      })
+    );
+  });
+});

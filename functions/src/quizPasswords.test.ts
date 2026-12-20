@@ -299,6 +299,73 @@ describe('handleSetQuizPasswords', () => {
   });
 });
 
+describe('per-student passwords and anonymous joins (jiMyp)', () => {
+  const teacher = { uid: 't1', email: 't@x.org', studentRole: false };
+  const set = (docs: Record<string, Doc>, input: Record<string, unknown>) =>
+    handleSetQuizPasswords(
+      makeDb(docs),
+      teacher,
+      { sessionId: 's1', ...input },
+      'secret',
+      () => Promise.resolve(true)
+    );
+
+  it('makes the session sign-in only in the same write as a student password', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION]: { teacherUid: 't1', questionsInContent: true },
+    };
+    await set(docs, { byUid: { a: 'own' } });
+    expect(docs[SESSION]).toMatchObject({
+      passwordStudents: { a: true },
+      allowAnonymousJoin: false,
+    });
+  });
+
+  it('never leaves student passwords on a session that admits anonymous joins', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION]: {
+        teacherUid: 't1',
+        questionsInContent: true,
+        allowAnonymousJoin: true,
+      },
+    };
+    await set(docs, { byRef: { 'classlink:s9': 'pw' } });
+    expect(docs[SESSION].passwordStudents).toEqual({ 'uid-s9': true });
+    expect(docs[SESSION].allowAnonymousJoin).toBe(false);
+    await set(docs, { byUid: { b: 'pw2' } });
+    expect(docs[SESSION].allowAnonymousJoin).toBe(false);
+  });
+
+  it('reopens anonymous joins when the last student password goes, but only if passwords closed them', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION]: { teacherUid: 't1', questionsInContent: true },
+    };
+    await set(docs, { byUid: { a: 'own' } });
+    await set(docs, { byUid: { a: null } });
+    expect(docs[SESSION].passwordStudents).toBeUndefined();
+    expect(docs[SESSION].allowAnonymousJoin).toBe(true);
+
+    const closed: Record<string, Doc> = {
+      [SESSION]: {
+        teacherUid: 't1',
+        questionsInContent: true,
+        allowAnonymousJoin: false,
+      },
+    };
+    await set(closed, { byUid: { a: 'own' } });
+    await set(closed, { byUid: { a: null } });
+    expect(closed[SESSION].allowAnonymousJoin).toBe(false);
+  });
+
+  it('leaves anonymous joins alone for a class password only', async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION]: { teacherUid: 't1', questionsInContent: true },
+    };
+    await set(docs, { everyone: 'Room 12' });
+    expect(docs[SESSION].allowAnonymousJoin).toBeUndefined();
+  });
+});
+
 describe('handleUnlockQuiz', () => {
   const STUDENT = { studentRole: true };
   const seed = (): Record<string, Doc> => ({

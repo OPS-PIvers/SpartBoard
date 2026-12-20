@@ -83,6 +83,7 @@ function seedPipeline(overrides: Record<string, StubData> = {}) {
     'synced_quizzes/grp-1': {
       title: 'Unit 4 CFA',
       plcId: 'plc-1',
+      participants: { tA: { joinedAt: 1 } },
       questions: [
         {
           id: 'q1',
@@ -195,13 +196,19 @@ describe('activePlcMemberUids and syncedGroupEntitled', () => {
     expect([...activePlcMemberUids(undefined)]).toEqual([]);
   });
 
-  it('entitles by plcId or a contributing participant only', () => {
-    expect(syncedGroupEntitled('p', { plcId: 'p' }, [])).toBe(true);
-    expect(syncedGroupEntitled('p', { plcId: 'q' }, ['u'])).toBe(false);
+  it('entitles only a group a contributing teacher participates in', () => {
+    expect(syncedGroupEntitled({ plcId: 'p' }, [])).toBe(false);
+    expect(syncedGroupEntitled({ plcId: 'p' }, ['u'])).toBe(false);
     expect(
-      syncedGroupEntitled('p', { participants: { u: { joinedAt: 1 } } }, ['u'])
+      syncedGroupEntitled(
+        { plcId: 'p', participants: { intruder: { joinedAt: 1 } } },
+        ['u']
+      )
+    ).toBe(false);
+    expect(
+      syncedGroupEntitled({ participants: { u: { joinedAt: 1 } } }, ['u'])
     ).toBe(true);
-    expect(syncedGroupEntitled('p', undefined, ['u'])).toBe(false);
+    expect(syncedGroupEntitled(undefined, ['u'])).toBe(false);
   });
 });
 
@@ -409,6 +416,38 @@ describe('recomputeOnePlcAssessment', () => {
       { label: 'Duluth', count: 1, isCorrect: false },
       { label: 'St. Paul', count: 1, isCorrect: true },
     ]);
+  });
+
+  it('ignores a group at the id that only carries the PLC id, not a contributing teacher', async () => {
+    const stub = seedPipeline({
+      'synced_quizzes/grp-1': {
+        title: 'Planted',
+        plcId: 'plc-1',
+        participants: { intruder: { joinedAt: 1 } },
+        questions: [
+          {
+            id: 'q1',
+            type: 'MC',
+            text: 'Capital?',
+            correctAnswer: 'Duluth',
+            incorrectAnswers: ['St. Paul'],
+          },
+        ],
+      },
+    });
+    await recomputeOnePlcAssessment(stub.db as unknown as Db, 'plc-1', 'grp-1');
+    const perQuestion = stub.get('plcs/plc-1/aggregates/grp-1')!
+      .perQuestion as Array<Record<string, unknown>>;
+    expect(
+      (
+        perQuestion[0].choiceDistribution as {
+          label: string;
+          isCorrect: boolean;
+        }[]
+      )
+        .filter((c) => c.isCorrect)
+        .map((c) => c.label)
+    ).not.toContain('Duluth');
   });
 
   it('counts a wrong answer tagged isCorrect: true as incorrect', async () => {

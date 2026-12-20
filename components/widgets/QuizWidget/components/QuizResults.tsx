@@ -68,6 +68,7 @@ import {
   type QuizLiveLogEntry,
   type Rubric,
 } from '@/types';
+import { wellFormedQuizResponse } from '@/utils/quizResponseShape';
 import {
   buildReviewRanking,
   type ReviewRankRow,
@@ -705,7 +706,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   }, [rosters]);
 
   const responses = useMemo(() => {
-    return rawResponses.map((r) => {
+    return rawResponses.map((raw) => {
+      const r = wellFormedQuizResponse(raw);
       if (r.classPeriod) return r;
       if (r.classId) {
         const resolved = classIdToPeriodName.get(r.classId);

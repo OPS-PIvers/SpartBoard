@@ -146,6 +146,28 @@ async function deleteRefs(
   return deleted;
 }
 
+export const REAPED_SYNC_GROUPS = 'reaped_sync_groups';
+
+async function reapGroups(
+  db: Firestore,
+  collection: string,
+  refs: admin.firestore.DocumentReference[]
+): Promise<number> {
+  let reaped = 0;
+  const tombstones = db.collection(REAPED_SYNC_GROUPS);
+  for (let i = 0; i < refs.length; i += BATCH_CHUNK) {
+    const batch = db.batch();
+    const chunk = refs.slice(i, i + BATCH_CHUNK);
+    for (const ref of chunk) {
+      batch.set(tombstones.doc(ref.id), { collection, reapedAt: Date.now() });
+      batch.delete(ref);
+    }
+    await batch.commit();
+    reaped += chunk.length;
+  }
+  return reaped;
+}
+
 const HEADER_MARKER_PREFIX = 'hdr:';
 const HEADER_COLLECTIONS: readonly string[] = [
   ...PLC_HEADER_COLLECTIONS.quiz,
@@ -242,7 +264,7 @@ async function sweepEmptyGroups(
       }
       if (reapable.length > 0) {
         await deleteRefs(db, reapableMarkers);
-        total += await deleteRefs(db, reapable);
+        total += await reapGroups(db, collection, reapable);
       }
 
       lastDoc = page.docs[page.docs.length - 1];
