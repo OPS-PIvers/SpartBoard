@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { logError } from '@/utils/logError';
+import { hydrateBoardMiniApps } from '@/utils/hydrateMiniAppHtml';
 import {
   sanitizeBoardForRecipient,
   sanitizeBoardForSubShare,
@@ -213,10 +214,12 @@ async function commitContentBatches({
 
 async function commitBoardBatches({
   shareId,
-  boards,
+  hostUid,
+  boards: rawBoards,
   scope,
 }: {
   shareId: string;
+  hostUid: string | undefined;
   boards: Dashboard[];
   scope: 'shareCollection' | 'shareSubstituteCollection' | 'updateSubShare';
 }): Promise<void> {
@@ -224,6 +227,9 @@ async function commitBoardBatches({
     scope === 'shareCollection'
       ? sanitizeBoardForRecipient
       : sanitizeBoardForSubShare;
+  const boards = await Promise.all(
+    rawBoards.map((board) => hydrateBoardMiniApps(board, hostUid))
+  );
   const BATCH_LIMIT = 400;
   let currentBatch = writeBatch(db);
   let inBatch = 0;
@@ -427,6 +433,7 @@ export const useSharedCollection = () => {
 
       await commitBoardBatches({
         shareId,
+        hostUid: input.hostUid,
         boards: input.boards,
         scope: 'shareCollection',
       });
@@ -504,6 +511,7 @@ export const useSharedCollection = () => {
 
       await commitBoardBatches({
         shareId,
+        hostUid: input.hostUid,
         boards: input.boards,
         scope: 'shareSubstituteCollection',
       });
@@ -621,6 +629,7 @@ export const useSharedCollection = () => {
 
       await commitBoardBatches({
         shareId,
+        hostUid: current.hostUid,
         boards: input.boards,
         scope: 'updateSubShare',
       });

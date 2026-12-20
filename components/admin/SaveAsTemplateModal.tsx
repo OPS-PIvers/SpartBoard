@@ -28,6 +28,7 @@ import { useAuth } from '@/context/useAuth';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { logError } from '@/utils/logError';
 import { sanitizeBoardForRecipient } from '@/utils/dashboardSanitize';
+import { hydrateBoardMiniApps } from '@/utils/hydrateMiniAppHtml';
 import { mockTemplateStore } from '@/hooks/useTemplateStore';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
@@ -44,6 +45,22 @@ interface SaveAsTemplateModalProps {
 }
 
 const TEMPLATES_COLLECTION = 'dashboard_templates';
+
+const hydrateTarget = async (
+  target: SaveTemplateTarget,
+  ownerUid: string | undefined
+): Promise<SaveTemplateTarget> =>
+  target.kind === 'board'
+    ? {
+        kind: 'board',
+        dashboard: await hydrateBoardMiniApps(target.dashboard, ownerUid),
+      }
+    : {
+        ...target,
+        boards: await Promise.all(
+          target.boards.map((board) => hydrateBoardMiniApps(board, ownerUid))
+        ),
+      };
 
 export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
   isOpen,
@@ -185,41 +202,42 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
     setUpdating(true);
     setMessage(null);
     try {
+      const source = await hydrateTarget(target, user?.uid);
       if (isAuthBypass) {
         const existing = mockTemplateStore
           .getAll()
           .find((t) => t.id === selectedTemplateId);
         if (existing) {
-          if (target.kind === 'board') {
+          if (source.kind === 'board') {
             mockTemplateStore.save({
               ...existing,
-              ...captureBoardForBoardTemplate(target.dashboard, true),
+              ...captureBoardForBoardTemplate(source.dashboard, true),
               updatedAt: Date.now(),
             });
           } else {
             mockTemplateStore.save({
               ...existing,
               collectionSnapshot: {
-                name: target.collection.name,
-                ...(target.collection.color !== undefined && {
-                  color: target.collection.color,
+                name: source.collection.name,
+                ...(source.collection.color !== undefined && {
+                  color: source.collection.color,
                 }),
-                ...(target.collection.icon !== undefined && {
-                  icon: target.collection.icon,
+                ...(source.collection.icon !== undefined && {
+                  icon: source.collection.icon,
                 }),
               },
-              boardSnapshots: target.boards.map(
+              boardSnapshots: source.boards.map(
                 captureBoardForCollectionTemplate
               ),
               updatedAt: Date.now(),
             } as AnyTemplate);
           }
         }
-      } else if (target.kind === 'board') {
+      } else if (source.kind === 'board') {
         await setDoc(
           doc(db, TEMPLATES_COLLECTION, selectedTemplateId),
           {
-            ...captureBoardForBoardTemplate(target.dashboard, true),
+            ...captureBoardForBoardTemplate(source.dashboard, true),
             updatedAt: Date.now(),
           },
           { merge: true }
@@ -229,15 +247,15 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           doc(db, TEMPLATES_COLLECTION, selectedTemplateId),
           {
             collectionSnapshot: {
-              name: target.collection.name,
-              ...(target.collection.color !== undefined && {
-                color: target.collection.color,
+              name: source.collection.name,
+              ...(source.collection.color !== undefined && {
+                color: source.collection.color,
               }),
-              ...(target.collection.icon !== undefined && {
-                icon: target.collection.icon,
+              ...(source.collection.icon !== undefined && {
+                icon: source.collection.icon,
               }),
             },
-            boardSnapshots: target.boards.map(
+            boardSnapshots: source.boards.map(
               captureBoardForCollectionTemplate
             ),
             updatedAt: Date.now(),
@@ -259,15 +277,16 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
     setSaving(true);
     setMessage(null);
     try {
+      const source = await hydrateTarget(target, user?.uid);
       const now = Date.now();
       let payload:
         Omit<DashboardTemplate, 'id'> | Omit<CollectionTemplate, 'id'>;
-      if (target.kind === 'board') {
+      if (source.kind === 'board') {
         payload = {
           type: 'board',
           name: newName.trim(),
           description: '',
-          ...captureBoardForBoardTemplate(target.dashboard),
+          ...captureBoardForBoardTemplate(source.dashboard),
           tags: [],
           targetGradeLevels: [],
           targetBuildings: newBuildings,
@@ -283,15 +302,15 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           name: newName.trim(),
           description: '',
           collectionSnapshot: {
-            name: target.collection.name,
-            ...(target.collection.color !== undefined && {
-              color: target.collection.color,
+            name: source.collection.name,
+            ...(source.collection.color !== undefined && {
+              color: source.collection.color,
             }),
-            ...(target.collection.icon !== undefined && {
-              icon: target.collection.icon,
+            ...(source.collection.icon !== undefined && {
+              icon: source.collection.icon,
             }),
           },
-          boardSnapshots: target.boards.map(captureBoardForCollectionTemplate),
+          boardSnapshots: source.boards.map(captureBoardForCollectionTemplate),
           tags: [],
           targetGradeLevels: [],
           targetBuildings: newBuildings,

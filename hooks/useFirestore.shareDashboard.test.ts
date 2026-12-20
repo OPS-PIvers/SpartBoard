@@ -60,6 +60,45 @@ describe('useFirestore – shareDashboard with a fixed share id', () => {
     expect(tx.set).toHaveBeenCalledTimes(1);
   });
 
+  it('fills a slim Mini App with its full html in the shared board', async () => {
+    const tx = mockTx(null);
+    (firestore.getDoc as unknown as Fn).mockResolvedValue({
+      exists: () => true,
+      data: () => ({ html: '<p>full</p>' }),
+    });
+    const miniApp = (config: Record<string, unknown>) =>
+      ({
+        id: 'w',
+        type: 'miniApp',
+        x: 0,
+        y: 0,
+        w: 1,
+        h: 1,
+        z: 1,
+        flipped: false,
+        config,
+      }) as unknown as Dashboard['widgets'][number];
+    const slim = {
+      ...board,
+      widgets: [miniApp({ activeApp: { id: 'a', title: 'A', html: '' } })],
+    };
+    await renderHook(() => useFirestore('host')).result.current.shareDashboard(
+      slim,
+      'copy',
+      'Host',
+      undefined,
+      undefined,
+      'S1'
+    );
+    const written = tx.set.mock.calls[0][1] as {
+      widgets: { config: { activeApp: { html: string } } }[];
+    };
+    expect(written.widgets[0].config.activeApp.html).toBe('<p>full</p>');
+    expect(slim.widgets[0].config).toEqual({
+      activeApp: { id: 'a', title: 'A', html: '' },
+    });
+  });
+
   it('always writes shareConnections on a new share, empty when the board has none', async () => {
     const tx = mockTx(null);
     await shareFixed('host');
@@ -385,5 +424,80 @@ describe('useFirestore – shares record the host’s board id', () => {
     const patch = (firestore.updateDoc as unknown as Fn).mock
       .calls[0][1] as unknown;
     expect(patch).not.toHaveProperty('hostDashboardId');
+  });
+
+  it('a synced mirror push keeps the Mini App html filled in', async () => {
+    (firestore.getDoc as unknown as Fn).mockResolvedValue({
+      exists: () => true,
+      data: () => ({ html: '<p>full</p>' }),
+    });
+    const slim = {
+      ...board,
+      widgets: [
+        {
+          id: 'w',
+          type: 'miniApp',
+          x: 0,
+          y: 0,
+          w: 1,
+          h: 1,
+          z: 1,
+          flipped: false,
+          config: { activeApp: { id: 'a', title: 'A', html: '' } },
+        },
+      ],
+    } as unknown as Dashboard;
+    await renderHook(() =>
+      useFirestore('host')
+    ).result.current.mirrorSharedBoard('s1', slim);
+    const patch = (firestore.updateDoc as unknown as Fn).mock.calls[0][1] as {
+      widgets: { config: { activeApp: { html: string } } }[];
+    };
+    expect(patch.widgets[0].config.activeApp.html).toBe('<p>full</p>');
+  });
+
+  const slimMiniApp = (id = 'a') =>
+    ({
+      id: 'w',
+      type: 'miniApp',
+      x: 0,
+      y: 0,
+      w: 1,
+      h: 1,
+      z: 1,
+      flipped: false,
+      config: { activeApp: { id, title: 'A', html: '' } },
+    }) as unknown as Dashboard['widgets'][number];
+
+  it('a mirror push still writes when a library read rejects', async () => {
+    (firestore.getDoc as unknown as Fn).mockRejectedValue(new Error('denied'));
+    await renderHook(() =>
+      useFirestore('host2')
+    ).result.current.mirrorSharedBoard('s2', {
+      ...board,
+      widgets: [slimMiniApp('x1')],
+    });
+    expect(firestore.updateDoc as unknown as Fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('a substitute share with a 600k hydrated app still writes within the doc budget', async () => {
+    (firestore.getDoc as unknown as Fn).mockResolvedValue({
+      exists: () => true,
+      data: () => ({ html: 'x'.repeat(600_000) }),
+    });
+    (firestore.addDoc as unknown as Fn).mockResolvedValue({ id: 'sub1' });
+    const id = await renderHook(() =>
+      useFirestore('host3')
+    ).result.current.shareSubstituteDashboard({
+      dashboard: { ...board, widgets: [slimMiniApp('big1')] },
+      expiresAt: 1,
+      buildingId: 'b',
+    });
+    expect(id).toBe('sub1');
+    const written: unknown = (firestore.addDoc as unknown as Fn).mock
+      .calls[0][1];
+    expect(
+      new TextEncoder().encode(JSON.stringify(written)).length
+    ).toBeLessThan(1_000_000);
   });
 });

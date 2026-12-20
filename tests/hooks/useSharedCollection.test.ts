@@ -242,6 +242,52 @@ describe('useSharedCollection', () => {
     expect(parent.buildingId).toBe('middle-school');
   });
 
+  it('writes the full Mini App html into shared boards', async () => {
+    const helpers = await getHelpers();
+    helpers.docs.set('users/host-uid/miniapps/app1', { html: '<p>full</p>' });
+    const slim = {
+      ...dashboard('b1'),
+      widgets: [
+        {
+          id: 'w1',
+          type: 'miniApp',
+          position: { x: 0, y: 0 },
+          config: { activeApp: { id: 'app1', title: 'A', html: '' } },
+        },
+      ] as unknown as Dashboard['widgets'],
+    };
+    const { result } = renderHook(() => useSharedCollection());
+    const copyId = await result.current.shareCollection({
+      collection: sourceCollection(),
+      boards: [slim],
+      hostUid: 'host-uid',
+      hostDisplayName: 'Mr. Teacher',
+    });
+    const subId = await result.current.shareSubstituteCollection({
+      collection: sourceCollection(),
+      boards: [slim],
+      hostUid: 'host-uid',
+      hostDisplayName: 'Mr. Teacher',
+      collectionId: 'src-collection',
+      sourceId: 'src-collection',
+      expiresAt: 9999999999999,
+      buildingId: 'middle-school',
+      ...tree(),
+    });
+    for (const id of [copyId, subId]) {
+      const written = helpers.docs.get(
+        `shared_collections/${id}/boards/b1`
+      ) as {
+        dashboard: {
+          widgets: { config: { activeApp: { html: string } } }[];
+        };
+      };
+      expect(written.dashboard.widgets[0].config.activeApp.html).toBe(
+        '<p>full</p>'
+      );
+    }
+  });
+
   it('scrubs student names from shared board snapshots', async () => {
     const { result } = renderHook(() => useSharedCollection());
     const boards = [dashboardWithNames('b1')];

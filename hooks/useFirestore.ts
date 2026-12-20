@@ -49,6 +49,11 @@ import {
   WidgetConnection,
   WidgetData,
 } from '@/types';
+import {
+  fillBoardMiniAppsFromCache,
+  hydrateBoardMiniApps,
+  MAX_HYDRATED_BOARD_BYTES,
+} from '@/utils/hydrateMiniAppHtml';
 
 export type SharedBoardSnapshot = Dashboard & {
   intendedMode?: SharedBoardIntendedMode;
@@ -763,7 +768,7 @@ export const useFirestore = (
         linkedShareHostUid: _lshu,
         linkedShareEnded: _lse,
         ...data
-      } = dashboard;
+      } = await hydrateBoardMiniApps(dashboard, userId ?? undefined);
 
       const payload = {
         ...data,
@@ -881,7 +886,11 @@ export const useFirestore = (
         linkedShareHostUid: _lshu,
         linkedShareEnded: _lse,
         ...data
-      } = dashboard;
+      } = await hydrateBoardMiniApps(
+        dashboard,
+        userId ?? undefined,
+        MAX_HYDRATED_BOARD_BYTES / 2
+      );
 
       const initialState = JSON.parse(
         JSON.stringify(data.widgets ?? [])
@@ -949,7 +958,8 @@ export const useFirestore = (
 
       if (!userId) return undefined;
       const docRef = doc(db, 'shared_boards', shareId);
-      const toPatch = (board: Dashboard) => {
+      const toPatch = (raw: Dashboard) => {
+        const board = fillBoardMiniAppsFromCache(raw, userId);
         const {
           id: _id,
           linkedShareId: _ls,
@@ -970,6 +980,7 @@ export const useFirestore = (
           updatedBy: userId,
         };
       };
+      await hydrateBoardMiniApps(dashboard, userId);
       if (!baseline) {
         await updateDoc(docRef, toPatch(dashboard));
         return dashboard;
