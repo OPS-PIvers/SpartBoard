@@ -255,11 +255,33 @@ describe('recordPart with paths', () => {
       }),
       'pl_modules/m2': linkModule('Data privacy'),
       'pl_modules/path1': twoStepPath(),
-      'pl_path_curation/path1': { moduleIds: ['m1', 'm2'] },
+      'pl_path_curation/path1': {
+        ownerEmail: 'ann@orono.k12.mn.us',
+        moduleIds: ['m1', 'm2'],
+      },
     });
     expect(await recordPart(db, who, 'm1', 'p', '')).toMatchObject({
       ok: true,
     });
+  });
+
+  it('ignores a curation left from a different owner at the same id', async () => {
+    const { db, writes } = fakeDb({
+      'pl_modules/m1': linkModule('Classroom routines', {
+        ownerEmail: 'bo@orono.k12.mn.us',
+      }),
+      'pl_modules/m2': linkModule('Data privacy'),
+      'pl_modules/path1': twoStepPath(),
+      'pl_path_curation/path1': {
+        ownerEmail: 'manager@orono.k12.mn.us',
+        moduleIds: ['m1', 'm2'],
+      },
+    });
+    expect(await recordPart(db, who, 'm1', 'p', '')).toMatchObject({
+      ok: false,
+      code: 'permission-denied',
+    });
+    expect(writes).toEqual([]);
   });
 
   it('lets a manager path use any module', async () => {

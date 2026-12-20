@@ -33,16 +33,29 @@ const setup = () =>
   });
 
 describe('curatePath', () => {
+  it('curates only modules the Manager saved that are still on the path', async () => {
+    const stub = setup();
+    await curatePath(
+      stub.db as unknown as admin.firestore.Firestore,
+      'boss@x.org',
+      'p1',
+      ['m1', 'x9']
+    );
+    expect(stub.get('pl_path_curation/p1')?.moduleIds).toEqual(['m1']);
+  });
+
   it("records a Manager's path modules", async () => {
     const stub = setup();
     expect(
       await curatePath(
         stub.db as unknown as admin.firestore.Firestore,
         'boss@x.org',
-        'p1'
+        'p1',
+        ['m1', 'm2']
       )
     ).toBe(true);
     expect(stub.get('pl_path_curation/p1')).toMatchObject({
+      ownerEmail: 'ann@x.org',
       moduleIds: ['m1', 'm2'],
       by: 'boss@x.org',
     });
@@ -51,8 +64,8 @@ describe('curatePath', () => {
   it('records nothing for an Author or a missing path', async () => {
     const stub = setup();
     const db = stub.db as unknown as admin.firestore.Firestore;
-    expect(await curatePath(db, 'ann@x.org', 'p1')).toBe(false);
-    expect(await curatePath(db, 'boss@x.org', 'nope')).toBe(false);
+    expect(await curatePath(db, 'ann@x.org', 'p1', ['m1'])).toBe(false);
+    expect(await curatePath(db, 'boss@x.org', 'nope', ['m1'])).toBe(false);
     expect(stub.has('pl_path_curation/p1')).toBe(false);
   });
 });

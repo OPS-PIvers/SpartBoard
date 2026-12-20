@@ -465,6 +465,13 @@ export async function restoreLearningRevision(
     current.data,
     'restore'
   );
+  if (current.isPath)
+    await curatePath(
+      ctx.db,
+      ctx.email,
+      id,
+      (readPath(doc)?.nodes ?? []).map((n) => n.moduleId)
+    );
   return {
     ...(current.isPath
       ? pathView(id, doc, await titlesOf(ctx, doc))
@@ -758,7 +765,7 @@ export function registerLearningTools(
         await reserveWrite(ctx);
         const id = randomUUID();
         await saveItem(ctx, id, doc, 'learning_path', null, 'create');
-        await curatePath(ctx.db, ctx.email, id);
+        await curatePath(ctx.db, ctx.email, id, list(doc.moduleIds));
         return {
           ...pathView(id, doc, titles),
           where_to_find_it: WHERE,
@@ -799,7 +806,7 @@ export function registerLearningTools(
           item.data,
           'update'
         );
-        await curatePath(ctx.db, ctx.email, item.id);
+        await curatePath(ctx.db, ctx.email, item.id, list(doc.moduleIds));
         return {
           ...pathView(item.id, doc, titles),
           previous_version_revision_id: revisionId,

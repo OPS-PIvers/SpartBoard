@@ -245,6 +245,49 @@ describe('pl_modules', () => {
   });
 });
 
+describe('combined read and write rules still deny', () => {
+  it('stops a district teacher editing or deleting a published module they can read', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), MODULES, 'live'), {
+        ...moduleDoc(AUTHOR_EMAIL),
+        status: 'published',
+      });
+    });
+    const teacher = as(TEACHER_EMAIL);
+    await assertSucceeds(getDoc(doc(teacher, MODULES, 'live')));
+    await assertFails(
+      updateDoc(doc(teacher, MODULES, 'live'), { title: 'Mine' })
+    );
+    await assertFails(deleteDoc(doc(teacher, MODULES, 'live')));
+  });
+
+  it('stops a teacher deleting an assignment that names them', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'pl_assignments/mine'), {
+        moduleId: 'by-author',
+        ownerEmail: AUTHOR_EMAIL,
+        positionIds: [],
+        buildingIds: [],
+        emails: [TEACHER_EMAIL],
+        dueAt: null,
+        createdAt: 1,
+      });
+    });
+    const teacher = as(TEACHER_EMAIL);
+    await assertSucceeds(getDoc(doc(teacher, 'pl_assignments/mine')));
+    await assertFails(deleteDoc(doc(teacher, 'pl_assignments/mine')));
+  });
+
+  it("stops an Author editing another owner's module with the owner unchanged", async () => {
+    await assertFails(
+      updateDoc(doc(as(AUTHOR_EMAIL), MODULES, 'by-manager'), {
+        title: 'Taken',
+        ownerEmail: MANAGER_EMAIL,
+      })
+    );
+  });
+});
+
 describe('pl_path_curation', () => {
   it('is server-only: no client, Manager or admin reads or writes it', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {

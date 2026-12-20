@@ -28,6 +28,13 @@ export const plCuratePathV1 = onCall(
     if (!pathId || pathId.length > 200 || pathId.includes('/')) {
       throw new HttpsError('invalid-argument', 'Path required.');
     }
-    return { curated: await curatePath(db, email, pathId) };
+    const rawIds: unknown = (request.data as { moduleIds?: unknown } | null)
+      ?.moduleIds;
+    const moduleIds = Array.isArray(rawIds)
+      ? rawIds
+          .filter((m): m is string => typeof m === 'string' && m.length <= 200)
+          .slice(0, 100)
+      : [];
+    return { curated: await curatePath(db, email, pathId, moduleIds) };
   }
 );

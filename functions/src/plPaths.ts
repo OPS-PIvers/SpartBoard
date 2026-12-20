@@ -104,7 +104,12 @@ export async function pathModuleAccess(
     owner ? plEditorRole(db, owner) : Promise.resolve(null),
     db.doc(`${PATH_CURATION_COLLECTION}/${pathId}`).get(),
   ]);
-  const curated = new Set(strings(curation.data()?.moduleIds));
+  const curationData = curation.data();
+  const curated = new Set(
+    owner !== '' && lowerText(curationData?.ownerEmail) === owner
+      ? strings(curationData?.moduleIds)
+      : []
+  );
   const broad = role === 'admin' || role === 'manager';
   const usable = new Set<string>();
   let foreign = false;
@@ -127,14 +132,20 @@ export const PATH_CURATION_COLLECTION = 'pl_path_curation';
 export async function curatePath(
   db: Db,
   email: string,
-  pathId: string
+  pathId: string,
+  savedModuleIds: readonly string[]
 ): Promise<boolean> {
   const role = await plEditorRole(db, email);
   if (role !== 'admin' && role !== 'manager') return false;
-  const path = readPath((await db.doc(`pl_modules/${pathId}`).get()).data());
+  const data = (await db.doc(`pl_modules/${pathId}`).get()).data();
+  const path = readPath(data);
   if (!path) return false;
+  const saved = new Set(savedModuleIds);
   await db.doc(`${PATH_CURATION_COLLECTION}/${pathId}`).set({
-    moduleIds: [...new Set(path.nodes.map((n) => n.moduleId))].filter(Boolean),
+    ownerEmail: lowerText(data?.ownerEmail),
+    moduleIds: [...new Set(path.nodes.map((n) => n.moduleId))].filter(
+      (id) => id && saved.has(id)
+    ),
     by: email.toLowerCase(),
     at: Date.now(),
   });

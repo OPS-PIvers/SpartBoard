@@ -62,14 +62,21 @@ export async function saveModule(module: LearningModule): Promise<void> {
 }
 
 export async function savePath(path: LearningPath): Promise<void> {
-  await setDoc(doc(db, PL_MODULES_COLLECTION, path.id), pathDoc(path));
+  const saved = pathDoc(path);
+  await setDoc(doc(db, PL_MODULES_COLLECTION, path.id), saved);
+  const curate = httpsCallable<
+    { pathId: string; moduleIds: unknown },
+    { curated: boolean }
+  >(functions, 'plCuratePathV1');
+  const request = { pathId: path.id, moduleIds: saved.moduleIds };
   try {
-    await httpsCallable<{ pathId: string }, { curated: boolean }>(
-      functions,
-      'plCuratePathV1'
-    )({ pathId: path.id });
-  } catch (err) {
-    logError('ProfessionalLearning curate path', err, { pathId: path.id });
+    await curate(request);
+  } catch {
+    try {
+      await curate(request);
+    } catch (err) {
+      logError('ProfessionalLearning curate path', err, { pathId: path.id });
+    }
   }
 }
 
