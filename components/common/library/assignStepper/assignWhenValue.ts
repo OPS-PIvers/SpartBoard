@@ -219,6 +219,7 @@ export function whenBackwards(
     { availability: when.availability, workKind },
     rosters,
     bellWindow,
-    students
+    students,
+    new Date(now)
   );
 }

@@ -5,7 +5,10 @@ import i18n from '@/i18n';
 import type { ClassRoster } from '@/types';
 import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 import { AssignWhenStep } from './AssignWhenStep';
-import type { AvailabilityStudent } from '@/utils/assignAvailability';
+import {
+  defaultAvailability,
+  type AvailabilityStudent,
+} from '@/utils/assignAvailability';
 import {
   defaultWhenValue,
   formatWhenValue,
@@ -741,5 +744,32 @@ describe('Default end of class with one bell still to ring', () => {
       />
     );
     expect(onValue).not.toHaveBeenCalled();
+  });
+
+  it('keeps the default close marker across the class scope links', () => {
+    const onValue = vi.fn<(v: AssignWhenValue) => void>();
+    const availability = defaultAvailability(
+      new Date(2026, 9, 2, 23, 58),
+      false
+    );
+    render(
+      <Harness
+        initial={{ mode: 'scheduled', availability }}
+        rosters={[roster(1), roster(2)]}
+        onValue={onValue}
+      />
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Different time for each class' })
+    );
+    expect(onValue.mock.lastCall?.[0].availability.defaultClose).toEqual(
+      availability.defaultClose
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Same time for all classes' })
+    );
+    expect(onValue.mock.lastCall?.[0].availability.defaultClose).toEqual(
+      availability.defaultClose
+    );
   });
 });

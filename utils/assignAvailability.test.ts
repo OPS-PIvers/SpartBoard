@@ -13,6 +13,7 @@ import {
   type ManualDue,
   periodAccessWindowEdits,
   resolveAvailability,
+  rollDefaultClose,
   type AssignAvailability,
   storedResourceAvailability,
   storedWhenAvailability,
@@ -1107,5 +1108,103 @@ describe('closesManually in an edit', () => {
     );
     expect(next.closeAt).toBe(at('2026-10-03', '15:00'));
     expect(next.dueAt).toBe(at('2026-10-03', '15:00'));
+  });
+});
+
+describe('a default window carried past midnight', () => {
+  const opened = new Date(2026, 9, 2, 23, 58);
+  const seeded = (): AssignAvailability => ({
+    ...defaultAvailability(opened, false),
+    opensOnAssign: true,
+  });
+  const value = { availability: seeded(), workKind: 'work' as const };
+
+  it('is not backwards in the last minute before midnight', () => {
+    expect(
+      availabilityBackwards(
+        value,
+        [],
+        undefined,
+        undefined,
+        new Date(2026, 9, 2, 23, 59, 57)
+      )
+    ).toBe(false);
+  });
+
+  it('is not backwards the next morning', () => {
+    expect(
+      availabilityBackwards(
+        value,
+        [],
+        undefined,
+        undefined,
+        new Date(2026, 9, 3, 7, 30)
+      )
+    ).toBe(false);
+  });
+
+  it('closes at the end of the new day when assigned the next morning', () => {
+    const now = new Date(2026, 9, 3, 7, 30);
+    const resolved = resolveAvailability(seeded(), [], undefined, 'work', now);
+    expect(resolved.openAt).toBe(now.getTime());
+    expect(resolved.closeAt).toBe(at('2026-10-03', '23:59'));
+  });
+
+  it('rolls to tomorrow when it is already past 11:59 PM', () => {
+    const rolled = rollDefaultClose(seeded(), new Date(2026, 9, 2, 23, 59, 57));
+    expect(rolled.all.closes).toEqual({ day: '2026-10-03', time: '23:59' });
+  });
+
+  it('never moves a close time the teacher edited', () => {
+    const edited: AssignAvailability = {
+      ...seeded(),
+      all: {
+        ...seeded().all,
+        closes: { day: '2026-10-02', time: '23:30' },
+      },
+    };
+    const later = new Date(2026, 9, 3, 7, 30);
+    expect(rollDefaultClose(edited, later)).toBe(edited);
+    expect(
+      availabilityBackwards(
+        { availability: edited, workKind: 'work' },
+        [],
+        undefined,
+        undefined,
+        later
+      )
+    ).toBe(true);
+  });
+
+  it('leaves a close that is still ahead alone', () => {
+    const av = seeded();
+    expect(rollDefaultClose(av, new Date(2026, 9, 2, 23, 58))).toBe(av);
+  });
+
+  it('rolls each class whose close is still the default', () => {
+    const base = seeded();
+    const edited = { day: '2026-10-02', time: '23:30' };
+    const perClass: AssignAvailability = {
+      ...base,
+      byRoster: {
+        r3: base.all,
+        r5: { ...base.all, closes: edited },
+      },
+    };
+    const rolled = rollDefaultClose(perClass, new Date(2026, 9, 3, 7, 30));
+    expect(rolled.byRoster?.r3.closes).toEqual({
+      day: '2026-10-03',
+      time: '23:59',
+    });
+    expect(rolled.byRoster?.r5.closes).toEqual(edited);
+    expect(
+      availabilityBackwards(
+        { availability: { ...perClass, byRoster: { r3: base.all } } },
+        [p3, p5],
+        undefined,
+        undefined,
+        new Date(2026, 9, 3, 7, 30)
+      )
+    ).toBe(false);
   });
 });
