@@ -38,7 +38,6 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { RubricsSection } from './RubricsSection';
 import { CommentBankSection } from './CommentBankSection';
 import type { CommentBankApi } from '@/hooks/useCommentBank';
-import { useAuth } from '@/context/useAuth';
 import { PhoneFolderSheet } from './PhoneFolderSheet';
 import { AssignedSection } from './AssignedSection';
 import type { UnifiedAssignmentRow } from '@/components/assignmentsHub/useUnifiedAssignments';
@@ -148,12 +147,7 @@ export const LibraryPage: React.FC<{
   initialSection,
   assignmentPageFixture,
 }) => {
-  const { canAccessFeature } = useAuth();
-  const bankOn = !!commentBankSource || canAccessFeature('comment-bank');
-  const sections = useMemo(
-    () => SECTIONS.filter((s) => s.id !== 'comment-bank' || bankOn),
-    [bankOn]
-  );
+  const sections = SECTIONS;
   const [section, setSection] = useState<LibrarySection>(
     () => initialSection ?? sectionFromUrl(sections)
   );
@@ -247,7 +241,7 @@ export const LibraryPage: React.FC<{
         <LibraryPageChromeContext.Provider value={chrome}>
           <main className="flex min-h-0 min-w-0 flex-1 flex-col">
             {section === 'rubrics' && <RubricsSection source={rubricsSource} />}
-            {section === 'comment-bank' && bankOn && (
+            {section === 'comment-bank' && (
               <CommentBankSection source={commentBankSource} />
             )}
             {section === 'assigned' && (

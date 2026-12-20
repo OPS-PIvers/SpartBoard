@@ -321,11 +321,7 @@ export const useQuizAssignments = (
     authContext?.canAccessFeature?.('tab-away-timer') === true;
   const scoreOnSubmitOn =
     authContext?.canAccessFeature?.('quiz-score-on-submit') === true;
-  const previousAnswersOn =
-    authContext?.canAccessFeature?.('previous-attempt-answers') === true;
   const submitPublishOn = scoreOnSubmitOn;
-  const extraPicksOn =
-    authContext?.canAccessFeature?.('choose-all-extra-picks') === true;
   const timeLimitOn =
     authContext?.canAccessFeature?.(QUIZ_TIME_LIMIT_FEATURE) === true;
   const stimulusQuotesOn =
@@ -550,7 +546,7 @@ export const useQuizAssignments = (
         id: assignmentId,
         ...(widgetKind ? { widgetKind } : {}),
         ...(submitPublishOn ? { answerPoints: true } : {}),
-        ...(extraPicksOn ? { extraPickScoring: true } : {}),
+        extraPickScoring: true,
         quizId: quiz.id,
         quizTitle: quiz.title,
         quizDriveFileId: quiz.driveFileId,
@@ -737,7 +733,7 @@ export const useQuizAssignments = (
           : {}),
         recapAllOptions: true,
         ...(submitPublishOn ? { answerPoints: true } : {}),
-        ...(extraPicksOn ? { extraPickScoring: true } : {}),
+        extraPickScoring: true,
         ...(inputSignalsOn ? { inputSignals: true } : {}),
         ...schoolProfileSessionField(schoolProfileOn),
         orderingList: true,
@@ -762,7 +758,7 @@ export const useQuizAssignments = (
             }
           : {}),
         ...previousAnswersSessionFields(
-          previousAnswersOn && mode === 'student',
+          mode === 'student',
           opts,
           settings.attemptLimit
         ),
@@ -945,9 +941,7 @@ export const useQuizAssignments = (
       resolveHandRaiseMode,
       tabAwayTimerOn,
       scoreOnSubmitOn,
-      previousAnswersOn,
       submitPublishOn,
-      extraPicksOn,
       timeLimitOn,
       stimulusQuotesOn,
       passageToolsOn,
@@ -1290,7 +1284,6 @@ export const useQuizAssignments = (
               scoreOnSubmitOn,
               stimulusQuotesOn,
               pageProtectionsOn,
-              previousAnswersOn,
               reviewGame: editedRow ? isReviewGame(editedRow) : true,
             },
             true
@@ -1361,7 +1354,6 @@ export const useQuizAssignments = (
       userId,
       timeLimitOn,
       scoreOnSubmitOn,
-      previousAnswersOn,
       submitPublishOn,
       stimulusQuotesOn,
       pageProtectionsOn,
@@ -2162,7 +2154,6 @@ export const useQuizAssignments = (
                 scoreOnSubmitOn,
                 stimulusQuotesOn,
                 pageProtectionsOn,
-                previousAnswersOn,
                 reviewGame: isReviewGame({
                   ...assignment,
                   sessionMode: behavior.sessionMode,
@@ -2269,7 +2260,6 @@ export const useQuizAssignments = (
       userId,
       projectPublicQuestionForMode,
       scoreOnSubmitOn,
-      previousAnswersOn,
       timeLimitOn,
       stimulusQuotesOn,
       pageProtectionsOn,

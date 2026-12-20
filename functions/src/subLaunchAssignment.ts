@@ -41,7 +41,6 @@ const MAX_ROSTERS = 20;
 const STIMULUS_QUOTES_FEATURE = 'quiz-stimulus-quotes';
 const PASSAGE_TOOLS_FEATURE = 'quiz-passage-tools';
 const INPUT_SIGNALS_FEATURE = 'input-signals';
-const EXTRA_PICKS_FEATURE = 'choose-all-extra-picks';
 const ANONYMOUS_JOIN_FEATURE = 'anonymous-join';
 const MAX_PAYLOAD_BYTES = 700_000;
 
@@ -1435,13 +1434,6 @@ export async function handleLaunchSubAssignment(
     hostUid,
     INPUT_SIGNALS_FEATURE
   );
-  const extraPicks = (await deps.hostHasFeature(
-    db,
-    hostUid,
-    EXTRA_PICKS_FEATURE
-  ))
-    ? { extraPickScoring: true }
-    : {};
   const publicQuestions = publicQuestionsFromKey(keyQuiz.questions);
   const quizTitle =
     typeof keyQuiz.title === 'string' && keyQuiz.title ? keyQuiz.title : 'Quiz';
@@ -1460,7 +1452,7 @@ export async function handleLaunchSubAssignment(
       : {}),
     orderingList: true,
     ...(inputSignalsOn ? { inputSignals: true } : {}),
-    ...extraPicks,
+    extraPickScoring: true,
     stimulusTabs: true,
     ...(session.sessionMode === 'student' ? { reviewStep: true } : {}),
     ...(Array.isArray(keyQuiz.stimuli) ? { stimuli: keyQuiz.stimuli } : {}),
@@ -1481,7 +1473,7 @@ export async function handleLaunchSubAssignment(
   });
   batch.set(db.doc(`users/${hostUid}/quiz_assignments/${sessionId}`), {
     ...assignment,
-    ...extraPicks,
+    extraPickScoring: true,
     ...stamp,
     ...targeting,
     classId: targeting.classIds[0],

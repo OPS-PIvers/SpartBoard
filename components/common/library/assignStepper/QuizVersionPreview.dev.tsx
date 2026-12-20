@@ -175,7 +175,6 @@ const Preview: React.FC = () => {
           readAloudOn
           stimulusQuotesOn
           tabAwayTimerOn={false}
-          levelsOn
           versions={open.versions}
           initialVersionId={open.initialVersionId}
           onExit={() => setOpen(null)}

@@ -1,4 +1,3 @@
-import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
 import React, { useContext } from 'react';
 import {
   LifeBuoy,
@@ -84,9 +83,6 @@ export const StandingAccommodationRules: React.FC<
     auth?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
   const schoolProfileOn =
     auth?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
-  const levelsOn =
-    auth?.canAccessFeature?.(MODIFICATION_LEVELS_FEATURE) === true ||
-    override.modificationLevel === 2;
   const { languages } = useQuizTranslationSettings(translationOn);
   const languageOptions = QUIZ_TRANSLATION_LANGUAGES.filter(
     (l) =>
@@ -142,42 +138,21 @@ export const StandingAccommodationRules: React.FC<
             ],
           }}
         />,
-        levelsOn ? (
-          <ModificationRow<ModificationLevelChoice>
-            key="modified"
-            label="Modified questions"
-            emphasized={em('modified')}
-            choice={{
-              value: levelChoiceOf(override),
-              onChange: (v) =>
-                patch({
-                  modifiedQuestions: v === 'off' ? undefined : true,
-                  modificationLevel: v === '2' ? 2 : undefined,
-                }),
-              anchor: tourAttr(
-                'roster-editor.accommodations-modification-level'
-              ),
-              options: MODIFICATION_LEVEL_OPTIONS,
-            }}
-          />
-        ) : (
-          <ModificationRow
-            key="modified"
-            label="Modified questions"
-            emphasized={em('modified')}
-            toggle={{
-              checked: override.modifiedQuestions === true,
-              onChange: (on) =>
-                patch({
-                  modifiedQuestions: on || undefined,
-                  modificationLevel: undefined,
-                }),
-              anchor: tourAttr(
-                'roster-editor.accommodations-modified-questions'
-              ),
-            }}
-          />
-        ),
+        <ModificationRow<ModificationLevelChoice>
+          key="modified"
+          label="Modified questions"
+          emphasized={em('modified')}
+          choice={{
+            value: levelChoiceOf(override),
+            onChange: (v) =>
+              patch({
+                modifiedQuestions: v === 'off' ? undefined : true,
+                modificationLevel: v === '2' ? 2 : undefined,
+              }),
+            anchor: tourAttr('roster-editor.accommodations-modification-level'),
+            options: MODIFICATION_LEVEL_OPTIONS,
+          }}
+        />,
       ],
     },
     {
