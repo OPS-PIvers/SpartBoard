@@ -68,6 +68,7 @@ export const REPORTED_KINDS: readonly string[] = ['quiz', 'video-activity'];
 export interface PlPathReport extends PlModuleCounts {
   nodes: Record<string, { reached: number; finished: number }>;
   lines: Record<string, number>;
+  routesHidden?: boolean;
 }
 
 const NO_FACTS: WalkLearnerFacts = { positionId: '', buildingLevels: [] };
@@ -76,7 +77,8 @@ export function pathCounts(
   path: PlPath,
   assigned: ReadonlySet<string>,
   progress: ReadonlyMap<string, ReadonlyMap<string, PlProgress>>,
-  factsOf: (email: string) => WalkLearnerFacts | undefined
+  factsOf: (email: string) => WalkLearnerFacts | undefined,
+  minGroup = 0
 ): PlPathReport {
   const first = path.nodes[0];
   const people = new Set(assigned);
@@ -114,5 +116,8 @@ export function pathCounts(
       if (node) bump(`${node.id}|${outletTaken(node.next, facts.scores, me)}`);
     }
   }
-  return { ...moduleCounts(assigned, states), nodes, lines };
+  const counts = moduleCounts(assigned, states);
+  if (states.size < minGroup)
+    return { ...counts, nodes: {}, lines: {}, routesHidden: true };
+  return { ...counts, nodes, lines };
 }

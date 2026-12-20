@@ -7,7 +7,9 @@ import {
   setDoc,
   where,
 } from 'firebase/firestore';
-import { db } from '@/config/firebase';
+import { httpsCallable } from 'firebase/functions';
+import { db, functions } from '@/config/firebase';
+import { logError } from '@/utils/logError';
 import {
   PL_MODULES_COLLECTION,
   parseModule,
@@ -60,7 +62,22 @@ export async function saveModule(module: LearningModule): Promise<void> {
 }
 
 export async function savePath(path: LearningPath): Promise<void> {
-  await setDoc(doc(db, PL_MODULES_COLLECTION, path.id), pathDoc(path));
+  const saved = pathDoc(path);
+  await setDoc(doc(db, PL_MODULES_COLLECTION, path.id), saved);
+  const curate = httpsCallable<
+    { pathId: string; moduleIds: unknown },
+    { curated: boolean }
+  >(functions, 'plCuratePathV1');
+  const request = { pathId: path.id, moduleIds: saved.moduleIds };
+  try {
+    await curate(request);
+  } catch {
+    try {
+      await curate(request);
+    } catch (err) {
+      logError('ProfessionalLearning curate path', err, { pathId: path.id });
+    }
+  }
 }
 
 export async function deleteModule(id: string): Promise<void> {

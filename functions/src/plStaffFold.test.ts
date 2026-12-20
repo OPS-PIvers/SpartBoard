@@ -15,6 +15,17 @@ vi.mock('firebase-functions/v2/firestore', () => ({
   onDocumentWritten: (_opts: unknown, handler: unknown) => handler,
 }));
 
+const recordPartMock = vi.hoisted(() =>
+  vi.fn(() => Promise.resolve({ ok: true, state: 'completed' }))
+);
+vi.mock('./plProgress', () => ({ recordPart: recordPartMock }));
+vi.mock('./districtStaff', () => ({
+  isDistrictStaffEmail: () => Promise.resolve(true),
+}));
+vi.mock('./featureGrant', () => ({
+  isGlobalFeatureGranted: () => Promise.resolve(true),
+}));
+
 import type * as admin from './firebaseAdmin';
 import { foldNewSession, recordStaffResponse, submitted } from './plStaffFold';
 import {
@@ -185,6 +196,114 @@ describe('foldNewSession', () => {
 });
 
 describe('recordStaffResponse', () => {
+  const pat = () =>
+    Promise.resolve({ email: 'pat@orono.k12.mn.us', name: 'Pat Staff' });
+  const linkPart = {
+    id: 'activity',
+    kind: 'quiz',
+    itemId: 'q1',
+    requirement: { kind: 'view' },
+  };
+  const linked = (extra: Record<string, Record<string, unknown>> = {}) =>
+    fakeDb({
+      'quiz_sessions/s1': { plModuleId: 'mod1', plPartId: 'activity' },
+      'pl_modules/mod1': { status: 'published', parts: [linkPart] },
+      'pl_sessions/mod1': {
+        parts: { activity: { kind: 'quiz', itemId: 'q1', sessionId: 's1' } },
+      },
+      ...extra,
+    });
+
+  it("records under the response owner's account identity", async () => {
+    recordPartMock.mockClear();
+    const { db } = linked();
+    await recordStaffResponse(
+      db,
+      'quiz',
+      's1',
+      'u2',
+      { staffEmail: 'pat@orono.k12.mn.us', staffName: 'Forged Name' },
+      () => Promise.resolve(owner),
+      pat
+    );
+    expect(recordPartMock).toHaveBeenCalledWith(
+      db,
+      { email: 'pat@orono.k12.mn.us', uid: 'u2', name: 'Pat Staff' },
+      'mod1',
+      'activity',
+      ''
+    );
+  });
+
+  it('ignores a response whose staff email is not its owner account', async () => {
+    recordPartMock.mockClear();
+    const { db } = linked();
+    expect(
+      await recordStaffResponse(
+        db,
+        'quiz',
+        's1',
+        'attacker',
+        { staffEmail: 'pat@orono.k12.mn.us' },
+        () => Promise.resolve(owner),
+        () => Promise.resolve({ email: 'eve@orono.k12.mn.us', name: 'Eve' })
+      )
+    ).toBeNull();
+    expect(
+      await recordStaffResponse(
+        db,
+        'quiz',
+        's1',
+        'kid',
+        { staffEmail: 'pat@orono.k12.mn.us' },
+        () => Promise.resolve(owner),
+        () => Promise.resolve(null)
+      )
+    ).toBeNull();
+    expect(recordPartMock).not.toHaveBeenCalled();
+  });
+
+  it('still credits an older session the server recorded for the part', async () => {
+    recordPartMock.mockClear();
+    const { db } = linked({
+      'pl_sessions/mod1': {
+        parts: { activity: { kind: 'quiz', itemId: 'q1', sessionId: 'new' } },
+        history: { activity: ['quiz/s1'] },
+      },
+    });
+    await recordStaffResponse(
+      db,
+      'quiz',
+      's1',
+      'u2',
+      { staffEmail: 'pat@orono.k12.mn.us' },
+      () => Promise.resolve(owner),
+      pat
+    );
+    expect(recordPartMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a session pointing at a module that never linked it', async () => {
+    recordPartMock.mockClear();
+    const { db } = linked({
+      'pl_sessions/mod1': {
+        parts: { activity: { kind: 'quiz', itemId: 'q1', sessionId: 'real' } },
+      },
+    });
+    expect(
+      await recordStaffResponse(
+        db,
+        'quiz',
+        's1',
+        'u2',
+        { staffEmail: 'pat@orono.k12.mn.us' },
+        () => Promise.resolve(owner),
+        pat
+      )
+    ).toBeNull();
+    expect(recordPartMock).not.toHaveBeenCalled();
+  });
+
   it('reads nothing for a student response', async () => {
     const db = {
       doc: () => {
@@ -230,7 +349,8 @@ describe('recordStaffResponse', () => {
       's1',
       'u2',
       { staffEmail: 'pat@orono.k12.mn.us', status: 'completed' },
-      () => Promise.resolve(owner)
+      () => Promise.resolve(owner),
+      pat
     );
     expect(writes[0]).toMatchObject({
       op: 'create',

@@ -3443,6 +3443,7 @@ describe('index barrel — deployed export set', () => {
     'setAssignmentTargetsV1',
     'plProgressV1',
     'plPublishModuleV1',
+    'plCuratePathV1',
     'plModuleReportV1',
     'plPathReportV1',
     'plDistrictReportV1',

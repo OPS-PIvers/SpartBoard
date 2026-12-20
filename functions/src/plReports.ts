@@ -10,7 +10,7 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { OPERATOR_ORG_ID, isLiveCaller, isRevokedMemberStatus } from './authz';
 import { isDistrictStaffToken } from './districtStaff';
 import { isGlobalFeatureGranted } from './featureGrant';
-import { plCanEdit, plEditorRole } from './plRoles';
+import { plCanEdit, plEditorRole, type PlEditorRole } from './plRoles';
 import { plOwner, readSessionEntries, SESSION_COLLECTIONS } from './plSessions';
 import {
   currentCycle,
@@ -221,18 +221,47 @@ export async function buildModuleReport(
   return { ...counts, minGroup: MIN_RESPONSES, stuck, parts };
 }
 
+async function reportableModules(
+  db: Db,
+  viewer: { email: string; role: PlEditorRole | null },
+  moduleIds: readonly string[]
+): Promise<Set<string>> {
+  const snaps =
+    moduleIds.length > 0
+      ? await db.getAll(...moduleIds.map((id) => db.doc(`pl_modules/${id}`)))
+      : [];
+  return new Set(
+    moduleIds.filter((_, i) => {
+      const data = snaps[i]?.data();
+      return (
+        !!data &&
+        !isPathData(data) &&
+        plCanEdit(viewer.role, viewer.email, text(data.ownerEmail))
+      );
+    })
+  );
+}
+
 export async function buildPathReport(
   db: Db,
   pathId: string,
-  pathData: Doc
+  pathData: Doc,
+  viewer: { email: string; role: PlEditorRole | null }
 ): Promise<PlPathReport> {
   const path = readPath(pathData);
   if (!path) throw new HttpsError('invalid-argument', 'This is not a path.');
   const moduleIds = [...new Set(path.nodes.map((n) => n.moduleId))];
+  const reportable = await reportableModules(db, viewer, moduleIds);
   const [staff, buildings, progress] = await Promise.all([
     staffMembers(db),
     db.collection(`organizations/${OPERATOR_ORG_ID}/buildings`).get(),
-    Promise.all(moduleIds.map((id) => learnerProgress(db, id))),
+    Promise.all(
+      moduleIds.map((id) =>
+        reportable.has(id)
+          ? learnerProgress(db, id)
+          : Promise.resolve(new Map<string, PlProgress>())
+      )
+    ),
   ]);
   const assigned = await assignedTo(db, pathId, staff);
   const levelOf = new Map(
@@ -253,7 +282,8 @@ export async function buildPathReport(
     path,
     assigned,
     new Map(moduleIds.map((id, i) => [id, progress[i]])),
-    (email) => facts.get(email)
+    (email) => facts.get(email),
+    MIN_RESPONSES
   );
 }
 
@@ -281,9 +311,12 @@ export async function reportCaller(
   return { db, email };
 }
 
-async function reportTarget(
-  request: CallableRequest
-): Promise<{ db: Db; id: string; data: Doc }> {
+async function reportTarget(request: CallableRequest): Promise<{
+  db: Db;
+  id: string;
+  data: Doc;
+  viewer: { email: string; role: PlEditorRole | null };
+}> {
   const { db, email } = await reportCaller(request);
   const body = rec(request.data);
   const id = typeof body.moduleId === 'string' ? body.moduleId : '';
@@ -291,13 +324,11 @@ async function reportTarget(
     throw new HttpsError('invalid-argument', 'Module required.');
   }
   const data = (await db.doc(`pl_modules/${id}`).get()).data();
-  if (
-    !data ||
-    !plCanEdit(await plEditorRole(db, email), email, text(data.ownerEmail))
-  ) {
+  const role = await plEditorRole(db, email);
+  if (!data || !plCanEdit(role, email, text(data.ownerEmail))) {
     throw new HttpsError('not-found', 'Module not found.');
   }
-  return { db, id, data };
+  return { db, id, data, viewer: { email, role } };
 }
 
 export const plModuleReportV1 = onCall(
@@ -320,7 +351,7 @@ export const plPathReportV1 = onCall(
     if (await assertViewAsAllowed(request, { read: true })) {
       throw new HttpsError('permission-denied', 'Open your own account.');
     }
-    const { db, id, data } = await reportTarget(request);
-    return buildPathReport(db, id, data);
+    const { db, id, data, viewer } = await reportTarget(request);
+    return buildPathReport(db, id, data, viewer);
   }
 );

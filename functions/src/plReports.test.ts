@@ -75,7 +75,15 @@ function fakeDb(docs: Docs) {
     };
   };
   const db = {
+    getAll: (...refs: { path: string }[]) =>
+      Promise.resolve(
+        refs.map((r) => ({
+          exists: r.path in docs,
+          data: () => docs[r.path],
+        }))
+      ),
     doc: (path: string) => ({
+      path,
       get: () =>
         Promise.resolve({
           exists: path in docs,
@@ -158,44 +166,125 @@ describe('buildModuleReport', () => {
 });
 
 describe('buildPathReport', () => {
+  const AUTHOR = { email: 'a@x.org', role: 'author' as const };
+  const completed = (moduleId: string, score?: number) => ({
+    moduleId,
+    state: 'completed',
+    parts: score === undefined ? {} : { q: { at: 1, score } },
+  });
+  const levelPath = {
+    type: 'path',
+    status: 'published',
+    ownerEmail: 'a@x.org',
+    nodes: [
+      {
+        id: 'n1',
+        moduleId: 'intro',
+        next: {
+          kind: 'level',
+          branches: [{ ids: ['middle'], to: 'n2' }],
+          otherwise: '',
+        },
+      },
+      { id: 'n2', moduleId: 'middle', next: { kind: 'go', to: '' } },
+    ],
+  };
+  const people = ['m', 'h1', 'h2', 'h3', 'h4'];
+
   it('routes each person by their building level and counts the lines', async () => {
     const { buildPathReport } = await import('./plReports');
     const docs: Docs = {
+      'pl_modules/intro': { ownerEmail: 'a@x.org', parts: [] },
+      'pl_modules/middle': { ownerEmail: 'a@x.org', parts: [] },
       'organizations/orono/buildings/oms': { type: 'middle' },
-      'organizations/orono/members/m@x.org': { buildingIds: ['oms'] },
-      'organizations/orono/members/h@x.org': { buildingIds: [] },
-      'pl_progress/m@x.org/items/intro': {
-        moduleId: 'intro',
-        state: 'completed',
-        parts: {},
-      },
-      'pl_progress/h@x.org/items/intro': {
-        moduleId: 'intro',
-        state: 'completed',
-        parts: {},
-      },
     };
-    const report = await buildPathReport(fakeDb(docs) as never, 'p1', {
-      type: 'path',
-      status: 'published',
-      nodes: [
-        {
-          id: 'n1',
-          moduleId: 'intro',
-          next: {
-            kind: 'level',
-            branches: [{ ids: ['middle'], to: 'n2' }],
-            otherwise: '',
-          },
-        },
-        { id: 'n2', moduleId: 'middle', next: { kind: 'go', to: '' } },
-      ],
-    });
-    expect(report.lines).toEqual({ '|to': 2, 'n1|0': 1, 'n1|otherwise': 1 });
+    for (const p of people) {
+      docs[`organizations/orono/members/${p}@x.org`] = {
+        buildingIds: p === 'm' ? ['oms'] : [],
+      };
+      docs[`pl_progress/${p}@x.org/items/intro`] = completed('intro');
+    }
+    const report = await buildPathReport(
+      fakeDb(docs) as never,
+      'p1',
+      levelPath,
+      AUTHOR
+    );
+    expect(report.lines).toEqual({ '|to': 5, 'n1|0': 1, 'n1|otherwise': 4 });
     expect(report.nodes).toEqual({
-      n1: { reached: 2, finished: 2 },
+      n1: { reached: 5, finished: 5 },
       n2: { reached: 1, finished: 0 },
     });
-    expect(report.others).toEqual({ finished: 1, inProgress: 1 });
+    expect(report.others).toEqual({ finished: 4, inProgress: 1 });
+  });
+
+  it('hides route splits below the group minimum', async () => {
+    const { buildPathReport } = await import('./plReports');
+    const docs: Docs = {
+      'pl_modules/intro': { ownerEmail: 'a@x.org', parts: [] },
+      'pl_modules/middle': { ownerEmail: 'a@x.org', parts: [] },
+      'organizations/orono/members/m@x.org': { buildingIds: [] },
+      'pl_progress/m@x.org/items/intro': completed('intro'),
+    };
+    const report = await buildPathReport(
+      fakeDb(docs) as never,
+      'p1',
+      levelPath,
+      AUTHOR
+    );
+    expect(report).toMatchObject({
+      nodes: {},
+      lines: {},
+      routesHidden: true,
+    });
+  });
+
+  it("tells an author nothing about a colleague on another owner's module", async () => {
+    const { buildPathReport } = await import('./plReports');
+    const docs: Docs = {
+      'pl_modules/theirs': { ownerEmail: 'b@x.org', parts: [] },
+      'pl_assignments/a1': {
+        moduleId: 'p1',
+        emails: ['victim@x.org'],
+        positionIds: [],
+        buildingIds: [],
+      },
+      'organizations/orono/members/victim@x.org': { buildingIds: [] },
+    };
+    for (const p of ['victim', ...people]) {
+      docs[`pl_progress/${p}@x.org/items/theirs`] = completed('theirs', 92);
+    }
+    const report = await buildPathReport(
+      fakeDb(docs) as never,
+      'p1',
+      {
+        type: 'path',
+        status: 'draft',
+        ownerEmail: 'a@x.org',
+        nodes: [
+          {
+            id: 'n1',
+            moduleId: 'theirs',
+            next: {
+              kind: 'score',
+              partId: 'q',
+              minPercent: 90,
+              pass: '',
+              otherwise: '',
+            },
+          },
+        ],
+      },
+      AUTHOR
+    );
+    expect(report.assigned).toEqual({
+      people: 1,
+      finished: 0,
+      inProgress: 0,
+      notStarted: 1,
+    });
+    expect(report.others).toEqual({ finished: 0, inProgress: 0 });
+    expect(report.nodes).toEqual({});
+    expect(report.lines).toEqual({});
   });
 });

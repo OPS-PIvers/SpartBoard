@@ -1362,21 +1362,25 @@ service cloud.firestore {
     // Professional Learning modules (L7, L17, L27): site admins and Managers reach every module, an Author only their own.
     // A view-as tab never counts, as for tour authors. ownerEmail never changes.
     match /pl_modules/{moduleId} {
-      // District staff read published modules (L13); editors also read drafts.
-      allow read: if isSiteAdmin() ||
-                     (isDistrictStaff() && (existing().status == 'published' || plSees(existing().ownerEmail)));
-      // One owner check for create, update and delete; an update keeps the owner.
-      allow write: if plEditor((request.resource == null ? resource : request.resource).data.ownerEmail) &&
-                      (resource == null || request.resource == null || unchanged('ownerEmail'));
+      // District staff read published modules (L13); editors also read drafts and
+      // create, update and delete their own; an update keeps the owner.
+      // One rule for reads and writes so the admin and staff helpers expand once.
+      allow read, write: if (isSiteAdmin() ||
+                             (isDistrictStaff() &&
+                              ((request.method in ['get', 'list'] && existing().status == 'published') ||
+                               plSees((request.method in ['get', 'list', 'delete'] ? resource : request.resource).data.ownerEmail)))) &&
+                            (request.method != 'update' || unchanged('ownerEmail'));
     }
     // Required assignments (L13): staff read those naming nobody or naming them; the module's editors read and write all.
     match /pl_assignments/{assignmentId} {
-      allow read: if isSiteAdmin() ||
-                     (isDistrictStaff() &&
-                      (existing().emails == [] || tok().email.lower() in existing().emails || plSees(existing().ownerEmail)));
-      allow create, delete: if plEditor((request.resource == null ? resource : request.resource).data.ownerEmail) &&
-                               (request.resource == null ||
-                                get(/databases/$(database)/documents/pl_modules/$(incoming().moduleId)).data.ownerEmail == incoming().ownerEmail);
+      // One rule for reads, creates and deletes so the admin and staff helpers expand once.
+      allow read, create, delete: if (isSiteAdmin() ||
+                                      (isDistrictStaff() &&
+                                       ((request.method in ['get', 'list'] &&
+                                         (existing().emails == [] || tok().email.lower() in existing().emails)) ||
+                                        plSees((request.method == 'create' ? request.resource : resource).data.ownerEmail)))) &&
+                                     (request.method != 'create' ||
+                                      get(/databases/$(database)/documents/pl_modules/$(incoming().moduleId)).data.ownerEmail == incoming().ownerEmail);
     }
     // A person's progress (L8): only they read it; plProgressV1 is its only writer.
     match /pl_progress/{email}/items/{moduleId} {
@@ -1394,9 +1398,6 @@ service cloud.firestore {
     match /pl_certificates/{code} {
       allow get: if true;
       allow list: if isAdmin();
-    }
-    function plEditor(owner) {
-      return isSiteAdmin() || (isDistrictStaff() && plSees(owner));
     }
     function plSees(owner) {
       return tok().get('viewAs', null) == null &&
@@ -3917,9 +3918,10 @@ service cloud.firestore {
           // The dictated marker comes alone too.
           (u == existing().studentUid && changedOnly(['dictated']) && dictatedOk()) ||
           // The teacher can update any field but the student identity the gradebook keys on (a missing class may be filled in); another admin also can't touch the server-written archive, override and paper fields.
-          (liveU(sessionTeacherUid(), u) && !changed(['studentUid']) &&
+          // Staff identity is the joiner's own (staffJoinOk); PL records trust it, so the owner and admins never change it.
+          (liveU(sessionTeacherUid(), u) && !changed(['studentUid', 'staffEmail', 'staffName']) &&
            (!changed(['classId']) || existing().get('classId', null) in [null, ''])) ||
-          (docSiteAdmin(sessionData()) && !changed(['studentUid', 'artifactArchive', 'hasStuckArchive', 'resultsOverride', 'paperSeat', 'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'backTranslations', 'liveView', 'countedChoices']))
+          (docSiteAdmin(sessionData()) && !changed(['studentUid', 'staffEmail', 'staffName', 'artifactArchive', 'hasStuckArchive', 'resultsOverride', 'paperSeat', 'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'backTranslations', 'liveView', 'countedChoices']))
           );
         }
         allow delete: if signedIn() &&
@@ -4660,7 +4662,8 @@ service cloud.firestore {
         function vrUpdateOk(u) {
           return (
           // Teacher branch; the student identity the gradebook keys on stays as the student wrote it, and the archive fields are server-written.
-          (vaOwner(vaS(), u) && !changed(['studentUid', 'classId', 'hasStuckArchive', 'artifactArchive'])) ||
+          // staffEmail/staffName are the joiner's own (staffJoinOk); PL records trust them.
+          (vaOwner(vaS(), u) && !changed(['studentUid', 'classId', 'hasStuckArchive', 'artifactArchive', 'staffEmail', 'staffName'])) ||
           // Student results-view counters; allowed after close like quiz's.
           (existing().studentUid == u && vaGate() && resultsGuardWrite()) ||
           // Student branch — same invariants as before PR3.
@@ -5039,7 +5042,8 @@ service cloud.firestore {
         function glRespUpdateOk(u) {
           return
           // Teacher branch; the archive fields are server-written (the stuck-archive sweep reads every responses doc).
-          (glIsTeacher(u) && !changed(['hasStuckArchive', 'artifactArchive'])) ||
+          // staffEmail/staffName are the joiner's own (staffJoinOk); PL records trust them.
+          (glIsTeacher(u) && !changed(['hasStuckArchive', 'artifactArchive', 'staffEmail', 'staffName'])) ||
           // Student results-view counters; allowed after close like quiz's.
           (studentUid == u && glClassGate() && resultsGuardWrite()) ||
           // Student branch — unchanged.
