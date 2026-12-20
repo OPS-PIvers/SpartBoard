@@ -851,6 +851,16 @@ service cloud.firestore {
           allow read, write: if ownsUserTeacher(userId);
         }
       }
+      // A member of the Synced or View-Only share this board hosts reads its pages and objects.
+      // The share ends when its doc is deleted; writes stay owner-only.
+      match /drawings/{widgetId}/pages/{rest=**} {
+        allow read: if drawShareOk();
+        function drawShareOk() {
+          let s = dbGet('shared_boards', dbGet4('users', userId, 'dashboards', dashboardId).data.linkedShareId).data;
+          return s.originalAuthor == userId && s.hostDashboardId == dashboardId &&
+            s.intendedMode in ['synced', 'view-only'] && authUid() in s.participants;
+        }
+      }
     }
 
     // Rosters - users can only access their own rosters in their subcollection.

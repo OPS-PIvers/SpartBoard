@@ -7,7 +7,15 @@ import {
   assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { setDoc, getDoc, deleteDoc, doc } from 'firebase/firestore';
+import {
+  setDoc,
+  getDoc,
+  getDocs,
+  deleteDoc,
+  updateDoc,
+  collection,
+  doc,
+} from 'firebase/firestore';
 
 const PROJECT_ID = 'spartboard-drawing-objects-rules-test';
 const TEACHER_UID = 'teacher-uid-1';
@@ -213,5 +221,147 @@ describe('/users/{uid}/dashboards/{id}/drawings/{wid}/pages/{pid}/objects/{oid}'
     await assertFails(
       setDoc(doc(asUnauth(), objectPath(TEACHER_UID)), objectDocFields())
     );
+  });
+});
+
+const SHARE_ID = 'share-1';
+const MEMBER_UID = 'member-uid-1';
+
+const asMember = () =>
+  testEnv
+    .authenticatedContext(MEMBER_UID, {
+      email: 'member@orono.k12.mn.us',
+      email_verified: true,
+      studentRole: false,
+      classIds: [],
+      firebase: { sign_in_provider: 'google.com' },
+    })
+    .firestore();
+
+const hostDashboardPath = `users/${TEACHER_UID}/dashboards/${DASHBOARD_ID}`;
+const pagesPath = `${hostDashboardPath}/drawings/${WIDGET_ID}/pages`;
+const objectsPath = `${pagesPath}/${PAGE_ID}/objects`;
+
+const shareDoc = (overrides: Record<string, unknown> = {}) => ({
+  originalAuthor: TEACHER_UID,
+  intendedMode: 'synced',
+  hostDashboardId: DASHBOARD_ID,
+  participants: { [MEMBER_UID]: { role: 'collaborator' } },
+  ...overrides,
+});
+
+const seedShare = async (
+  share: Record<string, unknown> | null,
+  linkedShareId: string | null = SHARE_ID
+) => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(
+      doc(db, hostDashboardPath),
+      linkedShareId ? { name: 'Board', linkedShareId } : { name: 'Board' }
+    );
+    if (share) await setDoc(doc(db, `shared_boards/${SHARE_ID}`), share);
+  });
+};
+
+const expectMemberReadDenied = async () => {
+  const db = asMember();
+  await assertFails(getDoc(doc(db, pagePath(TEACHER_UID))));
+  await assertFails(getDoc(doc(db, objectPath(TEACHER_UID))));
+  await assertFails(getDocs(collection(db, objectsPath)));
+};
+
+describe('drawing pages on a shared board', () => {
+  it('a Synced member reads the host pages and objects', async () => {
+    await seedShare(shareDoc());
+    const db = asMember();
+    await assertSucceeds(getDoc(doc(db, pagePath(TEACHER_UID))));
+    await assertSucceeds(getDoc(doc(db, objectPath(TEACHER_UID))));
+    await assertSucceeds(getDocs(collection(db, pagesPath)));
+    await assertSucceeds(getDocs(collection(db, objectsPath)));
+  });
+
+  it('a View-Only member reads the host objects', async () => {
+    await seedShare(
+      shareDoc({
+        intendedMode: 'view-only',
+        participants: { [MEMBER_UID]: { role: 'viewer' } },
+      })
+    );
+    await assertSucceeds(getDocs(collection(asMember(), objectsPath)));
+  });
+
+  it('a teacher outside the share is denied', async () => {
+    await seedShare(shareDoc());
+    await assertFails(getDoc(doc(asOtherTeacher(), objectPath(TEACHER_UID))));
+    await assertFails(getDocs(collection(asOtherTeacher(), objectsPath)));
+  });
+
+  it('a removed member is denied', async () => {
+    await seedShare(shareDoc());
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), `shared_boards/${SHARE_ID}`), {
+        participants: {},
+      });
+    });
+    await expectMemberReadDenied();
+  });
+
+  it('a share of a different board is denied', async () => {
+    await seedShare(shareDoc({ hostDashboardId: 'other-board' }));
+    await expectMemberReadDenied();
+  });
+
+  it('a share with no board id is denied', async () => {
+    const { hostDashboardId: _dropped, ...share } = shareDoc();
+    await seedShare(share);
+    await expectMemberReadDenied();
+  });
+
+  it('a share hosted by someone else is denied', async () => {
+    await seedShare(shareDoc({ originalAuthor: OTHER_TEACHER_UID }));
+    await expectMemberReadDenied();
+  });
+
+  it('a copy or substitute share is denied', async () => {
+    await seedShare(shareDoc({ intendedMode: 'copy' }));
+    await expectMemberReadDenied();
+    await seedShare(shareDoc({ intendedMode: 'substitute' }));
+    await expectMemberReadDenied();
+  });
+
+  it('an ended share is denied', async () => {
+    await seedShare(null);
+    await expectMemberReadDenied();
+  });
+
+  it('a board that names no share is denied', async () => {
+    await seedShare(shareDoc(), null);
+    await expectMemberReadDenied();
+  });
+
+  it('a member cannot write, update or delete the host pages or objects', async () => {
+    await seedShare(shareDoc());
+    const db = asMember();
+    await assertFails(setDoc(doc(db, pagePath(TEACHER_UID)), pageDocFields()));
+    await assertFails(
+      updateDoc(doc(db, pagePath(TEACHER_UID)), { background: 'grid' })
+    );
+    await assertFails(deleteDoc(doc(db, pagePath(TEACHER_UID))));
+    await assertFails(
+      setDoc(doc(db, objectPath(TEACHER_UID)), objectDocFields())
+    );
+    await assertFails(
+      setDoc(doc(db, `${objectsPath}/new-object`), objectDocFields())
+    );
+    await assertFails(
+      updateDoc(doc(db, objectPath(TEACHER_UID)), { color: '#f00' })
+    );
+    await assertFails(deleteDoc(doc(db, objectPath(TEACHER_UID))));
+  });
+
+  it('a member cannot read the host board doc itself', async () => {
+    await seedShare(shareDoc());
+    await assertFails(getDoc(doc(asMember(), hostDashboardPath)));
   });
 });
