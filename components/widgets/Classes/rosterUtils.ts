@@ -85,7 +85,7 @@ export const generateStudentsList = (
 
   const leftoverExisting = existingStudents.filter((s) => !consumed.has(s));
   let leftoverCursor = 0;
-  parsed.forEach((entry, idx) => {
+  parsed.forEach((_entry, idx) => {
     if (matched[idx] !== undefined) return;
     matched[idx] = leftoverExisting[leftoverCursor];
     leftoverCursor++;
