@@ -313,8 +313,7 @@ describe('drawing pages on a shared board', () => {
   });
 
   it('a share with no board id is denied', async () => {
-    const share = shareDoc();
-    delete share.hostDashboardId;
+    const { hostDashboardId: _dropped, ...share } = shareDoc();
     await seedShare(share);
     await expectMemberReadDenied();
   });
