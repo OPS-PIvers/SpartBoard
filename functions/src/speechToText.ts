@@ -536,7 +536,11 @@ export function speechTrueUpSeconds(
   const processedMs =
     (audioInputTokens * 1000) / SPEECH_AUDIO_TOKENS_PER_SECOND -
     SPEECH_CLIP_SLACK_MS;
-  return Math.max(0, Math.ceil(processedMs / 1000) - chargedSeconds);
+  const processedSeconds = Math.min(
+    SPEECH_CLIP_MAX_SECONDS,
+    Math.ceil(processedMs / 1000)
+  );
+  return Math.max(0, processedSeconds - chargedSeconds);
 }
 
 const errorName = (error: unknown): string =>
@@ -741,7 +745,8 @@ function mp4Uint(
   return at + size <= box.end ? readUint(buf, at, size) : null;
 }
 
-const MP4_UNKNOWN_32 = 0xffffffff;
+const allOnes = (buf: Uint8Array, at: number, size: number): boolean =>
+  buf.subarray(at, at + size).every((byte) => byte === 0xff);
 
 function mp4HeaderDuration(
   buf: Uint8Array,
@@ -749,14 +754,14 @@ function mp4HeaderDuration(
 ): { timescale: number; duration: number } | null {
   const full = fullBox(buf, box);
   if (!full) return null;
-  const wide = full.version === 1;
-  const timescaleAt = full.at + (wide ? 16 : 8);
+  const durationSize = full.version === 1 ? 8 : 4;
+  const timescaleAt = full.at + (full.version === 1 ? 16 : 8);
   const timescale = mp4Uint(buf, box, timescaleAt, 4);
-  const duration = mp4Uint(buf, box, timescaleAt + 4, wide ? 8 : 4);
+  const duration = mp4Uint(buf, box, timescaleAt + 4, durationSize);
   if (timescale === null || duration === null || timescale === 0) return null;
   return {
     timescale,
-    duration: !wide && duration === MP4_UNKNOWN_32 ? 0 : duration,
+    duration: allOnes(buf, timescaleAt + 4, durationSize) ? 0 : duration,
   };
 }
 
@@ -766,33 +771,86 @@ interface Mp4Track {
   fragmentTicks: number;
 }
 
-export function mp4DurationMs(buf: Uint8Array): number | null {
+class Mp4Malformed extends Error {}
+
+function mp4Children(buf: Uint8Array, box: Mp4Box): Mp4Box[] {
+  const boxes = mp4Boxes(buf, box.body, box.end);
+  if (!boxes) throw new Mp4Malformed();
+  return boxes;
+}
+
+const childOf = (
+  buf: Uint8Array,
+  box: Mp4Box | undefined,
+  type: string
+): Mp4Box | undefined =>
+  box ? mp4Children(buf, box).find((child) => child.type === type) : undefined;
+
+function sttsTicks(buf: Uint8Array, stts: Mp4Box): number {
+  const full = fullBox(buf, stts);
+  const entries = full ? mp4Uint(buf, stts, full.at, 4) : null;
+  if (!full || entries === null || full.at + 4 + entries * 8 > stts.end)
+    throw new Mp4Malformed();
+  let ticks = 0;
+  for (let i = 0; i < entries; i++) {
+    const at = full.at + 4 + i * 8;
+    ticks += readUint(buf, at, 4) * readUint(buf, at + 4, 4);
+  }
+  return ticks;
+}
+
+function trunTicks(
+  buf: Uint8Array,
+  trun: Mp4Box,
+  sampleDuration: number
+): number {
+  const run = fullBox(buf, trun);
+  const count = run ? mp4Uint(buf, trun, run.at, 4) : null;
+  if (!run || count === null) throw new Mp4Malformed();
+  let at = run.at + 4;
+  if (run.flags & 0x01) at += 4;
+  if (run.flags & 0x04) at += 4;
+  const stride =
+    4 * [0x100, 0x200, 0x400, 0x800].filter((flag) => run.flags & flag).length;
+  if (at + count * stride > trun.end) throw new Mp4Malformed();
+  if (!(run.flags & 0x100)) return count * sampleDuration;
+  let ticks = 0;
+  for (let i = 0; i < count; i++) ticks += readUint(buf, at + i * stride, 4);
+  return ticks;
+}
+
+function readMp4DurationMs(buf: Uint8Array): number | null {
   const top = mp4Boxes(buf, 0, buf.length);
   const moov = top?.find((box) => box.type === 'moov');
   if (!top || top[0]?.type !== 'ftyp' || !moov) return null;
-  const inside = mp4Boxes(buf, moov.body, moov.end);
-  const mvhd = inside?.find((box) => box.type === 'mvhd');
+  const inside = mp4Children(buf, moov);
+  const mvhd = inside.find((box) => box.type === 'mvhd');
   const movie = mvhd ? mp4HeaderDuration(buf, mvhd) : null;
-  if (!inside || !movie) return null;
+  if (!movie) return null;
   let endMs = (movie.duration * 1000) / movie.timescale;
   const tracks = new Map<number, Mp4Track>();
   for (const trak of inside.filter((box) => box.type === 'trak')) {
-    const parts = mp4Boxes(buf, trak.body, trak.end) ?? [];
-    const tkhd = parts.find((box) => box.type === 'tkhd');
-    const mdia = parts.find((box) => box.type === 'mdia');
-    const mdhd = mdia
-      ? mp4Boxes(buf, mdia.body, mdia.end)?.find((box) => box.type === 'mdhd')
-      : undefined;
+    const tkhd = childOf(buf, trak, 'tkhd');
+    const mdia = childOf(buf, trak, 'mdia');
+    const mdhd = childOf(buf, mdia, 'mdhd');
     const header = tkhd ? fullBox(buf, tkhd) : null;
     const media = mdhd ? mp4HeaderDuration(buf, mdhd) : null;
-    if (!tkhd || !header || !media) continue;
+    if (!tkhd || !header || !media) return null;
+    endMs = Math.max(endMs, (media.duration * 1000) / media.timescale);
+    const stts = childOf(
+      buf,
+      childOf(buf, childOf(buf, mdia, 'minf'), 'stbl'),
+      'stts'
+    );
+    if (stts)
+      endMs = Math.max(endMs, (sttsTicks(buf, stts) * 1000) / media.timescale);
     const trackId = mp4Uint(
       buf,
       tkhd,
       header.at + (header.version === 1 ? 16 : 8),
       4
     );
-    if (trackId === null) continue;
+    if (trackId === null) return null;
     tracks.set(trackId, {
       timescale: media.timescale,
       defaultSampleDuration: 0,
@@ -800,7 +858,7 @@ export function mp4DurationMs(buf: Uint8Array): number | null {
     });
   }
   for (const mvex of inside.filter((box) => box.type === 'mvex')) {
-    for (const child of mp4Boxes(buf, mvex.body, mvex.end) ?? []) {
+    for (const child of mp4Children(buf, mvex)) {
       const full = fullBox(buf, child);
       if (!full) continue;
       if (child.type === 'mehd') {
@@ -816,43 +874,36 @@ export function mp4DurationMs(buf: Uint8Array): number | null {
     }
   }
   for (const moof of top.filter((box) => box.type === 'moof')) {
-    for (const traf of mp4Boxes(buf, moof.body, moof.end) ?? []) {
+    for (const traf of mp4Children(buf, moof)) {
       if (traf.type !== 'traf') continue;
-      const parts = mp4Boxes(buf, traf.body, traf.end) ?? [];
+      const parts = mp4Children(buf, traf);
       const tfhd = parts.find((box) => box.type === 'tfhd');
       const tfhdFields = tfhd ? fullBox(buf, tfhd) : null;
-      if (!tfhd || !tfhdFields) continue;
+      if (!tfhd || !tfhdFields) return null;
       const track = tracks.get(mp4Uint(buf, tfhd, tfhdFields.at, 4) ?? -1);
-      if (!track) continue;
+      if (!track) return null;
       let sampleDuration = track.defaultSampleDuration;
       let cursor = tfhdFields.at + 4;
       if (tfhdFields.flags & 0x01) cursor += 8;
       if (tfhdFields.flags & 0x02) cursor += 4;
       if (tfhdFields.flags & 0x08)
         sampleDuration = mp4Uint(buf, tfhd, cursor, 4) ?? sampleDuration;
-      for (const trun of parts.filter((box) => box.type === 'trun')) {
-        const run = fullBox(buf, trun);
-        const count = run ? mp4Uint(buf, trun, run.at, 4) : null;
-        if (!run || count === null) continue;
-        let at = run.at + 4;
-        if (run.flags & 0x01) at += 4;
-        if (run.flags & 0x04) at += 4;
-        const perSample = [0x100, 0x200, 0x400, 0x800].filter(
-          (flag) => run.flags & flag
-        ).length;
-        if (!(run.flags & 0x100)) {
-          track.fragmentTicks += count * sampleDuration;
-          continue;
-        }
-        if (at + count * perSample * 4 > trun.end) continue;
-        for (let i = 0; i < count; i++)
-          track.fragmentTicks += readUint(buf, at + i * perSample * 4, 4);
-      }
+      for (const trun of parts.filter((box) => box.type === 'trun'))
+        track.fragmentTicks += trunTicks(buf, trun, sampleDuration);
     }
   }
   for (const track of tracks.values())
     endMs = Math.max(endMs, (track.fragmentTicks * 1000) / track.timescale);
-  return endMs;
+  return Number.isFinite(endMs) ? endMs : null;
+}
+
+export function mp4DurationMs(buf: Uint8Array): number | null {
+  try {
+    return readMp4DurationMs(buf);
+  } catch (error) {
+    if (error instanceof Mp4Malformed) return null;
+    throw error;
+  }
 }
 
 const isWebm = (mimeType: string): boolean => /^audio\/webm\b/i.test(mimeType);
@@ -909,9 +960,11 @@ export async function transcribeSpeech(
     )
       return fallback('error');
     const containerMs = speechClipContainerMs(request);
+    const containerUnreadable = containerMs === null;
     if (
-      containerMs === null ||
-      containerMs > SPEECH_CLIP_MAX_SECONDS * 1000 + SPEECH_CLIP_SLACK_MS
+      (containerUnreadable && !isMp4(request.mimeType)) ||
+      (containerMs !== null &&
+        containerMs > SPEECH_CLIP_MAX_SECONDS * 1000 + SPEECH_CLIP_SLACK_MS)
     )
       return fallback('error');
     const seconds = speechChargeSeconds(request, containerMs);
@@ -963,6 +1016,7 @@ export async function transcribeSpeech(
       seconds,
       trueUpSeconds,
       audioTokens: result.audioInputTokens ?? null,
+      ...(containerUnreadable ? { containerUnreadable: true } : {}),
       chars: text.length,
       tookMs: deps.now() - nowMs,
     });
