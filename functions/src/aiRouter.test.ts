@@ -41,6 +41,7 @@ import { clearDistrictScopeCache, runAsDistrictCaller } from './districtScope';
 import {
   AiNotInPackageError,
   AiUnavailableError,
+  audioInputTokensOf,
   chooseModels,
   generateAi,
   toClaudeJsonSchema,
@@ -591,5 +592,27 @@ describe('generateAi district package', () => {
         caller: { email: 't@orono.k12.mn.us' },
       })
     ).resolves.toMatchObject({ provider: 'gemini' });
+  });
+});
+
+describe('audioInputTokensOf', () => {
+  it('sums the audio entries of the prompt token details', () => {
+    expect(
+      audioInputTokensOf({
+        promptTokensDetails: [
+          { modality: 'TEXT', tokenCount: 12 },
+          { modality: 'AUDIO', tokenCount: 160 },
+        ],
+      })
+    ).toEqual({ audioInputTokens: 160 });
+  });
+
+  it('leaves the count out when the model reports no audio', () => {
+    expect(audioInputTokensOf(undefined)).toEqual({});
+    expect(
+      audioInputTokensOf({
+        promptTokensDetails: [{ modality: 'TEXT', tokenCount: 12 }],
+      })
+    ).toEqual({});
   });
 });

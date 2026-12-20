@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const INCREMENT = Symbol('increment');
@@ -52,6 +54,8 @@ import {
   monthlySpeechToTextUsageShardIds,
   speechUsageShard,
   webmDurationMs,
+  mp4DurationMs,
+  speechTrueUpSeconds,
   normalizeSpeechRowConfig,
   parseAccessRequest,
   speechChargeSeconds,
@@ -129,6 +133,10 @@ function webmClip(clusters: { at: number; blocks: number[] }[]): string {
 
 const AUDIO = webmClip([{ at: 0, blocks: [0, 4200] }]);
 const NOT_WEBM = 'QUJDREVGR0hJSktMTU5PUA==';
+const fixture = (name: string): Buffer =>
+  readFileSync(join(__dirname, '__fixtures__', name));
+const MP4_PLAIN = fixture('speech-clip-2500ms.m4a');
+const MP4_FRAGMENTED = fixture('speech-clip-fragmented-6328ms.m4a');
 
 function makeDb(docs: Record<string, Doc>) {
   const writes: { path: string; patch: Doc }[] = [];
@@ -451,6 +459,35 @@ describe('webmDurationMs', () => {
   });
 });
 
+describe('mp4DurationMs', () => {
+  it('reads the movie header of a plain MP4 clip', () => {
+    expect(mp4DurationMs(MP4_PLAIN)).toBe(2500);
+  });
+
+  it('adds up the fragment sample durations of a fragmented MP4 clip', () => {
+    expect(mp4DurationMs(MP4_FRAGMENTED)).toBe(6328);
+  });
+
+  it('is null for bytes that are not a whole MP4 file', () => {
+    expect(mp4DurationMs(Buffer.from(NOT_WEBM, 'base64'))).toBeNull();
+    expect(mp4DurationMs(new Uint8Array(0))).toBeNull();
+    expect(mp4DurationMs(MP4_PLAIN.subarray(0, 200))).toBeNull();
+  });
+});
+
+describe('speechTrueUpSeconds', () => {
+  it('charges only the seconds the model heard past the bill and the slack', () => {
+    expect(speechTrueUpSeconds(5, 12 * 32)).toBe(6);
+    expect(speechTrueUpSeconds(5, 6 * 32)).toBe(0);
+    expect(speechTrueUpSeconds(30, 30 * 32)).toBe(0);
+  });
+
+  it('adds nothing without an audio token count', () => {
+    expect(speechTrueUpSeconds(5, undefined)).toBe(0);
+    expect(speechTrueUpSeconds(5, 0)).toBe(0);
+  });
+});
+
 describe('transcribeSpeech', () => {
   it('returns the trimmed transcript and counts the clip', async () => {
     const { deps, docs, generate } = setup({}, '  Hello there.\n');
@@ -504,22 +541,70 @@ describe('transcribeSpeech', () => {
     expect(writes).toEqual([]);
   });
 
-  it('refuses a WebM clip with no readable length, and bills MP4 by its stated length', async () => {
-    const webm = setup();
-    await expect(
-      transcribeSpeech({ ...CLIP, audioBase64: NOT_WEBM }, STUDENT, webm.deps)
-    ).resolves.toEqual({ fallback: 'error' });
-    expect(webm.generate).not.toHaveBeenCalled();
-    expect(webm.writes).toEqual([]);
-    const mp4 = setup();
+  it('refuses a WebM or MP4 clip with no readable length', async () => {
+    for (const mimeType of ['audio/webm', 'audio/mp4']) {
+      const run = setup();
+      await expect(
+        transcribeSpeech(
+          { ...CLIP, audioBase64: NOT_WEBM, mimeType },
+          STUDENT,
+          run.deps
+        )
+      ).resolves.toEqual({ fallback: 'error' });
+      expect(run.generate).not.toHaveBeenCalled();
+      expect(run.writes).toEqual([]);
+    }
+  });
+
+  it('bills an MP4 clip by its own length, not the length the page states', async () => {
+    const { deps, docs } = setup();
     await expect(
       transcribeSpeech(
-        { ...CLIP, audioBase64: NOT_WEBM, mimeType: 'audio/mp4' },
+        {
+          ...CLIP,
+          audioBase64: MP4_FRAGMENTED.toString('base64'),
+          mimeType: 'audio/mp4',
+          durationMs: 200,
+        },
         STUDENT,
-        mp4.deps
+        deps
       )
     ).resolves.toEqual({ text: 'Hello there.' });
-    expect(mp4.docs[USAGE]).toMatchObject({ seconds: 5 });
+    expect(docs[USAGE]).toMatchObject({ seconds: 7, clips: 1 });
+  });
+
+  it('trues up a clip the model heard as longer than it was billed', async () => {
+    const { deps, docs, generate, writes } = setup();
+    generate.mockResolvedValue(
+      aiResult('Hello there.', { audioInputTokens: 12 * 32 })
+    );
+    await expect(transcribeSpeech(CLIP, STUDENT, deps)).resolves.toEqual({
+      text: 'Hello there.',
+    });
+    expect(docs[USAGE]).toMatchObject({ seconds: 11, clips: 1 });
+    expect(docs[CLIP_DAY]).toMatchObject({ count: 1 });
+    expect(writes.map((w) => w.path)).toEqual([CLIP_DAY, USAGE, USAGE]);
+  });
+
+  it('adds nothing when the model heard about the billed length', async () => {
+    const { deps, docs, generate, writes } = setup();
+    generate.mockResolvedValue(
+      aiResult('Hello there.', { audioInputTokens: 6 * 32 })
+    );
+    await transcribeSpeech(CLIP, STUDENT, deps);
+    expect(docs[USAGE]).toMatchObject({ seconds: 5, clips: 1 });
+    expect(writes.map((w) => w.path)).toEqual([CLIP_DAY, USAGE]);
+  });
+
+  it('refunds a failed clip without truing it up', async () => {
+    const { deps, docs, generate } = setup();
+    generate.mockResolvedValue(
+      aiResult('Hello th', { stopped: 'max_tokens', audioInputTokens: 900 })
+    );
+    await expect(transcribeSpeech(CLIP, STUDENT, deps)).resolves.toEqual({
+      fallback: 'error',
+    });
+    expect(docs[USAGE]).toMatchObject({ seconds: 0, clips: 0 });
   });
 
   it('refuses once the assignment is closed, skipped or gone', async () => {
@@ -927,7 +1012,7 @@ describe('transcribeSpeech', () => {
   });
 
   it('never writes or logs the audio or the transcript', async () => {
-    const audio = 'U0VDUkVUQVVESU9QQVlMT0FE';
+    const audio = MP4_PLAIN.toString('base64');
     const spoken = 'my secret sentence';
     const runs = [
       setup({}, spoken),
