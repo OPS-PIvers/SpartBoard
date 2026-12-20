@@ -49,7 +49,11 @@ import {
   WidgetConnection,
   WidgetData,
 } from '@/types';
-import { hydrateBoardMiniApps } from '@/utils/hydrateMiniAppHtml';
+import {
+  fillBoardMiniAppsFromCache,
+  hydrateBoardMiniApps,
+  MAX_HYDRATED_BOARD_BYTES,
+} from '@/utils/hydrateMiniAppHtml';
 
 export type SharedBoardSnapshot = Dashboard & {
   intendedMode?: SharedBoardIntendedMode;
@@ -882,7 +886,11 @@ export const useFirestore = (
         linkedShareHostUid: _lshu,
         linkedShareEnded: _lse,
         ...data
-      } = await hydrateBoardMiniApps(dashboard, userId ?? undefined);
+      } = await hydrateBoardMiniApps(
+        dashboard,
+        userId ?? undefined,
+        MAX_HYDRATED_BOARD_BYTES / 2
+      );
 
       const initialState = JSON.parse(
         JSON.stringify(data.widgets ?? [])
@@ -950,8 +958,8 @@ export const useFirestore = (
 
       if (!userId) return undefined;
       const docRef = doc(db, 'shared_boards', shareId);
-      const toPatch = async (raw: Dashboard) => {
-        const board = await hydrateBoardMiniApps(raw, userId);
+      const toPatch = (raw: Dashboard) => {
+        const board = fillBoardMiniAppsFromCache(raw, userId);
         const {
           id: _id,
           linkedShareId: _ls,
@@ -972,20 +980,21 @@ export const useFirestore = (
           updatedBy: userId,
         };
       };
+      await hydrateBoardMiniApps(dashboard, userId);
       if (!baseline) {
-        await updateDoc(docRef, await toPatch(dashboard));
+        await updateDoc(docRef, toPatch(dashboard));
         return dashboard;
       }
       try {
         return await runTransaction(db, async (tx) => {
           const snap = await tx.get(docRef);
           const written = withServer(snap.exists() ? snap.data() : null);
-          tx.update(docRef, await toPatch(written));
+          tx.update(docRef, toPatch(written));
           return written;
         });
       } catch (err) {
         if (!isOfflineError(err)) throw err;
-        await updateDoc(docRef, await toPatch(dashboard));
+        await updateDoc(docRef, toPatch(dashboard));
         return dashboard;
       }
     },

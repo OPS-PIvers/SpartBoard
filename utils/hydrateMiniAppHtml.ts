@@ -5,6 +5,30 @@ import { logError } from '@/utils/logError';
 
 const MAX_LIBRARY_READS = 60;
 export const MAX_HYDRATED_BOARD_BYTES = 900_000;
+const CACHE_TTL_MS = 60_000;
+const CACHE_MAX_ENTRIES = 200;
+
+type LibraryDoc = Record<string, unknown>;
+const libraryCache = new Map<string, { at: number; data: LibraryDoc }>();
+
+const cacheKey = (ownerUid: string, id: string) => `${ownerUid}/${id}`;
+
+const cached = (ownerUid: string, id: string): LibraryDoc | undefined => {
+  const hit = libraryCache.get(cacheKey(ownerUid, id));
+  if (!hit) return undefined;
+  if (Date.now() - hit.at > CACHE_TTL_MS) {
+    libraryCache.delete(cacheKey(ownerUid, id));
+    return undefined;
+  }
+  return hit.data;
+};
+
+const remember = (ownerUid: string, id: string, data: LibraryDoc) => {
+  if (libraryCache.size >= CACHE_MAX_ENTRIES) libraryCache.clear();
+  libraryCache.set(cacheKey(ownerUid, id), { at: Date.now(), data });
+};
+
+export const clearMiniAppLibraryCache = () => libraryCache.clear();
 
 const slimAppId = (widget: WidgetData): string | null => {
   if (widget.type !== 'miniApp') return null;
@@ -13,36 +37,19 @@ const slimAppId = (widget: WidgetData): string | null => {
     { id?: unknown; html?: unknown; htmlFile?: unknown } | null | undefined;
   if (!app || typeof app !== 'object') return null;
   if (app.html || app.htmlFile) return null;
-  return typeof app.id === 'string' && app.id ? app.id : null;
+  return typeof app.id === 'string' && app.id && !app.id.includes('/')
+    ? app.id
+    : null;
 };
 
-export async function hydrateMiniAppHtml(
+const fillWidgets = (
   widgets: WidgetData[],
-  ownerUid: string | undefined
-): Promise<WidgetData[]> {
-  if (!ownerUid) return widgets;
-  const ids = [
-    ...new Set(widgets.map(slimAppId).filter((id): id is string => !!id)),
-  ].slice(0, MAX_LIBRARY_READS);
-  if (!ids.length) return widgets;
-
-  const found = new Map<string, Record<string, unknown>>();
-  const results = await Promise.allSettled(
-    ids.map((id) => getDoc(doc(db, 'users', ownerUid, 'miniapps', id)))
-  );
-  results.forEach((result, i) => {
-    if (result.status === 'rejected') {
-      logError('hydrateMiniAppHtml', result.reason, { ownerUid });
-    } else if (result.value.exists()) {
-      found.set(ids[i], result.value.data());
-    }
-  });
-
-  if (!found.size) return widgets;
-
-  return widgets.map((widget) => {
+  lookup: (id: string) => LibraryDoc | undefined
+): WidgetData[] => {
+  let changed = false;
+  const next = widgets.map((widget) => {
     const id = slimAppId(widget);
-    const lib = id ? found.get(id) : undefined;
+    const lib = id ? lookup(id) : undefined;
     if (!lib || typeof lib.html !== 'string') return widget;
     const config = widget.config as unknown as Record<string, unknown>;
     const activeApp = {
@@ -50,17 +57,66 @@ export async function hydrateMiniAppHtml(
       html: lib.html,
       ...(lib.htmlFile ? { htmlFile: lib.htmlFile } : {}),
     };
+    changed = true;
     return { ...widget, config: { ...config, activeApp } };
   });
+  return changed ? next : widgets;
+};
+
+const slimIds = (widgets: WidgetData[]): string[] => [
+  ...new Set(widgets.map(slimAppId).filter((id): id is string => !!id)),
+];
+
+export async function hydrateMiniAppHtml(
+  widgets: WidgetData[],
+  ownerUid: string | undefined
+): Promise<WidgetData[]> {
+  if (!ownerUid) return widgets;
+  const ids = slimIds(widgets).slice(0, MAX_LIBRARY_READS);
+  if (!ids.length) return widgets;
+
+  const fetchOne = async (id: string) => {
+    if (cached(ownerUid, id)) return;
+    const snap = await getDoc(doc(db, 'users', ownerUid, 'miniapps', id));
+    if (snap.exists()) remember(ownerUid, id, snap.data());
+  };
+  const results = await Promise.allSettled(ids.map(fetchOne));
+  results.forEach((result) => {
+    if (result.status === 'rejected') {
+      logError('hydrateMiniAppHtml', result.reason, { ownerUid });
+    }
+  });
+
+  return fillWidgets(widgets, (id) => cached(ownerUid, id));
 }
+
+const withinBudget = <T extends Dashboard>(
+  board: T,
+  next: T,
+  budgetBytes: number
+): T =>
+  new TextEncoder().encode(JSON.stringify(next)).length > budgetBytes
+    ? board
+    : next;
 
 export async function hydrateBoardMiniApps<T extends Dashboard>(
   board: T,
-  ownerUid: string | undefined
+  ownerUid: string | undefined,
+  budgetBytes = MAX_HYDRATED_BOARD_BYTES
 ): Promise<T> {
   if (!Array.isArray(board.widgets)) return board;
   const widgets = await hydrateMiniAppHtml(board.widgets, ownerUid);
   if (widgets === board.widgets) return board;
-  const next = { ...board, widgets };
-  return JSON.stringify(next).length > MAX_HYDRATED_BOARD_BYTES ? board : next;
+  return withinBudget(board, { ...board, widgets }, budgetBytes);
+}
+
+export function fillBoardMiniAppsFromCache<T extends Dashboard>(
+  board: T,
+  ownerUid: string | undefined,
+  budgetBytes = MAX_HYDRATED_BOARD_BYTES
+): T {
+  if (!ownerUid || !Array.isArray(board.widgets)) return board;
+  const widgets = fillWidgets(board.widgets, (id) => cached(ownerUid, id));
+  if (widgets === board.widgets) return board;
+  return withinBudget(board, { ...board, widgets }, budgetBytes);
 }

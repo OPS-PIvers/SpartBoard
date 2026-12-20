@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { hydrateMiniAppHtml, hydrateBoardMiniApps } from './hydrateMiniAppHtml';
+import {
+  clearMiniAppLibraryCache,
+  fillBoardMiniAppsFromCache,
+  hydrateMiniAppHtml,
+  hydrateBoardMiniApps,
+} from './hydrateMiniAppHtml';
 import type { Dashboard, WidgetData } from '@/types';
 
 const getDocMock = vi.hoisted(() => vi.fn());
@@ -34,6 +39,7 @@ const htmlOf = (w: WidgetData) =>
 describe('hydrateMiniAppHtml', () => {
   beforeEach(() => {
     getDocMock.mockReset();
+    clearMiniAppLibraryCache();
   });
 
   it('fills a slim app from the owner library', async () => {
@@ -102,6 +108,38 @@ describe('hydrateMiniAppHtml', () => {
       widgets: [miniApp('a', {})],
     } as unknown as Dashboard;
     expect(await hydrateBoardMiniApps(slim, 'o')).toBe(slim);
+  });
+
+  it('skips an app id that contains a slash', async () => {
+    getDocMock.mockResolvedValue(snap({ html: 'ok' }));
+    const widgets = [miniApp('a/b', {}), miniApp('c', {})];
+    const out = await hydrateMiniAppHtml(widgets, 'owner');
+    expect(getDocMock).toHaveBeenCalledTimes(1);
+    expect(out[0]).toBe(widgets[0]);
+    expect(htmlOf(out[1])).toBe('ok');
+  });
+
+  it('measures the size budget in bytes', async () => {
+    getDocMock.mockResolvedValue(snap({ html: '€'.repeat(350_000) }));
+    const slim = {
+      id: 'b',
+      widgets: [miniApp('a', {})],
+    } as unknown as Dashboard;
+    expect(await hydrateBoardMiniApps(slim, 'o', 900_000)).toBe(slim);
+    expect(await hydrateBoardMiniApps(slim, 'o', 1_200_000)).not.toBe(slim);
+  });
+
+  it('reads each app once while the cache is warm and fills from it', async () => {
+    getDocMock.mockResolvedValue(snap({ html: 'x' }));
+    const board = {
+      id: 'b',
+      widgets: [miniApp('a', {})],
+    } as unknown as Dashboard;
+    expect(fillBoardMiniAppsFromCache(board, 'o')).toBe(board);
+    await hydrateBoardMiniApps(board, 'o');
+    await hydrateBoardMiniApps(board, 'o');
+    expect(getDocMock).toHaveBeenCalledTimes(1);
+    expect(htmlOf(fillBoardMiniAppsFromCache(board, 'o').widgets[0])).toBe('x');
   });
 
   it('does nothing without an owner', async () => {
