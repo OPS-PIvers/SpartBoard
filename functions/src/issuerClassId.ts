@@ -40,7 +40,7 @@ export async function rawClassIdForEmail(
   email: string
 ): Promise<string> {
   if (!mayCarryDistrictPrefix(id)) return id;
-  const orgId = await issuerOrgForEmail(db, email);
+  const orgId = await issuerOrgForEmail(db, email).catch(() => null);
   return orgId ? rawClassId(id, orgId) : id;
 }
 
