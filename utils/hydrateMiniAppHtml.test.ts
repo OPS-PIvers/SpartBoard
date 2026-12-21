@@ -192,4 +192,17 @@ describe('hydrateMiniAppHtml', () => {
     ).toBe(slim);
     expect(fillBoardMiniAppsFromWidgets(slim, undefined)).toBe(slim);
   });
+
+  it('prefers the share widget with the same widget id over another with the same app', () => {
+    const slim = {
+      id: 'b',
+      widgets: [miniApp('a', { html: '' })],
+    } as unknown as Dashboard;
+    const other = { ...miniApp('a', { html: '<p>other</p>' }), id: 'w-zzz' };
+    const out = fillBoardMiniAppsFromWidgets(slim, [
+      other,
+      miniApp('a', { html: '<p>same</p>' }),
+    ]);
+    expect(htmlOf(out.widgets[0])).toBe('<p>same</p>');
+  });
 });

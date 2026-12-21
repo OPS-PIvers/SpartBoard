@@ -121,12 +121,16 @@ export function fillBoardMiniAppsFromCache<T extends Dashboard>(
   return withinBudget(board, { ...board, widgets }, budgetBytes);
 }
 
+export const hasSlimMiniApp = (board: Dashboard): boolean =>
+  Array.isArray(board.widgets) && board.widgets.some((w) => !!slimAppId(w));
+
 export function fillBoardMiniAppsFromWidgets<T extends Dashboard>(
   board: T,
   existing: unknown,
   budgetBytes = MAX_HYDRATED_BOARD_BYTES
 ): T {
   if (!Array.isArray(existing) || !Array.isArray(board.widgets)) return board;
+  const byWidgetId = new Map<string, LibraryDoc>();
   const byAppId = new Map<string, LibraryDoc>();
   (existing as WidgetData[]).forEach((widget) => {
     if (widget?.type !== 'miniApp') return;
@@ -136,11 +140,24 @@ export function fillBoardMiniAppsFromWidgets<T extends Dashboard>(
     if (!app || typeof app.id !== 'string' || typeof app.html !== 'string') {
       return;
     }
-    if (!app.html || byAppId.has(app.id)) return;
-    byAppId.set(app.id, { html: app.html, htmlFile: app.htmlFile });
+    if (!app.html) return;
+    const entry = { id: app.id, html: app.html, htmlFile: app.htmlFile };
+    byWidgetId.set(widget.id, entry);
+    if (!byAppId.has(app.id)) byAppId.set(app.id, entry);
   });
   if (!byAppId.size) return board;
-  const widgets = fillWidgets(board.widgets, (id) => byAppId.get(id));
-  if (widgets === board.widgets) return board;
-  return withinBudget(board, { ...board, widgets }, budgetBytes);
+  let changed = false;
+  const next = board.widgets.map((widget) => {
+    const appId = slimAppId(widget);
+    if (!appId) return widget;
+    const byWidget = byWidgetId.get(widget.id);
+    const lib =
+      byWidget && byWidget.id === appId ? byWidget : byAppId.get(appId);
+    if (!lib) return widget;
+    const filled = fillWidgets([widget], () => lib);
+    if (filled[0] !== widget) changed = true;
+    return filled[0];
+  });
+  if (!changed) return board;
+  return withinBudget(board, { ...board, widgets: next }, budgetBytes);
 }
