@@ -17,6 +17,11 @@ import { fetchOneRosterPages } from './oneRosterPages';
 import { computeAssignmentPseudonym } from './assignmentPseudonym';
 import { rawClassId } from './districtClassId';
 import {
+  expandTokenClassIds,
+  issuesQualifiedIds,
+  rawTokenClassIds,
+} from './studentTokenClassIds';
+import {
   issuerOrgForEmail,
   mayCarryDistrictPrefix,
   rawClassIdForEmail,
@@ -491,7 +496,11 @@ export const studentLoginV1 = onCall(
         const customToken = await admin.auth().createCustomToken(student.uid, {
           studentRole: true,
           orgId,
-          classIds: mockClassIds,
+          classIds: expandTokenClassIds(orgId, mockClassIds, {
+            studentRole: true,
+            orgId,
+            firstName,
+          }),
           firstName,
         });
         return { customToken, orgId, classCount: mockClassIds.length };
@@ -577,7 +586,12 @@ export const studentLoginV1 = onCall(
       customToken = await admin.auth().createCustomToken(uid, {
         studentRole: true,
         orgId,
-        classIds,
+        classIds: expandTokenClassIds(orgId, classIds, {
+          studentRole: true,
+          orgId,
+          sso: true,
+          firstName,
+        }),
         sso: true,
         firstName,
       });
@@ -651,14 +665,17 @@ export const getStudentClassDirectoryV1 = onCall(
     if (!Array.isArray(rawClassIds)) {
       throw new HttpsError('failed-precondition', 'No classes on token.');
     }
-    const tokenClassIds = rawClassIds
-      .filter((c): c is string => typeof c === 'string' && c.length > 0)
-      .slice(0, STUDENT_LOGIN_CLASS_IDS_MAX);
-
     const orgId =
       typeof request.auth.token.orgId === 'string'
         ? request.auth.token.orgId
         : '';
+    const claimedClassIds = rawClassIds.filter(
+      (c): c is string => typeof c === 'string' && c.length > 0
+    );
+    const tokenClassIds = rawTokenClassIds(orgId, claimedClassIds).slice(
+      0,
+      STUDENT_LOGIN_CLASS_IDS_MAX
+    );
     const uid = request.auth.uid;
 
     const db = admin.firestore();
@@ -779,6 +796,7 @@ export const getStudentClassDirectoryV1 = onCall(
 
     let listedIds = tokenClassIds.filter(resolves);
     let customToken: string | undefined;
+    let refreshedTokenClassIds: string[] = [];
     if (storedSectionIds && !uncertain && !viewAs) {
       const nextClaim = [
         ...listedIds,
@@ -786,18 +804,30 @@ export const getStudentClassDirectoryV1 = onCall(
           (id) => !listedIds.includes(id) && resolves(id)
         ),
       ].slice(0, STUDENT_LOGIN_CLASS_IDS_MAX);
-      if (!sameIdSet(nextClaim, tokenClassIds)) {
+      const firstNameClaim =
+        typeof request.auth.token.firstName === 'string'
+          ? { firstName: request.auth.token.firstName }
+          : {};
+      const nextTokenClaim = expandTokenClassIds(orgId, nextClaim, {
+        studentRole: true,
+        orgId,
+        sso: true,
+        ...firstNameClaim,
+      });
+      const currentTokenClaim = issuesQualifiedIds(orgId)
+        ? claimedClassIds
+        : tokenClassIds;
+      if (!sameIdSet(nextTokenClaim, currentTokenClaim)) {
         try {
           customToken = await admin.auth().createCustomToken(uid, {
             studentRole: true,
             orgId,
-            classIds: nextClaim,
+            classIds: nextTokenClaim,
             sso: true,
-            ...(typeof request.auth.token.firstName === 'string'
-              ? { firstName: request.auth.token.firstName }
-              : {}),
+            ...firstNameClaim,
           });
           listedIds = nextClaim;
+          refreshedTokenClassIds = nextTokenClaim;
         } catch (err) {
           console.error(
             '[getStudentClassDirectoryV1] createCustomToken failed:',
@@ -854,7 +884,7 @@ export const getStudentClassDirectoryV1 = onCall(
         }) || a.classId.localeCompare(b.classId)
     );
     return customToken
-      ? { classes, customToken, classIds: listedIds }
+      ? { classes, customToken, classIds: refreshedTokenClassIds }
       : { classes };
   }
 );
