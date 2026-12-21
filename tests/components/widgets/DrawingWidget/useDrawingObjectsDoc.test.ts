@@ -406,6 +406,32 @@ describe('useDrawingObjectsDoc', () => {
     expect(second.result.current.objects).toEqual([]);
   });
 
+  it('keeps the owner canvas showing after a listener error', () => {
+    let errorCb: ((err: unknown) => void) | undefined;
+    let nextCb: OnSnapshotCallback | undefined;
+    onSnapshotMock = vi.fn(
+      (_ref: unknown, next: OnSnapshotCallback, err: (e: unknown) => void) => {
+        nextCb = next;
+        errorCb = err;
+        return () => undefined;
+      }
+    );
+    const { result } = renderHook(() =>
+      useDrawingObjectsDoc({
+        dashboardId: 'own-board',
+        widgetId: 'w-own-error',
+        pageId: 'pA',
+      })
+    );
+    act(() => {
+      nextCb?.({ docs: [{ data: () => pathObj({ id: 'kept' }) }] });
+    });
+    expect(result.current.objects.map((o) => o.id)).toEqual(['kept']);
+    act(() => errorCb?.(new Error('unavailable')));
+    expect(result.current.loading).toBe(false);
+    expect(result.current.objects.map((o) => o.id)).toEqual(['kept']);
+  });
+
   describe('synced board viewer', () => {
     it('subscribes to the host path, shows the host objects and makes no writes', async () => {
       const { result } = renderHook(() =>

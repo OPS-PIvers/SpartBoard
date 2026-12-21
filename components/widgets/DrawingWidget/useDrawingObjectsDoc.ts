@@ -157,9 +157,9 @@ export const useDrawingObjectsDoc = ({
             widgetId,
             pageId,
           });
-          newEntry.lastObjects = [];
+          if (readOnlyOwner) newEntry.lastObjects = [];
           for (const sub of newEntry.subscribers) {
-            sub.setObjects([]);
+            if (readOnlyOwner) sub.setObjects([]);
             sub.setLoading(false);
           }
         }
@@ -200,7 +200,7 @@ export const useDrawingObjectsDoc = ({
         activeSubsByContext.delete(ctxKey);
       });
     };
-  }, [inShare, uid, sourceDashboardId, widgetId, pageId]);
+  }, [inShare, readOnlyOwner, uid, sourceDashboardId, widgetId, pageId]);
 
   const buildDocRef = useCallback(
     (objectId: string) => {
