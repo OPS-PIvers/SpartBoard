@@ -19,6 +19,15 @@ const responses = [
       'junk',
     ],
   },
+  {
+    status: 'completed',
+    completedAttempts: 2,
+    answers: [
+      { questionId: 'q1', answer: 'A', takeIndex: 1 },
+      { questionId: 'q1', answer: 'B', takeIndex: 0 },
+      { questionId: 'q2', answer: 'C', isCorrect: true },
+    ],
+  },
 ];
 
 const grades = [

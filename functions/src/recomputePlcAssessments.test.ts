@@ -299,13 +299,19 @@ describe('parseCompletedResponse manual grades', () => {
 describe('recomputeOnePlcAssessment with quiz grade docs', () => {
   const aggregateOf = async (overrides: Record<string, StubData>) => {
     const stub = seedPipeline(overrides);
+    stub.updateTimes.set('quiz_sessions/sess-a/responses/r1', NOW);
+    stub.updateTimes.set('quiz_sessions/sess-a/grades/r1', NOW);
     await recomputeOnePlcAssessment(stub.db as unknown as Db, 'plc-1', 'grp-1');
     return stub.get('plcs/plc-1/aggregates/grp-1');
   };
   const moved = (score: number, attempt = 0): Record<string, StubData> => {
-    const base = seedPipeline().get('quiz_sessions/sess-a/responses/r1');
+    const base = Object.fromEntries(
+      Object.entries(
+        seedPipeline().get('quiz_sessions/sess-a/responses/r1') ?? {}
+      ).filter(([k]) => k !== 'score')
+    );
     return {
-      'quiz_sessions/sess-a/responses/r1': { ...base, score: null },
+      'quiz_sessions/sess-a/responses/r1': base,
       'quiz_sessions/sess-a/grades/r1': { score, attempt, updatedAt: NOW },
     };
   };

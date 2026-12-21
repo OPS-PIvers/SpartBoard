@@ -1286,6 +1286,8 @@ describe('quiz grade docs', () => {
         [RESPONSE]: completed(),
         [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 5 },
       });
+      newShape.updateTimes.set(GRADE, NOW - 1);
+      newShape.updateTimes.set(RESPONSE, NOW - 1);
       const oldRow = await rowOf(oldShape, via);
       expect(oldRow).toMatchObject({ rawPct: 50, points: 1 });
       expect(await rowOf(newShape, via)).toMatchObject({
@@ -1312,14 +1314,22 @@ describe('quiz grade docs', () => {
       expect(await rowOf(stub, via)).toMatchObject({ rawPct: 50 });
     });
 
-    it(`prefers a grade doc written with the response (${via})`, async () => {
+    it(`keeps the response's own score when both are written together (${via})`, async () => {
       const stub = seed({
         [RESPONSE]: completed({ score: 50 }),
         [GRADE]: { score: 90, attempt: 1, updatedAt: NOW - 5 },
       });
       stub.updateTimes.set(GRADE, NOW - 1);
       stub.updateTimes.set(RESPONSE, NOW - 1);
-      expect(await rowOf(stub, via)).toMatchObject({ rawPct: 90 });
+      expect(await rowOf(stub, via)).toMatchObject({ rawPct: 50 });
+    });
+
+    it(`reads the response when write times are unknown (${via})`, async () => {
+      const stub = seed({
+        [RESPONSE]: completed(),
+        [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 5 },
+      });
+      expect(await rowOf(stub, via)).toMatchObject({ rawPct: 100 });
     });
   }
 });

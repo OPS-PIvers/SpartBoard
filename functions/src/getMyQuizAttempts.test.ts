@@ -145,18 +145,24 @@ describe('handleGetMyQuizAttempts', () => {
         [`${RESPONSE}/attempts/2`]: copy(2, answers, { score: 75, grading }),
       })
     );
-    const newShape = await call(
-      seed({
-        ...live,
-        [`${RESPONSE}/attempts/2`]: copy(2, answers, { grading: {} }),
-        'quiz_sessions/qs1/grades/u1': {
-          score: 75,
-          grading,
-          attempt: 2,
-          updatedAt: T,
-        },
-      })
+    const unscored = Object.fromEntries(
+      Object.entries(copy(2, answers)).filter(
+        ([k]) => k !== 'score' && k !== 'grading'
+      )
     );
+    const newStub = seed({
+      ...live,
+      [`${RESPONSE}/attempts/2`]: unscored,
+      'quiz_sessions/qs1/grades/u1': {
+        score: 75,
+        grading,
+        attempt: 2,
+        updatedAt: T,
+      },
+    });
+    newStub.updateTimes.set(RESPONSE, T);
+    newStub.updateTimes.set('quiz_sessions/qs1/grades/u1', T);
+    const newShape = await call(newStub);
     expect(oldShape.attempts[1]).toMatchObject({ score: 75, grading });
     expect(newShape).toEqual(oldShape);
   });

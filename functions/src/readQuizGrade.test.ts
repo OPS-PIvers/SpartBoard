@@ -26,48 +26,104 @@ const gradeDoc = {
   attempt: 1,
   updatedAt: 100,
 };
+const together = { responseAt: 100, gradeAt: 100 };
 
 describe('readQuizGrade', () => {
   it('gives old-shape and new-shape responses the same grade', () => {
-    expect(readQuizGrade(newShape, gradeDoc)).toEqual(oldShape);
-    expect(readQuizGrade(oldShape, gradeDoc)).toEqual(oldShape);
-    expect(readQuizGrade(oldShape, null)).toEqual(oldShape);
+    expect(readQuizGrade(newShape, gradeDoc, together)).toEqual(oldShape);
+    expect(readQuizGrade(oldShape, gradeDoc, together)).toBe(oldShape);
+    expect(readQuizGrade(oldShape, null, together)).toBe(oldShape);
+  });
+
+  it('reads a response that holds its own grade exactly as it is', () => {
+    const differs = {
+      ...gradeDoc,
+      score: 90,
+      scorePoints: { earned: 9, possible: 10, attempt: 1 },
+      grading: { q2: { points: 5 } },
+      isCorrect: { q1: false, q2: true },
+    };
+    const unscored = { ...oldShape, score: null };
+    expect(readQuizGrade(oldShape, differs, together)).toBe(oldShape);
+    expect(readQuizGrade(unscored, differs, together)).toBe(unscored);
+  });
+
+  it('keeps the response after a reopen, a resubmit and one written grade', () => {
+    const resubmitted = {
+      status: 'completed',
+      completedAttempts: 2,
+      score: null,
+      answers,
+      grading: { q2: { points: 1 } },
+    };
+    const staleThenMerged = {
+      score: 40,
+      isCorrect: { q1: false, q2: false },
+      grading: { q2: { points: 1 } },
+      attempt: 2,
+      updatedAt: 300,
+    };
+    expect(
+      readQuizGrade(resubmitted, staleThenMerged, {
+        responseAt: 300,
+        gradeAt: 300,
+      })
+    ).toBe(resubmitted);
   });
 
   it('reads the response after a retake', () => {
-    const retake = { ...oldShape, completedAttempts: 2, score: 75 };
-    expect(readQuizGrade(retake, gradeDoc)).toBe(retake);
+    const retake = { ...newShape, completedAttempts: 2 };
+    expect(readQuizGrade(retake, gradeDoc, together)).toBe(retake);
   });
 
   it('reads the response before it is submitted', () => {
-    const open = { ...oldShape, status: 'in-progress', score: null };
-    expect(readQuizGrade(open, gradeDoc)).toBe(open);
+    const open = { ...newShape, status: 'in-progress' };
+    expect(readQuizGrade(open, gradeDoc, together)).toBe(open);
   });
 
-  it('lets a later regrade on the response win over a stale grade doc', () => {
-    const regraded = { ...oldShape, score: 90 };
+  it('reads the response when the grade doc is older or its time is unknown', () => {
     expect(
-      readQuizGrade(regraded, gradeDoc, { responseAt: 200, gradeAt: 150 })
-    ).toBe(regraded);
-    expect(readQuizGrade(regraded, gradeDoc, { responseAt: 200 })).toBe(
-      regraded
+      readQuizGrade(newShape, gradeDoc, { responseAt: 200, gradeAt: 150 })
+    ).toBe(newShape);
+    expect(readQuizGrade(newShape, gradeDoc, { responseAt: 200 })).toBe(
+      newShape
     );
-    expect(
-      readQuizGrade(regraded, gradeDoc, { responseAt: 200, gradeAt: 200 })
-    ).toMatchObject({ score: 50 });
+    expect(readQuizGrade(newShape, gradeDoc, { gradeAt: 200 })).toBe(newShape);
+    expect(readQuizGrade(newShape, gradeDoc)).toBe(newShape);
   });
 
-  it('falls back to the response for each key the grade doc lacks', () => {
-    const partial = { grading: { q3: { points: 2 } }, attempt: 1 };
-    expect(readQuizGrade(oldShape, partial)).toEqual({
+  it('takes only the grading keys the response lacks', () => {
+    const partial = {
+      grading: { q2: { points: 9 }, q3: { points: 2 } },
+      attempt: 1,
+    };
+    expect(readQuizGrade(oldShape, partial, together)).toEqual({
       ...oldShape,
       grading: { q2: { points: 0 }, q3: { points: 2 } },
     });
   });
 
+  it('marks only the latest take of a repeated question', () => {
+    const takes = {
+      status: 'completed',
+      completedAttempts: 1,
+      answers: [
+        { questionId: 'q1', answer: 'B', takeIndex: 0 },
+        { questionId: 'q1', answer: 'A', takeIndex: 1 },
+      ],
+    };
+    expect(
+      readQuizGrade(takes, { attempt: 1, isCorrect: { q1: true } }, together)
+        .answers
+    ).toEqual([
+      { questionId: 'q1', answer: 'B', takeIndex: 0 },
+      { questionId: 'q1', answer: 'A', takeIndex: 1, isCorrect: true },
+    ]);
+  });
+
   it('counts a response with no attempt count as attempt 0', () => {
-    const first = { status: 'completed', score: 10 };
-    expect(quizGradeApplies(first, { attempt: 0, score: 20 })).toBe(true);
-    expect(quizGradeApplies(first, { score: 20 })).toBe(false);
+    const first = { status: 'completed' };
+    expect(quizGradeApplies(first, { attempt: 0 }, together)).toBe(true);
+    expect(quizGradeApplies(first, {}, together)).toBe(false);
   });
 });

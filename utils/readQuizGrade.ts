@@ -21,18 +21,46 @@ export function quizGradeApplies(
   const attempt = finite(response.completedAttempts) ?? 0;
   if (grade.attempt !== attempt) return false;
   const responseAt = finite(times.responseAt);
-  if (responseAt === null) return true;
-  const gradeAt = finite(times.gradeAt) ?? finite(grade.updatedAt);
-  return gradeAt !== null && gradeAt >= responseAt;
+  const gradeAt = finite(times.gradeAt);
+  return responseAt !== null && gradeAt !== null && gradeAt >= responseAt;
 }
 
-function withVerdicts(answers: unknown, isCorrect: Doc): unknown {
-  if (!Array.isArray(answers)) return answers;
-  return (answers as unknown[]).map((a) => {
-    if (!isRecord(a) || typeof a.questionId !== 'string') return a;
-    const verdict = isCorrect[a.questionId];
-    return typeof verdict === 'boolean' ? { ...a, isCorrect: verdict } : a;
+function representativeIndexes(answers: unknown[]): Map<string, number> {
+  const best = new Map<string, { index: number; take: number }>();
+  answers.forEach((a, index) => {
+    if (!isRecord(a) || typeof a.questionId !== 'string') return;
+    const take = finite(a.takeIndex) ?? 0;
+    const prev = best.get(a.questionId);
+    if (!prev || take >= prev.take) best.set(a.questionId, { index, take });
   });
+  return new Map([...best].map(([id, b]) => [id, b.index]));
+}
+
+function withVerdicts(answers: unknown, isCorrect: Doc): unknown[] | null {
+  if (!Array.isArray(answers)) return null;
+  const list = answers as unknown[];
+  const representative = representativeIndexes(list);
+  let added = false;
+  const out = list.map((a, index) => {
+    if (!isRecord(a) || typeof a.questionId !== 'string') return a;
+    if (representative.get(a.questionId) !== index) return a;
+    if (has(a, 'isCorrect')) return a;
+    const verdict = isCorrect[a.questionId];
+    if (typeof verdict !== 'boolean') return a;
+    added = true;
+    return { ...a, isCorrect: verdict };
+  });
+  return added ? out : null;
+}
+
+function has(doc: Doc, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(doc, key);
+}
+
+function missingKeys(own: unknown, fromGrade: Doc): Doc | null {
+  const base = isRecord(own) ? own : {};
+  const added = Object.entries(fromGrade).filter(([key]) => !has(base, key));
+  return added.length > 0 ? { ...base, ...Object.fromEntries(added) } : null;
 }
 
 export function readQuizGrade(
@@ -41,15 +69,19 @@ export function readQuizGrade(
   times: QuizGradeWriteTimes = {}
 ): Doc {
   if (!quizGradeApplies(response, grade, times)) return response;
-  const out: Doc = { ...response };
-  if (finite(grade.score) !== null) out.score = grade.score;
-  if (isRecord(grade.scorePoints)) out.scorePoints = grade.scorePoints;
-  if (isRecord(grade.grading))
-    out.grading = {
-      ...(isRecord(response.grading) ? response.grading : {}),
-      ...grade.grading,
-    };
-  if (isRecord(grade.isCorrect))
-    out.answers = withVerdicts(response.answers, grade.isCorrect);
-  return out;
+  const patch: Doc = {};
+  if (!has(response, 'score') && finite(grade.score) !== null)
+    patch.score = grade.score;
+  if (!has(response, 'scorePoints') && isRecord(grade.scorePoints))
+    patch.scorePoints = grade.scorePoints;
+  const grading = isRecord(grade.grading)
+    ? missingKeys(response.grading, grade.grading)
+    : null;
+  if (grading) patch.grading = grading;
+  const answers =
+    !has(response, 'score') && isRecord(grade.isCorrect)
+      ? withVerdicts(response.answers, grade.isCorrect)
+      : null;
+  if (answers) patch.answers = answers;
+  return Object.keys(patch).length > 0 ? { ...response, ...patch } : response;
 }
