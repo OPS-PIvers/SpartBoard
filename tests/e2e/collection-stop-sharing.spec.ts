@@ -62,6 +62,7 @@ test.describe('Collections: Stop sharing a Synced collection', () => {
       timeout: 10000,
     });
     await page.keyboard.press('Escape');
+    await expect(shareDialog).toBeHidden({ timeout: 5000 });
 
     menu = await openCollectionMenu(page, 'Stop Test Coll');
     await expect(
