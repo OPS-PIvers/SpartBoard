@@ -1859,7 +1859,7 @@ describe('DashboardContext Sharing Logic', () => {
           ...linked,
           annotationOverlay: overlay(['host-stroke']),
           updatedBy: 'other-user',
-        });
+        } as unknown as Dashboard);
       });
       await waitFor(() =>
         expect(captured?.annotationOverlay?.objects).toHaveLength(1)
@@ -1869,7 +1869,7 @@ describe('DashboardContext Sharing Logic', () => {
           ...linked,
           annotationOverlay: overlay([]),
           updatedBy: 'other-user',
-        });
+        } as unknown as Dashboard);
       });
       await waitFor(() =>
         expect(captured?.annotationOverlay?.objects ?? []).toHaveLength(0)
@@ -2014,7 +2014,7 @@ describe('DashboardContext Sharing Logic', () => {
               updatedAt: 99,
             },
             updatedBy: 'other-user',
-          });
+          } as unknown as Dashboard);
       });
 
       await waitFor(() => {
@@ -2116,7 +2116,7 @@ describe('DashboardContext Sharing Logic', () => {
               updatedAt: 99,
             },
             updatedBy: 'other-user',
-          });
+          } as unknown as Dashboard);
       });
 
       await waitFor(() => {
@@ -2219,7 +2219,7 @@ describe('DashboardContext Sharing Logic', () => {
               updatedAt: 99,
             },
             updatedBy: 'other-user',
-          });
+          } as unknown as Dashboard);
       });
 
       await waitFor(() => {
@@ -2442,7 +2442,7 @@ describe('DashboardContext Sharing Logic', () => {
               updatedAt: 50,
             },
             updatedBy: 'other-user',
-          });
+          } as unknown as Dashboard);
       });
       await waitFor(() => {
         const ids = (captured?.annotationOverlay?.objects ?? []).map(
@@ -2479,7 +2479,7 @@ describe('DashboardContext Sharing Logic', () => {
               updatedAt: 99,
             },
             updatedBy: 'other-user',
-          });
+          } as unknown as Dashboard);
       });
 
       await waitFor(() => {
@@ -2548,7 +2548,7 @@ describe('DashboardContext Sharing Logic', () => {
             ...linked,
             annotationOverlay: { objects: [], updatedAt: 99 },
             updatedBy: 'other-user',
-          });
+          } as unknown as Dashboard);
       });
 
       await waitFor(() => {
@@ -2639,7 +2639,7 @@ describe('DashboardContext Sharing Logic', () => {
             ...linked,
             widgets: [],
             updatedBy: 'other-user',
-          });
+          } as unknown as Dashboard);
       });
 
       await waitFor(() => expect(canUndo).toBe(false));
@@ -2730,7 +2730,7 @@ describe('DashboardContext Sharing Logic', () => {
             ...linked,
             widgets: remoteWidgets,
             updatedBy: 'other-user',
-          });
+          } as unknown as Dashboard);
       });
       await act(async () => {
         await Promise.resolve();
