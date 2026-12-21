@@ -7,7 +7,12 @@ import {
 } from './config';
 
 type Firestore = admin.firestore.Firestore;
-type WriteBatch = admin.firestore.WriteBatch;
+export interface DocWriter {
+  set: (
+    ref: admin.firestore.DocumentReference,
+    data: admin.firestore.DocumentData
+  ) => unknown;
+}
 
 export type ItemType =
   | 'flashcard_set'
@@ -111,7 +116,7 @@ export interface ActivityEntry {
 
 export function logActivity(
   ctx: ToolContext,
-  batch: WriteBatch,
+  batch: DocWriter,
   entry: ActivityEntry,
   now = Date.now()
 ): void {
@@ -128,7 +133,7 @@ export function logActivity(
 
 export function snapshotRevision(
   ctx: ToolContext,
-  batch: WriteBatch,
+  batch: DocWriter,
   input: {
     itemType: ItemType;
     itemId: string;
