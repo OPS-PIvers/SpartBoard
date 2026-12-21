@@ -4397,12 +4397,22 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           const connectionsChanged =
             stableStringify(connections ?? []) !==
             stableStringify(x.connections ?? []);
+          const hostDashboardId =
+            x.linkedShareRole !== 'viewer'
+              ? x.linkedShareHostDashboardId
+              : (remote.intendedMode === 'synced' ||
+                    remote.intendedMode === 'view-only') &&
+                  typeof remote.hostDashboardId === 'string' &&
+                  remote.hostDashboardId
+                ? remote.hostDashboardId
+                : undefined;
           const next: Dashboard = {
             ...x,
             widgets,
             background,
             globalStyle,
             settings,
+            linkedShareHostDashboardId: hostDashboardId,
             ...(connectionsChanged && { connections }),
             annotationOverlay: remote.annotationOverlay
               ? {
@@ -4428,6 +4438,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
               : x.annotationOverlay,
             linkedShareEnded: false,
           };
+          if (!hostDashboardId) delete next.linkedShareHostDashboardId;
           lastMirroredRef.current.set(
             shareId,
             serializeForShare(
@@ -4453,6 +4464,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             globalStyle === x.globalStyle &&
             settings === x.settings &&
             !connectionsChanged &&
+            hostDashboardId === x.linkedShareHostDashboardId &&
             stableStringify(next.annotationOverlay ?? null) ===
               stableStringify(x.annotationOverlay ?? null) &&
             !x.linkedShareEnded
@@ -4580,6 +4592,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         linkedShareRole: undefined,
         linkedShareHostName: undefined,
         linkedShareHostUid: undefined,
+        linkedShareHostDashboardId: undefined,
         linkedShareEnded: undefined,
       };
       setDashboards((prev) =>
@@ -4591,6 +4604,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           linkedShareRole: deleteField(),
           linkedShareHostName: deleteField(),
           linkedShareHostUid: deleteField(),
+          linkedShareHostDashboardId: deleteField(),
           linkedShareEnded: deleteField(),
         });
       } catch (err) {
@@ -5849,6 +5863,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             linkedShareRole: undefined,
             linkedShareHostName: undefined,
             linkedShareHostUid: undefined,
+            linkedShareHostDashboardId: undefined,
             linkedShareEnded: undefined,
           };
       setDashboards((prev) =>

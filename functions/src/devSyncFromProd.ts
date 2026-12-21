@@ -56,6 +56,7 @@ export const DROPPED_FIELDS: Record<string, readonly string[]> = {
     'linkedShareRole',
     'linkedShareHostName',
     'linkedShareHostUid',
+    'linkedShareHostDashboardId',
     'linkedShareEnded',
   ],
   collections: [

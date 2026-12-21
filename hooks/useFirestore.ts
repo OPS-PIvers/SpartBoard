@@ -62,6 +62,7 @@ export type SharedBoardSnapshot = Dashboard & {
   intendedMode?: SharedBoardIntendedMode;
   linkedCollectionId?: string;
   originalAuthor?: string;
+  hostDashboardId?: string;
   participants?: Record<string, SharedBoardParticipant>;
 };
 
@@ -757,6 +758,9 @@ export const useFirestore = (
             ...(intendedMode ? { intendedMode } : {}),
             ...(plcId ? { plcId } : {}),
             ...(linkedCollectionId ? { linkedCollectionId } : {}),
+            ...(intendedMode === 'synced' || intendedMode === 'view-only'
+              ? { hostDashboardId: dashboard.id }
+              : {}),
           },
           shareId
         );
@@ -769,6 +773,7 @@ export const useFirestore = (
         linkedShareRole: _lsr,
         linkedShareHostName: _lsh,
         linkedShareHostUid: _lshu,
+        linkedShareHostDashboardId: _lshd,
         linkedShareEnded: _lse,
         ...data
       } = await hydrateBoardMiniApps(dashboard, userId ?? undefined);
@@ -887,6 +892,7 @@ export const useFirestore = (
         linkedShareRole: _lsr,
         linkedShareHostName: _lsh,
         linkedShareHostUid: _lshu,
+        linkedShareHostDashboardId: _lshd,
         linkedShareEnded: _lse,
         ...data
       } = await hydrateBoardMiniApps(
@@ -946,6 +952,7 @@ export const useFirestore = (
           linkedShareRole: _lsr,
           linkedShareHostName: _lsh,
           linkedShareHostUid: _lshu,
+          linkedShareHostDashboardId: _lshd,
           linkedShareEnded: _lse,
           triggerClaims: _tc,
           ...patch
@@ -961,7 +968,11 @@ export const useFirestore = (
 
       if (!userId) return undefined;
       const docRef = doc(db, 'shared_boards', shareId);
-      const toPatch = (raw: Dashboard, serverWidgets?: unknown) => {
+      const toPatch = (
+        raw: Dashboard,
+        serverWidgets?: unknown,
+        serverMode?: unknown
+      ) => {
         const cacheFilled = fillBoardMiniAppsFromCache(raw, userId);
         const board =
           raw.linkedShareRole === 'owner'
@@ -973,6 +984,7 @@ export const useFirestore = (
           linkedShareRole: _lsr,
           linkedShareHostName: _lsh,
           linkedShareHostUid: _lshu,
+          linkedShareHostDashboardId: _lshd,
           linkedShareEnded: _lse,
           triggerClaims: _tc,
           ...patch
@@ -980,7 +992,8 @@ export const useFirestore = (
         return {
           ...patch,
           ...shareConnectionFields(board),
-          ...(board.linkedShareRole === 'owner'
+          ...(board.linkedShareRole === 'owner' &&
+          (serverMode === 'synced' || serverMode === 'view-only')
             ? { hostDashboardId: board.id }
             : {}),
           updatedAt: Date.now(),
@@ -1006,8 +1019,12 @@ export const useFirestore = (
       try {
         return await runTransaction(db, async (tx) => {
           const snap = await tx.get(docRef);
-          const written = withServer(snap.exists() ? snap.data() : null);
-          tx.update(docRef, toPatch(written, snap.data()?.widgets));
+          const serverData = snap.exists() ? snap.data() : null;
+          const written = withServer(serverData);
+          tx.update(
+            docRef,
+            toPatch(written, serverData?.widgets, serverData?.intendedMode)
+          );
           return written;
         });
       } catch (err) {

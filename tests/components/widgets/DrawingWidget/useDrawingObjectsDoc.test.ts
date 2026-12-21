@@ -382,4 +382,105 @@ describe('useDrawingObjectsDoc', () => {
       expect(deleteDocMock).not.toHaveBeenCalled();
     });
   });
+
+  it('shows an empty, loaded canvas on remount after a denied read', () => {
+    let errorCb: ((err: unknown) => void) | undefined;
+    onSnapshotMock = vi.fn(
+      (_ref: unknown, _next: unknown, err: (e: unknown) => void) => {
+        errorCb = err;
+        return () => undefined;
+      }
+    );
+    const opts = {
+      dashboardId: 'viewer-board',
+      widgetId: 'w-denied',
+      pageId: 'pA',
+      ownerUid: 'host',
+      ownerDashboardId: 'host-board',
+    };
+    const first = renderHook(() => useDrawingObjectsDoc(opts));
+    act(() => errorCb?.(new Error('permission-denied')));
+    expect(first.result.current.loading).toBe(false);
+    const second = renderHook(() => useDrawingObjectsDoc(opts));
+    expect(second.result.current.loading).toBe(false);
+    expect(second.result.current.objects).toEqual([]);
+  });
+
+  describe('synced board viewer', () => {
+    it('subscribes to the host path, shows the host objects and makes no writes', async () => {
+      const { result } = renderHook(() =>
+        useDrawingObjectsDoc({
+          dashboardId: 'viewer-board',
+          widgetId: 'w-viewer-1',
+          pageId: 'pA',
+          ownerUid: 'host',
+          ownerDashboardId: 'host-board',
+        })
+      );
+      expect(onSnapshotMock).toHaveBeenCalledTimes(1);
+      act(() => {
+        emitSnapshot(colPath('host', 'host-board', 'w-viewer-1', 'pA'), [
+          pathObj({ id: 'host-stroke' }),
+        ]);
+      });
+      expect(result.current.objects.map((o) => o.id)).toEqual(['host-stroke']);
+      expect(
+        snapshotCallbacks.has(colPath('u1', 'viewer-board', 'w-viewer-1', 'pA'))
+      ).toBe(false);
+      await act(async () => {
+        await result.current.addObject(pathObj({ id: 'x' }));
+        await result.current.updateObject(pathObj({ id: 'host-stroke' }));
+        await result.current.removeObject('host-stroke');
+        await result.current.clear();
+      });
+      expect(setDocMock).not.toHaveBeenCalled();
+      expect(deleteDocMock).not.toHaveBeenCalled();
+      expect(writeBatchMock).not.toHaveBeenCalled();
+    });
+
+    it('reads the viewer own path once the owner options are dropped', async () => {
+      const { rerender } = renderHook(
+        ({ owned }: { owned: boolean }) =>
+          useDrawingObjectsDoc({
+            dashboardId: 'viewer-board',
+            widgetId: 'w-viewer-2',
+            pageId: 'pA',
+            ownerUid: owned ? 'host' : null,
+            ownerDashboardId: owned ? 'host-board' : null,
+          }),
+        { initialProps: { owned: true } }
+      );
+      expect(
+        snapshotCallbacks.has(colPath('host', 'host-board', 'w-viewer-2', 'pA'))
+      ).toBe(true);
+      const unsubscribesBefore = unsubscribeSpy.mock.calls.length;
+      rerender({ owned: false });
+      await waitFor(() =>
+        expect(unsubscribeSpy.mock.calls.length).toBeGreaterThan(
+          unsubscribesBefore
+        )
+      );
+      expect(
+        snapshotCallbacks.has(colPath('host', 'host-board', 'w-viewer-2', 'pA'))
+      ).toBe(false);
+      expect(
+        snapshotCallbacks.has(colPath('u1', 'viewer-board', 'w-viewer-2', 'pA'))
+      ).toBe(true);
+    });
+
+    it('reads the own path when only one owner option is given', () => {
+      renderHook(() =>
+        useDrawingObjectsDoc({
+          dashboardId: 'viewer-board',
+          widgetId: 'w-viewer-3',
+          pageId: 'pA',
+          ownerUid: 'host',
+          ownerDashboardId: null,
+        })
+      );
+      expect(
+        snapshotCallbacks.has(colPath('u1', 'viewer-board', 'w-viewer-3', 'pA'))
+      ).toBe(true);
+    });
+  });
 });

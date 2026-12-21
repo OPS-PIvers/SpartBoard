@@ -70,6 +70,7 @@ import { DRAWING_DEFAULTS } from './constants';
 import { useDrawingCanvas } from './useDrawingCanvas';
 import { migrateDrawingConfig, nextZ } from '@/utils/migrateDrawingConfig';
 import { deleteDrawingPageSubcollection } from '@/utils/deleteDrawingPageSubcollection';
+import { drawingSourceFor } from '@/utils/drawingSourceFor';
 import { hydrateDrawingPagesFromSubcollection } from '@/utils/hydrateDrawingPages';
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
@@ -195,6 +196,7 @@ export const DrawingWidget: React.FC<{
   const activePage: DrawingPage = pages[currentPage] ?? pages[0];
 
   const dashboardId = activeDashboard?.id ?? null;
+  const { ownerUid, ownerDashboardId } = drawingSourceFor(activeDashboard);
   const {
     objects: subcollectionObjects,
     addObject: subAddObject,
@@ -206,6 +208,8 @@ export const DrawingWidget: React.FC<{
     dashboardId,
     widgetId: widget.id,
     pageId: activePage.id,
+    ownerUid,
+    ownerDashboardId,
   });
 
   const objects: DrawableObject[] = config.subcollectionMigrated
@@ -813,14 +817,15 @@ export const DrawingWidget: React.FC<{
     if (!config.subcollectionMigrated) {
       return pages;
     }
-    const uid = user?.uid;
-    if (!uid || !dashboardId) {
+    const uid = ownerUid ?? user?.uid;
+    const sourceDashboardId = ownerDashboardId ?? dashboardId;
+    if (!uid || !sourceDashboardId) {
       throw new Error('Drawing content is unavailable for export.');
     }
     return hydrateDrawingPagesFromSubcollection({
       db,
       uid,
-      dashboardId,
+      dashboardId: sourceDashboardId,
       widgetId: widget.id,
       pages,
       livePageId: activePage.id,
@@ -832,6 +837,8 @@ export const DrawingWidget: React.FC<{
     activePage.id,
     objects,
     user?.uid,
+    ownerUid,
+    ownerDashboardId,
     dashboardId,
     widget.id,
   ]);
