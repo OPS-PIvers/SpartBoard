@@ -6,12 +6,15 @@ import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
 import {
   CLASS_NOT_TAUGHT_MESSAGE,
+  refusedAddedClassTargets,
   unverifiedClassIds,
 } from './verifiedClassList';
 import {
+  dropRefusedClassTargets,
   effectiveWallClassIds,
   memberClassMap,
   ownerClassIds,
+  type RefuseAddedClassTargets,
 } from './activityWallClasses';
 
 const MAX_ID_LENGTH = 128;
@@ -66,6 +69,7 @@ export interface SharedWallEditDeps {
     uid: string,
     ids: readonly string[]
   ) => Promise<string[]>;
+  refusedOwnerClassTargets?: (ownerUid: string) => RefuseAddedClassTargets;
 }
 
 function invalid(message: string): never {
@@ -284,6 +288,10 @@ export async function handleSaveSharedActivityWall(
   const checkClasses =
     deps.unverifiedClassIds ??
     ((uid: string, ids: readonly string[]) => unverifiedClassIds(db, uid, ids));
+  const refuseOwnerClasses =
+    deps.refusedOwnerClassTargets?.(input.ownerUid) ??
+    ((next: readonly string[], previous: readonly string[]) =>
+      refusedAddedClassTargets(db, input.ownerUid, next, previous));
   const shareRef = db.collection('shared_boards').doc(input.shareId);
   const sessionRef = db
     .collection('activity_wall_sessions')
@@ -360,6 +368,13 @@ export async function handleSaveSharedActivityWall(
       patch.memberClassIds = members;
       sessionPatch.memberClassIds = members;
       sessionPatch.classIds = classIds;
+      const refused = await dropRefusedClassTargets(
+        sessionPatch,
+        sessionSnap.data(),
+        refuseOwnerClasses,
+        input.myClassIds
+      );
+      classIds = classIds.filter((id) => !refused.includes(id));
     }
 
     if (Object.keys(patch).length === 0) return { classIds };

@@ -354,6 +354,40 @@ describe('useActivityWallLibrary — saveActivity', () => {
     expect(payload.rosterIds).toEqual(['roster-1']);
   });
 
+  it("keeps colleagues' classes while the owner targets classes", async () => {
+    mockOnSnapshot.mockReturnValue(() => undefined);
+    const { result } = renderHook(() => useActivityWallLibrary(USER_UID));
+
+    await act(async () => {
+      await result.current.saveActivity(
+        baseEntry({
+          classIds: ['class-a'],
+          memberClassIds: { 'colleague-1': ['class-c'] },
+        })
+      );
+    });
+
+    const payload = mockSetDoc.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(payload.memberClassIds).toEqual({ 'colleague-1': ['class-c'] });
+  });
+
+  it("drops colleagues' classes when the owner turns class targeting off", async () => {
+    mockOnSnapshot.mockReturnValue(() => undefined);
+    const { result } = renderHook(() => useActivityWallLibrary(USER_UID));
+
+    await act(async () => {
+      await result.current.saveActivity(
+        baseEntry({
+          classIds: [],
+          memberClassIds: { 'colleague-1': ['class-c'] },
+        })
+      );
+    });
+
+    const payload = mockSetDoc.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(payload).not.toHaveProperty('memberClassIds');
+  });
+
   it('throws and does not write when there is no signed-in user', async () => {
     const { result } = renderHook(() => useActivityWallLibrary(undefined));
 

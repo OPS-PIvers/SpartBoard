@@ -66,6 +66,14 @@ function makeDeps(docs: Record<string, Doc>): SharedWallEditDeps {
         Array.isArray(list) ? ids.filter((id) => !list.includes(id)) : []
       );
     },
+    refusedOwnerClassTargets: (ownerUid) => (next, previous) => {
+      const list = docs[`verified_classes/${ownerUid}`]?.ids;
+      return Promise.resolve(
+        Array.isArray(list)
+          ? next.filter((id) => !previous.includes(id) && !list.includes(id))
+          : []
+      );
+    },
   };
 }
 
@@ -214,6 +222,26 @@ describe('handleSaveSharedActivityWall', () => {
       input({ changes: {}, myClassIds: [] })
     );
     expect(cleared.classIds).toEqual(['class-a']);
+  });
+
+  it("drops owner classes that are new to the session and missing from the owner's list", async () => {
+    const docs = seed({
+      entry: {
+        classIds: ['class-a', 'class-forged'],
+        memberClassIds: { 'other-teacher': ['class-o', 'class-planted'] },
+      },
+      session: { classIds: ['class-a', 'class-o'] },
+    });
+    docs['verified_classes/owner-1'] = { ids: ['class-a'] };
+    docs['verified_classes/colleague-1'] = { ids: ['class-c'] };
+    const result = await handleSaveSharedActivityWall(
+      makeDeps(docs),
+      caller(),
+      input({ changes: {}, myClassIds: ['class-c'] })
+    );
+    expect(result.classIds).toEqual(['class-a', 'class-o', 'class-c']);
+    expect(docs[SESSION].classIds).toEqual(['class-a', 'class-o', 'class-c']);
+    expect(docs[ENTRY].classIds).toEqual(['class-a', 'class-forged']);
   });
 
   it("clearing the colleague's classes never touches the owner's", async () => {
