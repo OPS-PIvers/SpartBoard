@@ -157,7 +157,9 @@ export const useDrawingObjectsDoc = ({
             widgetId,
             pageId,
           });
+          newEntry.lastObjects = [];
           for (const sub of newEntry.subscribers) {
+            sub.setObjects([]);
             sub.setLoading(false);
           }
         }

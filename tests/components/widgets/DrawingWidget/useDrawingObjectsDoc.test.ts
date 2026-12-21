@@ -383,6 +383,29 @@ describe('useDrawingObjectsDoc', () => {
     });
   });
 
+  it('shows an empty, loaded canvas on remount after a denied read', () => {
+    let errorCb: ((err: unknown) => void) | undefined;
+    onSnapshotMock = vi.fn(
+      (_ref: unknown, _next: unknown, err: (e: unknown) => void) => {
+        errorCb = err;
+        return () => undefined;
+      }
+    );
+    const opts = {
+      dashboardId: 'viewer-board',
+      widgetId: 'w-denied',
+      pageId: 'pA',
+      ownerUid: 'host',
+      ownerDashboardId: 'host-board',
+    };
+    const first = renderHook(() => useDrawingObjectsDoc(opts));
+    act(() => errorCb?.(new Error('permission-denied')));
+    expect(first.result.current.loading).toBe(false);
+    const second = renderHook(() => useDrawingObjectsDoc(opts));
+    expect(second.result.current.loading).toBe(false);
+    expect(second.result.current.objects).toEqual([]);
+  });
+
   describe('synced board viewer', () => {
     it('subscribes to the host path, shows the host objects and makes no writes', async () => {
       const { result } = renderHook(() =>
@@ -415,7 +438,7 @@ describe('useDrawingObjectsDoc', () => {
       expect(writeBatchMock).not.toHaveBeenCalled();
     });
 
-    it('reads the viewer own path once the owner options are dropped', () => {
+    it('reads the viewer own path once the owner options are dropped', async () => {
       const { rerender } = renderHook(
         ({ owned }: { owned: boolean }) =>
           useDrawingObjectsDoc({
@@ -430,7 +453,16 @@ describe('useDrawingObjectsDoc', () => {
       expect(
         snapshotCallbacks.has(colPath('host', 'host-board', 'w-viewer-2', 'pA'))
       ).toBe(true);
+      const unsubscribesBefore = unsubscribeSpy.mock.calls.length;
       rerender({ owned: false });
+      await waitFor(() =>
+        expect(unsubscribeSpy.mock.calls.length).toBeGreaterThan(
+          unsubscribesBefore
+        )
+      );
+      expect(
+        snapshotCallbacks.has(colPath('host', 'host-board', 'w-viewer-2', 'pA'))
+      ).toBe(false);
       expect(
         snapshotCallbacks.has(colPath('u1', 'viewer-board', 'w-viewer-2', 'pA'))
       ).toBe(true);

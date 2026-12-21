@@ -363,7 +363,7 @@ describe('useFirestore – shares record the host’s board id', () => {
     expect(added).not.toHaveProperty('hostDashboardId');
   });
 
-  it('the host’s mirror write stamps it', async () => {
+  it('the host’s mirror write without a transaction leaves it as is', async () => {
     const hook = renderHook(() => useFirestore('host')).result.current;
     await hook.mirrorSharedBoard('s1', {
       ...board,
@@ -372,7 +372,30 @@ describe('useFirestore – shares record the host’s board id', () => {
     });
     const patch = (firestore.updateDoc as unknown as Fn).mock
       .calls[0][1] as unknown;
-    expect(patch).toHaveProperty('hostDashboardId', 'b1');
+    expect(patch).not.toHaveProperty('hostDashboardId');
+  });
+
+  it('the host’s mirror write does not stamp a share with no intended mode', async () => {
+    const update = vi.fn();
+    (firestore.runTransaction as unknown as Fn).mockImplementation(
+      (_db: unknown, fn: (t: unknown) => Promise<unknown>) =>
+        fn({
+          get: () =>
+            Promise.resolve({
+              exists: () => true,
+              data: () => ({ widgets: [] }),
+            }),
+          update,
+        })
+    );
+    const hook = renderHook(() => useFirestore('host')).result.current;
+    const hosts: Dashboard = {
+      ...board,
+      linkedShareId: 's1',
+      linkedShareRole: 'owner',
+    };
+    await hook.mirrorSharedBoard('s1', hosts, sharedBoardBaseline(hosts));
+    expect(update.mock.calls[0][1]).not.toHaveProperty('hostDashboardId');
   });
 
   it('the host’s mirror write stamps it in the transaction too', async () => {
@@ -383,7 +406,7 @@ describe('useFirestore – shares record the host’s board id', () => {
           get: () =>
             Promise.resolve({
               exists: () => true,
-              data: () => ({ widgets: [] }),
+              data: () => ({ widgets: [], intendedMode: 'synced' }),
             }),
           update,
         })

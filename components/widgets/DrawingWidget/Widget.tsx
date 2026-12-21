@@ -70,6 +70,7 @@ import { DRAWING_DEFAULTS } from './constants';
 import { useDrawingCanvas } from './useDrawingCanvas';
 import { migrateDrawingConfig, nextZ } from '@/utils/migrateDrawingConfig';
 import { deleteDrawingPageSubcollection } from '@/utils/deleteDrawingPageSubcollection';
+import { drawingSourceFor } from '@/utils/drawingSourceFor';
 import { hydrateDrawingPagesFromSubcollection } from '@/utils/hydrateDrawingPages';
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
@@ -195,17 +196,7 @@ export const DrawingWidget: React.FC<{
   const activePage: DrawingPage = pages[currentPage] ?? pages[0];
 
   const dashboardId = activeDashboard?.id ?? null;
-  const viewsHostDrawing =
-    activeDashboard?.linkedShareRole === 'viewer' &&
-    !activeDashboard.linkedShareEnded &&
-    !!activeDashboard.linkedShareHostUid &&
-    !!activeDashboard.linkedShareHostDashboardId;
-  const ownerUid = viewsHostDrawing
-    ? (activeDashboard.linkedShareHostUid ?? null)
-    : null;
-  const ownerDashboardId = viewsHostDrawing
-    ? (activeDashboard.linkedShareHostDashboardId ?? null)
-    : null;
+  const { ownerUid, ownerDashboardId } = drawingSourceFor(activeDashboard);
   const {
     objects: subcollectionObjects,
     addObject: subAddObject,
