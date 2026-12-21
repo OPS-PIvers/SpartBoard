@@ -156,10 +156,19 @@ function fakeReq(
     ...(cookie ? { cookie } : {}),
   };
   return {
+    method: 'POST',
     query: {},
     body: params,
     get: (h: string) => headers[h.toLowerCase()],
   };
+}
+
+function queryReq(
+  method: string,
+  params: Record<string, string>,
+  cookie?: string
+): Record<string, unknown> {
+  return { ...fakeReq({}, cookie), method, query: params, body: {} };
 }
 
 type Handler = (req: unknown, res: FakeRes) => Promise<void>;
@@ -305,5 +314,93 @@ describe('LTI launch browser binding', () => {
       expect.anything(),
       expect.objectContaining({ bindingHash: null })
     );
+  });
+});
+
+describe('LTI launch reads its token only from a form post', () => {
+  function logged(spies: { mock: { calls: unknown[][] } }[]): string {
+    return JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
+  }
+
+  it('refuses a GET carrying the token in the query string without using the state', async () => {
+    const spies = [
+      vi.spyOn(console, 'log').mockImplementation(() => {}),
+      vi.spyOn(console, 'warn').mockImplementation(() => {}),
+      vi.spyOn(console, 'error').mockImplementation(() => {}),
+    ];
+    const { state, nonce, cookie } = await startLogin();
+    const { mintLaunchCode } = await import('./stores');
+    vi.mocked(mintLaunchCode).mockClear();
+    const res = fakeRes();
+    await launch(queryReq('GET', { id_token: nonce, state }, cookie), res);
+    expect(res.statusCode).toBe(405);
+    expect(res.headers['allow']).toBe('POST');
+    expect(res.location).toBeNull();
+    expect(vi.mocked(mintLaunchCode)).not.toHaveBeenCalled();
+    expect(stateStore.has(state)).toBe(true);
+    expect(logged(spies)).not.toContain(nonce);
+    expect(logged(spies)).not.toContain(state);
+    spies.forEach((spy) => spy.mockRestore());
+
+    const ok = fakeRes();
+    await launch(fakeReq({ id_token: nonce, state }, cookie), ok);
+    expect(ok.statusCode).toBe(302);
+    expect(ok.location).toContain('lc=launch-code');
+  });
+
+  it('ignores a token in the query string of a POST', async () => {
+    const { state, nonce, cookie } = await startLogin();
+    const res = fakeRes();
+    await launch(
+      { ...queryReq('POST', { id_token: nonce, state }, cookie), body: {} },
+      res
+    );
+    expect(res.statusCode).toBe(400);
+    expect(res.location).toBeNull();
+    expect(stateStore.has(state)).toBe(true);
+  });
+
+  it('takes the form body over a query string token on a POST', async () => {
+    const { state, nonce, cookie } = await startLogin();
+    const res = fakeRes();
+    await launch(
+      {
+        ...fakeReq({ id_token: nonce, state }, cookie),
+        query: { id_token: 'forged', state: 'forged' },
+      },
+      res
+    );
+    expect(res.statusCode).toBe(302);
+    expect(res.location).toContain('lc=launch-code');
+  });
+
+  it('refuses a form post whose body was not parsed into fields', async () => {
+    const { state, nonce, cookie } = await startLogin();
+    const res = fakeRes();
+    await launch(
+      {
+        ...fakeReq({}, cookie),
+        body: Buffer.from(`id_token=${nonce}&state=${state}`),
+      },
+      res
+    );
+    expect(res.statusCode).toBe(400);
+    expect(stateStore.has(state)).toBe(true);
+  });
+
+  it('still starts a login from a GET query string', async () => {
+    const res = fakeRes();
+    await login(
+      queryReq('GET', {
+        iss: 'https://lms',
+        client_id: 'c1',
+        login_hint: 'hint-1',
+      }),
+      res
+    );
+    expect(res.statusCode).toBe(302);
+    const auth = new URL(res.location ?? '');
+    expect(auth.searchParams.get('login_hint')).toBe('hint-1');
+    expect(auth.searchParams.get('response_mode')).toBe('form_post');
   });
 });
