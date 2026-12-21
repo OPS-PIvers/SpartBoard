@@ -500,4 +500,193 @@ describe('useFirestore – shares record the host’s board id', () => {
       new TextEncoder().encode(JSON.stringify(written)).length
     ).toBeLessThan(1_000_000);
   });
+
+  it('a collaborator without the app keeps the share’s html on a mirror push', async () => {
+    (firestore.getDoc as unknown as Fn).mockResolvedValue({
+      exists: () => false,
+      data: () => undefined,
+    });
+    const update = vi.fn();
+    const shared = {
+      ...slimMiniApp('theirs'),
+      config: { activeApp: { id: 'theirs', title: 'A', html: '<p>share</p>' } },
+    };
+    (firestore.runTransaction as unknown as Fn).mockImplementation(
+      (_db: unknown, fn: (t: unknown) => Promise<unknown>) =>
+        fn({
+          get: () =>
+            Promise.resolve({
+              exists: () => true,
+              data: () => ({ widgets: [shared] }),
+            }),
+          update,
+        })
+    );
+    const mine: Dashboard = {
+      ...board,
+      widgets: [slimMiniApp('theirs')],
+      linkedShareId: 's1',
+      linkedShareRole: 'collaborator',
+    };
+    await renderHook(() =>
+      useFirestore('collab2')
+    ).result.current.mirrorSharedBoard('s1', mine, {
+      ...sharedBoardBaseline(mine),
+      widgets: [],
+    });
+    const patch = update.mock.calls[0][1] as {
+      widgets: { config: { activeApp: { html: string } } }[];
+    };
+    expect(patch.widgets[0].config.activeApp.html).toBe('<p>share</p>');
+  });
+
+  it.each([
+    ['PLC', 'plc1', undefined],
+    ['linked collection', undefined, 'L1'],
+  ])(
+    'a %s share fills a slim app and keeps an inline one',
+    async (_n, plcId, linkId) => {
+      const tx = mockTx(null);
+      (firestore.getDoc as unknown as Fn).mockResolvedValue({
+        exists: () => true,
+        data: () => ({ html: '<p>full</p>' }),
+      });
+      const inline = {
+        ...slimMiniApp('b'),
+        id: 'w2',
+        config: { activeApp: { id: 'b', title: 'B', html: '<p>mine</p>' } },
+      };
+      await renderHook(() =>
+        useFirestore('host4')
+      ).result.current.shareDashboard(
+        { ...board, widgets: [slimMiniApp('a'), inline] },
+        'synced',
+        'Host',
+        plcId,
+        linkId,
+        'S9'
+      );
+      const written = tx.set.mock.calls[0][1] as {
+        widgets: { config: { activeApp: { html: string } } }[];
+      };
+      expect(written.widgets.map((w) => w.config.activeApp.html)).toEqual([
+        '<p>full</p>',
+        '<p>mine</p>',
+      ]);
+    }
+  );
+
+  it('a collaborator mirror with the share’s inline widget in the baseline keeps its html', async () => {
+    (firestore.getDoc as unknown as Fn).mockResolvedValue({
+      exists: () => false,
+      data: () => undefined,
+    });
+    const update = vi.fn();
+    const inline = {
+      ...slimMiniApp('theirs'),
+      config: { activeApp: { id: 'theirs', title: 'A', html: '<p>share</p>' } },
+    };
+    (firestore.runTransaction as unknown as Fn).mockImplementation(
+      (_db: unknown, fn: (t: unknown) => Promise<unknown>) =>
+        fn({
+          get: () =>
+            Promise.resolve({
+              exists: () => true,
+              data: () => ({ widgets: [inline] }),
+            }),
+          update,
+        })
+    );
+    const mine: Dashboard = {
+      ...board,
+      widgets: [slimMiniApp('theirs')],
+      linkedShareId: 's1',
+      linkedShareRole: 'collaborator',
+    };
+    await renderHook(() =>
+      useFirestore('collab3')
+    ).result.current.mirrorSharedBoard('s1', mine, {
+      ...sharedBoardBaseline(mine),
+      widgets: [inline],
+    });
+    const patch = update.mock.calls[0][1] as {
+      widgets: { config: { activeApp: { html: string } } }[];
+    };
+    expect(patch.widgets[0].config.activeApp.html).toBe('<p>share</p>');
+  });
+
+  it('a collaborator mirror with no baseline reads the share once for a slim app', async () => {
+    const inline = {
+      ...slimMiniApp('theirs'),
+      config: { activeApp: { id: 'theirs', title: 'A', html: '<p>share</p>' } },
+    };
+    (firestore.getDoc as unknown as Fn).mockImplementation(() =>
+      Promise.resolve({
+        exists: () => true,
+        data: () => ({ widgets: [inline] }),
+      })
+    );
+    await renderHook(() =>
+      useFirestore('collab4')
+    ).result.current.mirrorSharedBoard('s1', {
+      ...board,
+      widgets: [slimMiniApp('theirs')],
+      linkedShareId: 's1',
+      linkedShareRole: 'collaborator',
+    });
+    const patch = (firestore.updateDoc as unknown as Fn).mock.calls[0][1] as {
+      widgets: { config: { activeApp: { html: string } } }[];
+    };
+    expect(patch.widgets[0].config.activeApp.html).toBe('<p>share</p>');
+  });
+
+  it('an owner mirror never refills from the share', async () => {
+    (firestore.getDoc as unknown as Fn).mockResolvedValue({
+      exists: () => false,
+      data: () => undefined,
+    });
+    await renderHook(() =>
+      useFirestore('owner1')
+    ).result.current.mirrorSharedBoard('s1', {
+      ...board,
+      widgets: [slimMiniApp('gone')],
+      linkedShareId: 's1',
+      linkedShareRole: 'owner',
+    });
+    expect(firestore.getDoc).toHaveBeenCalledTimes(1);
+    const patch = (firestore.updateDoc as unknown as Fn).mock.calls[0][1] as {
+      widgets: { config: { activeApp: { html: string } } }[];
+    };
+    expect(patch.widgets[0].config.activeApp.html).toBe('');
+  });
+
+  it('an offline collaborator mirror falls back with the baseline’s share html', async () => {
+    (firestore.getDoc as unknown as Fn).mockResolvedValue({
+      exists: () => false,
+      data: () => undefined,
+    });
+    (firestore.runTransaction as unknown as Fn).mockRejectedValue({
+      code: 'unavailable',
+    });
+    const inline = {
+      ...slimMiniApp('theirs'),
+      config: { activeApp: { id: 'theirs', title: 'A', html: '<p>share</p>' } },
+    };
+    const mine: Dashboard = {
+      ...board,
+      widgets: [slimMiniApp('theirs')],
+      linkedShareId: 's1',
+      linkedShareRole: 'collaborator',
+    };
+    await renderHook(() =>
+      useFirestore('collab5')
+    ).result.current.mirrorSharedBoard('s1', mine, {
+      ...sharedBoardBaseline(mine),
+      widgets: [inline],
+    });
+    const patch = (firestore.updateDoc as unknown as Fn).mock.calls[0][1] as {
+      widgets: { config: { activeApp: { html: string } } }[];
+    };
+    expect(patch.widgets[0].config.activeApp.html).toBe('<p>share</p>');
+  });
 });
