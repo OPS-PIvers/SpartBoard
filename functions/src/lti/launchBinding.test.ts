@@ -380,6 +380,7 @@ describe('LTI launch reads its token only from a form post', () => {
     await launch(
       {
         ...fakeReq({}, cookie),
+        query: { id_token: nonce, state },
         body: Buffer.from(`id_token=${nonce}&state=${state}`),
       },
       res
