@@ -18,7 +18,6 @@ import {
   certificateCode,
   checkInEvent,
   cycleOf,
-  responseSubmittedAt,
   failedAttempt,
   completionDocs,
   eventStage,
@@ -80,11 +79,7 @@ async function activityResult(
     return { submitted: false, pct: null };
   }
   if (!SCORED_KINDS.includes(part.kind)) {
-    return {
-      submitted: responseSubmitted(part.kind, response),
-      pct: null,
-      submittedAt: responseSubmittedAt(part.kind, response),
-    };
+    return { submitted: responseSubmitted(part.kind, response), pct: null };
   }
   const ctx = await loadSessionContext(
     db,
@@ -193,7 +188,8 @@ export async function recordPart(
       return fail('permission-denied', 'This module is not assigned to you.');
     }
   }
-  const cycle = (data: unknown) => cycleOf(data, repeats, Date.now());
+  const cycle = (data: unknown) =>
+    cycleOf(data, repeats, Date.now(), assignmentId);
 
   const part = module.parts.find((p) => p.id === partId);
   const ref = db.doc(`pl_progress/${email}/items/${moduleId}`);

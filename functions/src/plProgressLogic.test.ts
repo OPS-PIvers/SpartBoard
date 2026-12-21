@@ -618,7 +618,7 @@ describe('repeating assignments', () => {
     if (typeof firstDone === 'string') throw new Error(firstDone);
     const stored = readProgress(JSON.parse(JSON.stringify(firstDone)));
     const now = at(2027, 8, 20);
-    const fresh = cycleOf(stored, yearly, now);
+    const fresh = cycleOf(stored, yearly, now, 'a2');
 
     it('keeps the lifetime attempts out of the new cycle', () => {
       expect(firstDone.attempts?.quiz.used).toBe(2);
@@ -687,5 +687,49 @@ describe('repeating assignments', () => {
         completePart(capped, second, input('quiz'), now, miss(5, now - 1000))
       ).toBe('stuck');
     });
+
+    it('starts the new cycle on the current assignment', () => {
+      expect(fresh?.assignmentId).toBe('a2');
+    });
+
+    it('counts a passing attempt that an older completion never recorded', () => {
+      const legacy = readProgress({
+        ...JSON.parse(JSON.stringify(firstDone)),
+        attempts: { quiz: { used: 1, failedAt: 5, extra: 0 } },
+      });
+      const seeded = cycleOf(legacy, yearly, now, null);
+      expect(seeded?.attempts?.quiz.base).toBe(2);
+      const noRecord = readProgress({
+        ...JSON.parse(JSON.stringify(firstDone)),
+        attempts: undefined,
+      });
+      expect(cycleOf(noRecord, yearly, now, null)?.attempts?.quiz.base).toBe(1);
+    });
+  });
+
+  it('lets an unscored Part finish in a repeat cycle', () => {
+    const yearly = [{ kind: 'yearly' as const, month: 8, day: 15 }];
+    const gl: PlModule = {
+      ...module,
+      parts: [
+        {
+          id: 'tour',
+          kind: 'guided-learning',
+          itemId: 'g1',
+          requirement: req('submit'),
+        },
+      ],
+    };
+    const first = completePart(gl, null, input('tour'), at(2026, 9, 1), {
+      submitted: true,
+      pct: null,
+    });
+    if (typeof first === 'string') throw new Error(first);
+    const fresh = cycleOf(first, yearly, at(2027, 8, 20), null);
+    const again = completePart(gl, fresh, input('tour'), at(2027, 8, 20), {
+      submitted: true,
+      pct: null,
+    });
+    expect(typeof again === 'string' ? again : again.state).toBe('completed');
   });
 });

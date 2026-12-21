@@ -84,11 +84,12 @@ export function currentCycle(
 export const cycleOf = (
   data: unknown,
   repeats: readonly PlRepeat[],
-  now: number
+  now: number,
+  assignmentId: string | null
 ): PlProgress | null => {
   const prior = readProgress(data);
   const current = currentCycle(prior, repeats, now);
-  return current ?? (prior ? cycleSeed(prior, now) : null);
+  return current ?? (prior ? cycleSeed(prior, now, assignmentId) : null);
 };
 
 export interface PlMember {
@@ -115,6 +116,7 @@ export interface PlAttempts {
   failedAt: number;
   extra: number;
   base?: number;
+  passed?: boolean;
 }
 
 export interface PlProgress {
@@ -131,20 +133,32 @@ export interface PlProgress {
   completedAt: number | null;
 }
 
-export function cycleSeed(prior: PlProgress, now: number): PlProgress {
+export function cycleSeed(
+  prior: PlProgress,
+  now: number,
+  assignmentId: string | null
+): PlProgress {
   const attempts: Record<string, PlAttempts> = {};
-  for (const [id, a] of Object.entries(prior.attempts ?? {})) {
+  const ids = new Set([
+    ...Object.keys(prior.attempts ?? {}),
+    ...Object.entries(prior.parts)
+      .filter(([, p]) => typeof p.score === 'number')
+      .map(([id]) => id),
+  ]);
+  for (const id of ids) {
+    const a = prior.attempts?.[id];
+    const unrecordedPass = !!prior.parts[id] && !a?.passed;
     attempts[id] = {
       used: 0,
       failedAt: 0,
       extra: 0,
-      base: (a.base ?? 0) + a.used,
+      base: (a?.base ?? 0) + (a?.used ?? 0) + (unrecordedPass ? 1 : 0),
     };
   }
   return {
     moduleId: prior.moduleId,
     moduleVersion: prior.moduleVersion,
-    assignmentId: prior.assignmentId,
+    assignmentId,
     state: 'in-progress',
     parts: {},
     ...(Object.keys(attempts).length ? { attempts } : {}),
@@ -306,6 +320,7 @@ export function completePart(
   if (checked) {
     if (!result?.submitted) return 'not-submitted';
     if (
+      SCORED_KINDS.includes(part.kind) &&
       prior?.cycleFrom !== undefined &&
       (result.submittedAt ?? 0) <= prior.cycleFrom
     ) {
@@ -334,7 +349,8 @@ export function completePart(
             prior,
             part.id,
             attemptNumber(prior, part.id, result),
-            prior?.attempts?.[part.id]?.failedAt ?? 0
+            prior?.attempts?.[part.id]?.failedAt ?? 0,
+            true
           ),
         }
       : prior?.attempts;
@@ -367,7 +383,8 @@ const attemptEntry = (
   prior: PlProgress | null,
   partId: string,
   used: number,
-  failedAt: number
+  failedAt: number,
+  passed = false
 ): PlAttempts => {
   const kept = prior?.attempts?.[partId];
   return {
@@ -375,6 +392,7 @@ const attemptEntry = (
     failedAt,
     extra: kept?.extra ?? 0,
     ...(kept?.base ? { base: kept.base } : {}),
+    ...(passed ? { passed } : {}),
   };
 };
 
@@ -568,6 +586,7 @@ export function readProgress(data: unknown): PlProgress | null {
         failedAt: num(t.failedAt, 0),
         extra: num(t.extra, 0),
         ...(typeof t.base === 'number' && t.base > 0 ? { base: t.base } : {}),
+        ...(t.passed === true ? { passed: true } : {}),
       };
     }
   }
@@ -595,16 +614,6 @@ export const RESPONSE_PATHS: Record<string, [string, string]> = {
 };
 
 export const SCORED_KINDS: readonly string[] = ['quiz', 'video-activity'];
-
-export function responseSubmittedAt(
-  kind: string,
-  response: unknown
-): number | null {
-  if (!response || typeof response !== 'object') return null;
-  const r: Record<string, unknown> = { ...response };
-  const at = kind === 'guided-learning' ? r.completedAt : r.submittedAt;
-  return typeof at === 'number' && at > 0 ? at : null;
-}
 
 export function responseSubmitted(kind: string, response: unknown): boolean {
   if (!response || typeof response !== 'object') return false;

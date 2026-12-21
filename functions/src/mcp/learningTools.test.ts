@@ -59,11 +59,7 @@ function fakeDb(seed: Record<string, Data>) {
     runTransaction: async <T>(fn: (tx: Data) => Promise<T>) =>
       fn({
         get: (ref: Data) => Promise.resolve(snap(ref.path as string)),
-        set: (ref: Data, data: Data) =>
-          docs.set(ref.path as string, {
-            ...(docs.get(ref.path as string) ?? {}),
-            ...data,
-          }),
+        set: (ref: Data, data: Data) => docs.set(ref.path as string, data),
       }),
     batch: () => {
       const staged: [Data, Data][] = [];
@@ -297,7 +293,7 @@ describe('publishing while an edit is in flight', () => {
     const { call, docs, ctx } = await connect('author');
     const realDoc = ctx.db.doc.bind(ctx.db);
     let reads = 0;
-    ctx.db.doc = ((path: string) => {
+    ctx.db.doc = (path: string) => {
       const ref = realDoc(path);
       if (path !== 'pl_modules/mine') return ref;
       const get = ref.get.bind(ref);
@@ -310,7 +306,7 @@ describe('publishing while an edit is in flight', () => {
         return snap;
       };
       return ref;
-    });
+    };
     const res = await call('update_learning_module', {
       module_id: 'mine',
       ...MODULE_INPUT,
