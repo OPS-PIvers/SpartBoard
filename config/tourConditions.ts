@@ -26,6 +26,7 @@ export type TourDoneFact = (typeof TOUR_DONE_FACTS)[number];
 const FEATURE_PREFIX = 'feature:';
 
 export const RETIRED_TOUR_FEATURES: readonly string[] = [
+  'paper-copies-choice',
   'mini-app-paste-save',
   'lunch-count-redesign',
   'assign-live-choice',
