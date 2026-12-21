@@ -35,7 +35,7 @@ export function expandTokenClassIds(
     if (
       claimBytes({ ...otherClaims, classIds: next }) > STUDENT_CLAIMS_MAX_BYTES
     )
-      break;
+      continue;
     claimed.push(qualified);
   }
   return claimed;

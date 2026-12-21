@@ -303,6 +303,9 @@ describe('classroomAddonLoginV1 (spike)', () => {
       classIds: ['CL-SECTION-1', 'classroom:C1'],
       firstName: 'Student',
     });
+    expect(JSON.stringify(lastCustomTokenArgs?.claims)).toBe(
+      '{"studentRole":true,"orgId":"orono","classIds":["CL-SECTION-1","classroom:C1"],"firstName":"Student"}'
+    );
   });
 
   it('adds the district-qualified ClassLink id for a student outside Orono', async () => {

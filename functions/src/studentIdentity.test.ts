@@ -570,6 +570,9 @@ describe('studentLoginV1', () => {
       classIds: ['tc1'],
       firstName: 'Student',
     });
+    expect(JSON.stringify(h.lastCustomToken?.claims)).toBe(
+      '{"studentRole":true,"orgId":"orono","classIds":["tc1"],"firstName":"Student"}'
+    );
   });
 
   it('mints an SSO token from the OneRoster student + classes lookup', async () => {

@@ -55,6 +55,16 @@ describe('expandTokenClassIds', () => {
     ).toBeLessThanOrEqual(STUDENT_CLAIMS_MAX_BYTES);
   });
 
+  it('still adds a shorter prefixed id after a longer one did not fit', () => {
+    const long = 'x'.repeat(200);
+    const ids = [long, 'y'.repeat(300), 'S'];
+    const claimed = expandTokenClassIds('lakeview', ids, base);
+    expect(claimed).toEqual([...ids, `lakeview:${long}`, 'lakeview:S']);
+    expect(
+      Buffer.byteLength(JSON.stringify({ ...base, classIds: claimed }))
+    ).toBeLessThanOrEqual(STUDENT_CLAIMS_MAX_BYTES);
+  });
+
   it('fits a full 20-class claim with short section ids', () => {
     const ids = Array.from({ length: 20 }, (_, i) => `sec-${i}`);
     expect(expandTokenClassIds('lakeview', ids, base)).toHaveLength(40);
