@@ -1,37 +1,36 @@
 {
   "$schema": "../scorecard.schema.json",
   "widgetType": "concept-web",
-  "rubricVersion": "1.1.0",
-  "gradedAt": "2026-10-18T15:46:03.121Z",
+  "rubricVersion": "1.2.0",
+  "gradedAt": "2026-12-21T05:12:22.387Z",
   "stale": false,
   "criteria": {
     "I5": {
       "score": null,
       "source": "script",
       "note": "N/A by rule",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "S1": {
       "score": 0,
-      "source": "judge",
+      "source": "script",
       "candidates": {
-        "script": null,
+        "script": 0,
         "judge": 0
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/envelope-min__empty.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/envelope-min__typical.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/envelope-min__stress.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/envelope-min__empty.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/envelope-min__stress.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "At 150x100 the nodes shrink to unreadable letter fragments with 3.85 px text and a 2.33 px smallest tap target, so the G1/G2 gates fail.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
-      "stale": true
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
+      "stale": false
     },
     "S2": {
       "score": 2,
@@ -42,15 +41,15 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/large-1400x900__typical.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/large-1400x900__stress.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/large-1400x900__typical.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/large-1400x900__stress.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "At 1400x900 the nodes grow but sit far apart with large empty gaps, the oversized arrowheads cover labels, and in the stress fixture the edges cut straight through the text.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "note": "At 1400×900 the nodes and arrows scale up, but the web sits left of center with a wide empty right margin, the arrowheads are oversized, and the node boxes are mostly blank under their labels.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "S3": {
@@ -62,17 +61,17 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/widest-aspect__typical.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/widest-aspect__stress.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/tallest-aspect__typical.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/tallest-aspect__stress.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/widest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/widest-aspect__stress.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/tallest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/tallest-aspect__stress.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "Node positions stretch with the card instead of reflowing, so at 225x900 labels break one letter at a time and at 1400x350 the node boxes flatten into thin strips.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
-      "stale": true
+      "note": "Nodes stretch to fit every shape instead of reflowing: at the tallest aspect the labels break into syllables like 'Eva/por/atio/n', and at the widest aspect the nodes squash into thin strips.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
+      "stale": false
     },
     "S4": {
       "score": 3,
@@ -82,12 +81,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "S5": {
@@ -98,14 +97,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__empty.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__stress.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__empty.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__stress.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "S6": {
@@ -116,36 +115,36 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/envelope-min__typical.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/envelope-min__stress.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__stress.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/large-1400x900__stress.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/widest-aspect__stress.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/tallest-aspect__stress.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/envelope-min__stress.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__stress.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/large-1400x900__stress.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/widest-aspect__stress.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/tallest-aspect__stress.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "S7": {
-      "score": 3,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 3
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/envelope-min__typical.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "The envelope uses the global 150x100 floor without padding it, though at that size the map content does not hold up.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "note": "A node-and-edge diagram can't be read at the global 150×100 floor, so the minimum is below what the content needs rather than matched to it.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "S8": {
@@ -157,15 +156,15 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/maximized-1920x1080__empty.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/maximized-1920x1080__typical.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/maximized-1920x1080__stress.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/maximized-1920x1080__empty.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/maximized-1920x1080__typical.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/maximized-1920x1080__stress.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "Maximized is the default layout scaled up with a corner Add Node button, the empty fixture is a blank white screen, and nothing changes for presenting.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "note": "Maximized is the same layout scaled up, with an oversized empty Add Node corner and no change made for presenting, so it reads as an enlarged card.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "I1": {
@@ -176,12 +175,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "I2": {
@@ -192,12 +191,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "I3": {
@@ -209,13 +208,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "Delete node is hover-only on five nodes, and linking nodes depends on tiny dot handles at the bottom of each box, which is a precise drag.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "note": "Delete node shows only on hover, and making edges appears to need a precise drag from the tiny handle dot at the bottom of each node.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "I4": {
@@ -226,12 +225,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "I6": {
@@ -243,13 +242,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "The default render shows only the dashed selection ring on the card and no visible pressed or selected states for nodes or edges.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "note": "The nodes show no selected or active state, and the tiny connection handles give no visible feedback.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "I7": {
@@ -260,16 +259,16 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/envelope-min__typical__selected.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical__selected.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/large-1400x900__typical__selected.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/widest-aspect__typical__selected.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/tallest-aspect__typical__selected.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/envelope-min__typical__selected.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical__selected.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/large-1400x900__typical__selected.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/widest-aspect__typical__selected.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/tallest-aspect__typical__selected.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "V1": {
@@ -281,51 +280,51 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "Clean white canvas, but every node is boxed in a thin border, heavy arrowheads overlap labels, and the plain text '+ Add Node' button looks dated.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
-      "stale": true
+      "note": "It is clean, but every node is a bordered box with its label centered at the top, the arrowheads are heavy and clumsy, and the large blank node bodies make it look dated.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
+      "stale": false
     },
     "V2": {
-      "score": 2,
+      "score": 3,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 2
+        "judge": 3
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__stress.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__stress.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "It reads as a concept map at a glance, but 16 borders, 22 boxes and edges crossing labels push the busy-ness proxies over threshold.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "note": "From the back of the room it reads at once as a concept map you add nodes to, and the face is sparse at 2 font sizes and 9 words.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "V3": {
-      "score": 2,
+      "score": 3,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 2
+        "judge": 3
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "The central 'Water cycle' topic looks the same as the other nodes, and the thick arrows carry more visual weight than the node labels.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
-      "stale": true
+      "note": "The node web is clearly the primary element, and the small Add Node button in the corner steps down.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
+      "stale": false
     },
     "V4": {
       "score": 2,
@@ -336,13 +335,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "Only Button is shared, alongside 4 raw controls, 5 one-off colors and 4 one-off radii on the face.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "note": "The face uses only the shared Button, with raw controls and one-off colors and radii, and the drawer has a hand-built red 'Clear all nodes and edges' bar.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "V5": {
@@ -353,31 +352,31 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "V6": {
-      "score": 3,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 3
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "Labels are short and copy-guard clean, with only lucide icons plus the inline SVG arrowheads.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
-      "stale": true
+      "note": "It uses lucide only and has no copy violations, but the drawer title 'Concept-web' is the raw type id, the 'Canvas actions' panel shows an unlabeled yellow pill, and 'Node' is jargon to a teacher.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
+      "stale": false
     },
     "C1": {
       "score": 2,
@@ -388,13 +387,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "Nodes and links are editable, but nothing on the face or in the captured settings shows control over layout, colors, edge style or a central topic.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "note": "Node size is configurable, but plausible choices such as node colors, edge style, label font size and layout templates are not in settings.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "C2": {
@@ -402,7 +401,7 @@
       "source": "paul",
       "candidates": {
         "script": null,
-        "judge": 1,
+        "judge": 2,
         "paul": 1
       },
       "evidence": {
@@ -416,21 +415,21 @@
       "stale": false
     },
     "C3": {
-      "score": 1,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 1
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__empty.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__empty.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "Dropped with default config, the widget is an empty white card holding only an Add Node button and has no content until the teacher builds it.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "note": "On first drop the face is a blank white card with only a small Add Node button, so it is usable but looks unfinished.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "C4": {
@@ -441,30 +440,30 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical__settings.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical__settings.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "C5": {
-      "score": 1,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 1
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__empty.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__empty.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "The empty face is a blank white card with no empty state, title or prompt, just a small corner Add Node button.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "note": "The empty face has no title or hint, only a small Add Node button in the corner, so a teacher gets little guidance on what the widget is for or what to do next.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "C6": {
@@ -475,12 +474,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical__settings.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical__settings.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "R1": {
@@ -492,14 +491,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__empty.png",
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__empty.png",
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "The empty state is a bare blank card, and no designed loading, error or offline views appear in the screenshots.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "note": "The empty state is just a blank card, and no designed loading, error or offline views appear on the face.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "R2": {
@@ -510,12 +509,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "R3": {
@@ -526,12 +525,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "R4": {
@@ -543,13 +542,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "The face shows only teacher-authored concept labels and no protected student data.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "note": "It holds teacher-authored concept labels only and shows no protected student data on the face.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "E1": {
@@ -561,62 +560,62 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "No connections show on the face; propose adding import of terms from Text or Flashcards and sending the map to a Guided Learning or Activity Wall prompt, and nothing to remove.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "note": "It has no connections to other widgets; high-value candidates are missing, such as seeding nodes from a Text or Checklist widget, or pushing the map to a Guided Learning activity or Activity Wall.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     },
     "E3": {
-      "score": 3,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 3
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/after-concept-web/screenshots/concept-web/default__typical.png"
+          "scripts/widget-grader/out/loop-concept-web-2026-12-21/screenshots/concept-web/default__typical.png"
         ],
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "note": "There is one folder test, the largest file is 642 lines, and the script found no any, useDashboard calls or derived-state effects.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:46:03.121Z",
+      "note": "There is only one test file in the folder, and Widget.tsx is 629 lines of the widget's 741, though there are no architecture violations.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-21T05:12:22.387Z",
       "stale": false
     }
   },
   "gates": {
     "G1": {
-      "pass": true,
+      "pass": false,
       "evidence": {
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "gradedAt": "2026-10-18T15:46:03.121Z"
+      "gradedAt": "2026-12-21T05:12:22.387Z"
     },
     "G2": {
       "pass": true,
       "evidence": {
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "gradedAt": "2026-10-18T15:46:03.121Z"
+      "gradedAt": "2026-12-21T05:12:22.387Z"
     },
     "G3": {
       "pass": true,
       "evidence": {
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "gradedAt": "2026-10-18T15:46:03.121Z"
+      "gradedAt": "2026-12-21T05:12:22.387Z"
     },
     "G4": {
       "pass": true,
       "evidence": {
-        "runId": "after-concept-web"
+        "runId": "loop-concept-web-2026-12-21"
       },
-      "gradedAt": "2026-10-18T15:46:03.121Z"
+      "gradedAt": "2026-12-21T05:12:22.387Z"
     }
   }
 }
