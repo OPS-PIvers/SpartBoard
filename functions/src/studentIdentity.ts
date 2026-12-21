@@ -64,6 +64,7 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { BoundedLruMap } from './utils/boundedLruMap';
 import { studentFirstName } from './studentFirstName';
 import { safeErr } from './safeLog';
+import { staffNameForUser } from './staffName';
 import {
   ORG_CLASSLINK_COLLECTION,
   ORG_CLASSLINK_DOC_ID,
@@ -705,7 +706,7 @@ export const getStudentClassDirectoryV1 = onCall(
       try {
         const user = await admin.auth().getUser(teacherUid);
         const displayName =
-          (typeof user.displayName === 'string' && user.displayName) ||
+          (await staffNameForUser(admin.firestore(), user)) ||
           (typeof user.email === 'string' ? user.email.split('@')[0] : '') ||
           '';
         teacherNameCache.set(teacherUid, displayName);

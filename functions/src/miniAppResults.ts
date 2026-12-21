@@ -126,7 +126,7 @@ export async function handleSubmitMiniAppResult(
     staffSession && caller.staff
       ? {
           staffEmail: caller.staff.staffEmail,
-          staffName: caller.staff.staffName,
+          staffName: await caller.staff.staffName(),
         }
       : {};
   if (session.mode === 'view-only')

@@ -66,7 +66,6 @@ const finalExpiry = (endedAt: number) =>
   Timestamp.fromMillis(endedAt + FOCUS_RETENTION_DAYS * DAY_MS);
 
 export interface FocusCaller extends SubShareCaller {
-  name: string | null;
   claims?: unknown;
 }
 
@@ -78,6 +77,7 @@ export interface FocusDeps {
     classId: string
   ) => Promise<Set<string> | null>;
   mockClassesOpen: () => boolean;
+  staffName?: (uid: string) => Promise<string>;
   wake?: (studentUids: readonly string[]) => Promise<unknown>;
 }
 
@@ -508,7 +508,10 @@ export async function handleFocusStart(
     classId,
     className: cleanName(input.className, 'Class'),
     teacherUid: caller.uid,
-    teacherName: cleanName(caller.name, email.split('@')[0]),
+    teacherName: cleanName(
+      (await deps.staffName?.(caller.uid)) ?? null,
+      email.split('@')[0]
+    ),
     teacherUids: [caller.uid],
     level,
     sites,

@@ -3,6 +3,7 @@ import * as admin from './firebaseAdmin';
 import { isLiveAdmin, OPERATOR_ORG_ID } from './authz';
 import { isStaffMemberData } from './districtStaff';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { staffNameForUid, staffNameForUser } from './staffName';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -188,6 +189,17 @@ export function parseShareMembershipAction(
   }
 }
 
+export function withCallerName(
+  action: Exclude<ShareMembershipAction, { action: 'shareHost' }>,
+  name: string
+): Exclude<ShareMembershipAction, { action: 'shareHost' }> {
+  if (action.action === 'joinBoard')
+    return { ...action, displayName: name || undefined };
+  if (action.action === 'joinCollection')
+    return { ...action, name: name || undefined };
+  return action;
+}
+
 export async function runShareMembershipAction(
   db: admin.firestore.Firestore,
   caller: Caller,
@@ -269,10 +281,7 @@ export function makeHostLookup(db: admin.firestore.Firestore): HostLookup {
       .catch(() => null);
     if (!user) return { staff: false };
     const email = (user.email ?? '').toLowerCase();
-    const name =
-      user.displayName && !user.displayName.includes('@')
-        ? user.displayName.trim()
-        : undefined;
+    const name = await staffNameForUser(db, user);
     const token: Data = {
       ...(user.customClaims ?? {}),
       email,
@@ -331,10 +340,16 @@ export const shareMembershipV1 = onCall(
         uid: request.auth.uid,
         staff: needsStaff && (await isDistrictStaff(db, request.auth.token)),
       };
+      const named = needsStaff
+        ? withCallerName(
+            action,
+            await staffNameForUid(db, admin.auth(), request.auth.uid)
+          )
+        : action;
       return await runShareMembershipAction(
         db,
         caller,
-        action,
+        named,
         Date.now(),
         hostLookup
       );

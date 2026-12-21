@@ -939,7 +939,10 @@ describe('handleSubmitFlashcardCheck staff audience', () => {
     uid: UID,
     studentRole: false,
     classIds: [],
-    staff: { staffEmail: 'pat@orono.k12.mn.us', staffName: 'Pat T' },
+    staff: {
+      staffEmail: 'pat@orono.k12.mn.us',
+      staffName: () => Promise.resolve('Pat T'),
+    },
   };
   const input = { assignmentId: 'a1', answerLog: writeLog({}) };
 

@@ -38,6 +38,7 @@ import {
   isAutoRosterGroup,
   parseCreateBuildingGroupPayload,
   planAutoRosterAdds,
+  resolveAccount,
   rosterBuildingGroup,
   shouldAutoRemove,
   syncBuildingGroup,
@@ -100,7 +101,7 @@ function makeDeps(seed: Record<string, StubData>) {
   const stub = makeStubFirestore(seed);
   const users: Record<
     string,
-    { email?: string; emailVerified?: boolean; displayName?: string }
+    { email?: string; emailVerified?: boolean; googleName?: string }
   > = {};
   for (const path of Object.keys(seed)) {
     const segs = path.split('/');
@@ -108,7 +109,7 @@ function makeDeps(seed: Record<string, StubData>) {
       users[segs[1]] = {
         email: `${segs[1]}@orono.k12.mn.us`,
         emailVerified: true,
-        displayName: segs[1].toUpperCase(),
+        googleName: segs[1].toUpperCase(),
       };
     }
   }
@@ -122,7 +123,7 @@ function makeDeps(seed: Record<string, StubData>) {
           ? {
               uid,
               emailVerified: users[uid].emailVerified,
-              displayName: users[uid].displayName,
+              googleName: users[uid].googleName,
             }
           : null
       );
@@ -658,7 +659,7 @@ describe('createBuildingGroup lead binding', () => {
     out.users.victim = {
       email: 'victim@elsewhere.org',
       emailVerified: true,
-      displayName: 'Victim',
+      googleName: 'Victim',
     };
     return out;
   }
@@ -896,6 +897,26 @@ describe('syncBuildingGroup', () => {
   });
 });
 
+describe('resolveAccount', () => {
+  it('prefers the org record name over the Google profile name', async () => {
+    const seed = rosterSeed();
+    seed['organizations/orono/members/t1@orono.k12.mn.us'] = orgMember('t1', {
+      name: 'Pat Lee',
+    });
+    const { deps } = makeDeps(seed);
+    expect(await resolveAccount(deps, ORG, 't1@orono.k12.mn.us')).toMatchObject(
+      { uid: 't1', displayName: 'Pat Lee' }
+    );
+  });
+
+  it('uses the Google profile name when the org record has none', async () => {
+    const { deps } = makeDeps(rosterSeed());
+    expect(await resolveAccount(deps, ORG, 't1@orono.k12.mn.us')).toMatchObject(
+      { uid: 't1', displayName: 'T1' }
+    );
+  });
+});
+
 describe('applyProfileBuildingsChange', () => {
   function seedGroups(): Record<string, StubData> {
     const seed = rosterSeed();
@@ -945,6 +966,34 @@ describe('applyProfileBuildingsChange', () => {
     expect(stub.get('plcs/hsOff')!.memberUids).toEqual(['co']);
     expect(stub.get('plcs/plc')!.memberUids).toEqual(['co']);
     expect(stub.get('plcs/other')!.memberUids).toEqual(['co']);
+  });
+
+  it('labels an auto-added member with the org record name, never the Auth name', async () => {
+    const seed = seedGroups();
+    seed['organizations/orono/members/t1@orono.k12.mn.us'] = orgMember('t1', {
+      name: 'Pat Lee',
+    });
+    const { stub, deps } = makeDeps(seed);
+    deps.getUser = () =>
+      Promise.resolve({
+        email: 't1@orono.k12.mn.us',
+        emailVerified: true,
+        googleName: 'Google Pat',
+      });
+    await applyProfileBuildingsChange(deps, 't1', ['middle'], ['high']);
+    const hs = stub.get('plcs/hs')!;
+    expect(
+      (hs.members as Record<string, { displayName: string }>).t1.displayName
+    ).toBe('Pat Lee');
+  });
+
+  it('falls back to the Google profile name when the org record has none', async () => {
+    const { stub, deps } = makeDeps(seedGroups());
+    await applyProfileBuildingsChange(deps, 't1', ['middle'], ['high']);
+    const hs = stub.get('plcs/hs')!;
+    expect(
+      (hs.members as Record<string, { displayName: string }>).t1.displayName
+    ).toBe('T1');
   });
 
   it('is idempotent', async () => {

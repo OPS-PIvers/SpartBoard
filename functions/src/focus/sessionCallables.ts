@@ -32,6 +32,7 @@ import {
   type FocusDeps,
 } from './sessions';
 import { safeErr } from '../safeLog';
+import { staffNameForUid } from '../staffName';
 
 const liveDeps: FocusDeps = {
   now: () => Date.now(),
@@ -43,6 +44,7 @@ const liveDeps: FocusDeps = {
       tenantUrl: CLASSLINK_TENANT_URL.value(),
     }),
   mockClassesOpen: () => process.env.GCLOUD_PROJECT === 'spartboard-dev',
+  staffName: (uid) => staffNameForUid(admin.firestore(), admin.auth(), uid),
   wake: (uids) => wakeFocusStudents(admin.firestore(), uids, liveFocusPushDeps),
 };
 
@@ -55,7 +57,6 @@ function callerOf(request: CallableRequest): FocusCaller | null {
     emailVerified: auth.token.email_verified === true,
     anonymous: auth.token.firebase?.sign_in_provider === 'anonymous',
     studentRole: auth.token.studentRole === true,
-    name: typeof auth.token.name === 'string' ? auth.token.name : null,
     claims: auth.token,
   };
 }
