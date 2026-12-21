@@ -38,6 +38,7 @@ import {
   parseShareMembershipAction,
   planBoardJoin,
   planCollectionJoin,
+  withCallerName,
   readShareHost,
   runShareMembershipAction,
   type Caller,
@@ -404,6 +405,38 @@ describe('readShareHost', () => {
   });
 });
 
+describe('withCallerName', () => {
+  it('replaces the name a client sent with the server name', () => {
+    expect(
+      withCallerName(
+        {
+          action: 'joinBoard',
+          shareId: 's',
+          role: 'viewer',
+          displayName: 'Principal Smith',
+        },
+        'Ann Lee'
+      )
+    ).toEqual({
+      action: 'joinBoard',
+      shareId: 's',
+      role: 'viewer',
+      displayName: 'Ann Lee',
+    });
+    expect(
+      withCallerName(
+        { action: 'joinCollection', linkId: 'l', name: 'Principal Smith' },
+        ''
+      )
+    ).toEqual({ action: 'joinCollection', linkId: 'l', name: undefined });
+  });
+
+  it('leaves actions without a name alone', () => {
+    const leave = { action: 'leaveBoard' as const, shareId: 's' };
+    expect(withCallerName(leave, 'Ann Lee')).toBe(leave);
+  });
+});
+
 describe('makeHostLookup', () => {
   const docs = (seed: Record<string, StubData>) => {
     const doc = (path: string) => ({
@@ -427,7 +460,8 @@ describe('makeHostLookup', () => {
     authUsers.set('h', {
       email: teacher,
       emailVerified: true,
-      displayName: 'Ann',
+      displayName: 'Principal Smith',
+      providerData: [{ providerId: 'google.com', displayName: 'Ann' }],
       customClaims: claims,
     });
 
@@ -507,5 +541,57 @@ describe('shareMembershipV1 View-as guard', () => {
       expect.anything()
     );
     expect(viewAsGuard.assertViewAsAllowed.mock.calls[0]).toHaveLength(1);
+  });
+});
+
+describe('shareMembershipV1 participant names', () => {
+  const email = 'ann@orono.k12.mn.us';
+  const seed = (): Record<string, StubData> => ({
+    'shared_boards/s': { intendedMode: 'synced', originalAuthor: 'host' },
+    [`organizations/orono/members/${email}`]: {
+      roleId: 'teacher',
+      status: 'active',
+      name: 'Ann Lee',
+    },
+    'organizations/orono/members/host@orono.k12.mn.us': {
+      roleId: 'teacher',
+      status: 'active',
+    },
+    'organizations/orono/domains/d': {
+      domain: '@orono.k12.mn.us',
+      status: 'verified',
+    },
+  });
+
+  it('labels a board join with the org record name, not the one the client sent', async () => {
+    const { db, writes } = makeStubFirestore(seed());
+    vi.mocked(admin.firestore).mockReturnValue(db as never);
+    authUsers.set('u1', {
+      email,
+      emailVerified: true,
+      displayName: 'Principal Smith',
+      customClaims: {},
+    });
+    authUsers.set('host', {
+      email: 'host@orono.k12.mn.us',
+      emailVerified: true,
+      customClaims: {},
+    });
+    const { shareMembershipV1 } = await import('./shareMembership');
+    const handler = shareMembershipV1 as unknown as (
+      request: unknown
+    ) => Promise<unknown>;
+    await handler({
+      auth: { uid: 'u1', token: { email, email_verified: true } },
+      data: {
+        action: 'joinBoard',
+        shareId: 's',
+        role: 'viewer',
+        displayName: 'Principal Smith',
+      },
+    });
+    const update = writes.find((w) => w.path === 'shared_boards/s');
+    expect(JSON.stringify(update)).toContain('Ann Lee');
+    expect(JSON.stringify(update)).not.toContain('Principal Smith');
   });
 });

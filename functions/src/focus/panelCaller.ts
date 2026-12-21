@@ -43,7 +43,6 @@ export async function panelCaller(
     emailVerified: true,
     anonymous: false,
     studentRole: user.customClaims?.studentRole === true,
-    name: user.displayName ?? null,
     claims: user.customClaims ?? {},
   };
 }

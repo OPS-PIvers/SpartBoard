@@ -36,24 +36,20 @@ const teacher = (over: Partial<FocusCaller> = {}): FocusCaller => ({
   emailVerified: true,
   anonymous: false,
   studentRole: false,
-  name: 'Ms. Teacher',
   ...over,
 });
 const coTeacher = teacher({
   uid: 'teacher-2',
   email: 'co@orono.k12.mn.us',
-  name: 'Mr. Co',
 });
 const coTeacherAdmin = () => coTeacher;
 const otherTeacher = teacher({
   uid: 'teacher-3',
   email: 'other@orono.k12.mn.us',
-  name: 'Other',
 });
 const sub = teacher({
   uid: 'sub-1',
   email: 'sub@orono.k12.mn.us',
-  name: 'Sub',
 });
 
 const CLASSES: Record<string, Record<string, string[]>> = {
@@ -71,6 +67,7 @@ const deps: FocusDeps = {
     return Promise.resolve(list ? new Set(list) : null);
   },
   mockClassesOpen: () => mockOpen,
+  staffName: (uid) => Promise.resolve(uid === 'teacher-1' ? 'Ms. Teacher' : ''),
 };
 let mockOpen = true;
 

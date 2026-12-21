@@ -60,8 +60,8 @@ describe('panelCaller', () => {
       uid: 'teacher-uid',
       email: EMAIL,
       studentRole: false,
-      name: 'Ms. Teacher',
     });
+    expect(await panelCaller('t', deps)).not.toHaveProperty('name');
   });
 
   it('carries the account claims so a deactivated admin fails the admin checks', async () => {

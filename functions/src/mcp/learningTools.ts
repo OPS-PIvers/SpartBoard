@@ -3,6 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { STATUS_CACHE_MS } from './config';
+import { staffNameForUid } from '../staffName';
 import {
   ToolError,
   logActivity,
@@ -139,11 +140,7 @@ async function loadConfig(ctx: ToolContext): Promise<PlConfig> {
 }
 
 async function ownerName(ctx: ToolContext): Promise<string> {
-  const name = await admin
-    .auth()
-    .getUser(ctx.uid)
-    .then((u) => u.displayName ?? '')
-    .catch(() => '');
+  const name = await staffNameForUid(ctx.db, admin.auth(), ctx.uid);
   return name.slice(0, PL_MAX_TITLE);
 }
 

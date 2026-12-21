@@ -17,6 +17,7 @@ import { staffEmailFromToken } from '../verifiedClassList';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import { isLiveAdmin } from '../authz';
 import { isDistrictStaffEmail } from '../districtStaff';
+import { staffNameForUid } from '../staffName';
 import {
   COURSE_FEATURE_ID,
   handleSaveCourse,
@@ -68,7 +69,12 @@ export const saveCourseV1 = onCall(
         ? {
             uid: auth.uid,
             email: staffEmailFromToken(auth.token),
-            name: typeof auth.token.name === 'string' ? auth.token.name : null,
+            name:
+              (await staffNameForUid(
+                admin.firestore(),
+                admin.auth(),
+                auth.uid
+              )) || null,
             orgId:
               typeof auth.token.orgId === 'string' ? auth.token.orgId : null,
           }

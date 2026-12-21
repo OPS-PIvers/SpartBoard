@@ -3,6 +3,7 @@ import * as admin from './firebaseAdmin';
 import { hasDeactivatedClaim, isDeactivatedOperatorMember } from './authz';
 import { assertViewAsAllowed, readViewAsClaim } from './viewAsGuard';
 import { isMembershipManager } from './plcMembership';
+import { staffNameForUid } from './staffName';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -1190,7 +1191,18 @@ export const plcSettingsV1 = onCall(
       anonymous: firebase.sign_in_provider === 'anonymous',
     };
     try {
-      const action = parseSettingsAction(request.data);
+      const parsed = parseSettingsAction(request.data);
+      const action: SettingsAction =
+        parsed.action === 'create'
+          ? {
+              ...parsed,
+              displayName: await staffNameForUid(
+                admin.firestore(),
+                admin.auth(),
+                caller.uid
+              ),
+            }
+          : parsed;
       return await runSettingsAction(admin.firestore(), caller, action);
     } catch (err) {
       if (err instanceof SettingsError)

@@ -1,5 +1,6 @@
 import type * as admin from './firebaseAdmin';
 import { isDistrictStaffEmail } from './districtStaff';
+import { boundedName, orgMemberName } from './staffName';
 
 export interface StaffIdentity {
   staffEmail: string;
@@ -8,9 +9,9 @@ export interface StaffIdentity {
 
 const DISTRICT_EMAIL = /^[^@]+@orono\.k12\.mn\.us$/;
 
-export function staffIdentityFromToken(
+export function districtStaffEmailFromToken(
   token: Record<string, unknown> | null | undefined
-): StaffIdentity | null {
+): string | null {
   if (!token) return null;
   const email =
     typeof token.email === 'string' ? token.email.toLowerCase() : '';
@@ -22,19 +23,17 @@ export function staffIdentityFromToken(
   ) {
     return null;
   }
-  return {
-    staffEmail: email,
-    staffName: typeof token.name === 'string' ? token.name : '',
-  };
+  return email;
 }
 
 export async function verifiedStaffIdentity(
   db: admin.firestore.Firestore,
   token: Record<string, unknown> | null | undefined
 ): Promise<StaffIdentity | null> {
-  const identity = staffIdentityFromToken(token);
-  if (!identity) return null;
-  return (await isDistrictStaffEmail(db, identity.staffEmail))
-    ? identity
-    : null;
+  const staffEmail = districtStaffEmailFromToken(token);
+  if (!staffEmail || !(await isDistrictStaffEmail(db, staffEmail))) return null;
+  const staffName =
+    (await orgMemberName(db, staffEmail).catch(() => '')) ||
+    boundedName(staffEmail.split('@')[0]);
+  return { staffEmail, staffName };
 }
