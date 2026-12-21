@@ -8,6 +8,7 @@ import {
   completePart,
   completionDocs,
   currentCycle,
+  cycleOf,
   readRepeat,
   renewsAt,
   failedAttempt,
@@ -586,6 +587,105 @@ describe('repeating assignments', () => {
     const next = completePart(module, null, input('read'), at(2027, 8, 20));
     expect(typeof next === 'string' ? next : next.parts).toEqual({
       read: { at: at(2027, 8, 20) },
+    });
+  });
+
+  describe('a repeated cycle with a quiz', () => {
+    const yearly = [{ kind: 'yearly' as const, month: 8, day: 15 }];
+    const capped: PlModule = {
+      ...module,
+      parts: [
+        {
+          id: 'quiz',
+          kind: 'quiz',
+          itemId: 'q1',
+          requirement: { kind: 'score', minPercent: 80, maxAttempts: 2 },
+        },
+      ],
+    };
+    const firstDone = completePart(
+      capped,
+      null,
+      input('quiz'),
+      at(2026, 9, 1),
+      {
+        submitted: true,
+        pct: 90,
+        attempt: 2,
+        submittedAt: at(2026, 9, 1),
+      }
+    );
+    if (typeof firstDone === 'string') throw new Error(firstDone);
+    const stored = readProgress(JSON.parse(JSON.stringify(firstDone)));
+    const now = at(2027, 8, 20);
+    const fresh = cycleOf(stored, yearly, now);
+
+    it('keeps the lifetime attempts out of the new cycle', () => {
+      expect(firstDone.attempts?.quiz.used).toBe(2);
+      expect(fresh?.parts).toEqual({});
+      expect(fresh?.attempts?.quiz).toEqual({
+        used: 0,
+        failedAt: 0,
+        extra: 0,
+        base: 2,
+      });
+      expect(isStuck(capped.parts[0], fresh)).toBe(false);
+      const retake = completePart(capped, fresh, input('quiz'), now, {
+        submitted: true,
+        pct: 85,
+        attempt: 3,
+        submittedAt: now - 1000,
+      });
+      expect(typeof retake === 'string' ? retake : retake.state).toBe(
+        'completed'
+      );
+    });
+
+    it('refuses the old result until the quiz is taken again', () => {
+      const old = {
+        submitted: true,
+        pct: 90,
+        attempt: 2,
+        submittedAt: at(2026, 9, 1),
+      };
+      expect(completePart(capped, fresh, input('quiz'), now, old)).toBe(
+        'not-submitted'
+      );
+      const again = completePart(capped, fresh, input('quiz'), now, {
+        ...old,
+        attempt: 3,
+        submittedAt: now - 1000,
+      });
+      expect(typeof again === 'string' ? again : again.state).toBe('completed');
+    });
+
+    it('counts misses from the start of the new cycle', () => {
+      const miss = (attempt: number, submittedAt: number) => ({
+        submitted: true,
+        pct: 40,
+        attempt,
+        submittedAt,
+      });
+      const first = failedAttempt(
+        fresh,
+        input('quiz'),
+        capped,
+        miss(3, now - 3000),
+        now
+      );
+      expect(first.attempts?.quiz.used).toBe(1);
+      expect(first.cycleFrom).toBe(fresh?.cycleFrom);
+      const second = failedAttempt(
+        first,
+        input('quiz'),
+        capped,
+        miss(4, now - 2000),
+        now
+      );
+      expect(isStuck(capped.parts[0], second)).toBe(true);
+      expect(
+        completePart(capped, second, input('quiz'), now, miss(5, now - 1000))
+      ).toBe('stuck');
     });
   });
 });

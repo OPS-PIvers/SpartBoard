@@ -81,6 +81,16 @@ export function currentCycle(
   return repeats.some((r) => renewsAt(r, done) <= now) ? null : prior;
 }
 
+export const cycleOf = (
+  data: unknown,
+  repeats: readonly PlRepeat[],
+  now: number
+): PlProgress | null => {
+  const prior = readProgress(data);
+  const current = currentCycle(prior, repeats, now);
+  return current ?? (prior ? cycleSeed(prior, now) : null);
+};
+
 export interface PlMember {
   email: string;
   positionId: string;
@@ -104,6 +114,7 @@ export interface PlAttempts {
   used: number;
   failedAt: number;
   extra: number;
+  base?: number;
 }
 
 export interface PlProgress {
@@ -114,9 +125,34 @@ export interface PlProgress {
   parts: Record<string, PlPartDone>;
   checkedIn?: Record<string, number>;
   attempts?: Record<string, PlAttempts>;
+  cycleFrom?: number;
   startedAt: number;
   updatedAt: number;
   completedAt: number | null;
+}
+
+export function cycleSeed(prior: PlProgress, now: number): PlProgress {
+  const attempts: Record<string, PlAttempts> = {};
+  for (const [id, a] of Object.entries(prior.attempts ?? {})) {
+    attempts[id] = {
+      used: 0,
+      failedAt: 0,
+      extra: 0,
+      base: (a.base ?? 0) + a.used,
+    };
+  }
+  return {
+    moduleId: prior.moduleId,
+    moduleVersion: prior.moduleVersion,
+    assignmentId: prior.assignmentId,
+    state: 'in-progress',
+    parts: {},
+    ...(Object.keys(attempts).length ? { attempts } : {}),
+    cycleFrom: prior.completedAt ?? prior.updatedAt,
+    startedAt: now,
+    updatedAt: now,
+    completedAt: null,
+  };
 }
 
 export const SELF_SERVE_KINDS: readonly string[] = [
@@ -269,6 +305,12 @@ export function completePart(
   if (part.kind === 'reflection' && !text) return 'text-required';
   if (checked) {
     if (!result?.submitted) return 'not-submitted';
+    if (
+      prior?.cycleFrom !== undefined &&
+      (result.submittedAt ?? 0) <= prior.cycleFrom
+    ) {
+      return 'not-submitted';
+    }
     const capped = attemptsCheck(part, prior, result);
     if (capped) return capped;
     if (part.requirement.kind === 'score') {
@@ -284,6 +326,18 @@ export function completePart(
         ? { at: now, score: result.pct }
         : { at: now };
   const parts: Record<string, PlPartDone> = { ...done, [part.id]: entry };
+  const attempts =
+    checked && typeof result?.attempt === 'number' && result.attempt > 0
+      ? {
+          ...prior?.attempts,
+          [part.id]: attemptEntry(
+            prior,
+            part.id,
+            attemptNumber(prior, part.id, result),
+            prior?.attempts?.[part.id]?.failedAt ?? 0
+          ),
+        }
+      : prior?.attempts;
   const finished = module.parts.every((p) => parts[p.id]);
   return {
     moduleId: input.moduleId,
@@ -292,7 +346,8 @@ export function completePart(
     state: finished ? 'completed' : 'in-progress',
     parts,
     ...(prior?.checkedIn ? { checkedIn: prior.checkedIn } : {}),
-    ...(prior?.attempts ? { attempts: prior.attempts } : {}),
+    ...(attempts ? { attempts } : {}),
+    ...(prior?.cycleFrom !== undefined ? { cycleFrom: prior.cycleFrom } : {}),
     startedAt: prior?.startedAt ?? now,
     updatedAt: now,
     completedAt: finished ? now : null,
@@ -308,6 +363,21 @@ export const attemptsAllowed = (
       (prior?.attempts?.[part.id]?.extra ?? 0)
     : 0;
 
+const attemptEntry = (
+  prior: PlProgress | null,
+  partId: string,
+  used: number,
+  failedAt: number
+): PlAttempts => {
+  const kept = prior?.attempts?.[partId];
+  return {
+    used,
+    failedAt,
+    extra: kept?.extra ?? 0,
+    ...(kept?.base ? { base: kept.base } : {}),
+  };
+};
+
 export function attemptNumber(
   prior: PlProgress | null,
   partId: string,
@@ -316,7 +386,7 @@ export function attemptNumber(
   const kept = prior?.attempts?.[partId];
   const counted = kept?.used ?? 0;
   if (typeof result.attempt === 'number' && result.attempt > 0) {
-    return Math.max(result.attempt, counted);
+    return Math.max(result.attempt - (kept?.base ?? 0), counted, 1);
   }
   const same =
     !!kept &&
@@ -356,7 +426,6 @@ export function failedAttempt(
   result: ActivityResult,
   now: number
 ): PlProgress {
-  const kept = prior?.attempts?.[input.partId];
   return {
     moduleId: input.moduleId,
     moduleVersion: module.version,
@@ -366,12 +435,14 @@ export function failedAttempt(
     ...(prior?.checkedIn ? { checkedIn: prior.checkedIn } : {}),
     attempts: {
       ...prior?.attempts,
-      [input.partId]: {
-        used: attemptNumber(prior, input.partId, result),
-        failedAt: result.submittedAt ?? now,
-        extra: kept?.extra ?? 0,
-      },
+      [input.partId]: attemptEntry(
+        prior,
+        input.partId,
+        attemptNumber(prior, input.partId, result),
+        result.submittedAt ?? now
+      ),
     },
+    ...(prior?.cycleFrom !== undefined ? { cycleFrom: prior.cycleFrom } : {}),
     startedAt: prior?.startedAt ?? now,
     updatedAt: now,
     completedAt: null,
@@ -426,6 +497,7 @@ export function checkInEvent(
     parts: prior?.parts ?? {},
     ...(prior?.attempts ? { attempts: prior.attempts } : {}),
     checkedIn: { ...prior?.checkedIn, [part.id]: now },
+    ...(prior?.cycleFrom !== undefined ? { cycleFrom: prior.cycleFrom } : {}),
     startedAt: prior?.startedAt ?? now,
     updatedAt: now,
     completedAt: null,
@@ -495,6 +567,7 @@ export function readProgress(data: unknown): PlProgress | null {
         used: num(t.used, 0),
         failedAt: num(t.failedAt, 0),
         extra: num(t.extra, 0),
+        ...(typeof t.base === 'number' && t.base > 0 ? { base: t.base } : {}),
       };
     }
   }
@@ -506,6 +579,7 @@ export function readProgress(data: unknown): PlProgress | null {
     parts,
     ...(Object.keys(checkedIn).length ? { checkedIn } : {}),
     ...(Object.keys(attempts).length ? { attempts } : {}),
+    ...(typeof d.cycleFrom === 'number' ? { cycleFrom: d.cycleFrom } : {}),
     startedAt: num(d.startedAt, 0),
     updatedAt: num(d.updatedAt, 0),
     completedAt: typeof d.completedAt === 'number' ? d.completedAt : null,
@@ -521,6 +595,16 @@ export const RESPONSE_PATHS: Record<string, [string, string]> = {
 };
 
 export const SCORED_KINDS: readonly string[] = ['quiz', 'video-activity'];
+
+export function responseSubmittedAt(
+  kind: string,
+  response: unknown
+): number | null {
+  if (!response || typeof response !== 'object') return null;
+  const r: Record<string, unknown> = { ...response };
+  const at = kind === 'guided-learning' ? r.completedAt : r.submittedAt;
+  return typeof at === 'number' && at > 0 ? at : null;
+}
 
 export function responseSubmitted(kind: string, response: unknown): boolean {
   if (!response || typeof response !== 'object') return false;

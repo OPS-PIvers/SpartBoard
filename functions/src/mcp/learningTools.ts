@@ -8,6 +8,7 @@ import {
   logActivity,
   reserveWrite,
   snapshotRevision,
+  type DocWriter,
   type ToolContext,
 } from './activity';
 import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
@@ -284,25 +285,45 @@ async function saveItem(
   previous: Record<string, unknown> | null,
   action: 'create' | 'update' | 'restore'
 ): Promise<string | null> {
-  const batch = ctx.db.batch();
-  const revisionId = previous
-    ? snapshotRevision(ctx, batch, {
-        itemType,
-        itemId: id,
-        title: str(previous.title),
-        data: previous,
-      })
-    : null;
-  batch.set(ctx.db.doc(`${COLLECTION}/${id}`), doc);
-  logActivity(ctx, batch, {
-    action,
-    itemType,
-    itemId: id,
-    title: str(doc.title),
-    revisionId,
+  const ref = ctx.db.doc(`${COLLECTION}/${id}`);
+  const write = (
+    writer: DocWriter,
+    replaced: Record<string, unknown> | null
+  ): string | null => {
+    const revisionId = replaced
+      ? snapshotRevision(ctx, writer, {
+          itemType,
+          itemId: id,
+          title: str(replaced.title),
+          data: replaced,
+        })
+      : null;
+    writer.set(ref, doc);
+    logActivity(ctx, writer, {
+      action,
+      itemType,
+      itemId: id,
+      title: str(doc.title),
+      revisionId,
+    });
+    return revisionId;
+  };
+  if (!previous) {
+    const batch = ctx.db.batch();
+    const revisionId = write(batch, null);
+    await batch.commit();
+    return revisionId;
+  }
+  return ctx.db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const live = snap.exists ? snap.data() : undefined;
+    if (!live) throw new ToolError(`${id} was not found.`);
+    assertDraft(
+      { id, data: live, isPath: itemType === 'learning_path' },
+      itemType === 'learning_path' ? 'path' : 'module'
+    );
+    return write(tx, live);
   });
-  await batch.commit();
-  return revisionId;
 }
 
 interface ModuleFields extends DetailsInput {

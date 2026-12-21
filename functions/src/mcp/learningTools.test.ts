@@ -292,6 +292,37 @@ describe('modules', () => {
   });
 });
 
+describe('publishing while an edit is in flight', () => {
+  it('does not revert a module that was published after it was read', async () => {
+    const { call, docs, ctx } = await connect('author');
+    const realDoc = ctx.db.doc.bind(ctx.db);
+    let reads = 0;
+    ctx.db.doc = ((path: string) => {
+      const ref = realDoc(path);
+      if (path !== 'pl_modules/mine') return ref;
+      const get = ref.get.bind(ref);
+      ref.get = async () => {
+        const snap = await get();
+        reads += 1;
+        if (reads === 1) {
+          docs.set(path, { ...(docs.get(path) as Data), status: 'published' });
+        }
+        return snap;
+      };
+      return ref;
+    });
+    const res = await call('update_learning_module', {
+      module_id: 'mine',
+      ...MODULE_INPUT,
+    });
+    expect(res.error).toBe('This module is published. Edit it in SpartBoard.');
+    expect((docs.get('pl_modules/mine') as Data).status).toBe('published');
+    expect((docs.get('pl_modules/mine') as Data).title).toBe(
+      'Restorative circles'
+    );
+  });
+});
+
 describe('paths', () => {
   it('builds a score split from steps and reads it back', async () => {
     const { call, docs } = await connect('author');
