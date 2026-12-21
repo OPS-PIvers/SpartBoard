@@ -179,22 +179,38 @@ export async function issuerIdentity(
   return { email: await driveAccountEmail(accessToken) };
 }
 
+type IdentityMatch = 'same' | 'different' | 'unconfirmed';
+
+const foldEmail = (email: string | undefined) =>
+  (email ?? '').trim().toLowerCase();
+
+function matchGoogleAccount(
+  identity: IssuerIdentity,
+  linked: LinkedGoogleAccount
+): IdentityMatch {
+  if (identity.sub) return identity.sub === linked.sub ? 'same' : 'different';
+  const email = foldEmail(identity.email);
+  const linkedEmail = foldEmail(linked.email);
+  if (email && linkedEmail && email === linkedEmail) return 'same';
+  return 'unconfirmed';
+}
+
 export function sameGoogleAccount(
   issuer: IssuerIdentity,
   linked: LinkedGoogleAccount
 ): boolean {
-  if (issuer.sub) return issuer.sub === linked.sub;
-  return !!issuer.email && !!linked.email && issuer.email === linked.email;
+  return matchGoogleAccount(issuer, linked) === 'same';
 }
 
-function boundIdentityMismatch(
+function boundIdentityMatch(
   stored: StoredGoogleAuth,
   linked: LinkedGoogleAccount
-): boolean {
-  if (stored.googleSub) return stored.googleSub !== linked.sub;
+): IdentityMatch | 'unbound' {
+  if (stored.googleSub)
+    return matchGoogleAccount({ sub: stored.googleSub }, linked);
   if (stored.googleEmail)
-    return !linked.email || stored.googleEmail !== linked.email;
-  return false;
+    return matchGoogleAccount({ email: stored.googleEmail }, linked);
+  return 'unbound';
 }
 
 const identityFields = (issuer: IssuerIdentity) =>
@@ -411,20 +427,25 @@ export async function refreshGoogleAccessTokenForUid(
     logWarn('refreshGoogleAccessToken.getUser', err, { uid });
     throw transientError('Could not read the account. Retry.');
   });
-  const refuseMismatch = async (): Promise<never> => {
-    logWarn('refreshGoogleAccessToken.identityMismatch', null, { uid });
-    await dropStoredIfUnchanged(stored.encryptedRefreshToken).catch(
-      (delErr: unknown) => {
-        logWarn('refreshGoogleAccessToken.deleteMismatch', delErr, { uid });
-      }
-    );
+  const refuseMismatch = async (match: IdentityMatch): Promise<never> => {
+    logWarn('refreshGoogleAccessToken.identityMismatch', null, { uid, match });
+    if (match === 'different')
+      await dropStoredIfUnchanged(stored.encryptedRefreshToken).catch(
+        (delErr: unknown) => {
+          logWarn('refreshGoogleAccessToken.deleteMismatch', delErr, { uid });
+        }
+      );
     throw needsConsent(
       'identity-mismatch',
-      'needs-consent: the stored grant belongs to a different Google account.'
+      match === 'different'
+        ? 'needs-consent: the stored grant belongs to a different Google account.'
+        : 'needs-consent: could not confirm the stored grant belongs to this Google account.'
     );
   };
-  if (!account || boundIdentityMismatch(stored, account))
-    return refuseMismatch();
+  if (!account) return refuseMismatch('different');
+  const boundMatch = boundIdentityMatch(stored, account);
+  if (boundMatch === 'different' || boundMatch === 'unconfirmed')
+    return refuseMismatch(boundMatch);
 
   let refreshToken: string;
   try {
@@ -515,7 +536,7 @@ export async function refreshGoogleAccessTokenForUid(
       `Google refresh failed: ${err instanceof Error ? err.message : String(err)}`
     );
   }
-  if (stored.googleSub || stored.googleEmail) return minted;
+  if (boundMatch === 'same') return minted;
   let issuer: IssuerIdentity;
   try {
     issuer = await issuerIdentity(minted.accessToken);
@@ -523,7 +544,8 @@ export async function refreshGoogleAccessTokenForUid(
     logWarn('refreshGoogleAccessToken.identity', err, { uid });
     throw transientError('Could not confirm which Google account answered.');
   }
-  if (!sameGoogleAccount(issuer, account)) return refuseMismatch();
+  const issuerMatch = matchGoogleAccount(issuer, account);
+  if (issuerMatch !== 'same') return refuseMismatch(issuerMatch);
   await db
     .runTransaction(async (tx) => {
       const fresh = parseStoredGoogleAuth((await tx.get(ref)).data());
