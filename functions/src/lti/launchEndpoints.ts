@@ -50,6 +50,7 @@ import {
 } from './browserBinding';
 import type { LoginRestartParams } from './browserBinding';
 import { safeErr } from '../safeLog';
+import { expandTokenClassIds } from '../studentTokenClassIds';
 
 const STUDENT_PSEUDONYM_HMAC_SECRET = defineSecret(
   'STUDENT_PSEUDONYM_HMAC_SECRET'
@@ -512,11 +513,17 @@ export const ltiExchange = onCall(
 
     let customToken: string;
     try {
+      const orgClaim = orgId ? { orgId } : {};
+      const firstName = studentFirstName(undefined, launch.name);
       customToken = await admin.auth().createCustomToken(uid, {
         studentRole: true,
-        ...(orgId ? { orgId } : {}),
-        classIds,
-        firstName: studentFirstName(undefined, launch.name),
+        ...orgClaim,
+        classIds: expandTokenClassIds(orgId, classIds, {
+          studentRole: true,
+          ...orgClaim,
+          firstName,
+        }),
+        firstName,
       });
     } catch (err) {
       console.error('[ltiExchange] createCustomToken failed', safeErr(err));

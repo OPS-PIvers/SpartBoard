@@ -6,7 +6,7 @@ import * as CryptoJS from 'crypto-js';
 import axios from 'axios';
 
 let authUser: { email?: string; emailVerified?: boolean } | null = null;
-let orgIdForDomain: string | null = 'org-orono';
+let orgIdForDomain: string | null = 'orono';
 let lastCustomTokenArgs: { uid: string; claims: unknown } | null = null;
 let courseLinkDoc: {
   classlinkClassId?: string;
@@ -223,7 +223,7 @@ const baseData = {
 };
 
 beforeEach(() => {
-  orgIdForDomain = 'org-orono';
+  orgIdForDomain = 'orono';
   lastCustomTokenArgs = null;
   courseLinkDoc = null;
   firestoreWrites.length = 0;
@@ -253,7 +253,7 @@ describe('classroomAddonLoginV1 (spike)', () => {
     expect(res.submissionId).toBe('SUB123');
     expect(lastCustomTokenArgs?.claims).toEqual({
       studentRole: true,
-      orgId: 'org-orono',
+      orgId: 'orono',
       classIds: ['classroom:C1'],
       firstName: 'Student',
     });
@@ -299,8 +299,34 @@ describe('classroomAddonLoginV1 (spike)', () => {
     expect(lastCustomTokenArgs?.uid).toBe(expectedUid);
     expect(lastCustomTokenArgs?.claims).toEqual({
       studentRole: true,
-      orgId: 'org-orono',
+      orgId: 'orono',
       classIds: ['CL-SECTION-1', 'classroom:C1'],
+      firstName: 'Student',
+    });
+    expect(JSON.stringify(lastCustomTokenArgs?.claims)).toBe(
+      '{"studentRole":true,"orgId":"orono","classIds":["CL-SECTION-1","classroom:C1"],"firstName":"Student"}'
+    );
+  });
+
+  it('adds the district-qualified ClassLink id for a student outside Orono', async () => {
+    orgIdForDomain = 'lakeview';
+    courseLinkDoc = { classlinkClassId: 'CL-SECTION-1' };
+    vi.spyOn(classroomAddonNet, 'fetchAddOnContext').mockResolvedValue(
+      STUDENT_CTX
+    );
+    vi.spyOn(classroomAddonNet, 'fetchUserInfo').mockResolvedValue(
+      VALID_STUDENT_INFO
+    );
+    vi.spyOn(classroomAddonNet, 'fetchClassStudents').mockResolvedValue([
+      { sourcedId: 'SID-XYZ', email: 'kid@orono.k12.mn.us' },
+    ]);
+
+    await callLogin({ data: baseData });
+
+    expect(lastCustomTokenArgs?.claims).toEqual({
+      studentRole: true,
+      orgId: 'lakeview',
+      classIds: ['CL-SECTION-1', 'classroom:C1', 'lakeview:CL-SECTION-1'],
       firstName: 'Student',
     });
   });
@@ -330,7 +356,7 @@ describe('classroomAddonLoginV1 (spike)', () => {
     expect(lastCustomTokenArgs?.uid).toBe(fallbackUid);
     expect(lastCustomTokenArgs?.claims).toEqual({
       studentRole: true,
-      orgId: 'org-orono',
+      orgId: 'orono',
       classIds: ['classroom:C1'],
       firstName: 'Student',
     });
@@ -2820,7 +2846,7 @@ describe('verifyClassroomTeacherV1', () => {
         'classroom:C1',
       ]);
     } finally {
-      orgIdForDomain = 'org-orono';
+      orgIdForDomain = 'orono';
       authUser = null;
     }
   });
