@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { getDownloadURL, ref as storageRef } from 'firebase/storage';
-import { storage } from '@/config/firebase';
+import { httpsCallable } from 'firebase/functions';
+import { auth, functions, storage } from '@/config/firebase';
+import { readStaffIdentity } from '@/utils/staffAudience';
 import type { ActivityWallSubmission } from '@/types';
 
 export const isSafeHttpUrl = (value: string): boolean => {
@@ -24,6 +26,44 @@ export const isArchived = (submission: ActivityWallSubmission): boolean =>
   submission.archiveStatus === 'archived' || Boolean(submission.driveFileId);
 
 const STORAGE_BACKED_TYPES = new Set(['photo', 'video', 'file']);
+
+const WALL_MEDIA_PATH = /^activity_wall_media\/([^/]+)\/([^/]+)\/[^/]+$/;
+
+const isStorageRefusal = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  'code' in error &&
+  error.code === 'storage/unauthorized';
+
+const mayAskServer = async (): Promise<boolean> => {
+  const user = auth.currentUser;
+  if (
+    !user ||
+    user.isAnonymous ||
+    !user.providerData.some((info) => info.providerId === 'google.com')
+  )
+    return false;
+  return (await readStaffIdentity(user)) !== null;
+};
+
+export const resolveTransitMediaUrl = async (path: string): Promise<string> => {
+  try {
+    return await getDownloadURL(storageRef(storage, path));
+  } catch (error) {
+    const match = WALL_MEDIA_PATH.exec(path);
+    if (!match || !isStorageRefusal(error) || !(await mayAskServer()))
+      throw error;
+    const [, sessionId, submissionId] = match;
+    const result = await httpsCallable<
+      { sessionId: string; submissionId: string },
+      { url: string }
+    >(
+      functions,
+      'activityWallMediaUrlV1'
+    )({ sessionId, submissionId });
+    return result.data.url;
+  }
+};
 
 export interface MediaUrlState {
   url: string | null;
@@ -59,7 +99,7 @@ export const useMediaUrl = (
     let cancelled = false;
     void (async () => {
       try {
-        const url = await getDownloadURL(storageRef(storage, transitPath));
+        const url = await resolveTransitMediaUrl(transitPath);
         if (!cancelled) {
           setResolvedByPath((previous) => ({
             ...previous,

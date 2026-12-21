@@ -19,6 +19,7 @@ let nextBridged: {
   classlinkClassId: string;
   live: boolean;
 } | null = null;
+let launchOrgId: string | null = null;
 
 vi.mock('../firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
@@ -125,8 +126,9 @@ vi.mock('./classlinkBridge', () => ({
 
 vi.mock('../classlinkShared', () => ({
   ALLOWED_ORIGINS: [],
+  DEFAULT_CLASSLINK_ORG_ID: 'orono',
   normalizeEmailDomain: () => 'school.edu',
-  resolveOrgIdForDomain: async () => null,
+  resolveOrgIdForDomain: async () => launchOrgId,
 }));
 
 vi.mock('./config', async (orig) => ({
@@ -210,6 +212,7 @@ beforeEach(() => {
   mintedTokens.length = 0;
   nextLaunch = null;
   nextBridged = null;
+  launchOrgId = null;
   existingResponses.clear();
   responseLookupFails = false;
   addVerifiedLmsClasses.mockClear();
@@ -344,6 +347,31 @@ describe('ltiExchange — ClassLink identity bridge', () => {
     expect(
       gradeLinkStore.has('lti_grade_links/uid-student/resources/rl-1')
     ).toBe(false);
+  });
+
+  it('keeps an Orono launch byte-identical', async () => {
+    launchOrgId = 'orono';
+    nextBridged = { uid: 'sid-uid', classlinkClassId: 'class-7', live: true };
+    nextLaunch = makeLaunch({ email: 'kid@school.edu' });
+    await callExchange({ data: { code: 'code-1' } });
+
+    expect(JSON.stringify(mintedTokens[0].claims)).toBe(
+      '{"studentRole":true,"orgId":"orono","classIds":["class-7","schoology:ctx-original"],"firstName":"Student"}'
+    );
+  });
+
+  it('adds the district-qualified ClassLink id outside Orono, never a qualified schoology id', async () => {
+    launchOrgId = 'lakeview';
+    nextBridged = { uid: 'sid-uid', classlinkClassId: 'class-7', live: true };
+    nextLaunch = makeLaunch({ email: 'kid@school.edu' });
+    await callExchange({ data: { code: 'code-1' } });
+
+    expect(mintedTokens[0].claims.orgId).toBe('lakeview');
+    expect(mintedTokens[0].claims.classIds).toEqual([
+      'class-7',
+      'schoology:ctx-original',
+      'lakeview:class-7',
+    ]);
   });
 
   it('omits the section class id when the platform strips the context claim', async () => {

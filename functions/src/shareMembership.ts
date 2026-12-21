@@ -97,7 +97,8 @@ export function planBoardJoin(
     mode === 'substitute' ||
     mode === 'copy' ||
     (mode === 'view-only' && role !== 'viewer') ||
-    caller.uid in participantsOf(share)
+    caller.uid in participantsOf(share) ||
+    caller.uid in (mapOf(share.removed) ?? {})
   ) {
     deny();
   }

@@ -19,6 +19,7 @@ import {
 import { db, isAuthBypass } from '@/config/firebase';
 import { BoardSaveError } from '@/utils/boardSaveError';
 import { assertViewAsCanWrite, isViewAsTab } from '@/utils/viewAsTab';
+import { logError } from '@/utils/logError';
 import { callShareMembership } from '@/utils/shareMembershipClient';
 import {
   mergeDashboardForSave,
@@ -51,6 +52,8 @@ import {
 } from '@/types';
 import {
   fillBoardMiniAppsFromCache,
+  fillBoardMiniAppsFromWidgets,
+  hasSlimMiniApp,
   hydrateBoardMiniApps,
   MAX_HYDRATED_BOARD_BYTES,
 } from '@/utils/hydrateMiniAppHtml';
@@ -965,8 +968,16 @@ export const useFirestore = (
 
       if (!userId) return undefined;
       const docRef = doc(db, 'shared_boards', shareId);
-      const toPatch = (raw: Dashboard, serverMode?: unknown) => {
-        const board = fillBoardMiniAppsFromCache(raw, userId);
+      const toPatch = (
+        raw: Dashboard,
+        serverWidgets?: unknown,
+        serverMode?: unknown
+      ) => {
+        const cacheFilled = fillBoardMiniAppsFromCache(raw, userId);
+        const board =
+          raw.linkedShareRole === 'owner'
+            ? cacheFilled
+            : fillBoardMiniAppsFromWidgets(cacheFilled, serverWidgets);
         const {
           id: _id,
           linkedShareId: _ls,
@@ -991,7 +1002,18 @@ export const useFirestore = (
       };
       await hydrateBoardMiniApps(dashboard, userId);
       if (!baseline) {
-        await updateDoc(docRef, toPatch(dashboard));
+        let serverWidgets: unknown;
+        if (
+          dashboard.linkedShareRole !== 'owner' &&
+          hasSlimMiniApp(fillBoardMiniAppsFromCache(dashboard, userId))
+        ) {
+          try {
+            serverWidgets = (await getDoc(docRef)).data()?.widgets;
+          } catch (err) {
+            logError('useFirestore.mirrorShareRead', err, { shareId });
+          }
+        }
+        await updateDoc(docRef, toPatch(dashboard, serverWidgets));
         return dashboard;
       }
       try {
@@ -1001,16 +1023,13 @@ export const useFirestore = (
           const written = withServer(serverData);
           tx.update(
             docRef,
-            toPatch(
-              written,
-              (serverData as { intendedMode?: unknown } | null)?.intendedMode
-            )
+            toPatch(written, serverData?.widgets, serverData?.intendedMode)
           );
           return written;
         });
       } catch (err) {
         if (!isOfflineError(err)) throw err;
-        await updateDoc(docRef, toPatch(dashboard));
+        await updateDoc(docRef, toPatch(dashboard, baseline.widgets));
         return dashboard;
       }
     },

@@ -12,11 +12,13 @@ const firestoreDocs = new Map<string, unknown>();
 const deletedPaths: string[] = [];
 
 const googleSubs = new Map<string, string>();
+const googleEmails = new Map<string, string>();
 
 const clearFirestoreState = () => {
   firestoreDocs.clear();
   deletedPaths.length = 0;
   googleSubs.clear();
+  googleEmails.clear();
 };
 
 vi.mock('./firebaseAdmin', () => {
@@ -37,7 +39,7 @@ vi.mock('./firebaseAdmin', () => {
                 {
                   providerId: 'google.com',
                   uid: sub,
-                  email: 'Teacher@orono.k12.mn.us',
+                  email: googleEmails.get(uid) ?? 'Teacher@orono.k12.mn.us',
                 },
               ]
             : [{ providerId: 'password', uid: 'x@orono.k12.mn.us' }],
@@ -948,14 +950,53 @@ describe('Google identity binding', () => {
     });
     expect(tokenInfoCalls).toHaveLength(0);
     expect(driveAboutCalls).toHaveLength(0);
-    firestoreDocs.set(PRIVATE_DOC_PATH_FOR(TEST_UID), {
-      ...storedDoc(),
-      googleEmail: 'someone@orono.k12.mn.us',
-    });
+    googleEmails.set(TEST_UID, 'someone@orono.k12.mn.us');
     const err = await expectThrows(() =>
       refreshGoogleAccessTokenForUid(TEST_UID)
     );
     expect((err.details as { cause: string }).cause).toBe('identity-mismatch');
+    expect(JSON.stringify(err)).not.toContain('fresh');
+    expect(deletedPaths).toHaveLength(0);
+    expect(storedDoc()?.encryptedRefreshToken).toBeDefined();
+    expect(storedDoc()?.googleEmail).toBe('teacher@orono.k12.mn.us');
+    expect(storedDoc()?.googleSub).toBeUndefined();
+  });
+
+  it('binds an email-bound grant to the account id once token info names the signed-in account', async () => {
+    tokenInfoHandler = () => ({ data: {} });
+    setAxiosHandler(async () => GRANT);
+    await exchange();
+    googleEmails.set(TEST_UID, 'teacher.alias@orono.k12.mn.us');
+    tokenInfoHandler = () => ({ data: { sub: 'g-teacher' } });
+    setAxiosHandler(async () => ({
+      data: { access_token: 'fresh', expires_in: 3600, scope: ALL_SCOPES },
+    }));
+    await expect(refreshGoogleAccessTokenForUid(TEST_UID)).resolves.toEqual({
+      accessToken: 'fresh',
+      expiresIn: 3600,
+    });
+    expect(storedDoc()?.googleSub).toBe('g-teacher');
+    expect(deletedPaths).toHaveLength(0);
+    tokenInfoCalls.length = 0;
+    await refreshGoogleAccessTokenForUid(TEST_UID);
+    expect(tokenInfoCalls).toHaveLength(0);
+  });
+
+  it('drops an email-bound grant once token info names another Google account', async () => {
+    tokenInfoHandler = () => ({ data: {} });
+    setAxiosHandler(async () => GRANT);
+    await exchange();
+    googleEmails.set(TEST_UID, 'teacher.alias@orono.k12.mn.us');
+    tokenInfoHandler = () => ({ data: { sub: 'g-attacker' } });
+    setAxiosHandler(async () => ({
+      data: { access_token: 'planted', expires_in: 3600, scope: ALL_SCOPES },
+    }));
+    const err = await expectThrows(() =>
+      refreshGoogleAccessTokenForUid(TEST_UID)
+    );
+    expect((err.details as { cause: string }).cause).toBe('identity-mismatch');
+    expect(JSON.stringify(err)).not.toContain('planted');
+    expect(storedDoc()).toBeUndefined();
   });
 
   it('keeps a legacy grant and refuses only this call when no lookup answers', async () => {
@@ -1033,6 +1074,107 @@ describe('Google identity binding', () => {
     }));
     const err = await expectThrows(() =>
       callAuthed(refreshGoogleAccessToken, {})
+    );
+    expect((err.details as { cause: string }).cause).toBe('identity-mismatch');
+    expect(JSON.stringify(err)).not.toContain('planted');
+    expect(storedDoc()).toBeUndefined();
+  });
+
+  it('keeps a legacy grant when Drive names an alias of the signed-in account', async () => {
+    await seedLegacyGrant();
+    tokenInfoHandler = () => ({ data: { scope: 'drive.file' } });
+    driveAboutHandler = () =>
+      Promise.resolve({
+        data: { user: { emailAddress: 'teacher.alias@orono.k12.mn.us' } },
+      });
+    setAxiosHandler(async () => ({
+      data: { access_token: 'fresh', expires_in: 3600, scope: ALL_SCOPES },
+    }));
+    const err = await expectThrows(() =>
+      refreshGoogleAccessTokenForUid(TEST_UID)
+    );
+    expect((err.details as { cause: string }).cause).toBe('identity-mismatch');
+    expect(JSON.stringify(err)).not.toContain('fresh');
+    expect(deletedPaths).toHaveLength(0);
+    expect(storedDoc()?.encryptedRefreshToken).toBeDefined();
+    expect(storedDoc()?.googleEmail).toBeUndefined();
+    tokenInfoHandler = () => ({ data: { sub: 'g-teacher' } });
+    await expect(refreshGoogleAccessTokenForUid(TEST_UID)).resolves.toEqual({
+      accessToken: 'fresh',
+      expiresIn: 3600,
+    });
+    expect(storedDoc()?.googleSub).toBe('g-teacher');
+  });
+
+  it('regression guard: binds a legacy grant by email whatever the letter case', async () => {
+    await seedLegacyGrant();
+    tokenInfoHandler = () => ({ data: {} });
+    driveAboutHandler = () =>
+      Promise.resolve({
+        data: { user: { emailAddress: ' TEACHER@Orono.K12.mn.us ' } },
+      });
+    setAxiosHandler(async () => ({
+      data: { access_token: 'fresh', expires_in: 3600, scope: ALL_SCOPES },
+    }));
+    await expect(refreshGoogleAccessTokenForUid(TEST_UID)).resolves.toEqual({
+      accessToken: 'fresh',
+      expiresIn: 3600,
+    });
+    expect(storedDoc()?.googleEmail).toBe('teacher@orono.k12.mn.us');
+  });
+
+  it('keeps a legacy grant when the linked Google sign-in has no email', async () => {
+    await seedLegacyGrant();
+    googleEmails.set(TEST_UID, '');
+    tokenInfoHandler = () => ({ data: {} });
+    setAxiosHandler(async () => ({
+      data: { access_token: 'fresh', expires_in: 3600, scope: ALL_SCOPES },
+    }));
+    const err = await expectThrows(() =>
+      callAuthed(refreshGoogleAccessToken, {})
+    );
+    expect((err.details as { cause: string }).cause).toBe('identity-mismatch');
+    expect(JSON.stringify(err)).not.toContain('fresh');
+    expect(deletedPaths).toHaveLength(0);
+    expect(storedDoc()?.encryptedRefreshToken).toBeDefined();
+  });
+
+  it('keeps an email-bound grant but refuses it when the linked email is empty or an alias', async () => {
+    tokenInfoHandler = () => ({ data: {} });
+    setAxiosHandler(async () => GRANT);
+    await exchange();
+    expect(storedDoc()?.googleEmail).toBe('teacher@orono.k12.mn.us');
+    setAxiosHandler(async () => ({
+      data: { access_token: 'fresh', expires_in: 3600, scope: ALL_SCOPES },
+    }));
+    googleEmails.set(TEST_UID, '');
+    const emptyErr = await expectThrows(() =>
+      refreshGoogleAccessTokenForUid(TEST_UID)
+    );
+    expect((emptyErr.details as { cause: string }).cause).toBe(
+      'identity-mismatch'
+    );
+    googleEmails.set(TEST_UID, 'teacher.alias@orono.k12.mn.us');
+    const aliasErr = await expectThrows(() =>
+      refreshGoogleAccessTokenForUid(TEST_UID)
+    );
+    expect((aliasErr.details as { cause: string }).cause).toBe(
+      'identity-mismatch'
+    );
+    expect(JSON.stringify([emptyErr, aliasErr])).not.toContain('fresh');
+    expect(deletedPaths).toHaveLength(0);
+    expect(storedDoc()?.googleEmail).toBe('teacher@orono.k12.mn.us');
+  });
+
+  it('still drops a legacy grant whose token info names another Google account, whatever the emails say', async () => {
+    await seedLegacyGrant();
+    googleEmails.set(TEST_UID, '');
+    tokenInfoHandler = () => ({ data: { sub: 'g-attacker' } });
+    setAxiosHandler(async () => ({
+      data: { access_token: 'planted', expires_in: 3600, scope: ALL_SCOPES },
+    }));
+    const err = await expectThrows(() =>
+      refreshGoogleAccessTokenForUid(TEST_UID)
     );
     expect((err.details as { cause: string }).cause).toBe('identity-mismatch');
     expect(JSON.stringify(err)).not.toContain('planted');
