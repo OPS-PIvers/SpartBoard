@@ -1,4 +1,5 @@
 import type * as admin from './firebaseAdmin';
+import { readQuizGrade } from './readQuizGrade';
 
 type Doc = Record<string, unknown>;
 type DocRef = admin.firestore.DocumentReference;
@@ -95,4 +96,30 @@ export function movedQuizGrade(
     ...(shows && grading !== undefined ? { grading } : {}),
     updatedAt: now,
   };
+}
+
+export interface TimedDocSnap {
+  id: string;
+  data: () => Doc | undefined;
+  updateTime?: { toMillis: () => number };
+}
+
+export const snapWrittenAt = (snap: TimedDocSnap | undefined): number | null =>
+  snap?.updateTime?.toMillis() ?? null;
+
+export function readQuizGradeSnaps(
+  response: TimedDocSnap,
+  grade: TimedDocSnap | undefined
+): Doc {
+  return readQuizGrade(response.data() ?? {}, grade?.data(), {
+    responseAt: snapWrittenAt(response),
+    gradeAt: snapWrittenAt(grade),
+  });
+}
+
+export async function quizGradesOf(
+  sessionRef: DocRef
+): Promise<Map<string, TimedDocSnap>> {
+  const snap = await sessionRef.collection(QUIZ_GRADES_COLLECTION).get();
+  return new Map(snap.docs.map((d): [string, TimedDocSnap] => [d.id, d]));
 }

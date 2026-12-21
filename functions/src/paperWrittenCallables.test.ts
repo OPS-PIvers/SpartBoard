@@ -162,6 +162,19 @@ function seed(
   };
 }
 
+function hideResponsesInTransactions(
+  stub: ReturnType<typeof makeStubFirestore>
+) {
+  const run = stub.db.runTransaction.bind(stub.db);
+  stub.db.runTransaction = ((fn: Parameters<typeof run>[0]) => {
+    stub.store.set(SESSION, {
+      ...stub.get(SESSION),
+      scoreVisibility: 'score-only',
+    });
+    return run(fn);
+  }) as typeof run;
+}
+
 function makeDeps(
   store: Record<string, StubData>,
   objects: Record<string, { bytes: string; contentType?: string }> = {},
@@ -676,6 +689,20 @@ describe('setPaperBubbleAnswerV1', () => {
     });
   });
 
+  it('uses the visibility the session has when the grade doc is written', async () => {
+    const base = seed()[RESPONSE];
+    const answers = (base.answers as StubData[]).map((a) => ({
+      ...a,
+      isCorrect: true,
+    }));
+    const { deps, stub } = makeDeps(
+      paper({ answers, status: 'completed', score: 80, completedAttempts: 1 })
+    );
+    hideResponsesInTransactions(stub);
+    await handleSetPaperBubbleAnswer(deps, TEACHER, { ...bubble, answer: 'C' });
+    expect(stub.get(GRADE)).toEqual({ score: 80, attempt: 1, updatedAt: NOW });
+  });
+
   it('writes no grade doc when the answer had no verdict', async () => {
     const { deps, stub } = makeDeps(paper());
     await handleSetPaperBubbleAnswer(deps, TEACHER, { ...bubble, answer: 'C' });
@@ -843,6 +870,26 @@ describe('updatePaperTranscriptV1', () => {
     });
   });
 
+  it('uses the visibility the session has when the transcript grade is written', async () => {
+    const store = seed();
+    store[RESPONSE] = {
+      ...store[RESPONSE],
+      status: 'completed',
+      completedAttempts: 2,
+      grading: {
+        q1: { pointsAwarded: 2, gradingSnapshot: '<p>old</p>', gradedBy: 't1' },
+      },
+    };
+    const { deps, stub } = makeDeps(store);
+    hideResponsesInTransactions(stub);
+    await handleUpdatePaperTranscript(deps, TEACHER, {
+      ...target,
+      text: 'fixed',
+      confirmSnapshotRewrite: true,
+    });
+    expect(stub.get(GRADE)).toEqual({ attempt: 2, updatedAt: NOW });
+  });
+
   it('refuses typed answers, other teachers and students', async () => {
     const { deps } = makeDeps(seed());
     await expectCode(
@@ -944,6 +991,22 @@ describe('applyPaperNewerScanV1', () => {
       attempt: 0,
       boxes: [{ questionId: 'q1', storagePath: crop('q1', 'scan2') }],
     });
+  });
+
+  it('uses the visibility the session has when the new scan clears the grade', async () => {
+    const store = newerSeed();
+    store[RESPONSE] = {
+      ...store[RESPONSE],
+      status: 'completed',
+      completedAttempts: 1,
+    };
+    const shown = makeDeps(structuredClone(store), scan2Crop);
+    await handleApplyPaperNewerScan(shown.deps, TEACHER, target);
+    expect(shown.stub.get(GRADE)).toHaveProperty('grading');
+    const { deps, stub } = makeDeps(store, scan2Crop);
+    hideResponsesInTransactions(stub);
+    await handleApplyPaperNewerScan(deps, TEACHER, target);
+    expect(stub.get(GRADE)).toEqual({ attempt: 1, updatedAt: NOW });
   });
 
   it('carries a fill-in-the-blank box blank count into the new job', async () => {

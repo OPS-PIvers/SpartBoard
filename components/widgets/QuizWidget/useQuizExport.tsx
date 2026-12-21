@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { Download } from 'lucide-react';
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
-import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import type { QuizData, QuizMetadata } from '@/types';
-import { QuizExportModal } from './components/QuizExportModal';
+import { LazyQuizExportModal } from './components/LazyQuizExportModal';
 
 export const quizExportAction = (onClick: () => void): LibraryMenuAction => ({
   id: 'export',
@@ -18,25 +17,24 @@ export const quizExportAction = (onClick: () => void): LibraryMenuAction => ({
 export function useQuizExport(
   loadQuiz: (meta: QuizMetadata) => Promise<QuizData | null>
 ): {
-  onExport: ((meta: QuizMetadata) => Promise<void>) | undefined;
+  onExport: (meta: QuizMetadata) => Promise<void>;
   dialog: React.ReactNode;
 } {
-  const { canAccessFeature } = useAuth();
   const { addToast } = useDashboard();
   const [quiz, setQuiz] = useState<QuizData | null>(null);
   return {
-    onExport: canAccessFeature('quiz-export')
-      ? async (meta) => {
-          const data = await loadQuiz(meta);
-          if (data) setQuiz(data);
-        }
-      : undefined,
+    onExport: async (meta) => {
+      const data = await loadQuiz(meta);
+      if (data) setQuiz(data);
+    },
     dialog: quiz && (
-      <QuizExportModal
-        quiz={quiz}
-        onClose={() => setQuiz(null)}
-        onError={(message) => addToast(message, 'error')}
-      />
+      <Suspense fallback={null}>
+        <LazyQuizExportModal
+          quiz={quiz}
+          onClose={() => setQuiz(null)}
+          onError={(message) => addToast(message, 'error')}
+        />
+      </Suspense>
     ),
   };
 }

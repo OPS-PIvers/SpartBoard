@@ -228,6 +228,15 @@ async function requireSessionTeacher(
   return session ?? {};
 }
 
+async function liveSessionOf(
+  tx: Transaction,
+  db: Firestore,
+  t: AnswerTarget,
+  fallback: Rec
+): Promise<Rec> {
+  return (await tx.get(sessionRefOf(db, t.sessionId))).data() ?? fallback;
+}
+
 function setGradeDoc(
   tx: Transaction,
   db: Firestore,
@@ -270,7 +279,11 @@ export async function handleSetPaperBubbleAnswer(
   );
   const responseRef = responseRefOf(deps.db, target);
   return deps.db.runTransaction(async (tx) => {
-    const response = (await tx.get(responseRef)).data();
+    const [responseSnap, liveSession] = await Promise.all([
+      tx.get(responseRef),
+      liveSessionOf(tx, deps.db, target, session),
+    ]);
+    const response = responseSnap.data();
     if (!response) {
       throw new HttpsError('not-found', 'Quiz response not found.');
     }
@@ -308,7 +321,7 @@ export async function handleSetPaperBubbleAnswer(
         deps.db,
         target,
         { ...response, answers: nextAnswers },
-        session,
+        liveSession,
         deps.now()
       );
     return { answer: text };
@@ -807,9 +820,10 @@ export async function handleUpdatePaperTranscript(
     : transcriptToHtml(data.text);
 
   return deps.db.runTransaction(async (tx) => {
-    const [responseSnap, privateSnap] = await Promise.all([
+    const [responseSnap, privateSnap, liveSession] = await Promise.all([
       tx.get(responseRef),
       tx.get(privateRef),
+      liveSessionOf(tx, deps.db, target, session),
     ]);
     const response = responseSnap.data();
     if (!response) {
@@ -860,7 +874,7 @@ export async function handleUpdatePaperTranscript(
         deps.db,
         target,
         { ...response, ...responsePatch },
-        session,
+        liveSession,
         now
       );
     const prev = privateSnap.data() ?? {};
@@ -967,9 +981,10 @@ export async function handleApplyPaperNewerScan(
     state === 'blank' ? 'blank' : 'pending';
 
   return deps.db.runTransaction(async (tx) => {
-    const [fresh, freshPrivate] = await Promise.all([
+    const [fresh, freshPrivate, liveSession] = await Promise.all([
       tx.get(responseRef),
       tx.get(privateRef),
+      liveSessionOf(tx, deps.db, target, session),
     ]);
     const freshNewer = freshPrivate.data()?.newerScan as Rec | undefined;
     if (freshNewer?.scanId !== newScanId) {
@@ -1052,7 +1067,7 @@ export async function handleApplyPaperNewerScan(
         deps.db,
         target,
         { ...data, ...responsePatch },
-        session,
+        liveSession,
         now
       );
     const privateDoc: PaperPrivateAnswer = {

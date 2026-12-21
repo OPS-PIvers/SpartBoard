@@ -71,7 +71,6 @@ import {
   Settings2,
   Users,
   UserCheck,
-  History,
   ListTodo,
   Dices,
 } from 'lucide-react';
@@ -795,7 +794,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ClipboardCheck,
     description:
       'Teachers set how many points a rubric is worth. A scoring guide can also use a scale.',
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     widget: 'quiz',
     modalLabel: 'Rubric total points and scale',
@@ -944,20 +943,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     widget: 'quiz',
     modalLabel: 'Score on submit',
     group: 'assigning',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'choose-all-extra-picks': {
-    label: 'Stricter choose-all scoring',
-    icon: ListChecks,
-    description:
-      'Each extra pick on a choose-all question costs a point. Selecting every option scores 0.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'quiz',
-    modalLabel: 'Stricter choose-all scoring',
-    group: 'questions',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
@@ -1267,18 +1252,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'mini-app-student-results': {
-    label: 'Mini App results per student',
-    icon: ListChecks,
-    description:
-      "Teachers show or hide one student's Mini App results apart from the class.",
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'miniApp',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   // The Mini App AI generator writes questions and an answer key so submissions are graded.
   'mini-app-ai-graded': {
     label: 'Mini Apps: AI answer keys',
@@ -1325,20 +1298,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'preview',
     afterLaunch: 'retire',
     widget: 'need-do-put-then',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'previous-attempt-answers': {
-    label: 'Previous responses on retakes',
-    icon: History,
-    description:
-      'Students can show their responses from the last attempt during a retake. Teachers turn it on when assigning.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'quiz',
-    modalLabel: 'Previous responses on retakes',
-    group: 'assigning',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
@@ -1883,18 +1842,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'modification-levels': {
-    label: 'Quiz: modified versions at two levels',
-    icon: Layers,
-    description:
-      'Quiz questions can have a Level 1 and a Level 2 modified version. Teachers select the level for each group of students when they assign.',
-    previewWidgets: ['quiz'],
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   'student-results-overview': {
     label: 'Results on the student Overview',
     icon: GraduationCap,
@@ -1922,18 +1869,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Library,
     description:
       'A Library page in the sidebar menu. Teachers manage their rubrics there.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'quiz-export': {
-    label: 'Export quiz',
-    icon: Download,
-    description:
-      'Teachers export a quiz as a PDF or CSV from its menu. The answer key can be included.',
-    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -1980,18 +1915,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       'The Dice widget gets a new look. It adds a coin flip, a spinner and a random number. Teachers add or remove dice on the widget. A tally can show the results so far.',
     previewWidgets: ['dice'],
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'comment-bank': {
-    label: 'Comment bank',
-    icon: MessageSquare,
-    description:
-      'Teachers keep a list of named comments in their Library and add them to highlights while grading written, spoken and paper answers. Students see the names on their feedback.',
-    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

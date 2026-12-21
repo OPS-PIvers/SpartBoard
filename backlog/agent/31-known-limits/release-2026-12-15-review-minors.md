@@ -1,5 +1,4 @@
 - Release 2026.12.15 review (#7794) minors, no teacher impact:
-  - Quiz export (`quiz-export`): `useQuizExport`, `QuizExportModal` and `utils/quizExport.ts` load statically with the Quiz widget chunk; lazy-load the modal when the flag opens.
   - Live tour prompt removal (#7769) left `countTourPrompt` (`utils/tourPromptCounts.ts`) and `recordTourPromptsV1` with its rules and tests unused.
   - Anchor `video-activity.results-mark-points` was removed with the VA shell move (#7772); a stored tour step bound to it would show a dead anchor.
   - Writing per-student results (`writing-student-results`): a hidden or expired override leaves the grade readable on the student's own response doc (UI hides it). A score-only override also hides feedback already returned.

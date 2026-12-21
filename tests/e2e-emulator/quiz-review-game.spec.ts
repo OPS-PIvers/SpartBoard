@@ -98,6 +98,7 @@ test('a teacher starts a teacher-paced review, runs it and closes it', async ({
       'Check answers',
       'Edit',
       'Duplicate',
+      'Export',
       'Share',
       'Move to folder',
       'Delete',

@@ -5228,7 +5228,6 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'roster-editor.last-name': ['board.roster-editor'],
     'roster-editor.email': ['board.roster-editor'],
     'roster-editor.accommodations-answer-choices': ['board.roster-editor'],
-    'roster-editor.accommodations-modified-questions': ['board.roster-editor'],
     'roster-editor.accommodations-modification-level': ['board.roster-editor'],
     'roster-editor.accommodations-add-student': ['board.roster-editor'],
     'student.quiz.quote-selection': ['student-quiz.page'],

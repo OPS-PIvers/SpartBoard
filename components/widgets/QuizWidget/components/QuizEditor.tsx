@@ -110,7 +110,6 @@ import { MetaInlineContext } from '@/components/common/metaInlineContext';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { withOwnCriterionIds } from '@/utils/rubricOverrideResolution';
 import {
-  MODIFICATION_LEVELS_FEATURE,
   compactLevel2,
   hasLevel2Version,
   hasModifiedVersion,
@@ -827,7 +826,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   const [rubricBuilder, setRubricBuilder] = useState<
     'base' | 'modified' | 'level2' | null
   >(null);
-  const levelsOn = canAccessFeature(MODIFICATION_LEVELS_FEATURE);
   const [modifiedLevel, setModifiedLevel] = useState<1 | 2>(1);
   const [writingLevel2, setWritingLevel2] = useState<ReadonlySet<string>>(
     () => new Set()
@@ -1024,7 +1022,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
     />
   );
   const level2 = q.modifiedLevel2;
-  const editLevel: 1 | 2 = levelsOn ? modifiedLevel : 1;
+  const editLevel: 1 | 2 = modifiedLevel;
   const level2Started = hasLevel2Version(q) || writingLevel2.has(q.id);
   const setLevel2 = (patch: Partial<QuizModifiedLevel2>) =>
     updateQuestion(q.id, {
@@ -1042,19 +1040,17 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       level={editLevel}
       added={hasModifiedVersion(q)}
       levelSwitch={
-        levelsOn ? (
-          <SegmentedControl<'1' | '2'>
-            role="radiogroup"
-            ariaLabel="Modified level"
-            value={editLevel === 2 ? '2' : '1'}
-            onChange={(v) => setModifiedLevel(v === '2' ? 2 : 1)}
-            anchor={tourTypeAttr('quiz-editor.modified-level', 'quiz')}
-            options={[
-              { value: '1', label: 'Level 1' },
-              { value: '2', label: 'Level 2' },
-            ]}
-          />
-        ) : undefined
+        <SegmentedControl<'1' | '2'>
+          role="radiogroup"
+          ariaLabel="Modified level"
+          value={editLevel === 2 ? '2' : '1'}
+          onChange={(v) => setModifiedLevel(v === '2' ? 2 : 1)}
+          anchor={tourTypeAttr('quiz-editor.modified-level', 'quiz')}
+          options={[
+            { value: '1', label: 'Level 1' },
+            { value: '2', label: 'Level 2' },
+          ]}
+        />
       }
       sameAsLevel1={
         editLevel === 2 && !level2Started ? (
@@ -1508,9 +1504,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
               )}
               {q.rubricSnapshot && (
                 <ModifiedRubricRow
-                  label={
-                    levelsOn ? 'Modified rubric: Level 1' : 'Modified rubric'
-                  }
+                  label="Modified rubric: Level 1"
                   rubric={q.modifiedRubricSnapshot}
                   onOpen={() => setRubricBuilder('modified')}
                   onDetach={handleDetachModifiedRubric}
@@ -1519,7 +1513,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                   attachTourId="quiz-editor.modified-rubric-attach"
                 />
               )}
-              {q.rubricSnapshot && levelsOn && (
+              {q.rubricSnapshot && (
                 <ModifiedRubricRow
                   label="Modified rubric: Level 2"
                   rubric={q.modifiedLevel2?.rubricSnapshot}
@@ -1613,9 +1607,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           onClose={() => setRubricBuilder(null)}
           {...(rubricBuilder === 'modified'
             ? {
-                heading: levelsOn
-                  ? 'Modified rubric: Level 1'
-                  : 'Modified rubric',
+                heading: 'Modified rubric: Level 1',
                 attachLabel: 'Attach as modified rubric',
               }
             : rubricBuilder === 'level2'

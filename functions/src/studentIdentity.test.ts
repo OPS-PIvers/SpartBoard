@@ -490,9 +490,9 @@ beforeEach(() => {
 function seedTeacher(uid: string, displayName?: string, taught?: string[]) {
   const email = `${uid}@orono.k12.mn.us`;
   h.clTeachers.set(email, { uid, taught });
-  seedDomain('org-orono', '@orono.k12.mn.us');
+  seedDomain('orono', '@orono.k12.mn.us');
   h.authUsers.set(uid, { displayName, email, emailVerified: true });
-  h.docStore.set(`organizations/org-orono/members/${email}`, {
+  h.docStore.set(`organizations/orono/members/${email}`, {
     roleId: 'teacher',
     status: 'active',
   });
@@ -548,13 +548,13 @@ describe('studentLoginV1', () => {
   });
 
   it('mints a test-bypass token without any OneRoster call when a testClasses doc matches', async () => {
-    seedDomain('org-orono', '@orono.k12.mn.us');
-    h.docStore.set('organizations/org-orono/testClasses/tc1', {
+    seedDomain('orono', '@orono.k12.mn.us');
+    h.docStore.set('organizations/orono/testClasses/tc1', {
       memberEmails: ['kid@orono.k12.mn.us'],
     });
     const res = await callStudentLogin({ data: { idToken: 'x' } });
 
-    expect(res.orgId).toBe('org-orono');
+    expect(res.orgId).toBe('orono');
     expect(res.classCount).toBe(1);
     expect(res.customToken).toBe(
       'ct:' +
@@ -566,14 +566,17 @@ describe('studentLoginV1', () => {
     );
     expect(h.lastCustomToken?.claims).toEqual({
       studentRole: true,
-      orgId: 'org-orono',
+      orgId: 'orono',
       classIds: ['tc1'],
       firstName: 'Student',
     });
+    expect(JSON.stringify(h.lastCustomToken?.claims)).toBe(
+      '{"studentRole":true,"orgId":"orono","classIds":["tc1"],"firstName":"Student"}'
+    );
   });
 
   it('mints an SSO token from the OneRoster student + classes lookup', async () => {
-    seedDomain('org-orono', '@orono.k12.mn.us');
+    seedDomain('orono', '@orono.k12.mn.us');
     h.docStore.set('users/t1/rosters/r1', { classlinkClassId: 'C1' });
     h.docStore.set('users/t2/rosters/r2', { classlinkClassId: 'C2' });
     seedTeacher('t1');
@@ -590,22 +593,43 @@ describe('studentLoginV1', () => {
 
     const res = await callStudentLogin({ data: { idToken: 'x' } });
 
-    expect(res.orgId).toBe('org-orono');
+    expect(res.orgId).toBe('orono');
     expect(res.classCount).toBe(2);
     expect(h.lastCustomToken?.uid).toBe(
       computeStudentUid('SID-1', HMAC, DEFAULT_CLASSLINK_ORG_ID)
     );
     expect(h.lastCustomToken?.claims).toEqual({
       studentRole: true,
-      orgId: 'org-orono',
+      orgId: 'orono',
       classIds: ['C1', 'C2'],
       sso: true,
+      firstName: 'Student',
+    });
+    expect(JSON.stringify(h.lastCustomToken?.claims)).toBe(
+      '{"studentRole":true,"orgId":"orono","classIds":["C1","C2"],"sso":true,"firstName":"Student"}'
+    );
+  });
+
+  it('mints a test-bypass token outside Orono with the raw and the district-qualified class id', async () => {
+    seedDomain('lakeview', '@lakeview.org');
+    h.verify.payload = { ...h.verify.payload, email: 'kid@lakeview.org' };
+    h.docStore.set('organizations/lakeview/testClasses/tc1', {
+      memberEmails: ['kid@lakeview.org'],
+    });
+    const res = await callStudentLogin({ data: { idToken: 'x' } });
+
+    expect(res.orgId).toBe('lakeview');
+    expect(res.classCount).toBe(1);
+    expect(h.lastCustomToken?.claims).toEqual({
+      studentRole: true,
+      orgId: 'lakeview',
+      classIds: ['tc1', 'lakeview:tc1'],
       firstName: 'Student',
     });
   });
 
   it('keeps only roster-matched sections in the claim and records every section', async () => {
-    seedDomain('org-orono', '@orono.k12.mn.us');
+    seedDomain('orono', '@orono.k12.mn.us');
     h.docStore.set('users/t1/rosters/r1', { classlinkClassId: 'ENG' });
     h.docStore.set('users/t2/rosters/r2', { classlinkClassId: 'ENG' });
     h.docStore.set('users/t3/rosters/r3', { classlinkClassId: 'BIO' });
@@ -632,20 +656,20 @@ describe('studentLoginV1', () => {
     expect(res.classCount).toBe(2);
     expect(h.lastCustomToken?.claims).toEqual({
       studentRole: true,
-      orgId: 'org-orono',
+      orgId: 'orono',
       classIds: ['ENG', 'BIO'],
       sso: true,
       firstName: 'Student',
     });
     const uid = computeStudentUid('SID-1', HMAC, DEFAULT_CLASSLINK_ORG_ID);
     expect(h.docStore.get(`student_sections/${uid}`)).toMatchObject({
-      orgId: 'org-orono',
+      orgId: 'orono',
       sectionIds: ['HOMEROOM', 'ENG', 'LUNCH', 'BIO'],
     });
   });
 
   it('fills the 20-slot cap with matched sections only', async () => {
-    seedDomain('org-orono', '@orono.k12.mn.us');
+    seedDomain('orono', '@orono.k12.mn.us');
     const sections = Array.from({ length: 30 }, (_, i) => `S${i}`);
     seedTeacher('t');
     for (const id of sections.slice(10)) {
@@ -668,7 +692,7 @@ describe('studentLoginV1', () => {
   });
 
   it('leaves out classes whose only roster was written by a non-teacher', async () => {
-    seedDomain('org-orono', '@orono.k12.mn.us');
+    seedDomain('orono', '@orono.k12.mn.us');
     h.docStore.set('users/real/rosters/r1', { classlinkClassId: 'ENG' });
     h.docStore.set('users/anon/rosters/r2', { classlinkClassId: 'BIO' });
     seedTeacher('real');
@@ -687,7 +711,7 @@ describe('studentLoginV1', () => {
   });
 
   it('leaves out a section whose only roster is a staff account ClassLink does not list as its teacher', async () => {
-    seedDomain('org-orono', '@orono.k12.mn.us');
+    seedDomain('orono', '@orono.k12.mn.us');
     h.docStore.set('users/real/rosters/r1', { classlinkClassId: 'ENG' });
     h.docStore.set('users/staff/rosters/r2', { classlinkClassId: 'BIO' });
     seedTeacher('real');
@@ -710,7 +734,7 @@ describe('studentLoginV1', () => {
       computeStudentUid('SID-1', HMAC, DEFAULT_CLASSLINK_ORG_ID);
     let teacherDown = false;
     const seed = () => {
-      seedDomain('org-orono', '@orono.k12.mn.us');
+      seedDomain('orono', '@orono.k12.mn.us');
       h.docStore.set('users/real/rosters/r1', { classlinkClassId: 'ENG' });
       h.docStore.set('users/flaky/rosters/r2', { classlinkClassId: 'BIO' });
       seedTeacher('real');
@@ -757,7 +781,7 @@ describe('studentLoginV1', () => {
       seed();
       teacherDown = true;
       h.docStore.set(`student_sections/${uid()}`, {
-        orgId: 'org-orono',
+        orgId: 'orono',
         sectionIds: ['ENG', 'BIO'],
         classIds: ['ENG'],
       });
@@ -769,7 +793,7 @@ describe('studentLoginV1', () => {
       seed();
       teacherDown = true;
       h.docStore.set(`student_sections/${uid()}`, {
-        orgId: 'org-orono',
+        orgId: 'orono',
         sectionIds: ['ENG', 'BIO'],
       });
       await callStudentLogin({ data: { idToken: 'x' } });
@@ -779,7 +803,7 @@ describe('studentLoginV1', () => {
     it('drops a once-claimed section whose only owner has a class list too long to read', async () => {
       seed();
       h.docStore.set(`student_sections/${uid()}`, {
-        orgId: 'org-orono',
+        orgId: 'orono',
         sectionIds: ['ENG', 'BIO'],
         classIds: ['ENG', 'BIO'],
       });
@@ -811,7 +835,7 @@ describe('studentLoginV1', () => {
           token: {
             studentRole: true,
             classIds: ['ENG'],
-            orgId: 'org-orono',
+            orgId: 'orono',
             sso: true,
           },
         },
@@ -832,7 +856,7 @@ describe('studentLoginV1', () => {
       seed();
       teacherDown = true;
       h.docStore.set(`student_sections/${uid()}`, {
-        orgId: 'org-orono',
+        orgId: 'orono',
         sectionIds: ['ENG', 'BIO'],
         classIds: ['ENG'],
       });
@@ -852,7 +876,7 @@ describe('studentLoginV1', () => {
   });
 
   it('keeps a class whose real roster sorts after a doc flood', async () => {
-    seedDomain('org-orono', '@orono.k12.mn.us');
+    seedDomain('orono', '@orono.k12.mn.us');
     for (let i = 0; i < 600; i++) {
       h.docStore.set(`users/0anon/rosters/r${i}`, { classlinkClassId: 'ENG' });
     }
@@ -871,7 +895,7 @@ describe('studentLoginV1', () => {
   });
 
   it('puts the first name from the ID token on the student token', async () => {
-    seedDomain('org-orono', '@orono.k12.mn.us');
+    seedDomain('orono', '@orono.k12.mn.us');
     h.verify.payload = {
       email: 'kid@orono.k12.mn.us',
       email_verified: true,
@@ -907,7 +931,7 @@ describe('studentLoginV1', () => {
   });
 
   it('returns not-found when the roster has no matching student', async () => {
-    seedDomain('org-orono', '@orono.k12.mn.us');
+    seedDomain('orono', '@orono.k12.mn.us');
     h.axiosGet = async (url: string) => {
       if (url.endsWith('/users')) return { data: { users: [] } };
       throw new Error('unexpected url: ' + url);
@@ -916,7 +940,7 @@ describe('studentLoginV1', () => {
   });
 
   it('returns not-found for an email unsafe for the OneRoster filter', async () => {
-    seedDomain('org-orono', '@orono.k12.mn.us');
+    seedDomain('orono', '@orono.k12.mn.us');
     h.verify.payload = {
       email: "ki'd@orono.k12.mn.us",
       email_verified: true,
@@ -925,7 +949,7 @@ describe('studentLoginV1', () => {
   });
 
   it('maps a ClassLink network failure to internal', async () => {
-    seedDomain('org-orono', '@orono.k12.mn.us');
+    seedDomain('orono', '@orono.k12.mn.us');
     h.axiosGet = async () => {
       throw new Error('network down');
     };
@@ -933,7 +957,7 @@ describe('studentLoginV1', () => {
   });
 
   it('reads a class list longer than one page (AB-459)', async () => {
-    seedDomain('org-orono', '@orono.k12.mn.us');
+    seedDomain('orono', '@orono.k12.mn.us');
     const sections = Array.from({ length: 205 }, (_, i) => `S${i}`);
     seedTeacher('t');
     h.docStore.set('users/t/rosters/r1', { classlinkClassId: 'S50' });
@@ -962,7 +986,7 @@ describe('studentLoginV1', () => {
   });
 
   it('fails, never signing in with part of the class list, at the page cap (AB-459)', async () => {
-    seedDomain('org-orono', '@orono.k12.mn.us');
+    seedDomain('orono', '@orono.k12.mn.us');
     h.axiosGet = async (url: string) => {
       if (url.includes('/classes'))
         return {
@@ -981,7 +1005,7 @@ describe('studentLoginV1', () => {
   });
 
   it('maps a createCustomToken failure to internal', async () => {
-    seedDomain('org-orono', '@orono.k12.mn.us');
+    seedDomain('orono', '@orono.k12.mn.us');
     h.failCustomToken = true;
     h.axiosGet = async (url: string) => {
       if (url.includes('/classes')) return { data: { classes: [] } };
@@ -1045,7 +1069,7 @@ describe('getAssignmentPseudonymV1', () => {
 });
 
 describe('getStudentClassDirectoryV1', () => {
-  const studentAuth = (classIds: unknown, orgId = 'org-orono') => ({
+  const studentAuth = (classIds: unknown, orgId = 'orono') => ({
     uid: 'stu',
     token: { studentRole: true, classIds, orgId },
   });
@@ -1096,7 +1120,7 @@ describe('getStudentClassDirectoryV1', () => {
   });
 
   it('falls back to a test-class doc for a classId not in any roster', async () => {
-    h.docStore.set('organizations/org-orono/testClasses/TC1', {
+    h.docStore.set('organizations/orono/testClasses/TC1', {
       title: 'Mock Math',
       subject: 'Math',
     });
@@ -1172,17 +1196,18 @@ describe('getStudentClassDirectoryV1', () => {
     const seedOwner = (
       uid: string,
       member: Record<string, unknown> | null,
-      extra: Record<string, unknown> = {}
+      extra: Record<string, unknown> = {},
+      org = { id: 'orono', domain: 'orono.k12.mn.us' }
     ) => {
-      const email = `${uid}@orono.k12.mn.us`;
+      const email = `${uid}@${org.domain}`;
       h.docStore.set(`users/${uid}/rosters/r1`, {
         classlinkClassId: 'CL4',
         name: `Class of ${uid}`,
       });
-      seedDomain('org-orono', '@orono.k12.mn.us');
+      seedDomain(org.id, `@${org.domain}`);
       h.authUsers.set(uid, { email, emailVerified: true, ...extra });
       if (member) {
-        h.docStore.set(`organizations/org-orono/members/${email}`, member);
+        h.docStore.set(`organizations/${org.id}/members/${email}`, member);
       }
     };
     const names = async () =>
@@ -1235,7 +1260,13 @@ describe('getStudentClassDirectoryV1', () => {
     });
 
     it("counts only owners in the student's own district once it has its own ClassLink", async () => {
-      seedOwner('inactive', { roleId: 'teacher', status: 'inactive' });
+      const lakeview = { id: 'lakeview', domain: 'lakeview.org' };
+      seedOwner(
+        'inactive',
+        { roleId: 'teacher', status: 'inactive' },
+        {},
+        lakeview
+      );
       h.docStore.set('users/elsewhere/rosters/r1', {
         classlinkClassId: 'CL4B',
         name: 'Class of elsewhere',
@@ -1255,21 +1286,20 @@ describe('getStudentClassDirectoryV1', () => {
       });
       stubClassLink(['CL4', 'CL4B']);
       const shared = await callDirectory({
-        auth: studentAuth(['CL4', 'CL4B']),
+        auth: studentAuth(['CL4', 'CL4B'], 'lakeview'),
       });
       expect(shared.classes.map((c) => c.name).sort()).toEqual([
         'Class of elsewhere',
         'Class of inactive',
       ]);
-      h.docStore.set(
-        'organizations/org-orono/classlink_integration/config',
-        {}
-      );
+      h.docStore.set('organizations/lakeview/classlink_integration/config', {});
       h.docStore.set(
         'organizations/org-other/classlink_integration/config',
         {}
       );
-      const res = await callDirectory({ auth: studentAuth(['CL4', 'CL4B']) });
+      const res = await callDirectory({
+        auth: studentAuth(['CL4', 'CL4B'], 'lakeview'),
+      });
       expect(res.classes.map((c) => c.name)).toEqual(['Class of inactive']);
       const otherRes = await callDirectory({
         auth: studentAuth(['CL4', 'CL4B'], 'org-other'),
@@ -1295,7 +1325,7 @@ describe('getStudentClassDirectoryV1', () => {
     it('does not re-mint (or narrow) the claim while ClassLink cannot answer', async () => {
       seedOwner('real', { roleId: 'teacher', status: 'active' });
       h.docStore.set('student_sections/stu', {
-        orgId: 'org-orono',
+        orgId: 'orono',
         sectionIds: ['CL4', 'CL9'],
       });
       h.axiosGet = async () => {
@@ -1307,7 +1337,7 @@ describe('getStudentClassDirectoryV1', () => {
           token: {
             studentRole: true,
             classIds: ['CL4'],
-            orgId: 'org-orono',
+            orgId: 'orono',
             sso: true,
           },
         },
@@ -1373,7 +1403,7 @@ describe('getStudentClassDirectoryV1', () => {
       seedOwner('staff', { roleId: 'teacher', status: 'active' });
       stubClassLink(['SOMETHING-ELSE']);
       h.docStore.set('student_sections/stu', {
-        orgId: 'org-orono',
+        orgId: 'orono',
         sectionIds: ['CL4'],
       });
       const res = await callDirectory({
@@ -1382,7 +1412,7 @@ describe('getStudentClassDirectoryV1', () => {
           token: {
             studentRole: true,
             classIds: [],
-            orgId: 'org-orono',
+            orgId: 'orono',
             sso: true,
           },
         },
@@ -1496,7 +1526,7 @@ describe('getStudentClassDirectoryV1', () => {
 });
 
 describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () => {
-  const studentAuth = (classIds: string[], orgId = 'org-orono') => ({
+  const studentAuth = (classIds: string[], orgId = 'orono') => ({
     uid: 'stu',
     token: { studentRole: true, classIds, orgId, sso: true },
   });
@@ -1586,7 +1616,7 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
       name: 'Biology',
     });
     h.docStore.set('student_sections/stu', {
-      orgId: 'org-orono',
+      orgId: 'orono',
       sectionIds: ['A', 'B'],
     });
     await callDirectory({
@@ -1595,7 +1625,7 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
         token: {
           studentRole: true,
           classIds: ['A'],
-          orgId: 'org-orono',
+          orgId: 'orono',
           sso: true,
           firstName: 'Sam',
         },
@@ -1607,7 +1637,7 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
   it('returns no token when the stored sections match the claim', async () => {
     h.docStore.set('users/t/rosters/a', { classlinkClassId: 'A', name: 'Art' });
     h.docStore.set('student_sections/stu', {
-      orgId: 'org-orono',
+      orgId: 'orono',
       sectionIds: ['HOMEROOM', 'A'],
     });
     const res = await callDirectory({ auth: studentAuth(['A']) });
@@ -1623,7 +1653,7 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
       name: 'Biology',
     });
     h.docStore.set('student_sections/stu', {
-      orgId: 'org-orono',
+      orgId: 'orono',
       sectionIds: ['A', 'B'],
     });
     h.docStore.set('view_as_sessions/sid-1', {
@@ -1663,7 +1693,7 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
       name: 'Biology',
     });
     h.docStore.set('student_sections/stu', {
-      orgId: 'org-orono',
+      orgId: 'orono',
       sectionIds: ['A', 'B', 'LUNCH'],
     });
 
@@ -1674,13 +1704,76 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
       uid: 'stu',
       claims: {
         studentRole: true,
-        orgId: 'org-orono',
+        orgId: 'orono',
         classIds: ['A', 'B'],
         sso: true,
       },
     });
     expect(res.classIds).toEqual(['A', 'B']);
     expect(res.classes.map((c) => c.classId)).toEqual(['A', 'B']);
+  });
+
+  describe('outside Orono', () => {
+    const seedLakeviewTeacher = (uid: string) => {
+      const email = `${uid}@lakeview.org`;
+      h.clTeachers.set(email, { uid });
+      seedDomain('lakeview', '@lakeview.org');
+      h.authUsers.set(uid, { email, emailVerified: true });
+      h.docStore.set(`organizations/lakeview/members/${email}`, {
+        roleId: 'teacher',
+        status: 'active',
+      });
+    };
+    beforeEach(() => {
+      seedLakeviewTeacher('lt');
+      h.docStore.set('users/lt/rosters/a', {
+        classlinkClassId: 'A',
+        name: 'Art',
+      });
+      h.docStore.set('users/lt/rosters/b', {
+        classlinkClassId: 'B',
+        name: 'Biology',
+      });
+    });
+
+    it('re-mints with the raw and the qualified id and lists raw class ids', async () => {
+      h.docStore.set('student_sections/stu', {
+        orgId: 'lakeview',
+        sectionIds: ['A', 'B', 'LUNCH'],
+      });
+
+      const res = await callDirectory({
+        auth: studentAuth(['A', 'lakeview:A'], 'lakeview'),
+      });
+
+      expect(h.lastCustomToken?.claims).toEqual({
+        studentRole: true,
+        orgId: 'lakeview',
+        classIds: ['A', 'B', 'lakeview:A', 'lakeview:B'],
+        sso: true,
+      });
+      expect(res.classIds).toEqual(['A', 'B', 'lakeview:A', 'lakeview:B']);
+      expect(res.classes.map((c) => c.classId)).toEqual(['A', 'B']);
+      expect(h.docStore.get('student_sections/stu')?.classIds).toEqual([
+        'A',
+        'B',
+      ]);
+    });
+
+    it('returns no token when the token already holds both forms', async () => {
+      h.docStore.set('student_sections/stu', {
+        orgId: 'lakeview',
+        sectionIds: ['A', 'B'],
+      });
+
+      const res = await callDirectory({
+        auth: studentAuth(['A', 'B', 'lakeview:A', 'lakeview:B'], 'lakeview'),
+      });
+
+      expect(res.customToken).toBeUndefined();
+      expect(h.lastCustomToken).toBeNull();
+      expect(res.classes.map((c) => c.classId)).toEqual(['A', 'B']);
+    });
   });
 
   it('re-mints when a stored section has an owner with a class list too long to read', async () => {
@@ -1706,7 +1799,7 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
       };
     };
     h.docStore.set('student_sections/stu', {
-      orgId: 'org-orono',
+      orgId: 'orono',
       sectionIds: ['A', 'B', 'C'],
       classIds: ['A'],
       updatedAt: 1234,
@@ -1714,7 +1807,7 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
     const res = await callDirectory({ auth: studentAuth(['A']) });
     expect(res.classIds).toEqual(['A', 'C']);
     expect(h.docStore.get('student_sections/stu')).toEqual({
-      orgId: 'org-orono',
+      orgId: 'orono',
       sectionIds: ['A', 'B', 'C'],
       classIds: ['A', 'C'],
       updatedAt: 1234,
@@ -1725,7 +1818,7 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
     h.docStore.set('users/t/rosters/a', { classlinkClassId: 'A', name: 'Art' });
     h.docStore.set('users/t/rosters/b', { classlinkClassId: 'B', name: 'Bio' });
     h.docStore.set('student_sections/stu', {
-      orgId: 'org-orono',
+      orgId: 'orono',
       sectionIds: ['A', 'B'],
       classIds: ['A'],
     });
@@ -1739,7 +1832,7 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
   it('re-mints a narrower claim when a claimed section lost its roster', async () => {
     h.docStore.set('users/t/rosters/a', { classlinkClassId: 'A', name: 'Art' });
     h.docStore.set('student_sections/stu', {
-      orgId: 'org-orono',
+      orgId: 'orono',
       sectionIds: ['A', 'GONE'],
     });
     const res = await callDirectory({ auth: studentAuth(['A', 'GONE']) });
@@ -1754,7 +1847,7 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
     h.authUsers.set('0anon', {});
     h.docStore.set('users/t/rosters/a', { classlinkClassId: 'A', name: 'Art' });
     h.docStore.set('student_sections/stu', {
-      orgId: 'org-orono',
+      orgId: 'orono',
       sectionIds: ['A', 'GONE'],
     });
     const res = await callDirectory({ auth: studentAuth(['A', 'GONE']) });
@@ -1785,7 +1878,7 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
       name: 'Biology',
     });
     h.docStore.set('student_sections/stu', {
-      orgId: 'org-orono',
+      orgId: 'orono',
       sectionIds: ['A', 'B'],
     });
     const res = await callDirectory({ auth: studentAuth(['A']) });
@@ -1800,13 +1893,13 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
       name: 'Biology',
     });
     h.docStore.set('student_sections/stu', {
-      orgId: 'org-orono',
+      orgId: 'orono',
       sectionIds: ['A', 'B'],
     });
     const res = await callDirectory({
       auth: {
         uid: 'stu',
-        token: { studentRole: true, classIds: ['A'], orgId: 'org-orono' },
+        token: { studentRole: true, classIds: ['A'], orgId: 'orono' },
       },
     });
     expect(res.customToken).toBeUndefined();
@@ -1815,7 +1908,7 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
   });
 
   it('never re-mints a test-class or PIN token without a stored record', async () => {
-    h.docStore.set('organizations/org-orono/testClasses/TC1', {
+    h.docStore.set('organizations/orono/testClasses/TC1', {
       title: 'Mock',
     });
     const res = await callDirectory({ auth: studentAuth(['TC1']) });
@@ -2242,7 +2335,7 @@ describe('commitRosterPinIndexV1', () => {
   it('writes the desired index and deletes stale entries', async () => {
     h.docStore.set('users/teacher1/rosters/r1', {
       classlinkClassId: 'CL1',
-      classlinkOrgId: 'org-orono',
+      classlinkOrgId: 'orono',
     });
     h.docStore.set('users/teacher1/rosters/r1/pin_index/stale__key', {
       pseudonym: 'old',
@@ -2268,7 +2361,7 @@ describe('commitRosterPinIndexV1', () => {
     expect(written).toMatchObject({
       pseudonym: computeStudentUid('SID-1', HMAC, DEFAULT_CLASSLINK_ORG_ID),
       classId: 'CL1',
-      orgId: 'org-orono',
+      orgId: 'orono',
       period: '1',
     });
   });
@@ -2328,7 +2421,7 @@ describe('pinLoginV1', () => {
         h.docStore.set(`users/teacher1/rosters/r1/pin_index/1__${pin}`, {
           pseudonym: 'PS' + pin,
           classId: 'CL2',
-          orgId: 'org-orono',
+          orgId: 'orono',
         });
       }
     }
@@ -2473,7 +2566,7 @@ describe('pinLoginV1', () => {
       h.docStore.set('users/teacher1/rosters/r1/pin_index/1__01', {
         pseudonym: 'PS01',
         classId: 'CL2',
-        orgId: 'org-orono',
+        orgId: 'orono',
       });
       expect(await login('01')).toEqual({
         matched: false,
@@ -2487,7 +2580,7 @@ describe('pinLoginV1', () => {
       h.docStore.set('users/teacher1/rosters/r1/pin_index/1__01', {
         pseudonym: 'PS01',
         classId: 'CL2',
-        orgId: 'org-orono',
+        orgId: 'orono',
       });
       h.docStore.set('pin_login_attempts/claim__vs1__1__01', {
         callerUids: ['anon-caller'],
@@ -2763,7 +2856,7 @@ describe('pinLoginV1', () => {
     h.docStore.set('users/teacher1/rosters/r1/pin_index/1__123456', {
       pseudonym: 'PS3',
       classId: 'CL1',
-      orgId: 'org-orono',
+      orgId: 'orono',
     });
 
     const res = await callPinLogin({
@@ -2783,7 +2876,7 @@ describe('pinLoginV1', () => {
     h.docStore.set('users/teacher1/rosters/r1/pin_index/1__123456', {
       pseudonym: 'PS1',
       classId: 'CL1',
-      orgId: 'org-orono',
+      orgId: 'orono',
     });
 
     const res = await callPinLogin({
@@ -2793,7 +2886,7 @@ describe('pinLoginV1', () => {
     expect(res).toEqual({ matched: true, customToken: 'ct:PS1' });
     expect(h.lastCustomToken?.claims).toEqual({
       studentRole: true,
-      orgId: 'org-orono',
+      orgId: 'orono',
       classIds: ['CL1'],
       pinLogin: true,
       pinSessionId: 'qs1',
@@ -2812,7 +2905,7 @@ describe('pinLoginV1', () => {
     h.docStore.set('users/teacher1/rosters/r1/pin_index/1__123456', {
       pseudonym: 'PS1',
       classId: 'CL1',
-      orgId: 'org-orono',
+      orgId: 'orono',
     });
 
     await callPinLogin({
@@ -2859,7 +2952,7 @@ describe('pinLoginV1', () => {
     h.docStore.set('users/attacker/rosters/r1/pin_index/1__123456', {
       pseudonym: 'PSX',
       classId: 'CLX',
-      orgId: 'org-orono',
+      orgId: 'orono',
     });
 
     expect(
@@ -2884,7 +2977,7 @@ describe('pinLoginV1', () => {
     h.docStore.set('users/teacher1/rosters/r1/pin_index/1__123456', {
       pseudonym: 'PS2',
       classId: 'CL2',
-      orgId: 'org-orono',
+      orgId: 'orono',
     });
     const res = await callPinLogin({
       data: {
@@ -2905,7 +2998,7 @@ describe('pinLoginV1', () => {
     h.docStore.set('users/teacher1/rosters/r1/pin_index/1__123456', {
       pseudonym: 'PS2',
       classId: 'CL2',
-      orgId: 'org-orono',
+      orgId: 'orono',
     });
     await expectCode(
       callPinLogin({
@@ -2931,7 +3024,7 @@ describe('pinLoginV1', () => {
       h.docStore.set('users/teacher1/rosters/r1/pin_index/1__123456', {
         pseudonym: 'PS2',
         classId: 'CL2',
-        orgId: 'org-orono',
+        orgId: 'orono',
       });
     }
     const vaLogin = () =>
@@ -2990,7 +3083,7 @@ describe('pinLoginV1', () => {
     h.docStore.set('users/teacher1/rosters/r1/pin_index/1__123456', {
       pseudonym: 'PS1',
       classId: 'CL1',
-      orgId: 'org-orono',
+      orgId: 'orono',
     });
     h.failCustomToken = true;
     await expectCode(
@@ -3325,9 +3418,9 @@ describe('getPseudonymsForAssignmentV1', () => {
 
   it('skips test refs when the caller is not a test-class authority', async () => {
     seedOneRoster();
-    seedDomain('org-orono', '@orono.k12.mn.us');
+    seedDomain('orono', '@orono.k12.mn.us');
     h.docStore.set('users/teacher1/rosters/r1', { testClassId: 'tc1' });
-    h.docStore.set('organizations/org-orono/testClasses/tc1', {
+    h.docStore.set('organizations/orono/testClasses/tc1', {
       memberEmails: ['kid@orono.k12.mn.us'],
     });
 
@@ -3350,13 +3443,13 @@ describe('getPseudonymsForAssignmentV1', () => {
 
   it('resolves a test ref for a super admin, keyed by lowercased email', async () => {
     seedOneRoster();
-    seedDomain('org-orono', '@orono.k12.mn.us');
+    seedDomain('orono', '@orono.k12.mn.us');
     h.docStore.set('organizations/orono/members/teacher@orono.k12.mn.us', {
       roleId: 'super_admin',
       status: 'active',
     });
     h.docStore.set('users/teacher1/rosters/r1', { testClassId: 'tc1' });
-    h.docStore.set('organizations/org-orono/testClasses/tc1', {
+    h.docStore.set('organizations/orono/testClasses/tc1', {
       memberEmails: ['Kid@orono.k12.mn.us'],
     });
 
@@ -3382,19 +3475,19 @@ describe('getPseudonymsForAssignmentV1', () => {
 
   describe('legacy test-class branch', () => {
     const seedTestClass = () => {
-      seedDomain('org-orono', '@orono.k12.mn.us');
-      h.docStore.set(
-        'organizations/org-orono/members/teacher@orono.k12.mn.us',
-        { roleId: 'teacher', status: 'active' }
-      );
-      h.docStore.set('organizations/org-orono/testClasses/tc1', {
+      seedDomain('orono', '@orono.k12.mn.us');
+      h.docStore.set('organizations/orono/members/teacher@orono.k12.mn.us', {
+        roleId: 'teacher',
+        status: 'active',
+      });
+      h.docStore.set('organizations/orono/testClasses/tc1', {
         memberEmails: ['kid@orono.k12.mn.us'],
       });
     };
     const ask = () =>
       callPseudonymsForAssignment({
         auth: TEACHER,
-        data: { assignmentId: ASSIGNMENT, classId: 'tc1', orgId: 'org-orono' },
+        data: { assignmentId: ASSIGNMENT, classId: 'tc1', orgId: 'orono' },
       });
 
     it('denies an org member who forged the test class id onto their own roster', async () => {
@@ -3410,10 +3503,10 @@ describe('getPseudonymsForAssignmentV1', () => {
 
     it('resolves the test class for a domain admin', async () => {
       seedTestClass();
-      h.docStore.set(
-        'organizations/org-orono/members/teacher@orono.k12.mn.us',
-        { roleId: 'domain_admin', status: 'active' }
-      );
+      h.docStore.set('organizations/orono/members/teacher@orono.k12.mn.us', {
+        roleId: 'domain_admin',
+        status: 'active',
+      });
       const res = await ask();
       expect(Object.keys(res.pseudonyms)).toEqual(['kid@orono.k12.mn.us']);
       expect(res.pseudonyms['kid@orono.k12.mn.us'].givenName).toBe('kid');

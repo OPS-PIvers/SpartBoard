@@ -338,8 +338,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
           periodControls={periodControls}
           pageViews={pageViews('results')}
           studentResults={
-            session.status === 'ended' &&
-            canAccessFeature('mini-app-student-results')
+            session.status === 'ended'
               ? {
                   actions: studentResultsActions,
                   classVisibility: session.scoreVisibility ?? 'none',

@@ -24,6 +24,7 @@ import {
   unverifiedClassIds,
 } from './verifiedClassList';
 import { safeErr } from './safeLog';
+import { expandTokenClassIds } from './studentTokenClassIds';
 import {
   finalScorePushPlan,
   parsePushKind,
@@ -963,11 +964,16 @@ export const classroomAddonLoginV1 = onCall(
 
     let customToken: string;
     try {
+      const firstName = studentFirstName(info.given_name, info.name);
       customToken = await admin.auth().createCustomToken(uid, {
         studentRole: true,
         orgId,
-        classIds,
-        firstName: studentFirstName(info.given_name, info.name),
+        classIds: expandTokenClassIds(orgId, classIds, {
+          studentRole: true,
+          orgId,
+          firstName,
+        }),
+        firstName,
       });
     } catch (err) {
       console.error(

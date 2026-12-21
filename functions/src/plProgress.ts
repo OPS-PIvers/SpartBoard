@@ -17,7 +17,7 @@ import {
   CODE_LENGTH,
   certificateCode,
   checkInEvent,
-  currentCycle,
+  cycleOf,
   failedAttempt,
   completionDocs,
   eventStage,
@@ -29,7 +29,6 @@ import {
   completePart,
   readAssignment,
   readModule,
-  readProgress,
   responseSubmitted,
   RESPONSE_PATHS,
   SCORED_KINDS,
@@ -190,7 +189,7 @@ export async function recordPart(
     }
   }
   const cycle = (data: unknown) =>
-    currentCycle(readProgress(data), repeats, Date.now());
+    cycleOf(data, repeats, Date.now(), assignmentId);
 
   const part = module.parts.find((p) => p.id === partId);
   const ref = db.doc(`pl_progress/${email}/items/${moduleId}`);

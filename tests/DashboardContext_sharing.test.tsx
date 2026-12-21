@@ -678,6 +678,7 @@ describe('DashboardContext Sharing Logic', () => {
       const patch = (detachedUpdate?.[1] ?? {}) as Record<string, unknown>;
       expect(Object.keys(patch).sort()).toEqual([
         'linkedShareEnded',
+        'linkedShareHostDashboardId',
         'linkedShareHostName',
         'linkedShareHostUid',
         'linkedShareId',
@@ -834,6 +835,109 @@ describe('DashboardContext Sharing Logic', () => {
         expect(captured).not.toBeNull();
         expect(captured?.intendedMode).toBe('view-only');
       });
+    });
+  });
+
+  describe('host board id on synced boards', () => {
+    beforeEach(() => {
+      window.history.pushState({}, '', '/');
+    });
+
+    const run = async (
+      role: 'viewer' | 'collaborator',
+      remotes: Array<Record<string, unknown>>
+    ) => {
+      let subscribeCb: ((remote: Dashboard | null) => void) | null = null;
+      mockSubscribeToSharedBoard.mockImplementation(
+        (_id: string, cb: (remote: Dashboard | null) => void) => {
+          subscribeCb = cb;
+          return () => undefined;
+        }
+      );
+      initialDashboardsSeed = [
+        {
+          id: 'b1',
+          name: 'B',
+          background: 'bg-slate-800',
+          widgets: [],
+          createdAt: 1,
+          linkedShareId: 'share-h',
+          linkedShareRole: role,
+          linkedShareHostUid: 'host-a',
+        },
+      ];
+      let captured: Dashboard[] = [];
+      const Probe: React.FC = () => {
+        const { dashboards } = useDashboard();
+        useEffect(() => {
+          captured = dashboards;
+        }, [dashboards]);
+        return <div />;
+      };
+      render(
+        <DashboardProvider>
+          <Probe />
+        </DashboardProvider>
+      );
+      await waitFor(() => expect(subscribeCb).not.toBeNull());
+      const seen: Array<string | undefined> = [];
+      for (const remote of remotes) {
+        act(() => {
+          if (subscribeCb) {
+            subscribeCb({
+              id: 'share-h',
+              name: 'B',
+              background: 'bg-slate-800',
+              widgets: [],
+              createdAt: 1,
+              linkedShareHostUid: 'host-a',
+              ...remote,
+            });
+          }
+        });
+        await waitFor(() =>
+          expect(captured.find((d) => d.id === 'b1')).toBeDefined()
+        );
+        seen.push(
+          captured.find((d) => d.id === 'b1')?.linkedShareHostDashboardId
+        );
+      }
+      return seen;
+    };
+
+    it('records it for a viewer of a view-only share', async () => {
+      const seen = await run('viewer', [
+        { intendedMode: 'view-only', hostDashboardId: 'host-board' },
+      ]);
+      expect(seen).toEqual(['host-board']);
+    });
+
+    it('commits a snapshot that changes only the host board id', async () => {
+      const seen = await run('viewer', [
+        { intendedMode: 'synced', hostDashboardId: 'one' },
+        { intendedMode: 'synced', hostDashboardId: 'two' },
+      ]);
+      expect(seen).toEqual(['one', 'two']);
+    });
+
+    it('leaves a collaborator without it', async () => {
+      const seen = await run('collaborator', [
+        { intendedMode: 'synced', hostDashboardId: 'host-board' },
+      ]);
+      expect(seen).toEqual([undefined]);
+    });
+
+    it('ignores it on a share with no intended mode', async () => {
+      const seen = await run('viewer', [{ hostDashboardId: 'host-board' }]);
+      expect(seen).toEqual([undefined]);
+    });
+
+    it('drops it when the share is replaced by one with no intended mode', async () => {
+      const seen = await run('viewer', [
+        { intendedMode: 'view-only', hostDashboardId: 'host-board' },
+        { hostDashboardId: 'host-board', name: 'Renamed' },
+      ]);
+      expect(seen).toEqual(['host-board', undefined]);
     });
   });
 

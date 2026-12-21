@@ -286,8 +286,12 @@ export async function handleScoreQuizOnSubmit(
     modificationLevel: 0,
   };
   return db.runTransaction(async (tx) => {
-    const snap = await tx.get(responseRef);
+    const [snap, liveSessionSnap] = await Promise.all([
+      tx.get(responseRef),
+      tx.get(sessionRef),
+    ]);
     const data = snap.data() ?? {};
+    const liveSession = liveSessionSnap.data() ?? session;
     if (typeof data.score === 'number') return { score: data.score };
     if (data.status !== 'completed') return { score: null };
     const attempt =
@@ -310,7 +314,7 @@ export async function handleScoreQuizOnSubmit(
     if (!result) return { score: null };
     const now = Date.now();
     const { visibility } = resolveServerResultsVisibility(
-      session,
+      liveSession,
       { ...data, score: result.score, answers: result.answers },
       now
     );
@@ -325,7 +329,7 @@ export async function handleScoreQuizOnSubmit(
     tx.update(responseRef, patch);
     tx.set(
       quizGradeRef(sessionRef, responseKey),
-      quizGradeDoc({ ...data, ...patch }, session.scoreVisibility, now)
+      quizGradeDoc({ ...data, ...patch }, liveSession.scoreVisibility, now)
     );
     return { score: result.score };
   });

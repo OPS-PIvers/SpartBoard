@@ -19,6 +19,7 @@ import {
 import { db, isAuthBypass } from '@/config/firebase';
 import { BoardSaveError } from '@/utils/boardSaveError';
 import { assertViewAsCanWrite, isViewAsTab } from '@/utils/viewAsTab';
+import { logError } from '@/utils/logError';
 import { callShareMembership } from '@/utils/shareMembershipClient';
 import {
   mergeDashboardForSave,
@@ -51,6 +52,8 @@ import {
 } from '@/types';
 import {
   fillBoardMiniAppsFromCache,
+  fillBoardMiniAppsFromWidgets,
+  hasSlimMiniApp,
   hydrateBoardMiniApps,
   MAX_HYDRATED_BOARD_BYTES,
 } from '@/utils/hydrateMiniAppHtml';
@@ -59,6 +62,7 @@ export type SharedBoardSnapshot = Dashboard & {
   intendedMode?: SharedBoardIntendedMode;
   linkedCollectionId?: string;
   originalAuthor?: string;
+  hostDashboardId?: string;
   participants?: Record<string, SharedBoardParticipant>;
 };
 
@@ -754,6 +758,9 @@ export const useFirestore = (
             ...(intendedMode ? { intendedMode } : {}),
             ...(plcId ? { plcId } : {}),
             ...(linkedCollectionId ? { linkedCollectionId } : {}),
+            ...(intendedMode === 'synced' || intendedMode === 'view-only'
+              ? { hostDashboardId: dashboard.id }
+              : {}),
           },
           shareId
         );
@@ -766,6 +773,7 @@ export const useFirestore = (
         linkedShareRole: _lsr,
         linkedShareHostName: _lsh,
         linkedShareHostUid: _lshu,
+        linkedShareHostDashboardId: _lshd,
         linkedShareEnded: _lse,
         ...data
       } = await hydrateBoardMiniApps(dashboard, userId ?? undefined);
@@ -884,6 +892,7 @@ export const useFirestore = (
         linkedShareRole: _lsr,
         linkedShareHostName: _lsh,
         linkedShareHostUid: _lshu,
+        linkedShareHostDashboardId: _lshd,
         linkedShareEnded: _lse,
         ...data
       } = await hydrateBoardMiniApps(
@@ -943,6 +952,7 @@ export const useFirestore = (
           linkedShareRole: _lsr,
           linkedShareHostName: _lsh,
           linkedShareHostUid: _lshu,
+          linkedShareHostDashboardId: _lshd,
           linkedShareEnded: _lse,
           triggerClaims: _tc,
           ...patch
@@ -958,14 +968,23 @@ export const useFirestore = (
 
       if (!userId) return undefined;
       const docRef = doc(db, 'shared_boards', shareId);
-      const toPatch = (raw: Dashboard) => {
-        const board = fillBoardMiniAppsFromCache(raw, userId);
+      const toPatch = (
+        raw: Dashboard,
+        serverWidgets?: unknown,
+        serverMode?: unknown
+      ) => {
+        const cacheFilled = fillBoardMiniAppsFromCache(raw, userId);
+        const board =
+          raw.linkedShareRole === 'owner'
+            ? cacheFilled
+            : fillBoardMiniAppsFromWidgets(cacheFilled, serverWidgets);
         const {
           id: _id,
           linkedShareId: _ls,
           linkedShareRole: _lsr,
           linkedShareHostName: _lsh,
           linkedShareHostUid: _lshu,
+          linkedShareHostDashboardId: _lshd,
           linkedShareEnded: _lse,
           triggerClaims: _tc,
           ...patch
@@ -973,7 +992,8 @@ export const useFirestore = (
         return {
           ...patch,
           ...shareConnectionFields(board),
-          ...(board.linkedShareRole === 'owner'
+          ...(board.linkedShareRole === 'owner' &&
+          (serverMode === 'synced' || serverMode === 'view-only')
             ? { hostDashboardId: board.id }
             : {}),
           updatedAt: Date.now(),
@@ -982,19 +1002,34 @@ export const useFirestore = (
       };
       await hydrateBoardMiniApps(dashboard, userId);
       if (!baseline) {
-        await updateDoc(docRef, toPatch(dashboard));
+        let serverWidgets: unknown;
+        if (
+          dashboard.linkedShareRole !== 'owner' &&
+          hasSlimMiniApp(fillBoardMiniAppsFromCache(dashboard, userId))
+        ) {
+          try {
+            serverWidgets = (await getDoc(docRef)).data()?.widgets;
+          } catch (err) {
+            logError('useFirestore.mirrorShareRead', err, { shareId });
+          }
+        }
+        await updateDoc(docRef, toPatch(dashboard, serverWidgets));
         return dashboard;
       }
       try {
         return await runTransaction(db, async (tx) => {
           const snap = await tx.get(docRef);
-          const written = withServer(snap.exists() ? snap.data() : null);
-          tx.update(docRef, toPatch(written));
+          const serverData = snap.exists() ? snap.data() : null;
+          const written = withServer(serverData);
+          tx.update(
+            docRef,
+            toPatch(written, serverData?.widgets, serverData?.intendedMode)
+          );
           return written;
         });
       } catch (err) {
         if (!isOfflineError(err)) throw err;
-        await updateDoc(docRef, toPatch(dashboard));
+        await updateDoc(docRef, toPatch(dashboard, baseline.widgets));
         return dashboard;
       }
     },

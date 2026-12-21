@@ -290,8 +290,10 @@ async function clearRemovedGrade(
     ]);
     const grade: Doc | undefined = gradeSnap.data();
     if (!grade) return;
-    const newer =
-      typeof grade.updatedAt === 'number' && grade.updatedAt > w.eventAt;
+    const writtenAt =
+      gradeSnap.updateTime?.toMillis() ??
+      (typeof grade.updatedAt === 'number' ? grade.updatedAt : null);
+    const newer = writtenAt !== null && writtenAt > w.eventAt;
     if (liveSnap.exists && newer) return;
     tx.delete(grades);
   });

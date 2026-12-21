@@ -383,37 +383,12 @@ async function withOrderLockGate(
   });
 }
 
-async function withLevelsGate(
-  ctx: ToolContext,
-  inputs: FriendlyQuestion[]
-): Promise<FriendlyQuestion[]> {
-  if (!inputs.some((q) => q.level2_text !== undefined)) return inputs;
-  const { isGlobalFeatureGranted } = await import('../featureGrant');
-  if (
-    await isGlobalFeatureGranted(
-      ctx.db,
-      'modification-levels',
-      ctx.email,
-      ctx.uid
-    )
-  )
-    return inputs;
-  return inputs.map((q) => {
-    const rest = { ...q };
-    delete rest.level2_text;
-    return rest;
-  });
-}
-
 async function buildQuestions(
   ctx: ToolContext,
   rawInputs: FriendlyQuestion[],
   previous: StoredQuestion[]
 ): Promise<StoredQuestion[]> {
-  const inputs = await withLevelsGate(
-    ctx,
-    await withOrderLockGate(ctx, rawInputs, previous)
-  );
+  const inputs = await withOrderLockGate(ctx, rawInputs, previous);
   const byId = new Map(previous.map((q) => [q.id, q]));
   const used = new Set<string>();
   const applyTargets = await prepareTargets(

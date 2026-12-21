@@ -200,7 +200,7 @@ export function useCommentBankDoc(
 export function useTeacherCommentBank(skip = false): CommentBankApi | null {
   const outer = useContext(CommentBankContext);
   const auth = useContext(AuthContext);
-  const enabled = !skip && !outer && !!auth?.canAccessFeature('comment-bank');
+  const enabled = !skip && !outer && !!auth;
   const snippets = (
     auth?.savedWidgetPresets?.quiz as Partial<QuizConfig> | undefined
   )?.markupComments;

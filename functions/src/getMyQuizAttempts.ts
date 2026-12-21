@@ -31,6 +31,8 @@ import {
 import { legacyRowId, rowId } from './gradebook/gradeRowMath';
 import { resolveFinalScore, type GradebookColumnConfig } from './gradebookCore';
 import type { IndexRow } from './gradebook/types';
+import { quizGradeRef, snapWrittenAt } from './quizGradeDocs';
+import { readQuizGrade } from './readQuizGrade';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -257,14 +259,27 @@ export async function handleGetMyQuizAttempts(
   );
   if (visibility === 'none') return none;
 
-  const [copiesSnap, listSnap, columnSnap] = await Promise.all([
+  const [copiesSnap, listSnap, columnSnap, gradeSnap] = await Promise.all([
     responseRef.collection(QUIZ_ATTEMPTS_SUBCOLLECTION).get(),
     sessionRef
       .collection(QUIZ_ATTEMPT_SCORES_COLLECTION)
       .doc(data.responseKey)
       .get(),
     deps.db.collection(GRADEBOOK_COLUMNS).doc(data.sessionId).get(),
+    quizGradeRef(sessionRef, responseKey).get(),
   ]);
+  const liveAttempt = num(response.completedAttempts) ?? 0;
+  const withGrade = (copy: Doc, n: number): Doc =>
+    n === liveAttempt && gradeSnap.exists
+      ? readQuizGrade(
+          { ...copy, status: 'completed', completedAttempts: n },
+          gradeSnap.data(),
+          {
+            responseAt: snapWrittenAt(responseSnap),
+            gradeAt: snapWrittenAt(gradeSnap),
+          }
+        )
+      : copy;
   const copies = copiesSnap.docs
     .map((d) => asRecord(d.data()))
     // A copy left by an earlier occupant of this key is never the caller's.
@@ -293,14 +308,15 @@ export async function handleGetMyQuizAttempts(
         sessionId: data.sessionId,
         teacherUid: session.teacherUid,
         studentUid: callerUid,
-        liveAttempt: num(response.completedAttempts) ?? 0,
+        liveAttempt,
         column,
         now: deps.now(),
       })
     : null;
 
-  const attempts = copies.map((c): MyAttempt => {
-    const n = Number(c.n);
+  const attempts = copies.map((copy): MyAttempt => {
+    const n = Number(copy.n);
+    const c = withGrade(copy, n);
     const points = listPoints(list, n);
     const base: MyAttempt = {
       n,

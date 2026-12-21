@@ -27,10 +27,9 @@ const base: StudentOverride = {
   tabWarningThreshold: 'off',
 };
 
-const auth = (levels: boolean) =>
+const auth = () =>
   ({
-    canAccessFeature: (id: string) =>
-      id === 'modification-levels' ? levels : true,
+    canAccessFeature: () => true,
   }) as unknown as AuthContextType;
 
 const StudentHost = () => {
@@ -82,12 +81,12 @@ const rulesOf = (heading: string): HTMLElement => {
 };
 
 describe.each([true, false])(
-  'Caseload and Edit Class show one accommodations editor (levels preview %s)',
+  'Caseload and Edit Class show one accommodations editor (Level 2 set: %s)',
   (levels) => {
     it('renders the same controls with the same values for the same student', async () => {
       override = levels ? { ...base, modificationLevel: 2 } : base;
       render(
-        <AuthContext.Provider value={auth(levels)}>
+        <AuthContext.Provider value={auth()}>
           <SharedAccommodationsEditor
             studentSourcedId="s"
             studentName="Caseload, Panel"
@@ -114,7 +113,7 @@ describe.each([true, false])(
       expect(caseload).toBeInTheDocument();
 
       const { unmount } = render(
-        <AuthContext.Provider value={auth(levels)}>
+        <AuthContext.Provider value={auth()}>
           <StudentHost />
         </AuthContext.Provider>
       );

@@ -59,11 +59,7 @@ function fakeDb(seed: Record<string, Data>) {
     runTransaction: async <T>(fn: (tx: Data) => Promise<T>) =>
       fn({
         get: (ref: Data) => Promise.resolve(snap(ref.path as string)),
-        set: (ref: Data, data: Data) =>
-          docs.set(ref.path as string, {
-            ...(docs.get(ref.path as string) ?? {}),
-            ...data,
-          }),
+        set: (ref: Data, data: Data) => docs.set(ref.path as string, data),
       }),
     batch: () => {
       const staged: [Data, Data][] = [];
@@ -289,6 +285,37 @@ describe('modules', () => {
       "Part 2: a flashcards Part's requirement can be none, view, submit."
     );
     expect(bad.error).toContain('Part 2 needs an activity: set item_id.');
+  });
+});
+
+describe('publishing while an edit is in flight', () => {
+  it('does not revert a module that was published after it was read', async () => {
+    const { call, docs, ctx } = await connect('author');
+    const realDoc = ctx.db.doc.bind(ctx.db);
+    let reads = 0;
+    ctx.db.doc = (path: string) => {
+      const ref = realDoc(path);
+      if (path !== 'pl_modules/mine') return ref;
+      const get = ref.get.bind(ref);
+      ref.get = async () => {
+        const snap = await get();
+        reads += 1;
+        if (reads === 1) {
+          docs.set(path, { ...(docs.get(path) as Data), status: 'published' });
+        }
+        return snap;
+      };
+      return ref;
+    };
+    const res = await call('update_learning_module', {
+      module_id: 'mine',
+      ...MODULE_INPUT,
+    });
+    expect(res.error).toBe('This module is published. Edit it in SpartBoard.');
+    expect((docs.get('pl_modules/mine') as Data).status).toBe('published');
+    expect((docs.get('pl_modules/mine') as Data).title).toBe(
+      'Restorative circles'
+    );
   });
 });
 

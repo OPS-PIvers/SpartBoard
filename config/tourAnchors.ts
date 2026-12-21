@@ -22549,11 +22549,6 @@ export const TOUR_ANCHORS = {
       'Answer choices control for a student or group in the roster editor Accommodations tab',
     panel: true,
   },
-  'roster-editor.accommodations-modified-questions': {
-    label:
-      'Modified questions switch for a student or group in the roster editor Accommodations tab',
-    panel: true,
-  },
   'roster-editor.accommodations-modification-level': {
     label:
       'Modified questions Off, Level 1 or Level 2 choice for a student or group in the roster editor Accommodations tab',

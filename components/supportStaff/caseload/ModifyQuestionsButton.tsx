@@ -15,7 +15,6 @@ import {
   type CaseloadStudent,
   type StudentVersionQuestions,
 } from '@/utils/supportStaff/caseload';
-import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
 import { Spinner } from '@/components/common/Spinner';
 
 const OpenDialog: React.FC<{
@@ -25,7 +24,6 @@ const OpenDialog: React.FC<{
   classlinkClassId: string;
   calls: StudentVersionCalls;
   myEmail: string;
-  levelsOn: boolean;
   onClose: () => void;
 }> = ({
   quiz,
@@ -34,7 +32,6 @@ const OpenDialog: React.FC<{
   classlinkClassId,
   calls,
   myEmail,
-  levelsOn,
   onClose,
 }) => {
   const scope = useMemo(
@@ -61,7 +58,7 @@ const OpenDialog: React.FC<{
       questions={questions}
       myEmail={myEmail}
       canRemoveAny={false}
-      level={levelsOn ? (quiz.level ?? 0) : 0}
+      level={quiz.level ?? 0}
     />
   );
 };
@@ -74,7 +71,7 @@ export const ModifyQuestionsButton: React.FC<{
   source: CaseloadSource;
   index: number;
 }> = ({ student, teacherUid, classlinkClassId, sessionId, source, index }) => {
-  const { user, canAccessFeature } = useAuth();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [quiz, setQuiz] = useState<StudentVersionQuestions | null>(null);
@@ -133,7 +130,6 @@ export const ModifyQuestionsButton: React.FC<{
           classlinkClassId={classlinkClassId}
           calls={calls}
           myEmail={(user?.email ?? '').toLowerCase()}
-          levelsOn={canAccessFeature(MODIFICATION_LEVELS_FEATURE)}
           onClose={() => setQuiz(null)}
         />
       )}

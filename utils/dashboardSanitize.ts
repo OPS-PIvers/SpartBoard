@@ -45,6 +45,7 @@ export const sanitizeBoardSnapshot = (board: Dashboard): Dashboard => {
     linkedShareRole: _linkedShareRole,
     linkedShareHostName: _linkedShareHostName,
     linkedShareHostUid: _linkedShareHostUid,
+    linkedShareHostDashboardId: _linkedShareHostDashboardId,
     linkedShareEnded: _linkedShareEnded,
     driveFileId: _driveFileId,
     thumbnailUrl: _thumbnailUrl,
