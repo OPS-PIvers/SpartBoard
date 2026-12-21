@@ -3,7 +3,11 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { PAGE_SIZE } from './config';
-import { effectiveWallClassIds } from '../activityWallClasses';
+import {
+  dropRefusedClassTargets,
+  effectiveWallClassIds,
+} from '../activityWallClasses';
+import { refusedAddedClassTargets } from '../verifiedClassList';
 import {
   REVIEW_MARK,
   ToolError,
@@ -255,8 +259,16 @@ async function writeWall(
     [REVIEW_MARK]: now,
   });
   const sessionRef = ctx.db.doc(`activity_wall_sessions/${ctx.uid}_${wall.id}`);
-  if (opts.action !== 'create' && (await sessionRef.get()).exists) {
-    batch.set(sessionRef, sessionMirror(wall, ctx.uid, now), { merge: true });
+  const sessionSnap = opts.action === 'create' ? null : await sessionRef.get();
+  if (sessionSnap?.exists) {
+    const mirror = sessionMirror(wall, ctx.uid, now);
+    await dropRefusedClassTargets(
+      mirror,
+      sessionSnap.data(),
+      (next, previous) =>
+        refusedAddedClassTargets(ctx.db, ctx.uid, next, previous)
+    );
+    batch.set(sessionRef, mirror, { merge: true });
   }
   logActivity(ctx, batch, {
     action: opts.action,
