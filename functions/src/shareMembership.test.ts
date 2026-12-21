@@ -116,6 +116,32 @@ describe('planBoardJoin', () => {
       )
     ).toThrow(expect.objectContaining(notAllowed));
   });
+
+  it('refuses a teacher the host removed, in Synced and View-Only shares', () => {
+    for (const intendedMode of ['synced', 'view-only']) {
+      expect(() =>
+        planBoardJoin(
+          staff,
+          { intendedMode, removed: { u1: 4 } },
+          'viewer',
+          undefined,
+          5
+        )
+      ).toThrow(expect.objectContaining(notAllowed));
+    }
+  });
+
+  it('still lets a teacher join when someone else was removed', () => {
+    expect(
+      planBoardJoin(
+        staff,
+        { intendedMode: 'synced', removed: { u2: 4 } },
+        'collaborator',
+        undefined,
+        5
+      )
+    ).toEqual({ role: 'collaborator', joinedAt: 5 });
+  });
 });
 
 describe('planCollectionJoin', () => {
@@ -227,6 +253,25 @@ describe('runShareMembershipAction', () => {
       () => Promise.resolve({ staff: true })
     );
     expect(writes).toHaveLength(1);
+  });
+
+  it('refuses a removed teacher rejoining with the share id, and writes nothing', async () => {
+    const { db, writes } = makeStubFirestore({
+      'shared_boards/s': {
+        intendedMode: 'synced',
+        originalAuthor: 'host',
+        removed: { u1: 3 },
+      },
+    });
+    await expect(
+      run(
+        db,
+        staff,
+        { action: 'joinBoard', shareId: 's', role: 'collaborator' },
+        () => Promise.resolve({ staff: true })
+      )
+    ).rejects.toMatchObject(notAllowed);
+    expect(writes).toEqual([]);
   });
 
   it('writes only the caller participant entry on a join', async () => {
