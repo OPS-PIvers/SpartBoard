@@ -60,50 +60,69 @@ export function parseWallMediaInput(raw: unknown): WallMediaInput {
   };
 }
 
-export function boardShareGrants(
+export type BoardRole = 'moderator' | 'member' | null;
+
+export function boardShareRole(
   share: Doc | null,
   entry: string,
   uid: string,
-  sessionId: string,
-  moderate: boolean
-): boolean {
-  if (!share) return false;
+  sessionId: string
+): BoardRole {
+  if (!share) return null;
   const [shareHost] = entry.split('/').slice(1);
   const host = share.originalAuthor;
-  if (typeof host !== 'string' || host !== shareHost) return false;
+  if (typeof host !== 'string' || host !== shareHost) return null;
   const role = memberRole(share, uid);
-  if (!role) return false;
-  if (
-    moderate &&
-    role !== 'host' &&
-    (share.intendedMode === 'view-only' || role !== 'collaborator')
-  )
-    return false;
+  if (!role) return null;
   const owner = sessionId.split('_')[0];
   const participants = isRecord(share.participants) ? share.participants : {};
-  return sessionId.startsWith(`${host}_`) || owner in participants;
+  if (!sessionId.startsWith(`${host}_`) && !(owner in participants))
+    return null;
+  const moderates =
+    role === 'host' ||
+    (role === 'collaborator' && share.intendedMode !== 'view-only');
+  return moderates ? 'moderator' : 'member';
 }
 
-async function boardMemberGrants(
+async function bestBoardRole(
   deps: WallMediaDeps,
   uid: string,
-  sessionId: string,
-  moderate: boolean
-): Promise<boolean> {
+  sessionId: string
+): Promise<BoardRole> {
   const access = await deps.readDoc(
     `activity_wall_sessions/${sessionId}/boardAccess/boards`
   );
   const ids = access?.boardShareIds;
-  if (!Array.isArray(ids) || ids.length > MAX_LISTED_SHARES) return false;
+  if (!Array.isArray(ids) || ids.length > MAX_LISTED_SHARES) return null;
+  let best: BoardRole = null;
   for (const entry of ids) {
     if (typeof entry !== 'string') continue;
     const shareId = entry.split('/')[0];
     if (!shareId || !SAFE_ID.test(shareId)) continue;
     const share = await deps.readDoc(`shared_boards/${shareId}`);
-    if (boardShareGrants(share, entry, uid, sessionId, moderate)) return true;
+    const role = boardShareRole(share, entry, uid, sessionId);
+    if (role === 'moderator') return role;
+    best = role ?? best;
   }
-  return false;
+  return best;
 }
+
+const uploadPathOf = (
+  post: Doc,
+  sessionId: string,
+  submissionId: string
+): string | null => {
+  const storagePath = post.storagePath;
+  const prefix = `${MEDIA_ROOT}/${sessionId}/${submissionId}/`;
+  if (
+    typeof storagePath !== 'string' ||
+    !storagePath.startsWith(prefix) ||
+    storagePath.length === prefix.length ||
+    storagePath.slice(prefix.length).includes('/')
+  )
+    return null;
+  return storagePath;
+};
 
 export async function handleActivityWallMediaUrl(
   deps: WallMediaDeps,
@@ -124,31 +143,40 @@ export async function handleActivityWallMediaUrl(
   const post = await deps.readDoc(
     `activity_wall_sessions/${sessionId}/submissions/${submissionId}`
   );
-  if (!post) throw new HttpsError('not-found', 'Post not found.');
-  const storagePath = post.storagePath;
-  const prefix = `${MEDIA_ROOT}/${sessionId}/${submissionId}/`;
-  if (
-    typeof storagePath !== 'string' ||
-    !storagePath.startsWith(prefix) ||
-    storagePath.length === prefix.length ||
-    storagePath.slice(prefix.length).includes('/')
-  )
-    throw new HttpsError('not-found', 'This post has no upload.');
-
-  const ownsWall = sessionId.startsWith(`${caller.uid}_`);
-  const approved = post.status === 'approved';
+  const readsWithoutBoard =
+    sessionId.startsWith(`${caller.uid}_`) ||
+    (post !== null && post.authorUid === caller.uid);
+  const role = readsWithoutBoard
+    ? 'moderator'
+    : await bestBoardRole(deps, caller.uid, sessionId);
   const allowed =
-    ownsWall ||
-    post.authorUid === caller.uid ||
-    (await boardMemberGrants(deps, caller.uid, sessionId, true)) ||
-    (approved && (await boardMemberGrants(deps, caller.uid, sessionId, false)));
+    role === 'moderator' ||
+    (role === 'member' && post !== null && post.status === 'approved');
   if (!allowed)
     throw new HttpsError('permission-denied', 'You cannot open this post.');
+  const storagePath =
+    post === null ? null : uploadPathOf(post, sessionId, submissionId);
+  if (storagePath === null)
+    throw new HttpsError('not-found', 'This post has no upload.');
   return { url: await deps.downloadUrl(storagePath) };
 }
 
-async function storageDownloadUrl(storagePath: string): Promise<string> {
-  const bucket = admin.storage().bucket();
+export interface MediaFile {
+  exists: () => Promise<[boolean, ...unknown[]]>;
+  getMetadata: () => Promise<[{ metadata?: unknown }, ...unknown[]]>;
+  setMetadata: (meta: { metadata: Record<string, string> }) => Promise<unknown>;
+}
+
+export interface MediaBucket {
+  name: string;
+  file: (path: string) => MediaFile;
+}
+
+export async function storageDownloadUrl(
+  bucket: MediaBucket,
+  storagePath: string,
+  newToken: () => string = randomUUID
+): Promise<string> {
   const file = bucket.file(storagePath);
   const [exists] = await file.exists();
   if (!exists) throw new HttpsError('not-found', 'This upload is gone.');
@@ -157,12 +185,12 @@ async function storageDownloadUrl(storagePath: string): Promise<string> {
   const tokens = custom.firebaseStorageDownloadTokens;
   let token = typeof tokens === 'string' ? (tokens.split(',')[0] ?? '') : '';
   if (!token) {
-    token = randomUUID();
+    token = newToken();
     await file.setMetadata({
       metadata: { firebaseStorageDownloadTokens: token },
     });
   }
-  return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(storagePath)}?alt=media&token=${token}`;
+  return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(storagePath)}?alt=media&token=${encodeURIComponent(token)}`;
 }
 
 export const activityWallMediaUrlV1 = onCall(
@@ -183,7 +211,8 @@ export const activityWallMediaUrlV1 = onCall(
           return snap.exists ? (snap.data() ?? {}) : null;
         },
         isStaff: (email) => isDistrictStaffEmail(db, email),
-        downloadUrl: storageDownloadUrl,
+        downloadUrl: (path) =>
+          storageDownloadUrl(admin.storage().bucket(), path),
       },
       request.auth && token
         ? {

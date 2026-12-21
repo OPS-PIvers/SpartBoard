@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { getDownloadURL, ref as storageRef } from 'firebase/storage';
 import { httpsCallable } from 'firebase/functions';
-import { functions, storage } from '@/config/firebase';
+import { auth, functions, storage } from '@/config/firebase';
+import { readStaffIdentity } from '@/utils/staffAudience';
 import type { ActivityWallSubmission } from '@/types';
 
 export const isSafeHttpUrl = (value: string): boolean => {
@@ -34,12 +35,24 @@ const isStorageRefusal = (error: unknown): boolean =>
   'code' in error &&
   error.code === 'storage/unauthorized';
 
+const mayAskServer = async (): Promise<boolean> => {
+  const user = auth.currentUser;
+  if (
+    !user ||
+    user.isAnonymous ||
+    !user.providerData.some((info) => info.providerId === 'google.com')
+  )
+    return false;
+  return (await readStaffIdentity(user)) !== null;
+};
+
 export const resolveTransitMediaUrl = async (path: string): Promise<string> => {
   try {
     return await getDownloadURL(storageRef(storage, path));
   } catch (error) {
     const match = WALL_MEDIA_PATH.exec(path);
-    if (!match || !isStorageRefusal(error)) throw error;
+    if (!match || !isStorageRefusal(error) || !(await mayAskServer()))
+      throw error;
     const [, sessionId, submissionId] = match;
     const result = await httpsCallable<
       { sessionId: string; submissionId: string },

@@ -25,6 +25,8 @@ vi.mock('./classlinkShared', () => ({ ALLOWED_ORIGINS: [] }));
 
 import {
   handleActivityWallMediaUrl,
+  storageDownloadUrl,
+  type MediaBucket,
   type WallMediaCaller,
   type WallMediaDeps,
 } from './activityWallMediaUrl';
@@ -71,9 +73,15 @@ function seed(over: Record<string, Doc | undefined> = {}): Record<string, Doc> {
   );
 }
 
-function makeDeps(docs: Record<string, Doc>): WallMediaDeps {
+function makeDeps(
+  docs: Record<string, Doc>,
+  reads: string[] = []
+): WallMediaDeps {
   return {
-    readDoc: (path) => Promise.resolve(docs[path] ?? null),
+    readDoc: (path) => {
+      reads.push(path);
+      return Promise.resolve(docs[path] ?? null);
+    },
     isStaff: (email) => Promise.resolve(email !== STUDENT_EMAIL),
     downloadUrl: (path) => Promise.resolve(`https://storage.test/${path}`),
   };
@@ -242,5 +250,117 @@ describe('handleActivityWallMediaUrl', () => {
         submissionId: PENDING_ID,
       })
     ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+
+  it('answers permission-denied for a missing post to an outsider', async () => {
+    await expect(ask(caller('stranger-1'), 'nobody__p9')).rejects.toMatchObject(
+      { code: 'permission-denied' }
+    );
+    await expect(ask(caller('member-1'), 'nobody__p9')).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+  });
+
+  it('answers not-found for a missing post to the owner', async () => {
+    await expect(ask(caller(OWNER), 'nobody__p9')).rejects.toMatchObject({
+      code: 'not-found',
+    });
+  });
+
+  it('fails closed on a legacy post with no storagePath', async () => {
+    const docs = seed({
+      [`${SESSION}/submissions/${APPROVED_ID}`]: {
+        status: 'approved',
+        content: 'https://example.com/legacy.png',
+      },
+    });
+    await expect(ask(caller('co-1'), APPROVED_ID, docs)).rejects.toMatchObject({
+      code: 'not-found',
+    });
+    await expect(
+      ask(caller('stranger-1'), APPROVED_ID, docs)
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('reads the board list and each share once', async () => {
+    const reads: string[] = [];
+    await handleActivityWallMediaUrl(
+      makeDeps(seed(), reads),
+      caller('member-1'),
+      { sessionId: SESSION_ID, submissionId: APPROVED_ID }
+    );
+    expect(reads.filter((path) => path === ACCESS)).toHaveLength(1);
+    expect(reads.filter((path) => path === SHARE)).toHaveLength(1);
+  });
+
+  it('takes the strongest role across listed shares', async () => {
+    const docs = seed({
+      [ACCESS]: { boardShareIds: [`share-1/${OWNER}`, `share-2/${OWNER}`] },
+      'shared_boards/share-2': {
+        originalAuthor: OWNER,
+        intendedMode: 'collaborate',
+        participants: { 'member-1': { role: 'collaborator' } },
+      },
+    });
+    await expect(ask(caller('member-1'), PENDING_ID, docs)).resolves.toEqual({
+      url: `https://storage.test/${mediaPath(PENDING_ID)}`,
+    });
+  });
+});
+
+describe('storageDownloadUrl', () => {
+  const makeBucket = (exists: boolean, metadata: unknown) => {
+    const setMetadata = vi.fn(() => Promise.resolve());
+    const bucket: MediaBucket = {
+      name: 'demo.appspot.com',
+      file: () => ({
+        exists: () => Promise.resolve([exists]),
+        getMetadata: () => Promise.resolve([{ metadata }]),
+        setMetadata,
+      }),
+    };
+    return { bucket, setMetadata };
+  };
+  const path = `activity_wall_media/${SESSION_ID}/${PENDING_ID}/my photo.png`;
+  const encoded = encodeURIComponent(path);
+
+  it('answers not-found for a missing object', async () => {
+    const { bucket, setMetadata } = makeBucket(false, {});
+    await expect(storageDownloadUrl(bucket, path)).rejects.toMatchObject({
+      code: 'not-found',
+    });
+    expect(setMetadata).not.toHaveBeenCalled();
+  });
+
+  it('reuses the first existing token', async () => {
+    const { bucket, setMetadata } = makeBucket(true, {
+      firebaseStorageDownloadTokens: 'tok-1,tok-2',
+    });
+    await expect(storageDownloadUrl(bucket, path)).resolves.toBe(
+      `https://firebasestorage.googleapis.com/v0/b/demo.appspot.com/o/${encoded}?alt=media&token=tok-1`
+    );
+    expect(setMetadata).not.toHaveBeenCalled();
+  });
+
+  it('mints a token when the object has none', async () => {
+    const { bucket, setMetadata } = makeBucket(true, undefined);
+    await expect(
+      storageDownloadUrl(bucket, path, () => 'new-token')
+    ).resolves.toBe(
+      `https://firebasestorage.googleapis.com/v0/b/demo.appspot.com/o/${encoded}?alt=media&token=new-token`
+    );
+    expect(setMetadata).toHaveBeenCalledWith({
+      metadata: { firebaseStorageDownloadTokens: 'new-token' },
+    });
+  });
+
+  it('encodes slashes and spaces in the object path', async () => {
+    const { bucket } = makeBucket(true, {
+      firebaseStorageDownloadTokens: 'tok-1',
+    });
+    const url = await storageDownloadUrl(bucket, path);
+    expect(url).toContain(
+      `/o/activity_wall_media%2F${SESSION_ID}%2F${PENDING_ID}%2Fmy%20photo.png?`
+    );
   });
 });
