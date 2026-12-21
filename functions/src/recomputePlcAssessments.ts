@@ -29,6 +29,7 @@ import { activePlcMemberUids } from './plcActiveMembers';
 import { syncedGroupHasParticipant } from './syncedGroupTrust';
 import { sessionClassPredicate } from './sessionClassFilter';
 import { calcAttemptKey } from './quizCalculated';
+import { quizGradesOf, readQuizGradeSnaps } from './quizGradeDocs';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -469,31 +470,33 @@ export async function recomputeOnePlcAssessment(
     const assignmentId = asString(s.assignmentId) || sessionDoc.id;
     const assignmentOk = !!teacherUid && isSingleDocId(assignmentId);
     const completedResponses = sessionDoc.ref.collection('responses');
-    const [responsesSnap, assignmentSnap, keySnap] = await Promise.all([
-      isVideo
-        ? completedResponses.where('completedAt', '!=', null).get()
-        : completedResponses.where('status', '==', 'completed').get(),
-      assignmentOk && !isVideo
-        ? db
-            .collection('users')
-            .doc(teacherUid)
-            .collection('quiz_assignments')
-            .doc(assignmentId)
-            .get()
-        : Promise.resolve(null),
-      isVideo
-        ? sessionDoc.ref.collection('key').doc('answers').get()
-        : assignmentOk
+    const [responsesSnap, quizGrades, assignmentSnap, keySnap] =
+      await Promise.all([
+        isVideo
+          ? completedResponses.where('completedAt', '!=', null).get()
+          : completedResponses.where('status', '==', 'completed').get(),
+        isVideo ? null : quizGradesOf(sessionDoc.ref),
+        assignmentOk && !isVideo
           ? db
               .collection('users')
               .doc(teacherUid)
               .collection('quiz_assignments')
               .doc(assignmentId)
-              .collection('key')
-              .doc('answers')
               .get()
           : Promise.resolve(null),
-    ]);
+        isVideo
+          ? sessionDoc.ref.collection('key').doc('answers').get()
+          : assignmentOk
+            ? db
+                .collection('users')
+                .doc(teacherUid)
+                .collection('quiz_assignments')
+                .doc(assignmentId)
+                .collection('key')
+                .doc('answers')
+                .get()
+            : Promise.resolve(null),
+      ]);
     const keyQuestions: unknown = keySnap?.data()?.questions;
     if (Array.isArray(keyQuestions)) {
       assignmentKeys.push(...(keyQuestions as unknown[]));
@@ -526,7 +529,11 @@ export async function recomputeOnePlcAssessment(
         .filter((d) => keepClass(d.data()))
         .map((d) => ({
           ...parseCompletedResponse(
-            live ? liveVideoResponseData(d.data()) : d.data()
+            live
+              ? liveVideoResponseData(d.data())
+              : quizGrades
+                ? readQuizGradeSnaps(d, quizGrades.get(d.id))
+                : d.data()
           ),
           responseKey: calcAttemptKey(d.id, d.data()),
         })),

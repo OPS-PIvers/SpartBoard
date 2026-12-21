@@ -296,6 +296,38 @@ describe('parseCompletedResponse manual grades', () => {
   });
 });
 
+describe('recomputeOnePlcAssessment with quiz grade docs', () => {
+  const aggregateOf = async (overrides: Record<string, StubData>) => {
+    const stub = seedPipeline(overrides);
+    await recomputeOnePlcAssessment(stub.db as unknown as Db, 'plc-1', 'grp-1');
+    return stub.get('plcs/plc-1/aggregates/grp-1');
+  };
+  const moved = (score: number, attempt = 0): Record<string, StubData> => {
+    const base = seedPipeline().get('quiz_sessions/sess-a/responses/r1');
+    return {
+      'quiz_sessions/sess-a/responses/r1': { ...base, score: null },
+      'quiz_sessions/sess-a/grades/r1': { score, attempt, updatedAt: NOW },
+    };
+  };
+
+  it('gives old-shape and new-shape responses the same aggregate', async () => {
+    const oldShape = await aggregateOf({
+      'quiz_sessions/sess-a/responses/r1': {
+        ...seedPipeline().get('quiz_sessions/sess-a/responses/r1'),
+        score: 80,
+      },
+    });
+    expect(oldShape).toMatchObject({ teamAveragePercent: 40 });
+    expect(await aggregateOf(moved(80))).toEqual(oldShape);
+  });
+
+  it('reads the response when the grade doc is from another attempt', async () => {
+    expect(await aggregateOf(moved(80, 3))).toMatchObject({
+      teamAveragePercent: 50,
+    });
+  });
+});
+
 describe('recomputeOnePlcAssessment', () => {
   it('writes a pooled aggregate from completed responses and clears dirtyAt', async () => {
     const stub = seedPipeline();

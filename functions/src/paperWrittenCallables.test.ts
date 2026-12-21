@@ -676,6 +676,27 @@ describe('setPaperBubbleAnswerV1', () => {
     });
   });
 
+  it('uses the visibility the session has when the grade doc is written', async () => {
+    const base = seed()[RESPONSE];
+    const answers = (base.answers as StubData[]).map((a) => ({
+      ...a,
+      isCorrect: true,
+    }));
+    const { deps, stub } = makeDeps(
+      paper({ answers, status: 'completed', score: 80, completedAttempts: 1 })
+    );
+    const run = stub.db.runTransaction.bind(stub.db);
+    stub.db.runTransaction = ((fn: Parameters<typeof run>[0]) => {
+      stub.store.set(SESSION, {
+        ...stub.get(SESSION),
+        scoreVisibility: 'score-only',
+      });
+      return run(fn);
+    }) as typeof run;
+    await handleSetPaperBubbleAnswer(deps, TEACHER, { ...bubble, answer: 'C' });
+    expect(stub.get(GRADE)).toEqual({ score: 80, attempt: 1, updatedAt: NOW });
+  });
+
   it('writes no grade doc when the answer had no verdict', async () => {
     const { deps, stub } = makeDeps(paper());
     await handleSetPaperBubbleAnswer(deps, TEACHER, { ...bubble, answer: 'C' });

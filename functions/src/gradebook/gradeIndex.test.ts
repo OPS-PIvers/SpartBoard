@@ -1254,3 +1254,72 @@ describe('kill switch', () => {
     expect(stub.has('grade_index/quiz__qs1__u1')).toBe(true);
   });
 });
+
+describe('quiz grade docs', () => {
+  const GRADE = 'quiz_sessions/qs1/grades/u1';
+  const RESPONSE = 'quiz_sessions/qs1/responses/u1';
+  const write = (after: StubData) => ({
+    kind: 'quiz' as const,
+    sessionId: 'qs1',
+    docId: 'u1',
+    before: undefined,
+    after,
+  });
+  const rowOf = async (
+    stub: ReturnType<typeof makeStubFirestore>,
+    via: 'trigger' | 'recompute'
+  ) => {
+    if (via === 'trigger')
+      await applyDocWrite(
+        stub.db as unknown as Db,
+        write(stub.get(RESPONSE) ?? {}),
+        NOW
+      );
+    else await recomputeSession(stub.db as unknown as Db, 'quiz', 'qs1', NOW);
+    return stub.get('grade_index/quiz__qs1__u1');
+  };
+
+  for (const via of ['trigger', 'recompute'] as const) {
+    it(`gives old-shape and new-shape responses the same row (${via})`, async () => {
+      const oldShape = seed({ [RESPONSE]: completed({ score: 50 }) });
+      const newShape = seed({
+        [RESPONSE]: completed(),
+        [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 5 },
+      });
+      const oldRow = await rowOf(oldShape, via);
+      expect(oldRow).toMatchObject({ rawPct: 50, points: 1 });
+      expect(await rowOf(newShape, via)).toMatchObject({
+        rawPct: oldRow?.rawPct,
+        points: oldRow?.points,
+      });
+    });
+
+    it(`reads the response after a retake (${via})`, async () => {
+      const stub = seed({
+        [RESPONSE]: completed({ completedAttempts: 2 }),
+        [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 5 },
+      });
+      expect(await rowOf(stub, via)).toMatchObject({ rawPct: 100 });
+    });
+
+    it(`lets a later regrade on the response beat the grade doc (${via})`, async () => {
+      const stub = seed({
+        [RESPONSE]: completed({ score: 50 }),
+        [GRADE]: { score: 90, attempt: 1, updatedAt: NOW - 5 },
+      });
+      stub.updateTimes.set(GRADE, NOW - 5);
+      stub.updateTimes.set(RESPONSE, NOW - 1);
+      expect(await rowOf(stub, via)).toMatchObject({ rawPct: 50 });
+    });
+
+    it(`prefers a grade doc written with the response (${via})`, async () => {
+      const stub = seed({
+        [RESPONSE]: completed({ score: 50 }),
+        [GRADE]: { score: 90, attempt: 1, updatedAt: NOW - 5 },
+      });
+      stub.updateTimes.set(GRADE, NOW - 1);
+      stub.updateTimes.set(RESPONSE, NOW - 1);
+      expect(await rowOf(stub, via)).toMatchObject({ rawPct: 90 });
+    });
+  }
+});
