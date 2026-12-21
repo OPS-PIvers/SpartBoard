@@ -457,6 +457,7 @@ export { saveCourseV1 } from './course/callable';
 export { courseRosterDeleted } from './course/rosterDeleted';
 export { expireActivityWallShares } from './expireActivityWallShares';
 export { saveSharedActivityWallV1 } from './sharedActivityWallEdit';
+export { activityWallMediaUrlV1 } from './activityWallMediaUrl';
 export { finalizeIdleQuizAttempts } from './finalizeIdleQuizAttempts';
 export { finalizeExpiredQuizAttempts } from './finalizeExpiredQuizAttempts';
 export {

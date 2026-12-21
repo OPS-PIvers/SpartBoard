@@ -3514,6 +3514,7 @@ describe('index barrel — deployed export set', () => {
     'resolveFlashcardFlagV1',
     'rescoreFlashcardCheckV1',
     'saveSharedActivityWallV1',
+    'activityWallMediaUrlV1',
     'checkVideoActivityAnswerV1',
     'scrubVideoActivitySessionKeyV1',
     'scoreQuizOnSubmitV1',

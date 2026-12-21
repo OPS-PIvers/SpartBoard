@@ -242,7 +242,7 @@ export function parseSharedWallEditInput(raw: unknown): SharedWallEditInput {
   };
 }
 
-const memberRole = (
+export const memberRole = (
   share: Record<string, unknown>,
   uid: string
 ): 'host' | 'collaborator' | 'viewer' | null => {
