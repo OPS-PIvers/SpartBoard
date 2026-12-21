@@ -37,7 +37,7 @@ service cloud.firestore {
     // video_activity_sessions, server_time_probe and the two attempt ledgers, the only request.path[3] values its PIN branch allows.
     function authUid() {
       let t = request.auth.token;
-      return (t.get('viewAs', null) == null ||
+      return (!('viewAs' in t) ||
               (request.time.toMillis() < t.viewAs.get('exp', 0) &&
                get(/databases/$(database)/documents/view_as_sessions/$(t.viewAs.sid)).data.get('endedAt', null) == null &&
                (request.method in ['get', 'list'] || t.viewAs.get('ro', true) == false))) &&
@@ -48,7 +48,7 @@ service cloud.firestore {
     // pinLoginV1 has set pinSessionId since 2026-10-25; the 12h grace for older tokens has run out, so none is left.
     function pinUid() {
       let t = request.auth.token;
-      return (t.get('viewAs', null) == null ||
+      return (!('viewAs' in t) ||
               (request.time.toMillis() < t.viewAs.get('exp', 0) &&
                get(/databases/$(database)/documents/view_as_sessions/$(t.viewAs.sid)).data.get('endedAt', null) == null &&
                (request.method in ['get', 'list'] || t.viewAs.get('ro', true) == false))) &&
@@ -88,7 +88,7 @@ service cloud.firestore {
       return request.auth != null &&
              t.get('email', '') != '' &&
              t.get('email_verified', false) == true &&
-             (t.get('viewAs', null) == null ||
+             (!('viewAs' in t) ||
               (request.time.toMillis() < t.viewAs.get('exp', 0) &&
                get(/databases/$(database)/documents/view_as_sessions/$(t.viewAs.sid)).data.get('endedAt', null) == null &&
                request.method in ['get', 'list'])) &&
@@ -110,7 +110,7 @@ service cloud.firestore {
       return request.auth != null &&
              t.get('email', '') != '' &&
              t.get('email_verified', false) == true &&
-             (t.get('viewAs', null) == null ||
+             (!('viewAs' in t) ||
               (request.time.toMillis() < t.viewAs.get('exp', 0) &&
                get(/databases/$(database)/documents/view_as_sessions/$(t.viewAs.sid)).data.get('endedAt', null) == null &&
                request.method in ['get', 'list'])) &&
@@ -134,14 +134,14 @@ service cloud.firestore {
     // Written out without helper calls for compile time; authUid() inlines the same check.
     function viewAsOk() {
       let t = request.auth.token;
-      return t.get('viewAs', null) == null ||
+      return !('viewAs' in t) ||
              (request.time.toMillis() < t.viewAs.get('exp', 0) &&
               get(/databases/$(database)/documents/view_as_sessions/$(t.viewAs.sid)).data.get('endedAt', null) == null &&
               (request.method in ['get', 'list'] || t.viewAs.get('ro', true) == false));
     }
     function viewAsAdminOk() {
       let t = request.auth.token;
-      return t.get('viewAs', null) == null ||
+      return !('viewAs' in t) ||
              (request.time.toMillis() < t.viewAs.get('exp', 0) &&
               get(/databases/$(database)/documents/view_as_sessions/$(t.viewAs.sid)).data.get('endedAt', null) == null &&
               request.method in ['get', 'list']);
@@ -246,9 +246,12 @@ service cloud.firestore {
     // A web tour author (WEB_TOUR_AUTHORS.md A1-A3): an admin, or district staff an admin added to /tour_authors.
     // A view-as tab never counts: it would let an admin write as the author they are viewing.
     function isTourAuthor() {
-      return isAdmin() ||
-             (tok().get('viewAs', null) == null && isDistrictStaff() &&
-              exists(/databases/$(database)/documents/tour_authors/$(tok().email.lower())));
+      return isAdmin() || listedTourAuthor();
+    }
+    // The non-admin half of isTourAuthor(), for rules that already tried isAdmin() first.
+    function listedTourAuthor() {
+      return !('viewAs' in tok()) && isDistrictStaff() &&
+             exists(/databases/$(database)/documents/tour_authors/$(tok().email.lower()));
     }
     // Signed in, not anonymous, not a studentRole token.
     // shorthands: off (written out for compile time)
@@ -657,7 +660,7 @@ service cloud.firestore {
       return request.auth != null &&
              t.email != null &&
              t.get('email_verified', false) == true &&
-             (t.get('viewAs', null) == null ||
+             (!('viewAs' in t) ||
               (request.time.toMillis() < t.viewAs.get('exp', 0) &&
                get(/databases/$(database)/documents/view_as_sessions/$(t.viewAs.sid)).data.get('endedAt', null) == null &&
                request.method in ['get', 'list'])) &&
@@ -732,10 +735,9 @@ service cloud.firestore {
     function notDeactivated() {
       let t = request.auth.token;
       let m = get(/databases/$(database)/documents/organizations/orono/members/$(t.email.lower()));
-      return !(request.auth != null &&
-               (t.get('deactivated', false) == true ||
-                (t.get('email', '') != '' &&
-                 m != null && !(m.data.get('status', 'active') in ['active', 'invited']))));
+      return request.auth == null ||
+             t.get('deactivated', false) != true &&
+             (t.get('email', '') == '' || m == null || m.data.get('status', 'active') in ['active', 'invited']);
     }
     // shorthands: on
 
@@ -1157,7 +1159,7 @@ service cloud.firestore {
       allow create: if auditViewAsOk(authUid());
       function auditViewAsOk(u) {
         return signedIn() &&
-                       tok().get('viewAs', null) != null &&
+                       'viewAs' in tok() &&
                        viewAsOk() &&
                        tok().viewAs.get('ro', true) == false &&
                        newKeys().hasOnly(['action', 'sid', 'email', 'targetEmail',
@@ -1410,7 +1412,7 @@ service cloud.firestore {
       allow list: if isAdmin();
     }
     function plSees(owner) {
-      return tok().get('viewAs', null) == null &&
+      return !('viewAs' in tok()) &&
              plRoleOk(get(/databases/$(database)/documents/pl_roles/$(tok().email.lower())), owner);
     }
     function plRoleOk(r, owner) {
@@ -1431,9 +1433,9 @@ service cloud.firestore {
          get(/databases/$(database)/documents/building_guided_learning_tours/$(id)).data.get('surface', 'spartboard') == 'web');
     }
     match /building_web_tours/{setId} {
-      allow create: if isAdmin() || (isTourAuthor() && myAuthorUid() && freeTourId(setId));
-      allow update: if isAdmin() || (isTourAuthor() && incoming().get('authorUid', '') == existing().get('authorUid', ''));
-      allow delete: if isAdmin() || (isTourAuthor() && existing().authorUid == authUid());
+      allow create: if isAdmin() || (listedTourAuthor() && myAuthorUid() && freeTourId(setId));
+      allow update: if isAdmin() || (listedTourAuthor() && incoming().get('authorUid', '') == existing().get('authorUid', ''));
+      allow delete: if isAdmin() || (listedTourAuthor() && existing().authorUid == authUid());
     }
 
     // A tour's public link record (WEB_TOUR_AUTHORS.md P1): an author reads it, turns a web tour's link on
@@ -1463,11 +1465,13 @@ service cloud.firestore {
       // Another district's admin lists only with an orgId filter on its own district (AB-526).
       allow list: if staffSignedIn() && (isDistrictStaff() || isAdmin() && (adminDistrictDoc({}) || adminDistrictDoc(cur()) || globalAdmin()));
       // A tour author publishes web tours only, at a web tour draft's id (WEB_TOUR_AUTHORS.md B3); removing a snapshot stays with admins and the server.
-      allow create: if docAdmin(incoming()) || (isTourAuthor() && incoming().surface == 'web' && exists(/databases/$(database)/documents/building_web_tours/$(setId)));
+      allow create: if isAdmin() && (adminDistrictDoc(incoming()) || globalAdmin() || webTourDraftOk()) || (listedTourAuthor() && webTourDraftOk());
+      function webTourDraftOk() { return incoming().surface == 'web' && exists(/databases/$(database)/documents/building_web_tours/$(setId)); }
       allow delete: if docAdmin(cur());
       // An author's republish keeps a web tour web; an admin may replace any snapshot.
       // shorthands: off (resource.data written out for compile cost)
-      allow update: if isAdmin() && (adminDistrictDoc(resource.data) && adminDistrictDoc(incoming()) || globalAdmin()) || (isTourAuthor() && existing().surface == 'web' && incoming().get('surface', '') == 'web');
+      allow update: if isAdmin() && (adminDistrictDoc(resource.data) && adminDistrictDoc(incoming()) || globalAdmin() || webKeptOk()) || (listedTourAuthor() && webKeptOk());
+      function webKeptOk() { return existing().surface == 'web' && incoming().get('surface', '') == 'web'; }
       // shorthands: on
       // An author reads the runs and counts of web tours only.
       function authorOfWebTour() {
@@ -4295,20 +4299,18 @@ service cloud.firestore {
       // The ternary's condition uses .get(key, default) since 'orgId' may be
       // absent on a legacy doc; the true branch's dot-access is then safe
       // (that branch only runs once 'is string' has confirmed the key is
-      // present) — matches helpScopeOk()'s scoping idiom above.
-      function announcementWriteScopeOk(d) {
-        return isSuperAdmin() || (d.get('orgId', null) is string && isOrgMember(d.orgId));
-      }
+      // present) — matches helpWriterOk()'s scoping idiom below.
       // isAdmin() alone misses a member super admin with no /admins/{email} doc; match the read gate.
-      allow create: if (isAdmin() || isSuperAdmin())
-        && announcementWriteScopeOk(incoming());
+      // Same as (isAdmin() || isSuperAdmin()) && (isSuperAdmin() || org-scoped member), each helper expanded once.
+      function announcementWriteScopeOk(d) {
+        return isSuperAdmin() || (isAdmin() && d.get('orgId', null) is string && isOrgMember(d.orgId));
+      }
+      allow create: if announcementWriteScopeOk(incoming());
       // orgId is immutable through this path — a same-org admin editing their
       // own announcement can't re-home it to another org or to global.
-      allow update: if (isAdmin() || isSuperAdmin())
-        && announcementWriteScopeOk(existing())
+      allow update: if announcementWriteScopeOk(existing())
         && incoming().get('orgId', null) == existing().get('orgId', null);
-      allow delete: if (isAdmin() || isSuperAdmin())
-        && announcementWriteScopeOk(existing());
+      allow delete: if announcementWriteScopeOk(existing());
 
       // Poll votes subcollection - authed users read live tallies and cast votes.
       // Value-locked to exactly what PollWidget's setDoc({count: increment(1)}, {merge:true})
@@ -4396,9 +4398,11 @@ service cloud.firestore {
       // own org membership — the same read/write asymmetry already fixed in
       // announcements (announcementWriteScopeOk(), #3248) and matching this
       // function's own reader counterpart, helpReaderOk().
-      function helpScopeOk(d) {
+      // The writer test (isAdmin() || isSuperAdmin()) folded into the scope, so each helper expands once:
+      // a super admin reaches a global or org item, an admin only an org item they are a member of.
+      function helpWriterOk(d) {
         return (isSuperAdmin() && (d.orgId == null || d.orgId is string))
-          || (d.orgId is string && isOrgMember(d.orgId));
+          || (isAdmin() && d.orgId is string && isOrgMember(d.orgId));
       }
       function helpShapeOk(d) {
         return d.id == itemId
@@ -4420,7 +4424,7 @@ service cloud.firestore {
       // isSuperAdmin(), not isAdmin(): a bare /admins/{email} doc also mirrors
       // org-scoped roles like building_admin (see functions/src/authz.ts), so
       // isAdmin() here let a building_admin of one org read another org's
-      // items. isSuperAdmin() matches helpScopeOk()'s own idiom above and the
+      // items. isSuperAdmin() matches helpWriterOk()'s own idiom above and the
       // client's useHelpResources({allOrgs: isSuperAdmin}) assumption.
       function helpReaderOk() {
         return signedIn()
@@ -4436,19 +4440,17 @@ service cloud.firestore {
       // isSuperAdmin() leads and reads no resource field, so a super admin's unfiltered list stays provable.
       allow read: if isSuperAdmin() || helpReaderOk() || helpStudentReaderOk();
       // isAdmin() alone misses a member super admin with no /admins/{email} doc; match the read gate.
-      allow create: if (isAdmin() || isSuperAdmin()) && helpShapeOk(incoming())
-        && helpScopeOk(incoming())
+      allow create: if helpWriterOk(incoming()) && helpShapeOk(incoming())
         && myCreatedBy()
         && incoming().openCount == 0;
-      allow update: if ((isAdmin() || isSuperAdmin()) && helpShapeOk(incoming())
-        && helpScopeOk(existing())
+      allow update: if (helpWriterOk(existing()) && helpShapeOk(incoming())
         && unchanged('orgId')
         && unchanged('createdBy')
         && unchanged('openCount'))
         || (helpReaderOk()
         && changedOnly(['openCount'])
         && incoming().openCount == existing().openCount + 1);
-      allow delete: if (isAdmin() || isSuperAdmin()) && helpScopeOk(existing());
+      allow delete: if helpWriterOk(existing());
     }
 
     // Global PDFs - all authenticated users can read, only admins can write
@@ -5194,8 +5196,10 @@ service cloud.firestore {
       // gallery audience, or the student-page audience while the wall is
       // visible (a hidden wall must not leak comments on unseen posts).
       function awViewerOk(u) {
-        return awIsOwner(u) ||
-               awParentSession().get('publiclyShared', false) == true ||
+        return awIsOwner(u) || awAudienceSeesOk();
+      }
+      function awAudienceSeesOk() {
+        return awParentSession().get('publiclyShared', false) == true ||
                (awStudentAudienceOk() &&
                 awParentSession().get('studentsCanSeePosts', true) != false);
       }
@@ -5482,8 +5486,7 @@ service cloud.firestore {
                   awSession().get('studentsCanSeePosts', true) != false &&
                   existing().status == 'approved') ||
                  existing().authorUid == u ||
-                 awBoardMemberOk(true, u) ||
-                 (existing().status == 'approved' && awBoardMemberOk(false, u));
+                 awBoardMemberOk(existing().status != 'approved', u);
         }
         allow delete: if signedIn() &&
                             (sessionId.matches(authUid() + '_.*') ? notDeactivated() : docSiteAdmin(awSession()));
@@ -5578,8 +5581,9 @@ service cloud.firestore {
       match /likes/{likeId} {
         allow create: if signedIn() && awLikeOk(authUid());
         function awLikeOk(u) {
-          return awViewerOk(u) &&
-                 (awIsOwner(u) || awSessionAcceptingResponses()) &&
+          let own = awIsOwner(u);
+          return (own || awAudienceSeesOk()) &&
+                 (own || awSessionAcceptingResponses()) &&
                  awParentSession().get('allowLikes', false) == true &&
                  awEngagementSubmissionOk(incoming().get('submissionId', '')) &&
                  wallLikeKeysOk() &&
@@ -5596,12 +5600,13 @@ service cloud.firestore {
         // Commenters: the owner, the student-page audience (labelled like their posts), or a signed-in
         // public-gallery viewer under a placeholder or their own account's first name, never a chosen one.
         function awCommentOk(u) {
-          return (awIsOwner(u) ||
+          let own = awIsOwner(u);
+          return (own ||
                   (awStudentAudienceOk() && awParentSession().get('studentsCanSeePosts', true) != false) ||
                   (awParentSession().get('publiclyShared', false) == true && notAnon() &&
                    (incoming().get('participantLabel', '') in ['Guest', 'Anonymous', 'Student', 'Visitor'] ||
                     incoming().get('participantLabel', '') == tok().get('name', '').split(' ')[0]))) &&
-          (awIsOwner(u) || awSessionAcceptingResponses()) &&
+          (own || awSessionAcceptingResponses()) &&
           awParentSession().get('allowComments', false) == true &&
           awEngagementSubmissionOk(incoming().get('submissionId', '')) &&
           (
@@ -5616,7 +5621,7 @@ service cloud.firestore {
           incoming().content.size() <= 2000 &&
           isStr('participantLabel') &&
           incoming().participantLabel.size() <= 200 &&
-          wallLabelOk(wallNamesHidden(awParentSession()) && !awIsOwner(u)) &&
+          wallLabelOk(wallNamesHidden(awParentSession()) && !own) &&
           incoming().authorUid == u &&
           isInt('createdAt');
         }
