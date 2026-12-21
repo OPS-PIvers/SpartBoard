@@ -8038,8 +8038,6 @@ export type GlobalFeature =
   | 'dice-modes'
   /** Scoreboard: click a team name on the widget to rename it. */
   | 'scoreboard-face-edit'
-  /** Quiz Print paper copies: pick Blank copies or Specific students first. */
-  | 'paper-copies-choice'
   /** Quiz passwords: one for the class and one for any student, checked on the server before the quiz opens. */
   | 'assignment-passwords'
   /** Quiz monitor: one Let in now that also reopens or unlocks, past any close. */
