@@ -125,6 +125,48 @@ describe('handleGetMyQuizAttempts', () => {
     });
   });
 
+  it('reads the live attempt grade from the grade doc like the old copy', async () => {
+    const answers = [
+      { questionId: 'q1', answer: 'A' },
+      { questionId: 'q2', answer: 'D' },
+    ];
+    const grading = { q1: { pointsAwarded: 0, feedback: 'redo' } };
+    const live = {
+      [RESPONSE]: {
+        studentUid: 'u1',
+        status: 'completed',
+        completedAttempts: 2,
+      },
+      'quiz_sessions/qs1/attemptScores/u1': undefined,
+    };
+    const oldShape = await call(
+      seed({
+        ...live,
+        [`${RESPONSE}/attempts/2`]: copy(2, answers, { score: 75, grading }),
+      })
+    );
+    const unscored = Object.fromEntries(
+      Object.entries(copy(2, answers)).filter(
+        ([k]) => k !== 'score' && k !== 'grading'
+      )
+    );
+    const newStub = seed({
+      ...live,
+      [`${RESPONSE}/attempts/2`]: unscored,
+      'quiz_sessions/qs1/grades/u1': {
+        score: 75,
+        grading,
+        attempt: 2,
+        updatedAt: T,
+      },
+    });
+    newStub.updateTimes.set(RESPONSE, T);
+    newStub.updateTimes.set('quiz_sessions/qs1/grades/u1', T);
+    const newShape = await call(newStub);
+    expect(oldShape.attempts[1]).toMatchObject({ score: 75, grading });
+    expect(newShape).toEqual(oldShape);
+  });
+
   it("returns each copy's own choose-N pick only for its own attempt", async () => {
     const pick = (attempt: number) => ({
       attempt,

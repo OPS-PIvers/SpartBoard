@@ -435,6 +435,26 @@ describe('applyAttemptWrite', () => {
     expect(stub.has(GRADE)).toBe(false);
   });
 
+  it('judges a re-joined grade doc by when the server wrote it, not its clock', async () => {
+    const stub = seed({
+      [GRADE]: { score: 40, attempt: 1, updatedAt: T - 60_000 },
+    });
+    stub.updateTimes.set(GRADE, T + 9);
+    stub.store.set(RESPONSE, done({ studentUid: 'intruder' }));
+    await applyAttemptWrite(
+      stub.db as unknown as Db,
+      write(done(), undefined, T + 5)
+    );
+    expect(stub.has(GRADE)).toBe(true);
+    stub.updateTimes.set(GRADE, T + 1);
+    stub.store.set(GRADE, { score: 40, attempt: 1, updatedAt: T + 60_000 });
+    await applyAttemptWrite(
+      stub.db as unknown as Db,
+      write(done(), undefined, T + 5)
+    );
+    expect(stub.has(GRADE)).toBe(false);
+  });
+
   it('finishes a non-rejoined removal retried after the attempts were deleted', async () => {
     const stub = seed({
       'quiz_sessions/qs1/archived_responses/u1__2': {

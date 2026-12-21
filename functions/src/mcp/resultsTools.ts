@@ -127,20 +127,23 @@ export async function quizSessionSummary(
     recompute,
     { parseChooseSections },
     { sessionClassPredicate },
+    gradeDocs,
   ] = await Promise.all([
     import('../quizSessionContent'),
     import('../recomputePlcAssessments'),
     import('../quizSectionsChosen'),
     import('../sessionClassFilter'),
+    import('../quizGradeDocs'),
   ]);
   const sessionData: Data = sessionDoc.data() ?? {};
   const s = await withQuizSessionContent(sessionDoc.ref, sessionData);
   const assignmentId = asText(s.assignmentId, sessionDoc.id);
-  const [responsesSnap, assignmentSnap] = await Promise.all([
+  const [responsesSnap, quizGrades, assignmentSnap] = await Promise.all([
     sessionDoc.ref
       .collection('responses')
       .where('status', '==', 'completed')
       .get(),
+    gradeDocs.quizGradesOf(sessionDoc.ref),
     ctx.db.doc(`users/${ctx.uid}/quiz_assignments/${assignmentId}`).get(),
   ]);
   const keepClass = sessionClassPredicate(s);
@@ -171,7 +174,9 @@ export async function quizSessionSummary(
         publicQuestions: asArray(s.publicQuestions),
         questionSnapshot: asArray(assignment.questionSnapshot),
         responses: responses.map((d): CompletedResponse => ({
-          ...recompute.parseCompletedResponse(d.data()),
+          ...recompute.parseCompletedResponse(
+            gradeDocs.readQuizGradeSnaps(d, quizGrades.get(d.id))
+          ),
           responseKey: calcAttemptKey(d.id, d.data()),
         })),
         scorePublishedAt:

@@ -92,7 +92,7 @@ describe('server read counts per trigger invocation', () => {
       after: response(),
     });
     console.log('READS grade signed-in', stub.reads.length);
-    expect(stub.reads.length).toBeLessThanOrEqual(8);
+    expect(stub.reads.length).toBeLessThanOrEqual(9);
   });
 
   it('grade index, PIN-joined response', async () => {

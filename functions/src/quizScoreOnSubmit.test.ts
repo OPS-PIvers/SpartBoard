@@ -278,6 +278,25 @@ describe('handleScoreQuizOnSubmit', () => {
     expect(typeof docs[GRADE].updatedAt).toBe('number');
   });
 
+  it('uses the visibility the session has when the score is written', async () => {
+    const docs = world({ session: { scoreVisibility: 'score-and-responses' } });
+    const db = makeDb(docs) as unknown as {
+      runTransaction: (fn: (tx: unknown) => Promise<unknown>) => unknown;
+    };
+    const run = db.runTransaction;
+    db.runTransaction = (fn) => {
+      docs[SESSION] = { ...docs[SESSION], scoreVisibility: 'score-only' };
+      return run(fn);
+    };
+    await handleScoreQuizOnSubmit(db as unknown as Db, 'stu', {
+      sessionId: 's1',
+    });
+    expect(docs[GRADE].score).toBe(100);
+    expect(docs[GRADE]).not.toHaveProperty('isCorrect');
+    for (const a of docs[RESPONSE].answers as Doc[])
+      expect(a).not.toHaveProperty('isCorrect');
+  });
+
   it('keeps right/wrong off the grade doc when responses are not shown', async () => {
     const docs = world({ session: { showRightWrongOnSubmit: true } });
     await handleScoreQuizOnSubmit(makeDb(docs), 'stu', { sessionId: 's1' });
