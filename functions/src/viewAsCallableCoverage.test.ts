@@ -138,6 +138,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   resolvePlcMeetingNotesDraftV1: 'write',
   resolvePollCodeV1: 'write',
   saveSharedActivityWallV1: 'write',
+  activityWallMediaUrlV1: 'read',
   revokeGoogleRefreshToken: 'write',
   revokeMcpGrantV1: 'write',
   revokeSpotifyAuth: 'write',
