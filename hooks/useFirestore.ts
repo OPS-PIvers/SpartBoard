@@ -59,6 +59,7 @@ export type SharedBoardSnapshot = Dashboard & {
   intendedMode?: SharedBoardIntendedMode;
   linkedCollectionId?: string;
   originalAuthor?: string;
+  hostDashboardId?: string;
   participants?: Record<string, SharedBoardParticipant>;
 };
 
@@ -754,6 +755,9 @@ export const useFirestore = (
             ...(intendedMode ? { intendedMode } : {}),
             ...(plcId ? { plcId } : {}),
             ...(linkedCollectionId ? { linkedCollectionId } : {}),
+            ...(intendedMode === 'synced' || intendedMode === 'view-only'
+              ? { hostDashboardId: dashboard.id }
+              : {}),
           },
           shareId
         );
@@ -766,6 +770,7 @@ export const useFirestore = (
         linkedShareRole: _lsr,
         linkedShareHostName: _lsh,
         linkedShareHostUid: _lshu,
+        linkedShareHostDashboardId: _lshd,
         linkedShareEnded: _lse,
         ...data
       } = await hydrateBoardMiniApps(dashboard, userId ?? undefined);
@@ -884,6 +889,7 @@ export const useFirestore = (
         linkedShareRole: _lsr,
         linkedShareHostName: _lsh,
         linkedShareHostUid: _lshu,
+        linkedShareHostDashboardId: _lshd,
         linkedShareEnded: _lse,
         ...data
       } = await hydrateBoardMiniApps(
@@ -943,6 +949,7 @@ export const useFirestore = (
           linkedShareRole: _lsr,
           linkedShareHostName: _lsh,
           linkedShareHostUid: _lshu,
+          linkedShareHostDashboardId: _lshd,
           linkedShareEnded: _lse,
           triggerClaims: _tc,
           ...patch
@@ -966,6 +973,7 @@ export const useFirestore = (
           linkedShareRole: _lsr,
           linkedShareHostName: _lsh,
           linkedShareHostUid: _lshu,
+          linkedShareHostDashboardId: _lshd,
           linkedShareEnded: _lse,
           triggerClaims: _tc,
           ...patch

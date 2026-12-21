@@ -30,6 +30,7 @@ export const DASHBOARD_FIELDS = [
   'linkedShareRole',
   'linkedShareHostName',
   'linkedShareHostUid',
+  'linkedShareHostDashboardId',
   'linkedShareEnded',
   'annotationOverlay',
   'claudeEditedAt',

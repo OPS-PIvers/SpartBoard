@@ -20,6 +20,8 @@ interface UseDrawingObjectsDocOptions {
   dashboardId: string | null | undefined;
   widgetId: string;
   pageId: string | null | undefined;
+  ownerUid?: string | null;
+  ownerDashboardId?: string | null;
 }
 
 interface UseDrawingObjectsDocResult {
@@ -81,13 +83,17 @@ export const useDrawingObjectsDoc = ({
   dashboardId,
   widgetId,
   pageId,
+  ownerUid,
+  ownerDashboardId,
 }: UseDrawingObjectsDocOptions): UseDrawingObjectsDocResult => {
   const { user } = useAuth();
-  const uid = user?.uid;
+  const readOnlyOwner = !!ownerUid && !!ownerDashboardId;
+  const uid = readOnlyOwner ? ownerUid : user?.uid;
+  const sourceDashboardId = readOnlyOwner ? ownerDashboardId : dashboardId;
 
   const inSubShare = useSubShareDrawingObjects(widgetId, pageId);
   const inShare = inSubShare.active;
-  const hasPreconditions = !!uid && !!dashboardId && !!pageId;
+  const hasPreconditions = !!user?.uid && !!sourceDashboardId && !!pageId;
   const [objects, setObjects] = useState<DrawableObject[]>([]);
   const [loading, setLoading] = useState(hasPreconditions);
 
@@ -97,7 +103,7 @@ export const useDrawingObjectsDoc = ({
   } | null>(null);
 
   useEffect(() => {
-    if (inShare || !uid || !dashboardId || !pageId) {
+    if (inShare || !uid || !sourceDashboardId || !pageId) {
       subscribedKeyRef.current = null;
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setObjects((prev) => (prev.length === 0 ? prev : []));
@@ -105,7 +111,7 @@ export const useDrawingObjectsDoc = ({
       return;
     }
 
-    const contextKey = subContextKey(uid, dashboardId, widgetId);
+    const contextKey = subContextKey(uid, sourceDashboardId, widgetId);
     let contextMap = activeSubsByContext.get(contextKey);
     if (!contextMap) {
       contextMap = new Map();
@@ -121,7 +127,7 @@ export const useDrawingObjectsDoc = ({
         'users',
         uid,
         'dashboards',
-        dashboardId,
+        sourceDashboardId,
         'drawings',
         widgetId,
         'pages',
@@ -147,7 +153,7 @@ export const useDrawingObjectsDoc = ({
         },
         (err) => {
           logError('useDrawingObjectsDoc.subscription', err, {
-            dashboardId,
+            dashboardId: sourceDashboardId,
             widgetId,
             pageId,
           });
@@ -192,11 +198,11 @@ export const useDrawingObjectsDoc = ({
         activeSubsByContext.delete(ctxKey);
       });
     };
-  }, [inShare, uid, dashboardId, widgetId, pageId]);
+  }, [inShare, uid, sourceDashboardId, widgetId, pageId]);
 
   const buildDocRef = useCallback(
     (objectId: string) => {
-      if (!uid || !dashboardId || !pageId) return null;
+      if (readOnlyOwner || !uid || !dashboardId || !pageId) return null;
       return doc(
         db,
         'users',
@@ -211,7 +217,7 @@ export const useDrawingObjectsDoc = ({
         objectId
       );
     },
-    [uid, dashboardId, widgetId, pageId]
+    [readOnlyOwner, uid, dashboardId, widgetId, pageId]
   );
 
   const addObject = useCallback(
@@ -242,7 +248,7 @@ export const useDrawingObjectsDoc = ({
   );
 
   const clear = useCallback(async () => {
-    if (!uid || !dashboardId || !pageId) return;
+    if (readOnlyOwner || !uid || !dashboardId || !pageId) return;
     const ids = objects.map((o) => o.id);
     if (ids.length === 0) return;
     for (let i = 0; i < ids.length; i += FIRESTORE_BATCH_LIMIT) {
@@ -266,7 +272,7 @@ export const useDrawingObjectsDoc = ({
       }
       await batch.commit();
     }
-  }, [uid, dashboardId, widgetId, pageId, objects]);
+  }, [readOnlyOwner, uid, dashboardId, widgetId, pageId, objects]);
 
   if (inShare) {
     return {

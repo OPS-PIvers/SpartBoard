@@ -4397,12 +4397,21 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           const connectionsChanged =
             stableStringify(connections ?? []) !==
             stableStringify(x.connections ?? []);
+          const hostDashboardId =
+            x.linkedShareRole === 'viewer' &&
+            typeof remote.hostDashboardId === 'string' &&
+            remote.hostDashboardId
+              ? remote.hostDashboardId
+              : x.linkedShareHostDashboardId;
           const next: Dashboard = {
             ...x,
             widgets,
             background,
             globalStyle,
             settings,
+            ...(hostDashboardId
+              ? { linkedShareHostDashboardId: hostDashboardId }
+              : {}),
             ...(connectionsChanged && { connections }),
             annotationOverlay: remote.annotationOverlay
               ? {
@@ -4453,6 +4462,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             globalStyle === x.globalStyle &&
             settings === x.settings &&
             !connectionsChanged &&
+            hostDashboardId === x.linkedShareHostDashboardId &&
             stableStringify(next.annotationOverlay ?? null) ===
               stableStringify(x.annotationOverlay ?? null) &&
             !x.linkedShareEnded
