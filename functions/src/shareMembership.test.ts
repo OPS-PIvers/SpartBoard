@@ -260,7 +260,7 @@ describe('runShareMembershipAction', () => {
       'shared_boards/s': {
         intendedMode: 'synced',
         originalAuthor: 'host',
-        removed: { u1: 3 },
+        removed: { u1: 0 },
       },
     });
     await expect(
