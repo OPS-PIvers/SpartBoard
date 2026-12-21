@@ -1202,7 +1202,16 @@ export const plcSettingsV1 = onCall(
                 caller.uid
               ),
             }
-          : parsed;
+          : parsed.action === 'submitTask' || parsed.action === 'createCheckIn'
+            ? {
+                ...parsed,
+                name: await staffNameForUid(
+                  admin.firestore(),
+                  admin.auth(),
+                  caller.uid
+                ),
+              }
+            : parsed;
       return await runSettingsAction(admin.firestore(), caller, action);
     } catch (err) {
       if (err instanceof SettingsError)

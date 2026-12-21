@@ -410,7 +410,10 @@ describe('handleSubmitMiniAppResult staff audience', () => {
     uid: 'staff-1',
     studentRole: false,
     classIds: [],
-    staff: { staffEmail: 'pat@orono.k12.mn.us', staffName: 'Pat T' },
+    staff: {
+      staffEmail: 'pat@orono.k12.mn.us',
+      staffName: () => Promise.resolve('Pat T'),
+    },
   };
   const staffSession = () =>
     session({ audience: 'staff', classIds: [], attemptLimit: null });

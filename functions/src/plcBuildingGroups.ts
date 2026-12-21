@@ -255,6 +255,14 @@ async function memberNameIn(
   return boundedName(snap.exists ? snap.get('name') : '');
 }
 
+function accountLabel(
+  memberName: string,
+  googleName: string | undefined,
+  emailLower: string
+): string {
+  return memberName || googleName || boundedName(emailLower.split('@')[0]);
+}
+
 function verifiedEmail(
   user: Awaited<ReturnType<BuildingGroupDeps['getUser']>>
 ): string {
@@ -346,7 +354,7 @@ export async function resolveAccount(
     return {
       uid: memberUid,
       email: emailLower,
-      displayName: memberName || user.googleName || '',
+      displayName: accountLabel(memberName, user.googleName, emailLower),
     };
   }
   if (!(await isDomainVerifiedOnlyFor(deps.db, orgId, emailLower))) {
@@ -357,7 +365,7 @@ export async function resolveAccount(
   return {
     uid: user.uid,
     email: emailLower,
-    displayName: memberName || user.googleName || '',
+    displayName: accountLabel(memberName, user.googleName, emailLower),
   };
 }
 
@@ -453,10 +461,11 @@ export async function rosterBuildingGroup(
         return {
           uid,
           email,
-          displayName:
-            (await memberNameIn(deps.db, orgId, email)) ||
-            user?.googleName ||
-            '',
+          displayName: accountLabel(
+            await memberNameIn(deps.db, orgId, email),
+            user?.googleName,
+            email
+          ),
         };
       })
     );
@@ -504,7 +513,7 @@ export async function applyProfileBuildingsChange(
       const user = await deps.getUser(uid);
       const email = verifiedEmail(user);
       account = email
-        ? { uid, email, displayName: user?.googleName ?? '' }
+        ? { uid, email, displayName: accountLabel('', user?.googleName, email) }
         : null;
     }
     if (!account || !diff.added.includes(buildingId)) continue;
@@ -518,9 +527,11 @@ export async function applyProfileBuildingsChange(
     if (!orgOk.get(orgId)) continue;
     const named: AccountInfo = {
       ...account,
-      displayName:
-        (await memberNameIn(deps.db, orgId, account.email)) ||
+      displayName: accountLabel(
+        await memberNameIn(deps.db, orgId, account.email),
         account.displayName,
+        account.email
+      ),
     };
     if ((await addToGroup(deps, g.id, [named], 'trigger')) > 0) {
       result.added.push(g.id);

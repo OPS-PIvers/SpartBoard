@@ -18,13 +18,35 @@ export function googleProfileName(user: UserLike | null | undefined): string {
   );
 }
 
+const ORG_FOR_DOMAIN_TTL_MS = 10 * 60_000;
+const orgForDomainByDb = new WeakMap<
+  Firestore,
+  Map<string, { orgId: string | null; at: number }>
+>();
+
+async function orgIdForDomain(
+  db: Firestore,
+  domain: string
+): Promise<string | null> {
+  let byDomain = orgForDomainByDb.get(db);
+  if (!byDomain) {
+    byDomain = new Map();
+    orgForDomainByDb.set(db, byDomain);
+  }
+  const hit = byDomain.get(domain);
+  if (hit && Date.now() - hit.at < ORG_FOR_DOMAIN_TTL_MS) return hit.orgId;
+  const orgId = await resolveOrgIdForDomain(db, domain);
+  byDomain.set(domain, { orgId, at: Date.now() });
+  return orgId;
+}
+
 export async function orgMemberName(
   db: Firestore,
   emailLower: string
 ): Promise<string> {
   const domain = normalizeEmailDomain(emailLower);
   if (!domain) return '';
-  const orgId = await resolveOrgIdForDomain(db, domain);
+  const orgId = await orgIdForDomain(db, domain);
   if (!orgId) return '';
   const member = await db
     .doc(`organizations/${orgId}/members/${emailLower}`)

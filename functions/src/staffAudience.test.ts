@@ -46,22 +46,48 @@ describe('verifiedStaffIdentity', () => {
       status: 'verified',
     },
   });
-  const forged = { ...token, name: 'Principal Smith' };
+  const forged = { ...token, uid: 'u1', name: 'Principal Smith' };
+
+  const auth = (googleName?: string) => ({
+    getUser: () =>
+      Promise.resolve({
+        email: 'pat.teacher@orono.k12.mn.us',
+        emailVerified: true,
+        displayName: 'Principal Smith',
+        providerData: googleName
+          ? [{ providerId: 'google.com', displayName: googleName }]
+          : [],
+      }),
+  });
+  const nameOf = async (db: unknown, googleName?: string) => {
+    const identity = await verifiedStaffIdentity(
+      db as Firestore,
+      forged,
+      auth(googleName) as never
+    );
+    return identity && (await identity.staffName());
+  };
 
   it('names staff from the org record, never the token name', async () => {
     const { db } = makeStubFirestore(seed('Pat Teacher'));
-    expect(
-      await verifiedStaffIdentity(db as unknown as Firestore, forged)
-    ).toEqual({
-      staffEmail: 'pat.teacher@orono.k12.mn.us',
-      staffName: 'Pat Teacher',
-    });
+    expect(await nameOf(db, 'Google Pat')).toBe('Pat Teacher');
   });
 
-  it('falls back to the address when the org record has no name', async () => {
-    const { db } = makeStubFirestore(seed());
+  it('falls back to the Google profile, then the address', async () => {
+    expect(await nameOf(makeStubFirestore(seed()).db, 'Google Pat')).toBe(
+      'Google Pat'
+    );
+    expect(await nameOf(makeStubFirestore(seed()).db)).toBe('pat.teacher');
+  });
+
+  it('refuses an account with no staff record', async () => {
+    const { db } = makeStubFirestore({});
     expect(
-      await verifiedStaffIdentity(db as unknown as Firestore, forged)
-    ).toMatchObject({ staffName: 'pat.teacher' });
+      await verifiedStaffIdentity(
+        db as unknown as Firestore,
+        forged,
+        auth() as never
+      )
+    ).toBeNull();
   });
 });
