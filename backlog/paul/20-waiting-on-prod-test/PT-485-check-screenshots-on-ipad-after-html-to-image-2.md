@@ -1,0 +1,1 @@
+- [ ] **PT-485 You: check screenshots on an iPad or Safari after release 2026.12.21** (#8024, html-to-image 2.0.1 major update, checked on Chrome only). On spartboard.web.app in Safari, take a widget screenshot, download an annotation, and copy a widget as an image. Tell an agent if any comes out blank or wrong; reverting #8023 alone undoes it.
