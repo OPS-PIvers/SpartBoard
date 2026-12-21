@@ -5442,3 +5442,13 @@ rather than "no data") is also still open.
   - #7203 `claude/project-thread-r3flc0-sec-lunch-2` (ecb75858): merged `dev-paul` in to resolve conflicts with #7966 (comment ban) in `submitLunchReport.ts`, `permissionMirrors.ts` and `types.ts`. Kept the PR's logic, dropped its comments. Lunch Count tests (150) and mirror tests (13) pass.
 - Reviews posted: 1
   - Needs changes (release sequencing): #7203. Code is unchanged apart from the merge. `lunch-count-server-send` is still `admin` on both branches (PT-388, PT-386).
+
+## 2026-12-21
+
+- PRs reviewed: #8011 Retire the new Seating Chart flag and delete the old editor (PT-461), #7987 rubric `textPt` security fix into `main`, #7203 Lunch Count mirror strip (release 2 of 2)
+- Comments processed: 0 needing action. 0 fixed, 0 explained. There are no unresolved inline threads. #8011's bot comments found no issues. #7987 and #7203 have nothing new since the Dec 20 reviews.
+- Fixes pushed: none
+- Reviews posted: 3
+  - Ready with minor notes: #8011. Needs Paul's OK on the release-note wording. ADR 0042 still has sections for the deleted v1 Seating Chart files.
+  - Ready with minor notes: #7987. The carry-back to `dev-paul` is done. Retitle it and add a description before the `main` merge.
+  - Needs changes (release sequencing): #7203. Unchanged since ecb75858. `lunch-count-server-send` is still `admin` on both branches (PT-388, PT-386).
