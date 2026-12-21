@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   clearMiniAppLibraryCache,
   fillBoardMiniAppsFromCache,
+  fillBoardMiniAppsFromWidgets,
   hydrateMiniAppHtml,
   hydrateBoardMiniApps,
 } from './hydrateMiniAppHtml';
@@ -161,5 +162,34 @@ describe('hydrateMiniAppHtml', () => {
       widgets: [miniApp('a', { html: 'i' })],
     } as unknown as Dashboard;
     expect(await hydrateBoardMiniApps(inline, 'o')).toBe(inline);
+  });
+
+  it('fills a slim app from the share widgets a collaborator keeps', () => {
+    const slim = {
+      id: 'b',
+      widgets: [miniApp('a', { html: '' })],
+    } as unknown as Dashboard;
+    const out = fillBoardMiniAppsFromWidgets(slim, [
+      miniApp('a', { html: '<p>share</p>' }),
+    ]);
+    expect(htmlOf(out.widgets[0])).toBe('<p>share</p>');
+  });
+
+  it('keeps an inline board and a board with no matching share app as is', () => {
+    const inline = {
+      id: 'b',
+      widgets: [miniApp('a', { html: 'i' })],
+    } as unknown as Dashboard;
+    expect(
+      fillBoardMiniAppsFromWidgets(inline, [miniApp('a', { html: 's' })])
+    ).toBe(inline);
+    const slim = {
+      id: 'b',
+      widgets: [miniApp('a', { html: '' })],
+    } as unknown as Dashboard;
+    expect(
+      fillBoardMiniAppsFromWidgets(slim, [miniApp('z', { html: 's' })])
+    ).toBe(slim);
+    expect(fillBoardMiniAppsFromWidgets(slim, undefined)).toBe(slim);
   });
 });

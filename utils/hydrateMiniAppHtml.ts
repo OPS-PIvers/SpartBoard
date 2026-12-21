@@ -120,3 +120,27 @@ export function fillBoardMiniAppsFromCache<T extends Dashboard>(
   if (widgets === board.widgets) return board;
   return withinBudget(board, { ...board, widgets }, budgetBytes);
 }
+
+export function fillBoardMiniAppsFromWidgets<T extends Dashboard>(
+  board: T,
+  existing: unknown,
+  budgetBytes = MAX_HYDRATED_BOARD_BYTES
+): T {
+  if (!Array.isArray(existing) || !Array.isArray(board.widgets)) return board;
+  const byAppId = new Map<string, LibraryDoc>();
+  (existing as WidgetData[]).forEach((widget) => {
+    if (widget?.type !== 'miniApp') return;
+    const app = (widget.config as { activeApp?: unknown } | undefined)
+      ?.activeApp as
+      { id?: unknown; html?: unknown; htmlFile?: unknown } | null | undefined;
+    if (!app || typeof app.id !== 'string' || typeof app.html !== 'string') {
+      return;
+    }
+    if (!app.html || byAppId.has(app.id)) return;
+    byAppId.set(app.id, { html: app.html, htmlFile: app.htmlFile });
+  });
+  if (!byAppId.size) return board;
+  const widgets = fillWidgets(board.widgets, (id) => byAppId.get(id));
+  if (widgets === board.widgets) return board;
+  return withinBudget(board, { ...board, widgets }, budgetBytes);
+}

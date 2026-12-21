@@ -51,6 +51,7 @@ import {
 } from '@/types';
 import {
   fillBoardMiniAppsFromCache,
+  fillBoardMiniAppsFromWidgets,
   hydrateBoardMiniApps,
   MAX_HYDRATED_BOARD_BYTES,
 } from '@/utils/hydrateMiniAppHtml';
@@ -958,8 +959,11 @@ export const useFirestore = (
 
       if (!userId) return undefined;
       const docRef = doc(db, 'shared_boards', shareId);
-      const toPatch = (raw: Dashboard) => {
-        const board = fillBoardMiniAppsFromCache(raw, userId);
+      const toPatch = (raw: Dashboard, serverWidgets?: unknown) => {
+        const board = fillBoardMiniAppsFromWidgets(
+          fillBoardMiniAppsFromCache(raw, userId),
+          serverWidgets
+        );
         const {
           id: _id,
           linkedShareId: _ls,
@@ -989,7 +993,7 @@ export const useFirestore = (
         return await runTransaction(db, async (tx) => {
           const snap = await tx.get(docRef);
           const written = withServer(snap.exists() ? snap.data() : null);
-          tx.update(docRef, toPatch(written));
+          tx.update(docRef, toPatch(written, snap.data()?.widgets));
           return written;
         });
       } catch (err) {

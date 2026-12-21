@@ -500,4 +500,79 @@ describe('useFirestore – shares record the host’s board id', () => {
       new TextEncoder().encode(JSON.stringify(written)).length
     ).toBeLessThan(1_000_000);
   });
+
+  it('a collaborator without the app keeps the share’s html on a mirror push', async () => {
+    (firestore.getDoc as unknown as Fn).mockResolvedValue({
+      exists: () => false,
+      data: () => undefined,
+    });
+    const update = vi.fn();
+    const shared = {
+      ...slimMiniApp('theirs'),
+      config: { activeApp: { id: 'theirs', title: 'A', html: '<p>share</p>' } },
+    };
+    (firestore.runTransaction as unknown as Fn).mockImplementation(
+      (_db: unknown, fn: (t: unknown) => Promise<unknown>) =>
+        fn({
+          get: () =>
+            Promise.resolve({
+              exists: () => true,
+              data: () => ({ widgets: [shared] }),
+            }),
+          update,
+        })
+    );
+    const mine: Dashboard = {
+      ...board,
+      widgets: [slimMiniApp('theirs')],
+      linkedShareId: 's1',
+      linkedShareRole: 'collaborator',
+    };
+    await renderHook(() =>
+      useFirestore('collab2')
+    ).result.current.mirrorSharedBoard('s1', mine, {
+      ...sharedBoardBaseline(mine),
+      widgets: [],
+    });
+    const patch = update.mock.calls[0][1] as {
+      widgets: { config: { activeApp: { html: string } } }[];
+    };
+    expect(patch.widgets[0].config.activeApp.html).toBe('<p>share</p>');
+  });
+
+  it.each([
+    ['PLC', 'plc1', undefined],
+    ['linked collection', undefined, 'L1'],
+  ])(
+    'a %s share fills a slim app and keeps an inline one',
+    async (_n, plcId, linkId) => {
+      const tx = mockTx(null);
+      (firestore.getDoc as unknown as Fn).mockResolvedValue({
+        exists: () => true,
+        data: () => ({ html: '<p>full</p>' }),
+      });
+      const inline = {
+        ...slimMiniApp('b'),
+        id: 'w2',
+        config: { activeApp: { id: 'b', title: 'B', html: '<p>mine</p>' } },
+      };
+      await renderHook(() =>
+        useFirestore('host4')
+      ).result.current.shareDashboard(
+        { ...board, widgets: [slimMiniApp('a'), inline] },
+        'synced',
+        'Host',
+        plcId,
+        linkId,
+        'S9'
+      );
+      const written = tx.set.mock.calls[0][1] as {
+        widgets: { config: { activeApp: { html: string } } }[];
+      };
+      expect(written.widgets.map((w) => w.config.activeApp.html)).toEqual([
+        '<p>full</p>',
+        '<p>mine</p>',
+      ]);
+    }
+  );
 });
