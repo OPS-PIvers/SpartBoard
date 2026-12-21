@@ -72,6 +72,18 @@ export interface SharedWallEditDeps {
   refusedOwnerClassTargets?: (ownerUid: string) => RefuseAddedClassTargets;
 }
 
+function withoutClassIds(
+  members: Record<string, string[]>,
+  refused: readonly string[]
+): Record<string, string[]> {
+  const kept: Record<string, string[]> = {};
+  for (const [uid, ids] of Object.entries(members)) {
+    const left = ids.filter((id) => !refused.includes(id));
+    if (left.length > 0) kept[uid] = left;
+  }
+  return kept;
+}
+
 function invalid(message: string): never {
   throw new HttpsError('invalid-argument', message);
 }
@@ -372,9 +384,14 @@ export async function handleSaveSharedActivityWall(
         sessionPatch,
         sessionSnap.data(),
         refuseOwnerClasses,
-        input.myClassIds
+        added
       );
       classIds = classIds.filter((id) => !refused.includes(id));
+      if (refused.length > 0) {
+        const kept = withoutClassIds(members, refused);
+        patch.memberClassIds = kept;
+        sessionPatch.memberClassIds = kept;
+      }
     }
 
     if (Object.keys(patch).length === 0) return { classIds };

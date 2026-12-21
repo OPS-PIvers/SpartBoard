@@ -244,6 +244,25 @@ describe('handleSaveSharedActivityWall', () => {
     expect(docs[ENTRY].classIds).toEqual(['class-a', 'class-forged']);
   });
 
+  it('checks a planted colleague class against the owner list, and strips it from both member maps', async () => {
+    const docs = seed({
+      entry: { memberClassIds: { 'colleague-1': ['class-planted'] } },
+    });
+    docs['verified_classes/owner-1'] = { ids: ['class-a'] };
+    docs['verified_classes/colleague-1'] = { ids: ['class-c'] };
+    const result = await handleSaveSharedActivityWall(
+      makeDeps(docs),
+      caller(),
+      input({ changes: {}, myClassIds: ['class-planted', 'class-c'] })
+    );
+    expect(result.classIds).toEqual(['class-a', 'class-c']);
+    expect(docs[SESSION].classIds).toEqual(['class-a', 'class-c']);
+    expect(docs[SESSION].memberClassIds).toEqual({
+      'colleague-1': ['class-c'],
+    });
+    expect(docs[ENTRY].memberClassIds).toEqual({ 'colleague-1': ['class-c'] });
+  });
+
   it("clearing the colleague's classes never touches the owner's", async () => {
     const docs = seed({
       entry: { memberClassIds: { 'colleague-1': ['class-c'] } },
