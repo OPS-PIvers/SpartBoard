@@ -444,8 +444,7 @@ export async function refreshGoogleAccessTokenForUid(
   };
   if (!account) return refuseMismatch('different');
   const boundMatch = boundIdentityMatch(stored, account);
-  if (boundMatch === 'different' || boundMatch === 'unconfirmed')
-    return refuseMismatch(boundMatch);
+  if (boundMatch === 'different') return refuseMismatch(boundMatch);
 
   let refreshToken: string;
   try {
