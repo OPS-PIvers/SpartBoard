@@ -82,7 +82,7 @@ function studioFieldsEqual(a: GuidedLearningStep, b: GuidedLearningStep) {
   );
 }
 
-export const STUDIO_STEP_FIELDS = [
+const STUDIO_STEP_FIELDS = [
   'region',
   'calloutPin',
   'calloutWidthPct',
@@ -182,10 +182,8 @@ export const isNewerSchema = (set: GuidedLearningSet | null): boolean =>
   (set?.schemaVersion ?? 1) > GL_SET_SCHEMA_VERSION;
 
 export interface SetDraftPersistence {
-  saving: boolean;
   isDirty: boolean;
   draftToken: unknown[];
-  incompleteNotice: string | null;
   persistDraft: () => Promise<void>;
   buildSavedSet: () => GuidedLearningSet | null;
   closeEditor: () => void;
@@ -206,7 +204,6 @@ export function useSetDraftPersistence({
   onClose,
 }: UseSetDraftPersistenceArgs): SetDraftPersistence {
   const { releaseGuidedLearningFiles } = useStorage();
-  const [saving, setSaving] = useState(false);
   const [conflict, setConflict] =
     useState<GuidedLearningSaveConflictError | null>(null);
   const revisionRef = useRef<number | undefined>(
@@ -255,7 +252,6 @@ export function useSetDraftPersistence({
   const [prevSet, setPrevSet] = useState<GuidedLearningSet | null>(set);
   if (set !== prevSet) {
     setPrevSet(set);
-    setSaving(false);
     setOriginalSteps(set ? structuredClone(set.steps) : []);
     setConflict(null);
     // eslint-disable-next-line react-hooks/refs -- reset alongside state when the set changes
@@ -268,12 +264,6 @@ export function useSetDraftPersistence({
   // eslint-disable-next-line react-hooks/refs -- mid-gesture snapshot held in a ref until endGesture
   if (!editorState.gestureOpen) trackedRef.current = editorState;
   const tracked = trackedRef.current;
-
-  const incompleteNotice = useMemo(() => {
-    if (editorState.imageUrls.length === 0) return 'Add at least one slide';
-    if (!editorState.title.trim()) return 'Set title is required';
-    return null;
-  }, [editorState.imageUrls.length, editorState.title]);
 
   const isDirty = useMemo(() => {
     return (
@@ -603,7 +593,6 @@ export function useSetDraftPersistence({
       expectedUpdatedAt: overwriteRef.current ? undefined : base,
     };
     writtenRef.current.add(updatedAt);
-    setSaving(true);
     try {
       await onSave({ ...builtSet, updatedAt }, driveFileId, guard);
       revisionRef.current = updatedAt;
@@ -613,8 +602,6 @@ export function useSetDraftPersistence({
     } catch (err) {
       if (err instanceof GuidedLearningSaveConflictError) setConflict(err);
       throw err;
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -650,11 +637,9 @@ export function useSetDraftPersistence({
 
   // eslint-disable-next-line react-hooks/refs -- mid-gesture snapshot held in a ref until endGesture
   return {
-    saving,
     isDirty,
     // eslint-disable-next-line react-hooks/refs -- mid-gesture snapshot held in a ref until endGesture
     draftToken,
-    incompleteNotice,
     persistDraft,
     buildSavedSet,
     closeEditor,

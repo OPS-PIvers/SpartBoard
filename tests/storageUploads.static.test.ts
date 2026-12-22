@@ -28,7 +28,6 @@ const CLIENT_SDK_WRITES: Record<string, number> = {
 const STORAGE_HELPER_CALLS: Record<string, number> = {
   'components/layout/DashboardView.tsx': 4,
   'components/widgets/GuidedLearning/Widget.tsx': 2,
-  'components/widgets/GuidedLearning/components/GuidedLearningStepEditor.tsx': 2,
   'components/widgets/GuidedLearning/components/studio/StudioStepFields.tsx': 2,
   'components/widgets/GuidedLearning/components/useGuidedLearningEditorState.ts': 5,
   'components/widgets/SmartNotebook/Widget.tsx': 8,

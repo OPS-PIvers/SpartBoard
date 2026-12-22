@@ -120,11 +120,6 @@ const GuidedLearningManager = lazy(() =>
     default: m.GuidedLearningManager,
   }))
 );
-const GuidedLearningEditorModal = lazy(() =>
-  import('./components/GuidedLearningEditorModal').then((m) => ({
-    default: m.GuidedLearningEditorModal,
-  }))
-);
 const GuidedLearningStudio = lazy(() =>
   import('./components/studio/GuidedLearningStudio').then((m) => ({
     default: m.GuidedLearningStudio,
@@ -295,7 +290,7 @@ const TeacherGuidedLearningWidget: React.FC<{
     openEditor,
     createNew,
     handleSave,
-    closeEditor: closeLibraryEditor,
+    closeEditor,
     handleEditorFolderChange,
     handleReorderPersonal,
     personalDuplicate,
@@ -321,7 +316,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     [activeSet, resultsAnswerKeys]
   );
   const [resultsLoadError, setResultsLoadError] = useState<string | null>(null);
-  const [classicEditor, setClassicEditor] = useState(false);
 
   const { folders: glFolders } = useFolders(user?.uid, 'guided_learning');
   const [aiLibrary, setAiLibrary] = useState<'personal' | 'building' | null>(
@@ -491,16 +485,6 @@ const TeacherGuidedLearningWidget: React.FC<{
       if (meta) void handleEdit(meta.id, meta.driveFileId);
     }
   );
-
-  const closeEditor = () => {
-    closeLibraryEditor();
-    setClassicEditor(false);
-  };
-
-  const handleEditorAiGenerated = (generated: GuidedLearningSet) => {
-    setEditingSet({ ...generated, isBuilding: true });
-    setEditingMeta(null);
-  };
 
   const helpAuthor = () =>
     user
@@ -1310,36 +1294,18 @@ const TeacherGuidedLearningWidget: React.FC<{
       />
       {editingSet && (
         <Suspense fallback={<ModalChunkFallback />}>
-          {!classicEditor ? (
-            <GuidedLearningStudio
-              key={editingSet.id}
-              set={editingSet}
-              meta={editingMeta}
-              folders={editingMeta ? glFolders : undefined}
-              folderId={editingMeta?.folderId ?? null}
-              onFolderChange={handleEditorFolderChange}
-              onClose={closeEditor}
-              onSave={handleSave}
-              onImport={isDriveConnected ? openImportWizard : undefined}
-              watchRevision={editingRevisionWatch}
-              onOpenClassic={(latest) => {
-                setEditingSet(latest);
-                setClassicEditor(true);
-              }}
-            />
-          ) : (
-            <GuidedLearningEditorModal
-              isOpen
-              set={editingSet}
-              meta={editingMeta}
-              folders={editingMeta ? glFolders : undefined}
-              folderId={editingMeta?.folderId ?? null}
-              onFolderChange={handleEditorFolderChange}
-              onClose={closeEditor}
-              onSave={handleSave}
-              onAiGenerated={handleEditorAiGenerated}
-            />
-          )}
+          <GuidedLearningStudio
+            key={editingSet.id}
+            set={editingSet}
+            meta={editingMeta}
+            folders={editingMeta ? glFolders : undefined}
+            folderId={editingMeta?.folderId ?? null}
+            onFolderChange={handleEditorFolderChange}
+            onClose={closeEditor}
+            onSave={handleSave}
+            onImport={isDriveConnected ? openImportWizard : undefined}
+            watchRevision={editingRevisionWatch}
+          />
         </Suspense>
       )}
 

@@ -15943,10 +15943,6 @@ export const TOUR_ANCHORS = {
     label: 'Draft with AI button in the Guided Learning editor',
     panel: true,
   },
-  'gl-editor.open-classic': {
-    label: 'Open classic editor link in the Studio header',
-    panel: true,
-  },
   'gl-ai.image-reorder': {
     label: 'Drag handle on a source image in the AI generator',
     panel: true,
@@ -15973,175 +15969,9 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
-  'gl-editor.description': {
-    label: 'Description box in the classic editor',
-    panel: true,
-  },
-  'gl-editor.mode': { label: 'Mode pill in the classic editor', panel: true },
-  'gl-editor.slide-tab': {
-    label: 'Slide tab in the classic editor',
-    panel: true,
-  },
-  'gl-editor.canvas': {
-    label: 'Image canvas in the classic editor',
-    panel: true,
-  },
-  'gl-editor.upload': {
-    label: 'Add media button in the classic editor',
-    panel: true,
-  },
-  'gl-editor.paste': {
-    label: 'Paste from clipboard button in the classic editor',
-    panel: true,
-  },
-  'gl-editor.add-step': {
-    label: 'Add hotspot button in the classic editor',
-    panel: true,
-  },
-  'gl-editor.trim-toggle': {
-    label: 'Trim toggle in the classic editor',
-    panel: true,
-  },
-  'gl-editor.slide-earlier': {
-    label: 'Move slide earlier button in the classic editor',
-    panel: true,
-  },
-  'gl-editor.slide-later': {
-    label: 'Move slide later button in the classic editor',
-    panel: true,
-  },
-  'gl-editor.slide-delete': {
-    label: 'Delete slide button in the classic editor',
-    destructive: true,
-    panel: true,
-  },
-  'gl-editor.step-chip': {
-    label: 'Step chip in the classic editor step list',
-    panel: true,
-  },
-  'gl-editor.hotspot-marker': {
-    label: 'Hotspot marker on the classic editor canvas',
-    panel: true,
-  },
-  'gl-editor.welcome': {
-    label: 'Welcome screen chip in the classic editor',
-    panel: true,
-  },
-  'gl-editor.welcome-enabled': {
-    label: 'Show welcome screen checkbox',
-    panel: true,
-  },
-  'gl-editor.welcome-message': { label: 'Welcome message box', panel: true },
   'gl-editor.trim': { label: 'Video trim bar', panel: true },
   'gl-editor.trim-reset': {
     label: 'Reset trim button in the video trim bar',
-    panel: true,
-  },
-  'gl-editor.folder': {
-    label: 'Folder picker button in the editor header',
-    panel: true,
-  },
-  'gl-editor.step-delete': {
-    label: 'Delete step button in the classic step editor',
-    destructive: true,
-    panel: true,
-  },
-  'gl-editor.step-label': {
-    label: 'Step label box in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.step-interaction': {
-    label: 'Interaction type select in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.step-slide': {
-    label: 'Slide select in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.step-hide-marker': {
-    label: 'Always hide hotspot marker checkbox',
-    panel: true,
-  },
-  'gl-editor.step-text': {
-    label: 'Text content box in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.step-tooltip-position': {
-    label: 'Tooltip position select',
-    panel: true,
-  },
-  'gl-editor.step-tooltip-offset': {
-    label: 'Tooltip distance slider',
-    panel: true,
-  },
-  'gl-editor.step-audio-url': { label: 'Audio URL box', panel: true },
-  'gl-editor.step-video-url': { label: 'Video URL box', panel: true },
-  'gl-editor.step-zoom': { label: 'Pan and zoom scale slider', panel: true },
-  'gl-editor.step-spotlight': { label: 'Spotlight radius slider', panel: true },
-  'gl-editor.step-overlay': { label: 'Overlay style select', panel: true },
-  'gl-editor.step-overlay-text': { label: 'Overlay text box', panel: true },
-  'gl-editor.step-banner-tone': { label: 'Banner tone select', panel: true },
-  'gl-editor.step-auto-advance': {
-    label: 'Auto-advance seconds box',
-    panel: true,
-  },
-  'gl-editor.step-upload': {
-    label: 'Upload media button in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-type': {
-    label: 'Question type select in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-text': {
-    label: 'Question text box in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-correct': {
-    label: 'Correct answer radio in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-choice': {
-    label: 'Answer choice box in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-choice-remove': {
-    label: 'Remove answer choice button in the classic step editor',
-    destructive: true,
-    panel: true,
-  },
-  'gl-editor.question-choice-add': {
-    label: 'Add answer choice button in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-match-left': {
-    label: 'Matching term box in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-match-right': {
-    label: 'Matching definition box in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-match-remove': {
-    label: 'Remove matching pair button in the classic step editor',
-    destructive: true,
-    panel: true,
-  },
-  'gl-editor.question-match-add': {
-    label: 'Add matching pair button in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-sort-item': {
-    label: 'Sorting item box in the classic step editor',
-    panel: true,
-  },
-  'gl-editor.question-sort-remove': {
-    label: 'Remove sorting item button in the classic step editor',
-    destructive: true,
-    panel: true,
-  },
-  'gl-editor.question-sort-add': {
-    label: 'Add sorting item button in the classic step editor',
     panel: true,
   },
   'gl-manager.show-older': { label: 'Show older assignments button' },
@@ -21305,19 +21135,6 @@ export const TOUR_ANCHORS = {
   'gradebook.student-view.done-row': {
     label: 'Done assignment row on the student home page',
     perField: true,
-  },
-  'gl-editor.pulse': {
-    label: 'Pulse setting chip in the classic editor',
-    panel: true,
-  },
-  'gl-editor.transition': {
-    label: 'Transition setting chip in the classic editor',
-    panel: true,
-  },
-  'gl-editor.setting-option': {
-    label: 'Option in a classic editor setting chip menu',
-    perField: true,
-    panel: true,
   },
   'gl-capture.menu': {
     label: 'Capture screen menu button',

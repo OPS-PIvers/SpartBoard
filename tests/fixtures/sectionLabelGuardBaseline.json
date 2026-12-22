@@ -24,7 +24,6 @@
   "components/remote/RemoteWidgetCard.tsx": 1,
   "components/settings/SettingsDrawer.tsx": 1,
   "components/widgets/ActivityWall/Widget.tsx": 1,
-  "components/widgets/GuidedLearning/components/GuidedLearningStepEditor.tsx": 1,
   "components/widgets/GuidedLearning/components/player/StepOutline.tsx": 1,
   "components/widgets/InstructionalRoutines/LibraryManager.tsx": 1,
   "components/widgets/MiniApp/components/MiniAppResultsView.tsx": 1,

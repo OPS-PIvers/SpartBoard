@@ -7,7 +7,6 @@ import { AutosaveIndicator } from '@/components/common/EditorModalShell';
 import type { AutosaveStatus } from '@/hooks/useAutosave';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 
-import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { IconButton } from '@/components/common/IconButton';
 interface EditorHeaderProps {
   title: string;
@@ -20,7 +19,6 @@ interface EditorHeaderProps {
   onRetrySave: () => void;
   onDraftWithAi?: () => void;
   extras?: React.ReactNode;
-  onOpenClassic?: () => void;
   onClose: () => void;
   compact?: boolean;
   backLabel?: string;
@@ -37,7 +35,6 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
   onRetrySave,
   onDraftWithAi,
   extras,
-  onOpenClassic,
   onClose,
   compact = false,
   backLabel,
@@ -96,16 +93,6 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
         >
           {t('glStudio.draftWithAi')}
         </AiActionButton>
-      )}
-      {onOpenClassic && (
-        <TextLinkButton
-          onClick={onOpenClassic}
-          anchor={tourAttr('gl-editor.open-classic')}
-          tone="quiet"
-          underline
-        >
-          {t('glStudio.openClassicEditor')}
-        </TextLinkButton>
       )}
       {!backLabel && (
         <IconButton

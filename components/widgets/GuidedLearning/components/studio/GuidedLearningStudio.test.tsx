@@ -456,21 +456,6 @@ describe('GuidedLearningStudio', () => {
     expect(screen.getByText(notice)).toBeInTheDocument();
   });
 
-  it('hands the latest draft to the classic editor', async () => {
-    const onOpenClassic = vi.fn();
-    const { onSave } = renderStudio({ onOpenClassic });
-    fireEvent.change(screen.getByLabelText('Activity title'), {
-      target: { value: 'Edited in Studio' },
-    });
-    fireEvent.click(screen.getByText('Open classic editor'));
-    await waitFor(() => expect(onOpenClassic).toHaveBeenCalledTimes(1));
-    expect(onSave).toHaveBeenCalled();
-    expect(onOpenClassic.mock.calls[0][0]).toMatchObject({
-      id: 'set-1',
-      title: 'Edited in Studio',
-    });
-  });
-
   it('shows the activity settings when no step is selected', () => {
     renderStudio();
     const settings = screen.getByTestId('gl-studio-set-settings');
