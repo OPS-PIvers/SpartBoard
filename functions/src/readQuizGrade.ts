@@ -6,12 +6,36 @@ const isRecord = (v: unknown): v is Doc =>
 const finite = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) ? v : null;
 
+export const GRADE_STAMP_SLACK_MS = 15_000;
+
+export interface QuizSubmissionTimes {
+  submittedAt?: unknown;
+  turnIn?: unknown;
+}
+
+function submissionTime(response: QuizSubmissionTimes): unknown {
+  const stamp = isRecord(response.turnIn) ? response.turnIn.at : undefined;
+  return stamp ?? response.submittedAt;
+}
+
+export function quizGradeStamp(
+  response: QuizSubmissionTimes,
+  now: number
+): number {
+  const at = finite(submissionTime(response));
+  return at === null ? now : Math.max(now, at);
+}
+
 function writtenForThisSubmission(response: Doc, grade: Doc): boolean {
-  if (response.submittedAt === undefined || response.submittedAt === null)
-    return true;
-  const submittedAt = finite(response.submittedAt);
+  const at = submissionTime(response);
+  if (at === undefined || at === null) return true;
+  const submittedAt = finite(at);
   const gradedAt = finite(grade.updatedAt);
-  return submittedAt !== null && gradedAt !== null && gradedAt >= submittedAt;
+  return (
+    submittedAt !== null &&
+    gradedAt !== null &&
+    gradedAt + GRADE_STAMP_SLACK_MS >= submittedAt
+  );
 }
 
 export function quizGradeApplies(

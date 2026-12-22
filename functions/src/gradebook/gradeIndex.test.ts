@@ -1332,9 +1332,14 @@ describe('quiz grade docs', () => {
     it(`reads the response when the grade doc predates its submission (${via})`, async () => {
       const stub = seed({
         [RESPONSE]: completed({ submittedAt: NOW - 2 }),
-        [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 5 },
+        [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 60_000 },
       });
       expect(await rowOf(stub, via)).toMatchObject({ rawPct: 100 });
+      const stamped = seed({
+        [RESPONSE]: completed({ turnIn: { at: NOW - 2, claimed: NOW - DAY } }),
+        [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 60_000 },
+      });
+      expect(await rowOf(stamped, via)).toMatchObject({ rawPct: 100 });
     });
   }
 

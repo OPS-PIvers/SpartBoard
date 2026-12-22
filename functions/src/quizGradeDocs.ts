@@ -1,5 +1,5 @@
 import type * as admin from './firebaseAdmin';
-import { readQuizGrade } from './readQuizGrade';
+import { quizGradeStamp, readQuizGrade } from './readQuizGrade';
 
 type Doc = Record<string, unknown>;
 type DocRef = admin.firestore.DocumentReference;
@@ -58,12 +58,6 @@ function verdictMap(answers: unknown): Record<string, boolean> | null {
   return Object.keys(out).length > 0 ? out : null;
 }
 
-export const gradeStampFor = (response: Doc, now: number): number =>
-  typeof response.submittedAt === 'number' &&
-  Number.isFinite(response.submittedAt)
-    ? Math.max(now, response.submittedAt)
-    : now;
-
 export function quizGradeDoc(
   response: Doc,
   classVisibility: unknown,
@@ -84,7 +78,7 @@ export function quizGradeDoc(
     ...(isCorrect ? { isCorrect } : {}),
     ...(grading ? { grading } : {}),
     attempt: typeof attempt === 'number' ? attempt : 0,
-    updatedAt: gradeStampFor(response, now),
+    updatedAt: quizGradeStamp(response, now),
   };
 }
 
@@ -100,7 +94,7 @@ export function movedQuizGrade(
     ...rest,
     ...(shows && isCorrect !== undefined ? { isCorrect } : {}),
     ...(shows && grading !== undefined ? { grading } : {}),
-    updatedAt: gradeStampFor(response, now),
+    updatedAt: quizGradeStamp(response, now),
   };
 }
 

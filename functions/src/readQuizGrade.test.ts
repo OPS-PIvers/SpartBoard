@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { quizGradeApplies, readQuizGrade } from './readQuizGrade';
+import {
+  GRADE_STAMP_SLACK_MS,
+  quizGradeApplies,
+  quizGradeStamp,
+  readQuizGrade,
+} from './readQuizGrade';
 
 const answers = [
   { questionId: 'q1', answer: 'A' },
@@ -100,13 +105,46 @@ describe('readQuizGrade', () => {
   });
 
   it('reads the response when the grade doc predates this submission', () => {
-    const resubmitted = { ...newShape, submittedAt: 200 };
+    const resubmitted = {
+      ...newShape,
+      submittedAt: 100 + GRADE_STAMP_SLACK_MS + 1,
+    };
     expect(readQuizGrade(resubmitted, gradeDoc)).toBe(resubmitted);
     expect(readQuizGrade(newShape, { ...gradeDoc, updatedAt: undefined })).toBe(
       newShape
     );
     const oddTime = { ...newShape, submittedAt: '90' };
     expect(readQuizGrade(oddTime, gradeDoc)).toBe(oddTime);
+  });
+
+  it('compares against the server turn-in stamp, not the student-written time', () => {
+    const stamped = { ...newShape, turnIn: { at: 95, claimed: 90 } };
+    expect(readQuizGrade(stamped, gradeDoc).score).toBe(50);
+    const pushedForward = { ...stamped, submittedAt: 10_000_000 };
+    expect(readQuizGrade(pushedForward, gradeDoc).score).toBe(50);
+    const backdated = {
+      ...newShape,
+      submittedAt: 1,
+      turnIn: { at: 100 + GRADE_STAMP_SLACK_MS + 1, claimed: 1 },
+    };
+    expect(readQuizGrade(backdated, gradeDoc)).toBe(backdated);
+  });
+
+  it('allows a grade written just before the turn-in stamp lands', () => {
+    const justStamped = {
+      ...newShape,
+      turnIn: { at: 100 + GRADE_STAMP_SLACK_MS, claimed: 90 },
+    };
+    expect(readQuizGrade(justStamped, gradeDoc).score).toBe(50);
+  });
+
+  it('stamps a grade no earlier than the server turn-in time', () => {
+    expect(quizGradeStamp({ submittedAt: 90 }, 50)).toBe(90);
+    expect(quizGradeStamp({ submittedAt: 90 }, 120)).toBe(120);
+    expect(
+      quizGradeStamp({ submittedAt: 10_000, turnIn: { at: 95 } }, 50)
+    ).toBe(95);
+    expect(quizGradeStamp({}, 50)).toBe(50);
   });
 
   it('applies to a submission with no time recorded', () => {

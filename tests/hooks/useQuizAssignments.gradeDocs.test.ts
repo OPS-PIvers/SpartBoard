@@ -132,6 +132,7 @@ const writes: {
   kind: 'update' | 'set' | 'delete';
   ref: string;
   data?: unknown;
+  options?: unknown;
 }[] = [];
 
 const writer = () => ({
@@ -141,7 +142,8 @@ const writer = () => ({
       ref,
       data: args.length === 1 ? args[0] : args,
     }),
-  set: (ref: string, data: unknown) => writes.push({ kind: 'set', ref, data }),
+  set: (ref: string, data: unknown, options?: unknown) =>
+    writes.push({ kind: 'set', ref, data, options }),
   delete: (ref: string) => writes.push({ kind: 'delete', ref }),
 });
 
@@ -464,6 +466,44 @@ describe('writeQuizGrading', () => {
     expect(writes[0]).toMatchObject({ kind: 'update', ref: `${RESPONSES}/k1` });
     expect((writes[0].data as unknown[])[1]).toBe(grade);
     expect(last('set', `${GRADES}/k1`)).toEqual({
+      grading: { q1: grade },
+      attempt: 2,
+      updatedAt: expect.any(Number),
+    });
+  });
+
+  it('merges into a grade doc that belongs to this submission', async () => {
+    docs[`${GRADES}/k1`] = { score: 50, attempt: 2, updatedAt: Date.now() };
+    await writeQuizGrading({
+      sessionId: ASSIGNMENT_ID,
+      responseKey: 'k1',
+      gradingKey: 'q1',
+      grade,
+      response: completed() as QuizResponse,
+      classVisibility: 'score-and-responses',
+    });
+    const write = writes.find((w) => w.ref === `${GRADES}/k1`);
+    expect(write?.options).toEqual({ merge: true });
+  });
+
+  it('replaces a grade doc left from an earlier attempt', async () => {
+    docs[`${GRADES}/k1`] = {
+      score: 90,
+      isCorrect: { q0: true },
+      attempt: 1,
+      updatedAt: 5,
+    };
+    await writeQuizGrading({
+      sessionId: ASSIGNMENT_ID,
+      responseKey: 'k1',
+      gradingKey: 'q1',
+      grade,
+      response: completed() as QuizResponse,
+      classVisibility: 'score-and-responses',
+    });
+    const write = writes.find((w) => w.ref === `${GRADES}/k1`);
+    expect(write?.options).toBeUndefined();
+    expect(write?.data).toEqual({
       grading: { q1: grade },
       attempt: 2,
       updatedAt: expect.any(Number),

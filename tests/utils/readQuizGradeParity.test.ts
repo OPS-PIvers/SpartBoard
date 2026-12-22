@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { readQuizGrade as client } from '@/utils/readQuizGrade';
-import { readQuizGrade as server } from '@/functions/src/readQuizGrade';
+import {
+  quizGradeStamp as clientStamp,
+  readQuizGrade as client,
+} from '@/utils/readQuizGrade';
+import {
+  quizGradeStamp as serverStamp,
+  readQuizGrade as server,
+} from '@/functions/src/readQuizGrade';
 
 const responses = [
   {},
@@ -8,6 +14,13 @@ const responses = [
   { status: 'completed', completedAttempts: 1, score: 40 },
   { status: 'completed', completedAttempts: 1, submittedAt: 15 },
   { status: 'completed', completedAttempts: 2, submittedAt: 'x' },
+  {
+    status: 'completed',
+    completedAttempts: 1,
+    submittedAt: 5,
+    turnIn: { at: 30_000, claimed: 5 },
+  },
+  { status: 'completed', completedAttempts: 1, turnIn: { at: 'bad' } },
   { status: 'in-progress', completedAttempts: 1, score: 40 },
   {
     status: 'completed',
@@ -47,5 +60,7 @@ describe('readQuizGrade parity', () => {
   it('client and server read the same grade', () => {
     for (const r of responses)
       for (const g of grades) expect(server(r, g)).toEqual(client(r, g));
+    for (const r of responses)
+      expect(serverStamp(r, 20)).toBe(clientStamp(r, 20));
   });
 });

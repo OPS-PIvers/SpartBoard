@@ -1,4 +1,10 @@
-import { deleteField, doc, FieldPath, writeBatch } from 'firebase/firestore';
+import {
+  deleteField,
+  doc,
+  FieldPath,
+  runTransaction,
+  writeBatch,
+} from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type {
   QuizResponse,
@@ -16,6 +22,7 @@ import {
   visibilityShowsResponses,
 } from '@/utils/quizResultsVisibility';
 import { wellFormedAnswers } from '@/utils/quizResponseShape';
+import { quizGradeApplies, quizGradeStamp } from '@/utils/readQuizGrade';
 import type { PublishGrade } from './publishGrading';
 
 export const QUIZ_GRADES_COLLECTION = 'grades';
@@ -37,14 +44,6 @@ export const clearPublishedGrade = () => ({
   isCorrect: deleteField(),
   grading: deleteField(),
 });
-
-export const gradeStampFor = (
-  next: { submittedAt?: number | null },
-  now: number
-): number =>
-  typeof next.submittedAt === 'number' && Number.isFinite(next.submittedAt)
-    ? Math.max(now, next.submittedAt)
-    : now;
 
 export const quizGradeRef = (sessionId: string, responseKey: string) =>
   doc(
@@ -90,7 +89,7 @@ export function quizGradeDoc(
     | 'grading'
     | 'completedAttempts'
   > &
-    Partial<Pick<QuizResponse, 'submittedAt'>>,
+    Partial<Pick<QuizResponse, 'submittedAt' | 'turnIn'>>,
   graded: Pick<PublishGrade, 'score' | 'points'> | null,
   classVisibility: QuizScoreVisibility | null | undefined,
   now: number
@@ -109,7 +108,7 @@ export function quizGradeDoc(
     ...(isCorrect ? { isCorrect } : {}),
     ...(grading ? { grading } : {}),
     attempt: next.completedAttempts ?? 0,
-    updatedAt: gradeStampFor(next, now),
+    updatedAt: quizGradeStamp(next, now),
   };
 }
 
@@ -120,36 +119,51 @@ export async function writeQuizGrading(opts: {
   grade: WrittenAnswerGrade | null;
   response:
     | (Pick<QuizResponse, 'status' | 'resultsOverride' | 'completedAttempts'> &
-        Partial<Pick<QuizResponse, 'submittedAt'>>)
+        Partial<Pick<QuizResponse, 'submittedAt' | 'turnIn'>>)
     | undefined;
   classVisibility: QuizScoreVisibility | null | undefined;
 }): Promise<void> {
   const now = Date.now();
   const value = opts.grade ?? deleteField();
-  const batch = writeBatch(db);
-  batch.update(
-    doc(
-      db,
-      QUIZ_SESSIONS_COLLECTION,
-      opts.sessionId,
-      RESPONSES_COLLECTION,
-      opts.responseKey
-    ),
-    new FieldPath('grading', opts.gradingKey),
-    value
+  const responseRef = doc(
+    db,
+    QUIZ_SESSIONS_COLLECTION,
+    opts.sessionId,
+    RESPONSES_COLLECTION,
+    opts.responseKey
   );
-  if (
-    opts.response &&
-    gradeShowsResponses(opts.response, opts.classVisibility, now)
-  )
-    batch.set(
-      quizGradeRef(opts.sessionId, opts.responseKey),
-      {
-        grading: { [opts.gradingKey]: value },
-        attempt: opts.response.completedAttempts ?? 0,
-        updatedAt: gradeStampFor(opts.response, now),
-      },
-      { merge: true }
-    );
-  await batch.commit();
+  const gradingPath = new FieldPath('grading', opts.gradingKey);
+  const response = opts.response;
+  if (!response || !gradeShowsResponses(response, opts.classVisibility, now)) {
+    const batch = writeBatch(db);
+    batch.update(responseRef, gradingPath, value);
+    await batch.commit();
+    return;
+  }
+  const gradeRef = quizGradeRef(opts.sessionId, opts.responseKey);
+  const attempt = response.completedAttempts ?? 0;
+  const updatedAt = quizGradeStamp(response, now);
+  const current = {
+    status: response.status,
+    completedAttempts: response.completedAttempts,
+    submittedAt: response.submittedAt,
+    turnIn: response.turnIn,
+  };
+  await runTransaction(db, async (tx) => {
+    const existing = await tx.get(gradeRef);
+    const prior = existing.exists() ? existing.data() : undefined;
+    tx.update(responseRef, gradingPath, value);
+    if (prior && !quizGradeApplies(current, prior))
+      tx.set(gradeRef, {
+        ...(opts.grade ? { grading: { [opts.gradingKey]: opts.grade } } : {}),
+        attempt,
+        updatedAt,
+      });
+    else
+      tx.set(
+        gradeRef,
+        { grading: { [opts.gradingKey]: value }, attempt, updatedAt },
+        { merge: true }
+      );
+  });
 }
