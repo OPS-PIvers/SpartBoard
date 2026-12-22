@@ -1,0 +1,171 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { useQuizMerge } from '@/components/widgets/QuizWidget/controller/useQuizMerge';
+import { useQuizPublishState } from '@/components/widgets/QuizWidget/controller/useQuizPublishState';
+import { useQuizChooseCounts } from '@/components/widgets/QuizWidget/controller/useQuizChooseCounts';
+import {
+  applySectionCounts,
+  chooseCountChanges,
+  sessionNeedsCounts,
+} from '@/hooks/quizCountedChoicesWrite';
+import type { QuizAssignment, QuizData, QuizMetadata } from '@/types';
+
+vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
+vi.mock('@/hooks/quizCountedChoicesWrite', () => ({
+  applySectionCounts: vi.fn(),
+  chooseCountChanges: vi.fn(),
+  sessionNeedsCounts: vi.fn(),
+}));
+
+const meta = (id: string) =>
+  ({ id, title: `Quiz ${id}`, driveFileId: `f-${id}` }) as QuizMetadata;
+const question = (text: string) => ({
+  id: `id-${text}`,
+  type: 'MC',
+  text,
+  correctAnswer: 'yes',
+  incorrectAnswers: ['no'],
+});
+const quiz = (...texts: string[]) =>
+  ({ questions: texts.map(question) }) as unknown as QuizData;
+
+describe('useQuizMerge', () => {
+  const loadQuizData = vi.fn();
+  const saveQuiz = vi.fn();
+  const showConfirm = vi.fn();
+  const addToast = vi.fn();
+  const setEditingQuiz = vi.fn();
+  const setEditingMeta = vi.fn();
+  const merge = () =>
+    renderHook(() =>
+      useQuizMerge({
+        loadQuizData,
+        saveQuiz,
+        showConfirm,
+        addToast,
+        setEditingQuiz,
+        setEditingMeta,
+      })
+    ).result.current.handleMergeQuizzes([meta('1'), meta('2')]);
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    loadQuizData.mockImplementation((id: string) =>
+      Promise.resolve(id === 'f-1' ? quiz('a', 'b') : quiz('b', 'c'))
+    );
+    saveQuiz.mockResolvedValue(meta('merged'));
+  });
+
+  it.each([
+    [true, ['a', 'b', 'c']],
+    [false, ['a', 'b', 'b', 'c']],
+  ])(
+    'asks about duplicates (remove: %s) and opens the result',
+    async (remove, texts) => {
+      showConfirm.mockResolvedValue(remove);
+      expect(await merge()).toBe(true);
+      const saved = saveQuiz.mock.calls[0][0] as QuizData;
+      expect(saved.questions.map((q) => q.text)).toEqual(texts);
+      expect(saved.title).toBe('Quiz 1 + Quiz 2');
+      expect(new Set(saved.questions.map((q) => q.id)).size).toBe(texts.length);
+      expect(setEditingQuiz).toHaveBeenCalledWith(saved);
+      expect(setEditingMeta).toHaveBeenCalledWith(meta('merged'));
+    }
+  );
+
+  it('reports a failed read and saves nothing', async () => {
+    loadQuizData.mockRejectedValue(new Error('Drive is down'));
+    expect(await merge()).toBe(false);
+    expect(addToast).toHaveBeenCalledWith('Drive is down', 'error');
+    expect(saveQuiz).not.toHaveBeenCalled();
+  });
+});
+
+describe('useQuizPublishState', () => {
+  it('asks first when the quiz is still running', () => {
+    const { result } = renderHook(() =>
+      useQuizPublishState({ countPendingPaperTranscripts: vi.fn() })
+    );
+    const live = { id: 'a', status: 'active' } as QuizAssignment;
+    const ended = { id: 'b', status: 'inactive' } as QuizAssignment;
+    act(() => result.current.requestPublishScores(live));
+    expect(result.current.publishInProgressFor).toBe(live);
+    expect(result.current.publishingAssignment).toBeNull();
+    act(() => result.current.requestPublishScores(ended));
+    expect(result.current.publishingAssignment).toBe(ended);
+  });
+
+  it('counts waiting paper answers across the chosen assignments', async () => {
+    const count = vi.fn((id: string) => Promise.resolve(id === 'a' ? 2 : 3));
+    const { result } = renderHook(() =>
+      useQuizPublishState({ countPendingPaperTranscripts: count })
+    );
+    expect(result.current.publishWrittenReturn).toBeUndefined();
+    act(() => {
+      void result.current.bulkPublish.request([
+        { id: 'a', hasPaperWritten: true },
+        { id: 'b', hasPaperWritten: true },
+        { id: 'c' },
+      ] as QuizAssignment[]);
+    });
+    expect(await result.current.publishWrittenReturn?.loadPendingCount()).toBe(
+      5
+    );
+  });
+});
+
+describe('useQuizChooseCounts', () => {
+  const loadQuizData = vi.fn();
+  const showConfirm = vi.fn();
+  const addToast = vi.fn();
+  const after = quiz('a');
+  const changes = new Map([['s', 2]]);
+  const offer = () =>
+    renderHook(() =>
+      useQuizChooseCounts({
+        assignments: [
+          { id: 'mine', quizId: '1' },
+          { id: 'other', quizId: '2' },
+        ] as QuizAssignment[],
+        showConfirm,
+        loadQuizData,
+        loadBankContentsForQuiz: vi.fn(),
+        addToast,
+      })
+    ).result.current.offerChooseCountUpdate(null, after, meta('1'));
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(chooseCountChanges).mockReturnValue(changes);
+    vi.mocked(sessionNeedsCounts).mockResolvedValue(true);
+  });
+
+  it('updates only the assignments of this quiz, after a yes', async () => {
+    showConfirm.mockResolvedValue(true);
+    await offer();
+    expect(vi.mocked(applySectionCounts).mock.calls).toEqual([
+      [{ sessionId: 'mine', changes, quiz: after }],
+    ]);
+    expect(addToast).toHaveBeenCalledWith('Assignment updated.', 'success');
+  });
+
+  it('writes nothing after a no, or when no count changed', async () => {
+    showConfirm.mockResolvedValue(false);
+    await offer();
+    vi.mocked(chooseCountChanges).mockReturnValue(new Map());
+    await offer();
+    expect(showConfirm).toHaveBeenCalledTimes(1);
+    expect(applySectionCounts).not.toHaveBeenCalled();
+  });
+
+  it('offers a retry when the write fails', async () => {
+    showConfirm.mockResolvedValue(true);
+    vi.mocked(applySectionCounts).mockRejectedValue(new Error('denied'));
+    await offer();
+    expect(addToast).toHaveBeenCalledWith(
+      'Could not update the assignments.',
+      'error',
+      expect.objectContaining({ label: 'Retry' })
+    );
+  });
+});

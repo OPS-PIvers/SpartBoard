@@ -143,14 +143,14 @@ An adversarial review on 2026-11-19 checked the first draft against the code. Th
 
 Audited on `dev-paul` at `cf6387c` on 2026-11-20, after 41 commits landed in a day (seven of them in `Widget.tsx` or the two large hooks). `Widget.tsx` is 5,428 lines (from 6,082), `useQuizAssignments.ts` 3,310 (from 4,431), `useQuizSession.ts` 4,207 (from 4,595), `QuizManager.tsx` 4,146.
 
-| Slice | State     | Left                                                                                                                                                                                                  |
-| ----- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S1    | Done      | Eight specs in `tests/e2e-emulator/`, required in CI. No run against deployed `spartboard-dev` (section 9)                                                                                            |
-| S2    | Part      | Assignments side done (`hooks/quizAssignments/`). Session side: the permutation, public-question and grading helpers still sit above the two hooks in `useQuizSession.ts`, waiting on AB-39 and AB-40 |
-| S3    | Part      | Reorder, delete, PLC share, link shares, publish and assign are hooks. The eleven handlers in section 9 are left                                                                                      |
-| S4    | Not begun | Waits on S3 and a thread Paul starts                                                                                                                                                                  |
-| S5    | Not begun | Waits on S4. The library screen no longer waits on `assigned-tab` (section 9)                                                                                                                         |
-| S6    | Done      | `hooks/useQuizCapabilities.ts`                                                                                                                                                                        |
+| Slice | State     | Left                                                                                                       |
+| ----- | --------- | ---------------------------------------------------------------------------------------------------------- |
+| S1    | Done      | Eight specs in `tests/e2e-emulator/`, required in CI. No run against deployed `spartboard-dev` (section 9) |
+| S2    | Done      | Section 10                                                                                                 |
+| S3    | Done      | Section 10                                                                                                 |
+| S4    | Built     | Section 11. Paul's first try (PT-272)                                                                      |
+| S5    | Not begun | Waits on S4. The library screen no longer waits on `assigned-tab` (section 9)                              |
+| S6    | Done      | `hooks/useQuizCapabilities.ts`                                                                             |
 
 What the day's changes did to the remaining work:
 
@@ -182,3 +182,46 @@ Paul started a thread to finish the plan. Two working rules changed with it: eac
 - **S3 done.** Every inline handler over about 20 lines is out of `Widget.tsx`, now 3,606 lines. Archive rows: `hooks/useQuizArchiveActions.ts`. PLC sync: `useQuizSyncActions.ts`. Rubric and PLC sheet on Results: `useQuizResultsActions.ts`. Assignment settings: `useQuizAssignmentSettingsSave.ts`. Editor save: `useQuizEditorSave.ts`. Paper: `useQuizPaperPrint.ts` (copies, reprints), `useQuizPaperAssign.ts` (assign on paper, scan import) and `useQuizPaperRewordSync.ts`. Translations at assign: `useQuizAutoTranslate.ts`. Each has a test in `tests/hooks/`.
 - **The first S4 group moved with it:** `hooks/useQuizLoader.ts` owns the loaded quiz, its file id, the loading gate and the load error. With the paper code gone, the lint rule could follow `loadQuiz` into two effects and would have needed new overrides, and D10 bars changing them.
 - **S2 done.** `hooks/quizSession/publicQuestion.ts` and `grading.ts` left `useQuizSession.ts`, which still exports every name. AB-39 and AB-40 had no open work on `gradeAnswer`, so nothing collided.
+
+## 11. S4: who reads what
+
+`components/widgets/QuizWidget/controller/useQuizWidgetController.ts` holds everything the views share. `TeacherQuizWidget` calls it once, above the gates, so a view change never remounts it. Files below are in `controller/` unless a `hooks/` path is given. "All" means it runs or is read whatever the view.
+
+| State or ref                                                                     | Owner                             | Read by                                                             |
+| -------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------- |
+| Loaded quiz, its file id, loading flag, load error                               | `hooks/useQuizLoader.ts`          | Preview, results, monitor; the loading gate (all); error in library |
+| `prevView`, `resultsEnterToken`                                                  | controller                        | Results (its key)                                                   |
+| `reopenPickFor`                                                                  | controller                        | Library sets it, monitor reads it                                   |
+| `editingAssignment`                                                              | controller                        | Library, monitor, results (assignment page)                         |
+| `inlineSettingsRev`                                                              | controller                        | Monitor                                                             |
+| `sharePlcResultsTarget`                                                          | controller                        | Library, monitor, results (assignment page)                         |
+| Publish targets, "in progress" prompt, end-and-publish flag, bulk list           | `useQuizPublishState.ts`          | Library, results, monitor (assignment page)                         |
+| `editingQuiz`, `editingMeta`, `savingQuizId`, ref `latestSavedQuiz`              | controller                        | Library; PLC auto-pull and published score sync (all)               |
+| Bank being edited and shared                                                     | `useQuizBankLibrary.ts`           | Library; the import handoff check (all)                             |
+| Import flags, both cartridge files, Schoology inbox, ref `savedCartridgeQuizzes` | `useQuizImports.ts`               | Import screens; library opens them                                  |
+| Ref `documentImagesRef`                                                          | `useQuizPickers.ts`               | Quiz import                                                         |
+| `districtLibraryOpen`                                                            | `useQuizDistrict.ts`              | Library                                                             |
+| Skipped targets, Classroom target, Student view, question scan, answer key fill  | controller                        | Library                                                             |
+| Printed queue                                                                    | `hooks/useQuizPaperPrint.ts`      | Library, monitor                                                    |
+| Paper reprint and group reprint                                                  | `hooks/useQuizPaperPrint.ts`      | Library (the monitor's queue can set the group reprint)             |
+| Paper print, paper import, batch index, ref `createdPaperIdsRef`                 | `hooks/useQuizPaperAssign.ts`     | Library                                                             |
+| Reword sync refs                                                                 | `hooks/useQuizPaperRewordSync.ts` | Library                                                             |
+| PLC share targets                                                                | `hooks/useQuizPlcShare.ts`        | Library                                                             |
+| Refs `configRef`, `widgetsRef`                                                   | `useQuizScoreboardLink.ts`        | Scoreboard effects (all), monitor config changes, library tabs      |
+
+| Effect                                                         | Owner                         | Runs in |
+| -------------------------------------------------------------- | ----------------------------- | ------- |
+| Opens the Schoology review when asked                          | `useQuizImports.ts`           | All     |
+| Clears waiting setup and edit requests on unmount              | `useQuizPendingOpens.ts`      | All     |
+| Opens assignment settings, and a PLC quiz, asked for elsewhere | `useQuizPendingOpens.ts`      | All     |
+| Loads the running session's quiz, or ends a deleted quiz's run | `useQuizLiveQuiz.ts`          | All     |
+| Syncs published scores as answers and keys change              | `useQuizPublishedSync.ts`     | All     |
+| Frees the scoreboard on pause and end; frees one a quiz holds  | `useQuizScoreboardLink.ts`    | All     |
+| Reveals answers as the session moves                           | `useQuizAutoReveal.ts`        | All     |
+| Watches paper batches                                          | `hooks/useQuizPaperAssign.ts` | All     |
+
+Handlers that wait and then spread `config` keep the snapshot from when they were called: the PLC reveal into the monitor (`useQuizPendingOpens.ts`), Review start (`useQuizReviewStart.ts`), assign (`hooks/useQuizAssign.ts`), open monitor and open results (`hooks/useQuizArchiveActions.ts`), the monitor's End, and `setView` after a load. `handleUpdateQuizConfig` is the exception and always merges into the newest config.
+
+The shared dialogs (publish, assignment settings, PLC results, printed queue) are components in `screens/QuizSharedDialogs.tsx`, and the assignment page's tabs and menu are `screens/QuizAssignmentPageBar.tsx`. Both take the controller. The gates and the order of the returns are unchanged in `Widget.tsx`, now 1,868 lines.
+
+Two of the lint overrides in D10 went away by themselves: once a setter arrives as an argument, `react-hooks/set-state-in-effect` no longer fires in the pending-open effects.
