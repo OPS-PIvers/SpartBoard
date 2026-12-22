@@ -1,5 +1,7 @@
 import React, {
+  useContext,
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -9,11 +11,14 @@ import { Bold, Italic, List, ListOrdered, Underline } from 'lucide-react';
 import { ensureTopLevelBlocks } from '@/utils/contentEditableBlocks';
 import { toggleList } from '@/utils/contentEditableLists';
 import { installDragSelectEnhancer } from '@/utils/contentEditableDragSelect';
+import { AuthContext } from '@/context/AuthContextValue';
 import {
   collapseRestoredMark,
+  endRedoneItalic,
   fillPromptEditor,
   italicizeTypedMark,
   readPromptEditor,
+  restoreMarkBefore,
 } from '@/utils/promptEditorDom';
 import { type TourAnchorAttrs, tourTypeAttr } from '@/config/tourAnchors';
 import type { SharedEditorTourType } from './stimulusTourType';
@@ -131,12 +136,17 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
   const editorRef = useRef<HTMLDivElement>(null);
   const renderedRef = useRef<string | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
+  const italicRef = useRef<string | null>(null);
+  const pendingItalicRef = useRef<string | null>(null);
+  const liveItalic =
+    useContext(AuthContext)?.canAccessFeature('prompt-live-italic') ?? false;
   const [active, setActive] = useState<Set<Tool>>(() => new Set());
 
   useLayoutEffect(() => {
     const editor = editorRef.current;
     if (!editor || value === renderedRef.current) return;
     fillPromptEditor(editor, value);
+    pendingItalicRef.current = null;
     renderedRef.current = value;
   }, [value]);
 
@@ -169,19 +179,47 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
 
   const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
     const editor = editorRef.current;
-    const { inputType, data } = e.nativeEvent as InputEvent;
-    if (editor && !readOnly) {
-      if (inputType === 'insertText' && data === '*')
-        italicizeTypedMark(editor);
+    const { inputType, data, isComposing } = e.nativeEvent as InputEvent;
+    pendingItalicRef.current = null;
+    if (editor && !readOnly && !isComposing) {
+      if (liveItalic && inputType === 'insertText' && data === '*') {
+        const inner = italicizeTypedMark(editor);
+        if (inner !== null) {
+          italicRef.current = inner;
+          pendingItalicRef.current = inner;
+        }
+      }
       if (inputType === 'historyUndo') collapseRestoredMark(editor);
+      if (inputType === 'historyRedo' && italicRef.current !== null) {
+        endRedoneItalic(editor, italicRef.current);
+        pendingItalicRef.current = italicRef.current;
+      }
     }
     emit();
   };
+
+  const handleBeforeInput = useEffectEvent((e: InputEvent) => {
+    const editor = editorRef.current;
+    const inner = pendingItalicRef.current;
+    if (!editor || inner === null || e.isComposing) return;
+    if (e.inputType !== 'insertText' || !e.data) return;
+    pendingItalicRef.current = null;
+    if (restoreMarkBefore(editor, inner, e.data)) e.preventDefault();
+  });
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return undefined;
+    const listener = (e: InputEvent) => handleBeforeInput(e);
+    editor.addEventListener('beforeinput', listener);
+    return () => editor.removeEventListener('beforeinput', listener);
+  }, []);
 
   const run = (tool: Tool) => {
     const editor = editorRef.current;
     if (!editor || readOnly) return;
     editor.focus();
+    pendingItalicRef.current = null;
     if (tool === 'ul' || tool === 'ol') {
       ensureTopLevelBlocks(editor, { wrapTag: 'p' });
       toggleList(editor, tool, 'p');

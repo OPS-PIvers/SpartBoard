@@ -1,5 +1,6 @@
 import type React from 'react';
 import {
+  Italic,
   CircleDot,
   KeyRound,
   DoorOpen,
@@ -1935,6 +1936,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
       'miniApp',
       'guided-learning',
     ],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'prompt-live-italic': {
+    label: 'Italic while typing',
+    icon: Italic,
+    description:
+      'A word typed between asterisks turns italic right away in question and writing prompts.',
+    previewWidgets: ['quiz', 'video-activity', 'writing'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

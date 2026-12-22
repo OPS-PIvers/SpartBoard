@@ -120,6 +120,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'plc-goal-coach',
   'plc-meeting-ai-notes',
   'professional-learning',
+  'prompt-live-italic',
   'question-bank-ai',
   'quiz',
   'quiz-blank-types',

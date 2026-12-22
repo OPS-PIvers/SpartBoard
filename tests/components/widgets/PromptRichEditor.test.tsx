@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PromptRichEditor } from '@/components/widgets/QuizWidget/components/PromptRichEditor';
 import { tourAttr } from '@/config/tourAnchors';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 
 const execCommand = vi.fn((command: string, _ui?: boolean, html?: string) => {
   const sel = window.getSelection();
@@ -21,19 +22,28 @@ afterEach(() => {
   execCommand.mockClear();
 });
 
-const typeAsterisk = (typed: string) => {
+const auth = (on: boolean) =>
+  ({
+    canAccessFeature: (id: string) => on && id === 'prompt-live-italic',
+  }) as unknown as AuthContextType;
+
+const typeAsterisk = (typed: string, { on = true, wrapper = '' } = {}) => {
   const onChange = vi.fn();
   render(
-    <PromptRichEditor
-      value=""
-      onChange={onChange}
-      anchor={tourAttr('writing-editor.prompt')}
-    />
+    <AuthContext.Provider value={auth(on)}>
+      <PromptRichEditor
+        value=""
+        onChange={onChange}
+        anchor={tourAttr('writing-editor.prompt')}
+      />
+    </AuthContext.Provider>
   );
   const editor = screen.getByRole('textbox', { name: 'Question prompt' });
   const paragraph = editor.querySelector('p') as HTMLParagraphElement;
   const text = document.createTextNode(typed);
-  paragraph.replaceChildren(text);
+  const holder = wrapper ? document.createElement(wrapper) : null;
+  holder?.append(text);
+  paragraph.replaceChildren(holder ?? text);
   window.getSelection()?.collapse(text, typed.length);
   fireEvent.input(editor, { inputType: 'insertText', data: '*' });
   return { editor, onChange };
@@ -51,6 +61,46 @@ describe('PromptRichEditor typed italic', () => {
     expect(editor.innerHTML).toBe('<p>2*3*</p>');
     expect(onChange).toHaveBeenLastCalledWith('2*3*');
     expect(execCommand).not.toHaveBeenCalled();
+  });
+
+  it.each(['b', 'u', 'i'])(
+    'leaves a word typed inside <%s> as typed',
+    (tag) => {
+      const { editor } = typeAsterisk('say *hi*', { wrapper: tag });
+      expect(editor.innerHTML).toBe(`<p><${tag}>say *hi*</${tag}></p>`);
+      expect(execCommand).not.toHaveBeenCalled();
+    }
+  );
+
+  it('leaves the asterisks when the preview is off', () => {
+    const { editor } = typeAsterisk('say *hi*', { on: false });
+    expect(editor.innerHTML).toBe('<p>say *hi*</p>');
+  });
+
+  it('undoes the italic when a letter follows the closing asterisk', () => {
+    const { editor } = typeAsterisk('*un*');
+    const event = new InputEvent('beforeinput', {
+      inputType: 'insertText',
+      data: 'b',
+      cancelable: true,
+    });
+    editor.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(execCommand.mock.calls.slice(-2)).toEqual([
+      ['undo'],
+      ['insertText', false, 'b'],
+    ]);
+  });
+
+  it('keeps the italic when a space follows', () => {
+    const { editor } = typeAsterisk('*un*');
+    const event = new InputEvent('beforeinput', {
+      inputType: 'insertText',
+      data: ' ',
+      cancelable: true,
+    });
+    editor.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
   });
 
   it('puts the caret after the asterisks when the italic is undone', () => {
