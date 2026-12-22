@@ -1683,7 +1683,9 @@ service cloud.firestore {
         incoming().get('participants', {}).keys().hasOnly(existing().get('participants', {}).keys()) &&
         // subEmails cap on EVERY owner update (copy/PLC shares too, not just
         // substitute which pins it above) — bounds doc size. Matches create cap.
-        (optListMax('subEmails', 20));
+        (optListMax('subEmails', 20)) &&
+        // Removed members (shareMembershipV1 refuses their rejoin), capped like /linked_collections.
+        optMapMax(incoming(), 'removed', 200);
       }
 
       // Collaborator (Synced): may update content but not participants,
@@ -1695,6 +1697,8 @@ service cloud.firestore {
         // Substitute shares carry Drive grants the host's sweep revokes; no collaborator edits.
         existing().get('intendedMode', null) != 'substitute' &&
         incoming().get('participants', {}) == existing().get('participants', {}) &&
+        // Only the host records who was removed, so a collaborator can't let them back in or block others.
+        incoming().get('removed', {}) == existing().get('removed', {}) &&
         unchanged('originalAuthor') &&
         incoming().get('originalAuthorName', null) == existing().get('originalAuthorName', null) &&
         incoming().get('sharedAt', null) == existing().get('sharedAt', null) &&
