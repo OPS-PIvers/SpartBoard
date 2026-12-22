@@ -17711,8 +17711,12 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'sub-share.calendar': {
-    label: 'Calendar checkbox in the sub share dialog',
+    label: 'A calendar checkbox in the sub share dialog, keyed row-N',
+    perField: true,
     panel: true,
+    keyPattern: 'sub-share-calendar#row-[1-9]\\d*',
+    keyHint: 'sub-share-calendar#row-1 for the first calendar',
+    rows: true,
   },
   'sub-share.class': {
     label: 'Class checkbox in the sub share dialog',
