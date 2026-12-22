@@ -1,6 +1,0 @@
-- **AB-630 Professional Learning: three repeat due-date edge cases** (M). Found reviewing release #8042 (AB-585, #8034); Professional Learning is still admin-only. The logic is mirrored, so fix both sides together: `functions/src/plReminderLogic.ts` (`roundDone`, `cycleDue`) and `config/professionalLearningDelivery.ts` (`learnerCycle` and its helpers).
-  1. Two repeating assignments on one module: when one has reopened and the other hasn't, the second still returns its original past due date and the earliest date wins, so the page and digest say overdue and the due-soon email never sends. Example: finished May 20, a 7-month repeat and a yearly May 1 repeat; on Dec 22 both sides say due June 10.
-  2. A one-time assignment created while a repeat round is in progress is ignored, because the check is whether `cycleFrom` exists and not whether the assignment is newer than it. The "assigned" email states a due date the page doesn't show, and no due-soon email follows.
-  3. A repeat removed mid-round: the server returns no due date, the learner page falls back to the old one and shows overdue.
-
-  Done when: each case has a test on both sides that fails today, and client and server return the same date for all three.

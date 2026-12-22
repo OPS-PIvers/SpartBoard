@@ -48,6 +48,9 @@ export function parseRepeat(raw: unknown): AssignmentRepeat | undefined {
 
 const DAY_START_UTC_HOUR = 6;
 
+const roundFrom = (progress: LearningProgress | undefined) =>
+  progress?.state === 'completed' ? progress.completedAt : progress?.cycleFrom;
+
 export function renewsAt(
   repeat: AssignmentRepeat,
   completedAt: number
@@ -80,20 +83,28 @@ export function learnerCycle(
   const dates: number[] = [];
   const owedDates: number[] = [];
   let owed = false;
-  const finishedRound = !!(progress?.state === 'completed'
-    ? progress.completedAt
-    : progress?.cycleFrom);
-  for (const a of mine) {
-    if (a.moduleId !== moduleId) continue;
+  const from = roundFrom(progress);
+  const rows = mine.filter((a) => a.moduleId === moduleId);
+  const lapsedAt = (a: LearningAssignment): number | null => {
+    if (!a.repeat || !from) return null;
+    const at = renewsAt(a.repeat, from);
+    return at <= now ? at : null;
+  };
+  const reopened = rows.flatMap((a) => lapsedAt(a) ?? []);
+  const roundOpen = progress?.state !== 'completed' || reopened.length > 0;
+  const since = reopened.length > 0 ? Math.min(...reopened) : (from ?? 0);
+  for (const a of rows) {
     const cycle = assignmentCycle(a, progress, now);
     if (!cycle.progress) current = undefined;
-    const rowOwed = !!a.repeat || !finishedRound;
+    const rowOwed =
+      !from || lapsedAt(a) !== null || (roundOpen && a.createdAt > since);
     owed ||= rowOwed;
     if (cycle.dueAt === null) continue;
     dates.push(cycle.dueAt);
     if (rowOwed) owedDates.push(cycle.dueAt);
   }
-  const shown = owed ? owedDates : dates;
+  const finished = progress?.state === 'completed' ? dates : [];
+  const shown = owed ? owedDates : finished;
   return {
     progress: current,
     dueAt: shown.length > 0 ? Math.min(...shown) : null,
@@ -120,10 +131,7 @@ export function assignmentCycle(
   progress: LearningProgress | undefined,
   now: number
 ): { progress: LearningProgress | undefined; dueAt: number | null } {
-  const from =
-    progress?.state === 'completed'
-      ? progress.completedAt
-      : progress?.cycleFrom;
+  const from = roundFrom(progress);
   if (!a.repeat || !progress || !from) {
     return { progress, dueAt: a.dueAt };
   }

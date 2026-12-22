@@ -105,6 +105,41 @@ describe('PL reminder recipients', () => {
   });
 });
 
+describe('PL assigned emails', () => {
+  it('mails a one-time assignment made after a repeat reopened the module', async () => {
+    const lastDone = Date.UTC(2025, 8, 3, 15);
+    const once = {
+      moduleId: 'm1',
+      emails: ['pat@x.org'],
+      createdAt: NOW,
+      dueAt: NOW + 10 * DAY_MS,
+    };
+    const stub = seeded({
+      'pl_assignments/yearly': {
+        moduleId: 'm1',
+        emails: ['pat@x.org'],
+        repeat: { kind: 'after', months: 12 },
+        createdAt: Date.UTC(2025, 8, 1, 15),
+        dueAt: Date.UTC(2025, 8, 5, 15),
+      },
+      'pl_assignments/once': once,
+      'pl_progress/pat@x.org/items/m1': {
+        moduleId: 'm1',
+        state: 'completed',
+        parts: {},
+        startedAt: lastDone,
+        updatedAt: lastDone,
+        completedAt: lastDone,
+      },
+    });
+    const { a } = audience();
+    expect(
+      await sendAssignedEmails(stub.db as never, 'once', once, NOW, a)
+    ).toBe(1);
+    expect(mailTo(stub)).toEqual(['pat@x.org']);
+  });
+});
+
 describe('PL reminder flags', () => {
   it('can reach someone only while both flags can pass', async () => {
     const preview = makeStubFirestore();

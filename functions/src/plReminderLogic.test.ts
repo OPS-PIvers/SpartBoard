@@ -172,7 +172,10 @@ describe('openWork', () => {
     const finished = done(NOW - 380 * DAY_MS);
     const open = openWork({
       assignments: [
-        row('once', 'm1', { emails: ['pat@x.org'] }, NOW - 420 * DAY_MS),
+        {
+          ...row('once', 'm1', { emails: ['pat@x.org'] }, NOW - 420 * DAY_MS),
+          createdAt: NOW - 440 * DAY_MS,
+        },
         {
           ...row(
             'yearly',
@@ -191,6 +194,95 @@ describe('openWork', () => {
     const item = open.get('pat@x.org')?.[0];
     expect(item?.assignmentId).toBe('yearly');
     expect(item?.dueAt).toBeGreaterThan(NOW);
+  });
+});
+
+describe('repeat rounds', () => {
+  const MAY_20 = Date.UTC(2026, 4, 20, 12);
+  const DEC_22 = Date.UTC(2026, 11, 22, 15);
+  const OLD_DUE = Date.UTC(2026, 3, 15, 12);
+  const emails = ['pat@x.org'];
+  const assigned = (
+    id: string,
+    createdAt: number,
+    dueAt: number,
+    repeat?: PlAssignmentRow['a']['repeat']
+  ): PlAssignmentRow => ({
+    ...row(id, 'm', { emails, ...(repeat ? { repeat } : {}) }, dueAt),
+    createdAt,
+  });
+  const sevenMonths = assigned('seven', Date.UTC(2026, 3, 1), OLD_DUE, {
+    kind: 'after',
+    months: 7,
+  });
+  const inProgress: PlProgress = {
+    ...done(MAY_20),
+    state: 'in-progress',
+    completedAt: null,
+    cycleFrom: MAY_20,
+  };
+  const itemFor = (
+    assignments: PlAssignmentRow[],
+    progress: PlProgress,
+    now = DEC_22
+  ) =>
+    openWork({
+      assignments,
+      titles: new Map([['m', 'Privacy']]),
+      staff,
+      progress: new Map([['m', new Map([['pat@x.org', progress]])]]),
+      now,
+    }).get('pat@x.org')?.[0];
+  const reopenedDue =
+    Date.UTC(2026, 11, 20, 12) + (OLD_DUE - sevenMonths.createdAt);
+
+  it('ignores a repeat that hasn’t reopened beside one that has', () => {
+    const yearly = assigned('yearly', Date.UTC(2026, 3, 1), OLD_DUE, {
+      kind: 'yearly',
+      month: 5,
+      day: 1,
+    });
+    for (const progress of [done(MAY_20), inProgress]) {
+      expect(itemFor([yearly, sevenMonths], progress)).toMatchObject({
+        assignmentId: 'seven',
+        dueAt: reopenedDue,
+      });
+    }
+  });
+
+  it('counts a one-time assignment made during a repeat round', () => {
+    const due = DEC_22 + 2 * DAY_MS;
+    const once = assigned('once', Date.UTC(2026, 11, 21), due);
+    for (const progress of [done(MAY_20), inProgress]) {
+      expect(itemFor([sevenMonths, once], progress)).toMatchObject({
+        assignmentId: 'once',
+        dueAt: due,
+        openedAt: once.createdAt,
+      });
+    }
+  });
+
+  it('skips a one-time assignment made while the module was still finished', () => {
+    const early = assigned('early', Date.UTC(2026, 5, 1), Date.UTC(2026, 6, 1));
+    expect(itemFor([sevenMonths, early], inProgress)).toMatchObject({
+      assignmentId: 'seven',
+      dueAt: reopenedDue,
+    });
+  });
+
+  it('counts a new repeat made during a round', () => {
+    const due = DEC_22 + 5 * DAY_MS;
+    const fresh = assigned('fresh', Date.UTC(2026, 11, 21), due, {
+      kind: 'yearly',
+      month: 5,
+      day: 1,
+    });
+    expect(itemFor([fresh], inProgress)).toMatchObject({ dueAt: due });
+  });
+
+  it('gives no due date once a repeat is removed mid-round', () => {
+    const removed = assigned('seven', Date.UTC(2026, 3, 1), OLD_DUE);
+    expect(itemFor([removed], inProgress)).toMatchObject({ dueAt: null });
   });
 });
 

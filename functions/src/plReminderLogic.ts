@@ -3,6 +3,7 @@ import {
   renewsAt,
   type PlAssignment,
   type PlProgress,
+  type PlRepeat,
 } from './plProgressLogic';
 import { assignedPeople } from './plReportLogic';
 import type { PlMember } from './plProgressLogic';
@@ -27,37 +28,67 @@ export interface PlOpenItem {
   assignmentId: string;
 }
 
-const roundDone = (
-  row: PlAssignmentRow,
-  progress: PlProgress | null
-): boolean =>
-  !row.a.repeat &&
-  !!(progress?.state === 'completed'
-    ? progress.completedAt
-    : progress?.cycleFrom);
+const roundFrom = (progress: PlProgress | null) =>
+  progress?.state === 'completed' ? progress.completedAt : progress?.cycleFrom;
 
 export function cycleDue(
   row: PlAssignmentRow,
   progress: PlProgress | null,
-  now: number
-): { dueAt: number | null; openedAt: number } {
+  now: number,
+  repeats: readonly PlRepeat[] = row.a.repeat ? [row.a.repeat] : []
+): { dueAt: number | null; openedAt: number } | null {
   const first = { dueAt: row.dueAt, openedAt: row.createdAt };
-  const from =
-    progress?.state === 'completed'
-      ? progress.completedAt
-      : progress?.cycleFrom;
+  const from = roundFrom(progress);
   if (!from) return first;
-  if (!row.a.repeat) return { dueAt: null, openedAt: row.createdAt };
-  const reopens = renewsAt(row.a.repeat, from);
-  if (reopens > now) return first;
-  const openedAt = Math.max(reopens, row.createdAt);
-  return {
-    dueAt:
-      row.dueAt === null
-        ? null
-        : openedAt + Math.max(0, row.dueAt - row.createdAt),
-    openedAt,
-  };
+  const reopens = row.a.repeat ? renewsAt(row.a.repeat, from) : null;
+  if (reopens !== null && reopens <= now) {
+    const openedAt = Math.max(reopens, row.createdAt);
+    return {
+      dueAt:
+        row.dueAt === null
+          ? null
+          : openedAt + Math.max(0, row.dueAt - row.createdAt),
+      openedAt,
+    };
+  }
+  const reopened = repeats
+    .map((r) => renewsAt(r, from))
+    .filter((at) => at <= now);
+  if (progress?.state === 'completed' && reopened.length === 0) return null;
+  const since = reopened.length > 0 ? Math.min(...reopened) : from;
+  return row.createdAt > since ? first : null;
+}
+
+function openItem(
+  id: string,
+  title: string,
+  rows: readonly PlAssignmentRow[],
+  progress: PlProgress | null,
+  now: number
+): PlOpenItem | null {
+  const repeats = rows.flatMap((r) => (r.a.repeat ? [r.a.repeat] : []));
+  if (currentCycle(progress, repeats, now)?.state === 'completed') return null;
+  let best: PlOpenItem | null = null;
+  for (const row of rows) {
+    const cycle = cycleDue(row, progress, now, repeats);
+    if (!cycle) continue;
+    if (
+      !best ||
+      (cycle.dueAt !== null &&
+        (best.dueAt === null || cycle.dueAt < best.dueAt))
+    ) {
+      best = { id, title, ...cycle, assignmentId: row.id };
+    }
+  }
+  return (
+    best ?? {
+      id,
+      title,
+      dueAt: null,
+      openedAt: rows[0].createdAt,
+      assignmentId: rows[0].id,
+    }
+  );
 }
 
 export interface PlMail {
@@ -74,42 +105,21 @@ export function openWork(input: {
   now: number;
 }): Map<string, PlOpenItem[]> {
   const { assignments, titles, staff, progress, now } = input;
-  const byPerson = new Map<string, Map<string, PlOpenItem>>();
-  const repeats = new Map<string, PlAssignment['repeat'][]>();
-  const owedKeys = new Set<string>();
+  const byPerson = new Map<string, Map<string, PlAssignmentRow[]>>();
   for (const row of assignments) {
     const id = row.a.moduleId;
-    const title = titles.get(id);
-    if (title === undefined) continue;
+    if (!titles.has(id)) continue;
     for (const email of assignedPeople([row.a], staff)) {
-      const items = byPerson.get(email) ?? new Map<string, PlOpenItem>();
+      const items = byPerson.get(email) ?? new Map<string, PlAssignmentRow[]>();
       byPerson.set(email, items);
-      const key = `${email}|${id}`;
-      repeats.set(key, [...(repeats.get(key) ?? []), row.a.repeat]);
-      const prev = items.get(id);
-      const learner = progress.get(id)?.get(email) ?? null;
-      const cycle = cycleDue(row, learner, now);
-      const owed = !roundDone(row, learner);
-      if (
-        !prev ||
-        (owed && !owedKeys.has(key)) ||
-        (owed &&
-          cycle.dueAt !== null &&
-          (prev.dueAt === null || cycle.dueAt < prev.dueAt))
-      ) {
-        items.set(id, { id, title, ...cycle, assignmentId: row.id });
-        if (owed) owedKeys.add(key);
-      }
+      items.set(id, [...(items.get(id) ?? []), row]);
     }
   }
   const out = new Map<string, PlOpenItem[]>();
   for (const [email, items] of byPerson) {
-    const open = [...items.values()].filter((item) => {
-      const rules = (repeats.get(`${email}|${item.id}`) ?? []).flatMap((r) =>
-        r ? [r] : []
-      );
-      const p = progress.get(item.id)?.get(email) ?? null;
-      return currentCycle(p, rules, now)?.state !== 'completed';
+    const open = [...items].flatMap(([id, rows]) => {
+      const learner = progress.get(id)?.get(email) ?? null;
+      return openItem(id, titles.get(id) ?? '', rows, learner, now) ?? [];
     });
     if (open.length) {
       out.set(
