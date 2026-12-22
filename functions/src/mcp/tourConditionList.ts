@@ -119,6 +119,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'plc-docs-toolbar',
   'plc-goal-coach',
   'plc-meeting-ai-notes',
+  'plc-video-results',
   'professional-learning',
   'question-bank-ai',
   'quiz',

@@ -5332,6 +5332,9 @@ export interface VideoActivitySession
   activityTitle: string;
   assignmentName: string;
   teacherUid: string;
+  plcId?: string;
+  syncGroupId?: string;
+  plcLinkedAt?: number;
   youtubeUrl: string;
   clip?: VideoActivityClip;
   notes?: VideoActivityNote[];
@@ -7945,6 +7948,7 @@ export type GlobalFeature =
   | 'google-tasks-sync'
   /** AI coach that checks a draft team goal against the district rubric (docs/plans/shipped/TEAMS_REDESIGN.md T22). */
   | 'plc-goal-coach'
+  | 'plc-video-results'
   /** Generate with AI on a Help Center tour: fills its title, description, category, audience and widgets. */
   | 'help-center-ai'
   /** Embed: a Reload button on the floating toolbar that reloads just the embedded page. */

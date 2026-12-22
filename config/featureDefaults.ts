@@ -1242,6 +1242,16 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'plc-video-results': {
+    label: 'Video Activity results in groups',
+    icon: Video,
+    description: 'Group data includes Video Activity results.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'help-center-ai': {
     label: 'Help Center: Generate with AI',
     icon: Sparkles,

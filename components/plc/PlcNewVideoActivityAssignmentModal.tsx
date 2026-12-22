@@ -307,6 +307,10 @@ export const PlcNewVideoActivityAssignmentModal: React.FC<
           ...videoActivityPlayback(data),
           driveFileId: pickedActivity.driveFileId,
           questions: data.questions,
+          syncGroupId:
+            linkageAttached && createdSyncGroupId
+              ? createdSyncGroupId
+              : pickedActivity.sync?.groupId,
         },
         {
           className: pickedActivity.title,
