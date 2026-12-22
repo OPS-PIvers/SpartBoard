@@ -11398,7 +11398,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-editor.partial-credit",
-    "label": "Partial credit checkbox (matching, ordering) in the Quiz editor",
+    "label": "Partial credit checkbox (matching, ordering, categorize) in the Quiz editor",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -12171,6 +12171,164 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Add answer item in the Quiz editor",
     "scope": "field",
     "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.category-name",
+    "label": "Category name input in the Quiz editor",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.category-remove",
+    "label": "Remove category in the Quiz editor",
+    "scope": "field",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.category-add",
+    "label": "Add category in the Quiz editor",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.category-card",
+    "label": "Card input in a Categorize question in the Quiz editor",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.category-card-remove",
+    "label": "Remove card in a Categorize question in the Quiz editor",
+    "scope": "field",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.category-card-add",
+    "label": "Add card in a Categorize question in the Quiz editor",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.category-card-image",
+    "label": "Add image to a card in the Quiz editor",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.category-card-image-remove",
+    "label": "Remove card image in the Quiz editor",
+    "scope": "field",
+    "panel": true,
+    "destructive": true,
     "routes": [
       {
         "surface": "quiz.editor",
@@ -17080,6 +17238,15 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "quiz"
     ],
     "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
       {
         "surface": "quiz.preview",
         "kind": "panel",
@@ -96683,6 +96850,45 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "student.quiz.matching-reset",
     "label": "Reset or Undo in a matching word bank",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.categorize-card",
+    "label": "A card in a categorize answer",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.categorize-slot",
+    "label": "A category in a categorize answer",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.categorize-reset",
+    "label": "Reset or Undo in a categorize card bank",
     "scope": "board",
     "routes": [
       {

@@ -27,6 +27,7 @@ import {
 } from '@/utils/rubricPoints';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { placeOrderingAnswer } from '@/utils/quizOrderingPlacement';
+import { CategorizeAnswer } from './CategorizeAnswer';
 import { AnswerPictureText } from '@/components/quiz/AnswerPictureText';
 import type { AnswerPicture } from '@/utils/quizAnswerImages';
 
@@ -211,6 +212,12 @@ export const StudentAnswerLine: React.FC<{
       line.mark === 'incorrect')
       ? line.order
       : null;
+  const sortedCards =
+    line.type === 'Categorize' &&
+    !!line.answerText &&
+    (line.mark === 'correct' ||
+      line.mark === 'partial' ||
+      line.mark === 'incorrect');
   const grade = line.writtenGrade;
   const comment = grade?.overallComment?.trim();
   const rubricRows =
@@ -350,6 +357,14 @@ export const StudentAnswerLine: React.FC<{
               given={orderSpots.given}
               expected={orderSpots.expected}
               pictures={line.pictures ?? NO_PICTURES}
+            />
+          ) : sortedCards ? (
+            <CategorizeAnswer
+              categories={line.categories ?? []}
+              pairs={line.pairs ?? []}
+              pictures={line.pictures ?? NO_PICTURES}
+              iconStyle={SMALL_ICON}
+              pictureSize={PICTURE_SIZE}
             />
           ) : answer ? (
             <AnswerPictureText

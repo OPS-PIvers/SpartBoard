@@ -1,3 +1,9 @@
+import {
+  MAX_CATEGORIES,
+  MIN_CATEGORIES,
+  categoriesOf,
+  parseCategorizeAnswer,
+} from './quizCategorize';
 export const DISTRICT_PACKAGE_FORMAT = 'spartboard-package';
 export const DISTRICT_PACKAGE_VERSION = 1;
 export const DISTRICT_PACKAGE_MANIFEST_PATH = 'package.json';
@@ -21,6 +27,7 @@ export const DISTRICT_PACKAGE_QUESTION_TYPES: readonly string[] = [
   'Matching',
   'Ordering',
   'MA',
+  'Categorize',
   'free-response',
 ];
 
@@ -287,6 +294,24 @@ function checkKeyShape(q: Rec, qPath: string, errors: string[]): void {
         }
       });
     }
+  }
+  if (q.type === 'Categorize') {
+    const pairs = parseCategorizeAnswer(key);
+    const categories = categoriesOf({
+      categories: isStrList(q.categories) ? q.categories : undefined,
+      correctAnswer: key,
+    }).map((c) => c.trim());
+    if (
+      categories.length < MIN_CATEGORIES ||
+      categories.length > MAX_CATEGORIES
+    )
+      errors.push(
+        `${qPath}: needs ${MIN_CATEGORIES} to ${MAX_CATEGORIES} categories.`
+      );
+    if (pairs.every((p) => !p.category))
+      errors.push(`${qPath}: no card is in a category.`);
+    if (pairs.some((p) => p.category && !categories.includes(p.category)))
+      errors.push(`${qPath}: a card names a category that is not listed.`);
   }
   if (q.type === 'MA') {
     const parts = key.split('|').map((p) => p.trim());

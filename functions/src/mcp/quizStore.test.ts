@@ -662,3 +662,43 @@ describe('modified wording levels', () => {
     ).toThrow(/random-number/);
   });
 });
+
+describe('categorize questions', () => {
+  const input: FriendlyQuestion = {
+    type: 'categorize',
+    text: 'Sort each sentence.',
+    categories: [
+      { name: 'Literal', cards: ['The dog ran.'] },
+      { name: 'Figurative', cards: ['A zoo.'] },
+    ],
+    extra_cards: ['under the tree'],
+  };
+
+  it('round trips through the stored key', () => {
+    const stored = store(input);
+    expect(stored.categories).toEqual(['Literal', 'Figurative']);
+    expect(stored.correctAnswer).toBe(
+      'The dog ran.:Literal|A zoo.:Figurative|under the tree:'
+    );
+    expect(toFriendlyQuestion(stored)).toMatchObject({
+      type: 'categorize',
+      categories: input.categories,
+      extra_cards: input.extra_cards,
+    });
+  });
+
+  it('rejects one category and repeated names', () => {
+    expect(() =>
+      store({ ...input, categories: [{ name: 'Literal', cards: ['a'] }] })
+    ).toThrow(/2 to 4/);
+    expect(() =>
+      store({
+        ...input,
+        categories: [
+          { name: 'Literal', cards: ['a'] },
+          { name: 'Literal', cards: ['b'] },
+        ],
+      })
+    ).toThrow(/different/);
+  });
+});

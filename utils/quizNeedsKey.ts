@@ -1,5 +1,6 @@
 import { isFreeResponseType, type QuizData, type QuizQuestion } from '@/types';
 import { multiAnswerCorrectOptions } from './quizMultiAnswer';
+import { parseCategorizeAnswer } from './quizCategorize';
 import { isMultiBlank, splitBlanks } from './quizFibBlanks';
 
 export function questionNeedsKey(q: QuizQuestion): boolean {
@@ -10,6 +11,8 @@ function isMissingKey(q: QuizQuestion): boolean {
   if (isFreeResponseType(q.type)) return false;
   if (q.type === 'MA')
     return multiAnswerCorrectOptions(q.correctAnswer).length === 0;
+  if (q.type === 'Categorize')
+    return parseCategorizeAnswer(q.correctAnswer).every((p) => !p.category);
   if (isMultiBlank(q))
     return splitBlanks(q.correctAnswer).some((a) => !a.trim());
   return !q.correctAnswer?.trim();

@@ -3706,7 +3706,8 @@
       "matching": "Matching",
       "ordering": "Ordering",
       "chooseAll": "Choose All That Apply",
-      "freeResponse": "Free Response"
+      "freeResponse": "Free Response",
+      "categorize": "Categorize"
     },
     "answer": {
       "label": "Your answer",
@@ -3785,6 +3786,12 @@
     "dropZoneFor": "Drop zone for {{term}}",
     "thisTerm": "this term",
     "allOptionsPlaced": "All options placed.",
+    "cardBank": "Cards",
+    "inCardBank": "{{name}}, in card bank",
+    "inCategory": "{{name}}, in {{category}}",
+    "putInCategory": "Put card in {{category}}",
+    "returnToCards": "Move card back to Cards",
+    "allCardsPlaced": "All cards placed.",
     "ordering": {
       "position": "position {{n}}",
       "emptySlot": "Empty drop zone, {{position}}",

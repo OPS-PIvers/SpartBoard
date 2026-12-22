@@ -1,4 +1,5 @@
 import { parseCalcSpec } from './quizCalculated';
+import { categoriesOf, parseCategorizeAnswer } from './quizCategorize';
 import { inEditorOrder, keepsOptionOrder } from './quizChoiceOrder';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
@@ -279,6 +280,7 @@ interface KeyQuestion {
   optionOrder?: unknown;
   keepOptionOrder?: unknown;
   matchingDistractors?: string[];
+  categories?: string[];
   orderingImages?: string[];
   answerImages?: { text?: unknown; url?: unknown }[];
   matchingTermImages?: { text?: unknown; url?: unknown }[];
@@ -446,6 +448,7 @@ function publicImageOnlyAnswers(
     [base.matchingLeft, base.matchingLeftImages],
     [base.matchingRight, base.matchingRightImages],
     [base.orderingItems, base.orderingImages],
+    [base.categoryCards, base.categoryCardImages],
   ];
   const shown = (text: string) =>
     pairs.some(
@@ -522,6 +525,14 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
     if (leftImages) base.matchingLeftImages = leftImages;
     const rightImages = imagesForLabels(right, q.answerImages);
     if (rightImages) base.matchingRightImages = rightImages;
+  } else if (q.type === 'Categorize') {
+    const cards = shuffled(
+      parseCategorizeAnswer(q.correctAnswer ?? '').map((p) => p.card)
+    );
+    base.categories = categoriesOf(q).map((c) => c.trim());
+    base.categoryCards = cards;
+    const images = imagesForLabels(cards, q.answerImages);
+    if (images) base.categoryCardImages = images;
   } else if (q.type === 'Ordering') {
     const items = (q.correctAnswer ?? '').split('|');
     const order = shuffled(items.map((_, i) => i));

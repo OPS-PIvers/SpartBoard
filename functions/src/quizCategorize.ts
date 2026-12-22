@@ -18,6 +18,34 @@ export function parseCategorizeAnswer(raw: string): CategorizePair[] {
     .filter((pair) => pair.card !== '');
 }
 
+export const MIN_CATEGORIES = 2;
+export const MAX_CATEGORIES = 4;
+
+export function joinCategorizeAnswer(pairs: readonly CategorizePair[]): string {
+  return pairs.map((pair) => `${pair.card}:${pair.category}`).join('|');
+}
+
+export function categoriesOf(question: {
+  categories?: unknown;
+  correctAnswer?: unknown;
+}): string[] {
+  const listed = Array.isArray(question.categories)
+    ? question.categories.filter(
+        (c): c is string => typeof c === 'string' && c.trim() !== ''
+      )
+    : [];
+  if (listed.length > 0) return listed;
+  const key =
+    typeof question.correctAnswer === 'string' ? question.correctAnswer : '';
+  return [
+    ...new Set(
+      parseCategorizeAnswer(key)
+        .map((pair) => pair.category)
+        .filter(Boolean)
+    ),
+  ];
+}
+
 export interface CategorizeScore {
   right: number;
   extras: number;

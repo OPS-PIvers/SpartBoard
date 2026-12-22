@@ -76,7 +76,15 @@ export interface QuizReadAloudSettings {
 export type QuizReadAloudPart =
   | { kind: 'question' }
   | { kind: 'choice'; index: number }
-  | { kind: 'matchingLeft' | 'matchingRight' | 'orderingItem'; index: number }
+  | {
+      kind:
+        | 'matchingLeft'
+        | 'matchingRight'
+        | 'orderingItem'
+        | 'categoryName'
+        | 'categoryCard';
+      index: number;
+    }
   | { kind: 'stimulus'; stimulusId: string }
   | { kind: 'whole' };
 
@@ -173,6 +181,8 @@ interface SessionQuestion {
   matchingLeft?: unknown;
   matchingRight?: unknown;
   orderingItems?: unknown;
+  categories?: unknown;
+  categoryCards?: unknown;
   stimulusIds?: unknown;
   modifiedStimulusIds?: unknown;
   modifiedLevel2?: unknown;
@@ -354,6 +364,10 @@ export function partKey(questionId: string, part: QuizReadAloudPart): string {
       return `q:${questionId}:right:${part.index}`;
     case 'orderingItem':
       return `q:${questionId}:item:${part.index}`;
+    case 'categoryName':
+      return `q:${questionId}:cat:${part.index}`;
+    case 'categoryCard':
+      return `q:${questionId}:card:${part.index}`;
     case 'whole':
       return `q:${questionId}:whole`;
     case 'stimulus':
@@ -419,6 +433,10 @@ export function wholeSubParts(question: SessionQuestion): SubPart[] {
   }
   if (question.type === 'Ordering')
     add('orderingItem', strings(question.orderingItems));
+  if (question.type === 'Categorize') {
+    add('categoryName', strings(question.categories));
+    add('categoryCard', strings(question.categoryCards));
+  }
   return out;
 }
 
@@ -458,6 +476,14 @@ export function resolvePartText(
       return question.type === 'Ordering'
         ? single(question.orderingItems, part.index)
         : null;
+    case 'categoryName':
+      return question.type === 'Categorize'
+        ? single(question.categories, part.index)
+        : null;
+    case 'categoryCard':
+      return question.type === 'Categorize'
+        ? single(question.categoryCards, part.index)
+        : null;
     case 'whole': {
       const parts = wholeSubParts(question);
       return parts.length > 0 ? parts : null;
@@ -472,6 +498,8 @@ const LOCALIZED_ARRAY_FIELDS = [
   'matchingLeft',
   'matchingRight',
   'orderingItems',
+  'categories',
+  'categoryCards',
 ] as const;
 
 export function localizedSessionQuestion(
@@ -543,7 +571,10 @@ export function enumerateParts(session: Record<string, unknown>): {
       resolvePartText(q, { kind: 'question' })
     );
     const listed = (
-      kind: 'choice' | 'matchingLeft' | 'matchingRight' | 'orderingItem',
+      kind: Exclude<
+        QuizReadAloudPart['kind'],
+        'question' | 'whole' | 'stimulus'
+      >,
       items: unknown
     ) => {
       strings(items).forEach((_item, index) => {
@@ -557,6 +588,10 @@ export function enumerateParts(session: Record<string, unknown>): {
       listed('matchingRight', q.matchingRight);
     }
     if (q.type === 'Ordering') listed('orderingItem', q.orderingItems);
+    if (q.type === 'Categorize') {
+      listed('categoryName', q.categories);
+      listed('categoryCard', q.categoryCards);
+    }
     const whole = wholeSubParts(q);
     if (whole.length > 1) push(partKey(q.id, { kind: 'whole' }), whole);
   }
@@ -753,6 +788,8 @@ export function parsePart(raw: unknown): QuizReadAloudPart {
     case 'matchingLeft':
     case 'matchingRight':
     case 'orderingItem':
+    case 'categoryName':
+    case 'categoryCard':
       if (index === null)
         throw new HttpsError('invalid-argument', 'Part index required.');
       return { kind: p.kind, index };

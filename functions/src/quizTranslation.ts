@@ -14,6 +14,7 @@ import {
   hashQuestionForTranslation,
   type HashableQuestion,
 } from './quizTranslationHash';
+import { categoriesOf, parseCategorizeAnswer } from './quizCategorize';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { generateAi } from './aiRouter';
 import { assertAiTeacherCaller } from './aiCallerGate';
@@ -106,6 +107,9 @@ export function restoreImageOnlyLabels(
     ...(t.orderingItems
       ? { orderingItems: keep(orderingItems(q), t.orderingItems) }
       : {}),
+    ...(t.categoryCards
+      ? { categoryCards: keep(categorizeCards(q), t.categoryCards) }
+      : {}),
   };
 }
 
@@ -117,6 +121,8 @@ export interface QuestionTranslation {
   matchingRight?: string[];
   matchingDistractors?: string[];
   orderingItems?: string[];
+  categories?: string[];
+  categoryCards?: string[];
   placeholder?: string;
   rubricSnapshot?: TranslatableRubric;
 }
@@ -399,6 +405,9 @@ export function parseMatchingPairs(
 export const orderingItems = (q: TranslatableQuestion): string[] =>
   (q.correctAnswer ?? '').split('|').filter(Boolean);
 
+export const categorizeCards = (q: TranslatableQuestion): string[] =>
+  parseCategorizeAnswer(q.correctAnswer ?? '').map((pair) => pair.card);
+
 const FIB_BLANK_RE = /_{2,}/g;
 const FIB_TOKEN_RE = /\[\[\d+\]\]/g;
 
@@ -443,6 +452,7 @@ function isMultiAnswer(type: string): boolean {
 }
 const isMatching = (type: string) => type === 'Matching';
 const isOrdering = (type: string) => type === 'Ordering';
+const isCategorize = (type: string) => type === 'Categorize';
 const isMultipleChoice = (type: string) => type === 'MC' || type === 'MA';
 const isFreeResponse = (type: string) => type === 'free-response';
 
@@ -511,6 +521,23 @@ export function validateQuizTranslation(
         return `Question ${id}: ordering strings may not contain "|" or ":".`;
     }
 
+    if (isCategorize(q.type)) {
+      const categories = categoriesOf(q);
+      const cards = categorizeCards(q);
+      if ((t.categories?.length ?? 0) !== categories.length)
+        return `Question ${id}: expected ${categories.length} categories, got ${t.categories?.length ?? 0}.`;
+      if ((t.categoryCards?.length ?? 0) !== cards.length)
+        return `Question ${id}: expected ${cards.length} categoryCards, got ${t.categoryCards?.length ?? 0}.`;
+      if (
+        hasForbiddenChar([...(t.categories ?? []), ...(t.categoryCards ?? [])])
+      )
+        return `Question ${id}: categorize strings may not contain "|" or ":".`;
+      const distinct = (values: string[]) =>
+        new Set(values.map(normalizeAnswer)).size === values.length;
+      if (!distinct(t.categories ?? []) || !distinct(t.categoryCards ?? []))
+        return `Question ${id}: translated categories and cards are not mutually distinct.`;
+    }
+
     if (isFillInTheBlank(q.type)) {
       const expected = tokenizeFibStem(q.text ?? '');
       if (sortedTokens(t.text) !== sortedTokens(expected.text))
@@ -566,6 +593,8 @@ export function buildQuizTranslationResponseSchema(): Schema {
             matchingRight: stringArray,
             matchingDistractors: stringArray,
             orderingItems: stringArray,
+            categories: stringArray,
+            categoryCards: stringArray,
             placeholder: { type: Type.STRING },
             rubric: {
               type: Type.OBJECT,
@@ -621,7 +650,7 @@ export function buildSystemInstruction(
     'Preserve numbers, units, code, LaTeX and markup verbatim.',
     'Keep every array the same length and the same order as the input array it mirrors.',
     'Multiple-choice options must remain mutually distinct after translation.',
-    'Never introduce the characters "|" or ":" into matching or ordering strings.',
+    'Never introduce the characters "|" or ":" into matching, ordering or categorize strings.',
     'Fill-in-the-blank stems contain blank tokens like [[1]]. Reproduce every token verbatim, exactly once, adding none and dropping none; place each where the blank belongs in the target language.',
     'For a fill-in-the-blank question also translate "answer" — the accepted answer a student types.',
     'When a fill-in-the-blank "answer" lists one answer per blank separated by " | ", keep the same number of answers in the same order, separated by " | ".',
@@ -670,6 +699,12 @@ export function buildTranslationPrompt(
         ...(isOrdering(q.type)
           ? { orderingItems: orderingItems(q).map(mask) }
           : {}),
+        ...(isCategorize(q.type)
+          ? {
+              categories: categoriesOf(q),
+              categoryCards: categorizeCards(q).map(mask),
+            }
+          : {}),
         ...(q.placeholder ? { placeholder: q.placeholder } : {}),
         ...(q.rubricSnapshot ? { rubric: q.rubricSnapshot } : {}),
       };
@@ -708,6 +743,12 @@ function pickForType(
     return {
       text,
       ...(q.orderingItems ? { orderingItems: q.orderingItems } : {}),
+    };
+  if (isCategorize(type))
+    return {
+      text,
+      ...(q.categories ? { categories: q.categories } : {}),
+      ...(q.categoryCards ? { categoryCards: q.categoryCards } : {}),
     };
   if (isFillInTheBlank(type))
     return {

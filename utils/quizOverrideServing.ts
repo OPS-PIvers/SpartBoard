@@ -116,6 +116,8 @@ const LOCALIZED_ARRAY_FIELDS = [
   'matchingLeft',
   'matchingRight',
   'orderingItems',
+  'categories',
+  'categoryCards',
 ] as const;
 
 export function serveLocalizedQuestion(

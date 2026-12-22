@@ -106,7 +106,11 @@ import {
   QuestionExplanationField,
   QuestionTypeSelect,
 } from './QuestionFields';
-import { questionTypeChangeUpdates } from './questionFieldUpdates';
+import {
+  QUESTION_TYPES,
+  questionTypeChangeUpdates,
+} from './questionFieldUpdates';
+import { CategorizeEditor } from './CategorizeEditor';
 import { MetaInlineContext } from '@/components/common/metaInlineContext';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { withOwnCriterionIds } from '@/utils/rubricOverrideResolution';
@@ -141,6 +145,11 @@ interface PaneProps {
 const EMPTY_DISTRACTORS: readonly string[] = Object.freeze([]);
 
 const getEntryId = (e: QuizOrderEntry) => e.id;
+
+const ALL_QUESTION_TYPES = QUESTION_TYPES.map((t) => t.value);
+const BASE_QUESTION_TYPES = ALL_QUESTION_TYPES.filter(
+  (t) => t !== 'Categorize'
+);
 
 const TYPE_BADGE: Record<QuizQuestionType, string> = {
   MC: 'bg-blue-100 text-blue-700',
@@ -1228,6 +1237,11 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
             <label className={labelClass}>Type</label>
             <QuestionTypeSelect
               question={q}
+              types={
+                canAccessFeature('quiz-categorize') || q.type === 'Categorize'
+                  ? ALL_QUESTION_TYPES
+                  : BASE_QUESTION_TYPES
+              }
               onSelect={(nextType) => {
                 const updates = questionTypeChangeUpdates(q, nextType, {
                   mediaResponseAllowed,
@@ -1330,16 +1344,19 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
 
         {(q.type === 'Matching' ||
           q.type === 'Ordering' ||
+          q.type === 'Categorize' ||
           isMultiBlank(q)) && (
           <div className="flex items-start gap-2">
             <label
               className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-300 rounded-lg cursor-pointer select-none shrink-0"
               title={
-                q.type === 'Matching'
-                  ? 'Award partial points based on the number of correct pairs.'
-                  : q.type === 'FIB'
-                    ? 'Award points for each blank filled in correctly.'
-                    : 'Award partial points based on the longest correctly-ordered sequence.'
+                q.type === 'Categorize'
+                  ? 'Award partial points for each card in the right category.'
+                  : q.type === 'Matching'
+                    ? 'Award partial points based on the number of correct pairs.'
+                    : q.type === 'FIB'
+                      ? 'Award points for each blank filled in correctly.'
+                      : 'Award partial points based on the longest correctly-ordered sequence.'
               }
             >
               <Checkbox
@@ -1398,6 +1415,13 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
               q.matchingDistractors ?? (EMPTY_DISTRACTORS as string[])
             }
             onChange={handleMatchingChange}
+          />
+        ) : q.type === 'Categorize' ? (
+          <CategorizeEditor
+            key={`${q.id}:categorize`}
+            question={q}
+            onChange={(updates) => updateQuestion(q.id, updates)}
+            onUploadImage={uploadAnswerImage}
           />
         ) : q.type === 'Ordering' ? (
           <OrderingAnswerEditor

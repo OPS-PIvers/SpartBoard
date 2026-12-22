@@ -1,3 +1,4 @@
+import { formatCategorizeAnswer } from '@/utils/quizAnswerDisplay';
 import { formatScore } from '@/utils/formatScore';
 import { plainMathText, plainPromptText } from '@/utils/promptMath';
 import type {
@@ -130,6 +131,8 @@ export function formatQuizAnswerText(
           : `${pair.slice(0, sep)} → ${pair.slice(sep + 1)}`;
       })
       .join('; ');
+  } else if (raw && question.type === 'Categorize') {
+    text = formatCategorizeAnswer(raw);
   } else if (raw && question.type === 'Ordering') {
     text = raw
       .split('|')

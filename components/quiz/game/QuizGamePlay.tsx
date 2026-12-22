@@ -79,6 +79,8 @@ import { pictureOnlyName } from '../pictureOnlyName';
 import { AnswerPictureText } from '../AnswerPictureText';
 import { publicImageOnlyPictures } from '@/utils/quizAnswerImages';
 import { MatchingResponseInput } from '../MatchingResponseInput';
+import { CategorizeResponseInput } from '../CategorizeResponseInput';
+import { formatCategorizeAnswer } from '@/utils/quizAnswerDisplay';
 import { OrderingResponseInput } from '../OrderingResponseInput';
 import { loadGamePicks, saveGamePicks } from './gamePicks';
 import { effectivePageProtections } from '@/utils/pageProtections';
@@ -172,10 +174,12 @@ function formatCorrectAnswer(
       .join(', ');
   if (type === 'Ordering' || type === 'MA') return raw.split('|').join(', ');
   if (type === 'FIB') return formatRevealedAnswer(raw);
+  if (type === 'Categorize') return formatCategorizeAnswer(raw);
   return raw;
 }
 
 const structuredComplete = (q: QuizPublicQuestion, answer: string): boolean => {
+  if (q.type === 'Categorize') return answer !== '';
   const items =
     q.type === 'Matching' ? (q.matchingLeft ?? []) : (q.orderingItems ?? []);
   const segments = answer.split('|');
@@ -717,7 +721,9 @@ const GameQuestion: React.FC<{
   const answer =
     question.type === 'FIB' ? cleanBlankAnswer(draft) : draft.trim();
   const ready =
-    question.type === 'Matching' || question.type === 'Ordering'
+    question.type === 'Matching' ||
+    question.type === 'Ordering' ||
+    question.type === 'Categorize'
       ? structuredComplete(question, draft)
       : answer.length > 0;
   const choices = question.choices ?? [];
@@ -910,6 +916,16 @@ const GameQuestion: React.FC<{
 
       {question.type === 'Matching' && (
         <MatchingResponseInput
+          question={question}
+          savedAnswer={null}
+          onChange={onDraft}
+          disabled={submitting}
+          light
+          sideBank={false}
+        />
+      )}
+      {question.type === 'Categorize' && (
+        <CategorizeResponseInput
           question={question}
           savedAnswer={null}
           onChange={onDraft}

@@ -37,6 +37,10 @@ export const QUESTION_TYPES: {
     label: 'Ordering',
   },
   {
+    value: 'Categorize',
+    label: 'Categorize',
+  },
+  {
     value: 'free-response',
     label: 'Free Response',
   },
@@ -99,6 +103,8 @@ export function questionTypeChangeUpdates(
         ? joinBlanks(Array(countTextBlanks(q.text)).fill(''))
         : '',
     matchingDistractors: undefined,
+    categories:
+      nextType === 'Categorize' ? ['Category 1', 'Category 2'] : undefined,
     orderingImages: undefined,
     answerImages: undefined,
     matchingTermImages: undefined,

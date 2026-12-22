@@ -1,13 +1,20 @@
 import type { LocalizedQuestionStrings, QuizPublicQuestion } from '@/types';
 
 type ArrayField =
-  'choices' | 'matchingLeft' | 'matchingRight' | 'orderingItems';
+  | 'choices'
+  | 'matchingLeft'
+  | 'matchingRight'
+  | 'orderingItems'
+  | 'categories'
+  | 'categoryCards';
 
 const ARRAY_FIELDS: ArrayField[] = [
   'choices',
   'matchingLeft',
   'matchingRight',
   'orderingItems',
+  'categories',
+  'categoryCards',
 ];
 
 export function applyLocalizedStrings(

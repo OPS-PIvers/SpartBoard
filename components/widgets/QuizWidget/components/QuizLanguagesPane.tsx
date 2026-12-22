@@ -1,3 +1,4 @@
+import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
 import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { imageOnlyPictures } from '@/utils/quizAnswerImages';
@@ -336,7 +337,13 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
   const edit = (patch: Partial<QuestionTranslation>) =>
     api.editQuestion(selectedLocale, question.id, patch);
   const editArray = (
-    field: 'choices' | 'matchingLeft' | 'matchingRight' | 'orderingItems',
+    field:
+      | 'choices'
+      | 'matchingLeft'
+      | 'matchingRight'
+      | 'orderingItems'
+      | 'categories'
+      | 'categoryCards',
     index: number,
     value: string
   ) => {
@@ -450,6 +457,26 @@ export const QuizLanguagesDetailPane: React.FC<QuizLanguagesPaneProps> = ({
               </React.Fragment>
             );
           })}
+        {question.type === 'Categorize' && (
+          <>
+            {categoriesOf(question).map((category, i) =>
+              row(
+                `category-${i}`,
+                category,
+                entry?.categories?.[i] ?? '',
+                (value) => editArray('categories', i, value)
+              )
+            )}
+            {parseCategorizeAnswer(question.correctAnswer).map((pair, i) =>
+              row(
+                `card-${i}`,
+                pair.card,
+                entry?.categoryCards?.[i] ?? '',
+                (value) => editArray('categoryCards', i, value)
+              )
+            )}
+          </>
+        )}
         {question.type === 'FIB' && (
           <>
             <SectionLabel

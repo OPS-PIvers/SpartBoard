@@ -3584,7 +3584,9 @@ const QuestionDrilldownPanel: React.FC<{
                 }}
               >
                 {distribution.kind === 'pairs'
-                  ? 'Pairs matched correctly'
+                  ? distribution.cards
+                    ? 'Cards sorted correctly'
+                    : 'Pairs matched correctly'
                   : distribution.kind === 'orders'
                     ? 'Most common wrong orders'
                     : 'Answers'}

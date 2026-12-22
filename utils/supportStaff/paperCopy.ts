@@ -1,3 +1,4 @@
+import { joinCategorizeAnswer } from '@/utils/quizCategorize';
 import { modificationLevelOf } from '@/utils/quizModificationLevels';
 import type {
   ClassRoster,
@@ -60,6 +61,19 @@ function printQuestion(q: QuizPublicQuestion): QuizQuestion {
       incorrectAnswers: [],
       matchingDistractors: right.slice(left.length),
       ...(termImages.length ? { matchingTermImages: termImages } : {}),
+      ...(answerImages.length ? { answerImages } : {}),
+    };
+  }
+  if (q.type === 'Categorize') {
+    const cards = q.categoryCards ?? [];
+    const answerImages = pictures(cards, q.categoryCardImages);
+    return {
+      ...base,
+      categories: q.categories ?? [],
+      correctAnswer: joinCategorizeAnswer(
+        cards.map((card) => ({ card, category: '' }))
+      ),
+      incorrectAnswers: [],
       ...(answerImages.length ? { answerImages } : {}),
     };
   }

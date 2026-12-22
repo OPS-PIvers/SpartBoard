@@ -56,6 +56,7 @@ export interface QuizExportQuestion {
   choices: string[];
   choicePictures?: (ChoicePicture | null)[];
   terms?: string[];
+  categories?: string[];
   lines?: string[];
   answer: string;
   explanation?: string;
@@ -207,11 +208,14 @@ export function quizExportQuestion(
     case 'Categorize': {
       const pairs = parseCategorizeAnswer(q.correctAnswer);
       const categories = categoriesOf(q);
+      const choices = seededShuffle(pairs.map((p) => p.card));
+      const pictures = choicePicturesFor(q, choices);
       return {
         ...base,
         instruction: 'Sort these into the categories.',
-        lines: [`Categories: ${categories.map(plainMathText).join(', ')}`],
-        choices: seededShuffle(pairs.map((p) => p.card)),
+        categories,
+        choices,
+        ...(pictures ? { choicePictures: pictures } : {}),
         answer: categories
           .map(
             (category) =>
@@ -344,6 +348,13 @@ function questionHtml(
   const lines = (q.lines ?? [])
     .map((l) => `<p class="group-line">${escapeHtml(plainMathText(l))}</p>`)
     .join('');
+  const table = q.categories
+    ? `<table class="cats"><tr>${q.categories
+        .map((c) => `<th>${choiceHtml(c, null)}</th>`)
+        .join(
+          ''
+        )}</tr><tr>${q.categories.map(() => '<td></td>').join('')}</tr></table>`
+    : '';
   const body = q.terms
     ? `<div class="match"><ol class="c terms">${q.terms
         .map(
@@ -352,7 +363,7 @@ function questionHtml(
         )
         .join('')}</ol>${lettersHtml(q.choices)}</div>`
     : q.choices.length
-      ? lettersHtml(q.choices, q.choicePictures)
+      ? `${lettersHtml(q.choices, q.choicePictures)}${table}`
       : '';
   const tall = placed?.stimuli?.some(
     (s) => s.kind === 'pages' || s.kind === 'image'
@@ -382,6 +393,9 @@ const EXPORT_STYLES = `
   .key .why { margin: 1mm 0 0; font-size: 10pt; white-space: pre-wrap; }
   .key .muted { color: #555; font-style: italic; }
   .bank { margin: 0 0 4mm; font-style: italic; }
+  table.cats { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 2mm 0 0; break-inside: avoid; }
+  table.cats th, table.cats td { border: 0.3mm solid #000; padding: 1.5mm 2mm; overflow-wrap: anywhere; }
+  table.cats td { height: 35mm; }
 `;
 
 export function buildQuizExportHtml(
@@ -459,6 +473,9 @@ const choicesText = (q: QuizExportQuestion): string => {
   return [
     ...(q.instruction ? [q.instruction] : []),
     ...terms,
+    ...(q.categories
+      ? [`Categories: ${q.categories.map(plainMathText).join(', ')}`]
+      : []),
     ...letteredLines,
     ...(q.lines ?? []).map(plainMathText),
   ].join('\n');

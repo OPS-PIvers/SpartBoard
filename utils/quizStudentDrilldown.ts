@@ -1,3 +1,4 @@
+import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
 import { imageOnlyPictures, type AnswerPicture } from './quizAnswerImages';
 import { promptLabel } from '@/utils/quizPromptText';
 import {
@@ -60,6 +61,7 @@ export interface StudentQuestionLine {
   explanation?: RevealedExplanations[string];
   options?: StudentOptionLine[];
   pairs?: StudentMatchPair[];
+  categories?: string[];
   order?: { given: string[]; expected: string[] };
   answerHtml?: string;
   writtenGrade?: WrittenAnswerGrade;
@@ -192,6 +194,23 @@ function matchPairs(q: QuizQuestion, answer: string): StudentMatchPair[] {
     });
 }
 
+function categorizePairs(q: QuizQuestion, answer: string): StudentMatchPair[] {
+  const given = new Map<string, string>();
+  for (const { card, category } of parseCategorizeAnswer(answer)) {
+    const key = normalizeAnswer(card);
+    if (category && !given.has(key)) given.set(key, category);
+  }
+  return parseCategorizeAnswer(q.correctAnswer).map((pair) => {
+    const answered = given.get(normalizeAnswer(pair.card)) ?? '';
+    return {
+      term: pair.card,
+      given: answered,
+      expected: pair.category,
+      correct: same(answered, pair.category),
+    };
+  });
+}
+
 function recordedKind(
   entry: Parameters<typeof formatQuizAnswerText>[1]
 ): 'audio' | 'video' | undefined {
@@ -246,6 +265,7 @@ export function computeStudentDrilldown(
       | 'explanation'
       | 'options'
       | 'pairs'
+      | 'categories'
       | 'order'
       | 'answerHtml'
       | 'writtenGrade'
@@ -301,6 +321,9 @@ export function computeStudentDrilldown(
       base.options = multiAnswerOptionLines(q, answer);
     } else if (q.type === 'Matching') {
       base.pairs = matchPairs(q, answer);
+    } else if (q.type === 'Categorize') {
+      base.categories = categoriesOf(q).map((c) => c.trim());
+      base.pairs = categorizePairs(q, answer);
     } else if (q.type === 'Ordering') {
       base.order = {
         given: answer ? answer.split('|') : [],

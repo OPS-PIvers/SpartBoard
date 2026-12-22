@@ -383,6 +383,32 @@ function matchingAnswer(
   return `<ul class="pairs">${rows}</ul>`;
 }
 
+function categorizeAnswer(
+  line: StudentQuestionLine,
+  options: QuizResultsPrintOptions,
+  showKey: boolean
+): string {
+  const pairs = line.pairs ?? [];
+  const groups = [...(line.categories ?? []), ''].flatMap((category) => {
+    const cards = pairs.filter((p) => p.given === category);
+    if (category === '' && !cards.some((p) => p.given || p.expected)) return [];
+    const list = cards
+      .filter((p) => p.given || p.expected)
+      .map((p) => {
+        const mark = options.markAnswers ? ` ${tick(p.correct)}` : '';
+        const key =
+          showKey && !p.correct
+            ? ` <span class="key">(correct: ${p.expected ? answerTextHtml(p.expected, line) : 'no category'})</span>`
+            : '';
+        return `${answerTextHtml(p.term, line)}${mark}${key}`;
+      })
+      .join(', ');
+    const label = category ? answerTextHtml(category, line) : 'Not placed';
+    return [`<li>${label}: ${list || '<em>no cards</em>'}</li>`];
+  });
+  return `<ul class="pairs">${groups.join('')}</ul>`;
+}
+
 const numbered = (items: readonly string[], line: StudentQuestionLine) =>
   items.map((item, i) => `${i + 1}. ${answerTextHtml(item, line)}`).join('; ');
 
@@ -622,6 +648,8 @@ function answerBlock(
   if (line.type === 'MC' || line.type === 'MA')
     return mcAnswer(line, student, options, showKey, compactMarks);
   if (line.type === 'Matching') return matchingAnswer(line, options, showKey);
+  if (line.type === 'Categorize')
+    return categorizeAnswer(line, options, showKey);
   if (line.type === 'Ordering' && line.order) {
     const given =
       line.order.given.length > 0

@@ -18,6 +18,8 @@ export function estimateReadAloudPartCount(
     matchingLeft?: unknown;
     matchingRight?: unknown;
     orderingItems?: unknown;
+    categories?: unknown;
+    categoryCards?: unknown;
   }[]
 ): number {
   const len = (value: unknown): number =>
@@ -29,7 +31,9 @@ export function estimateReadAloudPartCount(
       len(q.choices) +
       len(q.matchingLeft) +
       len(q.matchingRight) +
-      len(q.orderingItems),
+      len(q.orderingItems) +
+      len(q.categories) +
+      len(q.categoryCards),
     0
   );
 }

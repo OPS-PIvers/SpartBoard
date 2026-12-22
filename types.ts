@@ -8123,7 +8123,15 @@ export interface QuizTranslationSettings {
 export type QuizReadAloudPart =
   | { kind: 'question' }
   | { kind: 'choice'; index: number }
-  | { kind: 'matchingLeft' | 'matchingRight' | 'orderingItem'; index: number }
+  | {
+      kind:
+        | 'matchingLeft'
+        | 'matchingRight'
+        | 'orderingItem'
+        | 'categoryName'
+        | 'categoryCard';
+      index: number;
+    }
   | { kind: 'stimulus'; stimulusId: string }
   | { kind: 'whole' };
 
