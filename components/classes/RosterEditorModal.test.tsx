@@ -12,17 +12,17 @@ import {
   type DialogContextValue,
 } from '@/context/DialogContextValue';
 
-const pushTeacherEdits = vi.hoisted(() =>
-  vi.fn().mockResolvedValue({ sent: 1, failed: 0 })
-);
-vi.mock('@/utils/supportStaff/sharedAccommodations', async (original) => ({
-  ...(await original<
-    typeof import('@/utils/supportStaff/sharedAccommodations')
-  >()),
-  pushTeacherEdits,
+const saveShared = vi.hoisted(() => vi.fn());
+vi.mock('firebase/functions', async (original) => ({
+  ...(await original<typeof import('firebase/functions')>()),
+  httpsCallable: () => saveShared,
 }));
 vi.mock('@/hooks/useTeacherSharedAccommodations', () => {
-  const sets = {};
+  const none = { wide: null, cls: null };
+  const sets = {
+    c1: { 'src-1': none, 'src-2': none },
+    t1: { 'test:old@x.org': none, 'test:new@x.org': none },
+  };
   return { useTeacherSharedAccommodations: () => sets };
 });
 vi.mock('@/context/AuthContextValue', async (original) => {
@@ -1607,50 +1607,6 @@ describe('RosterEditorModal with changes made elsewhere', () => {
     ).toBeInTheDocument();
   });
 
-  it('shares the accommodation change after the class list updates mid-save', async () => {
-    const user = userEvent.setup();
-    const before: ClassRoster = {
-      ...existing,
-      defaultOverridesByStudentId: { s1: { timeMultiplier: 2 } },
-    };
-    let show: (roster: ClassRoster) => void = () => undefined;
-    const onSave = vi.fn(async () => {
-      act(() => show({ ...before, defaultOverridesByStudentId: {} }));
-      await Promise.resolve();
-    });
-    const ui = (roster: ClassRoster) => (
-      <RosterEditorModal
-        isOpen
-        roster={roster}
-        onClose={vi.fn()}
-        onSave={onSave}
-      />
-    );
-    const view = render(ui(before));
-    show = (roster) => view.rerender(ui(roster));
-    await user.click(screen.getByRole('tab', { name: /accommodations/i }));
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Edit accommodations for Smith, Alice',
-      })
-    );
-    await user.click(
-      within(screen.getByRole('radiogroup', { name: 'Time limit' })).getByRole(
-        'radio',
-        { name: 'Same as class' }
-      )
-    );
-    await user.click(back());
-    await waitFor(() =>
-      expect(pushTeacherEdits).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.anything(),
-        { s1: { timeMultiplier: 2 } },
-        {}
-      )
-    );
-  });
-
   it('keeps an edit reverted while its save is still running', async () => {
     const user = userEvent.setup();
     const before: ClassRoster = {
@@ -1694,5 +1650,180 @@ describe('RosterEditorModal with changes made elsewhere', () => {
     expect(
       screen.getByRole('tab', { name: /accommodations \(1\)/i })
     ).toBeInTheDocument();
+  });
+});
+
+describe('RosterEditorModal support staff sharing', () => {
+  const linked: ClassRoster = {
+    id: 'r1',
+    name: 'Linked Class',
+    classlinkClassId: 'c1',
+    students: [
+      {
+        id: 's1',
+        firstName: 'Alice',
+        lastName: 'Smith',
+        pin: '01',
+        classLinkSourcedId: 'src-1',
+      },
+      {
+        id: 's2',
+        firstName: 'Bo',
+        lastName: 'Jones',
+        pin: '02',
+        classLinkSourcedId: 'src-2',
+      },
+    ],
+    defaultOverridesByStudentId: {
+      s1: { timeMultiplier: 2 },
+      s2: { timeMultiplier: 2 },
+    },
+    driveFileId: null,
+    studentCount: 2,
+    createdAt: 1,
+  };
+
+  const setup = (roster: ClassRoster = linked) => {
+    saveShared.mockReset();
+    saveShared.mockResolvedValue({ data: {} });
+    const onClose = vi.fn();
+    let current = roster;
+    let show: (next: ClassRoster) => void = () => undefined;
+    const onSave = vi.fn(
+      async (
+        name: string,
+        students: Student[],
+        _groups?: ClassRoster['groups'],
+        overrides?: ClassRoster['defaultOverridesByStudentId']
+      ) => {
+        current = {
+          ...current,
+          name,
+          students,
+          ...(overrides ? { defaultOverridesByStudentId: overrides } : {}),
+        };
+        act(() => show(current));
+        await Promise.resolve();
+      }
+    );
+    const ui = (next: ClassRoster) => (
+      <RosterEditorModal
+        isOpen
+        roster={next}
+        onClose={onClose}
+        onSave={onSave}
+      />
+    );
+    const view = render(ui(roster));
+    show = (next) => view.rerender(ui(next));
+    return { onSave, onClose, show: (next: ClassRoster) => show(next) };
+  };
+
+  const back = () =>
+    screen.getByRole('button', { name: /^back to my classes$/i });
+
+  const clearTimeLimit = async (
+    user: ReturnType<typeof userEvent.setup>,
+    name: string
+  ) => {
+    await user.click(screen.getByRole('tab', { name: /accommodations/i }));
+    await user.click(
+      screen.getByRole('button', { name: `Edit accommodations for ${name}` })
+    );
+    await user.click(
+      within(screen.getByRole('radiogroup', { name: 'Time limit' })).getByRole(
+        'radio',
+        { name: 'Same as class' }
+      )
+    );
+  };
+
+  const cleared = (studentSourcedId: string) =>
+    expect.objectContaining({
+      studentSourcedId,
+      clear: ['timeMultiplier'],
+    }) as unknown;
+
+  it('shares a change after the class list updates during the save', async () => {
+    const user = userEvent.setup();
+    const { onClose } = setup();
+    await clearTimeLimit(user, 'Smith, Alice');
+    await user.click(back());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(saveShared.mock.calls).toEqual([[cleared('src-1')]]);
+  });
+
+  it('pushes no clear for a student removed from the class', async () => {
+    const user = userEvent.setup();
+    const { onSave, onClose } = setup();
+    await user.click(
+      screen.getAllByRole('button', { name: /remove student/i })[0]
+    );
+    await clearTimeLimit(user, 'Jones, Bo');
+    await user.click(back());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSave).toHaveBeenCalled();
+    expect(saveShared.mock.calls).toEqual([[cleared('src-2')]]);
+  });
+
+  it('sends a failed share again when the class is closed', async () => {
+    const user = userEvent.setup();
+    const { onClose } = setup();
+    saveShared.mockRejectedValueOnce(new Error('offline'));
+    await clearTimeLimit(user, 'Smith, Alice');
+    expect(
+      await screen.findByText(/support staff did not save/i, undefined, {
+        timeout: 4000,
+      })
+    ).toBeInTheDocument();
+    expect(saveShared).toHaveBeenCalledTimes(1);
+    await user.click(back());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(saveShared.mock.calls).toEqual([
+      [cleared('src-1')],
+      [cleared('src-1')],
+    ]);
+  });
+
+  it('keys the share on the email being saved', async () => {
+    const user = userEvent.setup();
+    const { onClose } = setup({
+      ...linked,
+      classlinkClassId: undefined,
+      testClassId: 't1',
+      students: [
+        {
+          id: 's1',
+          firstName: 'Alice',
+          lastName: 'Smith',
+          pin: '01',
+          email: 'old@x.org',
+        },
+      ],
+    });
+    await toggleColumn(user, /email/i);
+    const email = screen.getByDisplayValue('old@x.org');
+    await user.clear(email);
+    await user.type(email, 'new@x.org');
+    await clearTimeLimit(user, 'Smith, Alice');
+    await user.click(back());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(saveShared).toHaveBeenLastCalledWith(cleared('test:new@x.org'));
+  });
+
+  it('merges an accommodation changed elsewhere without a write', async () => {
+    const user = userEvent.setup();
+    const { onSave, onClose, show } = setup();
+    show({
+      ...linked,
+      defaultOverridesByStudentId: { s1: { timeMultiplier: 2 } },
+    });
+    expect(
+      await screen.findByRole('tab', { name: /accommodations \(1\)/i })
+    ).toBeInTheDocument();
+    await user.click(back());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSave).not.toHaveBeenCalled();
+    expect(saveShared).not.toHaveBeenCalled();
   });
 });

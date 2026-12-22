@@ -308,6 +308,8 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     draftKey(name.trim(), validStudents, initialBell)
   );
   const savedDraftKeyRef = useRef(openedDraftKey);
+  const unsharedRef = useRef<Record<string, StudentOverride | undefined>>({});
+  const hasUnsharedEdits = () => Object.keys(unsharedRef.current).length > 0;
   const hasDraftChanges = () => {
     const ids = new Set(validStudents.map((st) => st.id));
     return (
@@ -403,14 +405,28 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       await onSave(rosterName, students);
     }
     savedDraftKeyRef.current = draftKey(rosterName, students, bellPeriod);
-    if (overridesChanged && roster && authUid && sharedSets) {
-      const { failed } = await pushTeacherEdits(
-        roster,
+    if (
+      (overridesChanged || hasUnsharedEdits()) &&
+      roster &&
+      authUid &&
+      sharedSets
+    ) {
+      const before = Object.fromEntries(
+        Object.entries({ ...savedBefore, ...unsharedRef.current }).flatMap(
+          ([id, override]) =>
+            override && ids.has(id) ? [[id, override] as const] : []
+        )
+      );
+      const { failedStudentIds } = await pushTeacherEdits(
+        { ...roster, students },
         sharedSets,
-        savedBefore,
+        before,
         keptOverrides
       );
-      if (failed > 0)
+      unsharedRef.current = Object.fromEntries(
+        failedStudentIds.map((id) => [id, before[id]])
+      );
+      if (failedStudentIds.length > 0)
         setSaveError(
           t('supportStaff.accommodations.shareFailed', {
             defaultValue:
@@ -462,7 +478,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   };
 
   const persist = async () => {
-    if (!hasDraftChanges()) {
+    if (!hasDraftChanges() && !hasUnsharedEdits()) {
       setSaveError((shown) => (shown === saveFailedMessage() ? null : shown));
       return;
     }
@@ -548,8 +564,9 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       typedPin !==
         (roster?.students.find((st) => st.id === editing)?.pin ?? '');
     let saved = sharesRef.current === 0 && (await autosave.flush());
-    if (changedElsewhere && hasDraftChanges()) saved = false;
-    if (saved && pinUnsaved) {
+    if (changedElsewhere && (hasDraftChanges() || hasUnsharedEdits()))
+      saved = false;
+    if (saved && (pinUnsaved || hasUnsharedEdits())) {
       try {
         await persistRef.current();
       } catch {
@@ -606,7 +623,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   ) : roster ? (
     <div
       className="min-h-[38px] flex items-center px-2"
-      {...tourAttr('roster-editor.save')}
+      {...(changedElsewhere ? {} : tourAttr('roster-editor.save'))}
     >
       {!changedElsewhere && (
         <AutosaveIndicator
@@ -681,6 +698,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       {changedElsewhere && !loadFailed && (
         <div
           role="alert"
+          {...tourAttr('roster-editor.save')}
           className="flex items-center gap-1.5 px-3 py-2 bg-amber-50 border border-amber-300 rounded-lg text-amber-900 text-xs font-semibold shrink-0"
         >
           <AlertTriangle size={14} className="text-amber-600 shrink-0" />
