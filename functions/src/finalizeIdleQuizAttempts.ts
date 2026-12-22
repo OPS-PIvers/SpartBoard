@@ -11,7 +11,7 @@ import { buildQuizFinalizeUpdate, sessionQuestionIds } from './quizFinalize';
 import { withServerTurnIn } from './quizTurnIn';
 import { safeErr } from './safeLog';
 import { staysOpenAtClose } from './staysOpenAtClose';
-import { handedBack } from './studentAccess';
+import { handedBack, passRunning } from './studentAccess';
 import { runEndHeldRuns } from './endHeldRuns';
 
 export { resolveUnrespondedQuestionIds } from './quizFinalize';
@@ -73,6 +73,7 @@ interface QuizSessionDoc {
   completenessModel?: number;
   endedAt?: admin.firestore.Timestamp | number | null;
   closeAt?: admin.firestore.Timestamp | number | null;
+  openAt?: unknown;
   dueAt?: number | null;
   dueLocks?: boolean;
   periodAccess?: unknown;
@@ -101,8 +102,19 @@ function sessionRunOver(data: QuizSessionDoc, now: number): boolean {
   );
 }
 
+function manualDueWithoutPeriods(data: QuizSessionDoc): boolean {
+  const dueAtMs = toMillis(data.dueAt);
+  return (
+    data.dueLocks == null &&
+    data.periodAccess == null &&
+    data.openAt == null &&
+    dueAtMs !== null &&
+    toMillis(data.closeAt) === dueAtMs
+  );
+}
+
 function sessionPastClose(data: QuizSessionDoc, now: number): boolean {
-  if (data.dueLocks !== true) return false;
+  if (data.dueLocks !== true && !manualDueWithoutPeriods(data)) return false;
   const closeAtMs = toMillis(data.closeAt) ?? toMillis(data.dueAt);
   return (
     closeAtMs !== null &&
@@ -146,7 +158,7 @@ function attemptOver(
   if (classClosedOver(session.periodGate, d, now)) return true;
   if (!session.pastClose || handedBackHere(d, session.periodGate, now))
     return false;
-  if (!session.dueLocks) return true;
+  if (!session.dueLocks) return !passRunning(session.periodGate, uidOf(d), now);
   return (
     isPeriodFrozen(session.periodGate, d as Record<string, unknown>, now) &&
     !pausedBeforeLateClose(session.periodGate, d, now)
