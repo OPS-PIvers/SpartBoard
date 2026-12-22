@@ -112,11 +112,12 @@ async function authUidsByEmail(
   emails: readonly string[]
 ): Promise<Map<string, string>> {
   const out = new Map<string, string>();
-  for (let i = 0; i < emails.length; i += AUTH_BATCH) {
+  const valid = emails.filter(isWellFormedEmail);
+  for (let i = 0; i < valid.length; i += AUTH_BATCH) {
     try {
       const { users } = await admin
         .auth()
-        .getUsers(emails.slice(i, i + AUTH_BATCH).map((email) => ({ email })));
+        .getUsers(valid.slice(i, i + AUTH_BATCH).map((email) => ({ email })));
       for (const u of users) {
         if (u.email) out.set(u.email.trim().toLowerCase(), u.uid);
       }

@@ -114,6 +114,30 @@ describe('licensure topic counts', () => {
     expect(counts.profiles).toBe(5);
     expect(counts.needed.every((n) => n.count === 5)).toBe(true);
   });
+
+  it('files a profile under its owner, whatever email it names', async () => {
+    const stub = seeded({
+      'users/e/userProfile/licensure': profile('victim@x.org'),
+      'pl_records/e1': {
+        email: 'e@x.org',
+        completedAt: Date.UTC(2026, 0, 1),
+        topics: ['pbis'],
+      },
+      'pl_records/v1': {
+        email: 'victim@x.org',
+        completedAt: Date.UTC(2026, 0, 1),
+        topics: ['pbis'],
+      },
+    });
+    const counts = await licensureTopicCounts(
+      stub.db as never,
+      new Set(STAFF),
+      verified
+    );
+    expect(counts.profiles).toBe(5);
+    expect(stub.reads).toContain('pl_records/e1');
+    expect(stub.reads).not.toContain('pl_records/v1');
+  });
 });
 
 describe('district report', () => {

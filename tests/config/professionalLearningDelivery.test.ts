@@ -365,6 +365,26 @@ describe('repeating assignments', () => {
     const cycle = assignmentCycle(yearly, started, at(2027, 8, 21));
     expect(cycle.progress).toBe(started);
     expect(cycle.dueAt).toBe(Date.UTC(2027, 7, 15, 6) + 31 * 86400_000);
+    const late = parseAssignment('late', {
+      moduleId: 'm',
+      dueAt: at(2028, 9, 15),
+      createdAt: at(2028, 9, 1),
+      repeat: { kind: 'yearly', month: 8, day: 15 },
+    });
+    if (!late) throw new Error('no assignment');
+    expect(assignmentCycle(late, done, at(2028, 9, 2)).dueAt).toBe(late.dueAt);
+    const once = parseAssignment('once', {
+      moduleId: 'm',
+      dueAt: at(2026, 8, 20),
+      createdAt: at(2026, 8, 1),
+    });
+    if (!once) throw new Error('no assignment');
+    expect(learnerCycle([once, yearly], 'm', done, at(2027, 8, 20)).dueAt).toBe(
+      Date.UTC(2027, 7, 15, 6) + 31 * 86400_000
+    );
+    expect(learnerCycle([once], 'm', done, at(2027, 8, 20)).dueAt).toBe(
+      once.dueAt
+    );
     const firstRound = parseProgress('m', { state: 'in-progress', parts: {} });
     expect(assignmentCycle(yearly, firstRound, at(2026, 9, 2)).dueAt).toBe(
       yearly.dueAt

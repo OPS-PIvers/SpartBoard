@@ -139,6 +139,59 @@ describe('openWork', () => {
       openedAt: assigned.createdAt,
     });
   });
+
+  it('dates a repeat assigned after an old finish from its own first round', () => {
+    const fresh: PlAssignmentRow = {
+      id: 'a1',
+      a: {
+        moduleId: 'm1',
+        positionIds: [],
+        buildingIds: [],
+        emails: ['pat@x.org'],
+        repeat: { kind: 'yearly', month: 8, day: 15 },
+      },
+      dueAt: NOW + 20 * DAY_MS,
+      createdAt: NOW - DAY_MS,
+    };
+    const open = openWork({
+      assignments: [fresh],
+      titles: new Map([['m1', 'Privacy']]),
+      staff,
+      progress: new Map([
+        ['m1', new Map([['pat@x.org', done(NOW - 730 * DAY_MS)]])],
+      ]),
+      now: NOW,
+    });
+    expect(open.get('pat@x.org')?.[0]).toMatchObject({
+      dueAt: fresh.dueAt,
+      openedAt: fresh.createdAt,
+    });
+  });
+
+  it('lets a finished one-time assignment give way to a reopened repeat', () => {
+    const finished = done(NOW - 380 * DAY_MS);
+    const open = openWork({
+      assignments: [
+        row('once', 'm1', { emails: ['pat@x.org'] }, NOW - 420 * DAY_MS),
+        {
+          ...row(
+            'yearly',
+            'm1',
+            { emails: ['pat@x.org'], repeat: { kind: 'after', months: 12 } },
+            NOW - 410 * DAY_MS
+          ),
+          createdAt: NOW - 430 * DAY_MS,
+        },
+      ],
+      titles: new Map([['m1', 'Privacy']]),
+      staff,
+      progress: new Map([['m1', new Map([['pat@x.org', finished]])]]),
+      now: NOW,
+    });
+    const item = open.get('pat@x.org')?.[0];
+    expect(item?.assignmentId).toBe('yearly');
+    expect(item?.dueAt).toBeGreaterThan(NOW);
+  });
 });
 
 describe('dueSoon', () => {

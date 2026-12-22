@@ -78,15 +78,25 @@ export function learnerCycle(
 ): { progress: LearningProgress | undefined; dueAt: number | null } {
   let current = progress;
   const dates: number[] = [];
+  const owedDates: number[] = [];
+  let owed = false;
+  const finishedRound = !!(progress?.state === 'completed'
+    ? progress.completedAt
+    : progress?.cycleFrom);
   for (const a of mine) {
     if (a.moduleId !== moduleId) continue;
     const cycle = assignmentCycle(a, progress, now);
     if (!cycle.progress) current = undefined;
-    if (cycle.dueAt !== null) dates.push(cycle.dueAt);
+    const rowOwed = !!a.repeat || !finishedRound;
+    owed ||= rowOwed;
+    if (cycle.dueAt === null) continue;
+    dates.push(cycle.dueAt);
+    if (rowOwed) owedDates.push(cycle.dueAt);
   }
+  const shown = owed ? owedDates : dates;
   return {
     progress: current,
-    dueAt: dates.length > 0 ? Math.min(...dates) : null,
+    dueAt: shown.length > 0 ? Math.min(...shown) : null,
   };
 }
 
@@ -119,10 +129,11 @@ export function assignmentCycle(
   }
   const reopens = renewsAt(a.repeat, from);
   if (reopens > now) return { progress, dueAt: a.dueAt };
+  const opened = Math.max(reopens, a.createdAt);
   return {
     progress: progress.state === 'completed' ? undefined : progress,
     dueAt:
-      a.dueAt === null ? null : reopens + Math.max(0, a.dueAt - a.createdAt),
+      a.dueAt === null ? null : opened + Math.max(0, a.dueAt - a.createdAt),
   };
 }
 

@@ -116,10 +116,9 @@ export async function licensureTopicCounts(
   const seen = new Set<string>();
   const profiles = owned.flatMap(({ uid, p }) => {
     const email = authEmails.get(uid);
-    if (!email || email !== p.email || !staff.has(email) || seen.has(email))
-      return [];
+    if (!email || !staff.has(email) || seen.has(email)) return [];
     seen.add(email);
-    return [p];
+    return [{ ...p, email }];
   });
   const emails = [...new Set(profiles.map((p) => p.email))];
   const records = new Map<string, PlTopicRecord[]>();
