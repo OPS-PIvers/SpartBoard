@@ -1,4 +1,4 @@
-import { TOUR_ANCHOR_LIST } from './tourAnchorList';
+import { TOUR_ANCHOR_LIST, TOUR_PATH_STAND_INS } from './tourAnchorList';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
 import { SETTINGS_FIELD_LIST } from './settingsFieldList';
 import { copyProblem } from './tourCopy';
@@ -97,6 +97,9 @@ export const parseRef = (ref: string): Ref => {
   return { id, type: type || undefined, key: key || undefined };
 };
 
+const originalRef = (surface: string, ref: string): string =>
+  TOUR_PATH_STAND_INS[surface]?.[ref] ?? ref;
+
 const sameControl = (wanted: Ref, clicked: Ref): boolean =>
   wanted.id === clicked.id &&
   (!wanted.type || wanted.type === clicked.type) &&
@@ -114,7 +117,8 @@ const SURFACE_PATHS = new Map<string, readonly string[]>();
 for (const entry of TOUR_ANCHOR_LIST)
   for (const r of routesOf(entry)) {
     if (!r.path || SURFACE_PATHS.has(r.surface)) continue;
-    SURFACE_PATHS.set(r.surface, r.reveal ? r.path.slice(0, -1) : r.path);
+    const path = r.path.map((ref) => originalRef(r.surface, ref));
+    SURFACE_PATHS.set(r.surface, r.reveal ? path.slice(0, -1) : path);
   }
 
 export function bookendProblems(steps: readonly DryRunStep[]): TourProblem[] {
@@ -460,7 +464,8 @@ function checkAnchor(
   const best = mapped.reduce((a, r) =>
     (r.path?.length ?? 0) < (a.path?.length ?? 0) ? r : a
   );
-  const path = best.path ?? [];
+  const listed = best.path ?? [];
+  const path = listed.map((step) => forTarget(step, ref));
   const last = path[path.length - 1];
   if (!isOpen(mapped, ctx.clicked, ctx.visited))
     return fail(
@@ -471,13 +476,25 @@ function checkAnchor(
       mapped
         .map((r) => ctx.live.closedBy.get(r.surface))
         .find((c) => c !== undefined) ??
-      ctx.live.closedBy.get(last) ??
+      ctx.live.closedBy.get(
+        originalRef(best.surface, listed[listed.length - 1])
+      ) ??
       'an earlier step';
     warn(
       `"${b.anchor}" is on a panel that ${closer} closed, and no step after that opens it again; click "${last}" first.`
     );
   }
 }
+
+const SIDE_MENU = 'library-shell.card-side-menu';
+const SIDE_MENU_CHILD = /^(row-\d+-item-[^.]+)\./;
+
+const forTarget = (step: string, target: Ref): string => {
+  const parent = SIDE_MENU_CHILD.exec(target.key ?? '')?.[1];
+  return parent && parseRef(step).id === SIDE_MENU
+    ? `${SIDE_MENU}:${target.type}#${parent}`
+    : step;
+};
 
 type Route = ReturnType<typeof routesOf>[number];
 
@@ -492,9 +509,11 @@ const isOpen = (
     return (
       !last ||
       (visited.has(r.surface) && !r.reveal) ||
-      clicked.some((c) => sameControl(parseRef(last), c)) ||
+      clicked.some((c) =>
+        sameControl(parseRef(originalRef(r.surface, last)), c)
+      ) ||
       (r.opened_by ?? []).some((o) =>
-        clicked.some((c) => sameControl(parseRef(o), c))
+        clicked.some((c) => sameControl(parseRef(originalRef(r.surface, o)), c))
       )
     );
   });
