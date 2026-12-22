@@ -91,6 +91,7 @@ export const VaGrader: React.FC<{
       onClearGrade={(responseKey, key) =>
         clearShortAnswerMark(session.id, responseKey, key)
       }
+      clearOnBlankPoints
       graderMode="question"
       initialTarget={initialTarget}
       title={title}

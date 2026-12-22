@@ -590,6 +590,72 @@ describe('scoreVideoResponse short answer', () => {
   });
 });
 
+describe('scoreVideoResponse after publish', () => {
+  const questions = keyQuestions([
+    { id: 'v1', type: 'MC', text: 'x', correctAnswer: 'A', points: 1 },
+    { id: 'sa', type: 'SA', text: 'Why?', correctAnswer: '', points: 3 },
+  ]);
+  const published = {
+    completedAt: 9,
+    score: 75,
+    answers: [
+      { questionId: 'v1', answer: 'A', answeredAt: 1 },
+      { questionId: 'sa', answer: 'Because light', answeredAt: 2 },
+    ],
+  };
+  const mark = (pointsAwarded: number) => ({
+    sa: { pointsAwarded, gradedBy: 't', gradedAt: 5, answeredAt: 2 },
+  });
+  const session = { scorePublishedAt: 4 };
+
+  it('keeps the published score while the mark is unchanged', () => {
+    const r = scoreVideoResponse(
+      session,
+      { ...published, grading: mark(2) },
+      questions
+    );
+    expect(r).toMatchObject({ rawPct: 75, points: 3, published: true });
+  });
+
+  it('follows a re-mark without waiting for a republish', () => {
+    const r = scoreVideoResponse(
+      session,
+      { ...published, grading: mark(3) },
+      questions
+    );
+    expect(r).toMatchObject({ rawPct: 100, points: 4, state: 'scored' });
+  });
+
+  it('awaits a grade again when the mark is cleared', () => {
+    const r = scoreVideoResponse(
+      session,
+      { ...published, grading: {} },
+      questions
+    );
+    expect(r).toMatchObject({
+      rawPct: null,
+      points: null,
+      state: 'awaiting-grade',
+    });
+  });
+
+  it('keeps the published score when another question has no key', () => {
+    const r = scoreVideoResponse(
+      session,
+      { ...published, grading: mark(3) },
+      keyQuestions(
+        undefined,
+        [],
+        [
+          { id: 'v1', type: 'MC', text: 'x' },
+          { id: 'sa', type: 'SA', text: 'Why?' },
+        ]
+      )
+    );
+    expect(r).toMatchObject({ rawPct: 75 });
+  });
+});
+
 describe('video publish state', () => {
   it('stays unpublished after Unpublish leaves the score behind', () => {
     const r = scoreVideoResponse(

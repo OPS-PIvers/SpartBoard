@@ -126,7 +126,10 @@ import {
 } from '@/components/import/importHandoff';
 import { attributionFor } from '@/components/import/attribution';
 import { videoContentFromLesson } from '@/utils/videoActivityImport';
-import { copyLessonPictures } from '@/utils/videoActivityImportPictures';
+import {
+  copyLessonPictures,
+  removedPictureIds,
+} from '@/utils/videoActivityImportPictures';
 import { fetchImageThroughServer } from '@/utils/quizDocumentImport/remoteImageFetcher';
 import { driveStimulusUploader } from '@/utils/quizDocumentImport/driveStimulusUploader';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
@@ -357,6 +360,18 @@ const TeacherVideoActivityWidget: React.FC<{
   const [importLeftOut, setImportLeftOut] = useState<string | null>(null);
   const openingHandoffRef = useRef<ImportHandoff | null>(null);
   const savedActivityIdRef = useRef<string | null>(null);
+  const savedActivityRef = useRef<VideoActivityData | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  const deletePictures = (ids: readonly string[]) => {
+    for (const id of ids)
+      void driveService?.deleteFile(id).catch(() => undefined);
+  };
   const openVaHandoff = useEffectEvent(async (handoff: ImportHandoff) => {
     if (openingHandoffRef.current === handoff) return;
     openingHandoffRef.current = handoff;
@@ -373,6 +388,10 @@ const TeacherVideoActivityWidget: React.FC<{
             })
           : { byUrl: new Map<string, string>(), failed: -1 };
         pictures = copied.byUrl;
+        if (!mountedRef.current) {
+          deletePictures([...pictures.values()]);
+          return;
+        }
         if (copied.failed !== 0)
           addToast(
             copied.failed < 0
@@ -1439,12 +1458,14 @@ const TeacherVideoActivityWidget: React.FC<{
             if (
               editingMeta ||
               savedActivityIdRef.current === importedActivityId
-            )
+            ) {
               completeImportHandoff(widget.id);
-            else {
+              const saved = savedActivityRef.current;
+              if (saved?.id === importedActivityId)
+                deletePictures(removedPictureIds(importedPictureIds, saved));
+            } else {
               takeImportHandoff(widget.id);
-              for (const id of importedPictureIds)
-                void driveService?.deleteFile(id).catch(() => undefined);
+              deletePictures(importedPictureIds);
             }
             setImportedActivityId(null);
             setImportedPictureIds([]);
@@ -1462,6 +1483,7 @@ const TeacherVideoActivityWidget: React.FC<{
           );
           setEditingMeta(saved);
           savedActivityIdRef.current = updated.id;
+          savedActivityRef.current = updated;
           if (isNew) addToast('Activity created!', 'success');
           else if (editingMeta?.sync)
             addToast('Update published to your PLC.', 'success');
