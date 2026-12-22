@@ -3,7 +3,10 @@ import { applyWhen } from '@/utils/assignAvailability';
 import { SAMPLE_ROSTERS } from '@/components/common/library/assignStepper/assignStepperTestRosters';
 import { EMPTY_ASSIGN_TARGETING_VALUE } from '@/utils/studentTargetRef';
 import { combineDateAndTime } from '@/utils/localDate';
-import { buildAssignSessionTargets } from './builders';
+import {
+  buildAssignCreateOptions,
+  buildAssignSessionTargets,
+} from './builders';
 
 const rosters = SAMPLE_ROSTERS.slice(0, 2);
 const spec = (opens: string, closes: string) => ({
@@ -55,5 +58,36 @@ describe('buildAssignSessionTargets per-class times without bells', () => {
       closeAt: combineDateAndTime('2026-12-03', '11:00'),
     });
     expect(targeting.openAt).toBe(combineDateAndTime('2026-12-03', '08:00'));
+  });
+});
+
+describe('buildAssignCreateOptions Manual due mark', () => {
+  const due = combineDateAndTime('2026-12-03', '09:00') ?? 0;
+  const build = (
+    manualStart: boolean,
+    closeAt: number | undefined,
+    dueAt: number | null
+  ) =>
+    buildAssignCreateOptions({
+      mode: 'student',
+      now: 0,
+      stepper: { manualStart },
+      rosters: [],
+      rosterIds: [],
+      derived: { classIds: [], rosterIds: [], classPeriodByClassId: {} },
+      periodGate: undefined,
+      sessionPeriodAccess: null,
+      resolvedTargeting: { ...EMPTY_ASSIGN_TARGETING_VALUE, closeAt },
+      dueAt,
+    } as unknown as Parameters<typeof buildAssignCreateOptions>[0]);
+
+  it('marks a Manual due that closes at the due time', () => {
+    expect(build(true, due, due)).toMatchObject({ manualDue: true });
+  });
+
+  it('leaves a Scheduled, late-allowed or undated assignment unmarked', () => {
+    expect(build(false, due, due)).not.toHaveProperty('manualDue');
+    expect(build(true, undefined, due)).not.toHaveProperty('manualDue');
+    expect(build(true, undefined, null)).not.toHaveProperty('manualDue');
   });
 });
