@@ -150,6 +150,7 @@ import {
 } from '@/utils/periodAccess';
 import { isInvalidWordRange } from '@/utils/wordLimit';
 import { getServerNow, retryWithFreshClock } from '@/utils/serverTime';
+import { quizGradeRef } from '@/hooks/quizAssignments/gradeDocs';
 import { deleteLiveLog, deleteLiveState } from '@/utils/quizLiveViewStore';
 import {
   attemptClockRanOut,
@@ -1245,6 +1246,7 @@ export const useQuizSessionTeacher = (
           : {}),
         lastWriteAt: serverTimestamp(),
       });
+      batch.delete(quizGradeRef(sessionId, responseKey));
       if (ledgerRef && ledgerSnap?.exists()) {
         const ledgerCurrent =
           (ledgerSnap.data() as QuizAttemptLedger | undefined)

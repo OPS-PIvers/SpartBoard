@@ -225,6 +225,12 @@ describe('quizGradeDoc', () => {
     });
   });
 
+  it('stamps the doc no earlier than the submission it grades', () => {
+    const late = completed({ submittedAt: 50 }) as QuizResponse;
+    expect(quizGradeDoc(late, graded, 'score-only', 9).updatedAt).toBe(50);
+    expect(quizGradeDoc(late, graded, 'score-only', 90).updatedAt).toBe(90);
+  });
+
   it('follows a per-student override', () => {
     const shown = completed({
       answers: verdicts,
@@ -343,7 +349,7 @@ describe('useQuizAssignments writes the grade doc beside the response', () => {
     });
   });
 
-  it('hiding a student clears the published fields of their grade doc', async () => {
+  it('hiding a student clears the published fields and keeps the grade stamp', async () => {
     docs[`${RESPONSES}/k1`] = completed({ score: 50 });
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
     await act(async () => {
@@ -352,7 +358,6 @@ describe('useQuizAssignments writes the grade doc beside the response', () => {
     expect(last('set', `${GRADES}/k1`)).toEqual({
       isCorrect: DELETE_FIELD_SENTINEL,
       grading: DELETE_FIELD_SENTINEL,
-      updatedAt: expect.any(Number),
     });
   });
 });

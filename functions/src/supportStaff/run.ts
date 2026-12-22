@@ -64,6 +64,7 @@ import {
 } from './startHold';
 import { checkStaffBatch, isDoc } from './paperCopyBatch';
 import { teacherIssuerOrgs } from '../issuerClassId';
+import { quizGradeRef } from '../quizGradeDocs';
 
 type Doc = Record<string, unknown>;
 
@@ -354,6 +355,7 @@ async function reopenQuiz(
       lastWriteAt: FieldValue.serverTimestamp(),
       supportAction: mark,
     });
+    tx.delete(quizGradeRef(target.sessionRef, found.id));
     if (ledger.exists) {
       const n: unknown = ledger.get('completedAttempts');
       tx.update(ledgerRef, {

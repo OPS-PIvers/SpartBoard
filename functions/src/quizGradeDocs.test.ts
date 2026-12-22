@@ -106,6 +106,18 @@ describe('quizGradeShowsResponses', () => {
   });
 });
 
+describe('grade stamp', () => {
+  it('is never earlier than the submission it grades', () => {
+    const late = response({ submittedAt: NOW + 40 });
+    expect(quizGradeDoc(late, 'score-only', NOW).updatedAt).toBe(NOW + 40);
+    expect(quizGradeDoc(late, 'score-only', NOW + 90).updatedAt).toBe(NOW + 90);
+    expect(
+      movedQuizGrade({ score: 1, attempt: 2 }, late, 'score-only', NOW)
+        .updatedAt
+    ).toBe(NOW + 40);
+  });
+});
+
 describe('movedQuizGrade', () => {
   const grade = {
     score: 75,

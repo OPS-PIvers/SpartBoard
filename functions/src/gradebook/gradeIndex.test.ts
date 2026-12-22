@@ -34,6 +34,7 @@ import {
   type ProjectMemberAuthority,
 } from './gradeIndex';
 import {
+  gradeIndexQuizGrade,
   gradeIndexQuizResponse,
   runGradeIndexRecompute,
 } from './gradeIndexTriggers';
@@ -1286,8 +1287,6 @@ describe('quiz grade docs', () => {
         [RESPONSE]: completed(),
         [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 5 },
       });
-      newShape.updateTimes.set(GRADE, NOW - 1);
-      newShape.updateTimes.set(RESPONSE, NOW - 1);
       const oldRow = await rowOf(oldShape, via);
       expect(oldRow).toMatchObject({ rawPct: 50, points: 1 });
       expect(await rowOf(newShape, via)).toMatchObject({
@@ -1309,8 +1308,6 @@ describe('quiz grade docs', () => {
         [RESPONSE]: completed({ score: 50 }),
         [GRADE]: { score: 90, attempt: 1, updatedAt: NOW - 5 },
       });
-      stub.updateTimes.set(GRADE, NOW - 5);
-      stub.updateTimes.set(RESPONSE, NOW - 1);
       expect(await rowOf(stub, via)).toMatchObject({ rawPct: 50 });
     });
 
@@ -1319,17 +1316,67 @@ describe('quiz grade docs', () => {
         [RESPONSE]: completed({ score: 50 }),
         [GRADE]: { score: 90, attempt: 1, updatedAt: NOW - 5 },
       });
-      stub.updateTimes.set(GRADE, NOW - 1);
-      stub.updateTimes.set(RESPONSE, NOW - 1);
       expect(await rowOf(stub, via)).toMatchObject({ rawPct: 50 });
     });
 
-    it(`reads the response when write times are unknown (${via})`, async () => {
+    it(`keeps the grade doc's score after a write to the response alone (${via})`, async () => {
       const stub = seed({
-        [RESPONSE]: completed(),
+        [RESPONSE]: completed({ lastWriteAt: NOW, classId: 'c1' }),
+        [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - DAY },
+      });
+      stub.updateTimes.set(GRADE, NOW - DAY);
+      stub.updateTimes.set(RESPONSE, NOW);
+      expect(await rowOf(stub, via)).toMatchObject({ rawPct: 50 });
+    });
+
+    it(`reads the response when the grade doc predates its submission (${via})`, async () => {
+      const stub = seed({
+        [RESPONSE]: completed({ submittedAt: NOW - 2 }),
         [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 5 },
       });
       expect(await rowOf(stub, via)).toMatchObject({ rawPct: 100 });
     });
   }
+
+  it('updates the row when only the grade doc is written', async () => {
+    const stub = seed({
+      [RESPONSE]: completed(),
+      [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 5 },
+    });
+    vi.mocked(admin.firestore).mockReturnValue(stub.db as never);
+    expect(await rowOf(stub, 'trigger')).toMatchObject({ rawPct: 50 });
+    const regraded = { score: 25, attempt: 1, updatedAt: NOW - 1 };
+    await stub.db.doc(GRADE).set(regraded);
+    await (gradeIndexQuizGrade as unknown as Handler)({
+      params: { sessionId: 'qs1', docId: 'u1' },
+      data: {
+        before: {
+          exists: true,
+          data: () => ({ score: 50, attempt: 1, updatedAt: NOW - 5 }),
+        },
+        after: { exists: true, data: () => regraded },
+      },
+    });
+    expect(stub.get('grade_index/quiz__qs1__u1')).toMatchObject({
+      rawPct: 25,
+    });
+  });
+
+  it('skips a grade doc whose response is gone', async () => {
+    const stub = seed({
+      [GRADE]: { score: 50, attempt: 1, updatedAt: NOW - 5 },
+    });
+    vi.mocked(admin.firestore).mockReturnValue(stub.db as never);
+    await (gradeIndexQuizGrade as unknown as Handler)({
+      params: { sessionId: 'qs1', docId: 'u1' },
+      data: {
+        before: { exists: false, data: () => undefined },
+        after: {
+          exists: true,
+          data: () => ({ score: 50, attempt: 1, updatedAt: NOW - 5 }),
+        },
+      },
+    });
+    expect(stub.has('grade_index/quiz__qs1__u1')).toBe(false);
+  });
 });

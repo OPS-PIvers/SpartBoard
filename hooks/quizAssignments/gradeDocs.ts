@@ -31,13 +31,20 @@ export interface QuizGradeDoc {
 
 export type GradeWrite =
   | { ref: ReturnType<typeof doc>; data: QuizGradeDoc | null }
-  | { ref: ReturnType<typeof doc>; clearPublishedAt: number };
+  | { ref: ReturnType<typeof doc>; clearPublished: true };
 
-export const clearPublishedGrade = (updatedAt: number) => ({
+export const clearPublishedGrade = () => ({
   isCorrect: deleteField(),
   grading: deleteField(),
-  updatedAt,
 });
+
+export const gradeStampFor = (
+  next: { submittedAt?: number | null },
+  now: number
+): number =>
+  typeof next.submittedAt === 'number' && Number.isFinite(next.submittedAt)
+    ? Math.max(now, next.submittedAt)
+    : now;
 
 export const quizGradeRef = (sessionId: string, responseKey: string) =>
   doc(
@@ -82,7 +89,8 @@ export function quizGradeDoc(
     | 'answers'
     | 'grading'
     | 'completedAttempts'
-  >,
+  > &
+    Partial<Pick<QuizResponse, 'submittedAt'>>,
   graded: Pick<PublishGrade, 'score' | 'points'> | null,
   classVisibility: QuizScoreVisibility | null | undefined,
   now: number
@@ -101,7 +109,7 @@ export function quizGradeDoc(
     ...(isCorrect ? { isCorrect } : {}),
     ...(grading ? { grading } : {}),
     attempt: next.completedAttempts ?? 0,
-    updatedAt: now,
+    updatedAt: gradeStampFor(next, now),
   };
 }
 
@@ -111,7 +119,8 @@ export async function writeQuizGrading(opts: {
   gradingKey: string;
   grade: WrittenAnswerGrade | null;
   response:
-    | Pick<QuizResponse, 'status' | 'resultsOverride' | 'completedAttempts'>
+    | (Pick<QuizResponse, 'status' | 'resultsOverride' | 'completedAttempts'> &
+        Partial<Pick<QuizResponse, 'submittedAt'>>)
     | undefined;
   classVisibility: QuizScoreVisibility | null | undefined;
 }): Promise<void> {
@@ -138,7 +147,7 @@ export async function writeQuizGrading(opts: {
       {
         grading: { [opts.gradingKey]: value },
         attempt: opts.response.completedAttempts ?? 0,
-        updatedAt: now,
+        updatedAt: gradeStampFor(opts.response, now),
       },
       { merge: true }
     );

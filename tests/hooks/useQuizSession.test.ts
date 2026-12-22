@@ -4939,6 +4939,10 @@ describe('useQuizSessionTeacher — reopenStudentAttempt vs unlockStudentAttempt
       unlockKind: 'reopen',
     });
     expect(patch).not.toHaveProperty('answers');
+    expect(env.batch.delete).toHaveBeenCalledWith({
+      __type: 'doc',
+      path: ['quiz_sessions', 'sess-1', 'grades', 'stu-1'],
+    });
     expect(env.batch.commit).toHaveBeenCalledTimes(1);
   });
 
