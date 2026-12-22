@@ -4,6 +4,7 @@ export interface TourAnchorEntry {
   label: string;
   scope: 'board' | 'widget' | 'widget type' | 'field';
   panel?: true;
+  side_menu?: true;
   destructive?: true;
   persists?: true;
   sandboxed?: true;
@@ -6148,7 +6149,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "routes": [
       {
-        "surface": "board.target-picker",
+        "surface": "board.targets-field",
         "kind": "shared",
         "path": [],
         "needs": [
@@ -6177,9 +6178,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6193,9 +6282,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6209,9 +6386,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6225,9 +6490,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6241,9 +6594,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6259,9 +6700,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6277,9 +6806,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6295,9 +6912,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -24872,6 +25577,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Delete attempt row in the Quiz monitor student menu; opens the attempts side menu",
     "scope": "widget type",
     "panel": true,
+    "side_menu": true,
     "persists": true,
     "keys": [
       "quiz"
@@ -31473,6 +32179,46 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.card-menu"
         ],
         "reveal": "library-shell.card-menu"
+      }
+    ]
+  },
+  {
+    "id": "library-shell.card-side-menu",
+    "label": "Row in a library item card menu that opens a side menu",
+    "scope": "field",
+    "panel": true,
+    "side_menu": true,
+    "row_list": "library-cards",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": [
+          "library-shell.card-menu"
+        ],
+        "reveal": "library-shell.card-menu"
+      }
+    ]
+  },
+  {
+    "id": "library-shell.card-side-menu-item",
+    "label": "Item in a side menu of a library item card menu",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "row_list": "library-cards",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": [
+          "library-shell.card-menu",
+          "library-shell.card-side-menu"
+        ],
+        "reveal": "library-shell.card-side-menu",
+        "opened_by": [
+          "quiz-library.card-share-menu:quiz"
+        ]
       }
     ]
   },
@@ -75385,9 +76131,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "sub-share.calendar",
-    "label": "Calendar checkbox in the sub share dialog",
-    "scope": "board",
+    "label": "A calendar checkbox in the sub share dialog, keyed row-N",
+    "scope": "field",
     "panel": true,
+    "key_pattern": "sub-share-calendar#row-[1-9]\\d*",
+    "key_hint": "sub-share-calendar#row-1 for the first calendar",
+    "row_wildcard": true,
     "routes": [
       {
         "surface": "board.share-with-sub",
@@ -83587,7 +84336,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.flashcards.assignment-settings",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu-item:flashcards#row-1-item-2"
+          "library-shell.archive-menu-item:flashcards#row-1-item-settings"
         ],
         "needs": [
           "library-item",
@@ -83609,7 +84358,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.flashcards.assignment-settings",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu-item:flashcards#row-1-item-2"
+          "library-shell.archive-menu-item:flashcards#row-1-item-settings"
         ],
         "needs": [
           "library-item",
@@ -97198,6 +97947,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Share row in a quiz card menu; opens the share side menu",
     "scope": "widget type",
     "panel": true,
+    "side_menu": true,
     "keys": [
       "quiz"
     ],
@@ -97671,6 +98421,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Paper row in a quiz assignment row menu; opens the paper side menu",
     "scope": "widget type",
     "panel": true,
+    "side_menu": true,
     "keys": [
       "quiz"
     ],
@@ -97694,6 +98445,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Share row in a quiz assignment row menu; opens the share side menu",
     "scope": "widget type",
     "panel": true,
+    "side_menu": true,
     "keys": [
       "quiz"
     ],
@@ -97717,6 +98469,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Published scores row in a quiz assignment row menu; opens the published scores side menu",
     "scope": "widget type",
     "panel": true,
+    "side_menu": true,
     "keys": [
       "quiz"
     ],

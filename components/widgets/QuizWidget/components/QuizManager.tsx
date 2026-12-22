@@ -68,8 +68,6 @@ import {
   FolderMinus,
 } from 'lucide-react';
 import {
-  AssignmentAudience,
-  AssignmentMode,
   QuizMetadata,
   QuizConfig,
   ClassRoster,
@@ -79,13 +77,10 @@ import {
   SyncedQuizGroup,
   QuizBehaviorSettings,
   Plc,
-  PaperBoxSize,
   QuestionBankMetadata,
   QuizWidgetKind,
-  PlcQuizEntry,
 } from '@/types';
 import type { BankSource } from '@/hooks/useBankSources';
-import type { StudentViewVersion } from '@/utils/quizStudentViewVersions';
 import { QuizBanksTab } from './QuizBanksTab';
 import { useBankMenuActions } from './useBankMenuActions';
 import { LibraryKindIcon } from './LibraryKindIcon';
@@ -96,7 +91,7 @@ import {
   districtSourceFolders,
   isDistrictSourceFolder,
 } from './districtBankFolders';
-import { shortTitle, type FolderMap } from '@/utils/districtLibraryFolders';
+import { shortTitle } from '@/utils/districtLibraryFolders';
 import type { LibraryLocation } from '@/components/common/library/folderView';
 import { useCopyBankFoldersToLibrary } from './useCopyBankFoldersToLibrary';
 import {
@@ -132,7 +127,6 @@ import {
   EMPTY_ASSIGN_TARGETING_VALUE,
   toOverrideEditorQuestions,
   type AssignTargetingValue,
-  type AssignPeriodAccessContext,
   type BulkAction,
   type LibraryMenuAction,
   type LibrarySortOption,
@@ -167,7 +161,6 @@ import {
   paperBoxImageChoices,
   withPaperBoxSizes,
   withPaperBoxStyles,
-  type PaperBoxStylePick,
 } from '@/utils/paperWritten';
 import { sharingNeedsPlc } from '@/components/common/library/assignStepper/SharingStep.format';
 import { defaultWhenValue } from '@/components/common/library/assignStepper/assignWhenValue';
@@ -192,10 +185,8 @@ import { needsKeyMessage } from '@/utils/quizNeedsKey';
 import { useClaudeReview } from '@/hooks/useClaudeReview';
 import { quizNeedsManualGrading } from '@/utils/quizScoreOnSubmit';
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
-import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
-import type { QuizLifecycle } from '@/hooks/useQuizClassActions';
 import { QuizAssignedTab } from './QuizAssignedTab';
-import { useQuizFolderShare, type QuizFolderShare } from './quizFolderShare';
+import { useQuizFolderShare } from './quizFolderShare';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { libraryLinkText } from '@/components/common/library/assigned';
@@ -205,29 +196,6 @@ import {
   quizAssignedInput,
 } from '@/utils/assignedStatus';
 import { Spinner } from '@/components/common/Spinner';
-
-export interface PlcOptions {
-  plcMode: boolean;
-  teacherName?: string;
-  /** @deprecated Use periodNames instead. */
-  periodName?: string;
-  periodNames?: string[];
-  plcId?: string;
-  plcLibrary?: PlcQuizEntry[];
-}
-
-export interface QuizStepperAssign {
-  classes: AssignClassesValue;
-  manualStart: boolean;
-  audience?: AssignmentAudience;
-  writtenOnPaper?: {
-    spares: number;
-    boxSizes: Record<string, PaperBoxSize>;
-    boxStyles: Record<string, PaperBoxStylePick>;
-  };
-  printedGroups?: PrintedGroupPick[];
-  passwords?: AssignPasswordsValue;
-}
 
 interface QuizAssignOptions {
   plcMode: boolean;
@@ -290,165 +258,15 @@ function buildDefaultAssignOptions(
   };
 }
 
-export type QuizManagerTab = 'library' | 'banks' | 'active' | 'archive';
+import type {
+  PaperStackChoice,
+  PlcOptions,
+  QuizManagerProps,
+  QuizManagerTab,
+  QuizStepperAssign,
+} from './quizManagerProps';
 
-interface QuizManagerProps {
-  userId?: string;
-  variant?: QuizWidgetKind;
-  onStartReview?: (quiz: QuizMetadata) => void;
-  assignOnOpen?: string;
-  onAssignOpened?: () => void;
-  widgetId?: string;
-  clearsConnectionTab?: boolean;
-  periodAccess?: AssignPeriodAccessContext;
-  quizzes: QuizMetadata[];
-  loading: boolean;
-  error: string | null;
-  onNew: () => void;
-  onImport: () => void;
-  onReadPaperQuestions?: (quiz: QuizMetadata) => void;
-  onExport?: (quiz: QuizMetadata) => void;
-  onAddAnswerKey?: (quiz: QuizMetadata) => void;
-  onAssignOnPaper?: (quiz: QuizMetadata) => void;
-  onImportPaperResponses?: (
-    assignment: QuizAssignment,
-    opts?: PaperStackChoice
-  ) => void;
-  onReprintPaperSheets?: (
-    assignment: QuizAssignment,
-    opts?: PaperStackChoice
-  ) => void;
-  onPrintPaperCopies?: (assignment: QuizAssignment) => void;
-  onImportLooseStack?: (quiz: QuizMetadata) => void;
-  hasLooseStack?: (quizId: string) => boolean;
-  writtenOnPaperAvailable?: boolean;
-  printedVersionsAvailable?: boolean;
-  onEdit: (quiz: QuizMetadata) => void;
-  onPreview: (quiz: QuizMetadata) => void;
-  onStudentView?: (
-    quiz: QuizMetadata,
-    preview?: {
-      behavior: QuizBehaviorSettings;
-      versions: StudentViewVersion[];
-      initialVersionId: string;
-    }
-  ) => void;
-  onAssign: (
-    quiz: QuizMetadata,
-    behavior: QuizBehaviorSettings,
-    plcOptions: PlcOptions,
-    rosterIds: string[],
-    dueAt: number | null,
-    targeting: AssignTargetingValue,
-    preloadedQuizData?: QuizData | null,
-    dueAtByRosterId?: Record<string, number>,
-    stepper?: QuizStepperAssign
-  ) => void | Promise<void>;
-  onLoadQuizData?: (quiz: QuizMetadata) => Promise<QuizData | null>;
-  skippedTargetsByAssignmentId?: Record<
-    string,
-    { ref: StudentTargetRef; reason: string }[]
-  >;
-  onCreateViewOnlyShare?: (quiz: QuizMetadata) => Promise<string>;
-  onResults: (quiz: QuizMetadata) => void;
-  onDelete: (quiz: QuizMetadata) => unknown;
-  onDuplicate?: (quiz: QuizMetadata) => void | Promise<void>;
-  isDuplicating?: (quizId: string) => boolean;
-  onBulkDelete?: (quizzes: QuizMetadata[]) => Promise<boolean>;
-  folderDeleteActions?: FolderDeleteActions;
-  bankFolderDeleteActions?: FolderDeleteActions;
-  onShare: (quiz: QuizMetadata) => void;
-  onShareWithPlc?: (quiz: QuizMetadata) => void;
-  onBulkShareWithPlc?: (
-    quizzes: QuizMetadata[],
-    banks: QuestionBankMetadata[]
-  ) => void;
-  folderPlcShare?: QuizFolderShare;
-  onMergeQuizzes?: (quizzes: QuizMetadata[]) => Promise<boolean>;
-  rosters: ClassRoster[];
-  config: QuizConfig;
-
-  managerTab?: QuizManagerTab;
-  pageTitle?: string;
-  classLifecycle?: QuizLifecycle;
-  onTabChange?: (tab: QuizManagerTab) => void;
-  banks?: QuestionBankMetadata[];
-  banksLoading?: boolean;
-  sharedBankSources?: BankSource[];
-  districtBankSources?: BankSource[];
-  onRemoveDistrictBank?: (source: BankSource) => void | Promise<void>;
-  districtFolders?: FolderMap | null;
-  districtItemFolderIds?: ReadonlyMap<string, string | null>;
-  onMoveDistrictBank?: (
-    source: BankSource,
-    folderId: string | null
-  ) => Promise<void>;
-  onNewBank?: () => void;
-  onImportBank?: () => void;
-  schoologyInboxCount?: number;
-  onOpenSchoologyInbox?: () => void;
-  onEditBank?: (meta: QuestionBankMetadata) => void;
-  onDuplicateBank?: (meta: QuestionBankMetadata) => void | Promise<void>;
-  onDeleteBank?: (meta: QuestionBankMetadata) => unknown;
-  onBulkDeleteBanks?: (banks: QuestionBankMetadata[]) => Promise<boolean>;
-  onReorderBanks?: (orderedIds: string[]) => Promise<void> | void;
-  onMoveBankToLibraryFolder?: (
-    bankId: string,
-    folderId: string | null
-  ) => Promise<void>;
-  onShareBankWithPlc?: (meta: QuestionBankMetadata) => void;
-  onUnshareBankFromPlc?: (
-    meta: QuestionBankMetadata,
-    plcId: string
-  ) => void | Promise<void>;
-  onPreviewBank?: (source: BankSource) => void;
-  assignments?: QuizAssignment[];
-  assignmentsLoading?: boolean;
-  onAddClassesToAssignment?: (
-    assignmentId: string,
-    rosterIds: string[]
-  ) => Promise<boolean>;
-  onArchiveCopyUrl?: (assignment: QuizAssignment) => void;
-  onArchiveMonitor?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveStudentView?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveStart?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveResults?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveEditSettings?: (assignment: QuizAssignment) => void;
-  onArchiveShare?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveSharePlcResults?: (assignment: QuizAssignment) => void;
-  onArchiveStopSharingPlc?: (
-    assignment: QuizAssignment
-  ) => void | Promise<void>;
-  onArchiveAssignToClassroom?: (assignment: QuizAssignment) => void;
-  onArchivePublishScores?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveUnpublishScores?: (
-    assignment: QuizAssignment
-  ) => void | Promise<void>;
-  onArchivePauseResume?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveDeactivate?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveReopen?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveReopenStudents?: (assignment: QuizAssignment) => void;
-  onArchiveDelete?: (assignment: QuizAssignment) => void | Promise<void>;
-  onArchiveDeleteMany?: (assignments: QuizAssignment[]) => Promise<number>;
-  onArchivePublishMany?: (a: QuizAssignment[]) => void | Promise<boolean>;
-  defaultTeacherName?: string;
-  syncedGroups?: Map<string, SyncedQuizGroup>;
-  onPullSyncedQuiz?: (quiz: QuizMetadata) => void | Promise<void>;
-  onDetachSyncedQuiz?: (quiz: QuizMetadata) => void | Promise<void>;
-  onSyncAssignment?: (a: QuizAssignment) => void | Promise<void>;
-  districtLibraryCount?: number;
-  onOpenDistrictLibrary?: () => void;
-  isDistrictCopy?: (quiz: QuizMetadata) => boolean;
-  onMakeOwnCopy?: (quiz: QuizMetadata) => void | Promise<void>;
-  assignmentMode?: AssignmentMode;
-  activeAssignmentLockedCount?: number;
-  onReorderQuizzes?: (orderedIds: string[]) => Promise<void> | void;
-  onError?: (message: string) => void;
-}
-
-export interface PaperStackChoice {
-  copies?: boolean;
-}
+export type { PaperStackChoice, PlcOptions, QuizManagerTab, QuizStepperAssign };
 
 const importCopiesAction = (
   a: QuizAssignment,
@@ -616,112 +434,139 @@ const SpinningRefreshIcon: React.ComponentType<{
 );
 
 export const QuizManager: React.FC<QuizManagerProps> = ({
-  userId,
-  widgetId,
-  clearsConnectionTab = false,
-  periodAccess,
-  quizzes,
-  loading,
-  error,
-  onNew,
-  onImport,
-  onReadPaperQuestions,
-  onExport,
-  onAddAnswerKey,
-  onAssignOnPaper,
-  onImportPaperResponses,
-  onReprintPaperSheets,
-  onPrintPaperCopies,
-  onImportLooseStack,
-  hasLooseStack,
-  writtenOnPaperAvailable = false,
-  printedVersionsAvailable = false,
-  onEdit,
-  onPreview,
-  onStudentView,
-  onAssign,
-  onLoadQuizData,
-  skippedTargetsByAssignmentId,
-  onResults,
-  onDelete,
-  onDuplicate,
-  isDuplicating,
-  onBulkDelete,
-  folderDeleteActions,
-  bankFolderDeleteActions,
-  onShare,
-  onShareWithPlc,
-  onBulkShareWithPlc,
-  folderPlcShare,
-  onMergeQuizzes,
-  rosters,
-  config,
-  managerTab: managerTabProp = 'library',
-  pageTitle,
-  classLifecycle,
-  onTabChange,
-  banks,
-  banksLoading = false,
-  sharedBankSources,
-  districtBankSources,
-  onRemoveDistrictBank,
-  districtFolders = null,
-  districtItemFolderIds,
-  onMoveDistrictBank,
-  onNewBank,
-  onImportBank,
-  schoologyInboxCount = 0,
-  onOpenSchoologyInbox,
-  onEditBank,
-  onDuplicateBank,
-  onDeleteBank,
-  onBulkDeleteBanks,
-  onReorderBanks,
-  onMoveBankToLibraryFolder,
-  onShareBankWithPlc,
-  onUnshareBankFromPlc,
-  onPreviewBank,
-  assignments = [],
-  assignmentsLoading = false,
-  onAddClassesToAssignment,
-  onArchiveCopyUrl,
-  onArchiveMonitor,
-  onArchiveStudentView,
-  onArchiveStart,
-  onArchiveResults,
-  onArchiveEditSettings,
-  onArchiveShare,
-  onArchiveSharePlcResults,
-  onArchiveStopSharingPlc,
-  onArchiveAssignToClassroom,
-  onArchivePublishScores,
-  onArchiveUnpublishScores,
-  onArchivePauseResume,
-  onArchiveDeactivate,
-  onArchiveReopen,
-  onArchiveReopenStudents,
-  onArchiveDelete,
-  onArchiveDeleteMany,
-  onArchivePublishMany,
-  defaultTeacherName,
-  syncedGroups,
-  onPullSyncedQuiz,
-  onDetachSyncedQuiz,
-  onSyncAssignment,
-  districtLibraryCount = 0,
-  onOpenDistrictLibrary,
-  isDistrictCopy,
-  onMakeOwnCopy,
-  assignmentMode = 'submissions',
-  onCreateViewOnlyShare,
-  activeAssignmentLockedCount = 0,
-  onReorderQuizzes,
-  onError,
-  variant = 'quiz',
-  onStartReview,
-  assignOnOpen,
-  onAssignOpened,
+  host,
+  tabs = {},
+  library,
+  assign,
+  paper = {},
+  assigned = {},
+  sharing,
+  bankLibrary = {},
+  district = {},
 }) => {
+  const {
+    userId,
+    widgetId,
+    clearsConnectionTab = false,
+    periodAccess,
+    rosters,
+    config,
+    defaultTeacherName,
+    assignmentMode = 'submissions',
+    onError,
+    variant = 'quiz',
+    assignOnOpen,
+    onAssignOpened,
+  } = host;
+  const {
+    managerTab: managerTabProp = 'library',
+    pageTitle,
+    onTabChange,
+  } = tabs;
+  const {
+    quizzes,
+    loading,
+    error,
+    onNew,
+    onImport,
+    onExport,
+    onAddAnswerKey,
+    onEdit,
+    onPreview,
+    onStudentView,
+    onLoadQuizData,
+    onResults,
+    onDelete,
+    onDuplicate,
+    isDuplicating,
+    onBulkDelete,
+    folderDeleteActions,
+    onMergeQuizzes,
+    onReorderQuizzes,
+  } = library;
+  const {
+    onAssign,
+    skippedTargetsByAssignmentId,
+    onCreateViewOnlyShare,
+    onStartReview,
+  } = assign;
+  const {
+    onReadPaperQuestions,
+    onAssignOnPaper,
+    onImportPaperResponses,
+    onReprintPaperSheets,
+    onPrintPaperCopies,
+    onImportLooseStack,
+    hasLooseStack,
+    writtenOnPaperAvailable = false,
+    printedVersionsAvailable = false,
+  } = paper;
+  const {
+    classLifecycle,
+    assignments = [],
+    assignmentsLoading = false,
+    onAddClassesToAssignment,
+    onArchiveCopyUrl,
+    onArchiveMonitor,
+    onArchiveStudentView,
+    onArchiveStart,
+    onArchiveResults,
+    onArchiveEditSettings,
+    onArchiveShare,
+    onArchiveSharePlcResults,
+    onArchiveStopSharingPlc,
+    onArchiveAssignToClassroom,
+    onArchivePublishScores,
+    onArchiveUnpublishScores,
+    onArchivePauseResume,
+    onArchiveDeactivate,
+    onArchiveReopen,
+    onArchiveReopenStudents,
+    onArchiveDelete,
+    onArchiveDeleteMany,
+    onArchivePublishMany,
+    activeAssignmentLockedCount = 0,
+  } = assigned;
+  const {
+    onShare,
+    onShareWithPlc,
+    onBulkShareWithPlc,
+    folderPlcShare,
+    syncedGroups,
+    onPullSyncedQuiz,
+    onDetachSyncedQuiz,
+    onSyncAssignment,
+  } = sharing;
+  const {
+    bankFolderDeleteActions,
+    banks,
+    banksLoading = false,
+    sharedBankSources,
+    onNewBank,
+    onImportBank,
+    schoologyInboxCount = 0,
+    onOpenSchoologyInbox,
+    onEditBank,
+    onDuplicateBank,
+    onDeleteBank,
+    onBulkDeleteBanks,
+    onReorderBanks,
+    onMoveBankToLibraryFolder,
+    onShareBankWithPlc,
+    onUnshareBankFromPlc,
+    onPreviewBank,
+  } = bankLibrary;
+  const {
+    districtBankSources,
+    onRemoveDistrictBank,
+    districtFolders = null,
+    districtItemFolderIds,
+    onMoveDistrictBank,
+    districtLibraryCount = 0,
+    onOpenDistrictLibrary,
+    isDistrictCopy,
+    onMakeOwnCopy,
+  } = district;
   const isReview = variant === 'review';
   const {
     canAccessFeature,

@@ -5,6 +5,7 @@ import '@/i18n';
 import { QuizManager } from '@/components/widgets/QuizWidget/components/QuizManager';
 import { quizDeleteDetail } from '@/utils/quizDeleteDetail';
 import type { QuizAssignment, QuizConfig, QuizMetadata } from '@/types';
+import { groupQuizManagerProps } from '@/components/widgets/QuizWidget/components/groupQuizManagerProps';
 
 const showConfirm = vi.fn();
 vi.mock('@/context/useDialog', () => ({
@@ -68,21 +69,23 @@ function renderLibrary() {
   const onDelete = vi.fn();
   render(
     <QuizManager
-      userId="teacher-1"
-      quizzes={[QUIZ]}
-      loading={false}
-      error={null}
-      onNew={vi.fn()}
-      onImport={vi.fn()}
-      onEdit={vi.fn()}
-      onPreview={vi.fn()}
-      onAssign={vi.fn()}
-      onResults={vi.fn()}
-      onDelete={onDelete}
-      onShare={vi.fn()}
-      rosters={[]}
-      config={CONFIG}
-      managerTab="library"
+      {...groupQuizManagerProps({
+        userId: 'teacher-1',
+        quizzes: [QUIZ],
+        loading: false,
+        error: null,
+        onNew: vi.fn(),
+        onImport: vi.fn(),
+        onEdit: vi.fn(),
+        onPreview: vi.fn(),
+        onAssign: vi.fn(),
+        onResults: vi.fn(),
+        onDelete,
+        onShare: vi.fn(),
+        rosters: [],
+        config: CONFIG,
+        managerTab: 'library',
+      })}
     />
   );
   return { onDelete };

@@ -1,0 +1,1 @@
+- AB-67 Video import: removing a picture from a saved activity leaves its Drive file, because copies and assignments can share it. A synced group last published before notes existed costs one extra Drive read on its first pull.

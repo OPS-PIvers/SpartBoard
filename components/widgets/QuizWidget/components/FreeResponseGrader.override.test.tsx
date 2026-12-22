@@ -184,3 +184,53 @@ describe('FreeResponseGrader auto score', () => {
     ).toBe('0');
   });
 });
+
+describe('FreeResponseGrader blanked score', () => {
+  const marked = (overallComment?: string) =>
+    response({
+      q2: {
+        pointsAwarded: 2,
+        gradedBy: 't',
+        gradedAt: 1,
+        ...(overallComment ? { overallComment } : {}),
+      },
+    });
+  const blankTheScore = async () => {
+    const box = await screen.findByLabelText<HTMLInputElement>(/^Score$/);
+    expect(box.value).toBe('2');
+    fireEvent.change(box, { target: { value: '' } });
+    fireEvent.blur(box);
+  };
+  const open = (
+    r: QuizResponse,
+    props: Partial<FreeResponseGraderProps> = {}
+  ) =>
+    renderGrader({
+      responses: [r],
+      initialTarget: { questionId: 'q2', responseKey: 'ada' },
+      ...props,
+    });
+
+  it('clears the mark when the score box is left blank', async () => {
+    const { onClearGrade, onSaveGrade } = open(marked(), {
+      clearOnBlankPoints: true,
+    });
+    await blankTheScore();
+    await waitFor(() => expect(onClearGrade).toHaveBeenCalledWith('ada', 'q2'));
+    expect(onSaveGrade).not.toHaveBeenCalled();
+  });
+
+  it('keeps a mark that still has a comment', async () => {
+    const { onClearGrade } = open(marked('Good start'), {
+      clearOnBlankPoints: true,
+    });
+    await blankTheScore();
+    expect(onClearGrade).not.toHaveBeenCalled();
+  });
+
+  it('keeps the mark without the option', async () => {
+    const { onClearGrade } = open(marked());
+    await blankTheScore();
+    expect(onClearGrade).not.toHaveBeenCalled();
+  });
+});
