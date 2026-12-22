@@ -196,7 +196,6 @@ export async function handleQuizGradeWrite(event: WriteEvent): Promise<void> {
 export const gradeIndexQuizGrade = onDocumentWritten(
   {
     ...TRIGGER_OPTS,
-    retry: true,
     document: `${SESSION_COLLECTION.quiz}/{sessionId}/${QUIZ_GRADES_COLLECTION}/{docId}`,
   },
   (event) => handleQuizGradeWrite(event)

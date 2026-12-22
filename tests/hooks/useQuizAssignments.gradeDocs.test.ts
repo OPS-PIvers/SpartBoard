@@ -486,6 +486,26 @@ describe('writeQuizGrading', () => {
     expect(write?.options).toEqual({ merge: true });
   });
 
+  it('judges the grade doc against the response as it is now', async () => {
+    docs[`${RESPONSES}/k1`] = completed({ completedAttempts: 3 });
+    docs[`${GRADES}/k1`] = { score: 90, attempt: 2, updatedAt: Date.now() };
+    await writeQuizGrading({
+      sessionId: ASSIGNMENT_ID,
+      responseKey: 'k1',
+      gradingKey: 'q1',
+      grade,
+      response: completed() as QuizResponse,
+      classVisibility: 'score-and-responses',
+    });
+    const write = writes.find((w) => w.ref === `${GRADES}/k1`);
+    expect(write?.options).toBeUndefined();
+    expect(write?.data).toEqual({
+      grading: { q1: grade },
+      attempt: 3,
+      updatedAt: expect.any(Number),
+    });
+  });
+
   it('replaces a grade doc left from an earlier attempt', async () => {
     docs[`${GRADES}/k1`] = {
       score: 90,

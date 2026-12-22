@@ -141,28 +141,32 @@ export async function writeQuizGrading(opts: {
     return;
   }
   const gradeRef = quizGradeRef(opts.sessionId, opts.responseKey);
-  const attempt = response.completedAttempts ?? 0;
-  const updatedAt = quizGradeStamp(response, now);
-  const current = {
+  const callerCopy = {
     status: response.status,
     completedAttempts: response.completedAttempts,
     submittedAt: response.submittedAt,
     turnIn: response.turnIn,
   };
   await runTransaction(db, async (tx) => {
+    const fresh = await tx.get(responseRef).catch(() => null);
+    const current = fresh?.exists() ? fresh.data() : callerCopy;
+    const attempt: unknown = current.completedAttempts;
+    const stamp = {
+      attempt: typeof attempt === 'number' ? attempt : 0,
+      updatedAt: quizGradeStamp(current, now),
+    };
     const existing = await tx.get(gradeRef);
     const prior = existing.exists() ? existing.data() : undefined;
     tx.update(responseRef, gradingPath, value);
     if (prior && !quizGradeApplies(current, prior))
       tx.set(gradeRef, {
         ...(opts.grade ? { grading: { [opts.gradingKey]: opts.grade } } : {}),
-        attempt,
-        updatedAt,
+        ...stamp,
       });
     else
       tx.set(
         gradeRef,
-        { grading: { [opts.gradingKey]: value }, attempt, updatedAt },
+        { grading: { [opts.gradingKey]: value }, ...stamp },
         { merge: true }
       );
   });
