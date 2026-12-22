@@ -42,6 +42,7 @@ import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 
 const NO_CHECKS: TurnInMap = {};
+const OPEN_MODALS = '[aria-modal="true"]:not([data-main-menu])';
 
 interface ClassStudentPagePreviewProps {
   roster: ClassRoster;
@@ -131,7 +132,7 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
     if (itemOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (document.querySelectorAll('[aria-modal="true"]').length > 1) return;
+      if (document.querySelectorAll(OPEN_MODALS).length > 1) return;
       onClose();
     };
     window.addEventListener('keydown', onKey);

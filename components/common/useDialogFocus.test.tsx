@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { tabbables } from './useStudioFocusTrap';
+import { tabbables } from './useDialogFocus';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -41,5 +41,15 @@ describe('tabbables', () => {
       `<div><a id="link" href="#x">x</a><textarea id="t"></textarea></div>`
     );
     expect(ids(root)).toEqual(['link', 't']);
+  });
+
+  it('counts one stop for a radio group, and keeps iframes and rich text fields', () => {
+    const root = mount(`
+      <input type="radio" name="g" id="r1" /><input type="radio" name="g" id="r2" checked />
+      <div id="rich" contenteditable="true"></div>
+      <iframe id="frame"></iframe>
+      <div id="silent" tabindex="-1"></div>
+    `);
+    expect(ids(root)).toEqual(['r2', 'rich', 'frame']);
   });
 });

@@ -67,6 +67,28 @@ vi.mock('@/components/admin/HelpCenter/HelpCenterManager', () => ({
 
 import { AdminSettings } from '@/components/admin/AdminSettings';
 
+describe('AdminSettings focus', () => {
+  it('takes focus when it opens and gives it back', () => {
+    const page = (open: boolean) => (
+      <>
+        <button type="button">Opener</button>
+        {open && <AdminSettings onClose={vi.fn()} />}
+      </>
+    );
+    const { rerender } = render(page(false));
+    const opener = screen.getByRole('button', { name: 'Opener' });
+    opener.focus();
+    rerender(page(true));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveFocus();
+    fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    expect(dialog).not.toHaveFocus();
+    rerender(page(false));
+    expect(opener).toHaveFocus();
+  });
+});
+
 describe('AdminSettings — PLC Resources tab wiring', () => {
   it('renders a "PLC Resources" tab in the vertical rail', () => {
     render(<AdminSettings onClose={vi.fn()} />);
