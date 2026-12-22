@@ -81,7 +81,17 @@ export const BankSlotRow = React.memo(function BankSlotRow({
         <Shuffle className="w-2.5 h-2.5" aria-hidden />
         Bank
       </StatusBadge>
-      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+      <span
+        role="button"
+        tabIndex={0}
+        aria-current={isSelected ? 'true' : undefined}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          onSelect(slot.id);
+        }}
+        className="flex-1 min-w-0 flex flex-col gap-0.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary"
+      >
         <span className="text-sm text-slate-700 truncate">
           {slot.bankTitle}
         </span>
