@@ -1052,6 +1052,47 @@ describe('bundleSubShareContent', () => {
       });
     });
 
+    it('bundles the quiz’s sections as placed sections', async () => {
+      mockGetDoc.mockResolvedValue({
+        id: 'q-1',
+        exists: () => true,
+        data: () => ({
+          id: 'q-1',
+          title: 'Cells',
+          questions: [
+            { id: 'q1', text: 'A?' },
+            { id: 'q2', text: 'B?' },
+          ],
+          order: [
+            { kind: 'section', id: 's1' },
+            { kind: 'question', id: 'q1' },
+            { kind: 'question', id: 'q2' },
+          ],
+          sections: [{ id: 's1', title: 'Part A', chooseCount: 1 }],
+          createdAt: 1,
+          updatedAt: 2,
+        }),
+      });
+
+      const bundle = await bundleSubShareContent({
+        hostUid: 'teacher-1',
+        boards: [board('b1', 'Period 2', [quizWidget('w1', 'q-1')])],
+      });
+
+      expect(bundle.keys[0].doc.payload).toMatchObject({
+        quiz: {
+          sessionSections: [
+            {
+              id: 's1',
+              title: 'Part A',
+              chooseCount: 1,
+              questionIds: ['q1', 'q2'],
+            },
+          ],
+        },
+      });
+    });
+
     it('reads nothing for a widget with no quiz open', async () => {
       const bundle = await bundleSubShareContent({
         hostUid: 'teacher-1',

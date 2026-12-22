@@ -8934,7 +8934,7 @@ export type SubShareQuizView = Pick<
   | 'language'
   | 'createdAt'
   | 'updatedAt'
->;
+> & { sessionSections?: QuizSessionSection[] };
 
 export interface SubShareQuizPayload {
   quiz: SubShareQuizView;

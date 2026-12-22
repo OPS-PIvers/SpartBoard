@@ -2,6 +2,7 @@ import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { subShareContentId } from '@/utils/subShareContent';
+import { sessionSectionsFor } from '@/utils/quizSections';
 import { RUNS_COLLECTION, runIdFor } from '@/utils/projectRunWrites';
 import { normalizeActivityWallLibraryEntry } from '@/utils/activityWallNormalize';
 import { normalizeGuidedLearningSet } from '@/components/widgets/GuidedLearning/utils/setMigration';
@@ -397,6 +398,11 @@ async function bundleQuiz(
   const snap = await getDoc(doc(db, 'users', hostUid, 'quizzes', quizId));
   if (!snap.exists()) throw new Error('quiz not found');
   const data = snap.data() as Partial<QuizData>;
+  const sessionSections = sessionSectionsFor({
+    questions: data.questions ?? [],
+    order: data.order,
+    sections: data.sections,
+  });
   const quiz: SubShareQuizView = {
     id: snap.id,
     title: data.title ?? 'Quiz',
@@ -405,6 +411,7 @@ async function bundleQuiz(
     updatedAt: data.updatedAt ?? 0,
     ...(data.stimuli ? { stimuli: data.stimuli } : {}),
     ...(data.language ? { language: data.language } : {}),
+    ...(sessionSections.length ? { sessionSections } : {}),
   };
   return { quiz };
 }

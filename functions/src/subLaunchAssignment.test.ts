@@ -38,6 +38,7 @@ import {
   liveSubLaunchDeps,
   publicQuestionFromKey,
   publicQuestionsFromKey,
+  sessionSectionsFromKey,
   allocateJoinCode,
   resolveTargeting,
   type SubLaunchCaller,
@@ -1046,6 +1047,42 @@ describe('the content the session carries', () => {
     expect(on.written[0].data.inputSignals).toBe(true);
   });
 
+  it('carries the key’s sections into the session', async () => {
+    const sessionSections = [
+      {
+        id: 's1',
+        title: 'Part A',
+        directions: 'Pick one.',
+        chooseCount: 1,
+        questionIds: ['q1', 'q2'],
+      },
+    ];
+    const { run, written } = launch({
+      key: {
+        payload: {
+          quiz: {
+            id: QUIZ,
+            title: 'Cells',
+            questions: KEY_QUESTIONS,
+            sessionSections,
+          },
+        },
+      },
+    });
+
+    await run();
+
+    expect(written[0].data.sections).toEqual(sessionSections);
+  });
+
+  it('leaves sections off a key that has none', async () => {
+    const { run, written } = launch();
+
+    await run();
+
+    expect(written[0].data).not.toHaveProperty('sections');
+  });
+
   it('refuses a key whose quiz has no questions', async () => {
     await expect(
       launch({
@@ -1311,6 +1348,50 @@ describe('publicQuestionsFromKey', () => {
     expect(
       publicQuestionsFromKey([drag(['heat', 'light'], true)])
     ).toHaveLength(1);
+  });
+});
+
+describe('sessionSectionsFromKey', () => {
+  const questions = [{ id: 'q1' }, { id: 'q2' }];
+
+  it('keeps clean sections and drops unknown question ids', () => {
+    expect(
+      sessionSectionsFromKey(
+        [
+          {
+            id: 's1',
+            title: 'A',
+            chooseCount: 1,
+            stopAfter: true,
+            questionIds: ['q1', 'gone', 7],
+          },
+        ],
+        questions
+      )
+    ).toEqual([
+      {
+        id: 's1',
+        title: 'A',
+        chooseCount: 1,
+        stopAfter: true,
+        questionIds: ['q1'],
+      },
+    ]);
+  });
+
+  it('drops malformed and empty sections', () => {
+    expect(
+      sessionSectionsFromKey(
+        [
+          null,
+          { id: 's1' },
+          { id: 's2', title: 'B', questionIds: ['gone'] },
+          { id: 's3', title: 'C', chooseCount: 0, questionIds: ['q2'] },
+        ],
+        questions
+      )
+    ).toEqual([{ id: 's3', title: 'C', questionIds: ['q2'] }]);
+    expect(sessionSectionsFromKey(undefined, questions)).toEqual([]);
   });
 });
 

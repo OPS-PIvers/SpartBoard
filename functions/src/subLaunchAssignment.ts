@@ -584,6 +584,42 @@ export function publicQuestionsFromKey(
   return out;
 }
 
+export function sessionSectionsFromKey(
+  raw: unknown,
+  publicQuestions: readonly Record<string, unknown>[]
+): Record<string, unknown>[] {
+  if (!Array.isArray(raw)) return [];
+  const known = new Set(publicQuestions.map((q) => q.id));
+  const out: Record<string, unknown>[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const s = entry as Record<string, unknown>;
+    if (typeof s.id !== 'string' || !s.id || typeof s.title !== 'string')
+      continue;
+    const ids = Array.isArray(s.questionIds)
+      ? s.questionIds.filter(
+          (id): id is string => typeof id === 'string' && known.has(id)
+        )
+      : [];
+    if (ids.length === 0) continue;
+    const count = s.chooseCount;
+    out.push({
+      id: s.id,
+      title: s.title,
+      ...(typeof s.directions === 'string' && s.directions
+        ? { directions: s.directions }
+        : {}),
+      ...(typeof count === 'number' && Number.isInteger(count) && count > 0
+        ? { chooseCount: count }
+        : {}),
+      ...(s.stopAfter === true ? { stopAfter: true } : {}),
+      ...(s.keepOrder === true ? { keepOrder: true } : {}),
+      questionIds: ids,
+    });
+  }
+  return out;
+}
+
 export function vaQuestionsFromKey(keyQuestions: unknown): {
   key: VaKeyQuestion[];
   publicQuestions: Record<string, unknown>[];
@@ -1394,6 +1430,7 @@ export async function handleLaunchSubAssignment(
           questions?: unknown;
           stimuli?: unknown;
           language?: string;
+          sessionSections?: unknown;
         };
       }
     | undefined;
@@ -1437,6 +1474,10 @@ export async function handleLaunchSubAssignment(
   const publicQuestions = publicQuestionsFromKey(keyQuiz.questions);
   const quizTitle =
     typeof keyQuiz.title === 'string' && keyQuiz.title ? keyQuiz.title : 'Quiz';
+  const sections = sessionSectionsFromKey(
+    keyQuiz.sessionSections,
+    publicQuestions
+  );
   const content = {
     code,
     quizId: itemId,
@@ -1456,6 +1497,7 @@ export async function handleLaunchSubAssignment(
     stimulusTabs: true,
     ...(session.sessionMode === 'student' ? { reviewStep: true } : {}),
     ...(Array.isArray(keyQuiz.stimuli) ? { stimuli: keyQuiz.stimuli } : {}),
+    ...(sections.length ? { sections } : {}),
     ...(typeof keyQuiz.language === 'string'
       ? { language: keyQuiz.language }
       : {}),
