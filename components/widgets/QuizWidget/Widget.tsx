@@ -78,6 +78,7 @@ import {
 } from './screens/QuizSharedDialogs';
 import { LibraryPageFrame } from './screens/LibraryPageFrame';
 import { QuizStudentPreview } from './screens/QuizStudentPreview';
+import { LibraryCrashCheck } from './screens/LibraryCrashCheck';
 import { QuizLibraryScreen } from './screens/QuizLibraryScreen';
 import { usePreviousQuizLibrary } from '@/hooks/usePreviousQuizLibrary';
 import { openImportScreen } from './screens/openImportScreen';
@@ -323,7 +324,19 @@ const TeacherQuizWidget: React.FC<{
       <QuizMonitorScreen controller={controller} liveSession={liveSession} />
     );
 
-  if (!previousLibrary) return <QuizLibraryScreen controller={controller} />;
+  if (previousLibrary === null)
+    return (
+      <div className="flex items-center justify-center h-full text-slate-400">
+        <Spinner size="ml" />
+      </div>
+    );
+
+  if (!previousLibrary)
+    return (
+      <LibraryCrashCheck>
+        <QuizLibraryScreen controller={controller} />
+      </LibraryCrashCheck>
+    );
 
   const assignmentSettingsModal = editingAssignment ? (
     <QuizAssignmentSettings

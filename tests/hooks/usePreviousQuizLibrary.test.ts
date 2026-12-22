@@ -7,6 +7,10 @@ import {
   PREVIOUS_QUIZ_LIBRARY_SETTINGS_DOC,
   normalizePreviousQuizLibrarySettings,
 } from '@/config/previousQuizLibrary';
+import {
+  readPreviousQuizLibrary,
+  rememberPreviousQuizLibrary,
+} from '@/utils/previousQuizLibraryMemory';
 
 const auth = vi.hoisted((): { user: { uid: string } | null } => ({
   user: { uid: 't1' },
@@ -35,23 +39,43 @@ const snap = (data?: unknown) => ({
 describe('usePreviousQuizLibrary', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     auth.user = { uid: 't1' };
     vi.mocked(onSnapshot).mockReturnValue(vi.fn());
   });
 
-  it('is off until the switch is literally on, and off again after an error', () => {
-    const { result } = renderHook(() => usePreviousQuizLibrary());
-    const { path, next, fail } = listen();
+  it('opens the new library first and uses the switch from the next open', () => {
+    const first = renderHook(() => usePreviousQuizLibrary());
+    const { path, next } = listen();
     expect(path).toBe('admin_settings/previous_quiz_library');
-    expect(result.current).toBe(false);
-    act(() => next(snap()));
-    expect(result.current).toBe(false);
-    act(() => next(snap({ enabled: 'true' })));
-    expect(result.current).toBe(false);
     act(() => next(snap({ enabled: true })));
+    expect(first.result.current).toBe(false);
+    first.unmount();
+    expect(renderHook(() => usePreviousQuizLibrary()).result.current).toBe(
+      true
+    );
+  });
+
+  it('forgets the switch once it is off, without swapping an open library', () => {
+    rememberPreviousQuizLibrary('on');
+    const { result } = renderHook(() => usePreviousQuizLibrary());
+    act(() => listen().next(snap()));
     expect(result.current).toBe(true);
-    act(() => fail());
-    expect(result.current).toBe(false);
+    expect(readPreviousQuizLibrary()).toBe('off');
+  });
+
+  it('waits for the switch after a crash, and opens the new library on an error', () => {
+    rememberPreviousQuizLibrary('check');
+    const waiting = renderHook(() => usePreviousQuizLibrary());
+    expect(waiting.result.current).toBeNull();
+    act(() => listen().next(snap({ enabled: true })));
+    expect(waiting.result.current).toBe(true);
+    waiting.unmount();
+    vi.mocked(onSnapshot).mockClear();
+    rememberPreviousQuizLibrary('check');
+    const failing = renderHook(() => usePreviousQuizLibrary());
+    act(() => listen().fail());
+    expect(failing.result.current).toBe(false);
   });
 
   it('does not listen before sign-in', () => {
