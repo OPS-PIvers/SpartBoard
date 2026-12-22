@@ -1,9 +1,10 @@
-import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 
 import { QuizManager } from '@/components/widgets/QuizWidget/components/QuizManager';
 import type { QuizAssignment, QuizConfig, QuizMetadata } from '@/types';
+import type { QuizManagerFlatProps } from '@/components/widgets/QuizWidget/components/quizManagerProps';
+import { groupQuizManagerProps } from '@/components/widgets/QuizWidget/components/groupQuizManagerProps';
 
 vi.mock('@/hooks/usePlcs', () => ({
   usePlcs: () => ({ plcs: [] }),
@@ -58,27 +59,27 @@ const QUIZ: QuizMetadata = {
   updatedAt: 2000,
 };
 
-function renderLibrary(
-  overrides: Partial<React.ComponentProps<typeof QuizManager>> = {}
-) {
+function renderLibrary(overrides: Partial<QuizManagerFlatProps> = {}) {
   render(
     <QuizManager
-      userId="teacher-1"
-      quizzes={[QUIZ]}
-      loading={false}
-      error={null}
-      onNew={vi.fn()}
-      onImport={vi.fn()}
-      onEdit={vi.fn()}
-      onPreview={vi.fn()}
-      onAssign={vi.fn()}
-      onResults={vi.fn()}
-      onDelete={vi.fn()}
-      onShare={vi.fn()}
-      rosters={[]}
-      config={CONFIG}
-      managerTab="library"
-      {...overrides}
+      {...groupQuizManagerProps({
+        userId: 'teacher-1',
+        quizzes: [QUIZ],
+        loading: false,
+        error: null,
+        onNew: vi.fn(),
+        onImport: vi.fn(),
+        onEdit: vi.fn(),
+        onPreview: vi.fn(),
+        onAssign: vi.fn(),
+        onResults: vi.fn(),
+        onDelete: vi.fn(),
+        onShare: vi.fn(),
+        rosters: [],
+        config: CONFIG,
+        managerTab: 'library',
+        ...overrides,
+      })}
     />
   );
 }
@@ -168,7 +169,7 @@ const PAPER: QuizAssignment = {
 const renderTab = (
   managerTab: 'active' | 'archive',
   assignment: QuizAssignment,
-  overrides: Partial<React.ComponentProps<typeof QuizManager>> = {}
+  overrides: Partial<QuizManagerFlatProps> = {}
 ) =>
   renderLibrary({
     managerTab,

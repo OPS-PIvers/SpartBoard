@@ -373,97 +373,64 @@ const TeacherQuizWidget: React.FC<{
       )}
       {reviewLaunch.modal}
       <QuizManager
-        variant={variant}
-        clearsConnectionTab={hasConnectionTabHere}
-        assignOnOpen={local?.assignOnOpen}
-        onAssignOpened={local?.onAssignOpened}
-        onStartReview={
-          isReview ? (meta) => void reviewLaunch.open(meta) : undefined
-        }
-        userId={user?.uid}
-        widgetId={widget.id}
-        periodAccess={assignPeriodCtx}
-        defaultTeacherName={user?.displayName ?? undefined}
-        assignmentMode={quizAssignmentMode}
-        onAddClassesToAssignment={addClassesToAssignment}
-        quizzes={quizzes}
-        folderDeleteActions={quizDelete.folderDeleteActions}
-        bankFolderDeleteActions={bankDelete.folderActions(banks)}
-        loading={quizzesLoading}
-        error={quizzesError ?? dataError}
-        onReorderQuizzes={user?.uid ? handleReorderQuizzes : undefined}
-        onError={(message) => addToast(message, 'error')}
-        onLoadQuizData={loadQuizQuietly}
-        skippedTargetsByAssignmentId={assignSkippedByAssignmentId}
-        onNew={() => {
-          const now = Date.now();
-          setEditingQuiz({
-            id: crypto.randomUUID(),
-            title: '',
-            questions: [],
-            createdAt: now,
-            updatedAt: now,
-          });
-          setEditingMeta(null);
+        host={{
+          variant,
+          clearsConnectionTab: hasConnectionTabHere,
+          assignOnOpen: local?.assignOnOpen,
+          onAssignOpened: local?.onAssignOpened,
+          userId: user?.uid,
+          widgetId: widget.id,
+          periodAccess: assignPeriodCtx,
+          defaultTeacherName: user?.displayName ?? undefined,
+          assignmentMode: quizAssignmentMode,
+          onError: (message) => addToast(message, 'error'),
+          rosters,
+          config,
         }}
-        onImport={() => setView('import')}
-        onAssignOnPaper={
-          paperSheets.enabled && !isReview && user?.uid
-            ? paperAssign.openPrint
-            : undefined
-        }
-        onImportPaperResponses={
-          paperSheets.enabled && !isReview && user?.uid
-            ? paperAssign.openImport
-            : undefined
-        }
-        onReprintPaperSheets={paperUid ? paperPrint.reprintSheets : undefined}
-        onImportLooseStack={
-          paperUid ? paperAssign.openLooseStackImport : undefined
-        }
-        onPrintPaperCopies={
-          paperCopiesMenuOn
-            ? (assignment) =>
-                void printPaperCopies(assignment).catch((err: unknown) =>
-                  addToast(
-                    err instanceof Error
-                      ? err.message
-                      : 'Could not print these copies.',
-                    'error'
-                  )
-                )
-            : undefined
-        }
-        hasLooseStack={(quizId) => looseStackQuizIds.has(quizId)}
-        writtenOnPaperAvailable={writtenOnPaperOn}
-        printedVersionsAvailable={printedVersionsOn}
-        onAddAnswerKey={
-          canImportDocuments
+        tabs={{
+          managerTab: config.managerTab ?? 'library',
+          pageTitle: page
+            ? config.managerTab === 'banks'
+              ? 'Question banks'
+              : 'Quizzes'
+            : undefined,
+          onTabChange: (tab) => handleUpdateQuizConfig({ managerTab: tab }),
+        }}
+        library={{
+          quizzes,
+          folderDeleteActions: quizDelete.folderDeleteActions,
+          loading: quizzesLoading,
+          error: quizzesError ?? dataError,
+          onReorderQuizzes: user?.uid ? handleReorderQuizzes : undefined,
+          onLoadQuizData: loadQuizQuietly,
+          onNew: () => {
+            const now = Date.now();
+            setEditingQuiz({
+              id: crypto.randomUUID(),
+              title: '',
+              questions: [],
+              createdAt: now,
+              updatedAt: now,
+            });
+            setEditingMeta(null);
+          },
+          onImport: () => setView('import'),
+          onAddAnswerKey: canImportDocuments
             ? async (meta) => {
                 const data = await loadQuiz(meta);
                 if (data) setAnswerKeyFill({ quiz: data, meta });
               }
-            : undefined
-        }
-        onExport={quizExport.onExport}
-        onReadPaperQuestions={
-          paperSheets.enabled
-            ? async (meta) => {
-                const data = await loadQuiz(meta);
-                if (data) setPaperOcr({ quiz: data, meta });
-              }
-            : undefined
-        }
-        onEdit={openQuizEditor}
-        onPreview={async (meta) => {
-          const data = await loadQuiz(meta);
-          if (!data) return;
-          setLoadedQuizFileId(null);
-          setLoadedQuizData(await withSampleBankDraw(data));
-          setView('preview');
-        }}
-        onStudentView={
-          canAccessFeature('quiz-student-view')
+            : undefined,
+          onExport: quizExport.onExport,
+          onEdit: openQuizEditor,
+          onPreview: async (meta) => {
+            const data = await loadQuiz(meta);
+            if (!data) return;
+            setLoadedQuizFileId(null);
+            setLoadedQuizData(await withSampleBankDraw(data));
+            setView('preview');
+          },
+          onStudentView: canAccessFeature('quiz-student-view')
             ? async (meta, preview) => {
                 const data = await loadQuiz(meta);
                 if (data)
@@ -481,119 +448,82 @@ const TeacherQuizWidget: React.FC<{
                       : {}),
                   });
               }
-            : undefined
-        }
-        rosters={rosters}
-        config={config}
-        onAssign={quizAssign.onAssign}
-        onResults={archiveActions.openLatestResults}
-        onShare={linkShare.onShare}
-        onShareWithPlc={onShareWithPlc}
-        onBulkShareWithPlc={onBulkShareWithPlc}
-        folderPlcShare={folderPlcShare}
-        onMergeQuizzes={handleMergeQuizzes}
-        onCreateViewOnlyShare={linkShare.onCreateViewOnlyShare}
-        onDelete={quizDelete.onDelete}
-        onDuplicate={(meta) => void quizDuplicate.duplicate(meta)}
-        isDuplicating={quizDuplicate.isDuplicating}
-        onBulkDelete={quizDelete.onBulkDelete}
-        managerTab={config.managerTab ?? 'library'}
-        pageTitle={
-          page
-            ? config.managerTab === 'banks'
-              ? 'Question banks'
-              : 'Quizzes'
-            : undefined
-        }
-        classLifecycle={assignedTabLifecycle}
-        onTabChange={(tab) => handleUpdateQuizConfig({ managerTab: tab })}
-        banks={banks}
-        banksLoading={banksLoading}
-        sharedBankSources={sharedBankSources}
-        districtBankSources={districtBankSources}
-        onRemoveDistrictBank={removeDistrictSource}
-        onPreviewBank={previewBankSource}
-        districtFolders={districtFoldersOn ? districtFolders : null}
-        districtItemFolderIds={districtItemFolderIds}
-        onMoveDistrictBank={
-          user
-            ? (source, folderId) =>
-                moveDistrictBank(user.uid, source.bankId, folderId)
-            : undefined
-        }
-        onImportBank={() => setBankImportOpen(true)}
-        schoologyInboxCount={schoologyInbox.items.length}
-        onOpenSchoologyInbox={() => setSchoologyReviewOpen(true)}
-        onNewBank={() => {
-          const now = Date.now();
-          setEditingBankMeta(null);
-          setEditingBank({
-            id: crypto.randomUUID(),
-            title: '',
-            questions: [],
-            createdAt: now,
-            updatedAt: now,
-          });
+            : undefined,
+          onResults: archiveActions.openLatestResults,
+          onMergeQuizzes: handleMergeQuizzes,
+          onDelete: quizDelete.onDelete,
+          onDuplicate: (meta) => void quizDuplicate.duplicate(meta),
+          isDuplicating: quizDuplicate.isDuplicating,
+          onBulkDelete: quizDelete.onBulkDelete,
         }}
-        onEditBank={async (meta) => {
-          try {
-            const data = await loadBankData(meta.driveFileId);
-            setEditingBank(data);
-            setEditingBankMeta(meta);
-          } catch (err) {
-            addToast(
-              err instanceof Error ? err.message : 'Failed to load bank',
-              'error'
-            );
-          }
+        assign={{
+          onStartReview: isReview
+            ? (meta) => void reviewLaunch.open(meta)
+            : undefined,
+          skippedTargetsByAssignmentId: assignSkippedByAssignmentId,
+          onAssign: quizAssign.onAssign,
+          onCreateViewOnlyShare: linkShare.onCreateViewOnlyShare,
         }}
-        onDuplicateBank={bankDuplicate.duplicate}
-        onDeleteBank={bankDelete.deleteOne}
-        onBulkDeleteBanks={bankDelete.deleteMany}
-        onReorderBanks={user?.uid ? reorderBanks : undefined}
-        onMoveBankToLibraryFolder={
-          user?.uid ? moveBankToLibraryFolder : undefined
-        }
-        onShareBankWithPlc={(meta) => setShareBankTarget(meta)}
-        onUnshareBankFromPlc={async (meta, plcId) => {
-          const plcName = plcs.find((p) => p.id === plcId)?.name ?? 'the PLC';
-          try {
-            await unshareBankFromPlc(meta, plcId);
-            addToast(
-              `No longer sharing "${meta.title}" with ${plcName}.`,
-              'success'
-            );
-          } catch (err) {
-            addToast(
-              err instanceof Error ? err.message : 'Failed to stop sharing',
-              'error'
-            );
-          }
+        paper={{
+          onAssignOnPaper:
+            paperSheets.enabled && !isReview && user?.uid
+              ? paperAssign.openPrint
+              : undefined,
+          onImportPaperResponses:
+            paperSheets.enabled && !isReview && user?.uid
+              ? paperAssign.openImport
+              : undefined,
+          onReprintPaperSheets: paperUid ? paperPrint.reprintSheets : undefined,
+          onImportLooseStack: paperUid
+            ? paperAssign.openLooseStackImport
+            : undefined,
+          onPrintPaperCopies: paperCopiesMenuOn
+            ? (assignment) =>
+                void printPaperCopies(assignment).catch((err: unknown) =>
+                  addToast(
+                    err instanceof Error
+                      ? err.message
+                      : 'Could not print these copies.',
+                    'error'
+                  )
+                )
+            : undefined,
+          hasLooseStack: (quizId) => looseStackQuizIds.has(quizId),
+          writtenOnPaperAvailable: writtenOnPaperOn,
+          printedVersionsAvailable: printedVersionsOn,
+          onReadPaperQuestions: paperSheets.enabled
+            ? async (meta) => {
+                const data = await loadQuiz(meta);
+                if (data) setPaperOcr({ quiz: data, meta });
+              }
+            : undefined,
         }}
-        assignments={kindAssignments}
-        assignmentsLoading={assignmentsLoading}
-        activeAssignmentLockedCount={activeAssignmentLockedCount}
-        onArchiveCopyUrl={(a) => {
-          const url = `${window.location.origin}/quiz?code=${a.code}`;
-          if (typeof navigator !== 'undefined' && navigator.clipboard) {
-            void navigator.clipboard
-              .writeText(url)
-              .then(() => addToast('Student link copied!', 'success'))
-              .catch(() => addToast(`Student link: ${url}`, 'info'));
-          } else {
-            addToast(`Student link: ${url}`, 'info');
-          }
-        }}
-        onArchiveMonitor={async (a) => {
-          await openArchiveMonitor(a);
-        }}
-        onArchiveReopenStudents={(a) => {
-          void openArchiveMonitor(a).then((ok) => {
-            if (ok) setReopenPickFor(a.id);
-          });
-        }}
-        onArchiveStudentView={
-          canAccessFeature('quiz-student-view')
+        assigned={{
+          onAddClassesToAssignment: addClassesToAssignment,
+          classLifecycle: assignedTabLifecycle,
+          assignments: kindAssignments,
+          assignmentsLoading,
+          activeAssignmentLockedCount,
+          onArchiveCopyUrl: (a) => {
+            const url = `${window.location.origin}/quiz?code=${a.code}`;
+            if (typeof navigator !== 'undefined' && navigator.clipboard) {
+              void navigator.clipboard
+                .writeText(url)
+                .then(() => addToast('Student link copied!', 'success'))
+                .catch(() => addToast(`Student link: ${url}`, 'info'));
+            } else {
+              addToast(`Student link: ${url}`, 'info');
+            }
+          },
+          onArchiveMonitor: async (a) => {
+            await openArchiveMonitor(a);
+          },
+          onArchiveReopenStudents: (a) => {
+            void openArchiveMonitor(a).then((ok) => {
+              if (ok) setReopenPickFor(a.id);
+            });
+          },
+          onArchiveStudentView: canAccessFeature('quiz-student-view')
             ? async (a) => {
                 try {
                   const assigned = await loadAssignedStudentView(a.id);
@@ -613,23 +543,19 @@ const TeacherQuizWidget: React.FC<{
                   addToast('Could not open Student view.', 'error');
                 }
               }
-            : undefined
-        }
-        onArchiveStart={archiveActions.startAssignment}
-        onArchiveResults={async (a) => {
-          await openArchiveResults(a);
-        }}
-        onArchiveEditSettings={
-          isReview
+            : undefined,
+          onArchiveStart: archiveActions.startAssignment,
+          onArchiveResults: async (a) => {
+            await openArchiveResults(a);
+          },
+          onArchiveEditSettings: isReview
             ? undefined
             : (a) => {
                 setEditingAssignment(a);
-              }
-        }
-        onArchiveSharePlcResults={(a) => setSharePlcResultsTarget(a)}
-        onArchiveStopSharingPlc={handleStopSharingPlc}
-        onArchiveAssignToClassroom={
-          canAssignToClassroom
+              },
+          onArchiveSharePlcResults: (a) => setSharePlcResultsTarget(a),
+          onArchiveStopSharingPlc: handleStopSharingPlc,
+          onArchiveAssignToClassroom: canAssignToClassroom
             ? (a) =>
                 setAssigningToClassroom({
                   id: a.id,
@@ -641,34 +567,106 @@ const TeacherQuizWidget: React.FC<{
                     rosters.filter((r) => a.rosterIds?.includes(r.id))
                   ).classIds,
                 })
-            : undefined
-        }
-        onArchiveShare={linkShare.onArchiveShare}
-        onArchivePublishScores={requestPublishScores}
-        onArchivePublishMany={bulkPublish.request}
-        onArchiveUnpublishScores={onUnpublishScores}
-        onArchivePauseResume={archiveActions.pauseOrResume}
-        onArchiveDeactivate={archiveActions.deactivate}
-        onArchiveReopen={archiveActions.reopen}
-        onArchiveDeleteMany={archiveActions.deleteManyAssignments}
-        onArchiveDelete={async (a) => {
-          await deleteQuizAssignment(a);
+            : undefined,
+          onArchiveShare: linkShare.onArchiveShare,
+          onArchivePublishScores: requestPublishScores,
+          onArchivePublishMany: bulkPublish.request,
+          onArchiveUnpublishScores: onUnpublishScores,
+          onArchivePauseResume: archiveActions.pauseOrResume,
+          onArchiveDeactivate: archiveActions.deactivate,
+          onArchiveReopen: archiveActions.reopen,
+          onArchiveDeleteMany: archiveActions.deleteManyAssignments,
+          onArchiveDelete: async (a) => {
+            await deleteQuizAssignment(a);
+          },
         }}
-        syncedGroups={syncedGroups}
-        {...syncActions}
-        districtLibraryCount={districtItems.length}
-        onOpenDistrictLibrary={() => setDistrictLibraryOpen(true)}
-        isDistrictCopy={isDistrictCopy}
-        onMakeOwnCopy={async (meta) => {
-          try {
-            const copy = await duplicateQuiz(meta);
-            addToast(`Made your own copy, "${copy.title}".`, 'success');
-          } catch (err) {
-            addToast(
-              err instanceof Error ? err.message : 'Could not make a copy.',
-              'error'
-            );
-          }
+        sharing={{
+          onShare: linkShare.onShare,
+          onShareWithPlc,
+          onBulkShareWithPlc,
+          folderPlcShare,
+          syncedGroups,
+          ...syncActions,
+        }}
+        bankLibrary={{
+          bankFolderDeleteActions: bankDelete.folderActions(banks),
+          banks,
+          banksLoading,
+          sharedBankSources,
+          onPreviewBank: previewBankSource,
+          onImportBank: () => setBankImportOpen(true),
+          schoologyInboxCount: schoologyInbox.items.length,
+          onOpenSchoologyInbox: () => setSchoologyReviewOpen(true),
+          onNewBank: () => {
+            const now = Date.now();
+            setEditingBankMeta(null);
+            setEditingBank({
+              id: crypto.randomUUID(),
+              title: '',
+              questions: [],
+              createdAt: now,
+              updatedAt: now,
+            });
+          },
+          onEditBank: async (meta) => {
+            try {
+              const data = await loadBankData(meta.driveFileId);
+              setEditingBank(data);
+              setEditingBankMeta(meta);
+            } catch (err) {
+              addToast(
+                err instanceof Error ? err.message : 'Failed to load bank',
+                'error'
+              );
+            }
+          },
+          onDuplicateBank: bankDuplicate.duplicate,
+          onDeleteBank: bankDelete.deleteOne,
+          onBulkDeleteBanks: bankDelete.deleteMany,
+          onReorderBanks: user?.uid ? reorderBanks : undefined,
+          onMoveBankToLibraryFolder: user?.uid
+            ? moveBankToLibraryFolder
+            : undefined,
+          onShareBankWithPlc: (meta) => setShareBankTarget(meta),
+          onUnshareBankFromPlc: async (meta, plcId) => {
+            const plcName = plcs.find((p) => p.id === plcId)?.name ?? 'the PLC';
+            try {
+              await unshareBankFromPlc(meta, plcId);
+              addToast(
+                `No longer sharing "${meta.title}" with ${plcName}.`,
+                'success'
+              );
+            } catch (err) {
+              addToast(
+                err instanceof Error ? err.message : 'Failed to stop sharing',
+                'error'
+              );
+            }
+          },
+        }}
+        district={{
+          districtBankSources,
+          onRemoveDistrictBank: removeDistrictSource,
+          districtFolders: districtFoldersOn ? districtFolders : null,
+          districtItemFolderIds,
+          onMoveDistrictBank: user
+            ? (source, folderId) =>
+                moveDistrictBank(user.uid, source.bankId, folderId)
+            : undefined,
+          districtLibraryCount: districtItems.length,
+          onOpenDistrictLibrary: () => setDistrictLibraryOpen(true),
+          isDistrictCopy,
+          onMakeOwnCopy: async (meta) => {
+            try {
+              const copy = await duplicateQuiz(meta);
+              addToast(`Made your own copy, "${copy.title}".`, 'success');
+            } catch (err) {
+              addToast(
+                err instanceof Error ? err.message : 'Could not make a copy.',
+                'error'
+              );
+            }
+          },
         }}
       />
       {districtLibraryOpen && user && (
