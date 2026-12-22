@@ -66,6 +66,18 @@ describe('flashcard answer matcher', () => {
   });
 });
 
+describe('server mirror', () => {
+  it('stays byte-identical to the client matcher', () => {
+    const read = (...path: string[]) =>
+      readFileSync(resolve(process.cwd(), ...path));
+    expect(
+      read('functions', 'src', 'flashcardMatch.ts').equals(
+        read('utils', 'flashcardMatch.ts')
+      )
+    ).toBe(true);
+  });
+});
+
 describe('malformed language tags', () => {
   it.each(['es_ES', 'español de mexico', 'e'])(
     'does not throw for %s',

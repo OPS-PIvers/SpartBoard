@@ -528,3 +528,8 @@ export function describeBankSlot(
   parts.push(`${pts} pt${pts === 1 ? '' : 's'}`);
   return parts.join(' · ');
 }
+
+export const bankLoadErrorMessage = (err: unknown): string =>
+  err instanceof BankSlotResolutionError
+    ? err.problems.map((p) => p.message).join(' ')
+    : 'Could not load the question banks for this quiz.';

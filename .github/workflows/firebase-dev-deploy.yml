@@ -19,6 +19,9 @@ on:
 # deploys only changed targets, after every check, and only from a branch containing dev-paul
 # (.github/scripts/plan-deploy.sh). Concurrency is per job: a newer push cancels superseded
 # checks, but a deploy that has started always finishes.
+# A job group keeps whichever job queued last, not the newest push, so plan cancels its own run when
+# the branch has already moved on. Otherwise an older run with a slower plan cancels the newer checks.
+# The deploy groups use queue: max, so an older run arriving late never evicts a newer pending deploy.
 # plan's mode (.github/scripts/check-mode.mjs): full runs every check; reuse skips the checks PR
 # Validation already passed on this exact tree; docs skips app lint, type-check, rules tests and build, and deploys nothing.
 # A deploy job whose commit a newer push to the branch already contains cancels its run, so an older run never lands last.
@@ -276,7 +279,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      actions: read
+      actions: write
       pull-requests: read
     outputs:
       site_suffix: ${{ steps.plan.outputs.site_suffix }}
@@ -332,6 +335,18 @@ jobs:
           [[ "$mode" =~ ^(full|reuse|docs)$ ]] || mode=full
           echo "Check mode: $mode" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
+      # Last step: the check jobs queue right after it, before any newer run can have finished its own plan.
+      - name: Stop if a newer push superseded this one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$GITHUB_REF_NAME" --jq .status) || status=unknown
+          if [[ "$status" == ahead ]]; then
+            echo "::notice::$GITHUB_REF_NAME has moved past this commit; the newer run checks and deploys it."
+            gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
+            sleep 120
+            exit 1
+          fi
 
   # Fast lane: the preview updates as soon as the bundle builds and type-checks. Lint, tests and
   # rules tests still gate the PR and the backend deploy.
@@ -342,6 +357,7 @@ jobs:
     concurrency:
       group: dev-hosting-${{ needs.plan.outputs.site_suffix }}
       cancel-in-progress: false
+      queue: max
     permissions:
       contents: read
       actions: write
@@ -416,6 +432,7 @@ jobs:
     concurrency:
       group: dev-backend-spartboard-dev
       cancel-in-progress: false
+      queue: max
     permissions:
       contents: read
       actions: write
@@ -428,6 +445,12 @@ jobs:
           status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$GITHUB_REF_NAME" --jq .status) || status=unknown
           if [[ "$status" == ahead ]]; then
             echo "::notice::$GITHUB_REF_NAME has moved past this commit; the newer run deploys it."
+            # Cancelling stops every job in the run, so let its hosting deploy finish first.
+            for _ in {1..60}; do
+              hosting_status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '[.jobs[] | select(.name == "deploy-hosting")][0].status // ""') || hosting_status=unknown
+              [[ "$hosting_status" == in_progress || "$hosting_status" == unknown ]] || break
+              sleep 10
+            done
             gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
             sleep 120
             exit 1

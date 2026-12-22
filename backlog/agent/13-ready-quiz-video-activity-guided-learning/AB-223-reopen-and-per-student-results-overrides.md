@@ -1,0 +1,1 @@
+- **AB-223 Reopening a student resets their results setting** (S). Paul picked (2026-12-22): reopening drops that student's `resultsOverride` mode so they follow the class setting (`hooks/useQuizSession.ts`), with a test. Don't write anything the response rules refuse.

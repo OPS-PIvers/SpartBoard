@@ -1,3 +1,5 @@
+import { sayCompoundTerms } from '@/utils/flashcardMatch';
+
 export function speechAvailable(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -85,7 +87,7 @@ export function hearIt(
   const voice = hearItVoice(dialect);
   if (!voice || !text.trim()) return { started: false, stop: () => undefined };
   const synth = window.speechSynthesis;
-  const utterance = new SpeechSynthesisUtterance(text);
+  const utterance = new SpeechSynthesisUtterance(sayCompoundTerms(text));
   utterance.voice = voice;
   utterance.lang = voice.lang;
   utterance.rate = opts.rate ?? 0.9;

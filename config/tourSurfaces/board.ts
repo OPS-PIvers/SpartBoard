@@ -622,14 +622,26 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'dock.item:remote',
     parent: 'board.dock',
   },
+  'board.targets-field': {
+    label: 'Learning targets field',
+    kind: 'shared',
+    files: ['components/quiz/targets/TargetsField.tsx'],
+    needs: ['widget-on-stage'],
+  },
   'board.target-picker': {
     label: 'Learning target picker',
     kind: 'shared',
-    files: [
-      'components/quiz/targets/TargetPicker.tsx',
-      'components/quiz/targets/TargetsField.tsx',
+    files: ['components/quiz/targets/TargetPicker.tsx'],
+    mounts: [
+      { opensWith: 'targets.field', parent: 'board.targets-field' },
+      { opensWith: 'quiz-editor.targets-edit:quiz' },
+      { opensWith: 'quiz-editor.bulk-tag:quiz' },
+      { opensWith: 'quiz-editor.bank-targets-add:quiz' },
+      { opensWith: 'quiz-import.paper-tag-all:quiz' },
+      { opensWith: 'video-activity.editor-targets-edit' },
+      { opensWith: 'video-activity.editor-bulk-tag' },
+      { opensWith: 'plc-settings.target-picker-open' },
     ],
-    needs: ['widget-on-stage'],
   },
   'board.schoology-push': {
     label: 'Push to Schoology dialog',

@@ -1,0 +1,67 @@
+import { useState, useMemo } from 'react';
+import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
+import { type QuizAssignment } from '@/types';
+
+import type { UseQuizAssignmentsResult } from '@/hooks/useQuizAssignments';
+
+interface UseQuizPublishStateArgs {
+  countPendingPaperTranscripts: UseQuizAssignmentsResult['countPendingPaperTranscripts'];
+}
+
+export const useQuizPublishState = ({
+  countPendingPaperTranscripts,
+}: UseQuizPublishStateArgs) => {
+  const [publishingAssignment, setPublishingAssignment] =
+    useState<QuizAssignment | null>(null);
+  const [publishInProgressFor, setPublishInProgressFor] =
+    useState<QuizAssignment | null>(null);
+  const [publishEndsAssignment, setPublishEndsAssignment] = useState(false);
+  const [bulkPublishing, setBulkPublishing] = useState<QuizAssignment[] | null>(
+    null
+  );
+  const bulkPublish = useBulkPublishRequest(setBulkPublishing);
+  const requestPublishScores = (a: QuizAssignment) => {
+    setPublishEndsAssignment(false);
+    if (a.status === 'inactive') setPublishingAssignment(a);
+    else setPublishInProgressFor(a);
+  };
+  const publishWrittenReturn = useMemo(() => {
+    if (publishingAssignment)
+      return publishingAssignment.hasPaperWritten
+        ? {
+            initialMode: publishingAssignment.writtenReturnMode,
+            loadPendingCount: () =>
+              countPendingPaperTranscripts(publishingAssignment.id),
+          }
+        : undefined;
+    const paper = (bulkPublishing ?? []).filter((a) => a.hasPaperWritten);
+    return paper.length > 0
+      ? {
+          initialMode: paper.every(
+            (a) => a.writtenReturnMode === paper[0].writtenReturnMode
+          )
+            ? paper[0].writtenReturnMode
+            : undefined,
+          loadPendingCount: async () =>
+            (
+              await Promise.all(
+                paper.map((a) => countPendingPaperTranscripts(a.id))
+              )
+            ).reduce((x, y) => x + y, 0),
+        }
+      : undefined;
+  }, [publishingAssignment, bulkPublishing, countPendingPaperTranscripts]);
+
+  return {
+    publishingAssignment,
+    setPublishingAssignment,
+    publishInProgressFor,
+    setPublishInProgressFor,
+    publishEndsAssignment,
+    setPublishEndsAssignment,
+    bulkPublishing,
+    bulkPublish,
+    requestPublishScores,
+    publishWrittenReturn,
+  };
+};

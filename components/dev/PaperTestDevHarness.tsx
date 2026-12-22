@@ -48,6 +48,7 @@ import type {
   Rubric,
   QuizStimulus,
 } from '@/types';
+import { groupQuizManagerProps } from '@/components/widgets/QuizWidget/components/groupQuizManagerProps';
 
 const NOW = Date.UTC(2026, 10, 4, 15);
 const noop = (): void => undefined;
@@ -138,37 +139,39 @@ const Manager: React.FC<{
   const [tab, setTab] = useState<QuizManagerTab>(initial);
   return (
     <QuizManager
-      userId="mock-user-id"
-      quizzes={QUIZZES}
-      loading={false}
-      error={null}
-      onNew={noop}
-      onImport={noop}
-      onEdit={noop}
-      onPreview={noop}
-      onAssign={noop}
-      onResults={noop}
-      onDelete={noop}
-      onShare={noop}
-      rosters={ROSTERS}
-      config={CONFIG}
-      managerTab={tab}
-      onTabChange={setTab}
-      banks={[]}
-      banksLoading={false}
-      sharedBankSources={[]}
-      onNewBank={noop}
-      onImportBank={noop}
-      onEditBank={noop}
-      onDuplicateBank={noop}
-      onDeleteBank={noop}
-      onAssignOnPaper={noop}
-      onReadPaperQuestions={noop}
-      onImportPaperResponses={noop}
-      onReprintPaperSheets={noop}
-      onPrintPaperCopies={noop}
-      assignments={assignments}
-      assignmentsLoading={false}
+      {...groupQuizManagerProps({
+        userId: 'mock-user-id',
+        quizzes: QUIZZES,
+        loading: false,
+        error: null,
+        onNew: noop,
+        onImport: noop,
+        onEdit: noop,
+        onPreview: noop,
+        onAssign: noop,
+        onResults: noop,
+        onDelete: noop,
+        onShare: noop,
+        rosters: ROSTERS,
+        config: CONFIG,
+        managerTab: tab,
+        onTabChange: setTab,
+        banks: [],
+        banksLoading: false,
+        sharedBankSources: [],
+        onNewBank: noop,
+        onImportBank: noop,
+        onEditBank: noop,
+        onDuplicateBank: noop,
+        onDeleteBank: noop,
+        onAssignOnPaper: noop,
+        onReadPaperQuestions: noop,
+        onImportPaperResponses: noop,
+        onReprintPaperSheets: noop,
+        onPrintPaperCopies: noop,
+        assignments,
+        assignmentsLoading: false,
+      })}
     />
   );
 };

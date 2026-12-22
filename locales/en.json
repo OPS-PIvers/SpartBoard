@@ -1376,20 +1376,6 @@
       "deleteUsageOne": "It is used on {{count}} widget and will be removed from it.",
       "deleteUsageOther": "It is used on {{count}} widgets and will be removed from them."
     },
-    "seating-chart": {
-      "rosterMode": "Roster",
-      "customRoster": "Custom roster",
-      "customRosterPlaceholder": "Enter student names (one per line)…",
-      "actions": "Actions",
-      "clearAssignments": "Clear assignments only",
-      "clearAssignmentsConfirmTitle": "Clear assignments",
-      "clearAssignmentsConfirmBody": "Clear all student assignments?",
-      "clearFurniture": "Clear all (reset)",
-      "clearFurnitureConfirmTitle": "Clear furniture",
-      "clearFurnitureConfirmBody": "Clear all furniture? This will also clear assignments.",
-      "clear": "Clear",
-      "clearAll": "Clear all"
-    },
     "schedule": {
       "schedules": "Schedules",
       "addSchedule": "Add schedule",
@@ -2660,13 +2646,6 @@
         "emptyState": "Answer a question to appear on the leaderboard.",
         "youSuffix": "(You)"
       }
-    },
-    "seatingChart": {
-      "emptyStateAssignTitle": "Empty Classroom",
-      "emptyStateAssignSubtitle": "Switch to \"Setup\" to arrange furniture.",
-      "emptyStateSetupTitle": "No Furniture",
-      "emptyStateFreeform": "Add furniture from the sidebar.",
-      "emptyStateTemplate": "Pick a template and click Apply Layout."
     },
     "music": {
       "launchTimer": "Add a linked timer"

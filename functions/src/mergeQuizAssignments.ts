@@ -337,15 +337,151 @@ interface Rename {
   period: string;
 }
 
+const pinParts = (key: string) => /^pin-([a-z0-9_]+)-([a-z0-9_]+)$/.exec(key);
+
 function periodFor(
   key: string,
   target: Loaded,
   names: readonly string[]
 ): string {
-  const seg = /^pin-([a-z0-9_]+)-[a-z0-9_]+$/.exec(key)?.[1] ?? '';
+  const seg = pinParts(key)?.[1] ?? '';
   const own = str(target.responses.get(key)?.classPeriod);
   if (seg && own && encodeResponseKeySegment(own) === seg) return own;
   return names.find((n) => encodeResponseKeySegment(n) === seg) ?? '';
+}
+
+function keptClassName(target: Loaded, classId: string): string {
+  const named = str(rec(target.session.classPeriodByClassId)[classId]);
+  if (named) return named;
+  const seen = new Set<string>();
+  for (const [key, r] of target.responses) {
+    const seg = pinParts(key)?.[1];
+    const period = str(r.classPeriod);
+    if (
+      str(r.classId) === classId &&
+      seg &&
+      period &&
+      encodeResponseKeySegment(period) === seg
+    )
+      seen.add(period);
+  }
+  return seen.size === 1 ? [...seen][0] : '';
+}
+
+interface ClassNames {
+  byClassId: Record<string, string>;
+  retiredSegments: ReadonlySet<string>;
+}
+
+const classIdsOf = (a: Loaded) => {
+  const ids = strs(a.session.classIds);
+  const one = str(a.session.classId);
+  return ids.length > 0 ? ids : one ? [one] : [];
+};
+
+function renameToKeptClass(
+  target: Loaded,
+  from: ReadonlyMap<string, Loaded>,
+  drop: readonly string[],
+  destOf: Map<string, Rename>
+): void {
+  const finalKeys = new Set(
+    [...target.responses.keys()].filter((k) => !drop.includes(k))
+  );
+  for (const [key, a] of from)
+    if (a !== target) finalKeys.add(destOf.get(key)?.key ?? key);
+  for (const [key, a] of from) {
+    const parts = pinParts(key);
+    if (a === target || destOf.has(key) || !parts) continue;
+    const row = a.responses.get(key);
+    const classId = str(row?.classId);
+    const ownName =
+      str(rec(a.session.classPeriodByClassId)[classId]) ||
+      str(row?.classPeriod);
+    if (!classId || encodeResponseKeySegment(ownName) !== parts[1]) continue;
+    const name = keptClassName(target, classId);
+    const seg = encodeResponseKeySegment(name);
+    if (!name || seg === parts[1]) continue;
+    const destKey = `pin-${seg}-${parts[2]}`;
+    if (finalKeys.has(destKey)) continue;
+    finalKeys.delete(key);
+    finalKeys.add(destKey);
+    destOf.set(key, { key: destKey, period: name });
+  }
+}
+
+function mergedClassNames(
+  target: Loaded,
+  sources: readonly Loaded[],
+  from: ReadonlyMap<string, Loaded>,
+  drop: readonly string[],
+  destOf: ReadonlyMap<string, Rename>
+): ClassNames {
+  const all = [target, ...sources];
+  const byClassId: Record<string, string> = {};
+  for (const classId of new Set(all.flatMap(classIdsOf))) {
+    const name = keptClassName(target, classId);
+    if (name) byClassId[classId] = name;
+  }
+  const allNames = [
+    ...new Set(
+      all.flatMap((a) => [
+        ...strs(a.session.periodNames),
+        ...strs(a.assignment.periodNames),
+      ])
+    ),
+  ];
+  const candidates = new Set<string>();
+  for (const s of sources)
+    for (const classId of classIdsOf(s)) {
+      const own = str(rec(s.session.classPeriodByClassId)[classId]);
+      const kept = byClassId[classId];
+      if (
+        own &&
+        kept &&
+        encodeResponseKeySegment(own) !== encodeResponseKeySegment(kept)
+      )
+        candidates.add(own);
+    }
+  for (const [key, dest] of destOf) {
+    const oldSeg = pinParts(key)?.[1] ?? '';
+    const oldPeriod = str(from.get(key)?.responses.get(key)?.classPeriod);
+    if (oldPeriod) candidates.add(oldPeriod);
+    for (const n of allNames)
+      if (encodeResponseKeySegment(n) === oldSeg) candidates.add(n);
+    candidates.delete(dest.period);
+  }
+  const used = new Set<string>();
+  const use = (name: string) => {
+    if (name) used.add(encodeResponseKeySegment(name));
+  };
+  const merged: Doc = Object.assign(
+    {},
+    ...[...sources, target].map((a) => rec(a.session.classPeriodByClassId)),
+    byClassId
+  ) as Doc;
+  for (const v of Object.values(merged)) use(str(v));
+  for (const [key, r] of target.responses)
+    if (!drop.includes(key)) {
+      use(str(r.classPeriod));
+      const seg = pinParts(key)?.[1];
+      if (seg) used.add(seg);
+    }
+  for (const [key, a] of from) {
+    if (a === target) continue;
+    const dest = destOf.get(key);
+    use(dest?.period ?? str(a.responses.get(key)?.classPeriod));
+    const seg = pinParts(dest?.key ?? key)?.[1];
+    if (seg) used.add(seg);
+  }
+  return {
+    byClassId,
+    retiredSegments: new Set(
+      [...candidates]
+        .map((n) => encodeResponseKeySegment(n))
+        .filter((seg) => !used.has(seg))
+    ),
+  };
 }
 
 export function groupStudents(all: readonly Loaded[]): Student[] {
@@ -544,17 +680,17 @@ export function mergedTargeting(
   target: Loaded,
   sources: readonly Loaded[],
   keptFromSource: ReadonlySet<string>,
-  now: number
+  now: number,
+  names: ClassNames = { byClassId: {}, retiredSegments: new Set() }
 ): { session: Doc; assignment: Doc } {
   const all = [target, ...sources];
   const union = (field: string, of: (a: Loaded) => Doc) => [
     ...new Set(all.flatMap((a) => strs(of(a)[field]))),
   ];
-  const classIdsOf = (a: Loaded) => {
-    const ids = strs(a.session.classIds);
-    const one = str(a.session.classId);
-    return ids.length > 0 ? ids : one ? [one] : [];
-  };
+  const periodNamesOf = (of: (a: Loaded) => Doc) =>
+    union('periodNames', of).filter(
+      (n) => !names.retiredSegments.has(encodeResponseKeySegment(n))
+    );
   const classIds = [...new Set(all.flatMap(classIdsOf))];
   const students = (a: Loaded) => a.assignment.targetMode === 'students';
   const whole = new Set(
@@ -609,6 +745,9 @@ export function mergedTargeting(
         closedAt: num(rec(row).closedAt) || now,
       };
   Object.assign(periodAccess, rec(target.session.periodAccess));
+  for (const [cls, label] of Object.entries(names.byClassId))
+    if (periodAccess[cls])
+      periodAccess[cls] = { ...rec(periodAccess[cls]), label };
   const dueAtByClassId: Doc = {};
   for (const a of [...sources, target]) {
     const own = rec(a.session.dueAtByClassId);
@@ -628,8 +767,11 @@ export function mergedTargeting(
   const shared: Doc = {
     classIds,
     rosterIds: union('rosterIds', (a) => a.session),
-    periodNames: union('periodNames', (a) => a.session),
-    classPeriodByClassId: mapOf('classPeriodByClassId', (a) => a.session),
+    periodNames: periodNamesOf((a) => a.session),
+    classPeriodByClassId: {
+      ...mapOf('classPeriodByClassId', (a) => a.session),
+      ...names.byClassId,
+    },
     periodAccess,
     ...(allStudents ? {} : { studentTargetClassIds: narrowed }),
   };
@@ -646,7 +788,7 @@ export function mergedTargeting(
   const assignment: Doc = {
     ...shared,
     rosterIds: union('rosterIds', (a) => a.assignment),
-    periodNames: union('periodNames', (a) => a.assignment),
+    periodNames: periodNamesOf((a) => a.assignment),
     classIds: [
       ...new Set([...classIds, ...union('classIds', (a) => a.assignment)]),
     ],
@@ -1124,6 +1266,9 @@ async function runMerge(
     }
   }
 
+  renameToKeptClass(target, from, drop, destOf);
+  const names = mergedClassNames(target, sources, from, drop, destOf);
+
   const keptFromSource = new Set<string>();
   const keepTargetFor = new Set<string>();
   for (const [key, a] of from) {
@@ -1136,7 +1281,8 @@ async function runMerge(
     target,
     sources,
     keptFromSource,
-    now
+    now,
+    names
   );
   const earlier = (
     Array.isArray(target.assignment.mergedFrom)

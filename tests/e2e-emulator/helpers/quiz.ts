@@ -3,6 +3,8 @@ import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 
 const OVERRIDES_KEY = 'authBypassFeatureOverrides';
 
+export const QUESTION_PROMPT = 'What is 2 + 2?';
+
 export const setFeatureOverrides = async (
   page: Page,
   overrides: Record<string, boolean>
@@ -78,7 +80,7 @@ export const createQuiz = async (page: Page, title: string): Promise<void> => {
   await editor.getByRole('button', { name: 'Add', exact: true }).click();
   await editor
     .getByRole('textbox', { name: 'Question prompt' })
-    .fill('What is 2 + 2?');
+    .fill(QUESTION_PROMPT);
   const options = { A: '3', B: '4', C: '5', D: '22' };
   for (const [letter, text] of Object.entries(options)) {
     await editor
@@ -117,4 +119,13 @@ export const rowChipItems = async (
     .click();
   await expect(page.getByRole('menuitemradio').first()).toBeVisible();
   return page.getByRole('menuitemradio').allInnerTexts();
+};
+
+export const readJoinCode = async (widget: Locator): Promise<string> => {
+  await widget.getByRole('button', { name: 'Join code' }).click();
+  const code = widget.getByText(/^[A-Z0-9]{6}$/);
+  await expect(code).toBeVisible();
+  const text = (await code.innerText()).trim();
+  await widget.getByRole('button', { name: 'Back' }).click();
+  return text;
 };
