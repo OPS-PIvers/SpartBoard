@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import {
   render,
@@ -13,6 +12,8 @@ import '@/i18n';
 import { QuizManager } from '@/components/widgets/QuizWidget/components/QuizManager';
 import type { ClassRoster, QuizConfig, QuizMetadata } from '@/types';
 import { pinAssignClock } from '@/tests/helpers/pinAssignClock';
+import type { QuizManagerFlatProps } from '@/components/widgets/QuizWidget/components/quizManagerProps';
+import { groupQuizManagerProps } from '@/components/widgets/QuizWidget/components/groupQuizManagerProps';
 
 pinAssignClock();
 
@@ -91,25 +92,25 @@ const deferred = () => {
   return { promise, resolve, reject };
 };
 
-const openStepper = async (
-  onAssign: React.ComponentProps<typeof QuizManager>['onAssign']
-) => {
+const openStepper = async (onAssign: QuizManagerFlatProps['onAssign']) => {
   render(
     <QuizManager
-      quizzes={[QUIZ]}
-      loading={false}
-      error={null}
-      onNew={vi.fn()}
-      onImport={vi.fn()}
-      onEdit={vi.fn()}
-      onPreview={vi.fn()}
-      onAssign={onAssign}
-      onResults={vi.fn()}
-      onDelete={vi.fn()}
-      onShare={vi.fn()}
-      rosters={ROSTERS}
-      config={{ view: 'manager', managerTab: 'library' } as QuizConfig}
-      managerTab="library"
+      {...groupQuizManagerProps({
+        quizzes: [QUIZ],
+        loading: false,
+        error: null,
+        onNew: vi.fn(),
+        onImport: vi.fn(),
+        onEdit: vi.fn(),
+        onPreview: vi.fn(),
+        onAssign,
+        onResults: vi.fn(),
+        onDelete: vi.fn(),
+        onShare: vi.fn(),
+        rosters: ROSTERS,
+        config: { view: 'manager', managerTab: 'library' } as QuizConfig,
+        managerTab: 'library',
+      })}
     />
   );
   fireEvent.click(await screen.findByRole('button', { name: /^assign$/i }));
@@ -146,7 +147,7 @@ describe('QuizManager assign waits for the save', () => {
 
   it('a failed save stays open with the error and the choices kept', async () => {
     const onAssign = vi
-      .fn<React.ComponentProps<typeof QuizManager>['onAssign']>()
+      .fn<QuizManagerFlatProps['onAssign']>()
       .mockRejectedValueOnce(new Error('Could not reach the server.'))
       .mockResolvedValueOnce(undefined);
     const dialog = await openStepper(onAssign);

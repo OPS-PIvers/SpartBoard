@@ -1,10 +1,11 @@
-import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@/i18n';
 
 import { QuizManager } from '@/components/widgets/QuizWidget/components/QuizManager';
 import type { QuizConfig, QuizMetadata } from '@/types';
+import type { QuizManagerFlatProps } from '@/components/widgets/QuizWidget/components/quizManagerProps';
+import { groupQuizManagerProps } from '@/components/widgets/QuizWidget/components/groupQuizManagerProps';
 
 vi.mock('@/hooks/usePlcs', () => ({
   usePlcs: () => ({ plcs: [] }),
@@ -58,27 +59,27 @@ function makeQuizMeta(overrides: Partial<QuizMetadata> = {}): QuizMetadata {
   };
 }
 
-function renderManager(
-  props: Partial<React.ComponentProps<typeof QuizManager>> = {}
-) {
+function renderManager(props: Partial<QuizManagerFlatProps> = {}) {
   const onAssign = vi.fn();
   render(
     <QuizManager
-      quizzes={[makeQuizMeta()]}
-      loading={false}
-      error={null}
-      onNew={vi.fn()}
-      onImport={vi.fn()}
-      onEdit={vi.fn()}
-      onPreview={vi.fn()}
-      onAssign={onAssign as never}
-      onResults={vi.fn()}
-      onDelete={vi.fn()}
-      onShare={vi.fn()}
-      rosters={[]}
-      config={BASE_CONFIG}
-      managerTab="library"
-      {...props}
+      {...groupQuizManagerProps({
+        quizzes: [makeQuizMeta()],
+        loading: false,
+        error: null,
+        onNew: vi.fn(),
+        onImport: vi.fn(),
+        onEdit: vi.fn(),
+        onPreview: vi.fn(),
+        onAssign: onAssign as never,
+        onResults: vi.fn(),
+        onDelete: vi.fn(),
+        onShare: vi.fn(),
+        rosters: [],
+        config: BASE_CONFIG,
+        managerTab: 'library',
+        ...props,
+      })}
     />
   );
   return { onAssign };

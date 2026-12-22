@@ -4,6 +4,7 @@ import '@/i18n';
 
 import { QuizManager } from '@/components/widgets/QuizWidget/components/QuizManager';
 import type { QuizConfig, QuizMetadata } from '@/types';
+import { groupQuizManagerProps } from '@/components/widgets/QuizWidget/components/groupQuizManagerProps';
 
 vi.mock('@/hooks/usePlcs', () => ({
   usePlcs: () => ({ plcs: [] }),
@@ -64,21 +65,23 @@ function renderManager(
   const onAssign = vi.fn();
   render(
     <QuizManager
-      quizzes={[quizMeta]}
-      loading={false}
-      error={null}
-      onNew={vi.fn()}
-      onImport={vi.fn()}
-      onEdit={vi.fn()}
-      onPreview={vi.fn()}
-      onAssign={onAssign as never}
-      onResults={vi.fn()}
-      onDelete={vi.fn()}
-      onShare={vi.fn()}
-      rosters={[]}
-      config={BASE_CONFIG}
-      managerTab="library"
-      assignmentMode={extra.assignmentMode ?? 'submissions'}
+      {...groupQuizManagerProps({
+        quizzes: [quizMeta],
+        loading: false,
+        error: null,
+        onNew: vi.fn(),
+        onImport: vi.fn(),
+        onEdit: vi.fn(),
+        onPreview: vi.fn(),
+        onAssign: onAssign as never,
+        onResults: vi.fn(),
+        onDelete: vi.fn(),
+        onShare: vi.fn(),
+        rosters: [],
+        config: BASE_CONFIG,
+        managerTab: 'library',
+        assignmentMode: extra.assignmentMode ?? 'submissions',
+      })}
     />
   );
   return { onAssign };
