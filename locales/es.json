@@ -4714,8 +4714,6 @@
       "matchPrompt": "Relaciona cada elemento de la izquierda con su pareja:",
       "sortPrompt": "Arrastra o usa las flechas para poner los elementos en el orden correcto:",
       "selectPlaceholder": "-- seleccionar --",
-      "moveUp": "Subir",
-      "moveDown": "Bajar",
       "submit": "Enviar respuesta",
       "correct": "¡Correcto!",
       "notQuite": "No del todo",

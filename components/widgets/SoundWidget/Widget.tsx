@@ -88,6 +88,10 @@ export const SoundWidget: React.FC<{
   const animationRef = useRef<number | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const releaseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const historyRef = useRef(history);
+  const publishedLevelRef = useRef(getLevelData(0));
+  const minimized = widget.minimized ?? false;
+  const minimizedRef = useRef(minimized);
 
   const {
     sensitivity = 1,
@@ -154,7 +158,8 @@ export const SoundWidget: React.FC<{
     sensitivityRef.current = effectiveSensitivity;
     smoothRef.current = pro;
     floorRef.current = floor;
-  }, [effectiveSensitivity, pro, floor]);
+    minimizedRef.current = minimized;
+  }, [effectiveSensitivity, pro, floor, minimized]);
 
   const expectationsWidgets = boardWidgets.filter(
     (w) => w.type === 'expectations'
@@ -232,6 +237,17 @@ export const SoundWidget: React.FC<{
       return smoothedRef.current;
     };
 
+    const publish = (value: number) => {
+      historyRef.current = [...historyRef.current.slice(-49), value];
+      const valueLevel = getLevelData(value);
+      if (minimizedRef.current && valueLevel === publishedLevelRef.current) {
+        return;
+      }
+      publishedLevelRef.current = valueLevel;
+      setVolume(value);
+      setHistory(historyRef.current);
+    };
+
     if (!isActive) {
       if (animationRef.current !== null) {
         cancelAnimationFrame(animationRef.current);
@@ -266,9 +282,7 @@ export const SoundWidget: React.FC<{
 
       const resumeLoop = () => {
         if (!analyserRef.current) return;
-        const normalized = measure(analyserRef.current, dataArray);
-        setVolume(normalized);
-        setHistory((prev) => [...prev.slice(-49), normalized]);
+        publish(measure(analyserRef.current, dataArray));
         animationRef.current = requestAnimationFrame(resumeLoop);
       };
       resumeLoop();
@@ -308,10 +322,7 @@ export const SoundWidget: React.FC<{
 
         const update = () => {
           if (!analyserRef.current) return;
-          const normalized = measure(analyserRef.current, dataArray);
-
-          setVolume(normalized);
-          setHistory((prev) => [...prev.slice(-49), normalized]);
+          publish(measure(analyserRef.current, dataArray));
           animationRef.current = requestAnimationFrame(update);
         };
         update();

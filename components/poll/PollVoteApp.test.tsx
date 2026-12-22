@@ -397,4 +397,26 @@ describe('PollVoteApp', () => {
     );
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
   });
+
+  it('announces the saved vote and whether it was right', async () => {
+    sessionDoc = makeSession({ shownAnswers: ['q1:o1'] });
+    snapshotDocs = [
+      { id: '0_vid-1', data: { questionIndex: 0, optionIndex: 0 } },
+    ];
+    mountWith('?code=K3F9Q');
+    render(<PollVoteApp />);
+    await screen.findByText('Favorite fruit?');
+
+    const status = await screen.findByRole('status');
+    await waitFor(() => expect(status).toHaveTextContent('Your vote is in!'));
+    expect(status).toContainElement(screen.getByTestId('poll-answer-result'));
+    expect(status).toHaveTextContent('Correct');
+  });
+
+  it('has the announcement region in place before the first vote', async () => {
+    mountWith('?code=K3F9Q');
+    render(<PollVoteApp />);
+    await screen.findByText('Favorite fruit?');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
 });

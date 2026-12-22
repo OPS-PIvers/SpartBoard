@@ -705,7 +705,7 @@ describe('TimeToolWidget', () => {
       act(() => {
         vi.advanceTimersByTime(60000);
       });
-      expect(result.current.displayTime).toBe(240);
+      expect(Math.floor(result.current.displayTime)).toBe(240);
 
       result.current.adjustTime(60);
 

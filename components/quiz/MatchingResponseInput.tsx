@@ -2,7 +2,6 @@ import React from 'react';
 import {
   DndContext,
   PointerSensor,
-  KeyboardSensor,
   useSensor,
   useSensors,
   rectIntersection,
@@ -10,7 +9,6 @@ import {
   useDraggable,
   type DragEndEvent,
 } from '@dnd-kit/core';
-import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { QuizPublicQuestion } from '@/types';
@@ -24,6 +22,11 @@ import {
 } from './AnswerImage';
 import { seededBankOrder } from '@/utils/quizShuffle';
 import { pictureOnlyName } from './pictureOnlyName';
+import {
+  QUIET_DND_ACCESSIBILITY,
+  ignoreHeldEnter,
+  useKeyboardChipFocus,
+} from './bankInputA11y';
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import {
   SIDE_BANK_PANEL,
@@ -54,7 +57,7 @@ interface DraggableChipProps {
   image?: string;
   selected: boolean;
   disabled?: boolean;
-  onTap: () => void;
+  onTap: (byKeyboard: boolean) => void;
   ariaLabel?: string;
   light?: boolean;
   placed?: boolean;
@@ -83,9 +86,10 @@ const DraggableChip: React.FC<DraggableChipProps> = ({
     <button
       type="button"
       ref={setNodeRef}
+      data-chip={id}
       onClick={(e) => {
         e.preventDefault();
-        if (!disabled) onTap();
+        if (!disabled) onTap(e.detail === 0);
       }}
       style={style}
       className={`min-h-[44px] rounded-xl text-sm font-bold border-2 select-none touch-none transition-colors ${tile ? `${ANSWER_TILE_WIDTH} flex flex-col p-2` : placed && image ? 'flex-1 p-2 text-left' : 'px-3 py-2'} ${
@@ -141,7 +145,7 @@ interface DropZoneProps {
   id: string;
   filledLabel: string | null;
   selectedChipId: string | null;
-  onTap: () => void;
+  onTap: (byKeyboard: boolean) => void;
   onChipTap: () => void;
   disabled?: boolean;
   termLabel?: string;
@@ -179,7 +183,7 @@ const DropZone: React.FC<DropZoneProps> = ({
         if (filledLabel && !selectedChipId) {
           onChipTap();
         } else {
-          onTap();
+          onTap(e.detail === 0);
         }
       }}
       aria-label={ariaLabel}
@@ -304,19 +308,20 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     bank: number[];
   } | null>(null);
 
+  const [announcement, setAnnouncement] = React.useState('');
+
   useResetOnChange(question.id, () => {
     setZonePlacements(placements);
     setBankItems(bankOrder);
     setSelectedSource(null);
     setUndo(null);
+    setAnnouncement('');
   });
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } })
   );
+  const [rootRef, focusChip] = useKeyboardChipFocus();
 
   const emit = React.useCallback(
     (zones: Record<string, number | null>) => {
@@ -331,6 +336,17 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     },
     [terms, allOptions, onChange]
   );
+
+  const termNameOf = (term: string) => termPicture(terms.indexOf(term)) ?? term;
+  const placedMessage = (optionIndex: number, term: string) =>
+    t('quizBlanks.placed', '{{word}} placed in {{blank}}.', {
+      word: optionName(optionIndex),
+      blank: termNameOf(term),
+    });
+  const returnedMessage = (optionIndex: number) =>
+    t('quizBlanks.returned', '{{word}} returned to the word bank.', {
+      word: optionName(optionIndex),
+    });
 
   const placeInZone = (
     optionIndex: number,
@@ -354,6 +370,11 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     setBankItems(nextBank);
     setSelectedSource(null);
     setUndo(null);
+    setAnnouncement(
+      displaced !== null && displaced !== undefined
+        ? `${placedMessage(optionIndex, targetTerm)} ${returnedMessage(displaced)}`
+        : placedMessage(optionIndex, targetTerm)
+    );
     emit(next);
   };
 
@@ -366,6 +387,7 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     setBankItems(nextBank);
     setSelectedSource(null);
     setUndo(null);
+    setAnnouncement(returnedMessage(idx));
     emit(next);
   };
 
@@ -381,6 +403,7 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
       seededBankOrder(allOptions.length, `${shuffleSeed}:${question.id}`, false)
     );
     setSelectedSource(null);
+    setAnnouncement('');
     emit(blank);
   };
 
@@ -389,6 +412,7 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     setZonePlacements(undo.zones);
     setBankItems(undo.bank);
     setSelectedSource(null);
+    setAnnouncement('');
     emit(undo.zones);
     setUndo(null);
   };
@@ -433,8 +457,9 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     setSelectedSource({ kind: 'bank', optionIndex });
   };
 
-  const handleZoneTap = (term: string) => {
+  const handleZoneTap = (term: string, byKeyboard: boolean) => {
     if (disabled || !selectedSource) return;
+    if (byKeyboard) focusChip(`zone-${term}`);
     if (selectedSource.kind === 'bank') {
       placeInZone(selectedSource.optionIndex, term, 'bank');
     } else if (selectedSource.kind === 'zone') {
@@ -445,11 +470,12 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     }
   };
 
-  const handleZoneChipTap = (term: string) => {
+  const handleZoneChipTap = (term: string, byKeyboard: boolean) => {
     if (disabled) return;
     const optionIndex = zonePlacements[term];
     if (optionIndex === null || optionIndex === undefined) return;
     if (selectedSource?.kind === 'zone' && selectedSource.term === term) {
+      if (byKeyboard) focusChip(`bank-${optionIndex}`);
       returnToBank(term);
       return;
     }
@@ -459,11 +485,16 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
   return (
     <AnswerImageReloadArea light={light === true}>
       <DndContext
+        accessibility={QUIET_DND_ACCESSIBILITY}
         sensors={sensors}
         collisionDetection={rectIntersection}
         onDragEnd={handleDragEnd}
       >
-        <div className={`space-y-4 ${side ? SIDE_BANK_WRAPPER : ''}`}>
+        <div
+          ref={rootRef}
+          onKeyDown={ignoreHeldEnter}
+          className={`space-y-4 ${side ? SIDE_BANK_WRAPPER : ''}`}
+        >
           {/* Term + zone rows */}
           <div className="space-y-2">
             {terms.map((term, termIndex) => {
@@ -519,7 +550,9 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
                         }
                         selected={placedSelected}
                         disabled={disabled}
-                        onTap={() => handleZoneChipTap(term)}
+                        onTap={(byKeyboard) =>
+                          handleZoneChipTap(term, byKeyboard)
+                        }
                         ariaLabel={t('quizStudent.matchedTo', {
                           name: optionName(placedIdx as number),
                           term: termName ?? term,
@@ -534,8 +567,8 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
                       id={`zone-${term}`}
                       filledLabel={null}
                       selectedChipId={null}
-                      onTap={() => handleZoneTap(term)}
-                      onChipTap={() => handleZoneChipTap(term)}
+                      onTap={(byKeyboard) => handleZoneTap(term, byKeyboard)}
+                      onChipTap={() => handleZoneChipTap(term, false)}
                       disabled={disabled}
                       termLabel={termName ?? term}
                       light={light}
@@ -607,6 +640,9 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
             </div>
           </BankDropZone>
         </div>
+        <p className="sr-only" aria-live="polite">
+          {announcement}
+        </p>
       </DndContext>
     </AnswerImageReloadArea>
   );
