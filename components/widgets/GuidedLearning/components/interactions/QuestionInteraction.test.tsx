@@ -106,3 +106,28 @@ describe('QuestionInteraction from the author’s copy', () => {
     ).toEqual(['-- select --', 'Meow', 'Woof']);
   });
 });
+
+describe('QuestionInteraction screen reader names', () => {
+  it('marks only the chosen choice as pressed', () => {
+    render(
+      <QuestionInteraction
+        step={authored({
+          type: 'multiple-choice',
+          text: 'Pick one',
+          choices: ['Red', 'Blue'],
+          correctAnswer: 'Red',
+        })}
+        onAnswer={() => undefined}
+        onContinue={() => undefined}
+        correctAnswer="Red"
+      />
+    );
+    const pressed = () =>
+      ['Red', 'Blue'].map((name) =>
+        screen.getByRole('button', { name }).getAttribute('aria-pressed')
+      );
+    expect(pressed()).toEqual(['false', 'false']);
+    fireEvent.click(screen.getByRole('button', { name: 'Blue' }));
+    expect(pressed()).toEqual(['false', 'true']);
+  });
+});

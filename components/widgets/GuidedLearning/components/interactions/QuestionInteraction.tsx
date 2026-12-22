@@ -179,6 +179,7 @@ export const QuestionInteraction: React.FC<Props> = ({
                     {...tourAttr('gl-player.answer-choice')}
                     key={choice}
                     onClick={() => setSelectedMC(choice)}
+                    aria-pressed={selectedMC === choice}
                     className={`w-full text-left rounded-xl border transition-all active:scale-[0.98] ${
                       selectedMC === choice
                         ? 'border-brand-blue-primary bg-brand-blue-lighter text-slate-900'

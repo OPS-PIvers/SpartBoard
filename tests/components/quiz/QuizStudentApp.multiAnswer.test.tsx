@@ -249,3 +249,47 @@ describe('QuizStudentApp — choose all that apply', () => {
     ).toBe(false);
   });
 });
+
+describe('QuizStudentApp — single-answer choices expose the pick', () => {
+  const mcQuestion: QuizPublicQuestion = {
+    ...maQuestion,
+    type: 'MC',
+    text: 'Pick a prime',
+  };
+  const pressed = () =>
+    ['2', '4', '3', '9'].map((name) =>
+      screen.getByRole('button', { name }).getAttribute('aria-pressed')
+    );
+
+  it.each([
+    ['plain', {}],
+    ['cross-out', { allowCrossOut: true }],
+    [
+      'picture',
+      {
+        publicQuestions: [
+          {
+            ...mcQuestion,
+            choiceImages: ['https://img/a', '', '', ''],
+          },
+        ],
+      },
+    ],
+  ])('marks only the chosen button (%s)', async (layout, extra) => {
+    hookState.session = {
+      ...buildSession(mcQuestion),
+      ...(extra as Partial<QuizSession>),
+    };
+    hookState.myResponse = buildResponse(null);
+    render(<QuizStudentApp />);
+
+    await screen.findByRole('button', { name: '2' });
+    expect(screen.queryAllByRole('button', { name: /Cross out/ }).length).toBe(
+      layout === 'cross-out' ? 4 : 0
+    );
+    expect(pressed()).toEqual(['false', 'false', 'false', 'false']);
+    fireEvent.click(screen.getByRole('button', { name: '3' }));
+    expect(pressed()).toEqual(['false', 'false', 'true', 'false']);
+    expect(screen.queryByRole('checkbox', { name: '3' })).toBeNull();
+  });
+});
