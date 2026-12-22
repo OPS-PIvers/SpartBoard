@@ -1,3 +1,5 @@
+import { act, createElement, useState, type ChangeEvent } from 'react';
+import { createRoot } from 'react-dom/client';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import {
   installFrameSeeker as installSeeker,
@@ -116,6 +118,57 @@ describe("an author's check doing a step", () => {
     expect(select.value).toBe('p3');
     expect(perform(select, 'select', 'Period 9')).toBe(false);
     expect(select.value).toBe('p3');
+  });
+
+  it('types into a React-controlled field and picks from a custom dropdown', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    const Form = () => {
+      const [title, setTitle] = useState('');
+      const [category, setCategory] = useState('');
+      const [open, setOpen] = useState(false);
+      return createElement(
+        'form',
+        null,
+        createElement('input', {
+          value: title,
+          onChange: (e: ChangeEvent<HTMLInputElement>) =>
+            setTitle(e.target.value),
+        }),
+        createElement(
+          'button',
+          { type: 'button', onClick: () => setOpen(true) },
+          category || 'Choose a category'
+        ),
+        open &&
+          createElement(
+            'div',
+            {
+              role: 'option',
+              onClick: () => {
+                setCategory('Homework');
+                setOpen(false);
+              },
+            },
+            'Homework'
+          ),
+        createElement('output', null, `${title}|${category}`)
+      );
+    };
+    act(() => root.render(createElement(Form)));
+    const run = (selector: string, action: 'type' | 'click', value = '') =>
+      act(() => {
+        expect(perform(host.querySelector(selector)!, action, value)).toBe(
+          true
+        );
+      });
+    run('input', 'type', 'Week 3 lab');
+    run('button', 'click');
+    run('[role="option"]', 'click');
+    expect(host.querySelector('output')?.textContent).toBe(
+      'Week 3 lab|Homework'
+    );
+    act(() => root.unmount());
   });
 
   it('never types into a password field', () => {

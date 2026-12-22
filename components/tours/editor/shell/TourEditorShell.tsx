@@ -514,6 +514,8 @@ const OutlineRow: React.FC<{
   } = useSortable({ id: step.id, disabled: !adapter.onMove });
   const sub = step.subtitle;
   const { onMove } = adapter;
+  const highlighted = adapter.highlighted?.has(step.id) ?? false;
+  const marked = selected || highlighted;
   const menu: TourShellStepMenuItem[] = [
     ...(onMove
       ? [
@@ -542,9 +544,10 @@ const OutlineRow: React.FC<{
       data-step-id={step.id}
       data-status={step.status}
       aria-current={selected ? 'step' : undefined}
+      data-highlighted={highlighted || undefined}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={`group rounded-xl ${
-        selected ? `bg-brand-blue-lighter ring-1 ring-inset ${chromeRing}` : ''
+        marked ? `bg-brand-blue-lighter ring-1 ring-inset ${chromeRing}` : ''
       } ${isDragging ? 'relative z-10 bg-white shadow-lg' : ''}`}
     >
       <div className="flex items-start">
@@ -552,12 +555,12 @@ const OutlineRow: React.FC<{
           type="button"
           onClick={() => adapter.onSelect(index)}
           className={`flex min-w-0 flex-1 items-start gap-2.5 rounded-xl px-1.5 py-2 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-blue-primary/50 ${
-            selected ? '' : 'hover:bg-slate-50'
+            marked ? '' : 'hover:bg-slate-50'
           }`}
         >
           <span
             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
-              selected ? 'bg-brand-blue-primary text-white' : 'text-slate-400'
+              marked ? 'bg-brand-blue-primary text-white' : 'text-slate-400'
             }`}
           >
             {index + 1}

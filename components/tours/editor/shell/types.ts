@@ -85,6 +85,7 @@ export interface TourShellAdapter {
   statusNote?: { text: string; tone: 'public' | 'warn' } | null;
   steps: readonly TourShellStep[];
   selected: number;
+  highlighted?: ReadonlySet<string>;
   onSelect: (index: number) => void;
   onMove?: (stepId: string, toIndex: number) => void;
   renderCard: (stepId: string, index: number) => React.ReactNode;

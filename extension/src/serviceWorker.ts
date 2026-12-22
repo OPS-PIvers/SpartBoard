@@ -32,6 +32,7 @@ import {
   handleIntakePort,
   arrive,
   fixHere,
+  setRunHooks,
   handleRecorderPort,
   installRecorder,
   setSiteTab,
@@ -134,6 +135,10 @@ const playback = createPlaybackController({
   ...chromeHost(post),
   pickHere: fixHere,
   arrived: arrive,
+});
+setRunHooks({
+  carryOn: (tabId, fixed) => void playback.carryOn(tabId, fixed),
+  release: (tabId) => void playback.release(tabId),
 });
 const tourLoads = createTourLoadCache(() => Date.now());
 
