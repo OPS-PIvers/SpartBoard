@@ -218,6 +218,40 @@ describe('firebase-dev-deploy.yml check modes', () => {
     }
   });
 
+  it('stops a superseded run before its check jobs can cancel a newer run', () => {
+    const plan = job('plan');
+    const steps = plan.split('\n      - ');
+    const guard = steps[steps.length - 1];
+    expect(guard).toContain('name: Stop if a newer push superseded this one');
+    expect(guard).toContain('[[ "$status" == ahead ]]');
+    expect(guard).toContain(
+      'gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"'
+    );
+    expect(guard).toContain('exit 1');
+    expect(plan).toContain('actions: write');
+
+    const names = [
+      ...yaml.slice(yaml.indexOf('\njobs:\n')).matchAll(/^ {2}([a-z-]+):$/gm),
+    ].map((match) => match[1]);
+    const needs = (name: string) =>
+      /^ {4}needs: \[?([^\]\n]+)/m.exec(job(name))?.[1].split(', ') ?? [];
+    const waitsForPlan = (name: string): boolean =>
+      needs(name).some((dep) => dep === 'plan' || waitsForPlan(dep));
+    const cancellable = names.filter((name) =>
+      job(name).includes('cancel-in-progress: true')
+    );
+    expect(cancellable.length).toBeGreaterThan(0);
+    expect(cancellable.filter((name) => !waitsForPlan(name))).toEqual([]);
+  });
+
+  it('never lets a late older run evict a pending deploy', () => {
+    for (const name of ['deploy', 'deploy-hosting']) {
+      expect(job(name)).toContain(
+        '      cancel-in-progress: false\n      queue: max\n'
+      );
+    }
+  });
+
   it('treats an unexpected mode as full', () => {
     expect(yaml).toContain('[[ "$mode" =~ ^(full|reuse|docs)$ ]] || mode=full');
   });
