@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom/vitest';
 import { MatchingResponseInput } from '@/components/quiz/MatchingResponseInput';
@@ -400,6 +400,19 @@ describe('MatchingResponseInput keyboard', () => {
     expect(liveLine()).toBe('Paris returned to the word bank.');
     expect(document.body.textContent).not.toMatch(/__bank__|bank-\d|zone-/);
     expect(document.body.textContent).not.toMatch(/press the space bar/i);
+  });
+
+  it('ignores the repeats of a held Enter so a placed match stays put', () => {
+    render(
+      <MatchingResponseInput
+        question={question}
+        savedAnswer={null}
+        onChange={vi.fn()}
+      />
+    );
+    const chip = screen.getByRole('button', { name: bankParis });
+    expect(fireEvent.keyDown(chip, { key: 'Enter' })).toBe(true);
+    expect(fireEvent.keyDown(chip, { key: 'Enter', repeat: true })).toBe(false);
   });
 
   it('does not move focus for a mouse or touch placement', async () => {

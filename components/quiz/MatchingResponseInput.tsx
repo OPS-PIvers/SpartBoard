@@ -22,7 +22,11 @@ import {
 } from './AnswerImage';
 import { seededBankOrder } from '@/utils/quizShuffle';
 import { pictureOnlyName } from './pictureOnlyName';
-import { QUIET_DND_ACCESSIBILITY, useKeyboardChipFocus } from './bankInputA11y';
+import {
+  QUIET_DND_ACCESSIBILITY,
+  ignoreHeldEnter,
+  useKeyboardChipFocus,
+} from './bankInputA11y';
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import {
   SIDE_BANK_PANEL,
@@ -488,6 +492,7 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
       >
         <div
           ref={rootRef}
+          onKeyDown={ignoreHeldEnter}
           className={`space-y-4 ${side ? SIDE_BANK_WRAPPER : ''}`}
         >
           {/* Term + zone rows */}

@@ -21,7 +21,11 @@ import {
 } from './AnswerImage';
 import { seededBankOrder } from '@/utils/quizShuffle';
 import { pictureOnlyName } from './pictureOnlyName';
-import { QUIET_DND_ACCESSIBILITY, useKeyboardChipFocus } from './bankInputA11y';
+import {
+  QUIET_DND_ACCESSIBILITY,
+  ignoreHeldEnter,
+  useKeyboardChipFocus,
+} from './bankInputA11y';
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import {
   SIDE_BANK_PANEL,
@@ -540,6 +544,7 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
       >
         <div
           ref={rootRef}
+          onKeyDown={ignoreHeldEnter}
           className={`space-y-4 ${side ? SIDE_BANK_WRAPPER : ''}`}
         >
           <div className="space-y-2">

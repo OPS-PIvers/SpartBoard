@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 
 export const QUIET_DND_ACCESSIBILITY = {
   announcements: {
@@ -9,6 +9,10 @@ export const QUIET_DND_ACCESSIBILITY = {
   },
   screenReaderInstructions: { draggable: '' },
 };
+
+export function ignoreHeldEnter(e: KeyboardEvent): void {
+  if (e.repeat && e.key === 'Enter') e.preventDefault();
+}
 
 export function useKeyboardChipFocus() {
   const rootRef = useRef<HTMLDivElement>(null);
