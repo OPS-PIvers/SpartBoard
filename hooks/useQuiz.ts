@@ -1,3 +1,4 @@
+import type { BankContent } from '@/utils/questionBanks';
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { useState, useEffect, useCallback } from 'react';
 import {
@@ -111,7 +112,8 @@ export interface UseQuizResult {
   ) => Promise<string>;
   importSharedQuiz: (
     shareId: string,
-    saveBank?: (bank: QuestionBankData) => Promise<unknown>
+    saveBank?: (bank: QuestionBankData) => Promise<unknown>,
+    savedBanks?: Map<string, BankContent>
   ) => Promise<string>;
   pullSyncedQuiz: (quizMeta: QuizMetadata) => Promise<QuizMetadata>;
   detachSyncedQuiz: (quizMeta: QuizMetadata) => Promise<QuizMetadata>;
@@ -802,7 +804,8 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
   const importSharedQuiz = useCallback(
     async (
       shareId: string,
-      saveBank?: (bank: QuestionBankData) => Promise<unknown>
+      saveBank?: (bank: QuestionBankData) => Promise<unknown>,
+      savedBanks?: Map<string, BankContent>
     ): Promise<string> => {
       if (!userId) throw new Error('Not authenticated');
       const snap = await getDoc(doc(db, 'shared_quizzes', shareId));
@@ -811,7 +814,13 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
         originalAuthor: string;
         sharedAt: number;
       };
-      const { content } = await restoreSharedQuizContent(shared, saveBank);
+      const { content } = await restoreSharedQuizContent(
+        shared,
+        saveBank,
+        undefined,
+        undefined,
+        savedBanks
+      );
       const newQuiz: QuizData = {
         ...content,
         id: crypto.randomUUID(),

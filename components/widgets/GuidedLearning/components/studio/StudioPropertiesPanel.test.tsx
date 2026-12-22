@@ -184,7 +184,7 @@ describe('Studio properties panel', () => {
     expect(saved.steps[0].calloutPin).toBeUndefined();
   });
 
-  it('clears the classic editor side and offset when reset to automatic', async () => {
+  it('clears the older placement fields side and offset when reset to automatic', async () => {
     const handles = renderStudio({
       set: buildSet({
         steps: [step({ tooltipPosition: 'above', tooltipOffset: 24 })],

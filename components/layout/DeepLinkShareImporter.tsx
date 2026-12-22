@@ -36,6 +36,7 @@ import {
   SHARED_FOLDERS_COLLECTION,
 } from '@/components/common/library/folderLink';
 import type { PlcLinkage } from '@/types';
+import type { BankContent } from '@/utils/questionBanks';
 
 type AssignmentShareKind = 'assignment' | 'videoActivity';
 
@@ -302,9 +303,10 @@ export const DeepLinkShareImporter: React.FC = () => {
       const uid = user.uid;
       void readFolderLink(shareId)
         .then(async (shared) => {
+          const savedBanks = new Map<string, BankContent>();
           const importOne =
             shared.library === 'quiz'
-              ? (id: string) => importSharedQuiz(id, saveBank)
+              ? (id: string) => importSharedQuiz(id, saveBank, savedBanks)
               : async (id: string) => (await importSharedMiniApp(uid, id)).id;
           const { added, failed } = await importFolderLink(
             uid,

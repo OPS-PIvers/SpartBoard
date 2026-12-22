@@ -149,7 +149,7 @@ afterEach(() => {
   restore = null;
 });
 
-describe('Guided Learning Studio parity with the classic editor', () => {
+describe('Guided Learning Studio authoring', () => {
   it('opens the AI generator from the header only while the AI switch allows it', () => {
     renderStudio();
     fireEvent.click(screen.getByRole('button', { name: 'Draft with AI' }));

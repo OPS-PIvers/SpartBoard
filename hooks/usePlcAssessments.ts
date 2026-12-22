@@ -6,6 +6,8 @@ import type { PlcCommonAssessment } from '@/types';
 import { logError } from '@/utils/logError';
 import { tsToMillis } from '@/utils/plc';
 import { usePlcSubcollection } from '@/context/usePlcContext';
+import { usePlcShownKinds } from '@/hooks/usePlcShownKinds';
+import { withShownPlcKinds } from '@/utils/plcVideoResults';
 
 const PLCS_COLLECTION = 'plcs';
 const ASSESSMENTS_SUBCOLLECTION = 'assessments';
@@ -131,9 +133,10 @@ export function usePlcAssessments(
     return () => unsub();
   }, [plcId, user, fromProvider]);
 
+  const shownKinds = usePlcShownKinds(flashcards);
   return useMemo(() => {
     const keep = (list: PlcCommonAssessment[]) =>
-      flashcards ? list : list.filter((a) => a.kind !== 'flashcard-check');
+      withShownPlcKinds(list, shownKinds);
     if (fromProvider) {
       return {
         assessments: keep(fromProvider.data),
@@ -142,5 +145,5 @@ export function usePlcAssessments(
       };
     }
     return { assessments: keep(assessments), loading, error };
-  }, [fromProvider, assessments, loading, error, flashcards]);
+  }, [fromProvider, assessments, loading, error, shownKinds]);
 }

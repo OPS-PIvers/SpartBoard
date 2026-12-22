@@ -127,6 +127,19 @@ function parseRange(s: string, from: number, to: number): PromptFormatNode[] {
 export const parsePromptInline = (line: string): PromptFormatNode[] =>
   parseRange(line, 0, line.length);
 
+export function closedItalicText(
+  before: string,
+  after: string | undefined
+): string | null {
+  if (!before.endsWith('*') || !markMayCloseBefore(after)) return null;
+  if (before.lastIndexOf('⟦') > before.lastIndexOf('⟧')) return null;
+  const last = parsePromptInline(before).at(-1);
+  if (typeof last !== 'object' || last.tag !== 'i') return null;
+  const [inner, ...rest] = last.children;
+  if (typeof inner !== 'string' || rest.length > 0) return null;
+  return before.endsWith(`*${inner}*`) ? inner : null;
+}
+
 export function classifyPromptLine(line: string): PromptLine {
   const bullet = BULLET_RE.exec(line);
   if (bullet) return { kind: 'bullet', text: bullet[1] ?? '' };

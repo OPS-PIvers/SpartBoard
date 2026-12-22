@@ -12,9 +12,14 @@ export interface FolderShareItem {
 }
 
 export interface FolderPlcShareAdapter {
+  lockScope: string;
   plcs: Plc[];
   items: FolderShareItem[];
-  loadShared: (plc: Plc, keepRemoved: boolean) => Promise<Map<string, number>>;
+  loadShared: (
+    plc: Plc,
+    keepRemoved: boolean,
+    itemIds: ReadonlySet<string>
+  ) => Promise<Map<string, number>>;
   share: (itemIds: string[], plc: Plc) => Promise<string[]>;
   update?: (itemIds: string[], plc: Plc) => Promise<string[]>;
 }
@@ -112,10 +117,12 @@ export function syncGroupFolderAdapter<
   syncGroupOf,
   loadEntries,
   shareOne,
+  refresh = (current) => Promise.resolve(current),
   logScope,
 }: {
   plcs: Plc[];
   items: readonly T[];
+  refresh?: (items: readonly T[]) => Promise<readonly T[]>;
   folderOf: (item: T) => string | null;
   syncGroupOf: (item: T) => string | undefined;
   loadEntries: (plc: Plc) => Promise<PlcEntry[]>;
@@ -123,21 +130,26 @@ export function syncGroupFolderAdapter<
   logScope: string;
 }): FolderPlcShareAdapter {
   const byId = new Map(items.map((i) => [i.id, i]));
+  const fresh = new Map<string, T>();
   return {
+    lockScope: logScope,
     plcs,
     items: items.map((i) => ({
       id: i.id,
       title: i.title,
       folderId: folderOf(i),
     })),
-    loadShared: async (plc, keepRemoved) => {
+    loadShared: async (plc, keepRemoved, itemIds) => {
       const groups = new Set(
         presentEntries(await loadEntries(plc), keepRemoved).map(
           (e) => e.data.syncGroupId
         )
       );
       const shared = new Map<string, number>();
-      for (const item of items) {
+      for (const item of await refresh(
+        items.filter((i) => itemIds.has(i.id))
+      )) {
+        fresh.set(item.id, item);
         const group = syncGroupOf(item);
         if (group && groups.has(group)) shared.set(item.id, Infinity);
       }
@@ -147,7 +159,7 @@ export function syncGroupFolderAdapter<
       shareEach(
         itemIds,
         async (id) => {
-          const item = byId.get(id);
+          const item = fresh.get(id) ?? byId.get(id);
           if (item) await shareOne(item, plc);
         },
         logScope
@@ -192,6 +204,7 @@ export function copyEntryFolderAdapter<
         logScope
       );
   return {
+    lockScope: logScope,
     plcs,
     items: items.map((i) => ({
       id: i.id,

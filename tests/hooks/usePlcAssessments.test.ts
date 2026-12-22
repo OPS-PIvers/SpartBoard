@@ -1,3 +1,4 @@
+import React from 'react';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
@@ -5,6 +6,7 @@ import {
   usePlcAssessments,
   parsePlcAssessment,
 } from '@/hooks/usePlcAssessments';
+import { AuthContext } from '@/context/AuthContextValue';
 
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(),
@@ -41,7 +43,9 @@ function fakeSnap(docs: Array<{ id: string; data: Record<string, unknown> }>) {
   };
 }
 
-function renderWithCapturedSnapshot() {
+function renderWithCapturedSnapshot(
+  wrapper?: (props: { children: React.ReactNode }) => React.ReactElement
+) {
   let onNext: (snap: unknown) => void = () => undefined;
   let onError: (err: Error) => void = () => undefined;
   mockOnSnapshot.mockImplementation((_ref, next, err) => {
@@ -49,7 +53,7 @@ function renderWithCapturedSnapshot() {
     onError = err as (e: Error) => void;
     return () => undefined;
   });
-  const rendered = renderHook(() => usePlcAssessments(PLC_ID));
+  const rendered = renderHook(() => usePlcAssessments(PLC_ID), { wrapper });
   return {
     ...rendered,
     emit: (docs: Array<{ id: string; data: Record<string, unknown> }>) =>
@@ -283,6 +287,49 @@ describe('usePlcAssessments — snapshot handling', () => {
     expect(result.current.loading).toBe(false);
     expect(result.current.assessments).toHaveLength(1);
     expect(result.current.assessments[0]?.id).toBe('live');
+  });
+
+  const videoDoc = {
+    id: 'video',
+    data: {
+      title: 'Cell video',
+      kind: 'video-activity',
+      syncGroupId: 'gv',
+      status: 'active',
+      createdBy: 'u',
+      createdAt: 1,
+      updatedAt: 1,
+    },
+  };
+
+  const quizDoc = {
+    id: 'quiz',
+    data: {
+      ...videoDoc.data,
+      title: 'Unit 4 CFA',
+      kind: 'quiz',
+      syncGroupId: 'gq',
+    },
+  };
+
+  it('hides video results until the preview is on', () => {
+    const { result, emit } = renderWithCapturedSnapshot();
+    emit([quizDoc, videoDoc]);
+    expect(result.current.assessments.map((a) => a.id)).toEqual(['quiz']);
+  });
+
+  it('shows video results with the preview on', () => {
+    const value = {
+      canAccessFeature: (id: string) => id === 'plc-video-results',
+    } as unknown as React.ContextType<typeof AuthContext>;
+    const { result, emit } = renderWithCapturedSnapshot(({ children }) =>
+      React.createElement(AuthContext.Provider, { value }, children)
+    );
+    emit([quizDoc, videoDoc]);
+    expect(result.current.assessments.map((a) => a.id)).toEqual([
+      'quiz',
+      'video',
+    ]);
   });
 
   it('drops a malformed doc while keeping a sibling valid one', () => {
