@@ -1,0 +1,1 @@
+- **AB-299 Only staff and admins read district PDFs** (S, security, rules). Paul picked (2026-12-22): limit `global_pdfs` reads in `firestore.rules` and `storage.rules` to staff and admins. No student-facing reader was found on 2026-12-22 (only `components/admin/PdfLibraryModal.tsx`); re-check first. Flip the rules test that lets outside teachers read, and cover reads and writes.

@@ -110,12 +110,14 @@ import {
 import {
   buildGradeFromDraft,
   clampPoints,
+  isClearedMark,
   isGradeComplete,
   parsePoints,
   type Adjudication,
   type GradeDraft,
   type GradeDraftContext,
 } from '@/utils/gradeDraft';
+import { logError } from '@/utils/logError';
 import {
   buildTraversal,
   collectStudents,
@@ -257,6 +259,7 @@ export interface FreeResponseGraderProps {
     key: string,
     attempt?: number
   ) => Promise<void>;
+  clearOnBlankPoints?: boolean;
   onSaveBackTranslation?: (
     responseKey: string,
     hash: string,
@@ -786,6 +789,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   resolveTakeUrl,
   onSaveGrade,
   onClearGrade,
+  clearOnBlankPoints = false,
   onSaveBackTranslation,
   overridesBySourcedId,
   targetRefKeyByStudentUid,
@@ -1767,6 +1771,8 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     isDirty,
     imageMarkup,
     markupKey,
+    attempt: writeAttempt,
+    hasScoredMark: !!savedGrade && !savedGrade.excused,
   });
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   writeInfoRef.current = {
@@ -1780,6 +1786,8 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     isDirty,
     imageMarkup,
     markupKey,
+    attempt: writeAttempt,
+    hasScoredMark: !!savedGrade && !savedGrade.excused,
   };
 
   const writeToAttempt = useCallback(
@@ -1792,7 +1800,36 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     [onSaveGrade]
   );
   const writeQueue = useGradeWriteQueue(writeToAttempt);
-  const { enqueue, flushAll, failed: failedWrites } = writeQueue;
+  const {
+    enqueue,
+    cancel: cancelWrite,
+    flushAll,
+    failed: failedWrites,
+  } = writeQueue;
+
+  const clearBlankedMark = useCallback(
+    async (info: {
+      responseKey: string;
+      writeKey: string;
+      key: string;
+      targetKey: string;
+      attempt: number | undefined;
+    }) => {
+      if (!onClearGrade) return;
+      lastWrittenRef.current.delete(info.targetKey);
+      cancelWrite(info.writeKey, info.key);
+      setSaveError(null);
+      try {
+        await (info.attempt === undefined
+          ? onClearGrade(info.responseKey, info.key)
+          : onClearGrade(info.responseKey, info.key, info.attempt));
+      } catch (err) {
+        logError('FreeResponseGrader.clearBlankedMark', err);
+        setSaveError(tg('errors.saveFailed'));
+      }
+    },
+    [onClearGrade, cancelWrite, tg]
+  );
 
   const commitDraft = useCallback(
     (silent: boolean): boolean => {
@@ -1804,6 +1841,17 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
       }
       const built = buildGradeFromDraft(info.draft, info.ctx);
       if (!built.ok) {
+        if (
+          clearOnBlankPoints &&
+          info.hasScoredMark &&
+          isClearedMark(info.draft, info.ctx)
+        ) {
+          void clearBlankedMark({
+            ...info,
+            responseKey: info.responseKey,
+          });
+          return true;
+        }
         if (!silent) setSaveError(tg(`errors.${built.error}`));
         return false;
       }
@@ -1823,7 +1871,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
         editUnsaved((m) => m.delete(info.markupKey));
       return true;
     },
-    [enqueue, tg, editUnsaved]
+    [enqueue, tg, editUnsaved, clearOnBlankPoints, clearBlankedMark]
   );
 
   const pendingWriteRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1887,6 +1935,10 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     draftMarkup,
     markupReviewed,
   ]);
+
+  const leaveBlankedPoints = useCallback(() => {
+    if (writeInfoRef.current.isDirty) commitDraft(true);
+  }, [commitDraft]);
 
   const leaveTarget = useCallback(() => {
     cancelPendingWrite();
@@ -3407,6 +3459,17 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                       setPointsInput(e.target.value);
                     }}
                     onKeyDown={handlePointsKeyDown}
+                    onBlur={
+                      clearOnBlankPoints
+                        ? (e) => {
+                            if (
+                              e.target.value === '' &&
+                              !e.target.validity.badInput
+                            )
+                              leaveBlankedPoints();
+                          }
+                        : undefined
+                    }
                     {...tourTypeAttr('quiz-grading.points', 'quiz')}
                     aria-invalid={pointsOutOfRange || undefined}
                     className="w-28 min-w-0 shrink rounded-lg border-2 border-emerald-500/30 bg-white px-3 py-2 text-lg font-bold text-emerald-800 focus:border-emerald-500 focus:outline-hidden aria-[invalid]:border-brand-red-primary/60"

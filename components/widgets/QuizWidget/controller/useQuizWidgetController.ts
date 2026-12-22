@@ -86,6 +86,7 @@ import { useQuizLiveQuiz } from './useQuizLiveQuiz';
 import { useQuizPublishedSync } from './useQuizPublishedSync';
 import { useQuizScoreboardLink } from './useQuizScoreboardLink';
 import { useQuizAutoReveal } from './useQuizAutoReveal';
+import { normalizeQuizView } from '@/utils/quizView';
 
 export interface QuizWidgetControllerArgs {
   widget: WidgetData;
@@ -846,6 +847,7 @@ export const useQuizWidgetController = ({
 
   return {
     widget,
+    view: normalizeQuizView(config.view),
     variant,
     local,
     page,

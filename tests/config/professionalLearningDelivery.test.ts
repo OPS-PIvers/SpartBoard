@@ -28,6 +28,8 @@ import {
   partsNeedingSessions,
   sessionVariant,
   EMPTY_FILTERS,
+  FRESH_PART_KINDS,
+  repeatCycleOpen,
   type LearnerFacts,
 } from '@/config/professionalLearningDelivery';
 import {
@@ -550,5 +552,29 @@ describe('matchesSearch', () => {
     expect(matchesSearch('', 'Anything')).toBe(true);
     expect(matchesSearch('timer basics', 'Timer', 'The basics')).toBe(true);
     expect(matchesSearch('timer quiz', 'Timer basics', null)).toBe(false);
+  });
+});
+
+describe('repeat cycle fresh start', () => {
+  it('resets the same kinds as the server', () => {
+    expect(FRESH_PART_KINDS).toEqual(server.FRESH_KINDS);
+  });
+
+  it('opens a repeat cycle only after an earlier one', () => {
+    const done = parseProgress('m1', {
+      state: 'completed',
+      parts: { a: { at: 5 } },
+      completedAt: 5,
+    });
+    const reopened = parseProgress('m1', {
+      parts: {},
+      cycleFrom: 5,
+    });
+    const first = parseProgress('m1', { parts: { a: { at: 5 } } });
+    expect(repeatCycleOpen(done, undefined)).toBe(true);
+    expect(repeatCycleOpen(reopened, reopened)).toBe(true);
+    expect(repeatCycleOpen(done, done)).toBe(false);
+    expect(repeatCycleOpen(first, first)).toBe(false);
+    expect(repeatCycleOpen(undefined, undefined)).toBe(false);
   });
 });

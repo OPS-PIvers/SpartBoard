@@ -6,6 +6,7 @@ import {
   SORT_COMPARATORS,
 } from '@/components/widgets/QuizWidget/components/QuizManager';
 import type { QuizConfig, QuizMetadata } from '@/types';
+import { groupQuizManagerProps } from '@/components/widgets/QuizWidget/components/groupQuizManagerProps';
 
 vi.mock('@/hooks/usePlcs', () => ({
   usePlcs: () => ({ plcs: [] }),
@@ -73,21 +74,22 @@ describe('QuizManager reorder — backward-compat (no order fields)', () => {
 
     render(
       <QuizManager
-        quizzes={quizzes}
-        loading={false}
-        error={null}
-        onNew={vi.fn()}
-        onImport={vi.fn()}
-        onEdit={vi.fn()}
-        onPreview={vi.fn()}
-        onAssign={vi.fn()}
-        onResults={vi.fn()}
-        onDelete={vi.fn()}
-        onShare={vi.fn()}
-        rosters={[]}
-        config={BASE_CONFIG}
-        managerTab="library"
-        // No onReorderQuizzes — reorder disabled for existing users
+        {...groupQuizManagerProps({
+          quizzes,
+          loading: false,
+          error: null,
+          onNew: vi.fn(),
+          onImport: vi.fn(),
+          onEdit: vi.fn(),
+          onPreview: vi.fn(),
+          onAssign: vi.fn(),
+          onResults: vi.fn(),
+          onDelete: vi.fn(),
+          onShare: vi.fn(),
+          rosters: [],
+          config: BASE_CONFIG,
+          managerTab: 'library',
+        })}
       />
     );
 
@@ -147,21 +149,23 @@ describe('QuizManager reorder — onReorderQuizzes callback', () => {
 
     render(
       <QuizManager
-        quizzes={quizzes}
-        loading={false}
-        error={null}
-        onNew={vi.fn()}
-        onImport={vi.fn()}
-        onEdit={vi.fn()}
-        onPreview={vi.fn()}
-        onAssign={vi.fn()}
-        onResults={vi.fn()}
-        onDelete={vi.fn()}
-        onShare={vi.fn()}
-        rosters={[]}
-        config={BASE_CONFIG}
-        managerTab="library"
-        onReorderQuizzes={onReorderQuizzes}
+        {...groupQuizManagerProps({
+          quizzes,
+          loading: false,
+          error: null,
+          onNew: vi.fn(),
+          onImport: vi.fn(),
+          onEdit: vi.fn(),
+          onPreview: vi.fn(),
+          onAssign: vi.fn(),
+          onResults: vi.fn(),
+          onDelete: vi.fn(),
+          onShare: vi.fn(),
+          rosters: [],
+          config: BASE_CONFIG,
+          managerTab: 'library',
+          onReorderQuizzes,
+        })}
       />
     );
 
@@ -176,21 +180,23 @@ describe('QuizManager reorder — onReorderQuizzes callback', () => {
 
     render(
       <QuizManager
-        quizzes={[makeQuizMeta({ id: 'existing-quiz' })]}
-        loading={false}
-        error={null}
-        onNew={vi.fn()}
-        onImport={vi.fn()}
-        onEdit={vi.fn()}
-        onPreview={vi.fn()}
-        onAssign={vi.fn()}
-        onResults={vi.fn()}
-        onDelete={vi.fn()}
-        onShare={vi.fn()}
-        rosters={[]}
-        config={BASE_CONFIG}
-        managerTab="library"
-        onReorderQuizzes={onReorderQuizzes}
+        {...groupQuizManagerProps({
+          quizzes: [makeQuizMeta({ id: 'existing-quiz' })],
+          loading: false,
+          error: null,
+          onNew: vi.fn(),
+          onImport: vi.fn(),
+          onEdit: vi.fn(),
+          onPreview: vi.fn(),
+          onAssign: vi.fn(),
+          onResults: vi.fn(),
+          onDelete: vi.fn(),
+          onShare: vi.fn(),
+          rosters: [],
+          config: BASE_CONFIG,
+          managerTab: 'library',
+          onReorderQuizzes,
+        })}
       />
     );
 

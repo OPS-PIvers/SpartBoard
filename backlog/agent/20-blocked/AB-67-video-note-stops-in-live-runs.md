@@ -1,0 +1,1 @@
+- **AB-67 Video note stops in live runs** (S). Needs: PT-102. Note stops are silent in teacher-paced live runs (`VideoActivityLivePlayer.tsx` passes only `clip`). The other AB-67 review minors are done.

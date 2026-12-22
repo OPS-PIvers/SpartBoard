@@ -143,14 +143,14 @@ An adversarial review on 2026-11-19 checked the first draft against the code. Th
 
 Audited on `dev-paul` at `cf6387c` on 2026-11-20, after 41 commits landed in a day (seven of them in `Widget.tsx` or the two large hooks). `Widget.tsx` is 5,428 lines (from 6,082), `useQuizAssignments.ts` 3,310 (from 4,431), `useQuizSession.ts` 4,207 (from 4,595), `QuizManager.tsx` 4,146.
 
-| Slice | State     | Left                                                                                                       |
-| ----- | --------- | ---------------------------------------------------------------------------------------------------------- |
-| S1    | Done      | Eight specs in `tests/e2e-emulator/`, required in CI. No run against deployed `spartboard-dev` (section 9) |
-| S2    | Done      | Section 10                                                                                                 |
-| S3    | Done      | Section 10                                                                                                 |
-| S4    | Built     | Section 11. Paul's first try (PT-272)                                                                      |
-| S5    | Not begun | Waits on S4. The library screen no longer waits on `assigned-tab` (section 9)                              |
-| S6    | Done      | `hooks/useQuizCapabilities.ts`                                                                             |
+| Slice | State | Left                                                                                                       |
+| ----- | ----- | ---------------------------------------------------------------------------------------------------------- |
+| S1    | Done  | Eight specs in `tests/e2e-emulator/`, required in CI. No run against deployed `spartboard-dev` (section 9) |
+| S2    | Done  | Section 10                                                                                                 |
+| S3    | Done  | Section 10                                                                                                 |
+| S4    | Built | Section 11. Paul's first try (PT-272)                                                                      |
+| S5    | Part  | Import, preview, results and monitor done (section 12). Left: the library screen                           |
+| S6    | Done  | `hooks/useQuizCapabilities.ts`                                                                             |
 
 What the day's changes did to the remaining work:
 
@@ -225,3 +225,22 @@ Handlers that wait and then spread `config` keep the snapshot from when they wer
 The shared dialogs (publish, assignment settings, PLC results, printed queue) are components in `screens/QuizSharedDialogs.tsx`, and the assignment page's tabs and menu are `screens/QuizAssignmentPageBar.tsx`. Both take the controller. The gates and the order of the returns are unchanged in `Widget.tsx`, now 1,868 lines.
 
 Two of the lint overrides in D10 went away by themselves: once a setter arrives as an argument, `react-hooks/set-state-in-effect` no longer fires in the pending-open effects.
+
+## 12. S5: screens
+
+`components/widgets/QuizWidget/screens/` holds the views. Each takes the controller and keeps no state of its own, so state still survives a view change.
+
+- `openImportScreen.ts` picks which import screen is open, in the old order: Schoology review, bank cartridge, quiz cartridge, bank import, quiz import. `QuizImportScreens.tsx` draws it.
+- `QuizPreviewScreen.tsx`, `QuizResultsScreen.tsx` and `QuizMonitorScreen.tsx` draw the other three. The monitor screen includes the view-only and "Resuming session" states.
+- The controller now returns `view`. The ref holding an imported document's images stays inside `useQuizPickers.ts`, which returns a function to save them and one to read them.
+- No new `lazy()` boundaries.
+- Tests: `tests/components/quizScreens/QuizImportScreens.test.tsx` pins the import order and the fields removed before a Schoology bank is saved.
+
+The library screen landed in its own PR, after the other four:
+
+- `QuizLibraryScreen.tsx` draws the library. `QuizLibraryEditors.tsx` and `QuizLibraryPaperDialogs.tsx` hold the dialogs it opens.
+- `QuizManager` takes nine objects instead of 103 separate props (`components/quizManagerProps.ts`): host, tabs, library, assign, paper, assigned, sharing, bankLibrary and district.
+- `Widget.tsx` keeps the earlier inline copy for one release. The off-by-default switch `admin_settings/previous_quiz_library` opens it, from Admin Settings > Access > Previews > District switches. Both copies use the same controller and the same `QuizManager`, so the switch covers a fault in the new screen files only. An open library never swaps: the browser remembers the switch and uses it the next time the library opens. After a crash (`LibraryCrashCheck.tsx`) the next open waits for the switch first.
+- `utils/uploadPaperCrop.ts` holds the one Storage upload that was in `Widget.tsx`.
+- `tests/components/quizScreens/previousQuizLibrary.test.tsx` checks that both copies give `QuizManager` the same props. Until the earlier copy is deleted, change both.
+- Deleting the earlier copy and its switch is AB-634.

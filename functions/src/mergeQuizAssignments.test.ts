@@ -858,8 +858,11 @@ describe('applyMerge', () => {
     });
     expect(env.stub.has('quiz_sessions/a1/responses/pin-p1-42')).toBe(true);
     expect(env.stub.has('quiz_sessions/a1/responses/pin-period_1-43')).toBe(
-      true
+      false
     );
+    expect(env.stub.get('quiz_sessions/a1/responses/pin-p1-43')).toMatchObject({
+      classPeriod: 'P1',
+    });
     expect(env.stub.get('quiz_attempt_ledger/a1__ipad')).toMatchObject({
       completedAttempts: 1,
       lastSessionId: 'a1',
@@ -1295,6 +1298,234 @@ describe('applyMerge', () => {
     expect(env.stub.has('quiz_sessions/a1/responses/pin-period_1-42')).toBe(
       true
     );
+  });
+
+  const renamedClass = () => {
+    const data = seed();
+    Object.assign(data['quiz_sessions/a1'], {
+      periodNames: ['P1'],
+      classPeriodByClassId: { c1: 'P1' },
+    });
+    data['users/t1/quiz_assignments/a1'].periodNames = ['P1'];
+    Object.assign(data['quiz_sessions/a2'], {
+      periodNames: ['Period 1', 'P2'],
+      classPeriodByClassId: { c1: 'Period 1', c2: 'P2' },
+    });
+    data['users/t1/quiz_assignments/a2'].periodNames = ['Period 1', 'P2'];
+    data['quiz_sessions/a1/responses/pin-p1-43'] = {
+      ...pinRow('anon3', 'c1', '43', T + 100),
+      classPeriod: 'P1',
+    };
+    const path = 'quiz_response_media/a2/pin-period_1-42/x.webm';
+    data['quiz_sessions/a2/responses/pin-period_1-42'] = {
+      ...pinRow('anon8', 'c1', '42', T + 700),
+      classPeriod: 'Period 1',
+      answers: [
+        { questionId: 'q1', answer: 'A', artifacts: [{ storagePath: path }] },
+      ],
+      artifactArchive: { x: { sourcePath: path } },
+    };
+    data['quiz_sessions/a2/responses/pin-period_1-42/attempts/1'] = {
+      sessionId: 'a2',
+    };
+    data['quiz_sessions/a2/seats/anon8'] = { responseKey: 'pin-period_1-42' };
+    data['quiz_sessions/a2/attemptScores/pin-period_1-42'] = { attempts: [] };
+    data['quiz_sessions/a2/archived_responses/old1'] = {
+      originalResponseKey: 'pin-period_1-42',
+    };
+    data['users/t1/quiz_assignments/a2/live_log/e9'] = {
+      responseKey: 'pin-period_1-42',
+    };
+    return data;
+  };
+
+  it("gives a source-only PIN student the kept assignment's class name", async () => {
+    const env = setup(renamedClass());
+    await applyMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    const moved = 'quiz_response_media/a1/pin-p1-42/x.webm';
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-period_1-42')).toBe(
+      false
+    );
+    expect(env.stub.get('quiz_sessions/a1/responses/pin-p1-42')).toMatchObject({
+      studentUid: 'anon8',
+      classPeriod: 'P1',
+      answers: [{ artifacts: [{ storagePath: moved }] }],
+      artifactArchive: { x: { sourcePath: moved } },
+    });
+    expect(env.copied).toContainEqual([
+      'quiz_response_media/a2/pin-period_1-42/',
+      'quiz_response_media/a1/pin-p1-42/',
+    ]);
+    expect(
+      env.stub.has('quiz_sessions/a1/responses/pin-p1-42/attempts/1')
+    ).toBe(true);
+    expect(env.stub.has('quiz_sessions/a1/attemptScores/pin-p1-42')).toBe(true);
+    expect(env.stub.get('quiz_sessions/a1/seats/anon8')).toEqual({
+      responseKey: 'pin-p1-42',
+    });
+    expect(
+      env.stub.get('quiz_sessions/a1/archived_responses/old1')
+    ).toMatchObject({ originalResponseKey: 'pin-p1-42' });
+    expect(
+      env.stub.get('users/t1/quiz_assignments/a1/live_log/e9')
+    ).toMatchObject({ responseKey: 'pin-p1-42' });
+    expect(env.stub.get('quiz_sessions/a1/responses/pin-p1-43')).toMatchObject({
+      studentUid: 'anon3',
+    });
+    for (const path of ['quiz_sessions/a1', 'users/t1/quiz_assignments/a1']) {
+      const doc = env.stub.get(path);
+      expect([...(doc?.periodNames as string[])].sort()).toEqual(['P1', 'P2']);
+      expect(doc?.classPeriodByClassId).toEqual({ c1: 'P1', c2: 'P2' });
+    }
+  });
+
+  it('keeps a superseded class name that another class still uses', async () => {
+    const data = renamedClass();
+    data['quiz_sessions/a2'].classPeriodByClassId = {
+      c1: 'Period 1',
+      c2: 'Period 1',
+    };
+    data['quiz_sessions/a2/responses/pin-period_1-50'] = {
+      ...pinRow('anon9', 'c2', '50', T + 700),
+      classPeriod: 'Period 1',
+    };
+    const env = setup(data);
+    await applyMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-p1-42')).toBe(true);
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-period_1-50')).toBe(
+      true
+    );
+    expect(env.stub.get('quiz_sessions/a1')?.periodNames).toContain('Period 1');
+  });
+
+  it('keeps the source key when the kept name is taken by another row', async () => {
+    const data = renamedClass();
+    data['quiz_sessions/a1/responses/pin-p1-42'] = {
+      ...pinRow('anon11', 'c9', '42', T + 120),
+      classPeriod: 'P-1',
+    };
+    const env = setup(data);
+    await applyMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    expect(env.stub.get('quiz_sessions/a1/responses/pin-p1-42')).toMatchObject({
+      studentUid: 'anon11',
+      classId: 'c9',
+      submittedAt: T + 120,
+    });
+    expect(
+      env.stub.get('quiz_sessions/a1/responses/pin-period_1-42')
+    ).toMatchObject({
+      studentUid: 'anon8',
+      classId: 'c1',
+      classPeriod: 'Period 1',
+      answers: [
+        {
+          artifacts: [
+            { storagePath: 'quiz_response_media/a1/pin-period_1-42/x.webm' },
+          ],
+        },
+      ],
+    });
+    for (const path of ['quiz_sessions/a1', 'users/t1/quiz_assignments/a1'])
+      expect(env.stub.get(path)?.periodNames).toContain('Period 1');
+  });
+
+  it('only re-keys a row filed under its own class name', async () => {
+    const data = renamedClass();
+    data['quiz_sessions/a2/responses/pin-first-44'] = {
+      ...pinRow('anon12', 'c1', '44', T + 650),
+      classPeriod: 'First',
+    };
+    const env = setup(data);
+    await applyMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-p1-42')).toBe(true);
+    expect(
+      env.stub.get('quiz_sessions/a1/responses/pin-first-44')
+    ).toMatchObject({ studentUid: 'anon12', classPeriod: 'First' });
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-p1-44')).toBe(false);
+  });
+
+  it("labels a source class's access row with the kept name", async () => {
+    const data = renamedClass();
+    data['quiz_sessions/a2'].periodAccess = {
+      c1: { label: 'Period 1', state: 'closed', closedAt: T },
+    };
+    const env = setup(data);
+    await applyMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    const session = env.stub.get('quiz_sessions/a1') as {
+      periodNames: string[];
+      periodAccess: Record<string, { label: string; state: string }>;
+    };
+    expect(session.periodNames).not.toContain('Period 1');
+    expect(
+      Object.keys(session.periodAccess).filter(
+        (k) => session.periodAccess[k].label === 'P1'
+      )
+    ).toEqual(['c1']);
+    expect(session.periodAccess.c1).toMatchObject({
+      label: 'P1',
+      state: 'closed',
+    });
+  });
+
+  it('re-keys the same way when a stopped merge runs again', async () => {
+    const env = setup(renamedClass());
+    let stop = true;
+    env.deps.pointerUids = () => {
+      if (stop) {
+        stop = false;
+        throw new Error('stopped');
+      }
+      return [];
+    };
+    const run = (keep: Record<string, string>) =>
+      applyMerge(env.deps, teacher, {
+        assignmentIds: ['a1', 'a2'],
+        targetId: 'a1',
+        keep,
+      });
+    await expect(run({ u2: 'a1' })).rejects.toThrow('stopped');
+    expect(env.stub.has('quiz_sessions/a2')).toBe(true);
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-p1-42')).toBe(true);
+    const p = await previewMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+    });
+    if (!p.ok) throw new Error('blocked');
+    expect(p.conflicts.map((c) => c.responseKey)).toContain('pin-p1-42');
+    await run({ u2: 'a1', u3: 'a1', 'pin-p1-42': 'a2' });
+    expect(env.stub.has('quiz_sessions/a2')).toBe(false);
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-period_1-42')).toBe(
+      false
+    );
+    expect(env.stub.get('quiz_sessions/a1/responses/pin-p1-42')).toMatchObject({
+      studentUid: 'anon8',
+      classPeriod: 'P1',
+    });
+    expect(env.stub.get('quiz_sessions/a1/seats/anon8')).toEqual({
+      responseKey: 'pin-p1-42',
+    });
+    expect([
+      ...(env.stub.get('quiz_sessions/a1')?.periodNames as string[]),
+    ]).not.toContain('Period 1');
   });
 
   it('sweeps a session whose assignment a stopped merge already removed, on a retry', async () => {
