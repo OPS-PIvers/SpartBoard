@@ -457,21 +457,27 @@ function checkAnchor(
   if (
     !inSideMenu &&
     (routes.length === 0 || routes.some((r) => r.kind === 'shared'))
-  )
+  ) {
+    const opener = openedForAnotherType(routes, ref, ctx.clicked);
+    if (opener)
+      fail(
+        `"${b.anchor}" is in the ${ref.type} library, but an earlier step opens another library. Click "${opener}".`
+      );
     return;
+  }
   const mapped = routes.filter((r) => r.path !== undefined);
   if (mapped.length === 0) return;
   const best = mapped.reduce((a, r) =>
     (r.path?.length ?? 0) < (a.path?.length ?? 0) ? r : a
   );
   const listed = best.path ?? [];
-  const path = listed.map((step) => forTarget(step, ref));
+  const path = listed.map((step) => forTarget(best.surface, step, ref));
   const last = path[path.length - 1];
-  if (!isOpen(mapped, ctx.clicked, ctx.visited))
+  if (!isOpen(mapped, ref, ctx.clicked, ctx.visited))
     return fail(
       `"${b.anchor}" only shows once "${last}" is clicked, and no earlier step clicks it. The clicks from the board are: ${path.join(' → ')}.`
     );
-  if (!isOpen(mapped, ctx.live.clicked, ctx.live.visited)) {
+  if (!isOpen(mapped, ref, ctx.live.clicked, ctx.live.visited)) {
     const closer =
       mapped
         .map((r) => ctx.live.closedBy.get(r.surface))
@@ -486,20 +492,53 @@ function checkAnchor(
   }
 }
 
+const LIBRARY_SHELL = 'library.shell';
 const SIDE_MENU = 'library-shell.card-side-menu';
 const SIDE_MENU_CHILD = /^(row-\d+-item-[^.]+)\./;
 
-const forTarget = (step: string, target: Ref): string => {
+const shellType = (
+  surface: string,
+  step: string,
+  target: Ref
+): string | undefined =>
+  surface === LIBRARY_SHELL && !parseRef(originalRef(surface, step)).type
+    ? target.type
+    : undefined;
+
+const forTarget = (surface: string, step: string, target: Ref): string => {
   const parent = SIDE_MENU_CHILD.exec(target.key ?? '')?.[1];
-  return parent && parseRef(step).id === SIDE_MENU
-    ? `${SIDE_MENU}:${target.type}#${parent}`
-    : step;
+  if (parent && parseRef(step).id === SIDE_MENU)
+    return `${SIDE_MENU}:${target.type}#${parent}`;
+  const type = shellType(surface, step, target);
+  return type ? step.replace(/:[^#]*/, `:${type}`) : step;
+};
+
+const openedForAnotherType = (
+  routes: readonly Route[],
+  target: Ref,
+  clicked: readonly Ref[]
+): string | null => {
+  const path = routes.find((r) => r.surface === LIBRARY_SHELL)?.path ?? [];
+  const last = path[path.length - 1];
+  if (!last || !shellType(LIBRARY_SHELL, last, target)) return null;
+  const anyType = parseRef(originalRef(LIBRARY_SHELL, last));
+  const wanted = wantedRef(LIBRARY_SHELL, last, target);
+  return clicked.some((c) => sameControl(anyType, c)) &&
+    !clicked.some((c) => sameControl(wanted, c))
+    ? forTarget(LIBRARY_SHELL, last, target)
+    : null;
+};
+
+const wantedRef = (surface: string, step: string, target: Ref): Ref => {
+  const wanted = parseRef(originalRef(surface, step));
+  return { ...wanted, type: wanted.type ?? shellType(surface, step, target) };
 };
 
 type Route = ReturnType<typeof routesOf>[number];
 
 const isOpen = (
   mapped: readonly Route[],
+  target: Ref,
   clicked: readonly Ref[],
   visited: ReadonlySet<string>
 ): boolean =>
@@ -509,11 +548,9 @@ const isOpen = (
     return (
       !last ||
       (visited.has(r.surface) && !r.reveal) ||
-      clicked.some((c) =>
-        sameControl(parseRef(originalRef(r.surface, last)), c)
-      ) ||
+      clicked.some((c) => sameControl(wantedRef(r.surface, last, target), c)) ||
       (r.opened_by ?? []).some((o) =>
-        clicked.some((c) => sameControl(parseRef(originalRef(r.surface, o)), c))
+        clicked.some((c) => sameControl(wantedRef(r.surface, o, target), c))
       )
     );
   });

@@ -709,6 +709,40 @@ describe('listed route paths', () => {
     );
   });
 
+  const openers = (...anchors: string[]) =>
+    messages(
+      dryRunTour(
+        anchors.map((anchor) => step(anchor, 'click')),
+        teacherBoard
+      ).errors
+    );
+
+  it('lists the library shell opener of the target widget type', () => {
+    expect(
+      openers(
+        'library-shell.card-side-menu-item:video-activity#row-1-item-share.get-link'
+      )
+    ).toEqual([
+      expect.stringContaining(
+        'library-shell.card-menu:video-activity#row-* → library-shell.card-side-menu:video-activity#row-1-item-share.'
+      ),
+    ]);
+  });
+
+  it('refuses a library shell opener of another widget type', () => {
+    const target =
+      'library-shell.card-menu-item:video-activity#row-1-item-edit';
+    expect(openers('library-shell.card-menu:quiz#row-*', target)).toEqual([
+      expect.stringContaining(
+        'Click "library-shell.card-menu:video-activity#row-*"'
+      ),
+    ]);
+    expect(
+      openers('library-shell.card-menu:video-activity#row-*', target)
+    ).toEqual([]);
+    expect(openers(target)).toEqual([]);
+  });
+
   it('still refuses a per-field opener written without a key', () => {
     const report = dryRunTour(
       [step('web-tours.edit:web-tours', 'click')],

@@ -9,6 +9,7 @@ import {
   notePickedRow,
   pickedRowRef,
   roleOf,
+  rowKeyOf,
 } from './resolveTourAnchor';
 import {
   claimTourWidgets,
@@ -423,6 +424,9 @@ describe('wildcard row refs', () => {
     expect(
       findTourAnchor({ anchor: `${id}:${type}#row-1` })?.dataset.tourField
     ).toBe('a1');
+    const saved = findTourAnchor({ anchor: `${id}:${type}#b2` });
+    expect(saved?.dataset.tourField).toBe('b2');
+    expect(rowKeyOf(saved as Element)).toBe('row-2');
   });
 
   it('records the picked row and replays it for a keyless route entry', () => {
