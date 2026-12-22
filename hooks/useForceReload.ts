@@ -59,7 +59,9 @@ export const readReloadMoment = (
   idleForMs: now - lastInputAt,
   blockers: activeReloadBlockers(),
   dialogOpen:
-    document.querySelector('[aria-modal="true"], dialog[open]') !== null,
+    document.querySelector(
+      '[aria-modal="true"]:not([data-main-menu]), dialog[open]'
+    ) !== null,
   editingFocused: isEditable(document.activeElement),
   fullscreen: document.fullscreenElement != null,
   mediaPlaying: Array.from(document.querySelectorAll('video, audio')).some(

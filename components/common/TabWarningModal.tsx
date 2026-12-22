@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { AlertOverlay } from '@/components/common/AlertOverlay';
 import { TabAwayClock } from '@/components/common/TabAwayClock';
 import type { TabAwayState } from '@/hooks/useTabAwayTracker';
 import type { TabStrikePolicy } from '@/hooks/useTabStrikePolicy';
@@ -14,6 +15,7 @@ interface TabWarningModalProps {
   onDismiss: () => void;
   layer?: 'page' | 'panel';
   dismissAttrs?: Record<string, string>;
+  takesFocus?: boolean;
 }
 
 export const TabWarningModal: React.FC<TabWarningModalProps> = ({
@@ -24,46 +26,47 @@ export const TabWarningModal: React.FC<TabWarningModalProps> = ({
   onDismiss,
   layer = 'page',
   dismissAttrs,
+  takesFocus,
 }) => {
   const { t } = useTranslation();
   const limit = threshold === 'off' ? null : threshold;
   return (
-    <div
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="tab-warning-title"
+    <AlertOverlay
       className={`${
         layer === 'page' ? 'fixed z-quiz-lock' : 'absolute z-overlay'
-      } inset-0 flex flex-col items-center justify-center bg-red-900/90 p-6 text-center backdrop-blur-xs`}
-    >
-      <AlertCircle
-        aria-hidden="true"
-        className="mb-6 h-20 w-20 animate-pulse text-red-500"
-      />
-      <h2
-        id="tab-warning-title"
-        className="mb-4 text-4xl font-black text-white"
-      >
-        {t('studentTab.title')}
-      </h2>
-      {rule && away && (
-        <TabAwayClock
-          away={away}
-          limitMs={rule.limitMs}
-          autoSubmit={rule.autoSubmit}
+      } bg-red-900/90`}
+      takesFocus={takesFocus}
+      icon={
+        <AlertCircle
+          aria-hidden="true"
+          className="mb-6 h-20 w-20 animate-pulse text-red-500"
         />
-      )}
-      <p className="mb-8 max-w-md text-lg text-red-200">
-        {t('studentTab.body')}
-        <br />
-        <br />
-        <strong>
-          {limit === null
-            ? t('studentTab.warning', { count })
-            : t('studentTab.warningOf', { count, limit })}
-        </strong>{' '}
-        {limit !== null && t('studentTab.submits', { limit })}
-      </p>
+      }
+      title={t('studentTab.title')}
+      detail={
+        rule &&
+        away && (
+          <TabAwayClock
+            away={away}
+            limitMs={rule.limitMs}
+            autoSubmit={rule.autoSubmit}
+          />
+        )
+      }
+      body={
+        <p className="mb-8 max-w-md text-lg text-red-200">
+          {t('studentTab.body')}
+          <br />
+          <br />
+          <strong>
+            {limit === null
+              ? t('studentTab.warning', { count })
+              : t('studentTab.warningOf', { count, limit })}
+          </strong>{' '}
+          {limit !== null && t('studentTab.submits', { limit })}
+        </p>
+      }
+    >
       {/* no-tour-anchor: callers pass their own anchor through dismissAttrs */}
       <button
         {...dismissAttrs}
@@ -73,7 +76,7 @@ export const TabWarningModal: React.FC<TabWarningModalProps> = ({
       >
         {t('studentTab.return')}
       </button>
-    </div>
+    </AlertOverlay>
   );
 };
 

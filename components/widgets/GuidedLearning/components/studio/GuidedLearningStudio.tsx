@@ -88,10 +88,6 @@ import {
 } from './useStudioShortcuts';
 import { stepClipboardIsLatest } from './stepClipboard';
 import { StudioShortcutSheet } from './StudioShortcutSheet';
-import {
-  useReturnFocusOnClose,
-  useStudioFocusTrap,
-} from './useStudioFocusTrap';
 import { StudioMenu, type StudioMenuItem } from './StudioMenu';
 import {
   COMPACT_HEADER_QUERY,
@@ -101,6 +97,7 @@ import {
 import { SetTooLargeError } from '@/utils/firestoreDocSize';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
+import { useDialogFocus } from '@/components/common/useDialogFocus';
 
 const MAX_ISSUE_TOASTS = 3;
 const SMALL_SCREEN_NOTE_KEY = 'gl-studio-small-screen-note-dismissed';
@@ -139,7 +136,6 @@ export interface GuidedLearningStudioProps {
 export const GuidedLearningStudio: React.FC<GuidedLearningStudioProps> = (
   props
 ) => {
-  useReturnFocusOnClose();
   const [reloaded, setReloaded] = useState<{
     from: GuidedLearningSet;
     latest: GuidedLearningLatestSet;
@@ -728,10 +724,11 @@ const StudioSession: React.FC<
   );
   const shortcutsEnabled =
     !showAiGen && !currentDialog && !readOnly && !shortcutsOpen;
-  useStudioFocusTrap(
+  useDialogFocus({
+    open: true,
     rootRef,
-    !showAiGen && !currentDialog && !capturing && !shortcutsOpen
-  );
+    trap: !showAiGen && !currentDialog && !capturing && !shortcutsOpen,
+  });
   useStudioShortcuts(playing ? playKeymap : editKeymap, {
     enabled: shortcutsEnabled,
     editing: !playing && tools.editingStepId !== null,

@@ -18,6 +18,7 @@ import {
   Info,
   X,
 } from 'lucide-react';
+import { useDialogFocus } from './useDialogFocus';
 import { useDialog } from '@/context/useDialog';
 import { useBackdropDismiss } from '@/hooks/useBackdropDismiss';
 import { DialogVariant } from '@/context/DialogContextValue';
@@ -397,6 +398,14 @@ const PromptDialog: React.FC<{
   );
 };
 
+const OverlayFocus: React.FC<{
+  rootRef: React.RefObject<HTMLDivElement | null>;
+  doc: Document;
+}> = ({ rootRef, doc }) => {
+  useDialogFocus({ open: true, rootRef, doc });
+  return null;
+};
+
 export const DialogContainer: React.FC = () => {
   const { currentDialog } = useDialog();
   const focusedRoot = useFocusedRoot();
@@ -431,6 +440,7 @@ export const DialogContainer: React.FC = () => {
   }, [currentDialog]);
 
   const hasDialog = currentDialog !== null;
+  const overlayRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!hasDialog) return;
     const layer = pushModalLayer();
@@ -509,10 +519,12 @@ export const DialogContainer: React.FC = () => {
     <PortalRootContext.Provider value={root}>
       <div
         key={currentDialog.id}
+        ref={overlayRef}
         data-settings-exclude
         className="fixed inset-0 z-dialog flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
         {...backdropProps}
       >
+        <OverlayFocus rootRef={overlayRef} doc={root.doc} />
         {renderDialog()}
       </div>
     </PortalRootContext.Provider>,

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
+import { useDialogFocus } from '@/components/common/useDialogFocus';
 import { getOpenModalCount } from '@/components/common/modalStore';
 import {
   Settings,
@@ -354,6 +355,8 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
   onClose,
   tabRequest,
 }) => {
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  useDialogFocus({ open: true, rootRef });
   const { isAdmin, user, roleId, orgId, adminDoc, canAccessFeature } =
     useAuth();
   const isSuperAdmin = isSuperAdminActor(user?.email, roleId, orgId);
@@ -452,6 +455,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
 
   return (
     <div
+      ref={rootRef}
       className="fixed inset-0 z-modal bg-slate-50 flex flex-col overscroll-none pointer-coarse:[&_input]:text-base pointer-coarse:[&_select]:text-base pointer-coarse:[&_textarea]:text-base"
       role="dialog"
       aria-modal="true"

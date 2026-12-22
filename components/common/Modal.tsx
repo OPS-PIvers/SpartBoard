@@ -20,6 +20,7 @@ import { ModalHeader } from './ModalHeader';
 import { PortalRootContext, usePortalRoot } from './portalRoot';
 import { usePopOutWindow } from './usePopOutWindow';
 import { PoppedOutNotice } from './PoppedOutNotice';
+import { useDialogFocus } from './useDialogFocus';
 import { useWidgetAccent, widgetAccentVars } from './widgetAccentContext';
 import type { TourAnchorId } from '@/config/tourAnchors';
 import { tourAttr, tourFieldAttr } from '@/config/tourAttrs';
@@ -153,6 +154,7 @@ export const Modal: React.FC<ModalProps> = ({
   const dismissibleRef = useRef(dismissible);
   // eslint-disable-next-line react-hooks/refs -- same render-body ref sync as onCloseRef above
   dismissibleRef.current = dismissible;
+  useDialogFocus({ open: isOpen, rootRef, doc: root.doc });
   const exitFullscreenRef = useRef<(() => void) | null>(null);
   // eslint-disable-next-line react-hooks/refs -- same render-body ref sync as onCloseRef above
   exitFullscreenRef.current = poppedOut

@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useEffectEvent } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '@/context/useDialog';
 import {
@@ -98,6 +104,9 @@ import {
   preloadAdminSettings,
   usePreloadAdminSettings,
 } from './adminSettingsLoader';
+import { getOpenModalCount } from '@/components/common/modalStore';
+import { useDialogFocus } from '@/components/common/useDialogFocus';
+import { isTextEntryTarget } from '@/utils/domHelpers';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -117,6 +126,8 @@ const formatBuildDate = (language: string | undefined): string | null => {
     return buildDate.toLocaleDateString(undefined, opts);
   }
 };
+
+const MODAL_OVER_MENU = '[aria-modal="true"]:not([data-main-menu])';
 
 type MenuSection = 'main' | 'classes' | 'plcs' | 'google-drive';
 
@@ -150,6 +161,23 @@ export const Sidebar: React.FC = () => {
   const { showConfirm } = useDialog();
   const [isOpen, setIsOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<MenuSection>('main');
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuTitleId = useId();
+  useDialogFocus({ open: isOpen, rootRef: menuRef });
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (e.isComposing || isTextEntryTarget(e.target)) return;
+      if (getOpenModalCount() > 0) return;
+      if (document.querySelector(MODAL_OVER_MENU)) return;
+      e.stopPropagation();
+      setIsOpen(false);
+      setActiveSection('main');
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const {
@@ -516,7 +544,15 @@ export const Sidebar: React.FC = () => {
               setActiveSection('main');
             }}
           />
-          <div className="relative w-full max-w-80 h-full bg-white shadow-2xl flex flex-col p-0 animate-in slide-in-from-left duration-300 border-r border-slate-200">
+          <div
+            ref={menuRef}
+            // allow-popover: full-height side menu, not an anchored panel
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={menuTitleId}
+            data-main-menu=""
+            className="relative w-full max-w-80 h-full bg-white shadow-2xl flex flex-col p-0 animate-in slide-in-from-left duration-300 border-r border-slate-200"
+          >
             {/* Header */}
             <div className="h-16 flex items-center justify-between px-4 shrink-0 bg-brand-blue-primary text-white z-10">
               <div className="flex items-center gap-3 min-w-0">
@@ -545,6 +581,7 @@ export const Sidebar: React.FC = () => {
                   </div>
                 )}
                 <SectionLabel
+                  id={menuTitleId}
                   as="span"
                   size="sm"
                   tracking="wider"

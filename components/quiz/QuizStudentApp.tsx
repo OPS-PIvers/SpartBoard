@@ -330,6 +330,8 @@ import { useTabSubmitNotice } from '@/hooks/useTabSubmitNotice';
 import { useInputSignals } from '@/hooks/useInputSignals';
 import { useLiveViewReport } from '@/hooks/useLiveViewReport';
 import { isHandedOff } from '@/utils/attemptHandOff';
+import { AlertOverlay } from '@/components/common/AlertOverlay';
+import { hasOpenDialog } from '@/components/common/useDialogFocus';
 import {
   TabStrikeWarning,
   TabWarningModal,
@@ -2705,6 +2707,7 @@ export const ActiveQuiz: React.FC<{
       promptFocusSkippedRef.current = true;
       return;
     }
+    if (hasOpenDialog()) return;
     promptWrapRef.current?.focus({ preventScroll: true });
   }, [currentQuestionId]);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
@@ -3883,27 +3886,32 @@ export const ActiveQuiz: React.FC<{
           UI on first render after a teacher unlock so the student knows
           what happened before they touch anything. */}
         {showResumeModal && (
-          <div className="fixed inset-0 z-quiz-lock bg-emerald-900/95 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center">
-            <UnlockIcon className="w-20 h-20 text-emerald-300 mb-6" />
-            <h2 className="text-4xl font-black text-white mb-4">
-              {reopened
+          <AlertOverlay
+            className="fixed z-quiz-lock bg-emerald-900/95"
+            takesFocus={!watching}
+            icon={<UnlockIcon className="w-20 h-20 text-emerald-300 mb-6" />}
+            title={
+              reopened
                 ? t('quizStudent.unlock.reopenedTitle')
-                : t('quizStudent.unlock.title')}
-            </h2>
-            {reopened ? (
-              <p className="text-emerald-100 text-lg max-w-md mb-8">
-                {t('quizStudent.unlock.reopenedBody')}
-              </p>
-            ) : (
-              <>
-                <p className="text-emerald-100 text-lg max-w-md mb-2">
-                  {t('quizStudent.unlock.stillHere')}
+                : t('quizStudent.unlock.title')
+            }
+            body={
+              reopened ? (
+                <p className="text-emerald-100 text-lg max-w-md mb-8">
+                  {t('quizStudent.unlock.reopenedBody')}
                 </p>
-                <p className="text-amber-200 text-sm max-w-md mb-8">
-                  {t('quizStudent.unlock.warning')}
-                </p>
-              </>
-            )}
+              ) : (
+                <>
+                  <p className="text-emerald-100 text-lg max-w-md mb-2">
+                    {t('quizStudent.unlock.stillHere')}
+                  </p>
+                  <p className="text-amber-200 text-sm max-w-md mb-8">
+                    {t('quizStudent.unlock.warning')}
+                  </p>
+                </>
+              )
+            }
+          >
             <button
               {...tourAttr('student.quiz.resume')}
               onClick={() => setShowResumeModal(false)}
@@ -3913,7 +3921,7 @@ export const ActiveQuiz: React.FC<{
                 ? t('quizStudent.unlock.keepWorking')
                 : t('quizStudent.unlock.resume')}
             </button>
-          </div>
+          </AlertOverlay>
         )}
 
         {/* Mid-attempt window close (M17 C2 §3a-D) — non-blocking notice, not
@@ -3997,6 +4005,7 @@ export const ActiveQuiz: React.FC<{
               rule={null}
               away={null}
               onDismiss={() => undefined}
+              takesFocus={false}
             />
           )
         ) : (

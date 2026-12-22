@@ -68,6 +68,7 @@ import {
 } from '@/hooks/useTabStrikePolicy';
 import { useTabSubmitNotice } from '@/hooks/useTabSubmitNotice';
 import { hasReachedTabWarningThreshold } from '@/utils/tabWarningThreshold';
+import { AlertOverlay } from '@/components/common/AlertOverlay';
 import { TabStrikeWarning } from '@/components/common/TabWarningModal';
 import { StudentOfflineBanner } from '@/components/common/StudentOfflineBanner';
 import { useStudentWindow } from '@/hooks/useStudentWindow';
@@ -1002,18 +1003,22 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
           unlock so the student knows what happened before they touch
           anything. */}
       {showResumeModal && (
-        <div className="absolute inset-0 z-overlay bg-emerald-900/95 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center">
-          <UnlockIcon className="w-20 h-20 text-emerald-300 mb-6" />
-          <h2 className="text-4xl font-black text-white mb-4">
-            Attempt Unlocked
-          </h2>
-          <p className="text-emerald-100 text-lg max-w-md mb-2">
-            Your teacher reopened this. Your answers are saved.
-          </p>
-          <p className="text-amber-200 text-sm max-w-md mb-8">
-            If you leave this tab or open another window again, your work
-            submits automatically.
-          </p>
+        <AlertOverlay
+          className="absolute z-overlay bg-emerald-900/95"
+          icon={<UnlockIcon className="w-20 h-20 text-emerald-300 mb-6" />}
+          title="Attempt Unlocked"
+          body={
+            <>
+              <p className="text-emerald-100 text-lg max-w-md mb-2">
+                Your teacher reopened this. Your answers are saved.
+              </p>
+              <p className="text-amber-200 text-sm max-w-md mb-8">
+                If you leave this tab or open another window again, your work
+                submits automatically.
+              </p>
+            </>
+          }
+        >
           <button
             {...tourAttr('student.video-activity.resume')}
             onClick={() => setShowResumeModal(false)}
@@ -1021,7 +1026,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
           >
             Resume Activity
           </button>
-        </div>
+        </AlertOverlay>
       )}
 
       <StudentOfflineBanner />

@@ -28,10 +28,6 @@ const FULL_SCREEN_OVERLAYS: Record<string, { count: number; why: string }> = {
     count: 2,
     why: 'page lock covers',
   },
-  'components/quiz/QuizStudentApp.tsx': {
-    count: 1,
-    why: 'quiz lock cover',
-  },
   'components/student/StudentApp.tsx': { count: 1, why: 'student lock screen' },
   'components/plc/PlcRouteHost.tsx': {
     count: 1,

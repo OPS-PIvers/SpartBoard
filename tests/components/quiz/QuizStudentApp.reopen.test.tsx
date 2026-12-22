@@ -228,6 +228,39 @@ describe('QuizStudentApp — teacher reopen vs unlock', () => {
     expect(mockCompleteQuiz).not.toHaveBeenCalled();
   });
 
+  it('the unlocked message takes focus, survives keys in flight and keeps Tab', async () => {
+    hookState.myResponse = buildResponse({ unlocked: true });
+    render(<QuizStudentApp />);
+    const alert = await screen.findByRole('alertdialog', {
+      name: 'Attempt Unlocked',
+    });
+    expect(alert).toHaveFocus();
+    fireEvent.keyDown(alert, { key: 'Enter' });
+    fireEvent.keyDown(alert, { key: ' ' });
+    expect(alert).toBeInTheDocument();
+    fireEvent.keyDown(alert, { key: 'Tab', shiftKey: true });
+    const resume = screen.getByText('Resume Quiz');
+    expect(resume).toHaveFocus();
+    expect(fireEvent.keyDown(resume, { key: 'Tab' })).toBe(false);
+    expect(resume).toHaveFocus();
+  });
+
+  it('keeps focus on the unlocked message when the teacher moves to the next question', async () => {
+    hookState.session = buildSession({ sessionMode: 'teacher' });
+    hookState.myResponse = buildResponse({ unlocked: true });
+    const { rerender } = render(<QuizStudentApp />);
+    const alert = await screen.findByRole('alertdialog', {
+      name: 'Attempt Unlocked',
+    });
+    hookState.session = buildSession({
+      sessionMode: 'teacher',
+      currentQuestionIndex: 1,
+    });
+    rerender(<QuizStudentApp />);
+    expect(await screen.findByText('Capital of France?')).toBeInTheDocument();
+    expect(alert).toHaveFocus();
+  });
+
   it('a reopened attempt is not submitted at the close time', async () => {
     hookState.session = buildSession({ closeAt: Date.now() - 1000 });
     hookState.myResponse = buildResponse({

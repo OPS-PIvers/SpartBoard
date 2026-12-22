@@ -1,8 +1,9 @@
 import { tourAttr } from '@/config/tourAnchors';
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
+import { useDialogFocus } from '@/components/common/useDialogFocus';
 import { getOpenModalCount } from '@/components/common/modalStore';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { snapCenterToCursor } from '@dnd-kit/modifiers';
@@ -56,6 +57,8 @@ interface BoardsModalProps {
 
 export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
   const { t } = useTranslation();
+  const rootRef = useRef<HTMLDivElement>(null);
+  useDialogFocus({ open: true, rootRef });
   const { showPrompt, showConfirm } = useDialog();
   const confirmLinkedRemoval = useConfirmLinkedBoardRemoval();
   const confirmLinkedCollectionMove = useConfirmLinkedCollectionMove();
@@ -554,6 +557,7 @@ export const BoardsModal: React.FC<BoardsModalProps> = ({ onClose }) => {
 
   return (
     <div
+      ref={rootRef}
       className="fixed inset-0 z-modal bg-slate-50 flex flex-col overscroll-none"
       role="dialog"
       aria-modal="true"

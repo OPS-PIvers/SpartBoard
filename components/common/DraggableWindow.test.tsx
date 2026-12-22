@@ -94,7 +94,7 @@ interface HTMLElementWithCapture extends HTMLDivElement {
 vi.mock('./GlassCard', () => {
   const GlassCard = React.forwardRef<
     HTMLDivElement,
-    GlassCardProps & { tabIndex?: number }
+    GlassCardProps & { tabIndex?: number; role?: string; 'aria-label'?: string }
   >(
     (
       {
@@ -112,11 +112,15 @@ vi.mock('./GlassCard', () => {
         onTouchMove,
         style,
         tabIndex,
+        role,
+        'aria-label': ariaLabel,
       },
       ref
     ) => (
       <div
         ref={ref}
+        role={role}
+        aria-label={ariaLabel}
         tabIndex={tabIndex}
         data-testid="draggable-window"
         className={className}
@@ -870,6 +874,50 @@ describe('DraggableWindow', () => {
     expect(
       screen.getByText(/Close widget\? Data will be lost\./i)
     ).toBeInTheDocument();
+  });
+
+  it('puts focus on Cancel when the close question opens and back on the window after', () => {
+    activeElementSpy.mockRestore();
+    renderComponent();
+    const windowEl = screen.getByTestId('draggable-window');
+    windowEl.focus();
+    fireEvent.keyDown(windowEl, { key: 'Delete' });
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    expect(cancel).toHaveFocus();
+    fireEvent.click(cancel);
+    expect(windowEl).toHaveFocus();
+    fireEvent.keyDown(windowEl, { key: 'Delete' });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Cancel' }), {
+      key: 'Escape',
+    });
+    expect(windowEl).toHaveFocus();
+    expect(mockRemoveWidget).not.toHaveBeenCalled();
+  });
+
+  it('names the window and selects it on Enter, but not on Enter from a control inside', () => {
+    renderComponent(
+      { customTitle: 'Period 2 timer' },
+      <button type="button">Inner</button>
+    );
+    const windowEl = screen.getByTestId('draggable-window');
+    expect(windowEl).toHaveAttribute('role', 'group');
+    expect(windowEl).toHaveAttribute('aria-label', 'Period 2 timer');
+    fireEvent.keyDown(screen.getByText('Inner'), { key: 'Enter' });
+    fireEvent.keyDown(windowEl, { key: 'Enter' });
+    expect(mockSetSelectedWidgetId).not.toHaveBeenCalled();
+    activeElementSpy.mockRestore();
+    windowEl.focus();
+    fireEvent.keyDown(windowEl, { key: 'Enter' });
+    expect(mockSetSelectedWidgetId).toHaveBeenCalledWith('test-widget');
+  });
+
+  it('moves focus into the toolbar on Enter', () => {
+    activeElementSpy.mockRestore();
+    renderComponent({}, <div>Content</div>, 'test-widget');
+    const windowEl = screen.getByTestId('draggable-window');
+    windowEl.focus();
+    fireEvent.keyDown(windowEl, { key: 'Enter' });
+    expect(screen.getByTitle('Settings (Alt+S)')).toHaveFocus();
   });
 
   it('toggles settings on Alt + S', () => {
