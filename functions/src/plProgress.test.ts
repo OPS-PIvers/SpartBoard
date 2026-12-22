@@ -15,41 +15,69 @@ import type * as admin from './firebaseAdmin';
 import { freshPart, recordPart } from './plProgress';
 
 type Docs = Record<string, Record<string, unknown>>;
+interface FakeRef {
+  path: string;
+  id: string;
+  get: () => Promise<unknown>;
+  collection: (sub: string) => FakeCollection;
+}
+interface FakeCollection {
+  path: string;
+  doc: (id?: string) => FakeRef;
+  where: (
+    field: string,
+    op: string,
+    value: unknown
+  ) => { get: () => Promise<unknown> };
+}
 
 function fakeDb(docs: Docs) {
   const snap = (path: string) => ({
     id: path.split('/').pop() ?? '',
     exists: path in docs,
     data: () => docs[path],
+    ref: ref(path),
   });
-  const ref = (path: string) => ({
-    path,
-    id: path.split('/').pop() ?? '',
-    get: () => Promise.resolve(snap(path)),
-  });
+  const children = (name: string) =>
+    Object.keys(docs)
+      .filter(
+        (p) =>
+          p.startsWith(`${name}/`) &&
+          p.split('/').length === name.split('/').length + 1
+      )
+      .map(snap);
+  function ref(path: string): FakeRef {
+    return {
+      path,
+      id: path.split('/').pop() ?? '',
+      get: () => Promise.resolve(snap(path)),
+      collection: (sub: string) => collection(`${path}/${sub}`),
+    };
+  }
   const set = (r: { path: string }, data: Record<string, unknown>) => {
     docs[r.path] = data;
   };
-  const collection = (name: string) => ({
-    doc: () => ref(`${name}/auto`),
-    where: (field: string, _op: string, value: unknown) => ({
-      get: () =>
-        Promise.resolve({
-          docs: Object.keys(docs)
-            .filter(
-              (p) => p.startsWith(`${name}/`) && p.split('/').length === 2
-            )
-            .filter((p) => docs[p][field] === value)
-            .map(snap),
-        }),
-    }),
-  });
+  function collection(name: string): FakeCollection {
+    return {
+      path: name,
+      doc: (id = 'auto') => ref(`${name}/${id}`),
+      where: (field: string, _op: string, value: unknown) => ({
+        get: () =>
+          Promise.resolve({
+            docs: children(name).filter(
+              (d) => docs[d.ref.path][field] === value
+            ),
+          }),
+      }),
+    };
+  }
   const db = {
     doc: ref,
     collection,
     runTransaction: async <T>(fn: (tx: unknown) => Promise<T>): Promise<T> =>
       fn({
-        get: (r: { path: string }) => Promise.resolve(snap(r.path)),
+        get: (r: { path: string; doc?: unknown }) =>
+          Promise.resolve(r.doc ? { docs: children(r.path) } : snap(r.path)),
         set,
         create: set,
         delete: (r: { path: string }) => {
@@ -149,6 +177,80 @@ describe.each([
       ok: true,
       state: 'completed',
     });
+  });
+
+  it('archives last cycle’s response under the learner’s progress', async () => {
+    const { db, docs } = setup();
+    const progressPath = `pl_progress/${who.email}/items/m1`;
+    const cycleFrom = Number(docs[progressPath].completedAt);
+    const old = docs[responsePath];
+    if (kind === 'mini-app') {
+      docs[`${responsePath}/attempts/1`] = { attemptNo: 1, payload: 'a' };
+      docs[`${responsePath}/attempts/2`] = { attemptNo: 2, payload: 'b' };
+    }
+    expect(await freshPart(db, who, 'm1', 'act')).toEqual({
+      ok: true,
+      reset: true,
+    });
+    const archive = `${progressPath}/archivedCycles/act-${cycleFrom}`;
+    expect(docs[archive]).toMatchObject({
+      partId: 'act',
+      kind,
+      sessionId: 's1',
+      cycleFrom,
+      response: old,
+    });
+    const left = Object.keys(docs).filter((p) => p.startsWith(responsePath));
+    expect(left).toEqual([]);
+    if (kind === 'mini-app') {
+      expect(docs[`${archive}/attempts/1`]).toEqual({
+        attemptNo: 1,
+        payload: 'a',
+      });
+      expect(docs[`${archive}/attempts/2`]).toEqual({
+        attemptNo: 2,
+        payload: 'b',
+      });
+    }
+  });
+
+  it('does nothing when a Part that already reset opens again', async () => {
+    const { db, docs } = setup();
+    expect(await freshPart(db, who, 'm1', 'act')).toEqual({
+      ok: true,
+      reset: true,
+    });
+    const after = JSON.stringify(docs);
+    expect(await freshPart(db, who, 'm1', 'act')).toEqual({
+      ok: true,
+      reset: false,
+    });
+    expect(JSON.stringify(docs)).toBe(after);
+  });
+
+  it('resets from a stored cycle that is already in progress', async () => {
+    const { db, docs } = setup();
+    const progressPath = `pl_progress/${who.email}/items/m1`;
+    const cycleFrom = Number(docs[progressPath].completedAt);
+    docs[progressPath] = {
+      moduleId: 'm1',
+      moduleVersion: 1,
+      assignmentId: 'a1',
+      state: 'in-progress',
+      parts: {},
+      cycleFrom,
+      startedAt: Date.now() - DAY,
+      updatedAt: Date.now() - DAY,
+      completedAt: null,
+    };
+    expect(await freshPart(db, who, 'm1', 'act')).toEqual({
+      ok: true,
+      reset: true,
+    });
+    expect(docs[responsePath]).toBeUndefined();
+    expect(
+      docs[`${progressPath}/archivedCycles/act-${cycleFrom}`]
+    ).toBeDefined();
   });
 
   it('leaves the response alone before the module repeats', async () => {

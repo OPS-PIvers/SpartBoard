@@ -157,6 +157,7 @@ const PartPanel: React.FC<PartProps> = ({
     if (!needsFresh || !activityUrl) return;
     let live = true;
     freshStartPart(moduleId, part.id)
+      .catch(() => freshStartPart(moduleId, part.id))
       .catch((err: unknown) => {
         logError('ProfessionalLearning fresh start part', err, {
           moduleId,
@@ -235,10 +236,10 @@ const PartPanel: React.FC<PartProps> = ({
   }, [playable]);
 
   useEffect(() => {
-    if (!activityUrl) return;
-    const timer = window.setTimeout(() => setReadyUrl(activityUrl), 8000);
+    if (!frameUrl) return;
+    const timer = window.setTimeout(() => setReadyUrl(frameUrl), 8000);
     return () => window.clearTimeout(timer);
-  }, [activityUrl]);
+  }, [frameUrl]);
 
   const returnChecked = useRef(false);
   const checkReturned = useEffectEvent(() => {

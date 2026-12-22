@@ -438,6 +438,64 @@ describe('ModuleView', () => {
       );
     });
 
+    it('tries the fresh start once more, then loads the activity anyway', async () => {
+      freshStartPart.mockClear();
+      const quiet = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      freshStartPart
+        .mockImplementationOnce(() => Promise.reject(new Error('offline')))
+        .mockImplementationOnce(() => Promise.reject(new Error('offline')));
+      show(true);
+      await waitFor(() =>
+        expect(screen.getByTitle('Privacy tour')).toBeTruthy()
+      );
+      expect(freshStartPart).toHaveBeenCalledTimes(2);
+      quiet.mockRestore();
+    });
+
+    it('stops after the retry when it works the second time', async () => {
+      freshStartPart.mockClear();
+      freshStartPart.mockImplementationOnce(() =>
+        Promise.reject(new Error('offline'))
+      );
+      show(true);
+      await waitFor(() =>
+        expect(screen.getByTitle('Privacy tour')).toBeTruthy()
+      );
+      expect(freshStartPart).toHaveBeenCalledTimes(2);
+    });
+
+    it('starts fresh only once while the Part stays open', async () => {
+      freshStartPart.mockClear();
+      const view = render(
+        <ModuleView
+          module={glModule}
+          progress={undefined}
+          repeatCycle
+          dueAt={null}
+          now={1}
+          onClose={vi.fn()}
+        />
+      );
+      pick(/Part 1: Privacy tour/);
+      await waitFor(() =>
+        expect(screen.getByTitle('Privacy tour')).toBeTruthy()
+      );
+      view.rerender(
+        <ModuleView
+          module={glModule}
+          progress={undefined}
+          repeatCycle
+          dueAt={null}
+          now={2}
+          onClose={vi.fn()}
+        />
+      );
+      expect(screen.getByTitle('Privacy tour')).toBeTruthy();
+      expect(freshStartPart).toHaveBeenCalledTimes(1);
+    });
+
     it('loads the activity straight away on a first cycle', () => {
       freshStartPart.mockClear();
       show(false);

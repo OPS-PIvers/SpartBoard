@@ -170,6 +170,8 @@ const fail = (code: FunctionsErrorCode, message: string): Failure => ({
   message,
 });
 
+export const ARCHIVED_CYCLES = 'archivedCycles';
+
 async function learnerScope(
   db: admin.firestore.Firestore,
   email: string,
@@ -233,8 +235,31 @@ export async function freshPart(
       scope.assignmentId
     );
     const response = ownResponse((await tx.get(found.ref)).data(), who.email);
-    if (!response || !staleResponse(module, prior, partId, response)) {
+    if (
+      !prior?.cycleFrom ||
+      !response ||
+      !staleResponse(module, prior, partId, response)
+    ) {
       return false;
+    }
+    const attempts =
+      part.kind === 'mini-app'
+        ? (await tx.get(found.ref.collection('attempts'))).docs
+        : [];
+    const archiveRef = progressRef
+      .collection(ARCHIVED_CYCLES)
+      .doc(`${partId}-${prior.cycleFrom}`);
+    tx.set(archiveRef, {
+      partId,
+      kind: part.kind,
+      sessionId: found.sessionId,
+      cycleFrom: prior.cycleFrom,
+      archivedAt: Date.now(),
+      response,
+    });
+    for (const attempt of attempts) {
+      tx.set(archiveRef.collection('attempts').doc(attempt.id), attempt.data());
+      tx.delete(attempt.ref);
     }
     tx.delete(found.ref);
     return true;
