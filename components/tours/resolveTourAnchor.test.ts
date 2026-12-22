@@ -9,6 +9,7 @@ import {
   notePickedRow,
   pickedRowRef,
   roleOf,
+  rowKeyOf,
 } from './resolveTourAnchor';
 import {
   claimTourWidgets,
@@ -401,6 +402,31 @@ describe('wildcard row refs', () => {
       []
     );
     expect(findTourAnchors({ anchor: 'dock.item:clock#row-*' })).toEqual([]);
+  });
+
+  it.each([
+    ['assign-mods.student-version', 'assign'],
+    ['web-tours.edit', 'web-tours'],
+    ['web-tours.copy-link', 'web-tours'],
+    ['admin.announcements.poll-results', 'admin'],
+    ['admin.announcements.delete', 'admin'],
+    ['admin.links.edit', 'admin'],
+    ['admin-plc.recovery-reassign', 'plc'],
+  ])('finds a %s row keyed by record from its listed position', (id, type) => {
+    mount(
+      ['a1', 'b2']
+        .map(
+          (key) =>
+            `<button data-tour="${id}" data-tour-widget-type="${type}" data-tour-field="${key}">x</button>`
+        )
+        .join('')
+    );
+    expect(
+      findTourAnchor({ anchor: `${id}:${type}#row-1` })?.dataset.tourField
+    ).toBe('a1');
+    const saved = findTourAnchor({ anchor: `${id}:${type}#b2` });
+    expect(saved?.dataset.tourField).toBe('b2');
+    expect(rowKeyOf(saved as Element)).toBe('row-2');
   });
 
   it('records the picked row and replays it for a keyless route entry', () => {

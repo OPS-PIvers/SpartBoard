@@ -364,6 +364,32 @@ describe('runConversion', () => {
     expect(d.charge).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['flashcards', 'import-flashcards'],
+    ['activityWall', 'import-activity-wall'],
+    ['board', 'import-new-board'],
+  ] as const)(
+    'refuses %s when its own import flag is off, before charging',
+    async (target, offId) => {
+      const staff = deps({
+        granted: vi.fn((_t, _u, id: string) => Promise.resolve(id !== offId)),
+      });
+      await expect(
+        runConversion(req(target), 'u', TOKEN, staff)
+      ).rejects.toMatchObject({ code: 'permission-denied' });
+      expect(staff.charge).not.toHaveBeenCalled();
+
+      const admin = deps({
+        isAdmin: vi.fn(() => Promise.resolve(true)),
+        flagsOn: vi.fn((id: string) => Promise.resolve(id !== offId)),
+      });
+      await expect(
+        runConversion(req(target), 'u', TOKEN, admin)
+      ).rejects.toMatchObject({ code: 'permission-denied' });
+      expect(admin.record).not.toHaveBeenCalled();
+    }
+  );
+
   it('flags a clipped request as truncated', async () => {
     const d = deps();
     const out = await runConversion(

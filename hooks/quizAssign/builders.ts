@@ -362,6 +362,11 @@ export function buildAssignCreateOptions({
     dueAt != null
       ? { manualLate: true }
       : {}),
+    ...(stepper?.manualStart &&
+    dueAt != null &&
+    resolvedTargeting.closeAt === dueAt
+      ? { manualDue: true }
+      : {}),
     ...(resolvedTargeting.workKind
       ? { workKind: resolvedTargeting.workKind }
       : {}),

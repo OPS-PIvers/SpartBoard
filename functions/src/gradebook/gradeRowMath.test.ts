@@ -590,6 +590,52 @@ describe('scoreVideoResponse short answer', () => {
   });
 });
 
+describe('scoreVideoResponse after publish', () => {
+  const questions = keyQuestions([
+    { id: 'v1', type: 'MC', text: 'x', correctAnswer: 'A', points: 1 },
+    { id: 'sa', type: 'SA', text: 'Why?', correctAnswer: '', points: 3 },
+  ]);
+  const response = {
+    completedAt: 9,
+    answers: [
+      { questionId: 'v1', answer: 'B', answeredAt: 1 },
+      { questionId: 'sa', answer: 'Because light', answeredAt: 2 },
+    ],
+    grading: {
+      sa: { pointsAwarded: 3, gradedBy: 't', gradedAt: 5, answeredAt: 2 },
+    },
+  };
+
+  it('keeps the stored score when the key snapshot disagrees', () => {
+    const r = scoreVideoResponse({}, { ...response, score: 100 }, questions);
+    expect(r).toMatchObject({ rawPct: 100, points: 4, state: 'scored' });
+  });
+
+  it('follows the stored score rewritten after a re-mark', () => {
+    const r = scoreVideoResponse(
+      {},
+      {
+        ...response,
+        score: 25,
+        grading: {
+          sa: { pointsAwarded: 1, gradedBy: 't', gradedAt: 6, answeredAt: 2 },
+        },
+      },
+      questions
+    );
+    expect(r).toMatchObject({ rawPct: 25, points: 1 });
+  });
+
+  it('awaits a grade again once a cleared mark has removed the score', () => {
+    const r = scoreVideoResponse(
+      {},
+      { ...response, score: null, grading: {} },
+      questions
+    );
+    expect(r).toMatchObject({ rawPct: null, state: 'awaiting-grade' });
+  });
+});
+
 describe('video publish state', () => {
   it('stays unpublished after Unpublish leaves the score behind', () => {
     const r = scoreVideoResponse(
