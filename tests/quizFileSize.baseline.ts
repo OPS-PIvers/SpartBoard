@@ -1,5 +1,5 @@
 export const QUIZ_FILE_LINE_LIMITS: Record<string, number> = {
-  'components/widgets/QuizWidget/Widget.tsx': 1868,
+  'components/widgets/QuizWidget/Widget.tsx': 1131,
 
   'components/widgets/QuizWidget/components/QuizManager.tsx': 3729,
 
