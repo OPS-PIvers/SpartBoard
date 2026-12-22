@@ -35,6 +35,21 @@ interface Draft {
 const savedText = (grade: WrittenAnswerGrade | undefined): string =>
   !grade || grade.excused ? '' : formatScore(grade.pointsAwarded);
 
+function typedGrade(
+  previous: WrittenAnswerGrade | undefined,
+  points: number,
+  teacherUid: string
+): WrittenAnswerGrade {
+  const kept: Partial<WrittenAnswerGrade> = { ...previous };
+  delete kept.excused;
+  return {
+    ...kept,
+    pointsAwarded: points,
+    gradedBy: teacherUid,
+    gradedAt: Date.now(),
+  };
+}
+
 export const TeacherScoreGrid: React.FC<{
   question: QuizQuestion;
   number: number;
@@ -85,17 +100,10 @@ export const TeacherScoreGrid: React.FC<{
     }
     const points = parsePoints(text, max);
     if (points === null) return;
-    const kept: Partial<WrittenAnswerGrade> = { ...row.grade };
-    delete kept.excused;
     queue.enqueue(
       row.key,
       question.id,
-      {
-        ...kept,
-        pointsAwarded: points,
-        gradedBy: teacherUid,
-        gradedAt: Date.now(),
-      },
+      typedGrade(row.grade, points, teacherUid),
       row.name
     );
   };

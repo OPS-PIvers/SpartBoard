@@ -210,7 +210,7 @@ export function notChosenQuestionIds(
   },
   sections: readonly QuizSessionSection[] | undefined
 ): string[] {
-  if (!sections?.some((s) => s.chooseCount || s.notScored)) return [];
+  if (!sections?.some((s) => !!s.chooseCount || s.notScored)) return [];
   const answers = response.answers ?? [];
   return sections.flatMap((section) => {
     if (section.notScored)
@@ -255,7 +255,7 @@ export function withNotChosen<
   responses: readonly R[],
   sections: readonly QuizSessionSection[] | undefined
 ): R[] {
-  if (!sections?.some((s) => s.chooseCount || s.notScored))
+  if (!sections?.some((s) => !!s.chooseCount || s.notScored))
     return responses as R[];
   return responses.map((r) => {
     const ids = notChosenQuestionIds(r, sections);

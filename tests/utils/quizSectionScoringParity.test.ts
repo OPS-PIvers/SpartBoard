@@ -49,7 +49,7 @@ const cases = (
 )
   .filter(
     (c) =>
-      c.sections?.some((s) => s.notScored) ||
+      !!c.sections?.some((s) => s.notScored) ||
       c.questions.some((q) => q.teacherScored)
   )
   .map((c) => ({

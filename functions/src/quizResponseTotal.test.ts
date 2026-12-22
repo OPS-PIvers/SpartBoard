@@ -88,9 +88,7 @@ describe('a response that is not submitted', () => {
         .map(parseSyncedQuestion)
         .filter((q): q is GroupQuestion => q !== null),
       answers: [],
-      sections: [
-        { questionIds: ['r'], notScored: true, awardPoints: 2 },
-      ] as unknown as ChooseSection[],
+      sections: [{ questionIds: ['r'], notScored: true, awardPoints: 2 }],
       submitted: false,
     });
     expect({
