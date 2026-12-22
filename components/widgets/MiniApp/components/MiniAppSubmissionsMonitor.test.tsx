@@ -188,6 +188,25 @@ describe('MiniAppSubmissionsMonitor', () => {
     ).toBeVisible();
   });
 
+  it('looks a class up by the id the session stores for it', () => {
+    rosters.splice(
+      0,
+      rosters.length,
+      { id: 'r1', name: 'Period 1', classlinkClassId: 'cl-1' },
+      { id: 'r2', name: 'Period 7', classlinkClassId: 'cl-7' }
+    );
+    classMaps.set('org:cl-7', new Map([['p-ben', name('Ben', 'Okafor')]]));
+    renderMonitor(
+      session({ rosterIds: ['r1', 'r2'], classIds: ['cl-1', 'org:cl-7'] })
+    );
+    fireEvent.change(screen.getByRole('combobox', { name: 'Class' }), {
+      target: { value: 'Period 7' },
+    });
+    expect(
+      screen.getByRole('button', { name: /1\s*Not started/ })
+    ).toBeVisible();
+  });
+
   it('uses the period picker for per-period sessions', () => {
     const period = (
       label: string,

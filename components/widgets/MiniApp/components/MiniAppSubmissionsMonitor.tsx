@@ -12,6 +12,7 @@ import {
 import { EXTEND_MS, type PeriodAccessActions } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import { periodKeyForRoster } from '@/utils/periodPlan';
+import { sameClassId } from '@/utils/districtClassMatch';
 import { compareLastFirst } from '@/utils/studentName';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SubmissionDetails } from './SubmissionDetails';
@@ -202,11 +203,15 @@ export const MiniAppSubmissionsMonitor: React.FC<{
 
   const periodAccess =
     periodActions && session.periodAccess ? session.periodAccess : null;
+  const sessionClassKey = (roster: (typeof rosters)[number]): string => {
+    const key = periodKeyForRoster(roster);
+    return session.classIds?.find((id) => sameClassId(id, key, orgId)) ?? key;
+  };
   const classes: { key: string; label: string }[] = periodAccess
     ? Object.entries(periodAccess).map(([key, a]) => ({ key, label: a.label }))
     : rosters
         .filter((r) => session.rosterIds?.includes(r.id))
-        .map((r) => ({ key: periodKeyForRoster(r), label: r.name }))
+        .map((r) => ({ key: sessionClassKey(r), label: r.name }))
         // Only classes the name lookup can filter, one per label.
         .filter(
           (c, i, all) =>

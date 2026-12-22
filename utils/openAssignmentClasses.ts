@@ -11,6 +11,7 @@ import {
   type AssignmentClassEdit,
 } from '@/utils/assignmentClassEdit';
 import { periodKeyForRoster } from '@/utils/periodPlan';
+import { sameClassId } from '@/utils/districtClassMatch';
 import { isClassClosed } from '@/utils/assignedStatus';
 import { getAssignmentWidgetKind } from '@/utils/quizWidgetKind';
 
@@ -37,26 +38,28 @@ export interface OpenAssignmentClasses {
 
 const rowFor = (
   periodAccess: Record<string, PeriodAccess> | undefined,
-  roster: ClassRoster
+  roster: ClassRoster,
+  orgId: string | null | undefined
 ): PeriodAccess | undefined => {
   if (!periodAccess) return undefined;
   const key = periodKeyForRoster(roster);
   return Object.entries(periodAccess).find(
-    ([k, row]) => row.rosterId === roster.id || k === key
+    ([k, row]) => row.rosterId === roster.id || sameClassId(k, key, orgId)
   )?.[1];
 };
 
 function openRosterIds(
   a: OpenAssignmentInput,
   rosters: readonly ClassRoster[],
-  nowMs: number
+  nowMs: number,
+  orgId: string | null | undefined
 ): string[] {
   if (!a.live) return [];
   const targeted = new Set(a.rosterIds ?? []);
   return rosters
     .filter((r) => targeted.has(r.id))
     .filter((r) => {
-      const row = rowFor(a.periodAccess, r);
+      const row = rowFor(a.periodAccess, r, orgId);
       if (row) return !isClassClosed(row, nowMs);
       return a.closeAt == null || a.closeAt > nowMs;
     })
@@ -67,7 +70,8 @@ export function findOpenAssignmentClasses(
   assignments: readonly OpenAssignmentInput[],
   rosters: readonly ClassRoster[],
   nowMs: number,
-  kind?: string
+  kind?: string,
+  orgId?: string | null
 ): OpenAssignmentClasses {
   const ids = new Set<string>();
   const assignmentByClass = new Map<string, string>();
@@ -77,7 +81,7 @@ export function findOpenAssignmentClasses(
   const nameOf = new Map(rosters.map((r) => [r.id, r.name]));
   for (const a of assignments) {
     if (!sameKind(a, kind)) continue;
-    const open = openRosterIds(a, rosters, nowMs);
+    const open = openRosterIds(a, rosters, nowMs, orgId);
     for (const id of open) {
       ids.add(id);
       if (a.createdAt > (newestAt.get(id) ?? -Infinity)) {

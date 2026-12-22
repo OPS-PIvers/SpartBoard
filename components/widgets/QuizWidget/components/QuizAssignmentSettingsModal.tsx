@@ -264,6 +264,7 @@ export const QuizAssignmentSettingsModal: React.FC<
       baseline: availabilityBaseline,
       availability,
       rosters: selectedRostersForDue,
+      orgId: auth?.orgId,
     });
     const edit: QuizAssignmentSettingsPatch = {
       ...('openAt' in w ? { openAt: w.openAt } : {}),
