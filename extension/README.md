@@ -44,6 +44,8 @@ Add it to the `ExtensionMessage` union and `MESSAGE_SPECS` in `extensionProtocol
 
 `scripts/bench/resumeCheck.ts` fixes step 2 after playing up to it, then asks for step 3 and shows the run carrying on in the same page without a reload.
 
+`scripts/bench/playOnCheck.ts` plays a tour up to its third step with a broken second one, picks the right control there, and shows the run carrying on to the third step's Page bar.
+
 `scripts/bench/playToCheck.ts` plays a tour up to its second step for a fix that is waiting, then picks the control with the first step's menu still open.
 
 `scripts/bench/pickInCheck.ts` runs a check whose second step can't be found, presses Pick the right control and clicks the real control, and prints the fix and the ask to check again.

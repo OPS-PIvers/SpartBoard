@@ -62,7 +62,8 @@ export interface PlaybackHost {
     tabId: number,
     setId: string,
     stepId: string,
-    n: number
+    n: number,
+    onward?: boolean
   ): Promise<boolean>;
   tabUrl(tabId: number): Promise<string | null>;
   navigate(tabId: number, url: string): Promise<void>;
@@ -114,6 +115,7 @@ interface TabRecord {
   runId?: string;
   results?: Record<string, WebTourCheckResult>;
   stuckStep?: string;
+  picking?: true;
   ambiguousToken?: string;
   candidate?: { token: string; fix: WebTourLocator };
   fixes?: Record<string, WebTourLocator>;
@@ -1053,11 +1055,15 @@ export function createPlaybackController(host: PlaybackHost) {
     }
   }
 
-  async function stopTab(rec: TabRecord) {
+  async function unmount(rec: TabRecord) {
     for (const f of await host.frames(rec.tabId)) {
       host.sendToFrame(rec.tabId, f.frameId, { type: 'wt:stop' });
       host.sendToFrame(rec.tabId, f.frameId, { type: 'overlay/unmount' });
     }
+  }
+
+  async function stopTab(rec: TabRecord) {
+    await unmount(rec);
     await forget(rec);
   }
 
@@ -1208,6 +1214,12 @@ export function createPlaybackController(host: PlaybackHost) {
           return;
         }
         await host.inject(tabId, [frameId], frameId === 0);
+        if (rec.picking) {
+          if (frameId !== 0) return;
+          rec.url = url;
+          await store(rec);
+          return;
+        }
         let preloaded = false;
         if (
           frameId !== 0 &&
@@ -1248,6 +1260,10 @@ export function createPlaybackController(host: PlaybackHost) {
         }
         if (rec.url === 'about:blank') await host.inject(tabId, [0], true);
         rec.url = url;
+        if (rec.picking) {
+          await store(rec);
+          return;
+        }
         await dispatch(rec, { type: 'page', url });
       }),
 
@@ -1330,7 +1346,7 @@ export function createPlaybackController(host: PlaybackHost) {
       serial(tabId, async () => {
         if (frameId !== 0) return;
         const rec = await load(tabId);
-        if (!rec) return;
+        if (!rec || rec.picking) return;
         if (action === 'takeBack') {
           const url = takeBackFor(rec);
           const step = rec.state.tour.steps[rec.state.index];
@@ -1357,18 +1373,50 @@ export function createPlaybackController(host: PlaybackHost) {
         if (action === 'pick') {
           const step = rec.state.tour.steps[rec.state.index];
           if (!rec.check || !rec.auto || !step || !host.pickHere) return;
+          const onward = rec.stopAt !== undefined;
           const taken = await host.pickHere(
             tabId,
             rec.state.tour.id,
             step.id,
-            rec.state.index + 1
+            rec.state.index + 1,
+            onward
           );
           if (!taken) return;
+          if (onward) {
+            await unmount(rec);
+            await store({
+              ...rec,
+              picking: true,
+              token: '',
+              targetFrameId: null,
+              litFrameId: null,
+              idleFrameId: null,
+            });
+            return;
+          }
           delete rec.editorTabId;
           await dispatch(rec, { type: 'exit' });
           return;
         }
         await dispatch(rec, { type: action });
+      }),
+
+    carryOn: (tabId: number, fixed: boolean) =>
+      serial(tabId, async () => {
+        const rec = await load(tabId);
+        if (!rec?.picking) return;
+        delete rec.picking;
+        await host.inject(tabId, [0], true);
+        await dispatch(
+          rec,
+          fixed ? { type: 'next' } : { type: 'page', url: rec.url }
+        );
+      }),
+
+    release: (tabId: number) =>
+      serial(tabId, async () => {
+        const rec = await load(tabId);
+        if (rec?.picking) await stopTab(rec);
       }),
 
     tabClosed: (tabId: number) =>
@@ -1422,6 +1470,7 @@ export function createPlaybackController(host: PlaybackHost) {
           const rec = await load(tabId);
           if (!rec) return trackTab(tabId, false);
           if (
+            !rec.picking &&
             rec.state.status === 'seeking' &&
             rec.seekAt > 0 &&
             host.now() - rec.seekAt >=

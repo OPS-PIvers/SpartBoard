@@ -962,6 +962,58 @@ describe('recorder worker Page bar', () => {
     expect(chromeFake.tabs.update).not.toHaveBeenCalled();
   });
 
+  const onTheWay = async () => {
+    panel.open = false;
+    const made = await setup();
+    const calls: unknown[][] = [];
+    made.worker.setRunHooks({
+      carryOn: (...args) => calls.push(['carryOn', ...args]),
+      release: (...args) => calls.push(['release', ...args]),
+    });
+    const editor = await attach(made.worker);
+    made.chromeFake.tabs.get.mockResolvedValue({
+      id: 21,
+      windowId: 3,
+      active: true,
+      url: TAB_URL,
+    });
+    editor.post({ ...fix, play: true });
+    await vi.waitFor(() =>
+      expect(made.store['recorder.waiting']).toBeDefined()
+    );
+    expect(await made.worker.fixHere(21, 't1', 's1', 7, true)).toBe(true);
+    return { ...made, ...editor, calls, site: { tab: SITE, frameId: 0 } };
+  };
+
+  it('keeps the waiting fix through a pick on the way and carries the run on', async () => {
+    const { worker, store, posted, send, site, calls } = await onTheWay();
+    await send(click, site);
+    await vi.waitFor(() => expect(calls).toEqual([['carryOn', 21, true]]));
+    expect(posted.at(-1)).toMatchObject({
+      type: 'recorder/repicked',
+      step: { id: 's1' },
+    });
+    expect(posted.map((m) => m.type)).not.toContain('recorder/recheck');
+    await worker.arrive(21, 't1');
+    expect(store['recorder.bar']).toMatchObject({ stepId: 's2', armed: false });
+    expect(store['recorder.pick']).toEqual({ setId: 't1', stepId: 's2' });
+  });
+
+  it('goes back to the run when the pick on the way is cancelled', async () => {
+    const { store, posted, send, site, calls } = await onTheWay();
+    await send({ type: 'rec/barCancel' }, site);
+    await vi.waitFor(() => expect(calls).toEqual([['carryOn', 21, false]]));
+    expect(store['recorder.bar']).toBeUndefined();
+    expect(store['recorder.waiting']).toBeDefined();
+    expect(posted.map((m) => m.type)).not.toContain('recorder/fix-ended');
+  });
+
+  it('lets the paused run go when the tour closes', async () => {
+    const { close, calls } = await onTheWay();
+    close();
+    await vi.waitFor(() => expect(calls).toEqual([['release', 21]]));
+  });
+
   it('leaves a site tab alone once it is on a site the tour never visits', async () => {
     panel.open = false;
     const { worker, chromeFake } = await setup();
