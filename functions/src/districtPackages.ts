@@ -110,7 +110,6 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'embed-reload': 'basic',
   'need-do-put-then-redesign': 'basic',
   'weather-details': 'basic',
-  'seating-chart-plans': 'basic',
   'document-camera-pro': 'basic',
   'noise-meter-pro': 'basic',
   'whiteboard-pro': 'basic',

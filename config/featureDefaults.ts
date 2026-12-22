@@ -1325,18 +1325,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'seating-chart-plans': {
-    label: 'Seating Chart: seating plans',
-    icon: LayoutGrid,
-    description:
-      'Save several seating plans per board and switch between them.',
-    stage: 'preview',
-    afterLaunch: 'keep',
-    widget: 'seating-chart',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   'document-camera-pro': {
     label: 'Camera as a document camera',
     icon: Camera,
