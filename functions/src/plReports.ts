@@ -8,7 +8,7 @@ import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { OPERATOR_ORG_ID, isLiveCaller, isRevokedMemberStatus } from './authz';
-import { isDistrictStaffToken } from './districtStaff';
+import { isDistrictStaffToken, isStaffMemberData } from './districtStaff';
 import { isGlobalFeatureGranted } from './featureGrant';
 import { plCanEdit, plEditorRole, type PlEditorRole } from './plRoles';
 import { plOwner, readSessionEntries, SESSION_COLLECTIONS } from './plSessions';
@@ -96,6 +96,7 @@ export function partResults(
 export interface PlStaff {
   members: PlMember[];
   left: Set<string>;
+  staffEmails: Set<string>;
 }
 
 export async function staffMembers(db: Db): Promise<PlStaff> {
@@ -114,7 +115,12 @@ export async function staffMembers(db: Db): Promise<PlStaff> {
         (x): x is string => typeof x === 'string'
       ),
     }));
-  return { members, left };
+  const staffEmails = new Set(
+    snap.docs
+      .filter((d) => isStaffMemberData(d.data()))
+      .map((d) => d.id.toLowerCase())
+  );
+  return { members, left, staffEmails };
 }
 
 export async function learnerProgress(

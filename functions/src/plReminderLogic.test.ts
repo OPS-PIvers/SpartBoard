@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DAY_MS,
   assignedMail,
+  cycleDue,
   dayKey,
   digestMail,
   dueSoon,
@@ -87,6 +88,110 @@ describe('openWork', () => {
     });
     expect(lapsed.get('pat@x.org')?.[0].id).toBe('m1');
   });
+
+  it('dates a reopened repeat from when it reopened', () => {
+    const repeat = { kind: 'after' as const, months: 12 };
+    const reopenedAt = Date.UTC(2026, 9, 3, 15);
+    const finished = done(Date.UTC(2025, 9, 3, 15));
+    const assigned: PlAssignmentRow = {
+      id: 'a1',
+      a: {
+        moduleId: 'm1',
+        positionIds: [],
+        buildingIds: [],
+        emails: ['pat@x.org', 'lee@x.org'],
+        repeat,
+      },
+      dueAt: Date.UTC(2025, 8, 10, 15),
+      createdAt: Date.UTC(2025, 8, 5, 15),
+    };
+    const open = openWork({
+      assignments: [assigned],
+      titles: new Map([['m1', 'Privacy']]),
+      staff,
+      progress: new Map([
+        [
+          'm1',
+          new Map<string, PlProgress>([
+            ['pat@x.org', finished],
+            [
+              'lee@x.org',
+              {
+                ...finished,
+                state: 'in-progress',
+                completedAt: null,
+                cycleFrom: finished.completedAt ?? 0,
+              },
+            ],
+          ]),
+        ],
+      ]),
+      now: NOW,
+    });
+    for (const email of ['pat@x.org', 'lee@x.org']) {
+      expect(open.get(email)?.[0]).toMatchObject({
+        dueAt: reopenedAt + 5 * DAY_MS,
+        openedAt: reopenedAt,
+      });
+    }
+    expect(cycleDue(assigned, null, NOW)).toEqual({
+      dueAt: assigned.dueAt,
+      openedAt: assigned.createdAt,
+    });
+  });
+
+  it('dates a repeat assigned after an old finish from its own first round', () => {
+    const fresh: PlAssignmentRow = {
+      id: 'a1',
+      a: {
+        moduleId: 'm1',
+        positionIds: [],
+        buildingIds: [],
+        emails: ['pat@x.org'],
+        repeat: { kind: 'yearly', month: 8, day: 15 },
+      },
+      dueAt: NOW + 20 * DAY_MS,
+      createdAt: NOW - DAY_MS,
+    };
+    const open = openWork({
+      assignments: [fresh],
+      titles: new Map([['m1', 'Privacy']]),
+      staff,
+      progress: new Map([
+        ['m1', new Map([['pat@x.org', done(NOW - 730 * DAY_MS)]])],
+      ]),
+      now: NOW,
+    });
+    expect(open.get('pat@x.org')?.[0]).toMatchObject({
+      dueAt: fresh.dueAt,
+      openedAt: fresh.createdAt,
+    });
+  });
+
+  it('lets a finished one-time assignment give way to a reopened repeat', () => {
+    const finished = done(NOW - 380 * DAY_MS);
+    const open = openWork({
+      assignments: [
+        row('once', 'm1', { emails: ['pat@x.org'] }, NOW - 420 * DAY_MS),
+        {
+          ...row(
+            'yearly',
+            'm1',
+            { emails: ['pat@x.org'], repeat: { kind: 'after', months: 12 } },
+            NOW - 410 * DAY_MS
+          ),
+          createdAt: NOW - 430 * DAY_MS,
+        },
+      ],
+      titles: new Map([['m1', 'Privacy']]),
+      staff,
+      progress: new Map([['m1', new Map([['pat@x.org', finished]])]]),
+      now: NOW,
+    });
+    const item = open.get('pat@x.org')?.[0];
+    expect(item?.assignmentId).toBe('yearly');
+    expect(item?.dueAt).toBeGreaterThan(NOW);
+  });
 });
 
 describe('dueSoon', () => {
@@ -118,8 +223,20 @@ describe('emails', () => {
     );
     const digest = digestMail(
       [
-        { id: 'a', title: 'Safety', dueAt: NOW - DAY_MS, assignmentId: 'x' },
-        { id: 'b', title: 'Ethics', dueAt: null, assignmentId: 'y' },
+        {
+          id: 'a',
+          title: 'Safety',
+          dueAt: NOW - DAY_MS,
+          openedAt: 0,
+          assignmentId: 'x',
+        },
+        {
+          id: 'b',
+          title: 'Ethics',
+          dueAt: null,
+          openedAt: 0,
+          assignmentId: 'y',
+        },
       ],
       NOW,
       origin

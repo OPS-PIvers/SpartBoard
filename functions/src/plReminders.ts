@@ -9,6 +9,7 @@ import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { appOriginForProject } from './googleTasksCore';
 import { isGlobalFeatureGranted } from './featureGrant';
+import { missingDocAccess } from './featureMissingDoc';
 import { isWellFormedEmail } from './mailRecipients';
 import { safeErr } from './safeLog';
 import { plCanEdit, plEditorRole } from './plRoles';
@@ -24,6 +25,7 @@ import {
   remindMail,
   type PlAssignmentRow,
   type PlMail,
+  type PlOpenItem,
 } from './plReminderLogic';
 
 type Db = admin.firestore.Firestore;
@@ -90,19 +92,93 @@ const granted = (db: Db, feature: string, email: string, uid = '') =>
     return false;
   });
 
-function flagChecker(db: Db) {
-  const cache = new Map<string, Promise<boolean>>();
-  return (email: string) => {
-    let hit = cache.get(email);
-    if (!hit) {
-      hit = Promise.all([
-        granted(db, 'professional-learning', email),
-        granted(db, 'pl-reminder-emails', email),
-      ]).then(([page, mail]) => page && mail);
-      cache.set(email, hit);
+const REMINDER_FEATURES = ['professional-learning', 'pl-reminder-emails'];
+
+export interface ReminderAudience {
+  anyoneMayGet: () => Promise<boolean>;
+  mayGet: (email: string, uid: string) => Promise<boolean>;
+  uidsFor: (emails: readonly string[]) => Promise<Map<string, string>>;
+}
+
+async function featureCanPass(db: Db, featureId: string): Promise<boolean> {
+  const snap = await db.doc(`global_permissions/${featureId}`).get();
+  if (!snap.exists) return missingDocAccess(featureId).audience !== 'nobody';
+  return snap.get('enabled') === true;
+}
+
+const AUTH_BATCH = 100;
+
+async function authUidsByEmail(
+  emails: readonly string[]
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const valid = emails.filter(isWellFormedEmail);
+  for (let i = 0; i < valid.length; i += AUTH_BATCH) {
+    try {
+      const { users } = await admin
+        .auth()
+        .getUsers(valid.slice(i, i + AUTH_BATCH).map((email) => ({ email })));
+      for (const u of users) {
+        if (u.email) out.set(u.email.trim().toLowerCase(), u.uid);
+      }
+    } catch (err) {
+      logger.warn('plReminders: uid lookup failed', { err: safeErr(err) });
     }
-    return hit;
+  }
+  return out;
+}
+
+export function liveAudience(db: Db): ReminderAudience {
+  const cache = new Map<string, Promise<boolean>>();
+  return {
+    anyoneMayGet: async () =>
+      (
+        await Promise.all(
+          REMINDER_FEATURES.map((f) =>
+            featureCanPass(db, f).catch((err: unknown) => {
+              logger.warn('plReminders: flag read failed', {
+                err: safeErr(err),
+              });
+              return false;
+            })
+          )
+        )
+      ).every(Boolean),
+    mayGet: (email, uid) => {
+      let hit = cache.get(email);
+      if (!hit) {
+        hit = Promise.all(
+          REMINDER_FEATURES.map((f) => granted(db, f, email, uid))
+        ).then((all) => all.every(Boolean));
+        cache.set(email, hit);
+      }
+      return hit;
+    },
+    uidsFor: authUidsByEmail,
   };
+}
+
+const CHECK_BATCH = 20;
+
+async function recipients(
+  open: ReadonlyMap<string, PlOpenItem[]>,
+  staffEmails: ReadonlySet<string>,
+  audience: ReminderAudience
+): Promise<[string, PlOpenItem[]][]> {
+  const candidates = [...open].filter(([email]) => staffEmails.has(email));
+  if (!candidates.length) return [];
+  const uids = await audience.uidsFor(candidates.map(([email]) => email));
+  const out: [string, PlOpenItem[]][] = [];
+  for (let i = 0; i < candidates.length; i += CHECK_BATCH) {
+    const chunk = candidates.slice(i, i + CHECK_BATCH);
+    const allowed = await Promise.all(
+      chunk.map(([email]) => audience.mayGet(email, uids.get(email) ?? ''))
+    );
+    chunk.forEach((entry, j) => {
+      if (allowed[j]) out.push(entry);
+    });
+  }
+  return out;
 }
 
 async function queue(
@@ -136,20 +212,24 @@ export async function sendAssignedEmails(
   db: Db,
   assignmentId: string,
   data: admin.firestore.DocumentData | undefined,
-  now = Date.now()
+  now = Date.now(),
+  audience: ReminderAudience = liveAudience(db)
 ): Promise<number> {
   const row = assignmentRow(assignmentId, data);
   if (!row) return 0;
+  if (!(await audience.anyoneMayGet())) return 0;
   const work = await loadWork(db, row.a.moduleId);
   const open = openWork({
     ...work,
     assignments: work.assignments.filter((r) => r.id === assignmentId),
     now,
   });
-  const mayGet = flagChecker(db);
   let sent = 0;
-  for (const [email, items] of open) {
-    if (!(await mayGet(email))) continue;
+  for (const [email, items] of await recipients(
+    open,
+    work.staff.staffEmails,
+    audience
+  )) {
     const item = items[0];
     const ok = await queue(
       db,
@@ -165,18 +245,21 @@ export async function sendAssignedEmails(
 export async function sendScheduledReminders(
   db: Db,
   now: number,
-  digest: boolean
+  digest: boolean,
+  audience: ReminderAudience = liveAudience(db)
 ): Promise<{ dueSoon: number; digests: number }> {
-  const work = await loadWork(db);
-  const created = new Map(work.assignments.map((r) => [r.id, r.createdAt]));
-  const open = openWork({ ...work, now });
-  const mayGet = flagChecker(db);
   const counts = { dueSoon: 0, digests: 0 };
-  for (const [email, items] of open) {
-    if (!(await mayGet(email))) continue;
+  if (!(await audience.anyoneMayGet())) return counts;
+  const work = await loadWork(db);
+  const open = openWork({ ...work, now });
+  for (const [email, items] of await recipients(
+    open,
+    work.staff.staffEmails,
+    audience
+  )) {
     for (const item of items) {
       if (item.dueAt === null) continue;
-      if (!dueSoon(item, created.get(item.assignmentId) ?? 0, now)) continue;
+      if (!dueSoon(item, item.openedAt, now)) continue;
       const ok = await queue(
         db,
         `pl-due_${item.assignmentId}_${mailKey(email)}_${dayKey(item.dueAt)}`,
@@ -199,7 +282,11 @@ export async function sendScheduledReminders(
 }
 
 export const plAssignedEmails = onDocumentCreated(
-  { document: 'pl_assignments/{assignmentId}', memory: '512MiB' },
+  {
+    document: 'pl_assignments/{assignmentId}',
+    memory: '512MiB',
+    timeoutSeconds: 300,
+  },
   async (event) => {
     const sent = await sendAssignedEmails(
       admin.firestore(),
@@ -262,15 +349,18 @@ export const plRemindNotFinishedV1 = onCall(
       throw new HttpsError('not-found', 'Module not found.');
     }
     const now = Date.now();
-    const open = openWork({ ...(await loadWork(db, moduleId)), now });
-    const mayGet = flagChecker(db);
+    const work = await loadWork(db, moduleId);
+    const open = openWork({ ...work, now });
     const sender = request.auth
       ? await staffNameForUid(db, admin.auth(), request.auth.uid)
       : '';
     let sent = 0;
     let reached = 0;
-    for (const [to, items] of open) {
-      if (!(await mayGet(to))) continue;
+    for (const [to, items] of await recipients(
+      open,
+      work.staff.staffEmails,
+      liveAudience(db)
+    )) {
       reached++;
       const item = items[0];
       const ok = await queue(
