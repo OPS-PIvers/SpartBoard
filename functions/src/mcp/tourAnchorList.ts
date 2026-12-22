@@ -724,9 +724,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "scoreboard#pointValues",
       "scoreboard#quickAmounts",
       "scoreboard#teams",
-      "seating-chart#furniture",
-      "seating-chart#names",
-      "seating-chart#rosterMode",
       "smartNotebook#cardColor",
       "smartNotebook#fontColor",
       "smartNotebook#fontFamily",
@@ -957,7 +954,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "schedule#display",
       "scoreboard#content",
       "scoreboard#display",
-      "seating-chart#content",
       "sound#behavior",
       "sound#display",
       "soundboard#content",
@@ -27744,46 +27740,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "widgets.sound.settings",
         "kind": "settings-drawer",
         "widget_type": "sound",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "widget-settings.seating-chart.clear-assignments",
-    "label": "Clear assignments button in Seating Chart settings",
-    "scope": "widget",
-    "panel": true,
-    "destructive": true,
-    "routes": [
-      {
-        "surface": "widgets.seating-chart.settings",
-        "kind": "settings-drawer",
-        "widget_type": "seating-chart",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "widget-settings.seating-chart.clear-furniture",
-    "label": "Clear furniture button in Seating Chart settings",
-    "scope": "widget",
-    "panel": true,
-    "destructive": true,
-    "routes": [
-      {
-        "surface": "widgets.seating-chart.settings",
-        "kind": "settings-drawer",
-        "widget_type": "seating-chart",
         "path": [
           "widget.settings-opener"
         ],
@@ -79798,22 +79754,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "seating.template",
-    "label": "Layout template button in Seating Chart Setup, by template",
-    "scope": "field",
-    "routes": [
-      {
-        "surface": "widgets.seating-chart.face",
-        "kind": "widget",
-        "widget_type": "seating-chart",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "seating.template-columns",
     "label": "Number of columns input in Seating Chart Setup",
     "scope": "widget",
@@ -79912,139 +79852,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "seating.rotate-item-left",
-    "label": "Rotate left button on the selected Seating Chart furniture",
-    "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.seating-chart.face",
-        "kind": "widget",
-        "widget_type": "seating-chart",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "seating.rotate-item-right",
-    "label": "Rotate right button on the selected Seating Chart furniture",
-    "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.seating-chart.face",
-        "kind": "widget",
-        "widget_type": "seating-chart",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "seating.duplicate-item",
     "label": "Duplicate button on the selected Seating Chart furniture",
     "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.seating-chart.face",
-        "kind": "widget",
-        "widget_type": "seating-chart",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "seating.remove-item",
-    "label": "Remove button on the selected Seating Chart furniture",
-    "scope": "widget",
-    "destructive": true,
-    "routes": [
-      {
-        "surface": "widgets.seating-chart.face",
-        "kind": "widget",
-        "widget_type": "seating-chart",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "seating.unseat-student",
-    "label": "Remove-from-seat button on an assigned student in Seating Chart Assign mode",
-    "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.seating-chart.face",
-        "kind": "widget",
-        "widget_type": "seating-chart",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "seating.plan-select",
-    "label": "Seating plan menu in Seating Chart Assign mode",
-    "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.seating-chart.face",
-        "kind": "widget",
-        "widget_type": "seating-chart",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "seating.save-plan",
-    "label": "Save seating plan button in Seating Chart Assign mode",
-    "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.seating-chart.face",
-        "kind": "widget",
-        "widget_type": "seating-chart",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "seating.rename-plan",
-    "label": "Rename plan button in Seating Chart Assign mode",
-    "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.seating-chart.face",
-        "kind": "widget",
-        "widget_type": "seating-chart",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "seating.delete-plan",
-    "label": "Delete plan button in Seating Chart Assign mode",
-    "scope": "widget",
-    "destructive": true,
     "routes": [
       {
         "surface": "widgets.seating-chart.face",

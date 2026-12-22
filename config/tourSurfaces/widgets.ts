@@ -521,15 +521,6 @@ export const SURFACES: TourSurfaceMap = {
     widgetType: 'seating-chart',
     needs: ['widget-on-stage'],
   },
-  'widgets.seating-chart.settings': {
-    label: 'Seating Chart settings',
-    kind: 'settings-drawer',
-    files: ['components/widgets/SeatingChart/settingsFields.tsx'],
-    opensWith: 'widget.settings-opener',
-    parent: 'widgets.seating-chart.face',
-    widgetType: 'seating-chart',
-    needs: ['widget-on-stage'],
-  },
   'widgets.sound.face': {
     label: 'Sound widget',
     kind: 'widget',

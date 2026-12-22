@@ -62,7 +62,6 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'need-do-put-then-redesign',
   'weather-details',
   'seating-chart-plans',
-  'seating-chart-v2',
   'noise-meter-pro',
   'document-camera-pro',
   'whiteboard-pro',

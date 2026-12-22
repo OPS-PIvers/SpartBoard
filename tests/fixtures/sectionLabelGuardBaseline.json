@@ -34,6 +34,5 @@
   "components/widgets/QuizWidget/components/StimulusPickerModal.tsx": 1,
   "components/widgets/RevealGrid/settingsFields.tsx": 1,
   "components/widgets/Scoreboard/components/ScoreboardItem.tsx": 1,
-  "components/widgets/SeatingChart/SeatingChartToolbar.tsx": 1,
   "components/widgets/stickers/StickerItemWidget.tsx": 1
 }

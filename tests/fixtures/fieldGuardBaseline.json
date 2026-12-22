@@ -204,7 +204,6 @@
     "components/widgets/RevealGrid/settingsFields.tsx": 1,
     "components/widgets/Schedule/components/SortableScheduleItem.tsx": 3,
     "components/widgets/Schedule/settingsFields.tsx": 1,
-    "components/widgets/SeatingChart/SeatingChartSidebar.tsx": 1,
     "components/widgets/SmartNotebook/components/PageEditor.tsx": 1,
     "components/widgets/StarterPack/settingsFields.tsx": 1,
     "components/widgets/Stations/components/StationEditor.tsx": 1,

@@ -6869,18 +6869,6 @@ export const TOUR_ANCHORS = {
     panel: true,
     destructive: true,
   },
-  'widget-settings.seating-chart.clear-assignments': {
-    label: 'Clear assignments button in Seating Chart settings',
-    perWidget: true,
-    panel: true,
-    destructive: true,
-  },
-  'widget-settings.seating-chart.clear-furniture': {
-    label: 'Clear furniture button in Seating Chart settings',
-    perWidget: true,
-    panel: true,
-    destructive: true,
-  },
   'widget-settings.specialist-schedule.cancel-edit': {
     label: 'Cancel edit button in Specialist Schedule settings',
     perWidget: true,
@@ -18999,10 +18987,6 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     destructive: true,
   },
-  'seating.template': {
-    label: 'Layout template button in Seating Chart Setup, by template',
-    perField: true,
-  },
   'seating.template-columns': {
     label: 'Number of columns input in Seating Chart Setup',
     perWidget: true,
@@ -19030,44 +19014,9 @@ export const TOUR_ANCHORS = {
     label: 'Unseated student card in Seating Chart Assign mode',
     perWidget: true,
   },
-  'seating.rotate-item-left': {
-    label: 'Rotate left button on the selected Seating Chart furniture',
-    perWidget: true,
-  },
-  'seating.rotate-item-right': {
-    label: 'Rotate right button on the selected Seating Chart furniture',
-    perWidget: true,
-  },
   'seating.duplicate-item': {
     label: 'Duplicate button on the selected Seating Chart furniture',
     perWidget: true,
-  },
-  'seating.remove-item': {
-    label: 'Remove button on the selected Seating Chart furniture',
-    perWidget: true,
-    destructive: true,
-  },
-  'seating.unseat-student': {
-    label:
-      'Remove-from-seat button on an assigned student in Seating Chart Assign mode',
-    perWidget: true,
-  },
-  'seating.plan-select': {
-    label: 'Seating plan menu in Seating Chart Assign mode',
-    perWidget: true,
-  },
-  'seating.save-plan': {
-    label: 'Save seating plan button in Seating Chart Assign mode',
-    perWidget: true,
-  },
-  'seating.rename-plan': {
-    label: 'Rename plan button in Seating Chart Assign mode',
-    perWidget: true,
-  },
-  'seating.delete-plan': {
-    label: 'Delete plan button in Seating Chart Assign mode',
-    perWidget: true,
-    destructive: true,
   },
   'seating.print': {
     label: 'Print seating chart button in Seating Chart Assign mode',

@@ -4,6 +4,15 @@ import { describe, it, expect, vi } from 'vitest';
 import { RosterEditorModal } from './RosterEditorModal';
 import type { ClassRoster } from '@/types';
 
+vi.mock('@/hooks/useGoogleDrive', () => ({
+  useGoogleDrive: () => ({ driveService: null }),
+}));
+vi.mock('@/components/studentPhotos/StudentPhotoPicker', () => ({
+  StudentPhotoButton: () => null,
+  StudentPhotoPickerProvider: ({ children }: { children: React.ReactNode }) =>
+    children,
+}));
+
 vi.mock('@/components/common/library/assignStepper/SupportsEditor', () => ({
   SupportsEditor: () => null,
 }));

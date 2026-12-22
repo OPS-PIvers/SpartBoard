@@ -110,7 +110,6 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'need-do-put-then-redesign': 'basic',
   'weather-details': 'basic',
   'seating-chart-plans': 'basic',
-  'seating-chart-v2': 'basic',
   'document-camera-pro': 'basic',
   'noise-meter-pro': 'basic',
   'whiteboard-pro': 'basic',

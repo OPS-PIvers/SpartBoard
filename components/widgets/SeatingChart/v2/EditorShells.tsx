@@ -57,11 +57,11 @@ const ClassChip: React.FC<{ editor: SeatingEditor }> = ({ editor }) => {
         );
       }}
       options={rosters.map((r) => ({ value: r.id, label: r.name }))}
-      anchor={tourAttr(
-        known ? 'seating.class-chip' : 'seating.select-class',
-        editor.widget.id,
-        SC
-      )}
+      anchor={
+        known
+          ? tourAttr('seating.class-chip', editor.widget.id, SC)
+          : tourAttr('seating.select-class', editor.widget.id, SC)
+      }
     />
   );
 };
