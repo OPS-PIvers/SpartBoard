@@ -244,6 +244,7 @@ const TeacherQuizWidget: React.FC<{
     paperPrintQuiz,
     paperPrintMeta,
     paperPrintResolved,
+    paperPrintClasses,
     paperImport,
     setPaperImport,
     paperAssignPlc,
@@ -886,6 +887,7 @@ const TeacherQuizWidget: React.FC<{
               plcMode: !!paperAssignPlc,
               plcId: paperAssignPlc?.plc.id ?? '',
             },
+            initialClasses: paperPrintClasses,
             onCreateAssignment: paperAssign.createFromPrint,
           }}
           rosters={rosters}

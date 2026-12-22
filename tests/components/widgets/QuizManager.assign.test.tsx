@@ -224,6 +224,21 @@ describe('QuizManager assign stepper', () => {
     expect(call[8]).toMatchObject({ manualStart: true });
   });
 
+  it('hands the picked classes to Assign on paper', async () => {
+    const onAssignOnPaper = vi.fn();
+    const dialog = await openStepper(vi.fn(), { onAssignOnPaper });
+    fireEvent.click(
+      within(dialog).getByLabelText(/Period 1/, { selector: 'input' })
+    );
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Assign on paper' })
+    );
+    expect(onAssignOnPaper).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'quiz-1' }),
+      { classIds: ['r1'], studentsByClass: {} }
+    );
+  });
+
   it('passes the picked classes through to onAssign', async () => {
     const onAssign = vi.fn();
     const dialog = await openStepper(onAssign);

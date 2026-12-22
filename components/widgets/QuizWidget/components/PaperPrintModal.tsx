@@ -27,6 +27,7 @@ import { StudentPickMenu } from '@/components/common/library/assignStepper/Stude
 import {
   EMPTY_ASSIGN_CLASSES_VALUE,
   formatClassesValue,
+  withClassIds,
   type AssignClassesValue,
 } from '@/components/common/library/assignStepper/assignClassesValue';
 import { SharingStep } from '@/components/common/library/assignStepper/SharingStep';
@@ -40,6 +41,7 @@ import {
 import {
   paperSelectedStudentIds,
   paperStudentRef,
+  pickedPaperRosters,
 } from '@/utils/paperAssignClasses';
 import { useAuth } from '@/context/useAuth';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
@@ -247,6 +249,7 @@ export interface PaperAssignPicks {
 export interface PaperAssignOptions {
   plcs: readonly Plc[];
   initialSharing: SharingStepValue;
+  initialClasses?: AssignClassesValue;
   onCreateAssignment: (picks: PaperAssignPicks) => Promise<void>;
 }
 
@@ -387,9 +390,13 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         (out[s.rosterId] ??= new Set()).add(s.studentId);
     return out;
   }, [pickable, copyPicks, groupStudentIds]);
-  const [classes, setClasses] = useState<AssignClassesValue>(
-    EMPTY_ASSIGN_CLASSES_VALUE
-  );
+  const [classes, setClasses] = useState<AssignClassesValue>(() => {
+    const initial = assign?.initialClasses ?? EMPTY_ASSIGN_CLASSES_VALUE;
+    return withClassIds(
+      initial,
+      pickedPaperRosters(initial, rosters).map((r) => r.id)
+    );
+  });
   const [sharingPick, setSharingValue] = useState<SharingStepValue | null>(
     null
   );

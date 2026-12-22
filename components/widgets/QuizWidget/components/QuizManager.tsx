@@ -2924,8 +2924,13 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             ? {
                 onAssignOnPaper: () => {
                   const quiz = assignTarget;
+                  const classes = {
+                    classIds: assignOptions.picker.rosterIds,
+                    studentsByClass: assignStudentsByClass,
+                  };
                   resetAssign();
-                  onAssignOnPaper(quiz);
+                  if (assignToStaff) onAssignOnPaper(quiz);
+                  else onAssignOnPaper(quiz, classes);
                 },
               }
             : {})}

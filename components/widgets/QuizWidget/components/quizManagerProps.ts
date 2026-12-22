@@ -130,7 +130,7 @@ export interface QuizManagerAssign {
 
 export interface QuizManagerPaper {
   onReadPaperQuestions?: (quiz: QuizMetadata) => void;
-  onAssignOnPaper?: (quiz: QuizMetadata) => void;
+  onAssignOnPaper?: (quiz: QuizMetadata, classes?: AssignClassesValue) => void;
   onImportPaperResponses?: (
     assignment: QuizAssignment,
     opts?: PaperStackChoice

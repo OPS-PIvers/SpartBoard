@@ -69,6 +69,7 @@ export const QuizLibraryPaperDialogs: React.FC<{
     paperPrintQuiz,
     paperPrintMeta,
     paperPrintResolved,
+    paperPrintClasses,
     paperImport,
     setPaperImport,
     paperAssignPlc,
@@ -87,6 +88,7 @@ export const QuizLibraryPaperDialogs: React.FC<{
               plcMode: !!paperAssignPlc,
               plcId: paperAssignPlc?.plc.id ?? '',
             },
+            initialClasses: paperPrintClasses,
             onCreateAssignment: paperAssign.createFromPrint,
           }}
           rosters={rosters}
