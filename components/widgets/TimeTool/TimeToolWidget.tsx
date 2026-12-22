@@ -39,6 +39,12 @@ const CORNER_BOTTOM_PX = 16;
 const cornerSideInset = (size: number): number => Math.max(26, 46 - size / 2);
 const MIN_CTRL_PX = 24;
 const MAX_CTRL_PX = 56;
+const COMPACT_PX = 180;
+
+type HitAreaStyle = React.CSSProperties & {
+  '--touch-target-width'?: string;
+  '--touch-target-height'?: string;
+};
 
 const ringCornerFit = (w: number, h: number): number => {
   const clearance = (101 / 220) * 0.96 * Math.min(w, h) + 4;
@@ -66,6 +72,7 @@ const ringCtrlSizes = (w: number, h: number) => {
     center: Math.round(center),
     corner: Math.round(corner),
     inCorners,
+    hideAdjust: !inCorners && h < COMPACT_PX && w > h,
   };
 };
 
@@ -77,17 +84,8 @@ const AdjustButton: React.FC<{
   onAdjust: (deltaSeconds: number) => void;
   anchor?: ReturnType<typeof tourAttr>;
   size: string;
-  expandHitArea: boolean;
-}> = ({
-  sign,
-  step,
-  disabled,
-  ariaLabel,
-  onAdjust,
-  anchor,
-  size,
-  expandHitArea,
-}) => {
+  hitArea?: HitAreaStyle;
+}> = ({ sign, step, disabled, ariaLabel, onAdjust, anchor, size, hitArea }) => {
   const handlers = useHoldAccelerate((multiplier) => {
     if (disabled) return;
     onAdjust(sign * step * multiplier);
@@ -106,10 +104,11 @@ const AdjustButton: React.FC<{
       onPointerCancel={handlers.onPointerCancel}
       onPointerLeave={handlers.onPointerLeave}
       onKeyDown={handlers.onKeyDown}
-      className={`flex flex-col items-center justify-center bg-slate-200/40 text-slate-500 transition-all select-none touch-none active:scale-95 hover:bg-slate-300/60 hover:text-slate-700 ${
-        expandHitArea ? 'relative touch-target-expand' : ''
-      } ${disabled ? 'opacity-30 cursor-not-allowed' : ''}`}
+      className={`relative touch-target-expand flex flex-col items-center justify-center bg-slate-200/40 text-slate-500 transition-all select-none touch-none active:scale-95 hover:bg-slate-300/60 hover:text-slate-700 ${
+        disabled ? 'opacity-30 cursor-not-allowed' : ''
+      }`}
       style={{
+        ...hitArea,
         width: size,
         height: size,
         fontSize: size,
@@ -517,6 +516,7 @@ export const TimeToolWidget: React.FC<{
     center: MIN_CTRL_PX,
     corner: MIN_CTRL_PX,
     inCorners: true,
+    hideAdjust: false,
   });
 
   const isVisual = config.visualType === 'visual';
@@ -526,14 +526,15 @@ export const TimeToolWidget: React.FC<{
     if (!el || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
-      setIsCompact(Math.min(width, height) < 180);
+      setIsCompact(Math.min(width, height) < COMPACT_PX);
       setIsNarrow(width < 180);
       if (!isVisual) return;
       const next = ringCtrlSizes(width, height);
       setRingSizes((prev) =>
         prev.center === next.center &&
         prev.corner === next.corner &&
-        prev.inCorners === next.inCorners
+        prev.inCorners === next.inCorners &&
+        prev.hideAdjust === next.hideAdjust
           ? prev
           : next
       );
@@ -554,7 +555,11 @@ export const TimeToolWidget: React.FC<{
 
   const connectionsOn = useConnectionsEnabled();
 
-  const showAdjustControls = mode === 'timer' && !isEditing && !isNarrow;
+  const showAdjustControls =
+    mode === 'timer' &&
+    !isEditing &&
+    !isNarrow &&
+    !(isVisual && ringSizes.hideAdjust);
   const isExpired = clockStateOf(config).phase === 'expired';
 
   const timeParts = useMemo(() => {
@@ -619,10 +624,20 @@ export const TimeToolWidget: React.FC<{
   const adjustSize = isVisual ? `${ringSizes.corner}px` : ctrlSize;
   const cornerSide = `${cornerSideInset(ringSizes.corner)}px`;
 
-  const expandHitArea = isCompact;
-  const ctrlGap = expandHitArea
+  const ctrlGap = isCompact
     ? `max(${ctrlSize} * 0.15, 44px - ${ctrlSize})`
     : `calc(${ctrlSize} * 0.15)`;
+  const rowClearHeight = isVisual
+    ? `${ctrlSize} + ${timeFontSize} * 0.3`
+    : `50cqh - ${timeFontSize} / 2`;
+  const rowHitArea: HitAreaStyle = isCompact
+    ? {}
+    : {
+        '--touch-target-width': `min(44px, ${ctrlSize} * 1.15)`,
+        '--touch-target-height': `min(44px, ${rowClearHeight})`,
+      };
+  const adjustHitArea =
+    isVisual && ringSizes.inCorners ? undefined : rowHitArea;
 
   const subtractButton = showAdjustControls ? (
     <AdjustButton
@@ -633,7 +648,7 @@ export const TimeToolWidget: React.FC<{
       ariaLabel={t('widgets.timeTool.subtractTime')}
       onAdjust={adjustTime}
       size={adjustSize}
-      expandHitArea={expandHitArea}
+      hitArea={adjustHitArea}
     />
   ) : null;
 
@@ -646,7 +661,7 @@ export const TimeToolWidget: React.FC<{
       ariaLabel={t('widgets.timeTool.addTime')}
       onAdjust={adjustTime}
       size={adjustSize}
-      expandHitArea={expandHitArea}
+      hitArea={adjustHitArea}
     />
   ) : null;
 
@@ -658,12 +673,13 @@ export const TimeToolWidget: React.FC<{
       aria-label={t(
         isRunning ? 'widgets.timeTool.pause' : 'widgets.timeTool.play'
       )}
-      className={`${expandHitArea ? 'relative touch-target-expand ' : ''}flex items-center justify-center transition-all select-none active:scale-95 shadow-lg disabled:opacity-30 disabled:cursor-not-allowed ${
+      className={`relative touch-target-expand flex items-center justify-center transition-all select-none active:scale-95 shadow-lg disabled:opacity-30 disabled:cursor-not-allowed ${
         isRunning
           ? 'bg-slate-200/60 text-slate-500'
           : 'bg-brand-blue-primary text-white shadow-brand-blue-primary/20'
       }`}
       style={{
+        ...rowHitArea,
         width: ctrlSize,
         height: ctrlSize,
         fontSize: ctrlSize,
@@ -685,8 +701,9 @@ export const TimeToolWidget: React.FC<{
     <button
       {...tourAttr('time-tool.reset', widget.id, widget.type)}
       onClick={handleReset}
-      className={`${expandHitArea ? 'relative touch-target-expand ' : ''}flex items-center justify-center bg-slate-200/60 text-slate-400 hover:bg-slate-300/70 hover:text-brand-blue-primary transition-all select-none active:scale-95 shadow-xs`}
+      className="relative touch-target-expand flex items-center justify-center bg-slate-200/60 text-slate-400 hover:bg-slate-300/70 hover:text-brand-blue-primary transition-all select-none active:scale-95 shadow-xs"
       style={{
+        ...rowHitArea,
         width: ctrlSize,
         height: ctrlSize,
         fontSize: ctrlSize,
