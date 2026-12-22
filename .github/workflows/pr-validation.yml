@@ -624,7 +624,7 @@ jobs:
         run: pnpm run build:extension
 
       - name: Extension changes need a version bump
-        if: github.event_name == 'pull_request' && github.base_ref != 'main'
+        if: startsWith(github.base_ref, 'dev-')
         working-directory: extension
         run: node scripts/checkVersionBump.ts
 
