@@ -353,6 +353,23 @@ describe('repeating assignments', () => {
       dueAt: null,
     });
   });
+
+  it('keeps the reopened due date once the new round is started', () => {
+    if (!yearly) throw new Error('no assignment');
+    const started = parseProgress('m', {
+      state: 'in-progress',
+      cycleFrom: at(2026, 9, 1),
+      startedAt: at(2027, 8, 20),
+      parts: {},
+    });
+    const cycle = assignmentCycle(yearly, started, at(2027, 8, 21));
+    expect(cycle.progress).toBe(started);
+    expect(cycle.dueAt).toBe(Date.UTC(2027, 7, 15, 6) + 31 * 86400_000);
+    const firstRound = parseProgress('m', { state: 'in-progress', parts: {} });
+    expect(assignmentCycle(yearly, firstRound, at(2026, 9, 2)).dueAt).toBe(
+      yearly.dueAt
+    );
+  });
 });
 
 describe('Professional Learning links', () => {
@@ -379,6 +396,18 @@ describe('Professional Learning links', () => {
     expect(learningReturnHref({})).toBeNull();
     expect(learningReturnHref({ plModuleId: '' })).toBeNull();
     expect(learningReturnHref({ plModuleId: 42 })).toBeNull();
+  });
+
+  it('keeps an Assign-to-staff activity on its own back link', () => {
+    expect(
+      learningReturnHref({
+        plModuleId: server.foldModuleId('quiz', 'session1'),
+        plPartId: server.FOLD_PART_ID,
+      })
+    ).toBeNull();
+    expect(
+      learningReturnHref({ plModuleId: 'staff-quiz-session1', plPartId: 'p1' })
+    ).toBe('/learning?module=staff-quiz-session1&part=p1');
   });
 });
 

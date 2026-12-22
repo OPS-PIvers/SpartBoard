@@ -1,6 +1,8 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
+import * as logger from 'firebase-functions/logger';
 import './functionsInit';
+import { safeErr } from './safeLog';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { OPERATOR_ORG_ID, isRevokedMemberStatus } from './authz';
@@ -227,7 +229,12 @@ export async function buildDistrictReport(
     : await licensureTopicCounts(
         db,
         new Set(staff.members.map((m) => m.email))
-      );
+      ).catch((err: unknown) => {
+        logger.error('plDistrictReport: topic counts failed', {
+          err: safeErr(err),
+        });
+        return null;
+      });
   const counts = districtCounts({
     schoolYear,
     members: staff.members,

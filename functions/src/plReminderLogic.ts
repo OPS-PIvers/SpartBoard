@@ -1,5 +1,6 @@
 import {
   currentCycle,
+  renewsAt,
   type PlAssignment,
   type PlProgress,
 } from './plProgressLogic';
@@ -22,7 +23,30 @@ export interface PlOpenItem {
   id: string;
   title: string;
   dueAt: number | null;
+  openedAt: number;
   assignmentId: string;
+}
+
+export function cycleDue(
+  row: PlAssignmentRow,
+  progress: PlProgress | null,
+  now: number
+): { dueAt: number | null; openedAt: number } {
+  const first = { dueAt: row.dueAt, openedAt: row.createdAt };
+  const from =
+    progress?.state === 'completed'
+      ? progress.completedAt
+      : progress?.cycleFrom;
+  if (!row.a.repeat || !from) return first;
+  const reopens = renewsAt(row.a.repeat, from);
+  if (reopens > now) return first;
+  return {
+    dueAt:
+      row.dueAt === null
+        ? null
+        : reopens + Math.max(0, row.dueAt - row.createdAt),
+    openedAt: reopens,
+  };
 }
 
 export interface PlMail {
@@ -51,11 +75,13 @@ export function openWork(input: {
       const key = `${email}|${id}`;
       repeats.set(key, [...(repeats.get(key) ?? []), row.a.repeat]);
       const prev = items.get(id);
+      const cycle = cycleDue(row, progress.get(id)?.get(email) ?? null, now);
       if (
         !prev ||
-        (row.dueAt !== null && (prev.dueAt === null || row.dueAt < prev.dueAt))
+        (cycle.dueAt !== null &&
+          (prev.dueAt === null || cycle.dueAt < prev.dueAt))
       ) {
-        items.set(id, { id, title, dueAt: row.dueAt, assignmentId: row.id });
+        items.set(id, { id, title, ...cycle, assignmentId: row.id });
       }
     }
   }

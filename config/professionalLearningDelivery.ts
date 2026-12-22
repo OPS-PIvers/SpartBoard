@@ -110,13 +110,17 @@ export function assignmentCycle(
   progress: LearningProgress | undefined,
   now: number
 ): { progress: LearningProgress | undefined; dueAt: number | null } {
-  if (!a.repeat || progress?.state !== 'completed' || !progress.completedAt) {
+  const from =
+    progress?.state === 'completed'
+      ? progress.completedAt
+      : progress?.cycleFrom;
+  if (!a.repeat || !progress || !from) {
     return { progress, dueAt: a.dueAt };
   }
-  const reopens = renewsAt(a.repeat, progress.completedAt);
+  const reopens = renewsAt(a.repeat, from);
   if (reopens > now) return { progress, dueAt: a.dueAt };
   return {
-    progress: undefined,
+    progress: progress.state === 'completed' ? undefined : progress,
     dueAt:
       a.dueAt === null ? null : reopens + Math.max(0, a.dueAt - a.createdAt),
   };
@@ -140,6 +144,7 @@ export interface LearningProgress {
   parts: Record<string, PartDone>;
   checkedIn?: Record<string, number>;
   attempts?: Record<string, PartAttempts>;
+  cycleFrom?: number;
   startedAt: number;
   completedAt: number | null;
 }
@@ -243,6 +248,7 @@ export function parseProgress(
     parts,
     checkedIn,
     attempts,
+    ...(typeof d.cycleFrom === 'number' ? { cycleFrom: d.cycleFrom } : {}),
     startedAt: typeof d.startedAt === 'number' ? d.startedAt : 0,
     completedAt: typeof d.completedAt === 'number' ? d.completedAt : null,
   };

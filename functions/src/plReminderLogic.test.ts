@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DAY_MS,
   assignedMail,
+  cycleDue,
   dayKey,
   digestMail,
   dueSoon,
@@ -87,6 +88,57 @@ describe('openWork', () => {
     });
     expect(lapsed.get('pat@x.org')?.[0].id).toBe('m1');
   });
+
+  it('dates a reopened repeat from when it reopened', () => {
+    const repeat = { kind: 'after' as const, months: 12 };
+    const reopenedAt = Date.UTC(2026, 9, 3, 15);
+    const finished = done(Date.UTC(2025, 9, 3, 15));
+    const assigned: PlAssignmentRow = {
+      id: 'a1',
+      a: {
+        moduleId: 'm1',
+        positionIds: [],
+        buildingIds: [],
+        emails: ['pat@x.org', 'lee@x.org'],
+        repeat,
+      },
+      dueAt: Date.UTC(2025, 8, 10, 15),
+      createdAt: Date.UTC(2025, 8, 5, 15),
+    };
+    const open = openWork({
+      assignments: [assigned],
+      titles: new Map([['m1', 'Privacy']]),
+      staff,
+      progress: new Map([
+        [
+          'm1',
+          new Map<string, PlProgress>([
+            ['pat@x.org', finished],
+            [
+              'lee@x.org',
+              {
+                ...finished,
+                state: 'in-progress',
+                completedAt: null,
+                cycleFrom: finished.completedAt ?? 0,
+              },
+            ],
+          ]),
+        ],
+      ]),
+      now: NOW,
+    });
+    for (const email of ['pat@x.org', 'lee@x.org']) {
+      expect(open.get(email)?.[0]).toMatchObject({
+        dueAt: reopenedAt + 5 * DAY_MS,
+        openedAt: reopenedAt,
+      });
+    }
+    expect(cycleDue(assigned, null, NOW)).toEqual({
+      dueAt: assigned.dueAt,
+      openedAt: assigned.createdAt,
+    });
+  });
 });
 
 describe('dueSoon', () => {
@@ -118,8 +170,20 @@ describe('emails', () => {
     );
     const digest = digestMail(
       [
-        { id: 'a', title: 'Safety', dueAt: NOW - DAY_MS, assignmentId: 'x' },
-        { id: 'b', title: 'Ethics', dueAt: null, assignmentId: 'y' },
+        {
+          id: 'a',
+          title: 'Safety',
+          dueAt: NOW - DAY_MS,
+          openedAt: 0,
+          assignmentId: 'x',
+        },
+        {
+          id: 'b',
+          title: 'Ethics',
+          dueAt: null,
+          openedAt: 0,
+          assignmentId: 'y',
+        },
       ],
       NOW,
       origin
