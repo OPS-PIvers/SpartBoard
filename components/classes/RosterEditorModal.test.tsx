@@ -1684,6 +1684,7 @@ describe('RosterEditorModal support staff sharing', () => {
   };
 
   const setup = (roster: ClassRoster = linked) => {
+    const showConfirm = vi.fn().mockResolvedValue(false);
     saveShared.mockReset();
     saveShared.mockResolvedValue({ data: {} });
     const onClose = vi.fn();
@@ -1707,16 +1708,25 @@ describe('RosterEditorModal support staff sharing', () => {
       }
     );
     const ui = (next: ClassRoster) => (
-      <RosterEditorModal
-        isOpen
-        roster={next}
-        onClose={onClose}
-        onSave={onSave}
-      />
+      <DialogContext.Provider
+        value={{ showConfirm } as unknown as DialogContextValue}
+      >
+        <RosterEditorModal
+          isOpen
+          roster={next}
+          onClose={onClose}
+          onSave={onSave}
+        />
+      </DialogContext.Provider>
     );
     const view = render(ui(roster));
     show = (next) => view.rerender(ui(next));
-    return { onSave, onClose, show: (next: ClassRoster) => show(next) };
+    return {
+      onSave,
+      onClose,
+      showConfirm,
+      show: (next: ClassRoster) => show(next),
+    };
   };
 
   const back = () =>
@@ -1766,9 +1776,7 @@ describe('RosterEditorModal support staff sharing', () => {
     expect(saveShared.mock.calls).toEqual([[cleared('src-2')]]);
   });
 
-  it('sends a failed share again when the class is closed', async () => {
-    const user = userEvent.setup();
-    const { onClose } = setup();
+  const failFirstShare = async (user: ReturnType<typeof userEvent.setup>) => {
     saveShared.mockRejectedValueOnce(new Error('offline'));
     await clearTimeLimit(user, 'Smith, Alice');
     expect(
@@ -1777,12 +1785,59 @@ describe('RosterEditorModal support staff sharing', () => {
       })
     ).toBeInTheDocument();
     expect(saveShared).toHaveBeenCalledTimes(1);
+  };
+
+  it('sends a failed share again on close without rewriting the class', async () => {
+    const user = userEvent.setup();
+    const { onSave, onClose, showConfirm, show } = setup();
+    await failFirstShare(user);
+    show({ ...linked });
     await user.click(back());
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(showConfirm).not.toHaveBeenCalled();
     expect(saveShared.mock.calls).toEqual([
       [cleared('src-1')],
       [cleared('src-1')],
     ]);
+  });
+
+  it('confirms before closing when the resend fails too', async () => {
+    const user = userEvent.setup();
+    const { onClose, showConfirm } = setup();
+    await failFirstShare(user);
+    saveShared.mockRejectedValueOnce(new Error('offline'));
+    await user.click(back());
+    await waitFor(() =>
+      expect(showConfirm).toHaveBeenCalledWith(
+        'Your latest changes could not be saved. Closing now will lose them.',
+        expect.objectContaining({ title: 'Close without saving?' })
+      )
+    );
+    expect(saveShared).toHaveBeenCalledTimes(2);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('does not resend what support staff changed after a failed share', async () => {
+    const user = userEvent.setup();
+    const { onClose, show } = setup();
+    await failFirstShare(user);
+    show({
+      ...linked,
+      defaultOverridesByStudentId: {
+        s1: { timeMultiplier: 2, readAloud: true },
+        s2: { timeMultiplier: 2 },
+      },
+    });
+    await user.click(back());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(saveShared).toHaveBeenCalledTimes(2);
+    expect(saveShared).toHaveBeenLastCalledWith({
+      studentSourcedId: 'src-1',
+      classlinkClassId: 'c1',
+      set: {},
+      clear: ['timeMultiplier'],
+    });
   });
 
   it('keys the share on the email being saved', async () => {
