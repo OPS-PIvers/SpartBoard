@@ -1,1 +1,0 @@
-- **AB-239 Re-tighten `claimClassOk`** (S, security). Blocked on one release after 2026.11.15. Re-tighten `claimClassOk` in `firestore.rules` once no previous-client page can be live, with a rules test.
