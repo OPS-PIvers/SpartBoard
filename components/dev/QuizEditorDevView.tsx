@@ -1,4 +1,5 @@
 import { beaverQuestions, beaverStimulus } from './passageFixture';
+import { partsQuiz } from './partsFixture';
 import React from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useAuth } from '@/context/useAuth';
@@ -516,17 +517,19 @@ export const QuizEditorDevView: React.FC<{ state: QuizEditorStateKey }> = ({
           ? sectionQuiz()
           : state === 'qe-picture-only'
             ? pictureOnlyQuiz()
-            : state === 'qe-passage'
-              ? passageQuiz()
-              : state === 'qe-stimuli'
-                ? stimuliQuiz()
-                : state === 'qe-stimuli-many'
-                  ? manyStimuliQuiz()
-                  : state === 'qe-modified-stimuli'
-                    ? modifiedStimuliQuiz()
-                    : state === 'qe-modification-levels'
-                      ? modificationLevelsQuiz()
-                      : quiz()
+            : state === 'qe-parts'
+              ? partsQuiz()
+              : state === 'qe-passage'
+                ? passageQuiz()
+                : state === 'qe-stimuli'
+                  ? stimuliQuiz()
+                  : state === 'qe-stimuli-many'
+                    ? manyStimuliQuiz()
+                    : state === 'qe-modified-stimuli'
+                      ? modifiedStimuliQuiz()
+                      : state === 'qe-modification-levels'
+                        ? modificationLevelsQuiz()
+                        : quiz()
       }
       onClose={() => undefined}
       onSave={() => Promise.resolve()}

@@ -37,6 +37,8 @@ export interface PaperTestQuestion {
   stimuli?: readonly PaperTestStimulus[];
   resources?: readonly string[];
   excerpt?: string;
+  part?: string;
+  selectCount?: number;
 }
 
 export interface PaperTestJob {
@@ -73,6 +75,7 @@ export const PAPER_TEST_STYLES = `
   ol.c > li { display: grid; grid-template-columns: 8mm 1fr; margin-top: 0.8mm; }
   .cpic { display: block; max-height: 30mm; max-width: 60mm; object-fit: contain; margin: 0.5mm 0; }
   .written { margin: 1.5mm 0 0; font-size: 10pt; font-style: italic; }
+  .part { margin: 0 0 1mm; font-weight: bold; }
   .group-line { margin: 1mm 0 0; font-size: 10pt; font-style: italic; }
   .match { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 6mm; }
   ol.c.terms > li { grid-template-columns: 10mm 1fr; }
@@ -205,6 +208,7 @@ function groupHtml(
       unusedLetters: !q.partChoices && terms.length < q.choices.length,
       firstRow: `${row}.1`,
       ...(group === 'blank' ? { parts: terms.length } : {}),
+      ...(q.selectCount ? { selectCount: q.selectCount } : {}),
     })
   )}</p>`;
   if (group !== 'match' && group !== 'blank')
@@ -252,7 +256,10 @@ function questionHtml(q: PaperTestQuestion, words: PaperPrintWords): string {
     ? `<p class="use-res">${escapeHtml(words.useResources(q.resources))}</p>`
     : '';
   const tall = isTall(q.stimuli) ? ' class="tall"' : '';
-  return `${section}<li${tall}><span class="num">${escapeHtml(String(q.row))}.</span><div>${q.excerpt ?? ''}<div class="text">${promptPrintHtml(q.text)}</div>${stimuli}${uses}${choices}</div></li>`;
+  const part = q.part
+    ? `<p class="part">${escapeHtml(words.part(q.part))}</p>`
+    : '';
+  return `${section}<li${tall}><span class="num">${escapeHtml(String(q.row))}.</span><div>${part}${q.excerpt ?? ''}<div class="text">${promptPrintHtml(q.text)}</div>${stimuli}${uses}${choices}</div></li>`;
 }
 
 function testHtml(

@@ -191,6 +191,7 @@ import {
   countedChoiceSections,
   type SaveCountedChoices,
 } from '@/utils/quizCountedChoices';
+import { questionPartLabels, questionRef } from '@/utils/quizPartGroups';
 import { StudentAnswerLine } from './results/StudentAnswerLine';
 import {
   UploadStudentAudioButton,
@@ -3759,6 +3760,7 @@ const QuestionsScreen: React.FC<{
     );
   }, [questions, questionStats, sortBy]);
 
+  const partLabels = questionPartLabels(questions);
   const toggleExpanded = (id: string) =>
     setExpanded((prev) => {
       const next = new Set(prev);
@@ -3871,7 +3873,7 @@ const QuestionsScreen: React.FC<{
                     className={`transition-transform ${isOpen ? 'rotate-90' : ''}`}
                     style={SMALL_ICON}
                   />
-                  Q{i + 1}
+                  {questionRef(i + 1, partLabels.get(q.id))}
                 </SectionLabel>
                 {(q.stimulusIds?.length ?? 0) > 0 && (
                   <Paperclip
@@ -4216,15 +4218,14 @@ const StudentDrilldownPanel: React.FC<{
   const responseKey = getResponseDocKey(response) as string;
   const overAnswered = useMemo(() => {
     if (!onSaveCountedChoices || picked) return [];
-    const numberOf = new Map(
-      drilldown.lines.map((l) => [l.questionId, l.number])
-    );
+    const lineOf = new Map(drilldown.lines.map((l) => [l.questionId, l]));
     return countedChoiceSections(liveResponse, sections, questions).map(
       (o) => ({
         ...o,
         options: o.options.map((x) => ({
           ...x,
-          number: numberOf.get(x.questionId) ?? x.number,
+          number: lineOf.get(x.questionId)?.number ?? x.number,
+          partLabel: lineOf.get(x.questionId)?.partLabel,
         })),
       })
     );

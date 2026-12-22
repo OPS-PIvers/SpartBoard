@@ -2880,6 +2880,26 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.ordering-credit': {
+    label: 'How partial credit counts (ordering) select in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.part-add': {
+    label: 'Add Part B button in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.part-needs-a': {
+    label: 'Only scores if Part A is correct checkbox in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.part-unlink': {
+    label: 'Unlink part button in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-editor.placeholder': {
     label: 'Placeholder input (FRQ) in the Quiz editor',
     perWidgetType: true,
@@ -2981,6 +3001,16 @@ export const TOUR_ANCHORS = {
   },
   'quiz-editor.choice-partial-credit': {
     label: 'Partial credit checkbox (multi-answer) in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.select-count': {
+    label: 'Limit number of selections checkbox in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.select-count-number': {
+    label: 'Number of selections input in the Quiz editor',
     perWidgetType: true,
     panel: true,
   },
@@ -22975,6 +23005,9 @@ export const TOUR_ANCHORS = {
   },
   'student.quiz.forward': {
     label: 'Next question arrow at the top of a quiz',
+  },
+  'student.quiz.back-to-part-a': {
+    label: 'Back to Part A button above a later part of a question',
   },
   'student.quiz.question-list': {
     label: 'Question list at the top of a quiz, to go to any question',

@@ -48,6 +48,8 @@ function printQuestion(q: QuizPublicQuestion): QuizQuestion {
     ...(q.blankChoices ? { blankChoices: q.blankChoices } : {}),
     ...(q.wordBank ? { wordBank: q.wordBank } : {}),
     ...(q.wordBankReuse ? { wordBankReuse: true } : {}),
+    ...(q.partGroup ? { partGroup: q.partGroup } : {}),
+    ...(q.selectCount ? { selectCount: q.selectCount } : {}),
   };
   if (q.type === 'Matching') {
     const left = q.matchingLeft ?? [];

@@ -81,6 +81,11 @@ import { canAccessQuizWhiteboardResponse } from '@/utils/quizMediaAccess';
 import { QuizAuthoringAdvisory } from './QuizAuthoringAdvisory';
 import { RubricBuilderPanel } from './RubricBuilderPanel';
 import { PassageRefField } from './PassageRefField';
+import {
+  AddPartButton,
+  OrderingCreditSelect,
+  QuestionPartHeader,
+} from './QuestionPartsField';
 import { WordLimitFields } from './WordLimitFields';
 import { FibBlanksEditor } from './FibBlanksEditor';
 import {
@@ -94,6 +99,7 @@ import { isMultiBlank } from '@/utils/quizFibBlanks';
 import { CalcAnswerField, CalcNumbersSection } from './CalcQuestionFields';
 import { addCalcVariableUpdate, nextCalcName } from '@/utils/quizCalcEditor';
 import { ChoiceOptionsEditor } from './ChoiceOptionsEditor';
+import { questionPartLabels } from '@/utils/quizPartGroups';
 import { TargetChips } from '@/components/quiz/targets/TargetChips';
 import { TargetPicker } from '@/components/quiz/targets/TargetPicker';
 import { useStandardsFromPrompt } from '@/components/quiz/targets/useStandardsFromPrompt';
@@ -241,6 +247,7 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
     for (const e of order) if (e.kind === 'question') map.set(e.id, n++);
     return map;
   }, [order]);
+  const partLabels = useMemo(() => questionPartLabels(questions), [questions]);
   const bankSources = bankApi?.sources;
   const eligibleBySlotId = useMemo(() => {
     const map = new Map<string, number | null>();
@@ -500,6 +507,7 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
               return (
                 <QuestionRow
                   question={q}
+                  partLabel={partLabels.get(q.id)}
                   index={questionNumberById.get(q.id) ?? 0}
                   isSelected={q.id === selectedId}
                   isChecked={checkedIds.has(q.id)}
@@ -558,6 +566,7 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
 
 interface QuestionRowProps {
   question: QuizQuestion;
+  partLabel?: string;
   index: number;
   isSelected: boolean;
   isChecked: boolean;
@@ -575,6 +584,7 @@ const questionRowPropsEqual = (
   next: QuestionRowProps
 ): boolean =>
   prev.question === next.question &&
+  prev.partLabel === next.partLabel &&
   prev.index === next.index &&
   prev.isSelected === next.isSelected &&
   prev.isChecked === next.isChecked &&
@@ -586,6 +596,7 @@ const questionRowPropsEqual = (
 
 const QuestionRow = React.memo(function QuestionRow({
   question,
+  partLabel,
   index,
   isSelected,
   isChecked,
@@ -655,6 +666,11 @@ const QuestionRow = React.memo(function QuestionRow({
       <span className="text-slate-400 font-mono font-bold text-xs min-w-5 shrink-0 text-center whitespace-nowrap">
         {shownNumber}
       </span>
+      {partLabel && (
+        <span className="shrink-0 text-xs font-bold text-slate-600 whitespace-nowrap">
+          {partLabel}
+        </span>
+      )}
       <span
         className={`shrink-0 flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm text-xxs font-bold uppercase tracking-wider ${TYPE_BADGE[question.type]}`}
       >
@@ -743,6 +759,7 @@ const quizDetailPanePropsEqual = (prev: PaneProps, next: PaneProps): boolean =>
 export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   state,
   bankApi,
+  allowSections = true,
 }: PaneProps) {
   const {
     selectedQuestion,
@@ -1166,6 +1183,12 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       className="flex flex-col h-full outline-hidden"
     >
       <div className="flex-1 overflow-y-auto custom-scrollbar px-5 py-4 space-y-4">
+        <QuestionPartHeader
+          question={q}
+          questions={questions}
+          onChange={(updates) => updateQuestion(q.id, updates)}
+          onUnlink={state.unlinkQuestionPart}
+        />
         {/* Question prompt */}
         <QuestionPromptField
           key={`${q.id}:prompt`}
@@ -1339,7 +1362,9 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                   ? 'Award partial points based on the number of correct pairs.'
                   : q.type === 'FIB'
                     ? 'Award points for each blank filled in correctly.'
-                    : 'Award partial points based on the longest correctly-ordered sequence.'
+                    : q.orderingCredit === 'position'
+                      ? 'Award points for each item in its correct position.'
+                      : 'Award partial points based on the longest correctly-ordered sequence.'
               }
             >
               <Checkbox
@@ -1355,6 +1380,10 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                 Partial credit
               </span>
             </label>
+            <OrderingCreditSelect
+              question={q}
+              onChange={(updates) => updateQuestion(q.id, updates)}
+            />
           </div>
         )}
 
@@ -1377,6 +1406,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
               onChange={(updates) => updateQuestion(q.id, updates)}
               onUploadImage={uploadAnswerImage}
               showShuffleToggle={canAccessFeature('quiz-keep-option-order')}
+              allowSelectCount={canAccessFeature('quiz-multi-part-items')}
               onExplanationsChange={(optionExplanations) =>
                 updateQuestion(q.id, { optionExplanations })
               }
@@ -1588,6 +1618,13 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           question={q}
           onChange={(updates) => updateQuestion(q.id, updates)}
         />
+        {allowSections && (
+          <AddPartButton
+            question={q}
+            questions={questions}
+            onAdd={state.addPart}
+          />
+        )}
       </div>
 
       {rubricBuilder && isFreeResponseType(q.type) && (

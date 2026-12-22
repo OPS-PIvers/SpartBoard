@@ -22,6 +22,16 @@ import {
   quizOrder,
   randomBankSlots,
 } from '@/utils/questionBanks';
+import {
+  addPartAfter,
+  dropLonePartGroups,
+  insertAfterParts,
+  orderKeepingParts,
+  questionsInOrder,
+  sectionInsertIndex,
+  unlinkPart,
+  withoutPartFields,
+} from '@/utils/quizPartEditing';
 
 const dropFromOrder = (
   order: QuizOrderEntry[],
@@ -87,6 +97,8 @@ export interface QuizEditorController {
   addQuestion: () => void;
   deleteQuestion: (id: string) => void;
   duplicateQuestion: (id: string) => void;
+  addPart: (id: string) => void;
+  unlinkQuestionPart: (id: string) => void;
   reorderQuestions: (next: QuizQuestion[]) => void;
   bankSlots: QuizBankSlot[];
   order: QuizOrderEntry[];
@@ -94,7 +106,7 @@ export interface QuizEditorController {
   addBankSlot: (slot: QuizBankSlot) => void;
   updateBankSlot: (id: string, patch: Partial<QuizBankSlot>) => void;
   removeBankSlot: (id: string) => void;
-  reorderEntries: (next: QuizOrderEntry[]) => void;
+  reorderEntries: (next: QuizOrderEntry[], movedId?: string) => void;
   sections: QuizSection[];
   originalSections: QuizSection[];
   addSection: () => void;
@@ -339,7 +351,9 @@ export function useQuizEditorState({
   );
 
   const deleteChecked = useCallback(() => {
-    setQuestions((prev) => prev.filter((q) => !checkedIds.has(q.id)));
+    setQuestions((prev) =>
+      dropLonePartGroups(prev.filter((q) => !checkedIds.has(q.id)))
+    );
     const nextOrder = dropFromOrder(orderRef.current, checkedIds);
     setOrder(nextOrder);
     if (selectedIdRef.current && checkedIds.has(selectedIdRef.current)) {
@@ -355,7 +369,7 @@ export function useQuizEditorState({
       next.delete(id);
       return next;
     });
-    setQuestions((prev) => prev.filter((q) => q.id !== id));
+    setQuestions((prev) => dropLonePartGroups(prev.filter((q) => q.id !== id)));
     if (selectedIdRef.current === id) {
       setSelectedId(nextSelectionAfterRemove(orderRef.current, id));
     }
@@ -365,21 +379,41 @@ export function useQuizEditorState({
   const duplicateQuestion = useCallback((id: string) => {
     const source = questionsRef.current.find((q) => q.id === id);
     if (!source) return;
-    const { sourceLabel: _label, ...rest } = structuredClone(source);
+    const { sourceLabel: _label, ...rest } = withoutPartFields(
+      structuredClone(source)
+    );
     const copy: QuizQuestion = { ...rest, id: crypto.randomUUID() };
-    setQuestions((prev) => {
-      const idx = prev.findIndex((q) => q.id === id);
-      if (idx < 0) return prev;
-      return [...prev.slice(0, idx + 1), copy, ...prev.slice(idx + 1)];
-    });
-    setOrder((prev) => {
-      const idx = prev.findIndex((e) => e.id === id);
-      const entry = { kind: 'question' as const, id: copy.id };
-      return idx < 0
-        ? [...prev, entry]
-        : [...prev.slice(0, idx + 1), entry, ...prev.slice(idx + 1)];
-    });
+    const next = insertAfterParts(
+      { questions: questionsRef.current, order: orderRef.current },
+      id,
+      copy
+    );
+    setQuestions(next.questions);
+    setOrder(next.order);
     setSelectedId(copy.id);
+  }, []);
+
+  const addPart = useCallback((id: string) => {
+    const part = blankQuestion();
+    const next = addPartAfter(
+      { questions: questionsRef.current, order: orderRef.current },
+      id,
+      part,
+      crypto.randomUUID()
+    );
+    if (!next) return;
+    setQuestions(next.questions);
+    setOrder(next.order);
+    setSelectedId(part.id);
+  }, []);
+
+  const unlinkQuestionPart = useCallback((id: string) => {
+    const next = unlinkPart(
+      { questions: questionsRef.current, order: orderRef.current },
+      id
+    );
+    setQuestions(next.questions);
+    setOrder(next.order);
   }, []);
 
   const reorderQuestions = useCallback((next: QuizQuestion[]) => {
@@ -394,18 +428,19 @@ export function useQuizEditorState({
     });
   }, []);
 
-  const reorderEntries = useCallback((next: QuizOrderEntry[]) => {
-    setOrder(next);
-    setQuestions((prev) => {
-      const byId = new Map(prev.map((q) => [q.id, q]));
-      const sorted: QuizQuestion[] = [];
-      for (const e of next) {
-        const q = e.kind === 'question' ? byId.get(e.id) : undefined;
-        if (q) sorted.push(q);
-      }
-      return sorted.length === prev.length ? sorted : prev;
-    });
-  }, []);
+  const reorderEntries = useCallback(
+    (requested: QuizOrderEntry[], movedId?: string) => {
+      const next = orderKeepingParts(
+        orderRef.current,
+        requested,
+        movedId,
+        questionsRef.current
+      );
+      setOrder(next);
+      setQuestions((prev) => questionsInOrder(prev, next));
+    },
+    []
+  );
 
   const insertQuestions = useCallback(
     (inserted: QuizQuestion[], insertedStimuli: QuizStimulus[]) => {
@@ -464,7 +499,11 @@ export function useQuizEditorState({
     };
     setSections((prev) => [...prev, section]);
     setOrder((prev) => {
-      const at = prev.findIndex((e) => e.id === selectedIdRef.current);
+      const at = sectionInsertIndex(
+        prev,
+        questionsRef.current,
+        selectedIdRef.current
+      );
       const entry = { kind: 'section' as const, id: section.id };
       return at === -1
         ? [...prev, entry]
@@ -780,6 +819,8 @@ export function useQuizEditorState({
     addQuestion,
     deleteQuestion,
     duplicateQuestion,
+    addPart,
+    unlinkQuestionPart,
     reorderQuestions,
     bankSlots,
     order,

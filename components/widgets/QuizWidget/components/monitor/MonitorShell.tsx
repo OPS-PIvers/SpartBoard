@@ -54,6 +54,7 @@ import {
 import { useDashboard } from '@/context/useDashboard';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useClickOutside } from '@/hooks/useClickOutside';
+import { questionPartLabels, questionRef } from '@/utils/quizPartGroups';
 import { logError } from '@/utils/logError';
 import { attemptLabel } from './deleteAttemptMenu';
 import { deleteQuizAttempt } from '@/utils/deleteQuizAttempt';
@@ -1438,10 +1439,16 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
   const boardView = config.monitorBoardView ?? true;
 
   const onHome = screen.name === 'home';
+  const screenPartLabel =
+    screen.name === 'question'
+      ? questionPartLabels(quizData.questions).get(
+          quizData.questions[screen.index]?.id ?? ''
+        )
+      : undefined;
   const headerTitle = onHome
     ? session.quizTitle || quizData.title
     : screen.name === 'question'
-      ? `Q${screen.index + 1} results`
+      ? `${questionRef(screen.index + 1, screenPartLabel)} results`
       : SCREEN_TITLES[screen.name];
 
   return (
@@ -1869,6 +1876,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
             session={session}
             question={quizData.questions[screen.index]}
             index={screen.index}
+            partLabel={screenPartLabel}
             responses={responses}
             fibGrading={fibGrading}
           />

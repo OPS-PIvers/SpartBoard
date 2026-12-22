@@ -158,6 +158,8 @@ const TYPE_BOUND_EXTRAS = [
   'paperBoxStyle',
   'paperBoxImage',
   'paperOwnTest',
+  'orderingCredit',
+  'selectCount',
 ] as const;
 
 const FIB_BLANK_SEP = '\u001F';
@@ -665,6 +667,40 @@ export function buildSearchText(questions: StoredQuestion[]): string {
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .slice(0, 2000);
+}
+
+const PART_A_GATED_TYPES: ReadonlySet<string> = new Set([
+  'MC',
+  'MA',
+  'Matching',
+  'Ordering',
+  'Categorize',
+  'FIB',
+]);
+
+export function tidyStructuredFields(
+  questions: StoredQuestion[]
+): StoredQuestion[] {
+  const members = new Map<unknown, number>();
+  for (const q of questions)
+    if (q.partGroup)
+      members.set(q.partGroup, (members.get(q.partGroup) ?? 0) + 1);
+  return questions.map((q) => {
+    const out = { ...q };
+    if (q.partGroup && members.get(q.partGroup) === 1) {
+      delete out.partGroup;
+      delete out.needsPartA;
+    } else if (q.needsPartA && !PART_A_GATED_TYPES.has(q.type)) {
+      delete out.needsPartA;
+    }
+    if (typeof q.selectCount === 'number') {
+      const options =
+        (q.correctAnswer ?? '').split('|').filter((s) => s.trim()).length +
+        (q.incorrectAnswers ?? []).filter((s) => s.trim()).length;
+      if (q.type !== 'MA' || q.selectCount > options) delete out.selectCount;
+    }
+    return out;
+  });
 }
 
 export function reconcileQuestionOrder(

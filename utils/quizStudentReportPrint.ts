@@ -1,3 +1,4 @@
+import { PART_GATE_NOTE } from '@/utils/quizPartGroups';
 import { splitPictureLabels } from './quizAnswerImages';
 import { plainMathText, promptPrintHtml } from './promptMath';
 import {
@@ -111,6 +112,14 @@ const STYLES = `
   td.pct { text-align: right; white-space: nowrap; }
 `;
 
+const linePartHtml = (line: StudentQuestionLine): string =>
+  line.partLabel
+    ? `<div style="font-weight:bold">${escapeHtml(line.partLabel)}</div>`
+    : '';
+
+const gateLineHtml = (line: StudentQuestionLine): string =>
+  line.partGateClosed ? `<div class="key">${PART_GATE_NOTE}</div>` : '';
+
 export function buildStudentReportHtml(job: StudentReportJob): string {
   const { drilldown } = job;
   const scoreLine =
@@ -131,7 +140,7 @@ export function buildStudentReportHtml(job: StudentReportJob): string {
         job.includeCorrectAnswers && showsMissedKey(line)
           ? `<div class="key">Correct answer: ${answerTextHtml(line.correctAnswerText ?? '', line)}</div>`
           : '';
-      return `<li><span class="num">Q${line.number}</span><div><div class="text">${promptPrintHtml(line.text)}</div>${answer}${key}</div><div class="mark">${markLabel(line)}${pts}</div></li>`;
+      return `<li><span class="num">Q${line.number}</span><div>${linePartHtml(line)}<div class="text">${promptPrintHtml(line.text)}</div>${answer}${key}${gateLineHtml(line)}</div><div class="mark">${markLabel(line)}${pts}</div></li>`;
     })
     .join('');
 
@@ -705,7 +714,7 @@ function studentReport(
             job.stimuli.filter((s) => line.stimulusIds?.includes(s.id))
           )}<div class="text">${promptPrintHtml(line.text)}</div>`
         : '';
-      return `${stim}<li data-unit><span class="qn">${line.number}.</span><div>${text}${answerBlock(line, student, options, job.writtenMode, job.imageMarkup, job.compactMarks)}${explanationHtml(line, options)}</div>${markCell(line, options)}</li>`;
+      return `${stim}<li data-unit><span class="qn">${line.number}.</span><div>${linePartHtml(line)}${text}${answerBlock(line, student, options, job.writtenMode, job.imageMarkup, job.compactMarks)}${gateLineHtml(line)}${explanationHtml(line, options)}</div>${markCell(line, options)}</li>`;
     })
     .join('');
   const questions =

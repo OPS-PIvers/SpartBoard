@@ -298,6 +298,9 @@ interface KeyQuestion {
   wordBank?: unknown;
   wordBankReuse?: unknown;
   promptAudio?: unknown;
+  partGroup?: unknown;
+  needsPartA?: unknown;
+  selectCount?: unknown;
 }
 
 function publicPromptAudio(raw: unknown): Record<string, unknown> | null {
@@ -483,6 +486,10 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
   const promptAudio = publicPromptAudio(q.promptAudio);
   if (promptAudio) base.promptAudio = promptAudio;
   if (keepsOptionOrder(q)) base.keepOptionOrder = true;
+  if (typeof q.partGroup === 'string' && q.partGroup) {
+    base.partGroup = q.partGroup;
+    if (q.needsPartA === true) base.needsPartA = true;
+  }
   if (q.type === 'MC') {
     const english = [q.correctAnswer ?? '', ...(q.incorrectAnswers ?? [])];
     const options = english.filter(Boolean);
@@ -504,6 +511,13 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
     base.choices = choices;
     const images = imagesForLabels(choices, q.answerImages);
     if (images) base.choiceImages = images;
+    if (
+      typeof q.selectCount === 'number' &&
+      Number.isInteger(q.selectCount) &&
+      q.selectCount >= 1 &&
+      q.selectCount <= choices.length
+    )
+      base.selectCount = q.selectCount;
   } else if (q.type === 'Matching') {
     const pairs = (q.correctAnswer ?? '').split('|').map((p) => {
       const sep = p.indexOf(':');

@@ -9,6 +9,7 @@ import { ChevronRight, Lock } from 'lucide-react';
 import { tourFieldAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { QuizSession, QuizData, QuizResponse, QuizQuestion } from '@/types';
 import { gradeAnswer } from '@/hooks/useQuizSession';
+import { questionPartLabels, questionRef } from '@/utils/quizPartGroups';
 import {
   fibAcceptedAnswers,
   servedLocaleForResponse,
@@ -117,19 +118,22 @@ export const QuestionResults: React.FC<QuestionResultsProps> = ({
   quizData,
   responses,
   onOpenQuestion,
-}) => (
-  <ItemResultsList
-    items={quizData.questions.map((q, i) => ({
-      id: q.id,
-      label: `Q${i + 1}`,
-      text: promptLabel(q),
-      answered: responses.filter((r) =>
-        r.answers.some((a) => a.questionId === q.id)
-      ).length,
-    }))}
-    onOpen={onOpenQuestion}
-  />
-);
+}) => {
+  const parts = questionPartLabels(quizData.questions);
+  return (
+    <ItemResultsList
+      items={quizData.questions.map((q, i) => ({
+        id: q.id,
+        label: questionRef(i + 1, parts.get(q.id)),
+        text: promptLabel(q),
+        answered: responses.filter((r) =>
+          r.answers.some((a) => a.questionId === q.id)
+        ).length,
+      }))}
+      onOpen={onOpenQuestion}
+    />
+  );
+};
 
 export const ItemDetailView: React.FC<{
   heading: string;
@@ -219,6 +223,7 @@ interface QuestionDetailProps {
   session: QuizSession;
   question: QuizQuestion;
   index: number;
+  partLabel?: string;
   responses: QuizResponse[];
   fibGrading?: FibGradingContext | null;
 }
@@ -227,6 +232,7 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
   session,
   question,
   index,
+  partLabel,
   responses,
   fibGrading,
 }) => {
@@ -280,7 +286,11 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
         cqScaled
       />
       <ItemDetailView
-        heading={`Question ${index + 1}`}
+        heading={
+          partLabel
+            ? `Question ${index + 1} ${partLabel}`
+            : `Question ${index + 1}`
+        }
         text={promptLabel(question)}
         totalAnswered={totalAnswered}
         rows={rows}

@@ -1,4 +1,5 @@
 import { formatScore } from '@/utils/formatScore';
+import { questionPartLabels, questionRef } from '@/utils/quizPartGroups';
 import { plainMathText, plainPromptText } from '@/utils/promptMath';
 import type {
   StaffResponseFields,
@@ -73,6 +74,7 @@ export interface ExportableResponse extends StaffResponseFields {
 export interface ExportableQuestion {
   id: string;
   text: string;
+  partGroup?: string;
   points?: number;
   rubricSnapshot?: Rubric;
   modifiedRubricSnapshot?: Rubric;
@@ -221,6 +223,7 @@ export function buildResultsSheetData<
     questions.filter((q) => q.rubricSnapshot).map((q) => q.id)
   );
 
+  const partLabels = questionPartLabels(questions);
   const headers = [
     'Timestamp',
     'Teacher',
@@ -238,7 +241,7 @@ export function buildResultsSheetData<
     'Submitted At',
     ...questions.flatMap((q, i) => {
       const cols = [
-        `Q${i + 1} (${q.points ?? 1}pt): ${plainPromptText(q.text).substring(0, 40)}`,
+        `${questionRef(i + 1, partLabels.get(q.id))} (${q.points ?? 1}pt): ${plainPromptText(q.text).substring(0, 40)}`,
       ];
       if (formatAnswer) cols.push(answerColumnHeader(i + 1));
       if (rubricQuestionIds.has(q.id) && q.rubricSnapshot) {

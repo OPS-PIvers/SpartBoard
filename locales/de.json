@@ -2253,6 +2253,15 @@
     "noteOwnWork": "Schau nur auf deine eigene Arbeit",
     "noteKeepGoing": "Mach weiter"
   },
+  "quizItemParts": {
+    "label": "Teil {{letter}}",
+    "backToA": "Zurück zu Teil A",
+    "yourAnswer": "Deine Antwort:",
+    "selectN": "Wähle {{n}} aus",
+    "selectFull": "Du hast schon {{n}} ausgewählt. Wähle eine ab, um deine Antwort zu ändern.",
+    "gateNote": "Teil A muss richtig sein, damit diese Punkte zählen.",
+    "questionN": "Frage {{n}}, Teil {{letter}}"
+  },
   "quizReview": {
     "reviewButton": "ÜBERPRÜFEN",
     "reviewLink": "Überprüfen",

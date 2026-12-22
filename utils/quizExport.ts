@@ -1,3 +1,5 @@
+import { questionPartLabels } from '@/utils/quizPartGroups';
+import { printedSelectCount } from '@/utils/quizSelectCount';
 import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
 import { flattenPassage } from './quizPassage';
 import type { QuizData, QuizQuestion, QuizStimulus } from '@/types';
@@ -49,6 +51,7 @@ export interface QuizExportOptions {
 export interface QuizExportQuestion {
   id: string;
   number: number;
+  partLabel?: string;
   type: QuizQuestion['type'];
   typeLabel: string;
   text: string;
@@ -133,7 +136,8 @@ function fibLines(q: QuizQuestion): string[] | undefined {
 export function quizExportQuestion(
   q: QuizQuestion,
   number: number,
-  section?: string
+  section?: string,
+  partLabel?: string
 ): QuizExportQuestion {
   const base = {
     id: q.id,
@@ -144,6 +148,7 @@ export function quizExportQuestion(
     points: q.points ?? 1,
     ...(q.explanation?.trim() ? { explanation: q.explanation.trim() } : {}),
     ...(section ? { section } : {}),
+    ...(partLabel ? { partLabel } : {}),
   };
   switch (q.type) {
     case 'MC': {
@@ -157,6 +162,7 @@ export function quizExportQuestion(
       };
     }
     case 'MA': {
+      const { selectCount } = printedSelectCount(q);
       const rows = rowsFromQuestion(q);
       const texts = rows.map((r) => r.text);
       const choices =
@@ -166,7 +172,9 @@ export function quizExportQuestion(
       const pictures = choicePicturesFor(q, choices);
       return {
         ...base,
-        instruction: 'Select all that apply.',
+        instruction: selectCount
+          ? `Select ${selectCount}.`
+          : 'Select all that apply.',
         choices,
         ...(pictures ? { choicePictures: pictures } : {}),
         answer: lettered(
@@ -255,6 +263,9 @@ export function quizExportItems(quiz: QuizData): QuizExportItem[] {
   for (const q of quiz.questions)
     if (!listed.has(q.id)) order.push({ kind: 'question', id: q.id });
 
+  const partLabels = questionPartLabels(
+    order.flatMap((e) => (e.kind === 'question' ? (byId.get(e.id) ?? []) : []))
+  );
   const out: QuizExportItem[] = [];
   let number = 0;
   let section: string | undefined;
@@ -279,7 +290,7 @@ export function quizExportItems(quiz: QuizData): QuizExportItem[] {
       number += 1;
       out.push({
         kind: 'question',
-        question: quizExportQuestion(q, number, section),
+        question: quizExportQuestion(q, number, section, partLabels.get(q.id)),
       });
     } else {
       const slot = slots.get(entry.id);
@@ -327,6 +338,9 @@ const lettersHtml = (
     )
     .join('')}</ol>`;
 
+const partHtml = (q: QuizExportQuestion): string =>
+  q.partLabel ? `<p class="part">${escapeHtml(q.partLabel)}</p>` : '';
+
 function questionHtml(
   q: QuizExportQuestion,
   placed: PrintedQuestionStimuli | undefined
@@ -359,7 +373,7 @@ function questionHtml(
   )
     ? ' class="tall"'
     : '';
-  return `<li${tall}><span class="num">${q.number}.</span><div>${placed?.excerpt ?? ''}<div class="text">${promptPrintHtml(q.text)}</div>${stimuli}${uses}${instruction}${lines}${body}</div></li>`;
+  return `<li${tall}><span class="num">${q.number}.</span><div>${partHtml(q)}${placed?.excerpt ?? ''}<div class="text">${promptPrintHtml(q.text)}</div>${stimuli}${uses}${instruction}${lines}${body}</div></li>`;
 }
 
 function answerKeyHtml(questions: readonly QuizExportQuestion[]): string {
@@ -370,7 +384,7 @@ function answerKeyHtml(questions: readonly QuizExportQuestion[]): string {
         ? escapeHtml(q.answer)
         : why || '<span class="muted">No answer key</span>';
       const extra = q.answer && why ? `<p class="why">${why}</p>` : '';
-      return `<li><span class="num">${q.number}.</span><div><div class="text">${main}</div>${extra}</div></li>`;
+      return `<li><span class="num">${q.number}.</span><div>${partHtml(q)}<div class="text">${main}</div>${extra}</div></li>`;
     })
     .join('')}</ol></div>`;
 }
@@ -491,7 +505,7 @@ export function buildQuizExportCsv(
       .filter(Boolean)
       .join('\n\n');
     return [
-      String(q.number),
+      q.partLabel ? `${q.number} ${q.partLabel}` : String(q.number),
       q.section ?? '',
       q.typeLabel,
       plainPromptText(q.text),

@@ -273,4 +273,49 @@ describe('QuizEditorModal isDirty', () => {
       )
     ).toBeNull();
   });
+
+  const partsQuiz: QuizData = {
+    ...fakeQuiz,
+    questions: [
+      { ...fakeQuiz.questions[0], id: 'a', partGroup: 'g' },
+      {
+        ...fakeQuiz.questions[0],
+        id: 'b',
+        text: 'Which detail supports it?',
+        partGroup: 'g',
+        needsPartA: true,
+      },
+    ],
+  };
+
+  it('keeps a linked question editable with the flag off, and notices the gate change', () => {
+    render(
+      <QuizEditorModal
+        isOpen
+        quiz={partsQuiz}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+    fireEvent.click(
+      within(screen.getByTestId('context-pane')).getByText(
+        'Which detail supports it?'
+      )
+    );
+    expect(dirtyAttr()).toBe('false');
+    fireEvent.click(screen.getByLabelText('Only scores if Part A is correct'));
+    expect(dirtyAttr()).toBe('true');
+  });
+
+  it('offers no parts on a plain question with the flag off', () => {
+    render(
+      <QuizEditorModal
+        isOpen
+        quiz={fakeQuiz}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+    expect(screen.queryByRole('button', { name: /Add Part/ })).toBeNull();
+  });
 });

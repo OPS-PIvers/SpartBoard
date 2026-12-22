@@ -6,6 +6,7 @@ import {
   clearSatisfiedNeedsKey,
   normalizeContent,
   reconcileQuestionOrder,
+  tidyStructuredFields,
   toFriendlyQuestion,
   toStoredQuestion,
   type FriendlyQuestion,
@@ -660,5 +661,81 @@ describe('modified wording levels', () => {
         existing
       )
     ).toThrow(/random-number/);
+  });
+});
+
+describe('structured question fields', () => {
+  const partB: StoredQuestion = {
+    id: 'b',
+    timeLimit: 0,
+    text: 'Which details support it?',
+    type: 'MA',
+    correctAnswer: 'x|y',
+    incorrectAnswers: ['z'],
+    partGroup: 'g',
+    needsPartA: true,
+    selectCount: 2,
+  };
+  const partA: StoredQuestion = {
+    ...partB,
+    id: 'a',
+    type: 'MC',
+    correctAnswer: 'x',
+    incorrectAnswers: ['y'],
+    needsPartA: undefined,
+    selectCount: undefined,
+  };
+
+  it('keeps part, gate and selection fields through an edit', () => {
+    const friendly = toFriendlyQuestion(partB);
+    expect(store({ ...friendly, text: 'New words' }, partB)).toMatchObject({
+      partGroup: 'g',
+      needsPartA: true,
+      selectCount: 2,
+    });
+  });
+
+  it('keeps the ordering credit choice and drops it on a type change', () => {
+    const ordering: StoredQuestion = {
+      id: 'o',
+      timeLimit: 0,
+      text: 'Order these',
+      type: 'Ordering',
+      correctAnswer: 'a|b|c',
+      incorrectAnswers: [],
+      allowPartialCredit: true,
+      orderingCredit: 'position',
+    };
+    const friendly = toFriendlyQuestion(ordering);
+    expect(store(friendly, ordering).orderingCredit).toBe('position');
+    const changed = store(
+      {
+        type: 'multiple_choice',
+        text: 'Order these',
+        correct_answer: 'a',
+        incorrect_answers: ['b'],
+      },
+      ordering
+    );
+    expect(changed).not.toHaveProperty('orderingCredit');
+  });
+
+  it('tidies fields that no longer fit', () => {
+    expect(tidyStructuredFields([partA, partB])[1]).toMatchObject({
+      partGroup: 'g',
+      needsPartA: true,
+      selectCount: 2,
+    });
+    const [lone] = tidyStructuredFields([partB]);
+    expect(lone).not.toHaveProperty('partGroup');
+    expect(lone).not.toHaveProperty('needsPartA');
+    const [, free] = tidyStructuredFields([
+      partA,
+      { ...partB, type: 'free-response' },
+    ]);
+    expect(free).not.toHaveProperty('needsPartA');
+    expect(free).not.toHaveProperty('selectCount');
+    const [, few] = tidyStructuredFields([partA, { ...partB, selectCount: 5 }]);
+    expect(few).not.toHaveProperty('selectCount');
   });
 });

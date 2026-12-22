@@ -1197,6 +1197,28 @@ describe('findAnswerField', () => {
 });
 
 describe('publicQuestionFromKey', () => {
+  it('serves linked parts and the selection limit without the key', () => {
+    const q = {
+      id: 'b',
+      type: 'MA',
+      text: 'Which details?',
+      correctAnswer: 'x|y',
+      incorrectAnswers: ['z'],
+      partGroup: 'g',
+      needsPartA: true,
+      selectCount: 2,
+    };
+    expect(publicQuestionFromKey(q)).toMatchObject({
+      partGroup: 'g',
+      needsPartA: true,
+      selectCount: 2,
+    });
+    expect(publicQuestionFromKey(q)).not.toHaveProperty('correctAnswer');
+    expect(publicQuestionFromKey({ ...q, selectCount: 9 })).not.toHaveProperty(
+      'selectCount'
+    );
+  });
+
   it('carries a recorded prompt and drops a malformed one', () => {
     const audio = {
       driveFileId: 'f1',

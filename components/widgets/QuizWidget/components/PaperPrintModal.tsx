@@ -171,6 +171,8 @@ import {
   sessionSectionsFor,
 } from '@/utils/quizSections';
 import { compareLastFirst, lastFirst } from '@/utils/studentName';
+import { printedSelectCount } from '@/utils/quizSelectCount';
+import { partLetters } from '@/utils/quizPartGroups';
 import { buildPrintStudentTree } from '@/utils/quizResultsPrintTree';
 import { PrintStudentTree, type PrintTreeStudent } from './PrintStudentTree';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -1081,6 +1083,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
             group: undefined,
           }));
       const printedIds = printed.map((r) => r.questionId);
+      const parts = partLetters(
+        printedIds.flatMap((id) => questionsById.get(id) ?? [])
+      );
       const headed = new Set<string>();
       const placed = attachPaperTestStimuli(
         printed,
@@ -1146,6 +1151,8 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
                 }
               : choicePictureFields(q, choices)),
             ...(r.written ? { written: true } : {}),
+            ...(parts.has(q.id) ? { part: parts.get(q.id) } : {}),
+            ...printedSelectCount(q),
             ...(heading ? { section: heading } : {}),
             ...placed.questions.get(q.id),
           },

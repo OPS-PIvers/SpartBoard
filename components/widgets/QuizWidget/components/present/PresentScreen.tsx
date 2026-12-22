@@ -11,6 +11,7 @@ import { PresentPacedReview } from './PresentPacedReview';
 import { PresentSelfPaced } from './PresentSelfPaced';
 import { PresentPaused } from './PresentPaused';
 import { PresentEnded } from './PresentEnded';
+import { questionPartLabels } from '@/utils/quizPartGroups';
 import { boardRankRows } from '@/utils/reviewLaunch';
 import {
   DARK_PRESENT_THEME,
@@ -81,6 +82,10 @@ export const PresentScreen: React.FC<PresentScreenProps> = ({
     (session.showCorrectOnBoard ?? false) &&
     !!currentQ &&
     !!session.revealedAnswers?.[currentQ.id];
+
+  const partLabel =
+    currentQ &&
+    questionPartLabels(session.publicQuestions ?? []).get(currentQ.id);
 
   const onBoard = !!gameBoard && session.status === 'active';
   let body: React.ReactNode;
@@ -172,6 +177,7 @@ export const PresentScreen: React.FC<PresentScreenProps> = ({
                 style={{ fontSize: 'clamp(0.7rem, 1.3vw, 1.2rem)' }}
               >
                 Q{session.currentQuestionIndex + 1} of {session.totalQuestions}
+                {partLabel && ` · ${partLabel}`}
               </p>
             )}
           </header>

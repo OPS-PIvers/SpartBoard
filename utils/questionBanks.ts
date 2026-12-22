@@ -10,6 +10,7 @@ import {
   type QuizSessionBankSlot,
   type QuizStimulus,
 } from '@/types';
+import { withoutPartFields } from '@/utils/quizPartEditing';
 
 export type BankContent = Pick<
   QuestionBankData,
@@ -97,7 +98,7 @@ export function copyBankQuestions(
   const questions: QuizQuestion[] = [];
   for (const q of bank.questions) {
     if (!wanted.has(q.id)) continue;
-    const copy: QuizQuestion = { ...q, id: newId() };
+    const copy: QuizQuestion = { ...withoutPartFields(q), id: newId() };
     const targets = mergeTargets(q.targets, bank.targets);
     if (targets) copy.targets = targets;
     else delete copy.targets;
@@ -310,7 +311,7 @@ export function resolveQuizAssignment(
     )) {
       if (usedIds.has(source.id)) continue;
       usedIds.add(source.id);
-      const frozen: QuizQuestion = { ...source, points };
+      const frozen: QuizQuestion = { ...withoutPartFields(source), points };
       const targets = mergeTargets(source.targets, bank.targets);
       if (targets) frozen.targets = targets;
       else delete frozen.targets;

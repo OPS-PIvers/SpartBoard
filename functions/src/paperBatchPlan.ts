@@ -29,6 +29,8 @@ export interface PaperQuestion {
   id: string;
   type: string;
   text?: string;
+  partGroup?: string;
+  selectCount?: number;
   correctAnswer: string;
   incorrectAnswers?: string[];
   optionOrder?: number[];

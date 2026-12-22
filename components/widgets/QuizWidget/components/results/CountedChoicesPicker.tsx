@@ -3,6 +3,7 @@ import { Check, ChevronDown } from 'lucide-react';
 import { CellPopover } from '@/components/admin/Organization/components/primitives';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { plainPromptText } from '@/utils/promptMath';
+import { questionRef } from '@/utils/quizPartGroups';
 
 const SMALL_TEXT = {
   fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
@@ -15,6 +16,7 @@ const SMALL_ICON = {
 export interface CountedChoiceOption {
   questionId: string;
   number: number;
+  partLabel?: string;
   text: string;
 }
 
@@ -43,7 +45,7 @@ export const CountedChoicesPicker: React.FC<{
   const label = `${sectionTitle || 'Section'}: answered ${options.length}, ${count} count`;
   const numbers = options
     .filter((o) => counted.includes(o.questionId))
-    .map((o) => `Q${o.number}`)
+    .map((o) => questionRef(o.number, o.partLabel))
     .join(', ');
 
   const save = async (next: string[] | null) => {
@@ -121,7 +123,9 @@ export const CountedChoicesPicker: React.FC<{
                 <span className="w-4 shrink-0 text-brand-blue-primary">
                   {on && <Check size={16} aria-hidden />}
                 </span>
-                <span className="shrink-0 tabular-nums">Q{o.number}</span>
+                <span className="shrink-0 tabular-nums">
+                  {questionRef(o.number, o.partLabel)}
+                </span>
                 <span className="flex-1 truncate font-normal text-slate-600">
                   {plainPromptText(o.text)}
                 </span>

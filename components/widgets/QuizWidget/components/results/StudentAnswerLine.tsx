@@ -29,6 +29,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import { placeOrderingAnswer } from '@/utils/quizOrderingPlacement';
 import { AnswerPictureText } from '@/components/quiz/AnswerPictureText';
 import type { AnswerPicture } from '@/utils/quizAnswerImages';
+import { PART_GATE_NOTE, questionRef } from '@/utils/quizPartGroups';
 
 const NO_PICTURES: ReadonlyMap<string, AnswerPicture> = new Map();
 const PICTURE_SIZE = 'min(40px, 10cqmin)';
@@ -247,7 +248,7 @@ export const StudentAnswerLine: React.FC<{
           className="font-sans font-semibold text-brand-blue-primary tabular-nums shrink-0"
           style={BODY_TEXT}
         >
-          Q{line.number}
+          {questionRef(line.number, line.partLabel)}
         </span>
         <p
           className="font-sans font-medium text-brand-gray-darkest flex-1 min-w-0 wrap-break-word"
@@ -259,7 +260,7 @@ export const StudentAnswerLine: React.FC<{
           <button
             type="button"
             onClick={onOpenGrader}
-            aria-label={`Grade Q${line.number}: ${plainPromptText(line.text)}`}
+            aria-label={`Grade ${questionRef(line.number, line.partLabel)}: ${plainPromptText(line.text)}`}
             {...tourFieldAttr(
               'quiz-grading.answer-grade',
               'quiz',
@@ -284,7 +285,7 @@ export const StudentAnswerLine: React.FC<{
           <button
             type="button"
             onClick={onCountInstead}
-            aria-label={`Count Q${line.number} instead`}
+            aria-label={`Count ${questionRef(line.number, line.partLabel)} instead`}
             {...tourFieldAttr(
               'quiz-results.count-instead',
               'quiz',
@@ -301,7 +302,7 @@ export const StudentAnswerLine: React.FC<{
             type="button"
             onClick={onAccept}
             disabled={accepting}
-            aria-label={`Accept this answer for Q${line.number}`}
+            aria-label={`Accept this answer for ${questionRef(line.number, line.partLabel)}`}
             title="Counts this answer as correct for every student."
             {...tourFieldAttr(
               'quiz-results.accept-answer',
@@ -391,6 +392,7 @@ export const StudentAnswerLine: React.FC<{
         {!orderSpots && showsMissedKey(line) && translatedKey && (
           <Field label={translatedKey.label}>{translatedKey.text}</Field>
         )}
+        {line.partGateClosed && <Field label="Points">{PART_GATE_NOTE}</Field>}
         {comment && <Field label="Comment">{comment}</Field>}
         {rubricRows.map((row) => (
           <Field key={row.id} label={row.name}>

@@ -146,6 +146,7 @@ export interface PaperGroupText {
   options: readonly string[];
   terms?: readonly string[];
   partChoices?: readonly number[];
+  selectCount?: number;
   pictures?: readonly (ChoicePicture | null)[];
   termPictures?: readonly (ChoicePicture | null)[];
   stimulus?: SheetStimulusBlock;
@@ -458,6 +459,7 @@ function groupRowHtml(
           unusedLetters:
             !text?.partChoices && (text?.terms?.length ?? choices) < choices,
           ...(group === 'blank' ? { parts: text?.terms?.length ?? 1 } : {}),
+          ...(text?.selectCount ? { selectCount: text.selectCount } : {}),
         })
       )}</div>`
     );

@@ -3848,6 +3848,15 @@
     "noteOwnWork": "Eyes on your own work",
     "noteKeepGoing": "Keep going"
   },
+  "quizItemParts": {
+    "label": "Part {{letter}}",
+    "backToA": "Back to Part A",
+    "yourAnswer": "Your answer:",
+    "selectN": "Select {{n}}",
+    "selectFull": "You already selected {{n}}. Unselect one to change your answer.",
+    "gateNote": "Part A must be correct to earn these points.",
+    "questionN": "Question {{n}}, Part {{letter}}"
+  },
   "quizReview": {
     "reviewButton": "REVIEW",
     "reviewLink": "Review",
