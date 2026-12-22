@@ -2,6 +2,8 @@ import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { subShareContentId } from '@/utils/subShareContent';
+import { resolveQuizAssignContent } from '@/utils/quizAssignBankDraw';
+import type { BankContent } from '@/utils/questionBanks';
 import { sessionSectionsFor } from '@/utils/quizSections';
 import { RUNS_COLLECTION, runIdFor } from '@/utils/projectRunWrites';
 import { normalizeActivityWallLibraryEntry } from '@/utils/activityWallNormalize';
@@ -79,6 +81,10 @@ export interface SubShareBundleServices {
     timeMax: string
   ) => Promise<CalendarEvent[]>;
   loadQuiz?: (driveFileId: string) => Promise<QuizData>;
+  loadBankContentsForQuiz?: (
+    quiz: Pick<QuizData, 'bankSlots'>
+  ) => Promise<Map<string, BankContent>>;
+  saveDriveSnapshot?: (quiz: QuizData) => Promise<string>;
   loadVideoActivity?: (driveFileId: string) => Promise<VideoActivityData>;
   loadGuidedLearningSet?: (driveFileId: string) => Promise<GuidedLearningSet>;
 }
@@ -394,32 +400,53 @@ function openQuizIds(board: Dashboard): string[] {
   return ids;
 }
 
+const MAX_BANK_QUIZ_BYTES = 900_000;
+
+const noBankReader = (): Promise<never> =>
+  Promise.reject(new Error('no Drive reader for question banks'));
+
 async function bundleQuiz(
   hostUid: string,
   quizId: string,
-  loadQuiz: NonNullable<SubShareBundleServices['loadQuiz']>
+  loadQuiz: NonNullable<SubShareBundleServices['loadQuiz']>,
+  services: SubShareBundleServices
 ): Promise<SubShareQuizPayload> {
   const snap = await getDoc(doc(db, 'users', hostUid, 'quizzes', quizId));
   if (!snap.exists()) throw new Error('quiz not found');
   const meta = snap.data() as Partial<QuizMetadata>;
   if (!meta.driveFileId) throw new Error('quiz has no Drive file');
   const data = await loadQuiz(meta.driveFileId);
-  const questions = data.questions ?? [];
-  const sessionSections = sessionSectionsFor({
-    questions,
-    order: data.order,
-    sections: data.sections,
-  });
+  const { questions, stimuli, bankSlots, resolvedDriveFileId } =
+    await resolveQuizAssignContent(
+      { ...data, questions: data.questions ?? [] },
+      meta.driveFileId,
+      {
+        loadBankContentsForQuiz:
+          services.loadBankContentsForQuiz ?? noBankReader,
+        saveDriveSnapshot: services.saveDriveSnapshot ?? noBankReader,
+      }
+    );
+  const sessionSections = sessionSectionsFor(
+    { questions, order: data.order, sections: data.sections },
+    bankSlots
+  );
   const quiz: SubShareQuizView = {
     id: snap.id,
     title: data.title ?? meta.title ?? 'Quiz',
     questions,
     createdAt: data.createdAt ?? meta.createdAt ?? 0,
     updatedAt: data.updatedAt ?? meta.updatedAt ?? 0,
-    ...(data.stimuli ? { stimuli: data.stimuli } : {}),
+    ...(stimuli ? { stimuli } : {}),
     ...(data.language ? { language: data.language } : {}),
     ...(sessionSections.length ? { sessionSections } : {}),
+    ...(bankSlots?.length ? { sessionBankSlots: bankSlots } : {}),
+    ...(resolvedDriveFileId ? { resolvedDriveFileId } : {}),
   };
+  if (
+    bankSlots?.length &&
+    new TextEncoder().encode(JSON.stringify(quiz)).length > MAX_BANK_QUIZ_BYTES
+  )
+    throw new Error('quiz and its question banks are too large to share');
   return { quiz };
 }
 
@@ -740,7 +767,12 @@ export async function bundleSubShareContent({
       done.add(contentId);
       try {
         if (!services?.loadQuiz) throw new Error('no Drive reader for quizzes');
-        const payload = await bundleQuiz(hostUid, id, services.loadQuiz);
+        const payload = await bundleQuiz(
+          hostUid,
+          id,
+          services.loadQuiz,
+          services
+        );
         keys.push({
           id: contentId,
           doc: { kind: 'quiz', itemId: id, bundledAt, payload },

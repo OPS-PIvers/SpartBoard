@@ -27,6 +27,7 @@ import {
 } from './guidedLearningPublicStep';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { refusedClassTargets } from './verifiedClassList';
+import { parseBankSlots, type BankSlot } from './quizBankDraw';
 import { quizJoinCodeOwner } from './quizJoinCodeOwner';
 
 const LAUNCHABLE_KINDS = [
@@ -582,6 +583,22 @@ export function publicQuestionsFromKey(
   }
   if (out.length === 0) denied('The shared quiz has no usable questions.');
   return out;
+}
+
+export function sessionBankSlotsFromKey(
+  raw: unknown,
+  publicQuestions: readonly Record<string, unknown>[]
+): BankSlot[] {
+  const known = new Set(publicQuestions.map((q) => q.id));
+  const claimed = new Set<string>();
+  return parseBankSlots(raw).flatMap((slot) => {
+    const poolQuestionIds = [...new Set(slot.poolQuestionIds)].filter(
+      (id) => known.has(id) && !claimed.has(id)
+    );
+    for (const id of poolQuestionIds) claimed.add(id);
+    const count = Math.min(slot.count, poolQuestionIds.length);
+    return count > 0 ? [{ ...slot, count, poolQuestionIds }] : [];
+  });
 }
 
 export function sessionSectionsFromKey(
@@ -1434,6 +1451,8 @@ export async function handleLaunchSubAssignment(
           stimuli?: unknown;
           language?: string;
           sessionSections?: unknown;
+          sessionBankSlots?: unknown;
+          resolvedDriveFileId?: unknown;
         };
       }
     | undefined;
@@ -1481,12 +1500,26 @@ export async function handleLaunchSubAssignment(
     keyQuiz.sessionSections,
     publicQuestions
   );
+  const bankSlots = sessionBankSlotsFromKey(
+    keyQuiz.sessionBankSlots,
+    publicQuestions
+  );
+  const pooledCount = bankSlots.reduce(
+    (sum, slot) => sum + slot.poolQuestionIds.length,
+    0
+  );
+  const drawnCount = bankSlots.reduce((sum, slot) => sum + slot.count, 0);
+  const resolvedDriveFileId =
+    bankSlots.length > 0 && isDriveFileId(keyQuiz.resolvedDriveFileId)
+      ? keyQuiz.resolvedDriveFileId
+      : null;
   const content = {
     code,
     quizId: itemId,
     quizTitle,
     publicQuestions,
-    totalQuestions: publicQuestions.length,
+    totalQuestions: publicQuestions.length - pooledCount + drawnCount,
+    ...(bankSlots.length > 0 ? { bankSlots } : {}),
     mediaResponseEnabled: false,
     showLearningTargets: false,
     ...(stimulusQuotesOn ? { allowStimulusQuotes: true } : {}),
@@ -1526,7 +1559,8 @@ export async function handleLaunchSubAssignment(
     id: sessionId,
     quizId: itemId,
     quizTitle,
-    quizDriveFileId,
+    quizDriveFileId: resolvedDriveFileId ?? quizDriveFileId,
+    ...(resolvedDriveFileId ? { resolvedDriveFileId } : {}),
     code,
     targetMode: 'class',
     mediaResponseEnabled: false,

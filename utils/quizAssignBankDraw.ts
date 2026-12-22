@@ -20,6 +20,16 @@ import { fibBlankCount } from '@/utils/quizFibBlanks';
 import { logError } from '@/utils/logError';
 import { multiAnswerCorrectOptions } from '@/utils/quizMultiAnswer';
 
+export function assignSnapshotOf(quiz: QuizData, now: number): QuizData {
+  return {
+    ...quiz,
+    id: crypto.randomUUID(),
+    title: `${quiz.title} (assigned ${new Date(now).toLocaleDateString()})`,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
 export interface QuizAssignContent {
   questions: QuizQuestion[];
   stimuli?: QuizStimulus[];
