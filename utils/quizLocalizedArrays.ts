@@ -1,11 +1,13 @@
 import type { LocalizedQuestionStrings, QuizPublicQuestion } from '@/types';
 
-export type ReindexableField = 'choices' | 'matchingRight' | 'orderingItems';
+export type ReindexableField =
+  'choices' | 'matchingRight' | 'orderingItems' | 'categoryCards';
 
 const IMAGE_FIELD = {
   choices: 'choiceImages',
   matchingRight: 'matchingRightImages',
   orderingItems: 'orderingImages',
+  categoryCards: 'categoryCardImages',
 } as const satisfies Record<ReindexableField, keyof QuizPublicQuestion>;
 
 export function reindexChoiceArray(
@@ -68,6 +70,7 @@ export function alignToPreviousOrder(
     'choices',
     'matchingRight',
     'orderingItems',
+    'categoryCards',
   ];
   let out = fresh;
   for (const field of fields) {

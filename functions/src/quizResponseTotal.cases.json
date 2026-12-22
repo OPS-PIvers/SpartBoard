@@ -939,5 +939,197 @@
     },
     "plc": 50,
     "onSubmit": 50
+  },
+  {
+    "name": "categorize is all or nothing by default",
+    "questions": [
+      {
+        "id": "c",
+        "type": "Categorize",
+        "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
+        "categories": ["Literal", "Figurative"],
+        "incorrectAnswers": [],
+        "points": 4,
+        "allowPartialCredit": false
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "c",
+        "answer": "Busy bee:Figurative|heart of gold:Figurative|cold ice:Literal|hot sun:Literal",
+        "answeredAt": 1
+      }
+    ],
+    "expect": {
+      "earned": 4,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 100,
+    "onSubmit": 100
+  },
+  {
+    "name": "categorize without partial credit gives nothing for one wrong card",
+    "questions": [
+      {
+        "id": "c",
+        "type": "Categorize",
+        "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
+        "categories": ["Literal", "Figurative"],
+        "incorrectAnswers": [],
+        "points": 4,
+        "allowPartialCredit": false
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "c",
+        "answer": "Busy bee:Figurative|heart of gold:Figurative|cold ice:Literal|hot sun:Figurative",
+        "answeredAt": 1
+      }
+    ],
+    "expect": {
+      "earned": 0,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 0,
+    "onSubmit": 0
+  },
+  {
+    "name": "categorize partial credit scores each card",
+    "questions": [
+      {
+        "id": "c",
+        "type": "Categorize",
+        "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
+        "categories": ["Literal", "Figurative"],
+        "incorrectAnswers": [],
+        "points": 4,
+        "allowPartialCredit": true
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "c",
+        "answer": "Busy bee:Figurative|heart of gold:Figurative|cold ice:Literal|hot sun:Figurative",
+        "answeredAt": 1
+      }
+    ],
+    "expect": {
+      "earned": 3,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 75,
+    "onSubmit": 75
+  },
+  {
+    "name": "categorize partial credit takes one card back for a placed distractor",
+    "questions": [
+      {
+        "id": "c",
+        "type": "Categorize",
+        "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
+        "categories": ["Literal", "Figurative"],
+        "incorrectAnswers": [],
+        "points": 4,
+        "allowPartialCredit": true
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "c",
+        "answer": "Busy bee:Figurative|heart of gold:Figurative|cold ice:Literal|hot sun:Literal|odd one:Literal",
+        "answeredAt": 1
+      }
+    ],
+    "expect": {
+      "earned": 3,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 75,
+    "onSubmit": 75
+  },
+  {
+    "name": "categorize with a placed distractor is not fully correct",
+    "questions": [
+      {
+        "id": "c",
+        "type": "Categorize",
+        "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
+        "categories": ["Literal", "Figurative"],
+        "incorrectAnswers": [],
+        "points": 4,
+        "allowPartialCredit": false
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "c",
+        "answer": "Busy bee:Figurative|heart of gold:Figurative|cold ice:Literal|hot sun:Literal|odd one:Literal",
+        "answeredAt": 1
+      }
+    ],
+    "expect": {
+      "earned": 0,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 0,
+    "onSubmit": 0
+  },
+  {
+    "name": "categorize ignores an unplaced distractor",
+    "questions": [
+      {
+        "id": "c",
+        "type": "Categorize",
+        "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
+        "categories": ["Literal", "Figurative"],
+        "incorrectAnswers": [],
+        "points": 4,
+        "allowPartialCredit": false
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "c",
+        "answer": "Busy bee:Figurative|heart of gold:Figurative|cold ice:Literal|hot sun:Literal|odd one:",
+        "answeredAt": 1
+      }
+    ],
+    "expect": {
+      "earned": 4,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 100,
+    "onSubmit": 100
   }
 ]

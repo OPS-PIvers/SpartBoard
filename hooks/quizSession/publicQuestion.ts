@@ -16,6 +16,7 @@ import {
 } from '@/types';
 import { normalizeRecordingConfig } from '@/config/quizRecordingDefaults';
 import { isTranslatableQuestionType } from '@/config/quizTranslation';
+import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
 import { multiAnswerOptions } from '@/utils/quizMultiAnswer';
 import {
   keepsOptionOrder,
@@ -189,6 +190,32 @@ export function toPublicQuestion(
         if (left) localized[loc].matchingLeft = left;
         if (right) localized[loc].matchingRight = right;
       }
+    }
+  } else if (q.type === 'Categorize') {
+    const english = parseCategorizeAnswer(q.correctAnswer).map((p) => p.card);
+    const categories = categoriesOf(q).map((c) => c.trim());
+    const permutation = randomPermutation(english.length);
+    base.categories = categories;
+    base.categoryCards = permutation.map((i) => english[i]);
+    const images = imagesForLabels(base.categoryCards, q.answerImages);
+    if (images) base.categoryCardImages = images;
+    for (const [loc, tr] of entries) {
+      const cards = permuteAligned(
+        tr.categoryCards,
+        english.length,
+        permutation
+      );
+      const names =
+        tr.categories?.length === categories.length ? tr.categories : undefined;
+      if (
+        carriesDelimiter(cards, ':|') ||
+        carriesDelimiter(names, '|') ||
+        introducesAmbiguity(cards, english) ||
+        introducesAmbiguity(names, categories)
+      )
+        continue;
+      if (cards) localized[loc].categoryCards = cards;
+      if (names) localized[loc].categories = names;
     }
   } else if (q.type === 'Ordering') {
     const english = q.correctAnswer.split('|');

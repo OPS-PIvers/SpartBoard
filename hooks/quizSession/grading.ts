@@ -12,6 +12,7 @@ import {
   NOT_CHOSEN,
 } from '@/types';
 import { scoreMultiAnswer } from '@/utils/quizMultiAnswer';
+import { scoreCategorize } from '@/utils/quizCategorize';
 import { positionMatches } from '@/utils/quizPartGroups';
 import {
   FIB_BLANK_SEP,
@@ -339,6 +340,19 @@ export function gradeAnswer(
     const pointsEarned = total === 0 ? 0 : (matched / total) * max;
     const isCorrect = matched === total;
     return { isCorrect, pointsEarned, pointsMax: max, state };
+  }
+  if (question.type === 'Categorize') {
+    const score = scoreCategorize(
+      question.correctAnswer,
+      studentAnswer,
+      normalizeAnswer
+    );
+    return {
+      isCorrect: score.exact,
+      pointsEarned: partial ? score.fraction * max : score.exact ? max : 0,
+      pointsMax: max,
+      state,
+    };
   }
   if (question.type === 'Ordering') {
     const isCorrect = correct === given;

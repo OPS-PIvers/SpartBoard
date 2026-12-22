@@ -148,6 +148,7 @@ const TYPE_BADGE: Record<QuizQuestionType, string> = {
   Matching: 'bg-orange-100 text-orange-700',
   Ordering: 'bg-teal-100 text-teal-700',
   MA: 'bg-emerald-100 text-emerald-700',
+  Categorize: 'bg-indigo-100 text-indigo-700',
   'free-response': 'bg-rose-100 text-rose-700',
 };
 

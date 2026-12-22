@@ -1,3 +1,4 @@
+import { scoreCategorize } from './quizCategorize';
 import { gradeVaPoints } from './videoActivityGrade';
 import {
   calcAnswerAccepted,
@@ -981,6 +982,19 @@ function gradeOwnAnswer(
       state,
     };
   }
+  if (question.type === 'Categorize') {
+    const score = scoreCategorize(
+      question.correctAnswer,
+      studentAnswer,
+      normalizeAnswer
+    );
+    return {
+      isCorrect: score.exact,
+      pointsEarned: partial ? score.fraction * max : score.exact ? max : 0,
+      pointsMax: max,
+      state,
+    };
+  }
   if (question.type === 'Matching') {
     const splitPair = (p: string): [string, string] => {
       const sep = p.indexOf(':');
@@ -1065,6 +1079,7 @@ export function questionScoring(question: GroupQuestion): QuestionScoring {
     (question.type === 'MA' ||
       question.type === 'Matching' ||
       question.type === 'Ordering' ||
+      question.type === 'Categorize' ||
       (question.type === 'FIB' &&
         (question.correctAnswer ?? '').includes(FIB_BLANK_SEP))) &&
     question.allowPartialCredit

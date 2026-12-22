@@ -3243,7 +3243,13 @@ export interface QuizImageOnlyAnswer {
 }
 
 export type QuizQuestionType =
-  'MC' | 'FIB' | 'Matching' | 'Ordering' | 'MA' | 'free-response';
+  | 'MC'
+  | 'FIB'
+  | 'Matching'
+  | 'Ordering'
+  | 'MA'
+  | 'Categorize'
+  | 'free-response';
 
 export function isFreeResponseType(type: QuizQuestionType): boolean {
   return type === 'free-response';
@@ -3377,6 +3383,7 @@ export interface QuizQuestion {
   points?: number;
   sourceLabel?: string;
   matchingDistractors?: string[];
+  categories?: string[];
   orderingImages?: string[];
   answerImages?: QuizAnswerImage[];
   matchingTermImages?: QuizAnswerImage[];
@@ -3858,6 +3865,9 @@ export interface QuizPublicQuestion {
   matchingLeft?: string[];
   matchingRight?: string[];
   orderingItems?: string[];
+  categories?: string[];
+  categoryCards?: string[];
+  categoryCardImages?: string[];
   orderingImages?: string[];
   partGroup?: string;
   needsPartA?: boolean;
@@ -3894,6 +3904,8 @@ export interface QuestionTranslation {
   matchingRight?: string[];
   matchingDistractors?: string[];
   orderingItems?: string[];
+  categories?: string[];
+  categoryCards?: string[];
   placeholder?: string;
   rubricSnapshot?: Rubric;
 }
@@ -3915,6 +3927,8 @@ export interface LocalizedQuestionStrings {
   matchingLeft?: string[];
   matchingRight?: string[];
   orderingItems?: string[];
+  categories?: string[];
+  categoryCards?: string[];
   placeholder?: string;
   rubricSnapshot?: Rubric;
 }

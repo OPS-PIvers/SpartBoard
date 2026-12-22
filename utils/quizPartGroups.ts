@@ -5,6 +5,7 @@ const GATE_TYPES: ReadonlySet<string> = new Set<QuizQuestionType>([
   'MA',
   'Matching',
   'Ordering',
+  'Categorize',
 ]);
 
 const PART_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';

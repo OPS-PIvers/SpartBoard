@@ -67,6 +67,17 @@ export function shuffleQuestionForStudent(
       seededPermutation(q.matchingRight.length, seed)
     );
   }
+  if (
+    q.type === 'Categorize' &&
+    q.categoryCards &&
+    q.categoryCards.length > 1
+  ) {
+    return reindexChoiceArray(
+      q,
+      'categoryCards',
+      seededPermutation(q.categoryCards.length, seed)
+    );
+  }
   if (q.type === 'Ordering' && q.orderingItems && q.orderingItems.length > 1) {
     return reindexChoiceArray(
       q,

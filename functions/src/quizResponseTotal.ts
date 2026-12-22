@@ -14,7 +14,7 @@ import { notChosenIds, type ChooseSection } from './quizSectionsChosen';
 import { withLevelCalcValues } from './quizCalculated';
 import type { ServedModificationLevel } from './quizModificationLevels.gen';
 
-const GATE_TYPES = new Set(['MC', 'MA', 'Matching', 'Ordering']);
+const GATE_TYPES = new Set(['MC', 'MA', 'Matching', 'Ordering', 'Categorize']);
 
 export function closedPartGates(input: {
   questions: Iterable<GroupQuestion>;

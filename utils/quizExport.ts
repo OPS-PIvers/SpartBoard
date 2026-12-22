@@ -1,3 +1,4 @@
+import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
 import { flattenPassage } from './quizPassage';
 import type { QuizData, QuizQuestion, QuizStimulus } from '@/types';
 import { CHOICE_LETTERS } from './paperSheetLayout';
@@ -78,6 +79,7 @@ const TYPE_LABELS: Record<QuizQuestion['type'], string> = {
   FIB: 'Fill in the blank',
   Matching: 'Matching',
   Ordering: 'Ordering',
+  Categorize: 'Categorize',
   'free-response': 'Free response',
 };
 
@@ -200,6 +202,25 @@ export function quizExportQuestion(
         instruction: 'Put these in order.',
         choices,
         answer: plainMathText(formatAnswerForDisplay(q.correctAnswer, q.type)),
+      };
+    }
+    case 'Categorize': {
+      const pairs = parseCategorizeAnswer(q.correctAnswer);
+      const categories = categoriesOf(q);
+      return {
+        ...base,
+        instruction: 'Sort these into the categories.',
+        lines: [`Categories: ${categories.map(plainMathText).join(', ')}`],
+        choices: seededShuffle(pairs.map((p) => p.card)),
+        answer: categories
+          .map(
+            (category) =>
+              `${plainMathText(category)}: ${pairs
+                .filter((p) => p.category === category.trim())
+                .map((p) => plainMathText(p.card))
+                .join(', ')}`
+          )
+          .join('; '),
       };
     }
     case 'FIB': {

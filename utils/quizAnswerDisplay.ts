@@ -5,7 +5,7 @@ export function formatAnswerForDisplay(
   raw: string,
   type: QuizPublicQuestion['type']
 ): string {
-  if (type === 'Matching') {
+  if (type === 'Matching' || type === 'Categorize') {
     return raw
       .split('|')
       .map((pair) => {

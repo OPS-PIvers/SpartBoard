@@ -57,6 +57,7 @@ const TYPE_LABEL: Record<QuizQuestionType, string> = {
   FIB: 'Fill in the blank',
   Matching: 'Matching',
   Ordering: 'Ordering',
+  Categorize: 'Categorize',
   MA: 'Choose all that apply',
   'free-response': 'Written response',
 };
