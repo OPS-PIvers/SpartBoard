@@ -42,6 +42,12 @@ const WIDGET_COLORS = [
   'bg-orange-100 text-orange-800 border-orange-300',
 ];
 
+const KEYBOARD_DRAG_CODES = {
+  start: ['Space'],
+  cancel: ['Escape'],
+  end: ['Space', 'Enter', 'Tab'],
+};
+
 const SortableToken: React.FC<SortableTokenProps> = ({
   token,
   mode,
@@ -91,13 +97,16 @@ const SortableToken: React.FC<SortableTokenProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      if (e.shiftKey) {
-        onColorCycle(token.id);
-      } else {
-        onMaskToggle(token.id);
-      }
+    if (e.key !== 'Enter' || isDragging) {
+      listeners?.onKeyDown?.(e);
+      return;
+    }
+    e.preventDefault();
+    if (e.repeat) return;
+    if (e.shiftKey) {
+      onColorCycle(token.id);
+    } else {
+      onMaskToggle(token.id);
     }
   };
 
@@ -120,9 +129,9 @@ const SortableToken: React.FC<SortableTokenProps> = ({
       `}
       onClick={handleClick}
       onDoubleClick={handleDoubleClick}
-      onKeyDown={handleKeyDown}
       {...attributes}
       {...listeners}
+      onKeyDown={handleKeyDown}
       title="Click to mask/unmask. Shift+Click to change color. Drag to move."
       aria-label={token.isMasked ? 'Masked token' : `Token: ${token.value}`}
     >
@@ -156,6 +165,7 @@ export const SyntaxFramerWidget: React.FC<WidgetComponentProps> = ({
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: KEYBOARD_DRAG_CODES,
     })
   );
 
