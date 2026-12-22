@@ -79,4 +79,25 @@ describe('hearIt', () => {
     stop();
     expect(synth.cancel).toHaveBeenCalledTimes(2);
   });
+
+  it.each([
+    ['yes/no', 'yes no'],
+    ['input/output', 'input output'],
+    ['km/h', 'km/h'],
+  ])('reads %s as %s', (term, spoken) => {
+    const synth = {
+      getVoices: () => [v('en-US')],
+      speak: vi.fn(),
+      cancel: vi.fn(),
+    };
+    vi.stubGlobal('speechSynthesis', synth);
+    vi.stubGlobal(
+      'SpeechSynthesisUtterance',
+      class {
+        constructor(readonly text: string) {}
+      }
+    );
+    hearIt(term, 'en-US');
+    expect(synth.speak.mock.calls[0][0]).toMatchObject({ text: spoken });
+  });
 });

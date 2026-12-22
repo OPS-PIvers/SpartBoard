@@ -151,8 +151,11 @@ import {
 } from './results/ResultsHome';
 import { SegmentedToggle } from './results/SegmentedToggle';
 import {
+  readQuestionSort,
   readStudentView,
+  writeQuestionSort,
   writeStudentView,
+  type QuestionSort,
   type StudentView,
 } from './results/studentViewPrefs';
 import { FinalScoreRow } from './results/FinalScoreRow';
@@ -3104,8 +3107,6 @@ const EMPTY_QUESTION_STAT: QuestionStat = {
   averagePct: null,
 };
 
-type QuestionSort = 'order' | 'missed';
-
 const pctOf = (count: number, total: number): number =>
   total > 0 ? Math.round((count / total) * 100) : 0;
 
@@ -3716,7 +3717,12 @@ const QuestionsScreen: React.FC<{
   onOpenStudent,
 }) => {
   const { t } = useTranslation();
-  const [sortBy, setSortBy] = useState<QuestionSort>('order');
+  const { user } = useAuth();
+  const [sortBy, setSortBy] = useState(() => readQuestionSort(user?.uid));
+  const changeSort = (next: QuestionSort) => {
+    setSortBy(next);
+    writeQuestionSort(user?.uid, next);
+  };
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const gradeFn = React.useMemo(
     () => makeQuestionGradeFn(fibGrading),
@@ -3782,7 +3788,7 @@ const QuestionsScreen: React.FC<{
               <button
                 key={value}
                 type="button"
-                onClick={() => setSortBy(value)}
+                onClick={() => changeSort(value)}
                 {...tourFieldAttr('quiz-results.question-sort', 'quiz', value)}
                 aria-pressed={on}
                 className={`rounded-full border font-sans transition-colors ${

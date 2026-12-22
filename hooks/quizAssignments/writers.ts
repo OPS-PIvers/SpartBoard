@@ -32,6 +32,13 @@ export async function commitQuizLifecycle(
   extraSessionPatch?: (session: QuizSession) => Record<string, unknown>
 ): Promise<AssignmentLifecyclePatches | null> {
   const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId);
+  const assignmentRef = doc(
+    db,
+    'users',
+    userId,
+    QUIZ_ASSIGNMENTS_COLLECTION,
+    assignmentId
+  );
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(sessionRef);
     const session = snap.data() as QuizSession | undefined;
@@ -64,11 +71,18 @@ export async function commitQuizLifecycle(
       event.type === 'reopen' || event.type === 'resume'
         ? { closedAt: deleteField(), doneAt: deleteField() }
         : {};
-    const opened = event.type === 'resume' ? { openedAt: now } : {};
-    tx.update(
-      doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId),
-      { ...patches.assignment, ...clearPicks, ...clearMarks, ...opened }
-    );
+    const pausesRunning =
+      event.type === 'pause' && !!session && session.status !== 'paused';
+    const neverStamped =
+      pausesRunning && (await tx.get(assignmentRef)).data()?.openedAt == null;
+    const opened =
+      event.type === 'resume' || neverStamped ? { openedAt: now } : {};
+    tx.update(assignmentRef, {
+      ...patches.assignment,
+      ...clearPicks,
+      ...clearMarks,
+      ...opened,
+    });
     const sessionPatch = { ...patches.session };
     if (
       session &&

@@ -47,6 +47,22 @@ const validLocale = (language: string): string | undefined => {
   }
 };
 
+const COMPOUND_TERMS = ['yes/no', 'true/false', 'and/or', 'input/output'];
+
+const compoundPattern = (slash: string): RegExp =>
+  new RegExp(
+    `(?<![\\p{L}\\p{N}/])(?:${COMPOUND_TERMS.map((term) =>
+      term.replace('/', slash)
+    ).join('|')})(?![\\p{L}\\p{N}/])`,
+    'giu'
+  );
+
+const SPACED_COMPOUND = compoundPattern(' ?/ ?');
+const WRITTEN_COMPOUND = compoundPattern('/');
+
+export const sayCompoundTerms = (text: string): string =>
+  text.replace(WRITTEN_COMPOUND, (term) => term.replace('/', ' '));
+
 const normalizeAlways = (value: string, language: string): string => {
   const normalized = value
     .normalize('NFC')
@@ -54,6 +70,7 @@ const normalizeAlways = (value: string, language: string): string => {
     .replace(/[()]/gu, ' ')
     .trim()
     .replace(/\s+/gu, ' ')
+    .replace(SPACED_COMPOUND, (term) => term.replace(/ /gu, ''))
     .toLocaleLowerCase(validLocale(language))
     .replace(/[.,;:!?]+$/gu, '');
   return primaryLanguage(language) === 'ru'
@@ -176,6 +193,7 @@ const slashOptions = (word: string, spanish: boolean): string[] => {
       '',
     ];
   const parts = core.split('/');
+  if (COMPOUND_TERMS.includes(core.toLowerCase())) return [word];
   if (parts.length < 2 || parts.some((p) => !/\p{L}/u.test(p))) return [word];
   const [first, ...rest] = parts;
   return [
