@@ -232,6 +232,16 @@ describe('tour surfaces', () => {
             const shape = ref && refShapeProblem(ref);
             if (shape) fail(shape);
           }
+          for (const mount of def.mounts ?? []) {
+            const shape = refShapeProblem(mount.opensWith);
+            if (shape) fail(shape);
+            if (!isRegisteredRef(mount.opensWith))
+              fail(`mount ${mount.opensWith} is not a registered anchor`);
+            const host = openerSurface(mount, LIVE);
+            if (!host || !(host in TOUR_SURFACES) || host === id)
+              fail(`mount ${mount.opensWith} has no other host surface`);
+          }
+          if (def.mounts && def.opensWith) fail('both mounts and opensWith');
           if (def.opensWith) {
             if (!isRegisteredRef(def.opensWith))
               fail(`opensWith ${def.opensWith} is not a registered anchor`);

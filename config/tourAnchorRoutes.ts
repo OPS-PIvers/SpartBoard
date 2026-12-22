@@ -15,6 +15,7 @@ export interface TourAnchorRoute {
   url?: string;
   path: string[];
   needs: TourSurfaceNeed[];
+  opener?: string;
 }
 
 const MAX_DEPTH = 12;
@@ -50,7 +51,7 @@ export function revealChain(
 type AnchorSurfaces = Readonly<Record<string, readonly string[]>>;
 
 export function openerSurface(
-  def: TourSurfaceDef,
+  def: Pick<TourSurfaceDef, 'opensWith' | 'parent'>,
   anchorSurfaces: AnchorSurfaces = TOUR_ANCHOR_SURFACES
 ): string | undefined {
   if (!def.opensWith) return undefined;
@@ -101,24 +102,55 @@ export function surfaceShowing(
   );
 }
 
+export interface SurfaceReach {
+  path: string[] | null;
+  needs: TourSurfaceNeed[];
+  opener?: string;
+}
+
+export function surfaceReaches(
+  surfaceId: string,
+  anchorSurfaces: AnchorSurfaces = TOUR_ANCHOR_SURFACES
+): SurfaceReach[] {
+  const def = TOUR_SURFACES[surfaceId];
+  if (!def?.mounts) {
+    const reach = surfacePath(surfaceId, anchorSurfaces);
+    return reach ? [reach] : [];
+  }
+  return def.mounts.map((mount) => {
+    const host = openerSurface(mount, anchorSurfaces);
+    const reach = host ? surfacePath(host, anchorSurfaces) : null;
+    if (!host || !reach)
+      return { path: null, needs: [], opener: mount.opensWith };
+    const { id } = parseTourAnchorRef(mount.opensWith);
+    return {
+      path: [
+        ...reach.path,
+        ...revealChain(TOUR_SURFACES[host], id),
+        mount.opensWith,
+      ],
+      needs: reach.needs,
+      opener: mount.opensWith,
+    };
+  });
+}
+
 export function tourAnchorRoutes(ref: string): TourAnchorRoute[] {
   const { id } = parseTourAnchorRef(ref);
   return (TOUR_ANCHOR_SURFACES[id] ?? []).flatMap((surface) => {
     const def = TOUR_SURFACES[surface];
-    const reach = def ? surfacePath(surface) : null;
-    if (!def || !reach) return [];
+    if (!def) return [];
     const inner = revealChain(def, id);
-    return [
-      {
-        surface,
-        kind: def.kind,
-        label: def.label,
-        ...(def.widgetType ? { widgetType: def.widgetType } : {}),
-        ...(def.url ? { url: def.url } : {}),
-        path: [...reach.path, ...inner],
-        needs: reach.needs,
-      },
-    ];
+    return surfaceReaches(surface).map(({ path, needs, opener }) => ({
+      surface,
+      kind: def.kind,
+      label: def.label,
+      ...(def.widgetType ? { widgetType: def.widgetType } : {}),
+      ...(def.url ? { url: def.url } : {}),
+      path: [...(path ?? (opener ? [opener] : [])), ...inner],
+      needs,
+      ...(opener ? { opener } : {}),
+    }));
   });
 }
 
@@ -140,6 +172,9 @@ export function tourAnchorHealRoutes(ref: string): TourAnchorRoute[] {
           opener,
         ],
       }));
-    return [route, ...sides];
+    const fromOpener = route.opener
+      ? { ...route, path: [route.opener, ...revealChain(def, id)] }
+      : route;
+    return [fromOpener, ...sides];
   });
 }

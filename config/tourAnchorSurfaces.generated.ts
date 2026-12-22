@@ -332,7 +332,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz.district-library.remove': ['quiz.district-library'],
     'quiz.schoology-inbox': ['quiz.face'],
     'quiz.select-mode': ['quiz.face'],
-    'targets.field': ['board.target-picker', 'library.flashcards'],
+    'targets.field': ['board.targets-field', 'library.flashcards'],
     'target-picker.close': ['board.target-picker'],
     'target-picker.search': ['board.target-picker'],
     'target-picker.source': ['board.target-picker'],

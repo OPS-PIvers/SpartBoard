@@ -9,6 +9,7 @@ import {
   innerReveal,
   revealChain,
   surfacePath,
+  surfaceReaches,
 } from '@/config/tourAnchorRoutes';
 import { anchorKeys } from './helpers/tourAnchorSources';
 import { writeGenerated } from './helpers/writeGenerated';
@@ -81,23 +82,25 @@ function closesOf(def: TourAnchorDef) {
 }
 
 function routesOf(id: string) {
-  const routes = (TOUR_ANCHOR_SURFACES[id] ?? []).map((surface) => {
+  const routes = (TOUR_ANCHOR_SURFACES[id] ?? []).flatMap((surface) => {
     const def = TOUR_SURFACES[surface];
-    const reach = surfacePath(surface);
+    const reaches = surfaceReaches(surface);
     const { reveal: inner, also } = innerReveal(def, id);
-    return {
+    return (reaches.length ? reaches : [null]).map((reach) => ({
       surface,
       kind: def.kind,
       ...(def.widgetType ? { widget_type: def.widgetType } : {}),
       ...(def.url ? { url: def.url } : {}),
-      ...(reach ? { path: [...reach.path, ...revealChain(def, id)] } : {}),
+      ...(reach?.path
+        ? { path: [...reach.path, ...revealChain(def, id)] }
+        : {}),
       ...(inner ? { reveal: inner } : {}),
       ...(inner && also.length ? { opened_by: also } : {}),
       ...(!inner && def.alsoOpensWith?.length
         ? { opened_by: def.alsoOpensWith }
         : {}),
       ...(reach?.needs.length ? { needs: reach.needs } : {}),
-    };
+    }));
   });
   return routes.length ? { routes } : {};
 }

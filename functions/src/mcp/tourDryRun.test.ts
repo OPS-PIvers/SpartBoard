@@ -56,6 +56,23 @@ describe('dryRunTour', () => {
     ]);
   });
 
+  it('passes a picker step reached through the PLC Learning Targets tab', () => {
+    const report = dryRunTour(
+      [
+        step('board.whole'),
+        step('sidebar.open-menu', 'click'),
+        step('sidebar.plcs', 'click'),
+        step('plcs.open-plc:plcs', 'click'),
+        step('plc-dashboard.section-tab:plc#targets', 'click'),
+        step('plc-settings.target-picker-open', 'click'),
+        step('target-picker.apply', 'click'),
+        step('board.whole'),
+      ],
+      board
+    );
+    expect(report.errors).toEqual([]);
+  });
+
   it('accepts a second way into a panel', () => {
     const open = [
       step('sidebar.open-menu', 'click'),
