@@ -257,6 +257,7 @@ export function toPublicQuestion(
   if (q.stimulusIds && q.stimulusIds.length > 0) {
     base.stimulusIds = [...q.stimulusIds];
   }
+  if (q.passageRef) base.passageRef = { ...q.passageRef };
   if (q.modifiedStimulusIds?.length)
     base.modifiedStimulusIds = [...q.modifiedStimulusIds];
   if (q.modifiedPromptAudio?.driveFileId)

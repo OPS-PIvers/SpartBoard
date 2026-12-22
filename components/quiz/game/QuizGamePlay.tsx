@@ -1,3 +1,4 @@
+import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { Button } from '@/components/common/Button';
 import React, {
   useCallback,
@@ -750,6 +751,7 @@ const GameQuestion: React.FC<{
         </div>
       )}
       {stimuli.length > 0 && <CollapsibleStimuli stimuli={stimuli} light />}
+      <PassageExcerpt passageRef={question.passageRef} stimuli={stimuli} />
       {question.promptAudio && (
         <QuestionAudioButton
           key={question.id}

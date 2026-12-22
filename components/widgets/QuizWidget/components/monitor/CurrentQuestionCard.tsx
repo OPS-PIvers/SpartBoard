@@ -1,3 +1,4 @@
+import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { promptLabel } from '@/utils/quizPromptText';
@@ -208,6 +209,11 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
           )}
         </div>
       )}
+      <PassageExcerpt
+        passageRef={currentQ.passageRef}
+        stimuli={resolveStimuli(currentQ.stimulusIds, session.stimuli)}
+        cqScaled
+      />
       <p
         className="font-sans font-semibold text-brand-blue-dark"
         style={{

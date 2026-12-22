@@ -119,7 +119,8 @@ const stimuliEqual = (a: QuizStimulus[], b: QuizStimulus[]): boolean => {
       (sa.tabLabel ?? '') !== (sb.tabLabel ?? '') ||
       (sa.placement ?? '') !== (sb.placement ?? '') ||
       (sa.paperPlacement ?? '') !== (sb.paperPlacement ?? '') ||
-      (sa.wordBankColumns ?? 1) !== (sb.wordBankColumns ?? 1)
+      (sa.wordBankColumns ?? 1) !== (sb.wordBankColumns ?? 1) ||
+      JSON.stringify(sa.passage ?? null) !== JSON.stringify(sb.passage ?? null)
     ) {
       return false;
     }
@@ -180,6 +181,8 @@ const questionsEqual = (a: QuizQuestion[], b: QuizQuestion[]): boolean => {
       (qa.paperBoxSize ?? '') !== (qb.paperBoxSize ?? '') ||
       (qa.paperBoxStyle ?? '') !== (qb.paperBoxStyle ?? '') ||
       (qa.stimulusIds ?? []).join('|') !== (qb.stimulusIds ?? []).join('|') ||
+      JSON.stringify(qa.passageRef ?? null) !==
+        JSON.stringify(qb.passageRef ?? null) ||
       (qa.modifiedStimulusIds ?? []).join('|') !==
         (qb.modifiedStimulusIds ?? []).join('|') ||
       (qa.orderingImages ?? []).join('|') !==

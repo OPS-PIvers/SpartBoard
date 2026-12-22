@@ -130,6 +130,11 @@ export function copyBankQuestions(
       if (mapped.length > 0) copy[key] = mapped;
       else delete copy[key];
     }
+    if (q.passageRef) {
+      const [mapped] = remap([q.passageRef.stimulusId]);
+      if (mapped) copy.passageRef = { ...q.passageRef, stimulusId: mapped };
+      else delete copy.passageRef;
+    }
     questions.push(copy);
   }
   return { questions, stimuli };

@@ -10,6 +10,7 @@ import { ensureTopLevelBlocks } from '@/utils/contentEditableBlocks';
 import { toggleList } from '@/utils/contentEditableLists';
 import { installDragSelectEnhancer } from '@/utils/contentEditableDragSelect';
 import { fillPromptEditor, readPromptEditor } from '@/utils/promptEditorDom';
+import { splitPastedParagraphs } from '@/utils/quizPassage';
 import { type TourAnchorAttrs, tourTypeAttr } from '@/config/tourAnchors';
 import type { SharedEditorTourType } from './stimulusTourType';
 
@@ -31,7 +32,15 @@ interface PromptRichEditorProps {
   ariaLabel?: string;
   toolbarEnd?: React.ReactElement[];
   footer?: React.ReactNode;
+  inlineOnly?: boolean;
+  onPasteParagraphs?: (
+    before: string,
+    paragraphs: string[],
+    after: string
+  ) => void;
 }
+
+const CARET_MARK = '\uE000';
 
 function selectionIn(editor: HTMLElement): Range | null {
   const sel = window.getSelection();
@@ -122,6 +131,8 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
   ariaLabel = 'Question prompt',
   toolbarEnd,
   footer,
+  inlineOnly = false,
+  onPasteParagraphs,
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
   const renderedRef = useRef<string | null>(null);
@@ -204,7 +215,30 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
     e.preventDefault();
     if (readOnly) return;
     const text = e.clipboardData.getData('text/plain');
-    if (text) document.execCommand('insertText', false, text);
+    if (!text) return;
+    const paragraphs = onPasteParagraphs ? splitPastedParagraphs(text) : [];
+    const editor = editorRef.current;
+    if (onPasteParagraphs && editor && paragraphs.length > 1) {
+      const range = selectionIn(editor);
+      const mark = document.createTextNode(CARET_MARK);
+      if (range) {
+        range.deleteContents();
+        range.insertNode(mark);
+      } else {
+        (editor.lastElementChild ?? editor).appendChild(mark);
+      }
+      const [before = '', after = ''] =
+        readPromptEditor(editor).split(CARET_MARK);
+      mark.remove();
+      renderedRef.current = null;
+      onPasteParagraphs(before, paragraphs, after);
+      return;
+    }
+    document.execCommand(
+      'insertText',
+      false,
+      onPasteParagraphs ? (paragraphs[0] ?? text) : text
+    );
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -224,13 +258,13 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
   };
 
   return (
-    <div className="rounded-lg border border-slate-300 bg-white focus-within:border-brand-blue-primary focus-within:ring-2 focus-within:ring-brand-blue-primary/40">
+    <div className="group/prompt rounded-lg border border-slate-300 bg-white focus-within:border-brand-blue-primary focus-within:ring-2 focus-within:ring-brand-blue-primary/40">
       <div
         role="toolbar"
         aria-label="Prompt formatting"
-        className="flex flex-wrap items-center gap-0.5 border-b border-slate-200 px-1.5 py-0.5"
+        className={`${inlineOnly ? 'hidden group-focus-within/prompt:flex' : 'flex'} flex-wrap items-center gap-0.5 border-b border-slate-200 px-1.5 py-0.5`}
       >
-        {TOOLS.map((tool, i) => {
+        {(inlineOnly ? TOOLS.slice(0, 3) : TOOLS).map((tool, i) => {
           const Icon = tool.icon;
           const on = active.has(tool.id);
           return (
@@ -282,7 +316,7 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
           onFocus={() =>
             document.execCommand('defaultParagraphSeparator', false, 'p')
           }
-          className="rich-text-content min-h-[4.75rem] max-h-[60vh] resize-y overflow-y-auto whitespace-pre-wrap wrap-break-word px-3 py-2 text-sm text-slate-900 focus:outline-hidden"
+          className={`rich-text-content ${inlineOnly ? 'min-h-[2.5rem]' : 'min-h-[4.75rem]'} max-h-[60vh] resize-y overflow-y-auto whitespace-pre-wrap wrap-break-word px-3 py-2 text-sm text-slate-900 focus:outline-hidden`}
           {...anchor}
         />
         {value === '' && placeholder && (

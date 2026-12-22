@@ -292,6 +292,7 @@ interface KeyQuestion {
   answerKeyboard?: unknown;
   calc?: unknown;
   stimulusIds?: string[];
+  passageRef?: unknown;
   blankType?: unknown;
   blankChoices?: unknown;
   wordBank?: unknown;
@@ -560,6 +561,7 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
   const imageOnly = publicImageOnlyAnswers(q, base);
   if (imageOnly) base.imageOnlyAnswers = imageOnly;
   if (q.stimulusIds?.length) base.stimulusIds = [...q.stimulusIds];
+  if (q.passageRef) base.passageRef = q.passageRef;
   return base;
 }
 

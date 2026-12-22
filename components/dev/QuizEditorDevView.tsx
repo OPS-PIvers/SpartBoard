@@ -1,3 +1,4 @@
+import { beaverQuestions, beaverStimulus } from './passageFixture';
 import React from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useAuth } from '@/context/useAuth';
@@ -261,6 +262,12 @@ const stimuliQuiz = (): QuizData => {
   };
 };
 
+const passageQuiz = (): QuizData => ({
+  ...quiz(),
+  questions: beaverQuestions,
+  stimuli: [beaverStimulus],
+});
+
 const modifiedStimuliQuiz = (): QuizData => {
   const base = stimuliQuiz();
   return {
@@ -509,15 +516,17 @@ export const QuizEditorDevView: React.FC<{ state: QuizEditorStateKey }> = ({
           ? sectionQuiz()
           : state === 'qe-picture-only'
             ? pictureOnlyQuiz()
-            : state === 'qe-stimuli'
-              ? stimuliQuiz()
-              : state === 'qe-stimuli-many'
-                ? manyStimuliQuiz()
-                : state === 'qe-modified-stimuli'
-                  ? modifiedStimuliQuiz()
-                  : state === 'qe-modification-levels'
-                    ? modificationLevelsQuiz()
-                    : quiz()
+            : state === 'qe-passage'
+              ? passageQuiz()
+              : state === 'qe-stimuli'
+                ? stimuliQuiz()
+                : state === 'qe-stimuli-many'
+                  ? manyStimuliQuiz()
+                  : state === 'qe-modified-stimuli'
+                    ? modifiedStimuliQuiz()
+                    : state === 'qe-modification-levels'
+                      ? modificationLevelsQuiz()
+                      : quiz()
       }
       onClose={() => undefined}
       onSave={() => Promise.resolve()}
@@ -525,6 +534,7 @@ export const QuizEditorDevView: React.FC<{ state: QuizEditorStateKey }> = ({
   );
   return state === 'qe-gated' ||
     state === 'qe-stimuli' ||
+    state === 'qe-passage' ||
     state === 'qe-stimuli-many' ||
     state === 'qe-modified-stimuli' ? (
     <MediaGateGranted>{modal}</MediaGateGranted>

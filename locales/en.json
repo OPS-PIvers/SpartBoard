@@ -3868,6 +3868,10 @@
     "backToLast": "Back to the last question",
     "submit": "SUBMIT QUIZ"
   },
+  "quizPassage": {
+    "paragraph": "Paragraph {{n}}",
+    "paragraphs": "Paragraphs {{from}} to {{to}}"
+  },
   "quizStimulusTabs": {
     "calculatorGraphing": "Graphing",
     "calculatorScientific": "Scientific",

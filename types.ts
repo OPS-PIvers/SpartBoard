@@ -3296,6 +3296,7 @@ export interface QuizPassage {
   title?: string;
   byline?: string;
   numbered?: boolean;
+  readAloud?: boolean;
   blocks: QuizPassageBlock[];
 }
 

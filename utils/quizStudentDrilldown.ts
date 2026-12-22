@@ -2,6 +2,7 @@ import { imageOnlyPictures, type AnswerPicture } from './quizAnswerImages';
 import { promptLabel } from '@/utils/quizPromptText';
 import {
   isFreeResponseType,
+  type QuizPassageRef,
   type QuizQuestion,
   type QuizResponse,
   type Rubric,
@@ -65,6 +66,7 @@ export interface StudentQuestionLine {
   rubric?: Rubric;
   recorded?: 'audio' | 'video';
   stimulusIds?: string[];
+  passageRef?: QuizPassageRef;
   pictures?: ReadonlyMap<string, AnswerPicture>;
 }
 
@@ -250,6 +252,7 @@ export function computeStudentDrilldown(
       | 'rubric'
       | 'recorded'
       | 'stimulusIds'
+      | 'passageRef'
       | 'pictures'
     > = {
       questionId: q.id,
@@ -280,6 +283,7 @@ export function computeStudentDrilldown(
       ? levelStimuli
       : q.stimulusIds;
     if (shownStimulusIds?.length) base.stimulusIds = [...shownStimulusIds];
+    if (q.passageRef) base.passageRef = q.passageRef;
     if (options.includeExplanations) {
       const explained = explanationsForQuestion(q);
       if (explained) base.explanation = explained;

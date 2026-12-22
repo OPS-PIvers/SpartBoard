@@ -122,6 +122,7 @@ export const PresentScreen: React.FC<PresentScreenProps> = ({
     body = (
       <PresentPacedReview
         question={currentQ}
+        stimuli={session.stimuli}
         responses={responses}
         revealed={revealed}
         standings={standings}

@@ -1,3 +1,5 @@
+import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
+import { resolveStimuli } from '@/utils/quizStimuli';
 import { questionForResponse } from '@/utils/quizCalcResponse';
 import { isCalcQuestion } from '@/utils/quizCalculated';
 import React from 'react';
@@ -271,37 +273,45 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
     rows.length > 0;
 
   return (
-    <ItemDetailView
-      heading={`Question ${index + 1}`}
-      text={promptLabel(question)}
-      totalAnswered={totalAnswered}
-      rows={rows}
-      live={live}
-      renderLabel={
-        pictures.size > 0
-          ? (label) => (
-              <AnswerPictureText
-                text={label}
-                pictures={pictures}
-                showLabel
-                size="min(32px, 8cqmin)"
-              />
-            )
-          : undefined
-      }
-      noDistribution={
-        hasDistribution ? undefined : (
-          <p
-            className="text-brand-gray-primary"
-            style={{
-              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            {totalAnswered} response{totalAnswered === 1 ? '' : 's'}. Grade them
-            in results.
-          </p>
-        )
-      }
-    />
+    <>
+      <PassageExcerpt
+        passageRef={question.passageRef}
+        stimuli={resolveStimuli(question.stimulusIds, session.stimuli)}
+        cqScaled
+      />
+      <ItemDetailView
+        heading={`Question ${index + 1}`}
+        text={promptLabel(question)}
+        totalAnswered={totalAnswered}
+        rows={rows}
+        live={live}
+        renderLabel={
+          pictures.size > 0
+            ? (label) => (
+                <AnswerPictureText
+                  text={label}
+                  pictures={pictures}
+                  showLabel
+                  size="min(32px, 8cqmin)"
+                />
+              )
+            : undefined
+        }
+        noDistribution={
+          hasDistribution ? undefined : (
+            <p
+              className="text-brand-gray-primary"
+              style={{
+                fontSize:
+                  'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+              }}
+            >
+              {totalAnswered} response{totalAnswered === 1 ? '' : 's'}. Grade
+              them in results.
+            </p>
+          )
+        }
+      />
+    </>
   );
 };

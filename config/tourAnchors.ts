@@ -2631,6 +2631,26 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.passage-quote-add': {
+    label: 'Quote paragraphs in the Quiz editor',
+    panel: true,
+  },
+  'quiz-editor.passage-quote-from': {
+    label: 'First quoted paragraph box in the Quiz editor',
+    panel: true,
+  },
+  'quiz-editor.passage-quote-passage': {
+    label: 'Quoted passage switch in the Quiz editor',
+    panel: true,
+  },
+  'quiz-editor.passage-quote-remove': {
+    label: 'Remove quoted paragraphs in the Quiz editor',
+    panel: true,
+  },
+  'quiz-editor.passage-quote-to': {
+    label: 'Last quoted paragraph box in the Quiz editor',
+    panel: true,
+  },
   'quiz-editor.prompt': {
     label: 'Question prompt box in the Quiz editor',
     perWidgetType: true,
@@ -4631,6 +4651,77 @@ export const TOUR_ANCHORS = {
   },
   'quiz-stimuli.attach-stimulus': {
     label: 'Per-stimulus attach checkbox in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-add-heading': {
+    label: 'Add subheading in the passage editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-add-image': {
+    label: 'Add image in the passage editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-add-paragraph': {
+    label: 'Add paragraph in the passage editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-block': {
+    label: 'Passage paragraph or subheading box in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-byline': {
+    label: 'Passage Byline box in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-delete-block': {
+    label: 'Delete passage block in the Quiz widget',
+    perField: true,
+    destructive: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-image-alt': {
+    label: 'Passage image description box in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-move-down': {
+    label: 'Move passage block down in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-move-up': {
+    label: 'Move passage block up in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-numbered': {
+    label: 'Number paragraphs checkbox in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-plain': {
+    label: 'Switch to plain text in the passage editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-read-aloud': {
+    label: 'Include passage in read aloud checkbox in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-structure': {
+    label: 'Make a numbered passage in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-title': {
+    label: 'Passage Title box in the Quiz widget',
     perField: true,
     panel: true,
   },

@@ -2274,6 +2274,10 @@
     "backToLast": "Volver a la última pregunta",
     "submit": "ENTREGAR QUIZ"
   },
+  "quizPassage": {
+    "paragraph": "Párrafo {{n}}",
+    "paragraphs": "Párrafos {{from}} a {{to}}"
+  },
   "quizStimulusTabs": {
     "calculatorGraphing": "Gráfica",
     "calculatorScientific": "Científica",

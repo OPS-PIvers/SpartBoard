@@ -177,6 +177,7 @@ import {
   StimulusRenderer,
   type StimulusReadAloud,
 } from './QuizStimulusView';
+import { PassageExcerpt } from './passage/PassageExcerpt';
 import {
   QuizSession,
   QuizPublicQuestion,
@@ -4320,6 +4321,11 @@ export const ActiveQuiz: React.FC<{
               </div>
             )}
 
+            <PassageExcerpt
+              passageRef={currentQuestion.passageRef}
+              stimuli={currentStimuli}
+              className="mb-4"
+            />
             {/* Question; a modified prompt plays only its own recording. */}
             {readAloudOn &&
             !modifiedServed &&
@@ -5775,6 +5781,11 @@ const ReviewPhase: React.FC<{
             total: totalQuestions ?? session.totalQuestions,
           })}
         </SectionLabel>
+        <PassageExcerpt
+          passageRef={currentQuestion.passageRef}
+          stimuli={resolveStimuli(currentQuestion.stimulusIds, session.stimuli)}
+          className="mb-4 max-w-md"
+        />
         <h2 className="text-lg font-bold text-slate-900 mb-6 leading-snug max-w-md whitespace-pre-line">
           <PromptText
             text={
@@ -6601,6 +6612,13 @@ export const PublishedScoreReview: React.FC<{
                           </div>
                         )}
                         <div className="ml-7 space-y-1.5">
+                          <PassageExcerpt
+                            passageRef={q.passageRef}
+                            stimuli={resolveStimuli(
+                              q.stimulusIds,
+                              session.stimuli
+                            )}
+                          />
                           {isWritten ? (
                             <WrittenAnswerReview
                               studentAnswer={studentAnswer}

@@ -1,3 +1,4 @@
+import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { Button } from '@/components/common/Button';
 import { isGoogleSheetUrl } from '@/utils/googleSheetUrl';
 import { roundScore } from '@/utils/formatScore';
@@ -61,6 +62,7 @@ import {
   QuizResponse,
   QuizData,
   QuizQuestion,
+  QuizStimulus,
   QuizConfig,
   QuizSessionSection,
   isFreeResponseType,
@@ -2577,6 +2579,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               quizTitle={quiz.title}
               responses={filteredResponses}
               questions={quiz.questions}
+              stimuli={quiz.stimuli}
               resolveName={resolveShownName}
               resolveCopyName={resolveTargetStudentName}
               targetStats={targetStats}
@@ -4108,6 +4111,7 @@ const StudentDrilldownPanel: React.FC<{
   response: QuizResponse;
   displayName: string;
   questions: QuizQuestion[];
+  stimuli?: QuizStimulus[];
   fibGrading: FibGradingContext | null;
   targetStats: QuizTargetStats;
   canGradeQuestion: (question: QuizQuestion) => boolean;
@@ -4129,6 +4133,7 @@ const StudentDrilldownPanel: React.FC<{
   response: liveResponse,
   displayName,
   questions,
+  stimuli,
   fibGrading,
   targetStats,
   canGradeQuestion,
@@ -4371,6 +4376,13 @@ const StudentDrilldownPanel: React.FC<{
                 canGradeQuestion(question);
               return (
                 <StudentAnswerLine
+                  passage={
+                    <PassageExcerpt
+                      passageRef={question?.passageRef}
+                      stimuli={stimuli}
+                      cqScaled
+                    />
+                  }
                   key={line.questionId}
                   line={line}
                   translatedKey={translatedKeyFor(line.questionId)}
@@ -4466,6 +4478,7 @@ const StudentsScreen: React.FC<{
   quizTitle: string;
   responses: QuizResponse[];
   questions: QuizQuestion[];
+  stimuli?: QuizStimulus[];
   resolveName: (response: QuizResponse) => string;
   resolveCopyName: (response: QuizResponse) => string;
   targetStats: QuizTargetStats;
@@ -4505,6 +4518,7 @@ const StudentsScreen: React.FC<{
   quizTitle,
   responses,
   questions,
+  stimuli,
   resolveName,
   resolveCopyName,
   targetStats,
@@ -5354,6 +5368,7 @@ const StudentsScreen: React.FC<{
                   quizTitle={quizTitle}
                   response={r}
                   displayName={displayName}
+                  stimuli={stimuli}
                   questions={questions}
                   fibGrading={fibGrading}
                   targetStats={targetStats}

@@ -23,6 +23,7 @@ import {
   makeStopQuizSession,
   makeStimulusQuizSession,
   makePassageToolsQuizSession,
+  makeStructuredPassageQuizSession,
   makeTimedQuizSession,
   makeTimedStudentResponse,
   makeVocabQuizSession,
@@ -501,31 +502,37 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
                                 ? makeWhiteboardQuizSession()
                                 : state === 'sq-stop-part'
                                   ? makeStopQuizSession('active')
-                                  : state === 'sq-passage-tools'
-                                    ? makePassageToolsQuizSession()
-                                    : state === 'sq-choose-n'
-                                      ? chooseNSession()
-                                      : state === 'sq-cross-out'
-                                        ? {
-                                            ...makeTimedQuizSession('active'),
-                                            allowCrossOut: true,
-                                          }
-                                        : state === 'sq-fullscreen'
+                                  : state === 'sq-passage'
+                                    ? makeStructuredPassageQuizSession()
+                                    : state === 'sq-passage-tools'
+                                      ? makePassageToolsQuizSession()
+                                      : state === 'sq-choose-n'
+                                        ? chooseNSession()
+                                        : state === 'sq-cross-out'
                                           ? {
                                               ...makeTimedQuizSession('active'),
-                                              tabAwayLimitSeconds: 30,
-                                              tabAwayAutoSubmit: true,
+                                              allowCrossOut: true,
                                             }
-                                          : state === 'sq-modified'
-                                            ? modifiedSession()
-                                            : state === 'sq-review-blank'
-                                              ? {
-                                                  ...makeTimedQuizSession(
+                                          : state === 'sq-fullscreen'
+                                            ? {
+                                                ...makeTimedQuizSession(
+                                                  'active'
+                                                ),
+                                                tabAwayLimitSeconds: 30,
+                                                tabAwayAutoSubmit: true,
+                                              }
+                                            : state === 'sq-modified'
+                                              ? modifiedSession()
+                                              : state === 'sq-review-blank'
+                                                ? {
+                                                    ...makeTimedQuizSession(
+                                                      'active'
+                                                    ),
+                                                    reviewStep: true,
+                                                  }
+                                                : makeTimedQuizSession(
                                                     'active'
                                                   ),
-                                                  reviewStep: true,
-                                                }
-                                              : makeTimedQuizSession('active'),
     [state]
   );
   const session = useMemo(

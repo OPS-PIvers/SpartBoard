@@ -38,6 +38,7 @@ function printQuestion(q: QuizPublicQuestion): QuizQuestion {
     text: q.text,
     timeLimit: q.timeLimit,
     ...(q.stimulusIds ? { stimulusIds: q.stimulusIds } : {}),
+    ...(q.passageRef ? { passageRef: q.passageRef } : {}),
     ...(q.keepOptionOrder ? { keepOptionOrder: true } : {}),
     ...(q.imageOnlyAnswers ? { imageOnlyAnswers: q.imageOnlyAnswers } : {}),
     ...(typeof q.points === 'number' ? { points: q.points } : {}),

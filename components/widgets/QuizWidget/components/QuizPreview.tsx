@@ -1,3 +1,4 @@
+import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { Button } from '@/components/common/Button';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
 import { MathText } from '@/components/common/MathText';
@@ -295,6 +296,12 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
         style={{ padding: 'min(16px, 4cqmin)' }}
       >
         <div className="bg-white border-2 border-brand-blue-primary/10 rounded-2xl p-5 shadow-xs space-y-4">
+          <PassageExcerpt
+            passageRef={question.passageRef}
+            stimuli={stimuli}
+            cqScaled
+          />
+
           <div>
             <span
               className={`font-black rounded-md px-2 py-0.5 uppercase tracking-widest ${

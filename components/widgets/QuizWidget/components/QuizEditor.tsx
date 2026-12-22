@@ -80,6 +80,7 @@ import { canAccessQuizWhiteboardResponse } from '@/utils/quizMediaAccess';
 
 import { QuizAuthoringAdvisory } from './QuizAuthoringAdvisory';
 import { RubricBuilderPanel } from './RubricBuilderPanel';
+import { PassageRefField } from './PassageRefField';
 import { WordLimitFields } from './WordLimitFields';
 import { FibBlanksEditor } from './FibBlanksEditor';
 import {
@@ -1001,15 +1002,23 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   const timeLimitLockedByRecording = mediaResponseAllowed && !!q.recording;
   const compactRow = mediaResponseAllowed;
   const stimulusField = (
-    <QuestionStimulusSection
-      state={state}
-      questionId={q.id}
-      calculatorAvailable={canAccessFeature('quiz-calculator-stimulus')}
-      wordBankAvailable={canAccessFeature('quiz-word-bank')}
-      pasteScopeRef={paneRef}
-      metaList
-      paperPlacement={paperSheetsOn}
-    />
+    <>
+      <QuestionStimulusSection
+        state={state}
+        questionId={q.id}
+        calculatorAvailable={canAccessFeature('quiz-calculator-stimulus')}
+        wordBankAvailable={canAccessFeature('quiz-word-bank')}
+        pasteScopeRef={paneRef}
+        metaList
+        paperPlacement={paperSheetsOn}
+      />
+      <PassageRefField
+        question={q}
+        stimuli={state.stimuli}
+        onChange={(passageRef) => updateQuestion(q.id, { passageRef })}
+        onAttach={(sid) => state.toggleStimulusOnQuestion(sid, q.id)}
+      />
+    </>
   );
   const targetsField = (
     <QuestionTargetsField

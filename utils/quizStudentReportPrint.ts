@@ -43,6 +43,7 @@ import {
   renderPaperMarkup,
 } from './paperMarkupRender';
 import { stimulusMediaUrl } from './quizStimuli';
+import { passageExcerptHtml, passageHtml } from './quizPassagePrint';
 import { annotatedSnapshotToHtml } from './writtenAnnotations';
 import {
   DEFAULT_WRITTEN_RETURN_MODE,
@@ -638,6 +639,9 @@ function stimulusRow(stimulus: QuizStimulus): string {
       ? `<li class="q-stim" data-unit><img src="${escapeHtml(src)}" alt="${escapeHtml(stimulus.label || 'Question picture')}"></li>`
       : '';
   }
+  if (stimulus.type === 'text' && stimulus.passage) {
+    return `<li class="q-stim" data-unit><div class="passage" style="white-space:normal">${passageHtml(stimulus.passage)}</div></li>`;
+  }
   if (stimulus.type === 'text') {
     return `<li class="q-stim" data-unit><div class="passage">${escapeHtml(stimulus.text ?? '')}</div></li>`;
   }
@@ -696,7 +700,10 @@ function studentReport(
         }
       }
       const text = options.includeQuestions
-        ? `<div class="text">${promptPrintHtml(line.text)}</div>`
+        ? `${passageExcerptHtml(
+            line.passageRef,
+            job.stimuli.filter((s) => line.stimulusIds?.includes(s.id))
+          )}<div class="text">${promptPrintHtml(line.text)}</div>`
         : '';
       return `${stim}<li data-unit><span class="qn">${line.number}.</span><div>${text}${answerBlock(line, student, options, job.writtenMode, job.imageMarkup, job.compactMarks)}${explanationHtml(line, options)}</div>${markCell(line, options)}</li>`;
     })

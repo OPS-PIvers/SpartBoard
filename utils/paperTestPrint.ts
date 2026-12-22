@@ -1,3 +1,4 @@
+import { passageHtml } from './quizPassagePrint';
 import { plainMathText, promptPrintHtml } from './promptMath';
 
 import {
@@ -35,6 +36,7 @@ export interface PaperTestQuestion {
   section?: { title: string; directions?: string; chooseLine?: string };
   stimuli?: readonly PaperTestStimulus[];
   resources?: readonly string[];
+  excerpt?: string;
 }
 
 export interface PaperTestJob {
@@ -124,6 +126,8 @@ export function stimulusItemHtml(item: PaperTestStimulus): string {
       ? `<h3>${escapeHtml(item.title)}</h3>`
       : '';
   switch (item.kind) {
+    case 'passage':
+      return `<div class="stim-item">${heading}<div class="stim-text" style="white-space:normal">${passageHtml(item.passage)}</div></div>`;
     case 'text':
       return `<div class="stim-item">${heading}<div class="stim-text">${escapeHtml(item.text)}</div></div>`;
     case 'word-bank':
@@ -170,6 +174,7 @@ function isTall(stimuli: readonly PaperTestStimulus[] | undefined): boolean {
     stimuli.some(
       (x) =>
         x.kind === 'pages' ||
+        x.kind === 'passage' ||
         (x.kind === 'text' && x.text.length > 600) ||
         (x.kind === 'word-bank' && x.groups.flat().length > 24)
     )
@@ -247,7 +252,7 @@ function questionHtml(q: PaperTestQuestion, words: PaperPrintWords): string {
     ? `<p class="use-res">${escapeHtml(words.useResources(q.resources))}</p>`
     : '';
   const tall = isTall(q.stimuli) ? ' class="tall"' : '';
-  return `${section}<li${tall}><span class="num">${escapeHtml(String(q.row))}.</span><div><div class="text">${promptPrintHtml(q.text)}</div>${stimuli}${uses}${choices}</div></li>`;
+  return `${section}<li${tall}><span class="num">${escapeHtml(String(q.row))}.</span><div>${q.excerpt ?? ''}<div class="text">${promptPrintHtml(q.text)}</div>${stimuli}${uses}${choices}</div></li>`;
 }
 
 function testHtml(

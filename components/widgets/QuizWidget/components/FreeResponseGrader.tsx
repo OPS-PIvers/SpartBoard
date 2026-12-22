@@ -1,3 +1,4 @@
+import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { ToggleRow } from '@/components/common/ToggleRow';
@@ -2905,6 +2906,10 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
             {question.promptAudio && (
               <QuestionAudioButton audio={question.promptAudio} size="small" />
             )}
+            <PassageExcerpt
+              passageRef={question.passageRef}
+              stimuli={quiz.stimuli}
+            />
             <p className="text-sm font-semibold leading-snug text-slate-900">
               <PromptText text={promptLabel(question)} />
             </p>

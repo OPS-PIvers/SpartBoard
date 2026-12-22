@@ -188,6 +188,7 @@ export const StudentAnswerLine: React.FC<{
   onAccept?: () => void;
   accepting?: boolean;
   uploadAction?: React.ReactNode;
+  passage?: React.ReactNode;
 }> = ({
   line,
   onOpenGrader,
@@ -197,6 +198,7 @@ export const StudentAnswerLine: React.FC<{
   onAccept,
   accepting = false,
   uploadAction,
+  passage,
 }) => {
   const { icon: MarkIcon, className } = MARK_STYLE[line.mark];
   const answer = answerLabel(line);
@@ -239,6 +241,7 @@ export const StudentAnswerLine: React.FC<{
       className="border-t border-brand-gray-lightest"
       style={{ paddingTop: 'min(8px, 2cqmin)' }}
     >
+      {passage}
       <div className="flex items-start" style={{ gap: 'min(8px, 2cqmin)' }}>
         <span
           className="font-sans font-semibold text-brand-blue-primary tabular-nums shrink-0"

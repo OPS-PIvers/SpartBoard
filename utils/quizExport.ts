@@ -1,3 +1,4 @@
+import { flattenPassage } from './quizPassage';
 import type { QuizData, QuizQuestion, QuizStimulus } from '@/types';
 import { CHOICE_LETTERS } from './paperSheetLayout';
 import {
@@ -337,7 +338,7 @@ function questionHtml(
   )
     ? ' class="tall"'
     : '';
-  return `<li${tall}><span class="num">${q.number}.</span><div><div class="text">${promptPrintHtml(q.text)}</div>${stimuli}${uses}${instruction}${lines}${body}</div></li>`;
+  return `<li${tall}><span class="num">${q.number}.</span><div>${placed?.excerpt ?? ''}<div class="text">${promptPrintHtml(q.text)}</div>${stimuli}${uses}${instruction}${lines}${body}</div></li>`;
 }
 
 function answerKeyHtml(questions: readonly QuizExportQuestion[]): string {
@@ -415,6 +416,8 @@ const stimulusText = (item: PaperTestStimulus): string => {
   switch (item.kind) {
     case 'text':
       return `${title}${item.text}`;
+    case 'passage':
+      return `${title}${flattenPassage(item.passage)}`;
     case 'word-bank':
       return `${title}${item.groups.map((g) => g.join(', ')).join('; ')}`;
     case 'link':

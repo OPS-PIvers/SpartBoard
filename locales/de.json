@@ -2273,6 +2273,10 @@
     "backToLast": "Zurück zur letzten Frage",
     "submit": "QUIZ ABGEBEN"
   },
+  "quizPassage": {
+    "paragraph": "Absatz {{n}}",
+    "paragraphs": "Absätze {{from}} bis {{to}}"
+  },
   "quizStimulusTabs": {
     "calculatorGraphing": "Grafik",
     "calculatorScientific": "Wissenschaftlich",
