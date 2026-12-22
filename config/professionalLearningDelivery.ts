@@ -498,6 +498,18 @@ export function partSessionUrl(
   }
 }
 
+export const FRESH_PART_KINDS: readonly string[] = [
+  'guided-learning',
+  'mini-app',
+  'flashcards',
+];
+
+export const repeatCycleOpen = (
+  stored: LearningProgress | undefined,
+  current: LearningProgress | undefined
+): boolean =>
+  !!stored && (stored.cycleFrom !== undefined || current === undefined);
+
 export const partNeedsWork = (part: ModulePart): boolean =>
   part.requirement.kind === 'submit' || part.requirement.kind === 'score';
 

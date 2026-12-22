@@ -30,13 +30,16 @@ import {
   completePart,
   readAssignment,
   readModule,
-  responseSubmitted,
+  responseSubmittedAt,
+  staleResponse,
   RESPONSE_PATHS,
   SCORED_KINDS,
   sessionVariant,
   type ActivityResult,
   type PlProgress,
   type PlPart,
+  type PlModule,
+  FRESH_KINDS,
   type CompleteError,
   type PlRepeat,
 } from './plProgressLogic';
@@ -52,13 +55,15 @@ import {
   pathsWithModule,
 } from './plPaths';
 
-async function activityResult(
+async function responseRef(
   db: admin.firestore.Firestore,
   moduleId: string,
   part: PlPart,
-  uid: string,
-  email: string
-): Promise<ActivityResult | null> {
+  uid: string
+): Promise<{
+  sessionId: string;
+  ref: admin.firestore.DocumentReference;
+} | null> {
   const entry = readSessionEntries(
     (await db.doc(`pl_sessions/${moduleId}`).get()).data()
   )[part.id];
@@ -72,20 +77,39 @@ async function activityResult(
   ) {
     return null;
   }
-  const snap = await db
-    .doc(`${path[0]}/${entry.sessionId}/${path[1]}/${uid}`)
-    .get();
-  const response = snap.data();
-  if (!response || String(response.staffEmail ?? '').toLowerCase() !== email) {
-    return { submitted: false, pct: null };
-  }
+  return {
+    sessionId: entry.sessionId,
+    ref: db.doc(`${path[0]}/${entry.sessionId}/${path[1]}/${uid}`),
+  };
+}
+
+const ownResponse = (
+  data: admin.firestore.DocumentData | undefined,
+  email: string
+) =>
+  data && String(data.staffEmail ?? '').toLowerCase() === email
+    ? data
+    : undefined;
+
+async function activityResult(
+  db: admin.firestore.Firestore,
+  moduleId: string,
+  part: PlPart,
+  uid: string,
+  email: string
+): Promise<ActivityResult | null> {
+  const found = await responseRef(db, moduleId, part, uid);
+  if (!found) return null;
+  const response = ownResponse((await found.ref.get()).data(), email);
+  if (!response) return { submitted: false, pct: null };
   if (!SCORED_KINDS.includes(part.kind)) {
-    return { submitted: responseSubmitted(part.kind, response), pct: null };
+    const submittedAt = responseSubmittedAt(part.kind, response);
+    return { submitted: submittedAt !== null, pct: null, submittedAt };
   }
   const ctx = await loadSessionContext(
     db,
     part.kind === 'quiz' ? 'quiz' : 'video-activity',
-    entry.sessionId
+    found.sessionId
   );
   if (!ctx) return null;
   const row = ctx.score(uid, response, uid);
@@ -137,15 +161,86 @@ export interface PlLearner {
   name: string;
 }
 
-type RecordOutcome =
-  | { ok: true; state: PlProgress['state'] }
-  | { ok: false; code: FunctionsErrorCode; message: string };
+type Failure = { ok: false; code: FunctionsErrorCode; message: string };
+type RecordOutcome = { ok: true; state: PlProgress['state'] } | Failure;
 
-const fail = (code: FunctionsErrorCode, message: string): RecordOutcome => ({
+const fail = (code: FunctionsErrorCode, message: string): Failure => ({
   ok: false,
   code,
   message,
 });
+
+async function learnerScope(
+  db: admin.firestore.Firestore,
+  email: string,
+  moduleId: string,
+  module: PlModule
+): Promise<{ assignmentId: string | null; repeats: PlRepeat[] } | null> {
+  const folded =
+    module.staffLink === true &&
+    isFoldedModule(
+      moduleId,
+      (await db.doc(`pl_sessions/${moduleId}`).get()).data()
+    );
+  if (folded) return { assignmentId: null, repeats: [] };
+  const me = await learnerFacts(db, email);
+  const assignments = await db
+    .collection('pl_assignments')
+    .where('moduleId', '==', moduleId)
+    .get();
+  const reaching = assignments.docs.flatMap((d) => {
+    const a = readAssignment(d.data());
+    return a !== null && assignmentReaches(a, me) ? [{ id: d.id, a }] : [];
+  });
+  const repeats = reaching.flatMap(({ a }) => (a.repeat ? [a.repeat] : []));
+  if (reaching.length) return { assignmentId: reaching[0].id, repeats };
+  if (
+    !module.catalog &&
+    (await pathsWithModule(db, moduleId, me)).length === 0
+  ) {
+    return null;
+  }
+  return { assignmentId: null, repeats };
+}
+
+export async function freshPart(
+  db: admin.firestore.Firestore,
+  who: Pick<PlLearner, 'email' | 'uid'>,
+  moduleId: string,
+  partId: string
+): Promise<{ ok: true; reset: boolean } | Failure> {
+  const module = readModule(
+    (await db.doc(`pl_modules/${moduleId}`).get()).data()
+  );
+  const part = module?.parts.find((p) => p.id === partId);
+  if (!module || !part)
+    return fail('not-found', 'This module is not available.');
+  if (module.status !== 'published' || !FRESH_KINDS.includes(part.kind)) {
+    return { ok: true, reset: false };
+  }
+  const scope = await learnerScope(db, who.email, moduleId, module);
+  if (!scope) {
+    return fail('permission-denied', 'This module is not assigned to you.');
+  }
+  const found = await responseRef(db, moduleId, part, who.uid);
+  if (!found) return { ok: true, reset: false };
+  const progressRef = db.doc(`pl_progress/${who.email}/items/${moduleId}`);
+  const reset = await db.runTransaction(async (tx) => {
+    const prior = cycleOf(
+      (await tx.get(progressRef)).data(),
+      scope.repeats,
+      Date.now(),
+      scope.assignmentId
+    );
+    const response = ownResponse((await tx.get(found.ref)).data(), who.email);
+    if (!response || !staleResponse(module, prior, partId, response)) {
+      return false;
+    }
+    tx.delete(found.ref);
+    return true;
+  });
+  return { ok: true, reset };
+}
 
 export async function recordPart(
   db: admin.firestore.Firestore,
@@ -160,35 +255,11 @@ export async function recordPart(
   if (isPathData(moduleData)) return recordPath(db, who, moduleId, moduleData);
   const module = readModule(moduleData);
   if (!module) return fail('not-found', 'This module is not available.');
-
-  let assignmentId: string | null = null;
-  const folded =
-    module.staffLink === true &&
-    isFoldedModule(
-      moduleId,
-      (await db.doc(`pl_sessions/${moduleId}`).get()).data()
-    );
-  const repeats: PlRepeat[] = [];
-  if (!folded) {
-    const me = await learnerFacts(db, email);
-    const assignments = await db
-      .collection('pl_assignments')
-      .where('moduleId', '==', moduleId)
-      .get();
-    const reaching = assignments.docs.flatMap((d) => {
-      const a = readAssignment(d.data());
-      return a !== null && assignmentReaches(a, me) ? [{ id: d.id, a }] : [];
-    });
-    for (const { a } of reaching) if (a.repeat) repeats.push(a.repeat);
-    if (reaching.length) {
-      assignmentId = reaching[0].id;
-    } else if (
-      !module.catalog &&
-      (await pathsWithModule(db, moduleId, me)).length === 0
-    ) {
-      return fail('permission-denied', 'This module is not assigned to you.');
-    }
+  const scope = await learnerScope(db, email, moduleId, module);
+  if (!scope) {
+    return fail('permission-denied', 'This module is not assigned to you.');
   }
+  const { assignmentId, repeats } = scope;
   const cycle = (data: unknown) =>
     cycleOf(data, repeats, Date.now(), assignmentId);
 
@@ -370,6 +441,16 @@ export const plProgressV1 = onCall(
     const partId = str(data.partId, 40);
     if (!moduleId || !partId) {
       throw new HttpsError('invalid-argument', 'Module and Part required.');
+    }
+    if (data.fresh === true) {
+      const fresh = await freshPart(
+        db,
+        { email, uid: auth.uid },
+        moduleId,
+        partId
+      );
+      if (!fresh.ok) throw new HttpsError(fresh.code, fresh.message);
+      return { reset: fresh.reset };
     }
     const outcome = await recordPart(
       db,

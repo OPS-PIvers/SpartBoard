@@ -21,7 +21,10 @@ import { CompletedList } from './learn/CompletedList';
 import { ModuleView } from './learn/ModuleView';
 import { PathView } from './learn/PathView';
 import { Spinner } from '@/components/common/Spinner';
-import { learnerCycle } from '@/config/professionalLearningDelivery';
+import {
+  learnerCycle,
+  repeatCycleOpen,
+} from '@/config/professionalLearningDelivery';
 import { RETURN_PART_PARAM } from '@/config/professionalLearning';
 import { moduleReachesLearner } from '@/config/professionalLearningPaths';
 
@@ -145,16 +148,13 @@ const LearnerArea: React.FC<{
     );
   }
   if (open) {
-    const cycle = learnerCycle(
-      data.mine,
-      open.id,
-      data.progress.get(open.id),
-      now
-    );
+    const stored = data.progress.get(open.id);
+    const cycle = learnerCycle(data.mine, open.id, stored, now);
     return (
       <ModuleView
         module={open}
         progress={cycle.progress}
+        repeatCycle={repeatCycleOpen(stored, cycle.progress)}
         dueAt={cycle.dueAt}
         now={now}
         onClose={() => onOpen({ moduleId: null, pathId: path?.id ?? null })}

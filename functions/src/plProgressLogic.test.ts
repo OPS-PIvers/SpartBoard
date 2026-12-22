@@ -20,6 +20,7 @@ import {
   moduleScore,
   readModuleInfo,
   responseSubmitted,
+  staleResponse,
   sessionVariant,
   readAssignment,
   readModule,
@@ -707,29 +708,83 @@ describe('repeating assignments', () => {
     });
   });
 
-  it('lets an unscored Part finish in a repeat cycle', () => {
+  describe.each([
+    ['guided-learning', 'completedAt'],
+    ['mini-app', 'submittedAt'],
+    ['flashcards', 'submittedAt'],
+  ] as const)('a %s Part in a repeat cycle', (kind, field) => {
     const yearly = [{ kind: 'yearly' as const, month: 8, day: 15 }];
+    const unscored: PlModule = {
+      ...module,
+      parts: [{ id: 'act', kind, itemId: 'i1', requirement: req('submit') }],
+    };
+    const firstAt = at(2026, 9, 1);
+    const now = at(2027, 8, 20);
+    const first = completePart(unscored, null, input('act'), firstAt, {
+      submitted: true,
+      pct: null,
+      submittedAt: firstAt - 1000,
+    });
+    if (typeof first === 'string') throw new Error(first);
+    const fresh = cycleOf(first, yearly, now, null);
+    const response = (submittedAt: number) => ({ [field]: submittedAt });
+
+    it('refuses the response from the last cycle', () => {
+      expect(
+        completePart(unscored, fresh, input('act'), now, {
+          submitted: true,
+          pct: null,
+          submittedAt: firstAt - 1000,
+        })
+      ).toBe('not-submitted');
+    });
+
+    it('finishes once a new response comes in', () => {
+      const again = completePart(unscored, fresh, input('act'), now, {
+        submitted: true,
+        pct: null,
+        submittedAt: now - 1000,
+      });
+      expect(typeof again === 'string' ? again : again.state).toBe('completed');
+    });
+
+    it('marks only the old response to reset', () => {
+      expect(
+        staleResponse(unscored, fresh, 'act', response(firstAt - 1000))
+      ).toBe(true);
+      expect(staleResponse(unscored, fresh, 'act', response(now - 1000))).toBe(
+        false
+      );
+      expect(staleResponse(unscored, fresh, 'act', null)).toBe(false);
+      expect(
+        staleResponse(unscored, first, 'act', response(firstAt - 1000))
+      ).toBe(false);
+      expect(
+        staleResponse(
+          {
+            ...unscored,
+            parts: [{ ...unscored.parts[0], requirement: req('view') }],
+          },
+          fresh,
+          'act',
+          response(firstAt - 1000)
+        )
+      ).toBe(false);
+    });
+  });
+
+  it('never marks a first-cycle response to reset', () => {
     const gl: PlModule = {
       ...module,
       parts: [
         {
-          id: 'tour',
+          id: 'g',
           kind: 'guided-learning',
           itemId: 'g1',
           requirement: req('submit'),
         },
       ],
     };
-    const first = completePart(gl, null, input('tour'), at(2026, 9, 1), {
-      submitted: true,
-      pct: null,
-    });
-    if (typeof first === 'string') throw new Error(first);
-    const fresh = cycleOf(first, yearly, at(2027, 8, 20), null);
-    const again = completePart(gl, fresh, input('tour'), at(2027, 8, 20), {
-      submitted: true,
-      pct: null,
-    });
-    expect(typeof again === 'string' ? again : again.state).toBe('completed');
+    expect(staleResponse(gl, null, 'g', { completedAt: 5 })).toBe(false);
   });
 });

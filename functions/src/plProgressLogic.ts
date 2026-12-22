@@ -320,7 +320,6 @@ export function completePart(
   if (checked) {
     if (!result?.submitted) return 'not-submitted';
     if (
-      SCORED_KINDS.includes(part.kind) &&
       prior?.cycleFrom !== undefined &&
       (result.submittedAt ?? 0) <= prior.cycleFrom
     ) {
@@ -615,11 +614,44 @@ export const RESPONSE_PATHS: Record<string, [string, string]> = {
 
 export const SCORED_KINDS: readonly string[] = ['quiz', 'video-activity'];
 
-export function responseSubmitted(kind: string, response: unknown): boolean {
-  if (!response || typeof response !== 'object') return false;
+export function responseSubmittedAt(
+  kind: string,
+  response: unknown
+): number | null {
+  if (!response || typeof response !== 'object') return null;
   const r: Record<string, unknown> = { ...response };
   const at = kind === 'guided-learning' ? r.completedAt : r.submittedAt;
-  return typeof at === 'number' && at > 0;
+  return typeof at === 'number' && at > 0 ? at : null;
+}
+
+export const responseSubmitted = (kind: string, response: unknown): boolean =>
+  responseSubmittedAt(kind, response) !== null;
+
+export const FRESH_KINDS: readonly string[] = [
+  'guided-learning',
+  'mini-app',
+  'flashcards',
+];
+
+export function staleResponse(
+  module: PlModule,
+  prior: PlProgress | null,
+  partId: string,
+  response: unknown
+): boolean {
+  const part = module.parts.find((p) => p.id === partId);
+  if (
+    !part ||
+    !FRESH_KINDS.includes(part.kind) ||
+    !CHECKED_REQUIREMENTS.includes(part.requirement.kind) ||
+    prior?.cycleFrom === undefined ||
+    prior.state === 'completed' ||
+    prior.parts[partId]
+  ) {
+    return false;
+  }
+  const at = responseSubmittedAt(part.kind, response);
+  return at !== null && at <= prior.cycleFrom;
 }
 
 export interface PlModuleInfo {

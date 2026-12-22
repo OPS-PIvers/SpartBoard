@@ -14,8 +14,9 @@ import {
   PL_FRAME_READY_MESSAGE,
 } from '@/config/professionalLearning';
 
-const { completePart, watchPartSessions } = vi.hoisted(() => ({
+const { completePart, freshStartPart, watchPartSessions } = vi.hoisted(() => ({
   completePart: vi.fn(() => Promise.resolve('in-progress')),
+  freshStartPart: vi.fn(() => Promise.resolve(true)),
   watchPartSessions: vi.fn(
     (_id: string, onChange: (m: Map<string, unknown>) => void) => {
       onChange(
@@ -30,6 +31,16 @@ const { completePart, watchPartSessions } = vi.hoisted(() => ({
               code: 'ABC123',
             },
           ],
+          [
+            'tour',
+            {
+              kind: 'guided-learning',
+              itemId: 'g1',
+              sessionId: 'g-s1',
+              variant: '',
+              code: null,
+            },
+          ],
         ])
       );
       return () => undefined;
@@ -38,6 +49,7 @@ const { completePart, watchPartSessions } = vi.hoisted(() => ({
 }));
 vi.mock('@/components/professionalLearning/data/learningDelivery', () => ({
   completePart,
+  freshStartPart,
   watchPartSessions,
 }));
 
@@ -373,5 +385,64 @@ describe('ModuleView', () => {
     expect(
       screen.getByRole('heading', { name: 'You finished this module' })
     ).toBeTruthy();
+  });
+
+  describe('a Guided Learning Part in a repeat cycle', () => {
+    const glModule = {
+      ...module,
+      parts: [
+        {
+          id: 'tour',
+          kind: 'guided-learning' as const,
+          title: 'Privacy tour',
+          itemId: 'g1',
+          requirement: { kind: 'submit' as const },
+        },
+      ],
+    };
+    const show = (repeatCycle: boolean) => {
+      render(
+        <ModuleView
+          module={glModule}
+          progress={undefined}
+          repeatCycle={repeatCycle}
+          dueAt={null}
+          now={1}
+          onClose={vi.fn()}
+        />
+      );
+      pick(/Part 1: Privacy tour/);
+    };
+
+    it('clears the last cycle’s response before the activity loads', async () => {
+      freshStartPart.mockClear();
+      let finish: (reset: boolean) => void = () => undefined;
+      freshStartPart.mockImplementationOnce(
+        () =>
+          new Promise<boolean>((resolve) => {
+            finish = resolve;
+          })
+      );
+      show(true);
+      expect(freshStartPart).toHaveBeenCalledWith('m1', 'tour');
+      expect(screen.queryByTitle('Privacy tour')).toBeNull();
+      expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
+      await act(async () => {
+        finish(true);
+        await Promise.resolve();
+      });
+      await waitFor(() =>
+        expect(screen.getByTitle('Privacy tour').getAttribute('src')).toBe(
+          `${window.location.origin}/guided-learning/g-s1`
+        )
+      );
+    });
+
+    it('loads the activity straight away on a first cycle', () => {
+      freshStartPart.mockClear();
+      show(false);
+      expect(freshStartPart).not.toHaveBeenCalled();
+      expect(screen.getByTitle('Privacy tour')).toBeTruthy();
+    });
   });
 });
