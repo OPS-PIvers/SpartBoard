@@ -66,10 +66,13 @@ export const PassageRefField: React.FC<{
                 if (next) set(next, 1, 1);
               }}
               anchor={tourAttr('quiz-editor.passage-quote-passage')}
-              options={passages.map((s) => ({
-                value: s.id,
-                label: s.passage?.title?.trim() || stimulusDisplayName(s),
-              }))}
+              options={passages.map((s) => {
+                const title = s.passage?.title?.trim();
+                return {
+                  value: s.id,
+                  label: [title, stimulusDisplayName(s)].find(Boolean) ?? '',
+                };
+              })}
             />
           )}
           <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">

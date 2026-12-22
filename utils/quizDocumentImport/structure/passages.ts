@@ -25,6 +25,7 @@ export interface FoundPassage {
   range?: [number, number];
   cue?: string;
   imageIds: string[];
+  uncertain?: boolean;
 }
 
 type Style = 'bare' | 'bracket' | 'dotted';
@@ -45,6 +46,7 @@ const TASK =
   /^(?:explain|describe|write|draw|compare|list|name|identify|circle|underline|solve|find|calculate|use|tell|give|define|choose|select|answer)\b/i;
 const BYLINE = /^by [\p{L}“"].{0,60}$/iu;
 const ENDS_SENTENCE = /[.!?…]["”’')\]]*$/;
+const HAS_SENTENCE = /[.!?…]["”’')\]]*(?: |$)/;
 const QUESTION_RANGE =
   /\b(?:questions?|items?|numbers?) (\d{1,3}) ?(?:-|–|—|to|through|and) ?(\d{1,3})\b/i;
 
@@ -56,6 +58,9 @@ const MIN_LENGTH: Record<Style, number> = {
 };
 const CUE_REACH = 6;
 const LINE_GAP = 1.7;
+const MAX_LOOSE = 12;
+const AFTER_PASSAGE =
+  /^(?:now |then |next )?(?:answer|use|choose|select|circle|read|look|respond|write|complete|turn)\b|\bquestions?\b/i;
 
 export const rangeIn = (text: string): [number, number] | undefined => {
   const m = QUESTION_RANGE.exec(tidy(text));
@@ -157,7 +162,7 @@ function collect(
     if (endsPassage(text) || matchQuestionOpening(text)) break;
     if (line.page === undefined) {
       loose.push({ line, at: i, text });
-      if (loose.length > 3) break;
+      if (loose.length > MAX_LOOSE) break;
       continue;
     }
     const before = loose.at(-1)?.line ?? previous;
@@ -165,7 +170,7 @@ function collect(
     if (gap !== null && gap > 0) {
       if (gap > pitch * LINE_GAP) {
         loose.push({ line, at: i, text });
-        if (loose.length > 3) break;
+        if (loose.length > MAX_LOOSE) break;
         continue;
       }
       pitch = Math.min(pitch, gap);
@@ -174,13 +179,25 @@ function collect(
     const lastText = blocks[blocks.length - 1].text;
     if (!(isHeadingText(text) && ENDS_SENTENCE.test(lastText))) settle(false);
   }
+  if (loose.length > 0 && loose.length <= MAX_LOOSE) {
+    const after = lines
+      .slice(loose[loose.length - 1].at + 1)
+      .find((l) => l.text.trim());
+    const stop = loose.findIndex((l) => AFTER_PASSAGE.test(l.text));
+    const next = after ? tidy(after.text) : '';
+    if (matchQuestionOpening(next) || isStopLine(next)) {
+      loose = stop === -1 ? loose : loose.slice(0, stop);
+      settle(false);
+    }
+  }
   return { blocks, end, imageIds, count };
 }
 
 function isProse(
   found: Collected,
   style: Style,
-  lines: readonly DocLine[]
+  lines: readonly DocLine[],
+  start: number
 ): boolean {
   const paragraphs = found.blocks.filter((b) => b.kind === 'paragraph');
   if (paragraphs.length < MIN_PARAGRAPHS) return false;
@@ -189,23 +206,27 @@ function isProse(
   if (average < MIN_LENGTH[style]) return false;
   if (
     paragraphs.some((p) => /_{3,}/.test(p.text)) ||
-    paragraphs.filter((p) => ENDS_SENTENCE.test(p.text)).length <
+    paragraphs.filter((p) => HAS_SENTENCE.test(p.text)).length <
       paragraphs.length * 0.7
   ) {
     return false;
   }
-  if (style !== 'dotted') return true;
+  if (!couldBeQuestions(style, lines[start])) return true;
   if (paragraphs.some((p) => TASK.test(p.text) || p.text.endsWith('?'))) {
     return false;
   }
   const next = lines.slice(found.end).find((l) => l.text.trim());
   if (next && isOption(next.text)) return false;
-  const opening = lines
-    .slice(found.end)
-    .map((l) => matchQuestionOpening(l.text))
-    .find((o) => o !== null);
-  return opening?.number !== found.count + 1;
+  for (const line of lines.slice(found.end)) {
+    if (sectionTitleOf(line.text)) return false;
+    const opening = matchQuestionOpening(line.text);
+    if (opening) return opening.number === 1;
+  }
+  return false;
 }
+
+const couldBeQuestions = (style: Style, first: DocLine): boolean =>
+  style === 'dotted' || tidy(first.text).startsWith('(');
 
 function headingAbove(
   lines: readonly DocLine[],
@@ -287,7 +308,7 @@ export function findPassages(
     );
     if (!style) continue;
     const found = collect(lines, i, style, newId);
-    if (!found || !isProse(found, style, lines)) continue;
+    if (!found || !isProse(found, style, lines, i)) continue;
     const above = headingAbove(lines, i, floor);
     const cue = cueAbove(lines, above.start, floor);
     if (!cue && (style === 'dotted' || !mentioned)) continue;
@@ -312,6 +333,7 @@ export function findPassages(
       ...(range ? { range } : {}),
       ...(cue?.removable ? { cue: cue.text } : {}),
       imageIds: found.imageIds,
+      ...(couldBeQuestions(style, lines[i]) ? { uncertain: true } : {}),
     });
     floor = found.end;
     i = found.end - 1;

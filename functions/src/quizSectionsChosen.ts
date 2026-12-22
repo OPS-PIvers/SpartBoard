@@ -35,6 +35,22 @@ export function notScoredIds(
   );
 }
 
+export function hasNothingScored(session: {
+  sections?: unknown;
+  publicQuestions?: unknown;
+}): boolean {
+  const sections = parseChooseSections(session.sections);
+  const unscored = notScoredIds(sections);
+  if (unscored.size === 0 || sectionsAward(sections) > 0) return false;
+  const questions = Array.isArray(session.publicQuestions)
+    ? (session.publicQuestions as { id?: unknown }[])
+    : [];
+  return (
+    questions.length > 0 &&
+    questions.every((q) => typeof q?.id === 'string' && unscored.has(q.id))
+  );
+}
+
 export interface SectionAnswer {
   questionId: string;
   answer?: string;

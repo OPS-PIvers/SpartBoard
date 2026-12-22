@@ -63,7 +63,7 @@ describe('PassageEditor', () => {
     fireEvent.paste(box, {
       clipboardData: { getData: () => 'One.\n\nTwo.\n\nThree.' },
     });
-    const passage = onSave.mock.lastCall?.[0].passage as QuizPassage;
+    const { passage } = onSave.mock.lastCall?.[0] as { passage: QuizPassage };
     expect(
       passage.blocks.map((b) => (b.kind === 'image' ? '' : b.text))
     ).toEqual(['Some **bo**\u200bOne.', 'Two.', 'Three.\u200b**ld** words']);

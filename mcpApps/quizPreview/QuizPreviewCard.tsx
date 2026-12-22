@@ -482,7 +482,7 @@ const KeyNote: React.FC<{ qv: QuestionView }> = ({ qv }) => {
       rows.push({ label: c.name, value: c.cards.join(', ') })
     );
     if (qv.extra_cards?.length)
-      rows.push({ label: 'No category', value: qv.extra_cards.join(', ') });
+      rows.push({ label: 'Uncategorized', value: qv.extra_cards.join(', ') });
   } else if (qv.type === 'ordering') {
     (qv.items_in_order ?? []).forEach((item, i) =>
       rows.push({ label: String(i + 1), value: item })

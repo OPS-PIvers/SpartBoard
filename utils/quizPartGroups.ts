@@ -1,4 +1,4 @@
-import type { QuizQuestionType } from '@/types';
+import type { QuizQuestion, QuizQuestionType } from '@/types';
 
 const GATE_TYPES: ReadonlySet<string> = new Set<QuizQuestionType>([
   'MC',
@@ -118,4 +118,11 @@ export function partGateShown(
   return (
     !!gate && verdictOf(question.id) === false && verdictOf(gate.id) === false
   );
+}
+
+export function withoutPartFields<Q extends Partial<QuizQuestion>>(
+  question: Q
+): Omit<Q, 'partGroup' | 'needsPartA'> {
+  const { partGroup: _group, needsPartA: _gate, ...rest } = question;
+  return rest;
 }

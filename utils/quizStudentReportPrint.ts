@@ -430,7 +430,7 @@ function categorizeAnswer(
         const mark = options.markAnswers ? ` ${tick(p.correct)}` : '';
         const key =
           showKey && !p.correct
-            ? ` <span class="key">(correct: ${p.expected ? answerTextHtml(p.expected, line) : 'no category'})</span>`
+            ? ` <span class="key">(correct: ${p.expected ? answerTextHtml(p.expected, line) : 'uncategorized'})</span>`
             : '';
         return `${answerTextHtml(p.term, line)}${mark}${key}`;
       })

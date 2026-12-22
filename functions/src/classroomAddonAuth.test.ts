@@ -1887,6 +1887,35 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
     expect(linkWrite?.data).toMatchObject({ teacherUid: 'teacher-1' });
   });
 
+  it('leaves the points off when every section is not scored', async () => {
+    const { createCourseWork, createAttachment } = stubAssignHappyPath();
+    const assign = async (session: object) => {
+      gradeSyncDocs.set('quiz_sessions/S1', {
+        teacherUid: 'teacher-1',
+        publicQuestions: [{ id: 'q1' }],
+        ...session,
+      });
+      const data = { ...assignQuizData, maxPoints: undefined };
+      await callAssign({ data, auth: { uid: 'teacher-1' } });
+      return [
+        createCourseWork.mock.lastCall?.[2].maxPoints,
+        createAttachment.mock.lastCall?.[5].maxPoints,
+      ];
+    };
+    const section = { id: 's', questionIds: ['q1'], notScored: true };
+    expect(await assign({ sections: [section] })).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(
+      await assign({ sections: [{ ...section, awardPoints: 2 }] })
+    ).toEqual([100, 100]);
+    expect(
+      await assign({ sections: [{ ...section, notScored: false }] })
+    ).toEqual([100, 100]);
+    expect(await assign({})).toEqual([100, 100]);
+  });
+
   it('passes the chosen due TIME through to courseWork when dueHasTime is set', async () => {
     seedSession('quiz_sessions', 'S1', 'teacher-1');
     const { createCourseWork } = stubAssignHappyPath();

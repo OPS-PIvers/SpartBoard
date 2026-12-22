@@ -42,6 +42,11 @@ const quizzes = [{ id: 'quiz-1', updatedAt: 1 } as QuizMetadata];
 const load = () =>
   Promise.resolve({
     questions: [{ id: 'q1', type: 'free-response', text: 'Why?' }],
+    sections: [{ id: 's', title: 'Survey' }],
+    order: [
+      { kind: 'section', id: 's' },
+      { kind: 'question', id: 'q1' },
+    ],
   } as unknown as QuizData);
 
 const emit = (path: string, snap: unknown) =>

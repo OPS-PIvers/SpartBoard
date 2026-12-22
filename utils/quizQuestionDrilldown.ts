@@ -237,7 +237,7 @@ function buildDistribution(
       return {
         key: card,
         prompt: pair.card,
-        answer: pair.category || 'No category',
+        answer: pair.category || 'Uncategorized',
         correctCount,
         missedBy: missedBy.sort(byName),
       };

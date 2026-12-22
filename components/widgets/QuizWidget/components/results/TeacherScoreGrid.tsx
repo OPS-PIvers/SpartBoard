@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { useGradeWriteQueue } from '@/hooks/useGradeWriteQueue';
 import type { QuizQuestion, QuizResponse, WrittenAnswerGrade } from '@/types';
@@ -223,13 +224,13 @@ export const TeacherScoreGrid: React.FC<{
                   Rubric
                 </button>
               )}
-              <input
-                ref={(el) => {
+              <TextField
+                inputRef={(el) => {
                   if (el) inputs.current.set(i, el);
                   else inputs.current.delete(i);
                 }}
-                type="text"
                 inputMode="decimal"
+                size="sm"
                 autoComplete="off"
                 value={value}
                 aria-label={`Score for ${row.name}, question ${number}`}
@@ -239,14 +240,13 @@ export const TeacherScoreGrid: React.FC<{
                     ? `teacher-score-error-${question.id}-${i}`
                     : undefined
                 }
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'quiz-results.teacher-score',
                   'quiz',
                   `row-${i + 1}`
                 )}
                 onFocus={(e) => e.currentTarget.select()}
-                onChange={(e) => {
-                  const text = e.target.value;
+                onChange={(text) => {
                   setDrafts((prev) =>
                     new Map(prev).set(row.key, {
                       text,
@@ -265,11 +265,7 @@ export const TeacherScoreGrid: React.FC<{
                     focusRow(i - 1);
                   }
                 }}
-                className={`shrink-0 rounded-md border bg-white text-right font-sans font-semibold tabular-nums text-brand-gray-darkest focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-blue-primary ${
-                  invalid
-                    ? 'border-brand-red-primary'
-                    : 'border-brand-gray-light'
-                }`}
+                className={`w-auto shrink-0 text-right font-sans font-semibold tabular-nums ${invalid ? 'border-brand-red!' : ''}`}
                 style={{
                   ...BODY_TEXT,
                   width: 'max(48px, min(56px, 16cqmin))',

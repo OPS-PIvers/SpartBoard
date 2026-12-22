@@ -13,12 +13,16 @@ import type {
 import { applyStructure } from './apply';
 import {
   applyPrintedKey,
+  hasKeyedAnswer,
   hasPrintedRules,
   keyedCategoryNames,
   splitKeyLines,
   withMatchingCount,
 } from './key';
+import { paragraphsOf } from './passages';
 import { scanTest } from './scan';
+
+const MAX_KEY_LINE = 4000;
 
 type ParsedTest = ReturnType<typeof parseDocument>;
 
@@ -29,11 +33,24 @@ function readScanned(
 ): ParsedTest {
   const scan = scanTest(lines, keyedCategoryNames(key));
   const read = parseDocument(scan.lines, options);
-  return { ...read, ...applyStructure(scan, lines, read) };
+  const shaped = applyStructure(scan, lines, read);
+  const notes = scan.passages
+    .filter((p) => p.uncertain)
+    .map(
+      (p) =>
+        `Numbered lines 1 to ${paragraphsOf(p).length} came in as a passage. Check that none of them is a question.`
+    );
+  return { ...read, ...shaped, warnings: [...read.warnings, ...notes] };
 }
 
 const matchedBy = (quiz: { keySummary?: KeySummary } | null): number =>
   quiz?.keySummary?.matched ?? 0;
+
+const answersIn = (questions: readonly ExtractedQuestion[]): number =>
+  questions.filter(hasKeyedAnswer).length;
+
+const hasLongLine = (lines: readonly DocLine[]): boolean =>
+  lines.some((l) => l.text.length > MAX_KEY_LINE);
 
 const hasOpenLists = (questions: readonly ExtractedQuestion[]): boolean =>
   questions.some(
@@ -45,7 +62,9 @@ export function parseStructuredDocument(
   lines: readonly DocLine[],
   options: ReaderOptions = {}
 ): ParsedTest {
-  if (isExamView(lines)) return parseDocument(lines, options);
+  if (isExamView(lines) || hasLongLine(lines)) {
+    return parseDocument(lines, options);
+  }
   const split = splitKeyLines(lines);
   const usual = readScanned(lines, options, split?.key ?? []);
   if (!split) return usual;
@@ -63,6 +82,7 @@ export function parseStructuredDocument(
     options
   );
   if (!keyed || (!rules && matchedBy(keyed) < matchedBy(usual))) return usual;
+  if (answersIn(keyed.questions) < answersIn(usual.questions)) return usual;
   return {
     questions: keyed.questions,
     texts,
@@ -83,12 +103,17 @@ export function mergeKeyLines(
     source,
     options
   );
+  if (hasLongLine(lines)) return usual;
   const rules = hasPrintedRules(lines);
   const structured =
     rules || hasOpenLists(quiz.questions)
       ? applyPrintedKey(quiz, lines, source, options)
       : null;
-  if (structured && (rules || matchedBy(structured) >= matchedBy(usual))) {
+  if (
+    structured &&
+    answersIn(structured.questions) >= answersIn(usual.questions) &&
+    (rules || matchedBy(structured) >= matchedBy(usual))
+  ) {
     return structured;
   }
   return { ...usual, questions: usual.questions.map(withMatchingCount) };

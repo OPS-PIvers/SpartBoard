@@ -10,7 +10,7 @@ import {
   type QuizSessionBankSlot,
   type QuizStimulus,
 } from '@/types';
-import { withoutPartFields } from '@/utils/quizPartEditing';
+import { withoutPartFields } from '@/utils/quizPartGroups';
 
 export type BankContent = Pick<
   QuestionBankData,

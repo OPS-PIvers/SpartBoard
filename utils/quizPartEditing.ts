@@ -1,5 +1,9 @@
 import type { QuizOrderEntry, QuizQuestion } from '@/types';
-import { MAX_PARTS, partMembers } from '@/utils/quizPartGroups';
+import {
+  MAX_PARTS,
+  partMembers,
+  withoutPartFields,
+} from '@/utils/quizPartGroups';
 
 export type QuestionsAction =
   | QuizQuestion[]
@@ -44,13 +48,6 @@ export function questionsReducer(
 export interface PartEdit {
   questions: QuizQuestion[];
   order: QuizOrderEntry[];
-}
-
-export function withoutPartFields<Q extends Partial<QuizQuestion>>(
-  question: Q
-): Omit<Q, 'partGroup' | 'needsPartA'> {
-  const { partGroup: _group, needsPartA: _gate, ...rest } = question;
-  return rest;
 }
 
 export function dropLonePartGroups(questions: QuizQuestion[]): QuizQuestion[] {

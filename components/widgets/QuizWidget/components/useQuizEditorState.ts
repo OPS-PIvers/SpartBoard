@@ -38,8 +38,8 @@ import {
   questionsReducer,
   sectionInsertIndex,
   unlinkPart,
-  withoutPartFields,
 } from '@/utils/quizPartEditing';
+import { withoutPartFields } from '@/utils/quizPartGroups';
 import {
   followPassageRefs,
   withoutPassageRef,

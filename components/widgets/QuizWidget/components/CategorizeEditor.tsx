@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertCircle, Plus, Trash2 } from 'lucide-react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { TextField } from '@/components/common/TextField';
 import { useResetOnChange } from '@/hooks/useResetOnChange';
 import type { QuizQuestion } from '@/types';
 import {
@@ -145,8 +146,6 @@ const hasRepeat = (values: string[]) => {
   return new Set(used).size !== used.length;
 };
 
-const INPUT =
-  'min-w-0 flex-1 px-3 py-2 bg-white border-2 border-emerald-500/20 rounded-xl text-emerald-800 text-sm font-bold focus:outline-hidden focus:border-emerald-500 shadow-xs';
 const ADD =
   'flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors';
 const REMOVE =
@@ -253,23 +252,22 @@ export const CategorizeEditor: React.FC<CategorizeEditorProps> = ({
   const cardRow = (card: CardRow) => {
     const n = positions.get(card.id) ?? 0;
     const name = `card ${n}`;
-    const field = String(n);
+    const cardKey = String(n);
     return (
       <div key={card.id} className="space-y-1">
         <div className="flex flex-wrap items-center justify-end gap-1 min-w-0">
-          <input
-            type="text"
+          <TextField
             value={card.text}
             onPaste={images.pasteInto(card.id)}
-            onChange={(e) =>
+            onChange={(text) =>
               patchCard(card.id, {
-                text: sanitizeTerm(sanitizeDefinition(e.target.value)),
+                text: sanitizeTerm(sanitizeDefinition(text)),
               })
             }
             placeholder={cellPlaceholder(card, 'Card')}
             aria-label={`Card ${n}`}
-            {...tourFieldAttr('quiz-editor.category-card', 'quiz', field)}
-            className={`${INPUT} basis-48`}
+            anchor={tourFieldAttr('quiz-editor.category-card', 'quiz', cardKey)}
+            className="min-w-0 flex-1 basis-48 font-bold"
           />
           {(onUploadImage ?? card.image) && (
             <AnswerImageControl
@@ -283,12 +281,12 @@ export const CategorizeEditor: React.FC<CategorizeEditorProps> = ({
               addAttrs={tourFieldAttr(
                 'quiz-editor.category-card-image',
                 'quiz',
-                field
+                cardKey
               )}
               removeAttrs={tourFieldAttr(
                 'quiz-editor.category-card-image-remove',
                 'quiz',
-                field
+                cardKey
               )}
             />
           )}
@@ -306,7 +304,7 @@ export const CategorizeEditor: React.FC<CategorizeEditorProps> = ({
             {...tourFieldAttr(
               'quiz-editor.category-card-remove',
               'quiz',
-              field
+              cardKey
             )}
           >
             <Trash2 className="w-4 h-4" />
@@ -315,7 +313,7 @@ export const CategorizeEditor: React.FC<CategorizeEditorProps> = ({
         <CellDescription
           cell={card}
           name={name}
-          field={`card-${field}`}
+          field={`card-${cardKey}`}
           onChange={(alt) => patchCard(card.id, { alt })}
         />
       </div>
@@ -349,11 +347,11 @@ export const CategorizeEditor: React.FC<CategorizeEditorProps> = ({
             className="space-y-1.5"
           >
             <div className="flex items-center gap-1">
-              <input
-                type="text"
+              <TextField
+                variant="inline"
                 value={category.name}
-                onChange={(e) =>
-                  rename(category.id, sanitizeDefinition(e.target.value))
+                onChange={(name) =>
+                  rename(category.id, sanitizeDefinition(name))
                 }
                 onFocus={(e) => {
                   if (/^Category \d+$/.test(category.name)) e.target.select();
@@ -363,12 +361,12 @@ export const CategorizeEditor: React.FC<CategorizeEditorProps> = ({
                 }}
                 placeholder={fallback}
                 aria-label={`Category ${i + 1} name`}
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'quiz-editor.category-name',
                   'quiz',
                   String(i + 1)
                 )}
-                className="min-w-0 flex-1 border-0 border-b-2 border-emerald-500/30 bg-transparent px-1 py-1.5 text-sm font-black text-emerald-800 focus:border-emerald-500 focus:outline-hidden"
+                className="min-w-0 flex-1 rounded-none! border-b-2! border-b-slate-200! px-1! font-black"
               />
               <button
                 type="button"
@@ -403,13 +401,9 @@ export const CategorizeEditor: React.FC<CategorizeEditorProps> = ({
           Add category
         </button>
       )}
-      <div
-        role="group"
-        aria-label="Belongs to no category"
-        className="space-y-1.5"
-      >
+      <div role="group" aria-label="Uncategorized" className="space-y-1.5">
         <p className="border-b-2 border-slate-200 px-1 py-1.5 text-sm font-black text-slate-600">
-          Belongs to no category
+          Uncategorized
         </p>
         <div className="space-y-1.5 pl-4">
           {board.extras.map(cardRow)}

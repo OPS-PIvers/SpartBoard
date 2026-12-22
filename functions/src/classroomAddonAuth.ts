@@ -14,6 +14,7 @@ import {
   type ClassLinkStudent,
   DEFAULT_CLASSLINK_ORG_ID,
 } from './classlinkShared';
+import { hasNothingScored } from './quizSectionsChosen';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { GOOGLE_OAUTH_CLIENT_ID } from './secrets';
 import {
@@ -1259,7 +1260,7 @@ export const assignToClassroomV1 = onCall(
     ).slice(0, 1000);
 
     const coercedMaxPoints = Number(data.maxPoints);
-    const maxPoints =
+    const suppliedMaxPoints =
       data.maxPoints !== undefined &&
       data.maxPoints !== null &&
       Number.isFinite(coercedMaxPoints) &&
@@ -1279,7 +1280,12 @@ export const assignToClassroomV1 = onCall(
       kind === 'va' ? 'video_activity_sessions' : 'quiz_sessions';
     const sessionSnap = await db.doc(`${sessionCollection}/${sessionId}`).get();
     const sessionData = sessionSnap.exists
-      ? (sessionSnap.data() as { teacherUid?: string; classIds?: string[] })
+      ? (sessionSnap.data() as {
+          teacherUid?: string;
+          classIds?: string[];
+          sections?: unknown;
+          publicQuestions?: unknown;
+        })
       : null;
     if (!sessionData || sessionData.teacherUid !== callerUid) {
       throw new HttpsError(
@@ -1287,6 +1293,7 @@ export const assignToClassroomV1 = onCall(
         'You can only assign a SpartBoard session that you own.'
       );
     }
+    const maxPoints = hasNothingScored(sessionData) ? 0 : suppliedMaxPoints;
 
     const realClasslinkClassIds = (sessionData.classIds ?? []).filter(
       (id) =>
@@ -1326,7 +1333,7 @@ export const assignToClassroomV1 = onCall(
       description,
       workType: 'ASSIGNMENT',
       state: 'PUBLISHED',
-      maxPoints,
+      ...(maxPoints > 0 ? { maxPoints } : {}),
       assigneeMode: 'ALL_STUDENTS',
     };
     if (due) {
@@ -1363,7 +1370,7 @@ export const assignToClassroomV1 = onCall(
         teacherViewUri: { uri: teacherViewUri },
         studentViewUri: { uri: studentViewUri },
         studentWorkReviewUri: { uri: teacherViewUri },
-        maxPoints,
+        ...(maxPoints > 0 ? { maxPoints } : {}),
       };
       const attach = await classroomAddonNet.createAttachment(
         accessToken,

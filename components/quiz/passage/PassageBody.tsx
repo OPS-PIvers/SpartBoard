@@ -12,7 +12,7 @@ export const PassageBody: React.FC<{ passage: QuizPassage }> = ({
   const byline = passage.byline?.trim();
   return (
     <div className="flex flex-col gap-[0.75em]">
-      {(title || byline) && (
+      {[title, byline].some(Boolean) && (
         <div className={indent}>
           {title && (
             <h2 className="font-bold text-[1.25em] leading-snug wrap-break-word">

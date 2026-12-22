@@ -611,8 +611,7 @@ async function saveContent(
     summary: {
       ...summarize(kind, content.id, meta),
       ...(revisionId ? { previous_version_revision_id: revisionId } : {}),
-      questions_missing_answer_key:
-        quizNeedsKeyTotal(content),
+      questions_missing_answer_key: quizNeedsKeyTotal(content),
     },
     content,
     meta,

@@ -116,7 +116,8 @@ describe('CategorizeResponseInput', () => {
     );
     await user.click(card('under the tree'));
     await user.click(column('Literal'));
-    expect(onChange.mock.lastCall?.[0].split('|').sort()).toEqual([
+    const saved = onChange.mock.lastCall?.[0] as string;
+    expect(saved.split('|').sort()).toEqual([
       'The dog ran.:Literal',
       'The room was a zoo.:Figurative',
       'under the tree:Literal',

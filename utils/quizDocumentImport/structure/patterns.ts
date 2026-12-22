@@ -140,6 +140,8 @@ export function isReadAloud(text: string): boolean {
 }
 
 const GATE_NEED = /\b(?:must|need to|needs to|have to|only if|unless)\b/i;
+const GATE_WAIVED =
+  /\b(?:not|never|don[’']t|doesn[’']t|needn[’']t) (?:need|have|necessarily|required)\b|\bneedn[’']t\b|\bneed not\b|\bregardless\b|\beven (?:if|when)\b|\bwhether or not\b/i;
 const GATE_CREDIT = /\b(?:credit|points?|score)\b/i;
 
 export function isPartAGate(sentence: string): boolean {
@@ -147,6 +149,7 @@ export function isPartAGate(sentence: string): boolean {
     /\bpart a\b/i.test(sentence) &&
     /\bcorrect(?:ly)?\b/i.test(sentence) &&
     GATE_NEED.test(sentence) &&
+    !GATE_WAIVED.test(sentence) &&
     GATE_CREDIT.test(sentence)
   );
 }

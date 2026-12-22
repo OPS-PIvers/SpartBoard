@@ -433,8 +433,7 @@ const groupWords = (
 };
 
 const englishChoices = (q: QuizQuestion): string[] | null => {
-  if (q.type === 'MC')
-    return singleChoiceOptions(q);
+  if (q.type === 'MC') return singleChoiceOptions(q);
   if (q.type === 'MA') return multiAnswerOptions(q);
   return null;
 };

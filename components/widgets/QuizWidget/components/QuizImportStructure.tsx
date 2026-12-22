@@ -90,7 +90,7 @@ export const ImportCategories: React.FC<{ question: QuizQuestion }> = ({
       </ul>
       {loose.length > 0 && (
         <p className="text-xs text-slate-500">
-          {placed ? 'In no category' : 'Cards'}: {loose.join(', ')}
+          {placed ? 'Uncategorized' : 'Cards'}: {loose.join(', ')}
         </p>
       )}
     </div>

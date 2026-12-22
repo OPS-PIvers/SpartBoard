@@ -304,8 +304,8 @@ export function toPublicQuestion(
   if (level2) base.modifiedLevel2 = level2;
   const recording =
     isFreeResponseType(q.type) && !isTeacherScored(q)
-    ? normalizeRecordingConfig(q.recording)
-    : undefined;
+      ? normalizeRecordingConfig(q.recording)
+      : undefined;
   if (recording) base.recording = recording;
   if (entries.length > 0) base.localized = localized;
   return base;
