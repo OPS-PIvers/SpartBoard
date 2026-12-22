@@ -45,6 +45,7 @@ import {
   rebaseOverrides,
 } from '@/utils/rosterDefaultOverrides';
 import { mergeGroupEdits } from '@/utils/rosterGroups';
+import { stableStringify } from '@/utils/stableStringify';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import { Popover } from '@/components/common/Popover';
@@ -126,6 +127,28 @@ const rosterFingerprint = (students: Student[]): string =>
 
 const bellKey = (b: RosterBellPeriod | null | undefined): string =>
   b ? `${b.buildingId}|${b.periodId}` : '';
+
+const draftKey = (
+  name: string,
+  students: Student[],
+  bellPeriod: RosterBellPeriod | null
+): string => stableStringify([name, students, bellKey(bellPeriod)]);
+
+const groupsOfStudents = (
+  groups: RosterGroup[],
+  ids: Set<string>
+): RosterGroup[] =>
+  groups.map((g) =>
+    g.studentIds.every((id) => ids.has(id))
+      ? g
+      : { ...g, studentIds: g.studentIds.filter((id) => ids.has(id)) }
+  );
+
+const overridesOfStudents = (
+  overrides: Record<string, StudentOverride>,
+  ids: Set<string>
+): Record<string, StudentOverride> =>
+  Object.fromEntries(Object.entries(overrides).filter(([id]) => ids.has(id)));
 
 export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   isOpen,
@@ -213,37 +236,59 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     'students' | 'groups' | 'accommodations'
   >('students');
   const initialGroups = useMemo(() => roster?.groups ?? [], [roster]);
-  const [groups, setGroups] = useState<RosterGroup[]>(initialGroups);
-  const savedGroupsRef = useRef(initialGroups);
-  const latestGroupsRef = useRef(initialGroups);
   const initialOverrides = useMemo(
     () => roster?.defaultOverridesByStudentId ?? {},
     [roster]
   );
+  const [groups, setGroups] = useState<RosterGroup[]>(initialGroups);
   const [defaultOverrides, setDefaultOverrides] =
     useState<Record<string, StudentOverride>>(initialOverrides);
-  const [seenOverrides, setSeenOverrides] = useState(initialOverrides);
-  if (seenOverrides !== initialOverrides) {
-    setSeenOverrides(initialOverrides);
+  const [writesInFlight, setWritesInFlight] = useState(0);
+  const takesOutsideChanges = writesInFlight === 0 && !roster?.loadError;
+  const [groupsSync, setGroupsSync] = useState({
+    seen: initialGroups,
+    base: initialGroups,
+  });
+  if (takesOutsideChanges && groupsSync.seen !== initialGroups) {
+    setGroupsSync({ seen: initialGroups, base: initialGroups });
+    setGroups((cur) => mergeGroupEdits(initialGroups, groupsSync.base, cur));
+  }
+  const [overridesSync, setOverridesSync] = useState({
+    seen: initialOverrides,
+    base: initialOverrides,
+  });
+  if (takesOutsideChanges && overridesSync.seen !== initialOverrides) {
+    setOverridesSync({ seen: initialOverrides, base: initialOverrides });
     setDefaultOverrides((cur) =>
-      rebaseOverrides(initialOverrides, seenOverrides, cur)
+      rebaseOverrides(initialOverrides, overridesSync.base, cur)
     );
   }
+  const savedGroupsRef = useRef(initialGroups);
+  const latestGroupsRef = useRef(initialGroups);
+  const prevSeenGroupsRef = useRef(initialGroups);
   const savedOverridesRef = useRef(initialOverrides);
   const latestOverridesRef = useRef(initialOverrides);
-  const prevInitialOverridesRef = useRef(initialOverrides);
-  useLayoutEffect(() => {
-    latestOverridesRef.current = initialOverrides;
-    savedOverridesRef.current = rebaseOverrides(
-      initialOverrides,
-      prevInitialOverridesRef.current,
-      savedOverridesRef.current
-    );
-    prevInitialOverridesRef.current = initialOverrides;
-  }, [initialOverrides]);
+  const prevSeenOverridesRef = useRef(initialOverrides);
   useLayoutEffect(() => {
     latestGroupsRef.current = initialGroups;
-  }, [initialGroups]);
+    latestOverridesRef.current = initialOverrides;
+  }, [initialGroups, initialOverrides]);
+  useLayoutEffect(() => {
+    savedGroupsRef.current = mergeGroupEdits(
+      groupsSync.seen,
+      prevSeenGroupsRef.current,
+      savedGroupsRef.current
+    );
+    prevSeenGroupsRef.current = groupsSync.seen;
+  }, [groupsSync.seen]);
+  useLayoutEffect(() => {
+    savedOverridesRef.current = rebaseOverrides(
+      overridesSync.seen,
+      prevSeenOverridesRef.current,
+      savedOverridesRef.current
+    );
+    prevSeenOverridesRef.current = overridesSync.seen;
+  }, [overridesSync.seen]);
 
   const initialBell = roster?.bellPeriod ?? null;
   const [bellPeriod, setBellPeriod] = useState<RosterBellPeriod | null>(
@@ -258,6 +303,22 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       return [...options, { ...initialBell, label: initialBell.periodId }];
     return options;
   }, [bellPeriodOptions, initialBell]);
+
+  const [openedDraftKey] = useState(() =>
+    draftKey(name.trim(), validStudents, initialBell)
+  );
+  const savedDraftKeyRef = useRef(openedDraftKey);
+  const hasDraftChanges = () => {
+    const ids = new Set(validStudents.map((st) => st.id));
+    return (
+      draftKey(name.trim(), validStudents, bellPeriod) !==
+        savedDraftKeyRef.current ||
+      stableStringify(groupsOfStudents(groups, ids)) !==
+        stableStringify(groupsOfStudents(savedGroupsRef.current, ids)) ||
+      stableStringify(overridesOfStudents(defaultOverrides, ids)) !==
+        stableStringify(overridesOfStudents(savedOverridesRef.current, ids))
+    );
+  };
 
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -294,39 +355,31 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
             'Could not save this class. Your changes are still here — check your Google Drive connection and try again.',
         });
 
-  const writeRoster = async (rosterName: string, students: Student[]) => {
+  const writeDraft = async (rosterName: string, students: Student[]) => {
     const savedBefore = savedOverridesRef.current;
     const ids = new Set(students.map((st) => st.id));
-    const keptGroups = groups.map((g) =>
-      g.studentIds.every((id) => ids.has(id))
-        ? g
-        : { ...g, studentIds: g.studentIds.filter((id) => ids.has(id)) }
-    );
-    const keptOverrides = Object.fromEntries(
-      Object.entries(defaultOverrides).filter(([id]) => ids.has(id))
-    );
+    const keptGroups = groupsOfStudents(groups, ids);
+    const keptOverrides = overridesOfStudents(defaultOverrides, ids);
     const groupsChanged =
       JSON.stringify(keptGroups) !== JSON.stringify(savedGroupsRef.current);
-    const mergedGroups = mergeGroupEdits(
-      latestGroupsRef.current,
-      savedGroupsRef.current,
-      keptGroups
-    ).map((g) =>
-      g.studentIds.every((id) => ids.has(id))
-        ? g
-        : { ...g, studentIds: g.studentIds.filter((id) => ids.has(id)) }
+    const mergedGroups = groupsOfStudents(
+      mergeGroupEdits(
+        latestGroupsRef.current,
+        savedGroupsRef.current,
+        keptGroups
+      ),
+      ids
     );
     const overridesChanged =
       JSON.stringify(keptOverrides) !==
       JSON.stringify(savedOverridesRef.current);
-    const mergedOverrides = Object.fromEntries(
-      Object.entries(
-        mergeOverrideEdits(
-          latestOverridesRef.current,
-          savedOverridesRef.current,
-          keptOverrides
-        )
-      ).filter(([id]) => ids.has(id))
+    const mergedOverrides = overridesOfStudents(
+      mergeOverrideEdits(
+        latestOverridesRef.current,
+        savedOverridesRef.current,
+        keptOverrides
+      ),
+      ids
     );
     const bellChanged = bellKey(bellPeriod) !== bellKey(initialBell);
     if (bellChanged) {
@@ -349,11 +402,12 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     } else {
       await onSave(rosterName, students);
     }
+    savedDraftKeyRef.current = draftKey(rosterName, students, bellPeriod);
     if (overridesChanged && roster && authUid && sharedSets) {
       const { failed } = await pushTeacherEdits(
         roster,
         sharedSets,
-        savedOverridesRef.current,
+        savedBefore,
         keptOverrides
       );
       if (failed > 0)
@@ -366,21 +420,28 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     }
     if (groupsChanged) {
       savedGroupsRef.current = mergedGroups;
+      setGroupsSync((sync) => ({ ...sync, base: mergedGroups }));
       setGroups((cur) => {
         const next = mergeGroupEdits(mergedGroups, keptGroups, cur);
         return JSON.stringify(next) === JSON.stringify(cur) ? cur : next;
       });
     }
     if (overridesChanged) {
-      savedOverridesRef.current = rebaseOverrides(
-        mergedOverrides,
-        savedBefore,
-        savedOverridesRef.current
-      );
+      savedOverridesRef.current = mergedOverrides;
+      setOverridesSync((sync) => ({ ...sync, base: mergedOverrides }));
       setDefaultOverrides((cur) => {
         const next = mergeOverrideEdits(mergedOverrides, keptOverrides, cur);
         return JSON.stringify(next) === JSON.stringify(cur) ? cur : next;
       });
+    }
+  };
+
+  const writeRoster = async (rosterName: string, students: Student[]) => {
+    setWritesInFlight((n) => n + 1);
+    try {
+      await writeDraft(rosterName, students);
+    } finally {
+      setWritesInFlight((n) => n - 1);
     }
   };
 
@@ -401,6 +462,10 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   };
 
   const persist = async () => {
+    if (!hasDraftChanges()) {
+      setSaveError((shown) => (shown === saveFailedMessage() ? null : shown));
+      return;
+    }
     const editing = pinEditingRef.current;
     const sent = editing
       ? validStudents.map((st) =>
@@ -414,9 +479,9 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       : validStudents;
     const withPins = assignPins(sent);
     setKnownRosters((k) => new Set(k).add(rosterFingerprint(withPins)));
+    setSaveError(null);
     try {
       await writeRoster(name.trim() || (roster?.name ?? ''), withPins);
-      setSaveError(null);
     } catch (err) {
       console.error('Failed to save roster:', err);
       setSaveError(saveFailedMessage());
@@ -483,6 +548,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       typedPin !==
         (roster?.students.find((st) => st.id === editing)?.pin ?? '');
     let saved = sharesRef.current === 0 && (await autosave.flush());
+    if (changedElsewhere && hasDraftChanges()) saved = false;
     if (saved && pinUnsaved) {
       try {
         await persistRef.current();
@@ -542,11 +608,13 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       className="min-h-[38px] flex items-center px-2"
       {...tourAttr('roster-editor.save')}
     >
-      <AutosaveIndicator
-        status={autosave.status === 'idle' ? 'saved' : autosave.status}
-        onRetry={() => void autosave.flush({ force: true })}
-        onAccent
-      />
+      {!changedElsewhere && (
+        <AutosaveIndicator
+          status={autosave.status === 'idle' ? 'saved' : autosave.status}
+          onRetry={() => void autosave.flush({ force: true })}
+          onAccent
+        />
+      )}
     </div>
   ) : (
     <button

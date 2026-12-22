@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { RosterEditorModal } from './RosterEditorModal';
@@ -7,7 +7,31 @@ import {
   ViewAsContext,
   type ViewAsContextValue,
 } from '@/context/ViewAsContextValue';
+import {
+  DialogContext,
+  type DialogContextValue,
+} from '@/context/DialogContextValue';
 
+const pushTeacherEdits = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({ sent: 1, failed: 0 })
+);
+vi.mock('@/utils/supportStaff/sharedAccommodations', async (original) => ({
+  ...(await original<
+    typeof import('@/utils/supportStaff/sharedAccommodations')
+  >()),
+  pushTeacherEdits,
+}));
+vi.mock('@/hooks/useTeacherSharedAccommodations', () => {
+  const sets = {};
+  return { useTeacherSharedAccommodations: () => sets };
+});
+vi.mock('@/context/AuthContextValue', async (original) => {
+  const { createContext } = await import('react');
+  return {
+    ...(await original<typeof import('@/context/AuthContextValue')>()),
+    AuthContext: createContext({ user: { uid: 'u1' } }),
+  };
+});
 vi.mock('@/hooks/useGoogleDrive', () => ({
   useGoogleDrive: () => ({ driveService: null }),
 }));
@@ -1444,5 +1468,231 @@ describe('RosterEditorModal', () => {
       });
       expect(onSave.mock.calls[1]).toHaveLength(2);
     });
+  });
+});
+
+describe('RosterEditorModal with changes made elsewhere', () => {
+  const existing: ClassRoster = {
+    id: 'r1',
+    name: 'Existing Class',
+    students: [
+      { id: 's1', firstName: 'Alice', lastName: 'Smith', pin: '01' },
+      { id: 's2', firstName: 'Bo', lastName: 'Jones', pin: '02' },
+    ],
+    groups: [{ id: 'g1', name: 'Group A', studentIds: ['s1'] }],
+    driveFileId: null,
+    studentCount: 2,
+    createdAt: 1,
+  };
+  const withNewStudent: ClassRoster = {
+    ...existing,
+    students: [
+      ...existing.students,
+      { id: 's3', firstName: 'Cy', lastName: 'Lee', pin: '03' },
+    ],
+  };
+  const withRenamedGroup: ClassRoster = {
+    ...existing,
+    groups: [{ id: 'g1', name: 'Group B', studentIds: ['s1'] }],
+  };
+
+  const setup = () => {
+    const showConfirm = vi.fn().mockResolvedValue(false);
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+    const ui = (roster: ClassRoster) => (
+      <DialogContext.Provider
+        value={{ showConfirm } as unknown as DialogContextValue}
+      >
+        <RosterEditorModal
+          isOpen
+          roster={roster}
+          onClose={onClose}
+          onSave={onSave}
+        />
+      </DialogContext.Provider>
+    );
+    const view = render(ui(existing));
+    return {
+      showConfirm,
+      onSave,
+      onClose,
+      arrive: (roster: ClassRoster) => view.rerender(ui(roster)),
+    };
+  };
+
+  const back = () =>
+    screen.getByRole('button', { name: /^back to my classes$/i });
+
+  it('shows a group changed elsewhere without writing the class back', async () => {
+    const user = userEvent.setup();
+    const { arrive, onSave, onClose, showConfirm } = setup();
+    await user.click(screen.getByRole('tab', { name: /groups/i }));
+    arrive(withRenamedGroup);
+    expect(await screen.findByText('Group B')).toBeInTheDocument();
+    await user.click(back());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSave).not.toHaveBeenCalled();
+    expect(showConfirm).not.toHaveBeenCalled();
+  });
+
+  it('confirms before dropping edits once the class changed elsewhere', async () => {
+    const user = userEvent.setup();
+    const { arrive, onSave, onClose, showConfirm } = setup();
+    arrive(withNewStudent);
+    await user.type(screen.getByPlaceholderText(/class name/i), ' 2');
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+    await user.click(back());
+    await waitFor(() =>
+      expect(showConfirm).toHaveBeenCalledWith(
+        'Your latest changes could not be saved. Closing now will lose them.',
+        expect.objectContaining({ title: 'Close without saving?' })
+      )
+    );
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('closes without asking when nothing was edited before the class changed', async () => {
+    const user = userEvent.setup();
+    const { arrive, onClose, showConfirm } = setup();
+    arrive({ ...withNewStudent, groups: withRenamedGroup.groups });
+    await user.click(back());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(showConfirm).not.toHaveBeenCalled();
+  });
+
+  it('keeps an accommodation edit when a failed save is rolled back', async () => {
+    const user = userEvent.setup();
+    const before: ClassRoster = {
+      ...existing,
+      defaultOverridesByStudentId: { s1: { timeMultiplier: 2 } },
+    };
+    let show: (roster: ClassRoster) => void = () => undefined;
+    const onSave = vi.fn(async () => {
+      act(() => show({ ...before, defaultOverridesByStudentId: {} }));
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      act(() => show({ ...before }));
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      throw new Error('Drive is unavailable');
+    });
+    const ui = (roster: ClassRoster) => (
+      <RosterEditorModal
+        isOpen
+        roster={roster}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />
+    );
+    const view = render(ui(before));
+    show = (roster) => view.rerender(ui(roster));
+    await user.click(screen.getByRole('tab', { name: /accommodations/i }));
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Edit accommodations for Smith, Alice',
+      })
+    );
+    await user.click(
+      within(screen.getByRole('radiogroup', { name: 'Time limit' })).getByRole(
+        'radio',
+        { name: 'Same as class' }
+      )
+    );
+    await user.click(back());
+    expect(
+      await screen.findByText(/could not save this class/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('tab', { name: /accommodations \(0\)/i })
+    ).toBeInTheDocument();
+  });
+
+  it('shares the accommodation change after the class list updates mid-save', async () => {
+    const user = userEvent.setup();
+    const before: ClassRoster = {
+      ...existing,
+      defaultOverridesByStudentId: { s1: { timeMultiplier: 2 } },
+    };
+    let show: (roster: ClassRoster) => void = () => undefined;
+    const onSave = vi.fn(async () => {
+      act(() => show({ ...before, defaultOverridesByStudentId: {} }));
+      await Promise.resolve();
+    });
+    const ui = (roster: ClassRoster) => (
+      <RosterEditorModal
+        isOpen
+        roster={roster}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />
+    );
+    const view = render(ui(before));
+    show = (roster) => view.rerender(ui(roster));
+    await user.click(screen.getByRole('tab', { name: /accommodations/i }));
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Edit accommodations for Smith, Alice',
+      })
+    );
+    await user.click(
+      within(screen.getByRole('radiogroup', { name: 'Time limit' })).getByRole(
+        'radio',
+        { name: 'Same as class' }
+      )
+    );
+    await user.click(back());
+    await waitFor(() =>
+      expect(pushTeacherEdits).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        { s1: { timeMultiplier: 2 } },
+        {}
+      )
+    );
+  });
+
+  it('keeps an edit reverted while its save is still running', async () => {
+    const user = userEvent.setup();
+    const before: ClassRoster = {
+      ...existing,
+      defaultOverridesByStudentId: { s1: { timeMultiplier: 2 } },
+    };
+    let show: (roster: ClassRoster) => void = () => undefined;
+    let finish: () => void = () => undefined;
+    const onSave = vi.fn(async () => {
+      act(() => show({ ...before, defaultOverridesByStudentId: {} }));
+      await new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+    });
+    const ui = (roster: ClassRoster) => (
+      <RosterEditorModal
+        isOpen
+        roster={roster}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />
+    );
+    const view = render(ui(before));
+    show = (roster) => view.rerender(ui(roster));
+    await user.click(screen.getByRole('tab', { name: /accommodations/i }));
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Edit accommodations for Smith, Alice',
+      })
+    );
+    const limit = () =>
+      within(screen.getByRole('radiogroup', { name: 'Time limit' }));
+    const original = limit().getByRole('radio', { checked: true });
+    await user.click(limit().getByRole('radio', { name: 'Same as class' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled(), { timeout: 4000 });
+    await user.click(original);
+    await act(async () => {
+      finish();
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+    expect(
+      screen.getByRole('tab', { name: /accommodations \(1\)/i })
+    ).toBeInTheDocument();
   });
 });
