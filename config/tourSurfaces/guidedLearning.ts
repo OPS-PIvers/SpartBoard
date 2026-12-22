@@ -112,7 +112,6 @@ export const SURFACES: TourSurfaceMap = {
     inner: {
       'studio.properties-close': 'studio.properties',
       'studio.device-preset': 'studio.device-size',
-      'gl-editor.trim-reset': 'gl-editor.trim',
       'studio.blur-mode': 'studio.tool-blur',
       'studio.blur-apply': 'studio.tool-blur',
       'studio.blur-cancel': 'studio.tool-blur',

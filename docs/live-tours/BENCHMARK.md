@@ -36,7 +36,7 @@ No app code was changed. None of the gaps below is a one-line anchor tag: each n
   - Roster editor: tagged, but only `classes.edit-roster` opens it; **New Class** opens the same editor. Workaround: fallbacks for Class Name, Add Student and Save (tour 6).
   - Guided Learning editor: `studio.*` and `gl-editor.*` need `gl-manager.preview-open-editor`; **New Set** opens the same editor. Workaround: fallback for Add media (tour 9).
   - Follow-up: allow several openers per surface.
-- **B7. Studio or classic editor.** Resolved: everyone gets the Studio after New Set, and the classic editor opens only from the Studio header. Tour 9 shows the Studio.
+- **B7. Studio or classic editor.** Resolved: the classic editor is removed and the Studio is the only editor. Tour 9 shows the Studio.
 
 ### Runner and Autopilot
 
@@ -77,23 +77,23 @@ Rounds counts fix-and-rerun cycles: 0 means green on the first browser run.
 
 ### Run 1 items
 
-| Item                               | Status     | Seen in run 2                                                                                           |
-| ---------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------- |
-| B1. `get_live_tour` drops `sample` | Fixed      | Tour 2's run file carried the sample quiz and the runner seeded it.                                     |
-| B2. `upload_url` unreachable       | Fixed      | `upload_url` is the functions URL; web.app is `upload_url_fallback`. Verified locally, not in cloud.    |
-| B3. `type` with no value refused   | Fixed      | Tour 4 saved with a warning and the runner left the step to the teacher.                                |
-| B4. `editor.save:quiz`             | Fixed      | The dry run warns and points at `editor.close:quiz`.                                                    |
-| B5. Staged demo rows               | Fixed      | The guide names them; tour 3's `event-4` was right the first time.                                      |
-| B6. One opener per surface         | Fixed      | `opened_by` lets New Class (tour 6) and New (tour 9) reach their editors, with no fallbacks.            |
-| B7. Studio vs classic editor       | Still open | Tour 9 was authored and run as an admin, so it shows the Studio. Check it as a teacher before it opens. |
-| B8. `select` on segmented controls | Fixed      | `settings.field:random#mode` with `groups` switched the mode (tour 5).                                  |
-| B9. No file to pick                | Still open | Tour 9 points at Add media and stops; the steps after an upload are still unchecked.                    |
-| B10. YouTube blocked               | Still open | Not reached: tour 11 fails at its first click (B17), so the player never loaded.                        |
-| B11. Previous step re-marked       | Fixed      | Tour 1's first run kept step 6 found while 7-9 were missing.                                            |
-| B12. Playwright build mismatch     | Fixed      | The runner falls back to Chrome or any installed Chromium. Verified locally, not yet in cloud.          |
-| B13. Calendar ID has no anchor     | Fixed      | `widget-settings.calendar.calendar-id` is tagged and found.                                             |
-| B14. Help categories are data      | Still open | Tour 8 still skips choosing a category.                                                                 |
-| B15. Connect Google hidden         | Still open | By design; tour 4 starts at the Calendar settings.                                                      |
+| Item                               | Status     | Seen in run 2                                                                                        |
+| ---------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
+| B1. `get_live_tour` drops `sample` | Fixed      | Tour 2's run file carried the sample quiz and the runner seeded it.                                  |
+| B2. `upload_url` unreachable       | Fixed      | `upload_url` is the functions URL; web.app is `upload_url_fallback`. Verified locally, not in cloud. |
+| B3. `type` with no value refused   | Fixed      | Tour 4 saved with a warning and the runner left the step to the teacher.                             |
+| B4. `editor.save:quiz`             | Fixed      | The dry run warns and points at `editor.close:quiz`.                                                 |
+| B5. Staged demo rows               | Fixed      | The guide names them; tour 3's `event-4` was right the first time.                                   |
+| B6. One opener per surface         | Fixed      | `opened_by` lets New Class (tour 6) and New (tour 9) reach their editors, with no fallbacks.         |
+| B7. Studio vs classic editor       | Closed     | The classic editor is removed, so teachers and admins both get the Studio.                           |
+| B8. `select` on segmented controls | Fixed      | `settings.field:random#mode` with `groups` switched the mode (tour 5).                               |
+| B9. No file to pick                | Still open | Tour 9 points at Add media and stops; the steps after an upload are still unchecked.                 |
+| B10. YouTube blocked               | Still open | Not reached: tour 11 fails at its first click (B17), so the player never loaded.                     |
+| B11. Previous step re-marked       | Fixed      | Tour 1's first run kept step 6 found while 7-9 were missing.                                         |
+| B12. Playwright build mismatch     | Fixed      | The runner falls back to Chrome or any installed Chromium. Verified locally, not yet in cloud.       |
+| B13. Calendar ID has no anchor     | Fixed      | `widget-settings.calendar.calendar-id` is tagged and found.                                          |
+| B14. Help categories are data      | Still open | Tour 8 still skips choosing a category.                                                              |
+| B15. Connect Google hidden         | Still open | By design; tour 4 starts at the Calendar settings.                                                   |
 
 ### New in run 2
 

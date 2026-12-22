@@ -66308,10 +66308,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.trim"
+          "library-shell.card-open:guided-learning#row-1"
         ],
-        "reveal": "gl-editor.trim",
+        "opened_by": [
+          "library-shell.new:guided-learning"
+        ],
         "needs": [
           "widget-on-stage",
           "library-item"

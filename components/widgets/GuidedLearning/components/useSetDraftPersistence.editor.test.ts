@@ -243,6 +243,7 @@ describe('set draft save payload', () => {
       createdAt: 1000,
       schemaVersion: 3,
     });
+    expect(typeof saved.updatedAt).toBe('number');
   });
 
   it('converts legacy spotlight radii once at load and saves them without re-converting', async () => {
@@ -332,6 +333,7 @@ describe('set draft with a v3 set', () => {
     patchStep(editor, 0, {
       region: { shape: 'rect', wPct: 30, hPct: 12, cornerPct: 10 },
     });
+    expect(isDirty(editor)).toBe(true);
     await save(editor);
     expect(savedBy(editor)).not.toHaveProperty('hasLiveTour');
     expect(savedBy(editor).steps[0].region).toMatchObject({
@@ -342,6 +344,7 @@ describe('set draft with a v3 set', () => {
 
   const dropNarration = (editor: Editor) => {
     patchStep(editor, 0, { narration: undefined });
+    expect(isDirty(editor)).toBe(true);
     edit(editor, (s) =>
       s.queueMediaDeletion({ storagePath: 'narration/take-1.webm' })
     );
