@@ -12,6 +12,7 @@ export interface SpokenVariants {
   tooManyWords: boolean;
 }
 
+const UNSPLIT_SLASH = /(?<=\p{L})\/(?=\p{L})/gu;
 const isWord = (w: string) => /[\p{L}\p{N}]/u.test(w);
 const wordCount = (text: string) => text.split(' ').filter(isWord).length;
 
@@ -33,13 +34,14 @@ export function spokenVariants(
       .filter(isWord)
       .join(' ');
     for (const text of expandSlashWords(cleaned, spanish)) {
-      const words = wordCount(text);
+      const spoken = text.replace(UNSPLIT_SLASH, ' ');
+      const words = wordCount(spoken);
       if (words === 0) continue;
       if (words > MAX_SPOKEN_WORDS) {
         tooManyWords = true;
         continue;
       }
-      if (!texts.includes(text)) texts.push(text);
+      if (!texts.includes(spoken)) texts.push(spoken);
     }
   }
   return { texts: texts.slice(0, MAX_SPOKEN_VARIANTS), tooManyWords };

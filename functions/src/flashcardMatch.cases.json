@@ -278,5 +278,189 @@
     "language": "es_ES",
     "strict": false,
     "result": "accepted"
+  },
+  {
+    "name": "needs both halves of yes/no, not the first",
+    "response": "yes",
+    "expected": "yes/no",
+    "language": "en-US",
+    "strict": true,
+    "result": "wrong"
+  },
+  {
+    "name": "needs both halves of yes/no, not the second",
+    "response": "no",
+    "expected": "yes/no",
+    "language": "en-US",
+    "strict": false,
+    "result": "wrong"
+  },
+  {
+    "name": "accepts yes/no as written",
+    "response": "yes/no",
+    "expected": "yes/no",
+    "language": "en-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "needs both halves of true/false, not the first",
+    "response": "true",
+    "expected": "true/false",
+    "language": "en-US",
+    "strict": true,
+    "result": "wrong"
+  },
+  {
+    "name": "needs both halves of true/false, not the second",
+    "response": "false",
+    "expected": "true/false",
+    "language": "en-US",
+    "strict": false,
+    "result": "wrong"
+  },
+  {
+    "name": "accepts true/false as written",
+    "response": "true/false",
+    "expected": "true/false",
+    "language": "en-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "needs both halves of and/or, not the first",
+    "response": "and",
+    "expected": "and/or",
+    "language": "en-US",
+    "strict": true,
+    "result": "wrong"
+  },
+  {
+    "name": "needs both halves of and/or, not the second",
+    "response": "or",
+    "expected": "and/or",
+    "language": "en-US",
+    "strict": false,
+    "result": "wrong"
+  },
+  {
+    "name": "accepts and/or as written",
+    "response": "and/or",
+    "expected": "and/or",
+    "language": "en-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "needs both halves of input/output, not the first",
+    "response": "input",
+    "expected": "input/output",
+    "language": "en-US",
+    "strict": true,
+    "result": "wrong"
+  },
+  {
+    "name": "needs both halves of input/output, not the second",
+    "response": "output",
+    "expected": "input/output",
+    "language": "en-US",
+    "strict": false,
+    "result": "wrong"
+  },
+  {
+    "name": "accepts input/output as written",
+    "response": "input/output",
+    "expected": "input/output",
+    "language": "en-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts spaces typed around an unsplit slash",
+    "response": "yes / no",
+    "expected": "yes/no",
+    "language": "en-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "does not treat a short real word as an ending",
+    "response": "black",
+    "expected": "black/red",
+    "language": "en-US",
+    "strict": true,
+    "result": "wrong"
+  },
+  {
+    "name": "accepts either word of a pair with a shared stem",
+    "response": "niña",
+    "expected": "niño/niña",
+    "language": "es-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts either pronoun of a gendered pair",
+    "response": "she",
+    "expected": "he/she",
+    "language": "en-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts either form of a written-out gendered pair",
+    "response": "actress",
+    "expected": "actor/actress",
+    "language": "en-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts either article of a gendered pair",
+    "response": "la",
+    "expected": "el/la",
+    "language": "es-US",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "accepts either half of a German ending pair",
+    "response": "Lehrerin",
+    "expected": "Lehrer/in",
+    "language": "de-DE",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "needs both halves of a Spanish pair that is not gendered",
+    "response": "sí",
+    "expected": "sí/no",
+    "language": "es-US",
+    "strict": true,
+    "result": "wrong"
+  },
+  {
+    "name": "spells out a French article written with its ending",
+    "response": "une amie",
+    "expected": "un/e ami/e",
+    "language": "fr-FR",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "spells out a Portuguese article written with its ending",
+    "response": "uma amiga",
+    "expected": "um/a amigo/a",
+    "language": "pt-BR",
+    "strict": true,
+    "result": "exact"
+  },
+  {
+    "name": "adds a French e after a final vowel",
+    "response": "employée",
+    "expected": "employé/e",
+    "language": "fr-FR",
+    "strict": true,
+    "result": "exact"
   }
 ]
