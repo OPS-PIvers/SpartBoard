@@ -11,6 +11,7 @@ import {
   type AssignmentClassEdit,
 } from '@/utils/assignmentClassEdit';
 import { periodKeyForRoster } from '@/utils/periodPlan';
+import { sameClassId } from '@/utils/districtClassMatch';
 import { isClassClosed } from '@/utils/assignedStatus';
 import { getAssignmentWidgetKind } from '@/utils/quizWidgetKind';
 
@@ -35,29 +36,38 @@ export interface OpenAssignmentClasses {
   joinTarget: { id: string; rosterIds: string[]; names: string[] } | null;
 }
 
-const rowFor = (
+const classOpenOnRows = (
   periodAccess: Record<string, PeriodAccess> | undefined,
-  roster: ClassRoster
-): PeriodAccess | undefined => {
+  roster: ClassRoster,
+  orgId: string | null | undefined,
+  nowMs: number
+): boolean | undefined => {
   if (!periodAccess) return undefined;
+  const own = Object.values(periodAccess).find(
+    (row) => row.rosterId === roster.id
+  );
+  if (own) return !isClassClosed(own, nowMs);
   const key = periodKeyForRoster(roster);
-  return Object.entries(periodAccess).find(
-    ([k, row]) => row.rosterId === roster.id || k === key
-  )?.[1];
+  const matched = Object.entries(periodAccess).filter(([k]) =>
+    sameClassId(k, key, orgId)
+  );
+  if (matched.length === 0) return undefined;
+  return matched.some(([, row]) => !isClassClosed(row, nowMs));
 };
 
 function openRosterIds(
   a: OpenAssignmentInput,
   rosters: readonly ClassRoster[],
-  nowMs: number
+  nowMs: number,
+  orgId: string | null | undefined
 ): string[] {
   if (!a.live) return [];
   const targeted = new Set(a.rosterIds ?? []);
   return rosters
     .filter((r) => targeted.has(r.id))
     .filter((r) => {
-      const row = rowFor(a.periodAccess, r);
-      if (row) return !isClassClosed(row, nowMs);
+      const onRows = classOpenOnRows(a.periodAccess, r, orgId, nowMs);
+      if (onRows !== undefined) return onRows;
       return a.closeAt == null || a.closeAt > nowMs;
     })
     .map((r) => r.id);
@@ -67,7 +77,8 @@ export function findOpenAssignmentClasses(
   assignments: readonly OpenAssignmentInput[],
   rosters: readonly ClassRoster[],
   nowMs: number,
-  kind?: string
+  kind?: string,
+  orgId?: string | null
 ): OpenAssignmentClasses {
   const ids = new Set<string>();
   const assignmentByClass = new Map<string, string>();
@@ -77,7 +88,7 @@ export function findOpenAssignmentClasses(
   const nameOf = new Map(rosters.map((r) => [r.id, r.name]));
   for (const a of assignments) {
     if (!sameKind(a, kind)) continue;
-    const open = openRosterIds(a, rosters, nowMs);
+    const open = openRosterIds(a, rosters, nowMs, orgId);
     for (const id of open) {
       ids.add(id);
       if (a.createdAt > (newestAt.get(id) ?? -Infinity)) {

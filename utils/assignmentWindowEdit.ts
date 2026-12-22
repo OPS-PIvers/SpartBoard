@@ -16,6 +16,7 @@ import {
 } from '@/utils/assignAvailability';
 import { earliestDueAt } from '@/utils/perClassDueDates';
 import { periodKeyForRoster } from '@/utils/periodPlan';
+import { sameClassId } from '@/utils/districtClassMatch';
 import type { WorkKind } from '@/utils/gradebook/gradebookCore';
 
 export interface WindowBaseline {
@@ -81,6 +82,7 @@ export function assignmentWindowEdit({
   availability,
   rosters,
   workKind,
+  orgId,
 }: {
   periodAccess: Record<string, PeriodAccess> | undefined;
   perPeriod: boolean;
@@ -88,6 +90,7 @@ export function assignmentWindowEdit({
   availability: AssignAvailability;
   rosters: readonly ClassRoster[];
   workKind?: WorkKind;
+  orgId?: string | null;
 }): AssignmentWindowEdit {
   const resolved = resolveAvailability(
     availability,
@@ -111,7 +114,9 @@ export function assignmentWindowEdit({
         for (const [key, row] of Object.entries(periodAccess ?? {})) {
           if (
             rosters.some(
-              (r) => r.id === row.rosterId || key === periodKeyForRoster(r)
+              (r) =>
+                r.id === row.rosterId ||
+                sameClassId(key, periodKeyForRoster(r), orgId)
             )
           )
             rowEdits[key] = {

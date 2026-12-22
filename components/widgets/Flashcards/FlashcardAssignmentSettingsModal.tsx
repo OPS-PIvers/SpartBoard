@@ -147,6 +147,7 @@ export const FlashcardAssignmentSettingsModal: React.FC<
       availability,
       rosters: selectedRosters,
       workKind: windowKind,
+      orgId,
     });
     const rulesChanged = JSON.stringify(rules) !== JSON.stringify(initialRules);
     const visibility = scoreVisibilityFromRules(rules);
