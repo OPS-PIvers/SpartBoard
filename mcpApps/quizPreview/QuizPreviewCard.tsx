@@ -14,6 +14,7 @@ import {
   NumberedBlanksText,
 } from '@/components/quiz/FibMultiBlankInput';
 import { MatchingResponseInput } from '@/components/quiz/MatchingResponseInput';
+import { CategorizeResponseInput } from '@/components/quiz/CategorizeResponseInput';
 import { OrderingResponseInput } from '@/components/quiz/OrderingResponseInput';
 import { StimulusRenderer } from '@/components/quiz/QuizStimulusView';
 import { WrittenResponseEditor } from '@/components/quiz/WrittenResponseEditor';
@@ -35,6 +36,7 @@ const TYPE_LABEL: Record<string, string> = {
   FIB: 'Fill in the Blank',
   Matching: 'Matching',
   Ordering: 'Ordering',
+  Categorize: 'Categorize',
 };
 const TYPE_BADGE: Record<string, string> = {
   MC: 'bg-blue-100 text-blue-700',
@@ -416,6 +418,18 @@ const AnswerArea: React.FC<{
     );
   }
 
+  if (pub.type === 'Categorize') {
+    return (
+      <CategorizeResponseInput
+        question={pub}
+        savedAnswer={null}
+        onChange={setAnswer}
+        light
+        sideBank={false}
+      />
+    );
+  }
+
   if (pub.type === 'Ordering') {
     return (
       <OrderingResponseInput
@@ -463,6 +477,12 @@ const KeyNote: React.FC<{ qv: QuestionView }> = ({ qv }) => {
     (qv.pairs ?? []).forEach((p) =>
       rows.push({ label: p.term, value: p.match })
     );
+  } else if (qv.type === 'categorize') {
+    (qv.categories ?? []).forEach((c) =>
+      rows.push({ label: c.name, value: c.cards.join(', ') })
+    );
+    if (qv.extra_cards?.length)
+      rows.push({ label: 'No category', value: qv.extra_cards.join(', ') });
   } else if (qv.type === 'ordering') {
     (qv.items_in_order ?? []).forEach((item, i) =>
       rows.push({ label: String(i + 1), value: item })

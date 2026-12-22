@@ -2413,7 +2413,8 @@
       "matching": "Zuordnen",
       "ordering": "Reihenfolge",
       "chooseAll": "Wähle alle richtigen Antworten",
-      "freeResponse": "Freie Antwort"
+      "freeResponse": "Freie Antwort",
+      "categorize": "Sortieren"
     },
     "answer": {
       "label": "Deine Antwort",
@@ -2493,6 +2494,12 @@
     "dropZoneFor": "Ablagefeld für {{term}}",
     "thisTerm": "diesen Begriff",
     "allOptionsPlaced": "Alle Optionen platziert.",
+    "cardBank": "Karten",
+    "inCardBank": "{{name}}, bei den Karten",
+    "inCategory": "{{name}}, in {{category}}",
+    "putInCategory": "Karte in {{category}} legen",
+    "returnToCards": "Karte zurücklegen",
+    "allCardsPlaced": "Alle Karten sind eingeordnet.",
     "ordering": {
       "position": "Position {{n}}",
       "emptySlot": "Leeres Ablagefeld, {{position}}",

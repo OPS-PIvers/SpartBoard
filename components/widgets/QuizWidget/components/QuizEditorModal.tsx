@@ -190,6 +190,8 @@ const questionsEqual = (a: QuizQuestion[], b: QuizQuestion[]): boolean => {
         JSON.stringify(qb.passageRef ?? null) ||
       (qa.modifiedStimulusIds ?? []).join('|') !==
         (qb.modifiedStimulusIds ?? []).join('|') ||
+      JSON.stringify(qa.categories ?? []) !==
+        JSON.stringify(qb.categories ?? []) ||
       (qa.orderingImages ?? []).join('|') !==
         (qb.orderingImages ?? []).join('|') ||
       JSON.stringify(qa.answerImages ?? []) !==

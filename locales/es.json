@@ -2414,7 +2414,8 @@
       "matching": "Relacionar",
       "ordering": "Ordenar",
       "chooseAll": "Elige todas las correctas",
-      "freeResponse": "Respuesta libre"
+      "freeResponse": "Respuesta libre",
+      "categorize": "Clasificar"
     },
     "answer": {
       "label": "Tu respuesta",
@@ -2494,6 +2495,12 @@
     "dropZoneFor": "Zona para soltar de {{term}}",
     "thisTerm": "este término",
     "allOptionsPlaced": "Todas las opciones colocadas.",
+    "cardBank": "Tarjetas",
+    "inCardBank": "{{name}}, en las tarjetas",
+    "inCategory": "{{name}}, en {{category}}",
+    "putInCategory": "Poner la tarjeta en {{category}}",
+    "returnToCards": "Devolver la tarjeta",
+    "allCardsPlaced": "Todas las tarjetas están colocadas.",
     "ordering": {
       "position": "posición {{n}}",
       "emptySlot": "Zona vacía para soltar, {{position}}",

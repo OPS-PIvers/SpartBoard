@@ -265,7 +265,10 @@ import {
 } from '@/utils/quizMediaUpload';
 import { defaultRecordingOutbox } from '@/utils/recordingOutbox';
 import { sanitizeQuizResponse } from '@/utils/security';
-import { formatAnswerForDisplay } from '@/utils/quizAnswerDisplay';
+import {
+  formatAnswerForDisplay,
+  samePlacedCards,
+} from '@/utils/quizAnswerDisplay';
 import { RubricGuideExamples } from './RubricGuideExamples';
 import { StudentRubricButton } from './StudentRubricButton';
 import { RubricScaleTable } from './RubricScaleTable';
@@ -298,6 +301,7 @@ import {
   useResendKeptDrafts,
 } from './useKeptQuizDrafts';
 import { MatchingResponseInput } from './MatchingResponseInput';
+import { CategorizeResponseInput } from './CategorizeResponseInput';
 import { OrderingResponseInput } from './OrderingResponseInput';
 import {
   useQuizReadAloud,
@@ -3838,9 +3842,11 @@ export const ActiveQuiz: React.FC<{
           ? 'bg-orange-100 text-orange-700'
           : currentQuestion.type === 'Ordering'
             ? 'bg-teal-100 text-teal-700'
-            : currentQuestion.type === 'MA'
-              ? 'bg-emerald-100 text-emerald-700'
-              : 'bg-rose-100 text-rose-700';
+            : currentQuestion.type === 'Categorize'
+              ? 'bg-indigo-100 text-indigo-700'
+              : currentQuestion.type === 'MA'
+                ? 'bg-emerald-100 text-emerald-700'
+                : 'bg-rose-100 text-rose-700';
 
   const isReviewLocked = (id: string): boolean =>
     partOf(orderedPublicQuestions.find((q) => q.id === id)) <= partsDone ||
@@ -4310,9 +4316,11 @@ export const ActiveQuiz: React.FC<{
                           ? t('quizStudent.type.matching')
                           : currentQuestion.type === 'Ordering'
                             ? t('quizStudent.type.ordering')
-                            : currentQuestion.type === 'MA'
-                              ? t('quizStudent.type.chooseAll')
-                              : t('quizStudent.type.freeResponse')}
+                            : currentQuestion.type === 'Categorize'
+                              ? t('quizStudent.type.categorize')
+                              : currentQuestion.type === 'MA'
+                                ? t('quizStudent.type.chooseAll')
+                                : t('quizStudent.type.freeResponse')}
                   </span>
                 )}
             </div>
@@ -5176,6 +5184,7 @@ export const ActiveQuiz: React.FC<{
 
                 {!recordingConfig &&
                   (currentQuestion.type === 'Matching' ||
+                    currentQuestion.type === 'Categorize' ||
                     currentQuestion.type === 'Ordering') && (
                     <StructuredQuestionInput
                       key={`${currentQuestion.id}:${activeLocale ?? 'en'}${watchRev}`}
@@ -5513,7 +5522,8 @@ const StructuredQuestionInput: React.FC<{
   const { t } = useTranslation();
   const finishText = finishLabel ?? t('quizStudent.nav.submit');
   const isMatching = question.type === 'Matching';
-  const isList = !isMatching && orderingList === true;
+  const isCategorize = question.type === 'Categorize';
+  const isList = question.type === 'Ordering' && orderingList === true;
 
   const leftItems: string[] = isMatching
     ? (question.matchingLeft ?? [])
@@ -5545,6 +5555,7 @@ const StructuredQuestionInput: React.FC<{
 
   const canSubmit = useMemo(() => {
     if (!answerToSubmit) return false;
+    if (isCategorize) return true;
     const segments = answerToSubmit.split('|');
     if (isMatching) {
       if (segments.length !== leftItems.length) return false;
@@ -5557,7 +5568,7 @@ const StructuredQuestionInput: React.FC<{
       segments.length === leftItems.length &&
       segments.every((s) => s.length > 0)
     );
-  }, [answerToSubmit, isMatching, leftItems.length]);
+  }, [answerToSubmit, isCategorize, isMatching, leftItems.length]);
 
   const handleSubmitStructured = () => {
     if (isStudentPaced) {
@@ -5579,6 +5590,16 @@ const StructuredQuestionInput: React.FC<{
         <>
           {isMatching ? (
             <MatchingResponseInput
+              question={question}
+              shuffleSeed={shuffleSeed}
+              savedAnswer={savedAnswer}
+              onChange={handleAnswerChange}
+              disabled={submitting}
+              light
+              readAloud={readAloud}
+            />
+          ) : isCategorize ? (
+            <CategorizeResponseInput
               question={question}
               shuffleSeed={shuffleSeed}
               savedAnswer={savedAnswer}
@@ -7263,7 +7284,7 @@ function revealedForDisplay(
   type: QuizPublicQuestion['type'] | undefined,
   revealed: string
 ): string {
-  return type === 'MA' || type === 'FIB'
+  return type === 'MA' || type === 'FIB' || type === 'Categorize'
     ? formatAnswerForDisplay(revealed, type)
     : revealed;
 }
@@ -7273,6 +7294,8 @@ function revealMatches(
   given: string,
   revealed: string
 ): boolean {
+  if (type === 'Categorize')
+    return samePlacedCards(given, revealed, normalizeAnswer);
   if (type === 'Matching' || type === 'MA') {
     const parts = (v: string) =>
       (type === 'MA' ? parseMultiAnswer(v) : v.split('|')).map(normalizeAnswer);

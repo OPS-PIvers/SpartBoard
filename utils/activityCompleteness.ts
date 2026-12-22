@@ -1,3 +1,4 @@
+import { MIN_CATEGORIES, parseCategorizeAnswer } from './quizCategorize';
 import {
   calcFormulaProblem,
   calcModifiedProblem,
@@ -50,6 +51,8 @@ export const quizIncompleteReason = (
       return `Question ${i + 1}: correct answer is required`;
     const maProblem = multiAnswerProblem(q);
     if (maProblem) return `Question ${i + 1}: ${maProblem}`;
+    const sortProblem = categorizeProblem(q);
+    if (sortProblem) return `question ${i + 1}: ${sortProblem}`;
     const blankProblem = blankTypeProblem(q);
     if (blankProblem) return `Question ${i + 1}: ${blankProblem}`;
     const calcProblem =
@@ -91,6 +94,22 @@ const questionKeyProblem = (
         : null;
     if (calcProblem) return `question ${i + 1}: ${calcProblem}`;
   }
+  return null;
+};
+
+const categorizeProblem = (q: QuizQuestion): string | null => {
+  if (q.type !== 'Categorize') return null;
+  const names = (q.categories ?? []).map((c) => c.trim());
+  if (names.length < MIN_CATEGORIES) return 'add at least two categories';
+  if (names.some((c) => !c)) return 'name every category';
+  if (new Set(names.map((c) => c.toLowerCase())).size !== names.length)
+    return 'give each category a different name';
+  const pairs = parseCategorizeAnswer(q.correctAnswer);
+  if (!q.needsKey && pairs.every((p) => !p.category))
+    return 'put at least one card in a category';
+  const cards = pairs.map((p) => p.card.toLowerCase());
+  if (new Set(cards).size !== cards.length)
+    return 'give each card different text';
   return null;
 };
 

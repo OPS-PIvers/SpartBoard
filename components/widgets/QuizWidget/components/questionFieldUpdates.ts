@@ -38,6 +38,10 @@ export const QUESTION_TYPES: {
     label: 'Ordering',
   },
   {
+    value: 'Categorize',
+    label: 'Categorize',
+  },
+  {
     value: 'free-response',
     label: 'Free Response',
   },
@@ -104,6 +108,8 @@ export function questionTypeChangeUpdates(
     ...(canNeedPartA({ type: nextType }) ? {} : { needsPartA: undefined }),
     orderingCredit: undefined,
     selectCount: undefined,
+    categories:
+      nextType === 'Categorize' ? ['Category 1', 'Category 2'] : undefined,
     orderingImages: undefined,
     answerImages: undefined,
     matchingTermImages: undefined,

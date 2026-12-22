@@ -19,6 +19,8 @@ function normalizeQuestion(raw: unknown): QuestionTranslation {
   const matchingRight = strArray(r.matchingRight);
   const matchingDistractors = strArray(r.matchingDistractors);
   const orderingItems = strArray(r.orderingItems);
+  const categories = strArray(r.categories);
+  const categoryCards = strArray(r.categoryCards);
   return {
     text: str(r.text),
     ...(typeof r.answer === 'string' ? { answer: r.answer } : {}),
@@ -27,6 +29,8 @@ function normalizeQuestion(raw: unknown): QuestionTranslation {
     ...(matchingRight ? { matchingRight } : {}),
     ...(matchingDistractors ? { matchingDistractors } : {}),
     ...(orderingItems ? { orderingItems } : {}),
+    ...(categories ? { categories } : {}),
+    ...(categoryCards ? { categoryCards } : {}),
     ...(typeof r.placeholder === 'string'
       ? { placeholder: r.placeholder }
       : {}),

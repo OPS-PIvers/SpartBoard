@@ -2881,7 +2881,8 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'quiz-editor.partial-credit': {
-    label: 'Partial credit checkbox (matching, ordering) in the Quiz editor',
+    label:
+      'Partial credit checkbox (matching, ordering, categorize) in the Quiz editor',
     perWidgetType: true,
     panel: true,
   },
@@ -3102,6 +3103,49 @@ export const TOUR_ANCHORS = {
   'quiz-editor.multi-answer-add': {
     label: 'Add answer item in the Quiz editor',
     perField: true,
+    panel: true,
+  },
+  'quiz-editor.category-name': {
+    label: 'Category name input in the Quiz editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-editor.category-remove': {
+    label: 'Remove category in the Quiz editor',
+    perField: true,
+    destructive: true,
+    panel: true,
+  },
+  'quiz-editor.category-add': {
+    label: 'Add category in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.category-card': {
+    label: 'Card input in a Categorize question in the Quiz editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-editor.category-card-remove': {
+    label: 'Remove card in a Categorize question in the Quiz editor',
+    perField: true,
+    destructive: true,
+    panel: true,
+  },
+  'quiz-editor.category-card-add': {
+    label: 'Add card in a Categorize question in the Quiz editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-editor.category-card-image': {
+    label: 'Add image to a card in the Quiz editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-editor.category-card-image-remove': {
+    label: 'Remove card image in the Quiz editor',
+    perField: true,
+    destructive: true,
     panel: true,
   },
   'quiz-editor.match-drag': {
@@ -23000,6 +23044,15 @@ export const TOUR_ANCHORS = {
   },
   'student.quiz.matching-reset': {
     label: 'Reset or Undo in a matching word bank',
+  },
+  'student.quiz.categorize-card': {
+    label: 'A card in a categorize answer',
+  },
+  'student.quiz.categorize-slot': {
+    label: 'A category in a categorize answer',
+  },
+  'student.quiz.categorize-reset': {
+    label: 'Reset or Undo in a categorize card bank',
   },
   'student.quiz.question-audio': {
     label: 'Play the question audio',

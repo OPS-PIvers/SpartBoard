@@ -1,3 +1,4 @@
+import { parseCategorizeAnswer } from '@/utils/quizCategorize';
 import { displayFibAnswer } from '@/utils/quizFibBlanks';
 import {
   isFreeResponseType,
@@ -125,7 +126,7 @@ export interface DrilldownOrderingItemRow {
 export type QuestionDistribution =
   | { kind: 'options'; rows: DrilldownAnswerRow[] }
   | { kind: 'orders'; rows: DrilldownAnswerRow[] }
-  | { kind: 'pairs'; rows: DrilldownPairRow[] }
+  | { kind: 'pairs'; rows: DrilldownPairRow[]; cards?: boolean }
   | { kind: 'none' };
 
 export interface QuestionDrilldown {
@@ -212,6 +213,36 @@ function buildDistribution(
       });
     }
     return { kind: 'pairs', rows };
+  }
+
+  if (question.type === 'Categorize') {
+    const maps = answered.map(
+      (e) =>
+        new Map(
+          parseCategorizeAnswer(normalizeAnswer(e.answer)).map((p) => [
+            p.card,
+            p.category,
+          ])
+        )
+    );
+    const rows = parseCategorizeAnswer(question.correctAnswer).map((pair) => {
+      const card = normalizeAnswer(pair.card);
+      const category = normalizeAnswer(pair.category);
+      const missedBy: DrilldownStudent[] = [];
+      let correctCount = 0;
+      answered.forEach((e, i) => {
+        if ((maps[i].get(card) ?? '') === category) correctCount++;
+        else missedBy.push(e.student);
+      });
+      return {
+        key: card,
+        prompt: pair.card,
+        answer: pair.category || 'No category',
+        correctCount,
+        missedBy: missedBy.sort(byName),
+      };
+    });
+    return { kind: 'pairs', rows, cards: true };
   }
 
   if (question.type === 'Ordering') {

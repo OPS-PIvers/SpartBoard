@@ -1,3 +1,4 @@
+import { categorizeFixtureQuestion } from './categorizeFixture';
 import { beaverQuestions, beaverStimulus } from './passageFixture';
 import { toPublicQuestion } from '@/hooks/quizSession/publicQuestion';
 import {
@@ -1860,4 +1861,12 @@ export function makeRecordingUploadResponses(uploaded = false): QuizResponse[] {
       ],
     },
   ];
+}
+
+export function makeCategorizeQuizSession(): QuizSession {
+  return {
+    ...makeTimedQuizSession('active'),
+    totalQuestions: 1,
+    publicQuestions: [toPublicQuestion(categorizeFixtureQuestion())],
+  };
 }

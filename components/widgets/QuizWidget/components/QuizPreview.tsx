@@ -32,6 +32,8 @@ import { toPublicQuestion } from '@/hooks/quizSession/publicQuestion';
 import { selectLimit } from '@/utils/quizSelectCount';
 import { partAOf } from '@/utils/quizPartReference';
 import { questionPartLabels } from '@/utils/quizPartGroups';
+import { CategorizePreviewAnswer } from './CategorizePreviewAnswer';
+import { formatCategorizeAnswer } from '@/utils/quizAnswerDisplay';
 import { sampleCalcQuestion } from '@/utils/quizCalcResponse';
 import {
   encodeMultiAnswer,
@@ -436,6 +438,15 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
               />
             )}
 
+            {question.type === 'Categorize' && (
+              <CategorizePreviewAnswer
+                key={question.id}
+                question={question}
+                showAnswer={showAnswer}
+                onReveal={() => setShowAnswer(true)}
+              />
+            )}
+
             {writtenBox && (
               <React.Suspense fallback={null}>
                 <WrittenResponseEditor
@@ -507,7 +518,12 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
                       ? multiAnswerCorrectOptions(question.correctAnswer).join(
                           ', '
                         )
-                      : formatRevealedAnswer(revealValueFor(question))
+                      : question.type === 'Categorize'
+                        ? formatCategorizeAnswer(
+                            question.correctAnswer,
+                            question.categories
+                          )
+                        : formatRevealedAnswer(revealValueFor(question))
                   }
                 />
               </p>

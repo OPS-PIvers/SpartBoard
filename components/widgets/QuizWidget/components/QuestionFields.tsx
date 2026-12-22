@@ -802,7 +802,9 @@ export const QuestionTypeSelect: React.FC<QuestionTypeSelectProps> = ({
     }
   >
     {QUESTION_TYPES.filter(
-      (t) => t.value !== 'MA' && (!types || types.includes(t.value))
+      (t) =>
+        t.value !== 'MA' &&
+        (types ? types.includes(t.value) : t.value !== 'Categorize')
     ).map((t) => (
       <option key={t.value} value={t.value}>
         {labels?.[t.value] ?? t.label}

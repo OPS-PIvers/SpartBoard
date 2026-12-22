@@ -23,6 +23,7 @@ import {
   makeCalculatorQuizSession,
   makeOptionImagesQuizSession,
   makePictureOnlyQuizSession,
+  makeCategorizeQuizSession,
   makePictureStimulusQuizSession,
   makeStopQuizSession,
   makeStimulusQuizSession,
@@ -470,81 +471,85 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
 }) => {
   const fixture = useMemo(
     () =>
-      state === 'sq-parts'
-        ? partsSession()
-        : state === 'sq-vocab'
-          ? makeVocabQuizSession()
-          : state === 'sq-vocab-drag'
-            ? makeVocabQuizSession('drag')
-            : state === 'sq-picture-only-mc'
-              ? makePictureOnlyQuizSession('MC')
-              : state === 'sq-picture-only-matching'
-                ? makePictureOnlyQuizSession('Matching')
-                : state === 'sq-picture-only-ordering'
-                  ? makePictureOnlyQuizSession('Ordering')
-                  : state === 'sq-ordering-list'
-                    ? {
-                        ...makeOptionImagesQuizSession('Ordering'),
-                        orderingList: true,
-                      }
-                    : state === 'sq-images-ordering'
-                      ? makeOptionImagesQuizSession('Ordering')
-                      : state === 'sq-images-matching'
-                        ? makeOptionImagesQuizSession('Matching')
-                        : state === 'sq-images-mc'
-                          ? makeOptionImagesQuizSession('MC')
-                          : state === 'sq-stimuli' ||
-                              state === 'sq-supports-stimuli'
-                            ? makeStimulusQuizSession()
-                            : state === 'sq-picture' || state === 'sq-pictures'
-                              ? makePictureStimulusQuizSession(
+      state === 'sq-categorize'
+        ? makeCategorizeQuizSession()
+        : state === 'sq-parts'
+          ? partsSession()
+          : state === 'sq-vocab'
+            ? makeVocabQuizSession()
+            : state === 'sq-vocab-drag'
+              ? makeVocabQuizSession('drag')
+              : state === 'sq-picture-only-mc'
+                ? makePictureOnlyQuizSession('MC')
+                : state === 'sq-picture-only-matching'
+                  ? makePictureOnlyQuizSession('Matching')
+                  : state === 'sq-picture-only-ordering'
+                    ? makePictureOnlyQuizSession('Ordering')
+                    : state === 'sq-ordering-list'
+                      ? {
+                          ...makeOptionImagesQuizSession('Ordering'),
+                          orderingList: true,
+                        }
+                      : state === 'sq-images-ordering'
+                        ? makeOptionImagesQuizSession('Ordering')
+                        : state === 'sq-images-matching'
+                          ? makeOptionImagesQuizSession('Matching')
+                          : state === 'sq-images-mc'
+                            ? makeOptionImagesQuizSession('MC')
+                            : state === 'sq-stimuli' ||
+                                state === 'sq-supports-stimuli'
+                              ? makeStimulusQuizSession()
+                              : state === 'sq-picture' ||
                                   state === 'sq-pictures'
-                                )
-                              : state === 'sq-calculator' ||
-                                  state === 'sq-calculator-switch'
-                                ? makeCalculatorQuizSession(
-                                    state === 'sq-calculator-switch'
+                                ? makePictureStimulusQuizSession(
+                                    state === 'sq-pictures'
                                   )
-                                : state === 'sq-whiteboard'
-                                  ? makeWhiteboardQuizSession()
-                                  : state === 'sq-stop-part'
-                                    ? makeStopQuizSession('active')
-                                    : state === 'sq-passage'
-                                      ? makeStructuredPassageQuizSession()
-                                      : state === 'sq-passage-tools'
-                                        ? makePassageToolsQuizSession()
-                                        : state === 'sq-section-scoring' ||
-                                            state === 'sq-not-scored'
-                                          ? sectionScoringSession('active')
-                                          : state === 'sq-choose-n'
-                                            ? chooseNSession()
-                                            : state === 'sq-cross-out'
-                                              ? {
-                                                  ...makeTimedQuizSession(
-                                                    'active'
-                                                  ),
-                                                  allowCrossOut: true,
-                                                }
-                                              : state === 'sq-fullscreen'
+                                : state === 'sq-calculator' ||
+                                    state === 'sq-calculator-switch'
+                                  ? makeCalculatorQuizSession(
+                                      state === 'sq-calculator-switch'
+                                    )
+                                  : state === 'sq-whiteboard'
+                                    ? makeWhiteboardQuizSession()
+                                    : state === 'sq-stop-part'
+                                      ? makeStopQuizSession('active')
+                                      : state === 'sq-passage'
+                                        ? makeStructuredPassageQuizSession()
+                                        : state === 'sq-passage-tools'
+                                          ? makePassageToolsQuizSession()
+                                          : state === 'sq-section-scoring' ||
+                                              state === 'sq-not-scored'
+                                            ? sectionScoringSession('active')
+                                            : state === 'sq-choose-n'
+                                              ? chooseNSession()
+                                              : state === 'sq-cross-out'
                                                 ? {
                                                     ...makeTimedQuizSession(
                                                       'active'
                                                     ),
-                                                    tabAwayLimitSeconds: 30,
-                                                    tabAwayAutoSubmit: true,
+                                                    allowCrossOut: true,
                                                   }
-                                                : state === 'sq-modified'
-                                                  ? modifiedSession()
-                                                  : state === 'sq-review-blank'
-                                                    ? {
-                                                        ...makeTimedQuizSession(
-                                                          'active'
-                                                        ),
-                                                        reviewStep: true,
-                                                      }
-                                                    : makeTimedQuizSession(
+                                                : state === 'sq-fullscreen'
+                                                  ? {
+                                                      ...makeTimedQuizSession(
                                                         'active'
                                                       ),
+                                                      tabAwayLimitSeconds: 30,
+                                                      tabAwayAutoSubmit: true,
+                                                    }
+                                                  : state === 'sq-modified'
+                                                    ? modifiedSession()
+                                                    : state ===
+                                                        'sq-review-blank'
+                                                      ? {
+                                                          ...makeTimedQuizSession(
+                                                            'active'
+                                                          ),
+                                                          reviewStep: true,
+                                                        }
+                                                      : makeTimedQuizSession(
+                                                          'active'
+                                                        ),
     [state]
   );
   const session = useMemo(

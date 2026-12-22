@@ -124,6 +124,8 @@ export const SURFACES: TourSurfaceMap = {
       `${C}FibBlankTypeEditor.tsx`,
       `${C}StimulusTabFields.tsx`,
       `${C}MatchingOrderingEditor.tsx`,
+      `${C}AnswerCellDescription.tsx`,
+      `${C}CategorizeEditor.tsx`,
       `${C}AlternateAnswersEditor.tsx`,
       `${C}SectionRow.tsx`,
       `${C}BankSlotRow.tsx`,

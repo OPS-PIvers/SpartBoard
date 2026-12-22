@@ -21,6 +21,7 @@ import {
   KIND,
   LIST_MAX,
   MAX_QUESTIONS,
+  CATEGORIZE_MAX_CARDS,
   MA_MAX_OPTIONS,
   MC_MAX_WRONG,
   buildMetadata,
@@ -55,6 +56,7 @@ import {
   quizView,
   runWithPreview,
 } from './apps';
+import { MAX_CATEGORIES } from '../quizCategorize';
 import {
   readRubric,
   rubricDoc,
@@ -72,6 +74,7 @@ const questionSchema = z.object({
     'fill_in_blank',
     'matching',
     'ordering',
+    'categorize',
     'free_response',
   ]),
   text: z
@@ -126,6 +129,23 @@ const questionSchema = z.object({
     .max(LIST_MAX)
     .optional()
     .describe('ordering: items in the correct order.'),
+  categories: z
+    .array(
+      z.object({
+        name: z.string().max(200),
+        cards: z.array(z.string().max(500)).max(CATEGORIZE_MAX_CARDS),
+      })
+    )
+    .max(MAX_CATEGORIES)
+    .optional()
+    .describe(
+      'categorize: 2 to 4 categories in display order, each with the cards that belong in it.'
+    ),
+  extra_cards: z
+    .array(z.string().max(500))
+    .max(CATEGORIZE_MAX_CARDS)
+    .optional()
+    .describe('categorize: cards that belong in no category.'),
   points: z.number().min(0).max(100).optional().describe('Defaults to 1.'),
   time_limit_seconds: z
     .number()
@@ -137,7 +157,9 @@ const questionSchema = z.object({
   partial_credit: z
     .boolean()
     .optional()
-    .describe('matching, ordering, choose_all and fill_in_blank with blanks.'),
+    .describe(
+      'matching, ordering, categorize, choose_all and fill_in_blank with blanks.'
+    ),
   keep_choice_order: z
     .boolean()
     .optional()
@@ -384,11 +406,39 @@ async function withOrderLockGate(
   });
 }
 
+async function assertCategorizeAllowed(
+  ctx: ToolContext,
+  inputs: FriendlyQuestion[],
+  previous: StoredQuestion[]
+): Promise<void> {
+  const already = new Set(
+    previous.filter((q) => q.type === 'Categorize').map((q) => q.id)
+  );
+  const adding = inputs.some(
+    (q) => q.type === 'categorize' && !(q.id && already.has(q.id))
+  );
+  if (!adding) return;
+  const { isGlobalFeatureGranted } = await import('../featureGrant');
+  if (
+    !(await isGlobalFeatureGranted(
+      ctx.db,
+      'quiz-categorize',
+      ctx.email,
+      ctx.uid
+    ))
+  ) {
+    throw new ToolError(
+      "Categorize questions aren't turned on for this account. Use another question type."
+    );
+  }
+}
+
 async function buildQuestions(
   ctx: ToolContext,
   rawInputs: FriendlyQuestion[],
   previous: StoredQuestion[]
 ): Promise<StoredQuestion[]> {
+  await assertCategorizeAllowed(ctx, rawInputs, previous);
   const inputs = await withOrderLockGate(ctx, rawInputs, previous);
   const byId = new Map(previous.map((q) => [q.id, q]));
   const used = new Set<string>();
