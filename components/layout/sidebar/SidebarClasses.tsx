@@ -607,7 +607,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                       defaultValue: 'No classes yet',
                     })}
                   </p>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     {t('sidebar.classes.emptySubtitle', {
                       defaultValue:
                         'Create a class or import from ClassLink to get started.',
@@ -823,7 +823,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
             </p>
 
             {courseLoadState === 'loading' && (
-              <div className="flex flex-col items-center justify-center gap-3 py-12 text-slate-400">
+              <div className="flex flex-col items-center justify-center gap-3 py-12 text-slate-500">
                 <Spinner size="lg" tone="brand" />
                 <p className="text-sm font-semibold">
                   {t('sidebar.classes.linkGoogleClassroom.loading', {
@@ -845,7 +845,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                     })}
                   </p>
                   {courseLoadError && (
-                    <p className="text-xs text-slate-400 mt-1 max-w-xs">
+                    <p className="text-xs text-slate-500 mt-1 max-w-xs">
                       {courseLoadError}
                     </p>
                   )}
@@ -874,7 +874,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                       defaultValue: 'No active Classroom courses found',
                     })}
                   </p>
-                  <p className="text-xs text-slate-400 mt-0.5 max-w-xs">
+                  <p className="text-xs text-slate-500 mt-0.5 max-w-xs">
                     {t('sidebar.classes.linkGoogleClassroom.emptySubtitle', {
                       defaultValue:
                         'You don’t teach any active Google Classroom courses on this account.',
@@ -917,7 +917,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                           {course.name}
                         </div>
                         {course.section && (
-                          <div className="text-xs text-slate-400 truncate">
+                          <div className="text-xs text-slate-500 truncate">
                             {course.section}
                           </div>
                         )}

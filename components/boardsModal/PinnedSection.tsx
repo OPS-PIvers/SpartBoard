@@ -33,7 +33,7 @@ export const PinnedSection: React.FC<PinnedSectionProps> = ({
       </div>
 
       {pinnedBoards.length === 0 ? (
-        <div className="px-2 py-3 text-xxs text-slate-400 italic">
+        <div className="px-2 py-3 text-xxs text-slate-500 italic">
           {t('boardsModal.pinnedEmpty', {
             defaultValue: 'Pin Boards to keep them one tap away',
           })}

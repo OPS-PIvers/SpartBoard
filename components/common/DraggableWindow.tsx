@@ -765,7 +765,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     const targetEl =
       e.target instanceof Element ? e.target : (e.target as Node).parentElement;
     if (!targetEl?.closest('[contenteditable="true"]')) {
-      (e.currentTarget as HTMLElement).focus();
+      const card = e.currentTarget as HTMLElement;
+      card.dataset.pointerFocus = '';
+      card.focus();
     }
   };
 
@@ -2101,6 +2103,10 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       onPointerDown={handlePointerDown}
       onClick={handleWidgetClick}
       onKeyDown={handleKeyDown}
+      onBlur={(e) => {
+        if (e.target === e.currentTarget)
+          delete e.currentTarget.dataset.pointerFocus;
+      }}
       onPointerDownCapture={handleWidgetPointerDown}
       onPointerMoveCapture={handleWidgetPointerMove}
       onPointerUpCapture={handleWidgetPointerUp}
@@ -2111,8 +2117,10 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       allowInvisible={true}
       selected={isSelected}
       cornerRadius={isMaximized ? 'none' : undefined}
-      className={`absolute select-none widget group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
-        isMaximized ? 'border-none shadow-none!' : ''
+      className={`absolute select-none widget group focus-visible:outline-2 focus-visible:outline-blue-500 data-pointer-focus:outline-none! ${
+        isMaximized
+          ? 'border-none shadow-none! outline-none!'
+          : 'focus-visible:outline-offset-2'
       } ${isGroupActive || isGroupBuildSelected ? 'ring-2 ring-brand-blue-light/60' : ''}`}
       bgHex={resolveWindowBackgroundHex(widget.backgroundColor)}
       style={{
@@ -2139,6 +2147,14 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
         ...style, // Merge custom styles
       }}
     >
+      {isMaximized && (
+        <div
+          data-testid="maximized-focus-outline"
+          className="absolute inset-0 hidden border-2 border-blue-500 pointer-events-none group-[&:focus-visible:not([data-pointer-focus])]:block"
+          style={{ zIndex: Z_INDEX.widgetControl }}
+        />
+      )}
+
       {isBoxSelected && !isMaximized && (
         <div
           data-testid="box-selected-outline"

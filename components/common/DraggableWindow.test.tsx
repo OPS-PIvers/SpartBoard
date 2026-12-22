@@ -259,13 +259,12 @@ describe('DraggableWindow', () => {
     );
   };
 
-  it('exposes a high-contrast focus-visible ring for keyboard users', () => {
+  it('exposes a high-contrast focus-visible outline for keyboard users', () => {
     renderComponent();
     const windowEl = screen.getByTestId('draggable-window');
-    expect(windowEl.className).toContain('focus-visible:ring-2');
-    expect(windowEl.className).toContain('focus-visible:ring-blue-500');
-    expect(windowEl.className).toContain('focus-visible:ring-offset-2');
-    expect(windowEl.className).toContain('focus-visible:ring-offset-white');
+    expect(windowEl.className).toContain('focus-visible:outline-2');
+    expect(windowEl.className).toContain('focus-visible:outline-blue-500');
+    expect(windowEl.className).toContain('focus-visible:outline-offset-2');
     expect(windowEl.className).not.toContain('ring-blue-400/50');
   });
 

@@ -63,6 +63,15 @@ import {
   loadedResponse,
   responseLoadReducer,
 } from './glStudentViewState';
+import { useStudentTabTitle } from '@/hooks/useStudentTabTitle';
+
+const GL_TITLED_SCREENS = new Set([
+  'start',
+  'periodLocked',
+  'playing',
+  'completed',
+  'returningSubmitted',
+]);
 
 const GL_SESSIONS_COLLECTION = 'guided_learning_sessions';
 
@@ -419,6 +428,12 @@ const StudentExperience: React.FC<{
     entered,
     canEnter,
   });
+
+  useStudentTabTitle(
+    !staffGate.screen && GL_TITLED_SCREENS.has(screen.kind)
+      ? session?.title
+      : undefined
+  );
 
   if (screen.kind === 'loading') return <FullPageLoader />;
   if (screen.kind === 'loadError') {

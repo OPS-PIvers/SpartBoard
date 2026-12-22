@@ -57,7 +57,7 @@ export const RecapChoiceList: React.FC<{
     rightPicks
   );
   const rightText = light ? 'text-emerald-700' : 'text-emerald-300';
-  const wrongText = light ? 'text-red-600' : 'text-red-300';
+  const wrongText = light ? 'text-red-700' : 'text-red-300';
   const plainText = light ? 'text-slate-700' : 'text-slate-200';
   const mutedText = light ? 'text-slate-500' : 'text-slate-300';
   const lines = light

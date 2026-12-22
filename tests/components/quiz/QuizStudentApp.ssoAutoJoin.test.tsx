@@ -138,6 +138,7 @@ describe('QuizStudentApp — SSO studentRole auto-join', () => {
 
     expect(vi.mocked(signInAnonymously)).not.toHaveBeenCalled();
     expect(screen.queryByText(/Join Quiz/i)).not.toBeInTheDocument();
+    expect(document.title).toBe('Join Quiz · SpartBoard');
   });
 
   it('treats authStateReady rejection as a hard auth failure — does NOT silently demote to anonymous', async () => {

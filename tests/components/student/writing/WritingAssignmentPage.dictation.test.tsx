@@ -17,7 +17,11 @@ vi.mock('firebase/firestore', () => ({
     next({
       exists: () => true,
       id: 'ws-1',
-      data: () => ({ teacherUid: 'teacher-1', status: 'active' }),
+      data: () => ({
+        teacherUid: 'teacher-1',
+        status: 'active',
+        title: 'My story',
+      }),
     });
     return () => undefined;
   },
@@ -91,6 +95,7 @@ describe('WritingAssignmentPage: paid Speech to text', () => {
     expect(dictation?.languages).toEqual(['en', 'es']);
     expect(dictation?.onInsert).toBe(state.onDictationInsert);
     expect(dictation?.paid).toEqual({ assignmentId: 'ws-1' });
+    expect(document.title).toBe('My story · SpartBoard');
   });
 
   it('keeps a PIN joiner on the free engine', async () => {
