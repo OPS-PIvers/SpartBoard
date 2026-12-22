@@ -106,6 +106,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'dice-modes': 'basic',
   'scoreboard-face-edit': 'basic',
   'widget-links': 'basic',
+  'prompt-live-italic': 'basic',
   'embed-reload': 'basic',
   'need-do-put-then-redesign': 'basic',
   'weather-details': 'basic',

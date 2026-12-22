@@ -8042,7 +8042,8 @@ export type GlobalFeature =
   /** Quiz monitor: one Let in now that also reopens or unlocks, past any close. */
   | 'student-let-in'
   /** To-Dos and Text: link words to a web address, a widget or a library item. */
-  | 'widget-links';
+  | 'widget-links'
+  | 'prompt-live-italic';
 
 export interface SpeechToTextSettings {
   engine: 'browser' | 'hybrid';

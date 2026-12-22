@@ -1,1 +1,0 @@
-- **AB-205 Typed `*word*` turns italic as you type** (S). Paul picked (2026-12-22): convert a typed `*word*` to italic in the prompt editor as it is typed (`PromptRichEditor.tsx`), instead of only after reload.

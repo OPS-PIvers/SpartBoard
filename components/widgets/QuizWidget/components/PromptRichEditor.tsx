@@ -1,5 +1,7 @@
 import React, {
+  useContext,
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -9,7 +11,15 @@ import { Bold, Italic, List, ListOrdered, Underline } from 'lucide-react';
 import { ensureTopLevelBlocks } from '@/utils/contentEditableBlocks';
 import { toggleList } from '@/utils/contentEditableLists';
 import { installDragSelectEnhancer } from '@/utils/contentEditableDragSelect';
-import { fillPromptEditor, readPromptEditor } from '@/utils/promptEditorDom';
+import { AuthContext } from '@/context/AuthContextValue';
+import {
+  collapseRestoredMark,
+  endRedoneItalic,
+  fillPromptEditor,
+  italicizeTypedMark,
+  readPromptEditor,
+  restoreMarkBefore,
+} from '@/utils/promptEditorDom';
 import { type TourAnchorAttrs, tourTypeAttr } from '@/config/tourAnchors';
 import type { SharedEditorTourType } from './stimulusTourType';
 
@@ -126,12 +136,18 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
   const editorRef = useRef<HTMLDivElement>(null);
   const renderedRef = useRef<string | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
+  const italicRef = useRef<string | null>(null);
+  const pendingItalicRef = useRef<string | null>(null);
+  const restoringRef = useRef(false);
+  const liveItalic =
+    useContext(AuthContext)?.canAccessFeature('prompt-live-italic') ?? false;
   const [active, setActive] = useState<Set<Tool>>(() => new Set());
 
   useLayoutEffect(() => {
     const editor = editorRef.current;
     if (!editor || value === renderedRef.current) return;
     fillPromptEditor(editor, value);
+    pendingItalicRef.current = null;
     renderedRef.current = value;
   }, [value]);
 
@@ -162,10 +178,56 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
     onChange(text);
   };
 
+  const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
+    const editor = editorRef.current;
+    const { inputType, data, isComposing } = e.nativeEvent as InputEvent;
+    pendingItalicRef.current = null;
+    const convertible =
+      liveItalic && !readOnly && !isComposing && !restoringRef.current;
+    if (editor && convertible) {
+      if (inputType === 'insertText' && data === '*') {
+        const inner = italicizeTypedMark(editor);
+        if (inner !== null) {
+          italicRef.current = inner;
+          pendingItalicRef.current = inner;
+        }
+      }
+      if (inputType === 'historyUndo') collapseRestoredMark(editor);
+      if (inputType === 'historyRedo' && italicRef.current !== null) {
+        endRedoneItalic(editor, italicRef.current);
+        pendingItalicRef.current = italicRef.current;
+      }
+    }
+    emit();
+  };
+
+  const handleBeforeInput = useEffectEvent((e: InputEvent) => {
+    const editor = editorRef.current;
+    const inner = pendingItalicRef.current;
+    if (!editor || inner === null || e.isComposing) return;
+    if (e.inputType !== 'insertText' || !e.data) return;
+    pendingItalicRef.current = null;
+    restoringRef.current = true;
+    try {
+      if (restoreMarkBefore(editor, inner, e.data)) e.preventDefault();
+    } finally {
+      restoringRef.current = false;
+    }
+  });
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return undefined;
+    const listener = (e: InputEvent) => handleBeforeInput(e);
+    editor.addEventListener('beforeinput', listener);
+    return () => editor.removeEventListener('beforeinput', listener);
+  }, []);
+
   const run = (tool: Tool) => {
     const editor = editorRef.current;
     if (!editor || readOnly) return;
     editor.focus();
+    pendingItalicRef.current = null;
     if (tool === 'ul' || tool === 'ol') {
       ensureTopLevelBlocks(editor, { wrapTag: 'p' });
       toggleList(editor, tool, 'p');
@@ -275,7 +337,7 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
           aria-readonly={readOnly}
           contentEditable={!readOnly}
           suppressContentEditableWarning
-          onInput={emit}
+          onInput={handleInput}
           onBlur={onBlur}
           onPaste={handlePaste}
           onKeyDown={handleKeyDown}
