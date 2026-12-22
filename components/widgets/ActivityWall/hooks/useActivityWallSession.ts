@@ -22,6 +22,7 @@ import type {
   SharedActivityWall,
 } from '@/types';
 import {
+  effectiveWallClassIds,
   mirrorSessionFromEntry,
   normalizeActivityWallSubmission,
 } from '@/utils/activityWallNormalize';
@@ -54,6 +55,9 @@ export const writeSessionMirror = async (
   const sessionId = activityWallSessionId(uid, entry.id);
   const payload: Record<string, unknown> = {
     ...mirrorSessionFromEntry(entry, uid),
+    ...(effectiveWallClassIds(entry).length === 0
+      ? { memberClassIds: {} }
+      : {}),
     ...overrides,
     ...(await sessionDistrictStamp()),
     updatedAt: Date.now(),

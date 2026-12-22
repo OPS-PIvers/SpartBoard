@@ -2,6 +2,7 @@ import {
   deleteField,
   doc,
   FieldPath,
+  getDoc,
   runTransaction,
   writeBatch,
 } from 'firebase/firestore';
@@ -132,15 +133,22 @@ export async function writeQuizGrading(opts: {
     RESPONSES_COLLECTION,
     opts.responseKey
   );
+  const gradeRef = quizGradeRef(opts.sessionId, opts.responseKey);
   const gradingPath = new FieldPath('grading', opts.gradingKey);
   const response = opts.response;
   if (!response || !gradeShowsResponses(response, opts.classVisibility, now)) {
+    const published = opts.grade
+      ? null
+      : await getDoc(gradeRef).catch(() => null);
+    const publishedGrading = published?.data()
+      ?.grading as QuizGradeDoc['grading'];
     const batch = writeBatch(db);
     batch.update(responseRef, gradingPath, value);
+    if (publishedGrading?.[opts.gradingKey])
+      batch.update(gradeRef, gradingPath, deleteField());
     await batch.commit();
     return;
   }
-  const gradeRef = quizGradeRef(opts.sessionId, opts.responseKey);
   const callerCopy = {
     status: response.status,
     completedAttempts: response.completedAttempts,
