@@ -72,6 +72,7 @@ import {
   type FolderPlcShareProp,
 } from '@/components/common/library/folderShare';
 import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
+import { withFreshSync } from '@/components/common/library/freshSync';
 import { loadPlcEntries } from '@/hooks/usePlcLibraryEntries';
 import { countItemsByFolder } from '@/components/common/library/folderFilters';
 import { useFolders } from '@/hooks/useFolders';
@@ -563,6 +564,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
             items: activities,
             folderOf: (a) => a.folderId ?? null,
             syncGroupOf: (a) => a.sync?.groupId,
+            refresh: (current) =>
+              withFreshSync(userId, 'video_activities', current),
             loadEntries: (plc) => loadPlcEntries(plc.id, 'video_activities'),
             shareOne: (a, plc) => folderPlcShare.shareOne(a, plc.id),
             logScope: 'VideoActivityFolderShare',

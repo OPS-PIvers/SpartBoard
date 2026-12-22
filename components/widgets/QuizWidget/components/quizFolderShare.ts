@@ -6,6 +6,7 @@ import {
   type FolderPlcShareAdapter,
   type FolderShareItem,
 } from '@/components/common/library/folderShare';
+import { withFreshSync } from '@/components/common/library/freshSync';
 import { loadPlcEntries } from '@/hooks/usePlcLibraryEntries';
 import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
 import type { UseFoldersResult } from '@/hooks/useFolderTree';
@@ -21,7 +22,7 @@ export interface QuizFolderShare {
     plcId: string,
     ownBanks?: readonly QuestionBankMetadata[]
   ) => Promise<void>;
-  shareLink?: (meta: QuizMetadata) => Promise<string>;
+  shareLink?: (meta: QuizMetadata, carried: Set<string>) => Promise<string>;
   shareBank: (
     meta: QuestionBankMetadata,
     plcId: string
@@ -62,13 +63,17 @@ function useQuizFolderPlcAdapter({
         folderId: q.folderId ?? null,
       })),
     ];
+    const freshBanks = () => withFreshSync(userId, 'question_banks', banks);
+    const freshQuizzes = () => withFreshSync(userId, 'quizzes', ownQuizzes);
     return {
+      lockScope: 'QuizFolderShare',
       plcs: share.plcs,
       items,
       loadShared: async (plc, keepRemoved) => {
         const shared = new Map<string, number>();
-        for (const [id, b] of bankById) {
-          if (b.sync?.plcIds.includes(plc.id)) shared.set(id, Infinity);
+        for (const b of await freshBanks()) {
+          if (b.sync?.plcIds.includes(plc.id))
+            shared.set(`${BANK}${b.id}`, Infinity);
         }
         const entries = presentEntries(
           await loadPlcEntries(plc.id, 'quizzes'),
@@ -76,7 +81,7 @@ function useQuizFolderPlcAdapter({
         );
         const groups = new Set(entries.map((e) => e.data.syncGroupId));
         const quizIds = new Set(entries.map((e) => e.data.quizId));
-        for (const q of ownQuizzes) {
+        for (const q of await freshQuizzes()) {
           if (quizIds.has(q.id) || (q.sync && groups.has(q.sync.groupId)))
             shared.set(q.id, Infinity);
         }
@@ -94,12 +99,15 @@ function useQuizFolderPlcAdapter({
           },
           'QuizFolderShare.bank'
         );
-        const ownBanks = banks.map((b) => sharedBanks.get(b.id) ?? b);
+        const ownBanks = (await freshBanks()).map(
+          (b) => sharedBanks.get(b.id) ?? b
+        );
+        const current = new Map((await freshQuizzes()).map((q) => [q.id, q]));
         failed.push(
           ...(await shareEach(
             itemIds.filter((id) => quizById.has(id)),
             async (id) => {
-              const quiz = quizById.get(id);
+              const quiz = current.get(id);
               if (quiz) await share.shareQuiz(quiz, plc.id, ownBanks);
             },
             'QuizFolderShare.quiz'
@@ -117,7 +125,7 @@ export function useQuizFolderShare(
   opts: Omit<Parameters<typeof useQuizFolderPlcAdapter>[0], 'share'>
 ) {
   const adapter = useQuizFolderPlcAdapter({ ...opts, share });
-  const { quizzes, isDistrictCopy } = opts;
+  const { quizzes, isDistrictCopy, banks, bankFolderOf } = opts;
   const shareLink = share?.shareLink;
   const link = useMemo<FolderLinkAdapter | undefined>(() => {
     if (!shareLink) return undefined;
@@ -130,13 +138,18 @@ export function useQuizFolderShare(
         title: q.title,
         folderId: q.folderId ?? null,
       })),
-      shareOne: async (id) => {
+      unlinked: banks.map((b) => ({
+        id: b.id,
+        title: b.title,
+        folderId: bankFolderOf(b),
+      })),
+      shareOne: async (id, carried) => {
         const quiz = byId.get(id);
         if (!quiz) throw new Error('Quiz not found.');
-        return shareIdFromUrl(await shareLink(quiz));
+        return shareIdFromUrl(await shareLink(quiz, carried));
       },
     };
-  }, [shareLink, quizzes, isDistrictCopy]);
+  }, [shareLink, quizzes, isDistrictCopy, banks, bankFolderOf]);
   return useLibraryFolderShare({
     folders: folderState.folders,
     setFolderPlcSync: folderState.setFolderPlcSync,

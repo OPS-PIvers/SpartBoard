@@ -22,9 +22,12 @@ import {
   type FolderShareMode,
 } from './folderShare';
 import { publishFolderLink, type FolderLinkAdapter } from './folderLink';
+import { withFolderSyncLock } from './folderSyncLock';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 
 const SYNC_DELAY_MS = 1500;
+const LOCKED_RETRY_MS = 15_000;
+const SHARE_LOCK_WAIT_MS = 30_000;
 
 interface Options {
   folders: LibraryFolder[];
@@ -69,6 +72,7 @@ export function useLibraryFolderShare({
   const syncRunning = useRef(false);
   const syncAgain = useRef(false);
   const [syncTick, setSyncTick] = useState(0);
+  const nextSyncDelay = useRef(SYNC_DELAY_MS);
 
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const serial = <T,>(run: () => Promise<T>): Promise<T> => {
@@ -119,7 +123,7 @@ export function useLibraryFolderShare({
     }
     syncRunning.current = true;
     try {
-      await serial(async () => {
+      const pass = async () => {
         const byId = new Map(adapter.plcs.map((p) => [p.id, p]));
         const targets = syncTargets(
           folders,
@@ -136,14 +140,33 @@ export function useLibraryFolderShare({
           );
           if (ids.size === 0) continue;
           try {
-            const { failedIds } = await sharePass(adapter, plc, ids, true);
+            const { failedIds, failed } = await sharePass(
+              adapter,
+              plc,
+              ids,
+              true
+            );
             for (const id of failedIds)
               failedSync.current.add(`${plcId}:${id}`);
+            if (failed.length > 0) {
+              addToast?.(
+                `Could not share ${failed.join(', ')}. Try again.`,
+                'error'
+              );
+            }
           } catch (err) {
             logError('useLibraryFolderShare.sync', err, { plcId });
+            addToast?.(`Could not share. ${errorText(err)}`, 'error');
           }
         }
-      });
+      };
+      const locked = await serial(() =>
+        withFolderSyncLock(uid, adapter.lockScope, pass)
+      );
+      if (!locked.ran) {
+        nextSyncDelay.current = LOCKED_RETRY_MS;
+        syncAgain.current = true;
+      }
     } finally {
       syncRunning.current = false;
       if (syncAgain.current) {
@@ -155,7 +178,8 @@ export function useLibraryFolderShare({
 
   useEffect(() => {
     if (!syncKey) return;
-    const timer = setTimeout(() => void runSync(), SYNC_DELAY_MS);
+    const timer = setTimeout(() => void runSync(), nextSyncDelay.current);
+    nextSyncDelay.current = SYNC_DELAY_MS;
     return () => clearTimeout(timer);
   }, [syncKey, syncTick]);
 
@@ -167,7 +191,7 @@ export function useLibraryFolderShare({
           linkBusy.current = true;
           addToast?.(`Creating a link to "${folder.name}".`, 'info');
           void publishFolderLink(uid, link, folder, folders)
-            .then(async ({ url, failed }) => {
+            .then(async ({ url, failed, skipped }) => {
               const copied = await copyLinkWithToast(
                 url,
                 (msg, type) => addToast?.(msg, type),
@@ -177,9 +201,10 @@ export function useLibraryFolderShare({
                   failureType: 'error',
                 }
               );
-              if (copied && failed.length > 0) {
+              const leftOut = [...failed, ...skipped];
+              if (copied && leftOut.length > 0) {
                 addToast?.(
-                  `The link leaves out ${failed.join(', ')}.`,
+                  `The link leaves out ${leftOut.join(', ')}.`,
                   'warning'
                 );
               }
@@ -205,7 +230,7 @@ export function useLibraryFolderShare({
   }
 
   const onShareFolder = (folder: LibraryFolder) => {
-    if (adapter.plcs.length === 0) {
+    if (adapter.plcs.length === 0 && !folder.plcSync?.length) {
       addToast?.('Join a PLC to share with teammates.', 'info');
       return;
     }
@@ -221,14 +246,22 @@ export function useLibraryFolderShare({
     failedSync.current.clear();
     let result: { shared: number; failed: string[] };
     try {
-      result = await serial(() =>
-        sharePass(
-          adapter,
-          plc,
-          new Set(inFolder.map((i) => i.id)),
-          mode === 'sync'
+      const locked = await serial(() =>
+        withFolderSyncLock(
+          uid,
+          adapter.lockScope,
+          () =>
+            sharePass(
+              adapter,
+              plc,
+              new Set(inFolder.map((i) => i.id)),
+              mode === 'sync'
+            ),
+          SHARE_LOCK_WAIT_MS
         )
       );
+      if (!locked.ran) throw new Error('Try again.');
+      result = locked.value;
     } catch (err) {
       logError('useLibraryFolderShare.share', err, { plcId });
       throw new Error(`Could not share. ${errorText(err)}`, { cause: err });

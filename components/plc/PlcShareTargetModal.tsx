@@ -54,6 +54,25 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
   const initialSelected = plcs.length === 1 ? plcs[0].id : onlySynced;
   const [selectedId, setSelectedId] = useState<string>(initialSelected);
   const [submitting, setSubmitting] = useState(false);
+  const leftPlcIds = (folder?.syncedPlcIds ?? []).filter(
+    (id) => !plcs.some((plc) => plc.id === id)
+  );
+  const stopSyncButton = (plcId: string) => (
+    <Button
+      {...tourAttr('plc-share.stop-sync')}
+      type="button"
+      variant="quiet"
+      textCase="sentence"
+      size="sm"
+      disabled={submitting || stoppingId != null}
+      onClick={() => void stopSync(plcId)}
+    >
+      {stoppingId === plcId && <Spinner size="xs" />}
+      {t('plcDashboard.shareTargetModal.stopSync', {
+        defaultValue: 'Stop syncing',
+      })}
+    </Button>
+  );
   const [error, setError] = useState<string | null>(null);
 
   const outward = useViewAsOutward();
@@ -172,22 +191,24 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
                   </div>
                 </div>
               </label>
-              {folder?.syncedPlcIds.includes(plc.id) && (
-                <Button
-                  {...tourAttr('plc-share.stop-sync')}
-                  type="button"
-                  variant="quiet"
-                  textCase="sentence"
-                  size="sm"
-                  disabled={submitting || stoppingId != null}
-                  onClick={() => void stopSync(plc.id)}
-                >
-                  {stoppingId === plc.id && <Spinner size="xs" />}
-                  {t('plcDashboard.shareTargetModal.stopSync', {
-                    defaultValue: 'Stop syncing',
+              {folder?.syncedPlcIds.includes(plc.id) && stopSyncButton(plc.id)}
+            </div>
+          ))}
+          {leftPlcIds.map((id) => (
+            <div key={id} className="flex items-center gap-2">
+              <div className="flex-1 min-w-0 rounded-xl border border-slate-200 px-3 py-2.5">
+                <div className="text-sm font-bold text-slate-800 truncate">
+                  {t('plcDashboard.shareTargetModal.leftPlc', {
+                    defaultValue: 'A PLC you left',
                   })}
-                </Button>
-              )}
+                </div>
+                <div className="text-xxs text-slate-500">
+                  {t('plcDashboard.shareTargetModal.syncing', {
+                    defaultValue: 'Syncing',
+                  })}
+                </div>
+              </div>
+              {stopSyncButton(id)}
             </div>
           ))}
         </div>

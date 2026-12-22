@@ -12,6 +12,7 @@ export interface FolderShareItem {
 }
 
 export interface FolderPlcShareAdapter {
+  lockScope: string;
   plcs: Plc[];
   items: FolderShareItem[];
   loadShared: (plc: Plc, keepRemoved: boolean) => Promise<Map<string, number>>;
@@ -112,18 +113,20 @@ export function syncGroupFolderAdapter<
   syncGroupOf,
   loadEntries,
   shareOne,
+  refresh = (current) => Promise.resolve(current),
   logScope,
 }: {
   plcs: Plc[];
   items: readonly T[];
+  refresh?: (items: readonly T[]) => Promise<readonly T[]>;
   folderOf: (item: T) => string | null;
   syncGroupOf: (item: T) => string | undefined;
   loadEntries: (plc: Plc) => Promise<PlcEntry[]>;
   shareOne: (item: T, plc: Plc) => Promise<void>;
   logScope: string;
 }): FolderPlcShareAdapter {
-  const byId = new Map(items.map((i) => [i.id, i]));
   return {
+    lockScope: logScope,
     plcs,
     items: items.map((i) => ({
       id: i.id,
@@ -137,21 +140,23 @@ export function syncGroupFolderAdapter<
         )
       );
       const shared = new Map<string, number>();
-      for (const item of items) {
+      for (const item of await refresh(items)) {
         const group = syncGroupOf(item);
         if (group && groups.has(group)) shared.set(item.id, Infinity);
       }
       return shared;
     },
-    share: (itemIds, plc) =>
-      shareEach(
+    share: async (itemIds, plc) => {
+      const byId = new Map((await refresh(items)).map((i) => [i.id, i]));
+      return shareEach(
         itemIds,
         async (id) => {
           const item = byId.get(id);
           if (item) await shareOne(item, plc);
         },
         logScope
-      ),
+      );
+    },
   };
 }
 
@@ -192,6 +197,7 @@ export function copyEntryFolderAdapter<
         logScope
       );
   return {
+    lockScope: logScope,
     plcs,
     items: items.map((i) => ({
       id: i.id,

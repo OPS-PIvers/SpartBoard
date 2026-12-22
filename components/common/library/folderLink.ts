@@ -42,7 +42,8 @@ export interface SharedFolder {
 export interface FolderLinkAdapter {
   library: FolderLinkLibrary;
   items: FolderShareItem[];
-  shareOne: (itemId: string) => Promise<string>;
+  unlinked?: FolderShareItem[];
+  shareOne: (itemId: string, carried: Set<string>) => Promise<string>;
 }
 
 export function shareIdFromUrl(url: string): string {
@@ -71,7 +72,12 @@ export async function publishFolderLink(
   adapter: FolderLinkAdapter,
   root: LibraryFolder,
   folders: LibraryFolder[]
-): Promise<{ url: string; shared: number; failed: string[] }> {
+): Promise<{
+  url: string;
+  shared: number;
+  failed: string[];
+  skipped: string[];
+}> {
   const tree = folderSubtree(root, folders);
   const inFolder = itemsInFolderTree(root.id, folders, adapter.items);
   if (inFolder.length === 0) throw new Error('This folder is empty.');
@@ -87,9 +93,10 @@ export async function publishFolderLink(
   }
   const items: SharedFolderItem[] = [];
   const failed: string[] = [];
+  const carried = new Set<string>();
   for (const item of inFolder) {
     try {
-      const shareId = await adapter.shareOne(item.id);
+      const shareId = await adapter.shareOne(item.id, carried);
       items.push({
         shareId,
         folderId: item.folderId ?? root.id,
@@ -119,6 +126,9 @@ export async function publishFolderLink(
     url: `${window.location.origin}${librarySharePath('folder', ref.id)}`,
     shared: items.length,
     failed,
+    skipped: itemsInFolderTree(root.id, folders, adapter.unlinked ?? [])
+      .filter((i) => !carried.has(i.id))
+      .map((i) => i.title || 'Untitled'),
   };
 }
 
@@ -201,14 +211,20 @@ export async function importFolderLink(
   let added = 0;
   const failed: string[] = [];
   for (const item of shared.items) {
+    let itemId: string;
     try {
-      const itemId = await importOne(item.shareId);
-      const folderId = newId.get(item.folderId) ?? rootId ?? null;
-      await updateDoc(doc(db, 'users', uid, itemColl, itemId), { folderId });
-      added++;
+      itemId = await importOne(item.shareId);
     } catch (err) {
       failed.push(item.title || 'Untitled');
       console.warn('[folderLink] item import failed', item.shareId, err);
+      continue;
+    }
+    added++;
+    try {
+      const folderId = newId.get(item.folderId) ?? rootId ?? null;
+      await updateDoc(doc(db, 'users', uid, itemColl, itemId), { folderId });
+    } catch (err) {
+      console.warn('[folderLink] item filing failed', item.shareId, err);
     }
   }
   return { added, failed };

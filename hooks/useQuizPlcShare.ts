@@ -337,7 +337,12 @@ export const useQuizPlcShare = ({
             shareQuiz: handleShareWithPlc,
             shareBank: shareBankWithPlc,
             shareLink: shareQuiz
-              ? (meta: QuizMetadata) => shareQuiz(meta, loadBankContentsForQuiz)
+              ? (meta: QuizMetadata, carried: Set<string>) =>
+                  shareQuiz(meta, (quiz) => {
+                    for (const slot of quiz.bankSlots ?? [])
+                      carried.add(slot.bankId);
+                    return loadBankContentsForQuiz(quiz);
+                  })
               : undefined,
           }
         : undefined,

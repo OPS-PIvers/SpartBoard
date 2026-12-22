@@ -10,6 +10,14 @@ import type { LibraryFolder, LibraryFolderPlcSync, Plc } from '@/types';
 import { useLibraryFolderShare } from './useLibraryFolderShare';
 import type { FolderPlcShareAdapter } from './folderShare';
 
+const lockHeld = { current: false };
+vi.mock('./folderSyncLock', () => ({
+  withFolderSyncLock: async (
+    _uid: string,
+    _scope: string,
+    run: () => Promise<unknown>
+  ) => (lockHeld.current ? { ran: false } : { ran: true, value: await run() }),
+}));
 vi.mock('@/hooks/useViewAsOutward', () => ({
   useViewAsOutward: () => ({ active: false, locked: false }),
   VIEW_AS_WRITES: { sharePlc: '' },
@@ -34,6 +42,7 @@ const makeAdapter = (
   share: ReturnType<typeof vi.fn>;
   update: ReturnType<typeof vi.fn>;
 } => ({
+  lockScope: 'test',
   plcs: [plc],
   items: [
     { id: 'a', title: 'A', folderId: 'f1', updatedAt: 10 },
@@ -86,7 +95,10 @@ const renderShare = (
   return { addToast };
 };
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  lockHeld.current = false;
+});
 
 describe('useLibraryFolderShare', () => {
   it('hides the menu item while signed out', () => {
@@ -170,6 +182,60 @@ describe('useLibraryFolderShare', () => {
       setFolderPlcSync,
     });
     fireEvent.click(screen.getByText('open'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Stop syncing' }));
+      await Promise.resolve();
+    });
+    expect(setFolderPlcSync).toHaveBeenCalledWith('f1', []);
+  });
+
+  it('says which items a sync could not share, once', async () => {
+    vi.useFakeTimers();
+    const adapter = makeAdapter(new Map([['a', 50]]));
+    adapter.share.mockResolvedValue(['b']);
+    const { addToast } = renderShare({
+      folders: [folder('f1', { plcSync: [{ plcId: 'p1', since: 1 }] })],
+      adapter,
+      setFolderPlcSync: vi.fn(() => Promise.resolve()),
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(addToast.mock.calls).toEqual([
+      ['Could not share B. Try again.', 'error'],
+    ]);
+  });
+
+  it('waits for another tab to finish syncing, then runs', async () => {
+    vi.useFakeTimers();
+    lockHeld.current = true;
+    const adapter = makeAdapter(new Map([['a', 50]]));
+    renderShare({
+      folders: [folder('f1', { plcSync: [{ plcId: 'p1', since: 1 }] })],
+      adapter,
+      setFolderPlcSync: vi.fn(() => Promise.resolve()),
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(adapter.share).not.toHaveBeenCalled();
+    lockHeld.current = false;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(16_000);
+    });
+    expect(adapter.share).toHaveBeenCalledWith(['b'], plc);
+  });
+
+  it('stops syncing with a PLC the teacher left', async () => {
+    const setFolderPlcSync = vi.fn(() => Promise.resolve());
+    const adapter = { ...makeAdapter(), plcs: [] };
+    renderShare({
+      folders: [folder('f1', { plcSync: [{ plcId: 'gone', since: 1 }] })],
+      adapter,
+      setFolderPlcSync,
+    });
+    fireEvent.click(screen.getByText('open'));
+    expect(screen.getByText('A PLC you left')).toBeTruthy();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Stop syncing' }));
       await Promise.resolve();
