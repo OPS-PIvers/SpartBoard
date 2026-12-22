@@ -118,3 +118,12 @@ export const rowChipItems = async (
   await expect(page.getByRole('menuitemradio').first()).toBeVisible();
   return page.getByRole('menuitemradio').allInnerTexts();
 };
+
+export const readJoinCode = async (widget: Locator): Promise<string> => {
+  await widget.getByRole('button', { name: 'Join code' }).click();
+  const code = widget.getByText(/^[A-Z0-9]{6}$/);
+  await expect(code).toBeVisible();
+  const text = (await code.innerText()).trim();
+  await widget.getByRole('button', { name: 'Back' }).click();
+  return text;
+};
