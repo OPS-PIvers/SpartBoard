@@ -4601,13 +4601,13 @@ export const ActiveQuiz: React.FC<{
                                 )
                               );
                           };
-                          const multiProps = multiPicked
+                          const choiceStateProps = multiPicked
                             ? {
                                 role: 'checkbox' as const,
                                 'aria-checked': isSelected,
                                 'aria-describedby': `ma-hint-${currentQuestion.id}`,
                               }
-                            : {};
+                            : { 'aria-pressed': isSelected };
                           const choiceImage =
                             currentQuestion.choiceImages?.length ===
                             options.length
@@ -4705,7 +4705,7 @@ export const ActiveQuiz: React.FC<{
                               <button
                                 key={opt}
                                 type="button"
-                                {...multiProps}
+                                {...choiceStateProps}
                                 {...tourFieldAttr(
                                   'student.quiz.choice',
                                   'quiz-student',
@@ -4729,7 +4729,7 @@ export const ActiveQuiz: React.FC<{
                             >
                               <button
                                 type="button"
-                                {...multiProps}
+                                {...choiceStateProps}
                                 {...tourFieldAttr(
                                   'student.quiz.choice',
                                   'quiz-student',

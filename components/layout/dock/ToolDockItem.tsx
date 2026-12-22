@@ -268,7 +268,7 @@ export const ToolDockItem = React.memo(
 
           <button
             ref={buttonRef}
-            {...attributes}
+            {...(isEditMode ? attributes : { tabIndex: attributes.tabIndex })}
             {...listeners}
             onPointerDown={longPress.onPointerDown}
             onPointerUp={longPress.onPointerUp}

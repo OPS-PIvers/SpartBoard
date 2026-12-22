@@ -6026,8 +6026,6 @@
       "matchPrompt": "Match each item on the left to its pair:",
       "sortPrompt": "Drag or use arrows to put items in the correct order:",
       "selectPlaceholder": "-- select --",
-      "moveUp": "Move up",
-      "moveDown": "Move down",
       "submit": "Submit Answer",
       "correct": "Correct!",
       "notQuite": "Not quite",

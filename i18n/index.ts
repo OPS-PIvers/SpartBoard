@@ -38,6 +38,10 @@ const localeBackend: BackendModule = {
   },
 };
 
+i18n.on('languageChanged', (language: string) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = language;
+});
+
 export const i18nReady = i18n
   .use(localeBackend)
   .use(LanguageDetector)

@@ -4711,8 +4711,6 @@
       "matchPrompt": "Associe chaque élément de gauche à sa paire :",
       "sortPrompt": "Fais glisser ou utilise les flèches pour mettre les éléments dans le bon ordre :",
       "selectPlaceholder": "-- choisir --",
-      "moveUp": "Monter",
-      "moveDown": "Descendre",
       "submit": "Envoyer la réponse",
       "correct": "Correct !",
       "notQuite": "Pas tout à fait",

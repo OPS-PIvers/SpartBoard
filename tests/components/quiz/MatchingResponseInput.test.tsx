@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom/vitest';
 import { MatchingResponseInput } from '@/components/quiz/MatchingResponseInput';
@@ -296,5 +296,167 @@ describe('MatchingResponseInput bank order', () => {
       />
     );
     expect(bankOrder()).toEqual(full.filter((x) => x !== 'a1' && x !== 'b2'));
+  });
+});
+
+async function tabTo(
+  user: ReturnType<typeof userEvent.setup>,
+  name: RegExp
+): Promise<void> {
+  for (let i = 0; i < 60; i++) {
+    const el = screen.queryByRole('button', { name });
+    if (el && el === document.activeElement) return;
+    await user.tab();
+  }
+  throw new Error(`Tab never reached ${String(name)}`);
+}
+
+const liveLine = () =>
+  document.querySelector('p[aria-live="polite"]')?.textContent;
+
+describe('MatchingResponseInput keyboard', () => {
+  const question = makeQuestion(['France', 'Germany'], ['Paris', 'Berlin']);
+  const bankParis = /Paris, in word bank/;
+  const bankBerlin = /Berlin, in word bank/;
+  const emptyFrance = /Drop zone for France/;
+  const emptyGermany = /Drop zone for Germany/;
+  const steps = [
+    bankParis,
+    emptyFrance,
+    /Paris, matched to France/,
+    emptyGermany,
+    /Paris, matched to Germany/,
+    /Paris, matched to Germany/,
+    bankBerlin,
+    emptyFrance,
+  ];
+  const expected = [
+    'France:Paris|Germany:',
+    'France:|Germany:Paris',
+    'France:|Germany:',
+    'France:Berlin|Germany:',
+  ];
+
+  const answersByClick = async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const view = render(
+      <MatchingResponseInput
+        question={question}
+        savedAnswer={null}
+        onChange={onChange}
+      />
+    );
+    for (const name of steps)
+      await user.click(screen.getByRole('button', { name }));
+    view.unmount();
+    return onChange.mock.calls.map((c) => c[0] as string);
+  };
+
+  it.each(['{Enter}', ' '])(
+    'places, moves and returns with %j exactly as clicking does',
+    async (key) => {
+      const clicked = await answersByClick();
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <MatchingResponseInput
+          question={question}
+          savedAnswer={null}
+          onChange={onChange}
+        />
+      );
+      for (const name of steps) {
+        await tabTo(user, name);
+        await user.keyboard(key);
+      }
+      const typed = onChange.mock.calls.map((c) => c[0] as string);
+      expect(typed).toEqual(expected);
+      expect(typed).toEqual(clicked);
+    }
+  );
+
+  it('keeps focus on the item and says where it went', async () => {
+    const user = userEvent.setup();
+    render(
+      <MatchingResponseInput
+        question={question}
+        savedAnswer={null}
+        onChange={vi.fn()}
+      />
+    );
+    await tabTo(user, bankParis);
+    await user.keyboard('{Enter}');
+    await tabTo(user, emptyFrance);
+    await user.keyboard('{Enter}');
+    const placed = screen.getByRole('button', {
+      name: /Paris, matched to France/,
+    });
+    expect(placed).toHaveFocus();
+    expect(liveLine()).toBe('Paris placed in France.');
+    await user.keyboard('{Enter}');
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: bankParis })).toHaveFocus();
+    expect(liveLine()).toBe('Paris returned to the word bank.');
+    expect(document.body.textContent).not.toMatch(/__bank__|bank-\d|zone-/);
+    expect(document.body.textContent).not.toMatch(/press the space bar/i);
+  });
+
+  it('ignores the repeats of a held Enter so a placed match stays put', () => {
+    render(
+      <MatchingResponseInput
+        question={question}
+        savedAnswer={null}
+        onChange={vi.fn()}
+      />
+    );
+    const chip = screen.getByRole('button', { name: bankParis });
+    expect(fireEvent.keyDown(chip, { key: 'Enter' })).toBe(true);
+    expect(fireEvent.keyDown(chip, { key: 'Enter', repeat: true })).toBe(false);
+  });
+
+  it('does not move focus for a mouse or touch placement', async () => {
+    const user = userEvent.setup();
+    render(
+      <MatchingResponseInput
+        question={question}
+        savedAnswer={null}
+        onChange={vi.fn()}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: bankParis }));
+    await user.click(screen.getByRole('button', { name: emptyFrance }));
+    expect(
+      screen.getByRole('button', { name: /Paris, matched to France/ })
+    ).not.toHaveFocus();
+  });
+});
+
+describe('MatchingResponseInput question change', () => {
+  it('clears the spoken line for the next question', async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <MatchingResponseInput
+        question={makeQuestion(['France', 'Germany'], ['Paris', 'Berlin'])}
+        savedAnswer={null}
+        onChange={vi.fn()}
+      />
+    );
+    await user.click(
+      screen.getAllByRole('button', { name: /in word bank/ })[0]
+    );
+    await user.click(screen.getAllByRole('button', { name: /drop zone/i })[0]);
+    expect(liveLine()).toMatch(/placed in/);
+    view.rerender(
+      <MatchingResponseInput
+        question={{
+          ...makeQuestion(['Spain', 'Italy'], ['Madrid', 'Rome']),
+          id: 'next',
+        }}
+        savedAnswer={null}
+        onChange={vi.fn()}
+      />
+    );
+    expect(liveLine()).toBe('');
   });
 });

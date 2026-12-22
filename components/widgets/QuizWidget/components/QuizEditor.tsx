@@ -670,7 +670,17 @@ const QuestionRow = React.memo(function QuestionRow({
           Needs answer
         </StatusBadge>
       )}
-      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+      <span
+        role="button"
+        tabIndex={0}
+        aria-current={isSelected ? 'true' : undefined}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          onSelect(question.id);
+        }}
+        className="flex-1 min-w-0 flex flex-col gap-0.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary"
+      >
         <span className="text-sm text-slate-700 truncate">
           {question.text ? (
             <MathText text={question.text} format />
