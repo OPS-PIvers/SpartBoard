@@ -10994,7 +10994,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
         ],
@@ -44182,7 +44181,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],
         "needs": [
@@ -44196,7 +44194,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
         ],
@@ -66884,42 +66881,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "routes": [
       {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      },
-      {
-        "surface": "guidedLearning.studio",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1"
-        ],
-        "opened_by": [
-          "library-shell.new:guided-learning"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.open-classic",
-    "label": "Open classic editor link in the Studio header",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
         "surface": "guidedLearning.studio",
         "kind": "editor",
         "widget_type": "guided-learning",
@@ -66948,7 +66909,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],
         "needs": [
@@ -66971,7 +66931,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],
         "needs": [
@@ -66993,7 +66952,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],
         "needs": [
@@ -67015,7 +66973,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],
         "needs": [
@@ -67037,7 +66994,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],
         "needs": [
@@ -67060,350 +67016,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.description",
-    "label": "Description box in the classic editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.mode",
-    "label": "Mode pill in the classic editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.slide-tab",
-    "label": "Slide tab in the classic editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.canvas",
-    "label": "Image canvas in the classic editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.upload",
-    "label": "Add media button in the classic editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.paste",
-    "label": "Paste from clipboard button in the classic editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.add-step",
-    "label": "Add hotspot button in the classic editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.trim-toggle",
-    "label": "Trim toggle in the classic editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.slide-earlier",
-    "label": "Move slide earlier button in the classic editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.slide-later",
-    "label": "Move slide later button in the classic editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.slide-delete",
-    "label": "Delete slide button in the classic editor",
-    "scope": "board",
-    "panel": true,
-    "destructive": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-chip",
-    "label": "Step chip in the classic editor step list",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.hotspot-marker",
-    "label": "Hotspot marker on the classic editor canvas",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.welcome",
-    "label": "Welcome screen chip in the classic editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.welcome-enabled",
-    "label": "Show welcome screen checkbox",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.welcome"
-        ],
-        "reveal": "gl-editor.welcome",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.welcome-message",
-    "label": "Welcome message box",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.welcome"
-        ],
-        "reveal": "gl-editor.welcome",
         "needs": [
           "widget-on-stage",
           "library-item"
@@ -67418,15 +67032,15 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "routes": [
       {
-        "surface": "guidedLearning.editor",
+        "surface": "guidedLearning.studio",
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.trim-toggle"
+          "library-shell.card-open:guided-learning#row-1"
         ],
-        "reveal": "gl-editor.trim-toggle",
+        "opened_by": [
+          "library-shell.new:guided-learning"
+        ],
         "needs": [
           "widget-on-stage",
           "library-item"
@@ -67441,726 +67055,15 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "routes": [
       {
-        "surface": "guidedLearning.editor",
+        "surface": "guidedLearning.studio",
         "kind": "editor",
         "widget_type": "guided-learning",
         "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.trim-toggle"
+          "library-shell.card-open:guided-learning#row-1"
         ],
-        "reveal": "gl-editor.trim-toggle",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.folder",
-    "label": "Folder picker button in the editor header",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
+        "opened_by": [
+          "library-shell.new:guided-learning"
         ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-delete",
-    "label": "Delete step button in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "destructive": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-label",
-    "label": "Step label box in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-interaction",
-    "label": "Interaction type select in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-slide",
-    "label": "Slide select in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-hide-marker",
-    "label": "Always hide hotspot marker checkbox",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-text",
-    "label": "Text content box in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-tooltip-position",
-    "label": "Tooltip position select",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-tooltip-offset",
-    "label": "Tooltip distance slider",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-audio-url",
-    "label": "Audio URL box",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-video-url",
-    "label": "Video URL box",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-zoom",
-    "label": "Pan and zoom scale slider",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-spotlight",
-    "label": "Spotlight radius slider",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-overlay",
-    "label": "Overlay style select",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-overlay-text",
-    "label": "Overlay text box",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-banner-tone",
-    "label": "Banner tone select",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-auto-advance",
-    "label": "Auto-advance seconds box",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.step-upload",
-    "label": "Upload media button in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.question-type",
-    "label": "Question type select in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip",
-          "gl-editor.step-interaction"
-        ],
-        "reveal": "gl-editor.step-interaction",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.question-text",
-    "label": "Question text box in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip",
-          "gl-editor.step-interaction"
-        ],
-        "reveal": "gl-editor.step-interaction",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.question-correct",
-    "label": "Correct answer radio in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip",
-          "gl-editor.step-interaction"
-        ],
-        "reveal": "gl-editor.step-interaction",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.question-choice",
-    "label": "Answer choice box in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip",
-          "gl-editor.step-interaction"
-        ],
-        "reveal": "gl-editor.step-interaction",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.question-choice-remove",
-    "label": "Remove answer choice button in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "destructive": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip",
-          "gl-editor.step-interaction"
-        ],
-        "reveal": "gl-editor.step-interaction",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.question-choice-add",
-    "label": "Add answer choice button in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip",
-          "gl-editor.step-interaction"
-        ],
-        "reveal": "gl-editor.step-interaction",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.question-match-left",
-    "label": "Matching term box in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip",
-          "gl-editor.step-interaction"
-        ],
-        "reveal": "gl-editor.step-interaction",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.question-match-right",
-    "label": "Matching definition box in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip",
-          "gl-editor.step-interaction"
-        ],
-        "reveal": "gl-editor.step-interaction",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.question-match-remove",
-    "label": "Remove matching pair button in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "destructive": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip",
-          "gl-editor.step-interaction"
-        ],
-        "reveal": "gl-editor.step-interaction",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.question-match-add",
-    "label": "Add matching pair button in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip",
-          "gl-editor.step-interaction"
-        ],
-        "reveal": "gl-editor.step-interaction",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.question-sort-item",
-    "label": "Sorting item box in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip",
-          "gl-editor.step-interaction"
-        ],
-        "reveal": "gl-editor.step-interaction",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.question-sort-remove",
-    "label": "Remove sorting item button in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "destructive": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip",
-          "gl-editor.step-interaction"
-        ],
-        "reveal": "gl-editor.step-interaction",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.question-sort-add",
-    "label": "Add sorting item button in the classic step editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor.step",
-        "kind": "panel",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.step-chip",
-          "gl-editor.step-interaction"
-        ],
-        "reveal": "gl-editor.step-interaction",
         "needs": [
           "widget-on-stage",
           "library-item"
@@ -70150,7 +69053,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
         ],
@@ -70173,7 +69075,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
         ],
@@ -70196,7 +69097,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
         ],
@@ -70219,7 +69119,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
         ],
@@ -70242,7 +69141,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
         ],
@@ -70265,7 +69163,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
         ],
@@ -70288,7 +69185,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
         ],
@@ -70311,7 +69207,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
         ],
@@ -70334,7 +69229,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-capture.menu",
           "gl-capture.menu-item:guided-learning#snap"
         ],
@@ -90725,87 +89619,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "gl-editor.pulse",
-    "label": "Pulse setting chip in the classic editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.transition",
-    "label": "Transition setting chip in the classic editor",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gl-editor.setting-option",
-    "label": "Option in a classic editor setting chip menu",
-    "scope": "field",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
     "id": "gl-capture.menu",
     "label": "Capture screen menu button",
     "scope": "board",
     "panel": true,
     "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      },
       {
         "surface": "guidedLearning.studio",
         "kind": "editor",
@@ -90829,21 +89647,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "panel": true,
     "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-capture.menu"
-        ],
-        "reveal": "gl-capture.menu",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      },
       {
         "surface": "guidedLearning.studio",
         "kind": "editor",
@@ -91074,21 +89877,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "routes": [
       {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.folder"
-        ],
-        "reveal": "gl-editor.folder",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      },
-      {
         "surface": "guidedLearning.face",
         "kind": "widget",
         "widget_type": "guided-learning",
@@ -91121,21 +89909,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_wildcard": true,
     "row_list": "gl-folder-picker-folder",
     "routes": [
-      {
-        "surface": "guidedLearning.editor",
-        "kind": "editor",
-        "widget_type": "guided-learning",
-        "path": [
-          "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
-          "gl-editor.folder"
-        ],
-        "reveal": "gl-editor.folder",
-        "needs": [
-          "widget-on-stage",
-          "library-item"
-        ]
-      },
       {
         "surface": "guidedLearning.face",
         "kind": "widget",
@@ -93664,7 +92437,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "guided-learning",
         "path": [
           "library-shell.card-open:guided-learning#row-1",
-          "gl-editor.open-classic",
           "gl-editor.draft-ai"
         ],
         "needs": [

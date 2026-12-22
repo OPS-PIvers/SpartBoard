@@ -98,7 +98,6 @@ function renderStudio() {
       meta={null}
       onClose={vi.fn()}
       onSave={vi.fn().mockResolvedValue(undefined)}
-      onOpenClassic={vi.fn()}
       folders={FOLDERS}
       folderId={null}
       onFolderChange={vi.fn()}
@@ -132,9 +131,6 @@ describe('Studio header overflow', () => {
     expect(
       header().getByRole('button', { name: /Draft with AI/ })
     ).toBeInTheDocument();
-    expect(
-      header().getByRole('button', { name: 'Open classic editor' })
-    ).toBeInTheDocument();
     expect(header().getByText('Preview size')).not.toHaveClass('sr-only');
   });
 
@@ -152,9 +148,6 @@ describe('Studio header overflow', () => {
     expect(
       header().queryByRole('button', { name: /Draft with AI/ })
     ).toBeNull();
-    expect(
-      header().queryByRole('button', { name: 'Open classic editor' })
-    ).toBeNull();
     expect(header().getByText('Preview size')).toHaveClass('sr-only');
 
     fireEvent.click(moreButton() as HTMLElement);
@@ -163,12 +156,7 @@ describe('Studio header overflow', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((el) => el.textContent)
-    ).toEqual([
-      'Draft with AI',
-      'Not in a folder',
-      'Keyboard shortcuts (?)',
-      'Open classic editor',
-    ]);
+    ).toEqual(['Draft with AI', 'Not in a folder', 'Keyboard shortcuts (?)']);
   });
 
   it('opens the shortcut sheet from the menu by keyboard and returns focus to the trigger on Escape', async () => {

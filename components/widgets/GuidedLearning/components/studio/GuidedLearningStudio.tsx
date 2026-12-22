@@ -15,7 +15,6 @@ import {
   AlertTriangle,
   ClipboardCopy,
   Folder as FolderIcon,
-  History,
   Inbox,
   Keyboard,
   Laptop,
@@ -128,7 +127,6 @@ export interface GuidedLearningStudioProps {
     driveFileId?: string,
     guard?: GuidedLearningSaveGuard
   ) => Promise<void>;
-  onOpenClassic?: (latest: GuidedLearningSet) => void;
   folders?: LibraryFolder[];
   folderId?: string | null;
   onFolderChange?: (folderId: string | null) => void;
@@ -180,7 +178,6 @@ const StudioSession: React.FC<
   meta,
   onClose,
   onSave,
-  onOpenClassic,
   folders,
   folderId,
   onFolderChange,
@@ -428,12 +425,6 @@ const StudioSession: React.FC<
     closeEditor();
     requestEditTour({ setId: set.id });
   }, [conflict, readOnly, autosave, addToast, t, closeEditor, set.id]);
-
-  const openClassic = useCallback(async () => {
-    if (!onOpenClassic) return;
-    await autosave.flush();
-    onOpenClassic(buildSavedSet() ?? set);
-  }, [onOpenClassic, autosave, buildSavedSet, set]);
 
   const choosePreset = useCallback((next: DevicePreset) => {
     setPreset(next);
@@ -840,16 +831,6 @@ const StudioSession: React.FC<
           icon: Keyboard,
           onSelect: () => setShortcutsOpen(true),
         },
-        ...(onOpenClassic
-          ? [
-              {
-                id: 'classic',
-                label: t('glStudio.openClassicEditor'),
-                icon: History,
-                onSelect: () => void openClassic(),
-              },
-            ]
-          : []),
       ]
     : [];
 
@@ -885,9 +866,6 @@ const StudioSession: React.FC<
           onRetrySave={() => void autosave.flush()}
           onDraftWithAi={
             canUseAi && !compact ? () => setShowAiGen(true) : undefined
-          }
-          onOpenClassic={
-            onOpenClassic && !compact ? () => void openClassic() : undefined
           }
           onClose={() => void requestClose()}
           backLabel={asPage?.backLabel}

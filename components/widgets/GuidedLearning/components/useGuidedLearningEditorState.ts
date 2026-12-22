@@ -152,7 +152,6 @@ export interface GuidedLearningEditorController extends EditorHistoryApi {
   deleteImage: (index: number, tag?: object) => void;
   replaceSlideImage: (index: number, blob: Blob | File) => Promise<boolean>;
   replaceSlideFromFile: (index: number, file: File) => Promise<boolean>;
-  moveImage: (fromIndex: number, direction: -1 | 1) => void;
   reorderImages: (order: number[], moveStepsOf?: number) => void;
   slideMoveReordersSteps: (order: number[], moved: number) => boolean;
   imageError: string;
@@ -177,7 +176,6 @@ export interface GuidedLearningEditorController extends EditorHistoryApi {
   copySteps: (ids: string[]) => number;
   pasteSteps: (slide?: number) => number;
   clipboardStepCount: number;
-  reorderSteps: (next: GuidedLearningStep[]) => void;
   uploadNarrationTake: (
     blob: Blob,
     mimeType: string
@@ -190,7 +188,6 @@ export interface GuidedLearningEditorController extends EditorHistoryApi {
   folderId?: string | null;
   onFolderChange?: (folderId: string | null) => void;
   selectedStep: GuidedLearningStep | null;
-  currentImageSteps: GuidedLearningStep[];
   canvasMeasurementsRef: React.MutableRefObject<GuidedLearningCanvasMeasurements | null>;
   canvasMeasuredTick: number;
   notifyCanvasMeasured: () => void;
@@ -797,40 +794,6 @@ export function useGuidedLearningEditorState({
     [applyDoc]
   );
 
-  const moveImage = useCallback(
-    (fromIndex: number, direction: -1 | 1) => {
-      const toIndex = fromIndex + direction;
-      if (toIndex < 0 || toIndex >= imageUrls.length) return;
-      const swap = <T>(prev: T[]): T[] => {
-        const updated = [...prev];
-        [updated[fromIndex], updated[toIndex]] = [
-          updated[toIndex],
-          updated[fromIndex],
-        ];
-        return updated;
-      };
-      applyDoc((doc) => ({
-        ...doc,
-        imageUrls: swap(doc.imageUrls),
-        imageKinds: swap(doc.imageKinds),
-        videoTrims: swap(doc.videoTrims),
-        steps: doc.steps.map((step) => {
-          if (step.imageIndex === fromIndex)
-            return { ...step, imageIndex: toIndex };
-          if (step.imageIndex === toIndex)
-            return { ...step, imageIndex: fromIndex };
-          return step;
-        }),
-      }));
-      setCurrentImageIndex((prev) => {
-        if (prev === fromIndex) return toIndex;
-        if (prev === toIndex) return fromIndex;
-        return prev;
-      });
-    },
-    [imageUrls.length, applyDoc]
-  );
-
   const reorderImages = useCallback(
     (order: number[], moveStepsOf?: number) => {
       if (order.length !== historyRef.current.present.imageUrls.length) return;
@@ -918,11 +881,6 @@ export function useGuidedLearningEditorState({
       if (selectedStepId === id) setSelectedStepId(null);
     },
     [selectedStepId, applyDoc]
-  );
-
-  const reorderSteps = useCallback(
-    (next: GuidedLearningStep[]) => setSteps(next),
-    [setSteps]
   );
 
   const duplicateStep = useCallback(
@@ -1239,11 +1197,6 @@ export function useGuidedLearningEditorState({
     }
   }
 
-  const currentImageSteps = useMemo(
-    () => steps.filter((step) => step.imageIndex === currentImageIndex),
-    [steps, currentImageIndex]
-  );
-
   return {
     title,
     setTitle,
@@ -1290,7 +1243,6 @@ export function useGuidedLearningEditorState({
     deleteImage,
     replaceSlideImage,
     replaceSlideFromFile,
-    moveImage,
     reorderImages,
     slideMoveReordersSteps,
     imageError,
@@ -1303,7 +1255,6 @@ export function useGuidedLearningEditorState({
     addStepAt,
     updateStep,
     deleteStep,
-    reorderSteps,
     duplicateStep,
     duplicateSlide,
     appendDraftedSet,
@@ -1317,7 +1268,6 @@ export function useGuidedLearningEditorState({
     folderId,
     onFolderChange,
     selectedStep,
-    currentImageSteps,
     canvasMeasurementsRef,
     canvasMeasuredTick,
     notifyCanvasMeasured,
