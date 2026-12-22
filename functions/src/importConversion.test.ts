@@ -573,7 +573,7 @@ describe('importAiAccess', () => {
   });
 
   it('is off when every import that offers the widget is off or unchecked', () => {
-    const off = (kind: string, how: 'off' | 'uncheck') =>
+    const off = (_kind: string, how: 'off' | 'uncheck') =>
       how === 'off' ? { enabled: false } : { enabled: true, off: ['board'] };
     const kinds = ['web', 'youtube', 'document', 'slides', 'text'];
     const all = Object.fromEntries(
