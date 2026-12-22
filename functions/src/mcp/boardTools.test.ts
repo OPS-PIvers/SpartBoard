@@ -568,6 +568,33 @@ describe('fillSlimMiniApps', () => {
     expect(onOver).toHaveBeenCalledTimes(1);
   });
 
+  it('takes the results fields from the library doc and keeps the slim ones when it is gone', async () => {
+    const db = fakeDb({
+      'users/u1/miniapps/m1': {
+        title: 'S',
+        html: '<p>x</p>',
+        collectsResults: false,
+        submitCheck: { len: 9 },
+      },
+    }).db;
+    const stale = { id: 'm1', collectsResults: true, manifest: { q: 1 } };
+    const goneStale = { id: 'gone', collectsResults: true };
+    const out = await fillSlimMiniApps(ctxFor(db), [
+      widget('a', stale),
+      widget('b', goneStale),
+    ]);
+    expect((out[0].config as Data).activeApp).toEqual({
+      id: 'm1',
+      html: '<p>x</p>',
+      collectsResults: false,
+      submitCheck: { len: 9 },
+    });
+    expect((out[1].config as Data).activeApp).toMatchObject({
+      id: 'gone',
+      collectsResults: true,
+    });
+  });
+
   it('reads each id once and never reads a slash or .. id', async () => {
     const fake = fakeDb(lib());
     const getAll = vi.fn(fake.db.getAll);

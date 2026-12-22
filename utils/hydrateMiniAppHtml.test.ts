@@ -236,3 +236,37 @@ describe('hydrateMiniAppConfig', () => {
     expect(await hydrateMiniAppConfig(config, 'teacher')).toBe(config);
   });
 });
+
+describe('library fields follow the library doc', () => {
+  beforeEach(() => {
+    getDocMock.mockReset();
+    clearMiniAppLibraryCache();
+  });
+
+  it('overwrites the slim results fields from the library doc', async () => {
+    getDocMock.mockResolvedValue(
+      snap({
+        html: '<p>x</p>',
+        collectsResults: false,
+        submitCheck: { len: 2 },
+      })
+    );
+    const [out] = await hydrateMiniAppHtml(
+      [miniApp('a', { html: '', collectsResults: true, manifest: { q: 1 } })],
+      'owner'
+    );
+    const app = (
+      out.config as unknown as { activeApp: Record<string, unknown> }
+    ).activeApp;
+    expect(app.collectsResults).toBe(false);
+    expect(app.submitCheck).toEqual({ len: 2 });
+    expect(app.manifest).toBeUndefined();
+  });
+
+  it('keeps the slim values when the library doc is missing', async () => {
+    getDocMock.mockResolvedValue(snap(null));
+    const widgets = [miniApp('a', { html: '', collectsResults: true })];
+    const out = await hydrateMiniAppHtml(widgets, 'owner');
+    expect(out).toBe(widgets);
+  });
+});

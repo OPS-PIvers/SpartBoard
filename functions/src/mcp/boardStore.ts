@@ -83,12 +83,14 @@ export async function fillSlimMiniApps(
   if (!ids.length) return widgets;
   const found = new Map<string, Doc>();
   let readFailed = false;
+  const gone = new Set<string>();
   try {
     const snaps = await ctx.db.getAll(
       ...ids.map((id) => ctx.db.doc(`users/${ctx.uid}/miniapps/${id}`))
     );
     snaps.forEach((snap, i) => {
       const data = snap.exists ? snap.data() : undefined;
+      if (!snap.exists) gone.add(ids[i]);
       found.set(ids[i], isObject(data) ? data : {});
     });
   } catch (err) {
@@ -114,10 +116,21 @@ export async function fillSlimMiniApps(
         inlineByApp.get(id) ??
         (readFailed ? undefined : libDoc));
     if (!lib) return w;
+    const withoutFields = Object.fromEntries(
+      Object.entries(w.config.activeApp).filter(
+        ([key]) => !['collectsResults', 'manifest', 'submitCheck'].includes(key)
+      )
+    );
+    const slimRest = gone.has(id) ? w.config.activeApp : withoutFields;
     const activeApp: Doc = {
-      ...w.config.activeApp,
+      ...slimRest,
       html: typeof lib.html === 'string' ? lib.html : '',
       ...(isObject(lib.htmlFile) ? { htmlFile: lib.htmlFile } : {}),
+      ...(lib.collectsResults !== undefined
+        ? { collectsResults: lib.collectsResults }
+        : {}),
+      ...(isObject(lib.manifest) ? { manifest: lib.manifest } : {}),
+      ...(isObject(lib.submitCheck) ? { submitCheck: lib.submitCheck } : {}),
     };
     return { ...w, config: { ...w.config, activeApp } };
   });

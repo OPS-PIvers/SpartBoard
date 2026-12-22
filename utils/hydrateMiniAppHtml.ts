@@ -42,6 +42,25 @@ const slimAppId = (widget: WidgetData): string | null => {
     : null;
 };
 
+const LIBRARY_FIELDS = ['collectsResults', 'manifest', 'submitCheck'] as const;
+
+const libraryFields = (lib: LibraryDoc): Record<string, unknown> =>
+  Object.fromEntries(
+    LIBRARY_FIELDS.filter((key) => lib[key] !== undefined).map((key) => [
+      key,
+      lib[key],
+    ])
+  );
+
+const withoutLibraryFields = (
+  app: Record<string, unknown>
+): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(app).filter(
+      ([key]) => !(LIBRARY_FIELDS as readonly string[]).includes(key)
+    )
+  );
+
 const fillWidgets = (
   widgets: WidgetData[],
   lookup: (id: string) => LibraryDoc | undefined
@@ -53,9 +72,10 @@ const fillWidgets = (
     if (!lib || typeof lib.html !== 'string') return widget;
     const config = widget.config as unknown as Record<string, unknown>;
     const activeApp = {
-      ...(config.activeApp as Record<string, unknown>),
+      ...withoutLibraryFields(config.activeApp as Record<string, unknown>),
       html: lib.html,
       ...(lib.htmlFile ? { htmlFile: lib.htmlFile } : {}),
+      ...libraryFields(lib),
     };
     changed = true;
     return { ...widget, config: { ...config, activeApp } };
@@ -161,7 +181,12 @@ export function fillBoardMiniAppsFromWidgets<T extends Dashboard>(
       return;
     }
     if (!app.html) return;
-    const entry = { id: app.id, html: app.html, htmlFile: app.htmlFile };
+    const entry = {
+      id: app.id,
+      html: app.html,
+      htmlFile: app.htmlFile,
+      ...libraryFields(app),
+    };
     byWidgetId.set(widget.id, entry);
     if (!byAppId.has(app.id)) byAppId.set(app.id, entry);
   });
