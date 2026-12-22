@@ -151,3 +151,45 @@ describe('studentCanEnterAnyGate', () => {
     ).toBe(true);
   });
 });
+
+describe('district-qualified class ids', () => {
+  it('finds the roster for a qualified class id and keeps one row per class', () => {
+    const qualified = perClassConversion(
+      { ...base, classIds: ['lakeview:cl-1'], rosterIds: ['r1'] },
+      rosters,
+      0,
+      'lakeview'
+    );
+    expect(Object.keys(qualified?.periodAccess ?? {})).toEqual([
+      'lakeview:cl-1',
+    ]);
+    expect(qualified?.periodAccess['lakeview:cl-1']).toMatchObject({
+      rosterId: 'r1',
+      label: 'P1 Bio',
+    });
+    const onlyQualified = perClassConversion(
+      { ...base, classIds: ['lakeview:cl-1'] },
+      rosters,
+      0,
+      'lakeview'
+    );
+    expect(onlyQualified?.periodAccess['lakeview:cl-1']).toMatchObject({
+      rosterId: 'r1',
+      label: 'P1 Bio',
+      verified: true,
+    });
+  });
+
+  it('keeps Orono class ids exact', () => {
+    expect(perClassConversion(base, rosters, 0, 'orono')).toEqual(
+      perClassConversion(base, rosters, 0)
+    );
+    const other = perClassConversion(
+      { ...base, classIds: ['lakeview:cl-1'] },
+      rosters,
+      0,
+      'orono'
+    );
+    expect(other?.periodAccess['lakeview:cl-1'].rosterId).toBeUndefined();
+  });
+});

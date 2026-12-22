@@ -27,6 +27,7 @@ export async function findLinkedClassroomCourseId(
     const snap = await getDocs(
       query(
         collection(db, 'classroom_course_links'),
+        where('teacherUid', '==', teacherUid),
         where('classlinkClassId', 'in', chunk)
       )
     );

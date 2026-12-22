@@ -24,12 +24,19 @@ export const RETURN_PART_PARAM = 'part';
 export const PL_CONTINUE_MESSAGE = 'spartboard:pl-continue';
 export const PL_FRAME_READY_MESSAGE = 'spartboard:pl-frame-ready';
 
+const FOLDED_MODULE_PREFIX = 'staff-';
+const FOLDED_PART_ID = 'activity';
+
+const isFoldedAssignment = (moduleId: string, partId: unknown): boolean =>
+  moduleId.startsWith(FOLDED_MODULE_PREFIX) && partId === FOLDED_PART_ID;
+
 export const learningReturnHref = (
   session: { plModuleId?: unknown; plPartId?: unknown } | null | undefined
 ): string | null => {
   const moduleId = session?.plModuleId;
   if (typeof moduleId !== 'string' || !moduleId) return null;
   const partId = session?.plPartId;
+  if (isFoldedAssignment(moduleId, partId)) return null;
   const part =
     typeof partId === 'string' && partId
       ? `&${RETURN_PART_PARAM}=${encodeURIComponent(partId)}`

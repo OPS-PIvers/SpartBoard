@@ -3,6 +3,7 @@ import {
   clearMiniAppLibraryCache,
   fillBoardMiniAppsFromCache,
   fillBoardMiniAppsFromWidgets,
+  hydrateMiniAppConfig,
   hydrateMiniAppHtml,
   hydrateBoardMiniApps,
 } from './hydrateMiniAppHtml';
@@ -204,5 +205,68 @@ describe('hydrateMiniAppHtml', () => {
       miniApp('a', { html: '<p>same</p>' }),
     ]);
     expect(htmlOf(out.widgets[0])).toBe('<p>same</p>');
+  });
+});
+
+describe('hydrateMiniAppConfig', () => {
+  beforeEach(() => {
+    getDocMock.mockReset();
+    clearMiniAppLibraryCache();
+  });
+
+  it('fills a slim app in a live session config before it is broadcast', async () => {
+    getDocMock.mockResolvedValue(snap({ html: '<p>full</p>' }));
+    const config = { activeApp: { id: 'a', title: 'a', html: '' } };
+    const out = await hydrateMiniAppConfig(config, 'teacher');
+    expect(out.activeApp.html).toBe('<p>full</p>');
+    expect(getDocMock).toHaveBeenCalledWith('users/teacher/miniapps/a');
+  });
+
+  it('returns configs without an app and inline apps untouched', async () => {
+    const plain = { other: 1 };
+    expect(await hydrateMiniAppConfig(plain, 'teacher')).toBe(plain);
+    const inline = { activeApp: { id: 'a', title: 'a', html: '<p>x</p>' } };
+    expect(await hydrateMiniAppConfig(inline, 'teacher')).toBe(inline);
+    expect(getDocMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps the slim config when the library read fails', async () => {
+    getDocMock.mockRejectedValue(new Error('denied'));
+    const config = { activeApp: { id: 'a', title: 'a', html: '' } };
+    expect(await hydrateMiniAppConfig(config, 'teacher')).toBe(config);
+  });
+});
+
+describe('library fields follow the library doc', () => {
+  beforeEach(() => {
+    getDocMock.mockReset();
+    clearMiniAppLibraryCache();
+  });
+
+  it('overwrites the slim results fields from the library doc', async () => {
+    getDocMock.mockResolvedValue(
+      snap({
+        html: '<p>x</p>',
+        collectsResults: false,
+        submitCheck: { len: 2 },
+      })
+    );
+    const [out] = await hydrateMiniAppHtml(
+      [miniApp('a', { html: '', collectsResults: true, manifest: { q: 1 } })],
+      'owner'
+    );
+    const app = (
+      out.config as unknown as { activeApp: Record<string, unknown> }
+    ).activeApp;
+    expect(app.collectsResults).toBe(false);
+    expect(app.submitCheck).toEqual({ len: 2 });
+    expect(app.manifest).toBeUndefined();
+  });
+
+  it('keeps the slim values when the library doc is missing', async () => {
+    getDocMock.mockResolvedValue(snap(null));
+    const widgets = [miniApp('a', { html: '', collectsResults: true })];
+    const out = await hydrateMiniAppHtml(widgets, 'owner');
+    expect(out).toBe(widgets);
   });
 });

@@ -5,6 +5,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { ToolContext } from './activity';
 import { registerBoardTools } from './boardTools';
+import { isGlobalFeatureGranted } from '../featureGrant';
 import { BOARD_BACKGROUNDS, restoreBoard, revisionData } from './boardWrite';
 import { DEFAULT_BOARD_BACKGROUND } from './boardBackgrounds.gen';
 import {
@@ -18,6 +19,7 @@ vi.mock('../featureGrant', () => ({
   deriveTeacherTier: vi.fn(() => Promise.resolve('internal')),
   isBetaTeacher: vi.fn(() => Promise.resolve(false)),
   meetsMinTierServer: () => true,
+  isGlobalFeatureGranted: vi.fn(() => Promise.resolve(true)),
 }));
 
 type Data = Record<string, unknown>;
@@ -407,9 +409,11 @@ describe('create_board', () => {
       selectedQuizTitle: 'Cells quiz',
       selectedQuizOwnerUid: 'u1',
     });
-    expect((app.config as Data).activeApp).toMatchObject({
+    expect((app.config as Data).activeApp).toEqual({
       id: 'm1',
+      title: 'Sorter',
       html: '<p>hi</p>',
+      createdAt: 5,
     });
     expect(ok.notes).toEqual(
       expect.arrayContaining([expect.stringMatching(/assigns/)])
@@ -917,6 +921,174 @@ describe('edit_board', () => {
       ((docs.get(BOARD)!.widgets as Data[]).at(-1) as Data).config as Data
     ).activeApp as Data;
     expect(boardApp.html).toBeUndefined();
+  });
+
+  it('writes a library Mini App as id, title and date when the slim switch is on', async () => {
+    const s = seed();
+    s['admin_settings/mini_app_slim_copies'] = { enabled: true };
+    const { db, docs } = fakeDb(s);
+    const call = await connect(db);
+    const ok = await call('create_board', {
+      boards: [
+        {
+          name: 'Slim day',
+          widgets: [
+            {
+              type: 'miniApp',
+              zone_id: 'right-half',
+              layout_id: 'split-half',
+              library_item_id: 'm1',
+            },
+          ],
+        },
+      ],
+    });
+    const id = String((ok.boards as Data[])[0].board_id);
+    const [app] = widgetsOf(docs, `users/u1/dashboards/${id}`);
+    expect((app.config as Data).activeApp).toEqual({
+      id: 'm1',
+      title: 'Sorter',
+      createdAt: 5,
+    });
+  });
+
+  it('keeps inline html and the results fields when the flag is denied', async () => {
+    const s = seed();
+    s['admin_settings/mini_app_slim_copies'] = { enabled: true };
+    vi.mocked(isGlobalFeatureGranted).mockResolvedValueOnce(false);
+    const { db, docs } = fakeDb(s);
+    const call = await connect(db);
+    const ok = await call('create_board', {
+      boards: [
+        {
+          name: 'Denied day',
+          widgets: [
+            {
+              type: 'miniApp',
+              zone_id: 'right-half',
+              layout_id: 'split-half',
+              library_item_id: 'm1',
+            },
+          ],
+        },
+      ],
+    });
+    const id = String((ok.boards as Data[])[0].board_id);
+    const [app] = widgetsOf(docs, `users/u1/dashboards/${id}`);
+    expect((app.config as Data).activeApp).toMatchObject({ html: '<p>hi</p>' });
+  });
+
+  it('keeps collectsResults, manifest and submitCheck on a slim results app', async () => {
+    const s = seed();
+    s['admin_settings/mini_app_slim_copies'] = { enabled: true };
+    s['users/u1/miniapps/m1'] = {
+      title: 'Sorter',
+      html: '<p>hi</p>',
+      createdAt: 5,
+      collectsResults: true,
+      manifest: { questions: [] },
+      submitCheck: { len: 9, submits: true },
+    };
+    const { db, docs } = fakeDb(s);
+    const call = await connect(db);
+    const ok = await call('create_board', {
+      boards: [
+        {
+          name: 'Results day',
+          widgets: [
+            {
+              type: 'miniApp',
+              zone_id: 'right-half',
+              layout_id: 'split-half',
+              library_item_id: 'm1',
+            },
+          ],
+        },
+      ],
+    });
+    const id = String((ok.boards as Data[])[0].board_id);
+    const [app] = widgetsOf(docs, `users/u1/dashboards/${id}`);
+    expect((app.config as Data).activeApp).toEqual({
+      id: 'm1',
+      title: 'Sorter',
+      createdAt: 5,
+      collectsResults: true,
+      manifest: { questions: [] },
+      submitCheck: { len: 9, submits: true },
+    });
+  });
+
+  it('keeps inline html when the slim switch is off', async () => {
+    const s = seed();
+    s['admin_settings/mini_app_slim_copies'] = { enabled: false };
+    const { db, docs } = fakeDb(s);
+    const call = await connect(db);
+    const ok = await call('create_board', {
+      boards: [
+        {
+          name: 'Inline day',
+          widgets: [
+            {
+              type: 'miniApp',
+              zone_id: 'right-half',
+              layout_id: 'split-half',
+              library_item_id: 'm1',
+            },
+          ],
+        },
+      ],
+    });
+    const id = String((ok.boards as Data[])[0].board_id);
+    const [app] = widgetsOf(docs, `users/u1/dashboards/${id}`);
+    expect((app.config as Data).activeApp).toMatchObject({ html: '<p>hi</p>' });
+  });
+
+  it('keeps a slim Mini App slim in the share, with a note, when filling it would pass the share budget', async () => {
+    const s = seed();
+    const own = s[BOARD].widgets as Data[];
+    s['users/u1/miniapps/m1'] = {
+      title: 'Sorter',
+      html: 'x'.repeat(950_000),
+      createdAt: 5,
+    };
+    const slim = {
+      id: 'w9',
+      type: 'miniApp',
+      ...zone('grid-2x2', 'bottom-right'),
+      z: 4,
+      version: 1,
+      config: { activeApp: { id: 'm1', title: 'Sorter' } },
+    };
+    s[BOARD] = {
+      ...s[BOARD],
+      linkedShareId: 'sh',
+      linkedShareRole: 'owner',
+      linkedShareEnded: false,
+      widgets: [...own, slim],
+    };
+    s['shared_boards/sh'] = {
+      originalAuthor: 'u1',
+      intendedMode: 'synced',
+      participants: { u2: { role: 'collaborator' } },
+      name: 'Period 2',
+      updatedAt: old,
+      widgets: [...own, slim],
+    };
+    const { db, docs } = fakeDb(s);
+    const call = await connect(db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      changes: [{ op: 'rename', name: 'Renamed' }],
+    });
+    expect(out.error).toBeUndefined();
+    const app = (
+      ((docs.get('shared_boards/sh')!.widgets as Data[]).at(-1) as Data)
+        .config as Data
+    ).activeApp as Data;
+    expect(app.html).toBeUndefined();
+    expect(out.notes).toEqual(
+      expect.arrayContaining([expect.stringMatching(/too large to copy/)])
+    );
   });
 
   it('records the quiz it puts on a live shared board as this teacher’s pick, and nothing on a private board', async () => {

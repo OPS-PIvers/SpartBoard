@@ -19,6 +19,9 @@ import { SubShareContentContext } from '@/context/SubShareContentContextValue';
 import { noSubShareKey } from '@/tests/testHelpers/subShareContent';
 import { subShareContextValue } from '@/tests/helpers/subShareContext';
 
+vi.mock('@/hooks/useMiniAppSlimCopies', () => ({
+  useMiniAppSlimCopies: () => false,
+}));
 vi.mock('@/hooks/useConnectionsEnabled', () => ({
   useConnectionsEnabled: () => true,
 }));

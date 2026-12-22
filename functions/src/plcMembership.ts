@@ -679,7 +679,21 @@ export const plcMembershipV1 = onCall(
     await assertViewAsAllowed(request);
     if (!request.auth)
       throw new HttpsError('unauthenticated', 'Sign in first.');
-    const action = parseMembershipAction(request.data);
+    const parsed = parseMembershipAction(request.data);
+    const action: MembershipAction =
+      parsed.action === 'adminSetMember'
+        ? {
+            ...parsed,
+            target: {
+              ...parsed.target,
+              displayName: await staffNameForUid(
+                admin.firestore(),
+                admin.auth(),
+                parsed.target.uid
+              ),
+            },
+          }
+        : parsed;
     const token = request.auth.token;
     const caller: Caller = {
       uid: request.auth.uid,

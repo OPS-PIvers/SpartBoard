@@ -10,6 +10,7 @@ import {
 } from './buildingIds';
 import { normalizeEmailDomain } from './classlinkShared';
 import { isStaffMemberData } from './districtStaff';
+import { boundedName, googleProfileName } from './staffName';
 import { ADMIN_ROLE_IDS } from './organizationInvites';
 import { assertViewAsAllowed } from './viewAsGuard';
 
@@ -33,12 +34,12 @@ export interface BuildingGroupDeps {
   getUser: (uid: string) => Promise<{
     email?: string;
     emailVerified?: boolean;
-    displayName?: string;
+    googleName?: string;
   } | null>;
   getUserByEmail: (email: string) => Promise<{
     uid: string;
     emailVerified?: boolean;
-    displayName?: string;
+    googleName?: string;
   } | null>;
   serverTimestamp: () => unknown;
 }
@@ -243,6 +244,25 @@ export async function isActiveOrgMember(
   return isDomainVerifiedOnlyFor(db, orgId, emailLower);
 }
 
+async function memberNameIn(
+  db: Firestore,
+  orgId: string,
+  emailLower: string
+): Promise<string> {
+  const snap = await db
+    .doc(`organizations/${orgId}/members/${emailLower}`)
+    .get();
+  return boundedName(snap.exists ? snap.get('name') : '');
+}
+
+function accountLabel(
+  memberName: string,
+  googleName: string | undefined,
+  emailLower: string
+): string {
+  return memberName || googleName || boundedName(emailLower.split('@')[0]);
+}
+
 function verifiedEmail(
   user: Awaited<ReturnType<BuildingGroupDeps['getUser']>>
 ): string {
@@ -325,15 +345,16 @@ export async function resolveAccount(
     .doc(`organizations/${orgId}/members/${emailLower}`)
     .get();
   const memberUid: unknown = memberSnap.exists ? memberSnap.get('uid') : null;
-  const memberName: unknown = memberSnap.exists ? memberSnap.get('name') : null;
-  const fallbackName = typeof memberName === 'string' ? memberName : '';
+  const memberName = boundedName(
+    memberSnap.exists ? memberSnap.get('name') : ''
+  );
   if (typeof memberUid === 'string' && memberUid) {
     const user = await deps.getUser(memberUid);
     if (!user || user.email?.trim().toLowerCase() !== emailLower) return null;
     return {
       uid: memberUid,
       email: emailLower,
-      displayName: user.displayName ?? fallbackName,
+      displayName: accountLabel(memberName, user.googleName, emailLower),
     };
   }
   if (!(await isDomainVerifiedOnlyFor(deps.db, orgId, emailLower))) {
@@ -344,7 +365,7 @@ export async function resolveAccount(
   return {
     uid: user.uid,
     email: emailLower,
-    displayName: user.displayName ?? fallbackName,
+    displayName: accountLabel(memberName, user.googleName, emailLower),
   };
 }
 
@@ -437,7 +458,15 @@ export async function rosterBuildingGroup(
         const email = verifiedEmail(user);
         if (!email) return null;
         if (!(await isActiveOrgMember(deps.db, orgId, email, uid))) return null;
-        return { uid, email, displayName: user?.displayName ?? '' };
+        return {
+          uid,
+          email,
+          displayName: accountLabel(
+            await memberNameIn(deps.db, orgId, email),
+            user?.googleName,
+            email
+          ),
+        };
       })
     );
     for (const account of found) if (account) candidates.push(account);
@@ -484,7 +513,7 @@ export async function applyProfileBuildingsChange(
       const user = await deps.getUser(uid);
       const email = verifiedEmail(user);
       account = email
-        ? { uid, email, displayName: user?.displayName ?? '' }
+        ? { uid, email, displayName: accountLabel('', user?.googleName, email) }
         : null;
     }
     if (!account || !diff.added.includes(buildingId)) continue;
@@ -496,7 +525,15 @@ export async function applyProfileBuildingsChange(
       );
     }
     if (!orgOk.get(orgId)) continue;
-    if ((await addToGroup(deps, g.id, [account], 'trigger')) > 0) {
+    const named: AccountInfo = {
+      ...account,
+      displayName: accountLabel(
+        await memberNameIn(deps.db, orgId, account.email),
+        account.displayName,
+        account.email
+      ),
+    };
+    if ((await addToGroup(deps, g.id, [named], 'trigger')) > 0) {
       result.added.push(g.id);
     }
   }
@@ -612,7 +649,7 @@ function defaultDeps(): BuildingGroupDeps {
         return {
           email: u.email,
           emailVerified: u.emailVerified,
-          displayName: u.displayName,
+          googleName: googleProfileName(u),
         };
       } catch (err) {
         if (notFound(err)) return null;
@@ -625,7 +662,7 @@ function defaultDeps(): BuildingGroupDeps {
         return {
           uid: u.uid,
           emailVerified: u.emailVerified,
-          displayName: u.displayName,
+          googleName: googleProfileName(u),
         };
       } catch (err) {
         if (notFound(err)) return null;

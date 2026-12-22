@@ -265,18 +265,7 @@ describe('PaperPrintModal', () => {
     const print = () =>
       fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
 
-    it('keeps the student list and blank count together when the flag is off', () => {
-      setup({ group: copies });
-      expect(
-        screen.queryByRole('switch', { name: 'Print blank copies' })
-      ).toBeNull();
-      expect(screen.getByLabelText('Alvarez, Sam')).toBeInTheDocument();
-      expect(screen.getByLabelText('Blank copies')).toBeInTheDocument();
-      expect(screen.getByText(/from this quiz/)).toBeInTheDocument();
-    });
-
     it('starts with nothing on and the Questions box gone', () => {
-      features.add('paper-copies-choice');
       setup({ group: copies });
       expect(screen.queryByText(/from this quiz/)).toBeNull();
       expect(screen.queryByLabelText('Alvarez, Sam')).toBeNull();
@@ -285,7 +274,6 @@ describe('PaperPrintModal', () => {
     });
 
     it('prints blank copies, one per student to start', async () => {
-      features.add('paper-copies-choice');
       const { onSaveBatch, print: printed } = setup({ group: copies });
       fireEvent.click(
         screen.getByRole('switch', { name: 'Print blank copies' })
@@ -298,7 +286,6 @@ describe('PaperPrintModal', () => {
     });
 
     it('prints picked students and blank copies together', async () => {
-      features.add('paper-copies-choice');
       const { onSaveBatch, print: printed } = setup({ group: copies });
       fireEvent.click(
         screen.getByRole('switch', { name: 'Print for specific students' })
@@ -319,7 +306,6 @@ describe('PaperPrintModal', () => {
     });
 
     it('prints responses only when question text is off', async () => {
-      features.add('paper-copies-choice');
       const { onSaveBatch, print: printed } = setup();
       fireEvent.click(
         screen.getByRole('switch', { name: 'Include question text' })
@@ -470,7 +456,6 @@ describe('PaperPrintModal', () => {
 
   it('locks an authored quiz to the bubble count its questions need', () => {
     setup({ quiz: quiz({ questions: [mc('q1', 1), mc('q2', 4)] }) });
-    expect(screen.getByText('5 (A–E)')).toBeInTheDocument();
     expect(screen.queryByText(/fewer than 5 choices/)).toBeNull();
     expect(
       screen.queryByRole('combobox', { name: /choices/i })
@@ -559,7 +544,6 @@ describe('PaperPrintModal', () => {
       target: { value: '0' },
     });
     expect(screen.getByText(/2 sheets · 4 pages/)).toBeInTheDocument();
-    expect(screen.queryByLabelText('Include question text')).toBeNull();
     expect(screen.queryByText(/answer key/i)).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
@@ -581,10 +565,11 @@ describe('PaperPrintModal', () => {
       questions: Array.from({ length: 10 }, (_, i) => mc(`q${i}`)),
     });
     const { print, onSaveBatch } = setup({ quiz: tenQuestions });
-    expect(
-      screen.getByRole('radio', { name: 'Questions & Responses' })
-    ).toHaveAttribute('aria-checked', 'true');
-    fireEvent.click(screen.getByRole('radio', { name: 'Responses only' }));
+    const questionText = screen.getByRole('switch', {
+      name: 'Include question text',
+    });
+    expect(questionText).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(questionText);
     fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
     await waitFor(() => expect(print).toHaveBeenCalled());
     const batch = onSaveBatch.mock.calls[0][0];
@@ -639,14 +624,16 @@ describe('PaperPrintModal', () => {
       const withText = screen.getByText(/2 sheets · \d+ pages/).textContent;
 
       fireEvent.click(
-        screen.getByRole('button', { name: /Add to the response sheet/ })
+        screen.getByRole('switch', {
+          name: 'Add resources to the response sheet',
+        })
       );
       fireEvent.change(fileInput(), {
         target: {
           files: [new File(['x'], 'photo.png', { type: 'image/png' })],
         },
       });
-      await screen.findByText('1 item');
+      await screen.findByText('photo.png');
       expect(screen.getByText(/2 sheets · 4 pages/)).toBeInTheDocument();
       expect(withText).not.toMatch(/2 sheets · 4 pages/);
     });
@@ -745,14 +732,16 @@ describe('PaperPrintModal', () => {
     it('stays open until the print window has the images, then closes', async () => {
       const { print, onClose } = setup();
       fireEvent.click(
-        screen.getByRole('button', { name: /Add to the response sheet/ })
+        screen.getByRole('switch', {
+          name: 'Add resources to the response sheet',
+        })
       );
       fireEvent.change(fileInput(), {
         target: {
           files: [new File(['x'], 'photo.png', { type: 'image/png' })],
         },
       });
-      await screen.findByText('1 item');
+      await screen.findByText('photo.png');
       fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
       await waitFor(() => expect(print).toHaveBeenCalled());
 
@@ -770,7 +759,7 @@ describe('PaperPrintModal', () => {
       expect(uploaded).toBe(file);
       expect(folder).toBe('Assets/PaperSheetStimuli');
       expect(drive.uploadFile.mock.calls[0]).toHaveLength(3);
-      await screen.findByText('2 items');
+      await screen.findByText('photo.png');
       fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
       await waitFor(() => expect(print).toHaveBeenCalled());
       expect(print.mock.calls[0][0].sheetStimuli?.[1]).toMatchObject({
@@ -904,7 +893,9 @@ describe('PaperPrintModal', () => {
     const choosePdf = async () => {
       setup({ quiz: quiz() });
       fireEvent.click(
-        screen.getByRole('button', { name: /Add to the response sheet/ })
+        screen.getByRole('switch', {
+          name: 'Add resources to the response sheet',
+        })
       );
       fireEvent.change(fileInput(), { target: { files: [pdf()] } });
       return screen.findByText(/Which page goes on the sheet\?/);
@@ -949,11 +940,13 @@ describe('PaperPrintModal', () => {
     it('carries the rendered size, so auto-fit knows the page shape', async () => {
       const { print } = setup({ quiz: quiz() });
       fireEvent.click(
-        screen.getByRole('button', { name: /Add to the response sheet/ })
+        screen.getByRole('switch', {
+          name: 'Add resources to the response sheet',
+        })
       );
       fireEvent.change(fileInput(), { target: { files: [pdf()] } });
       await pickPage(1);
-      await screen.findByText('1 item');
+      await screen.findByText(/Unit 3 review/);
       fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
       await waitFor(() => expect(print).toHaveBeenCalled());
       expect(print.mock.calls[0][0].sheetStimuli?.[0]).toMatchObject({
@@ -967,7 +960,9 @@ describe('PaperPrintModal', () => {
       pdfPageCount = 1;
       setup({ quiz: quiz() });
       fireEvent.click(
-        screen.getByRole('button', { name: /Add to the response sheet/ })
+        screen.getByRole('switch', {
+          name: 'Add resources to the response sheet',
+        })
       );
       fireEvent.change(fileInput(), { target: { files: [pdf()] } });
       await pickPage(1);
@@ -979,7 +974,7 @@ describe('PaperPrintModal', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
       await waitFor(() => expect(closePdf).toHaveBeenCalled());
       expect(drive.uploadFile).not.toHaveBeenCalled();
-      expect(screen.getByText('Nothing yet')).toBeInTheDocument();
+      expect(screen.queryByText(/Unit 3 review/)).toBeNull();
     });
 
     it('will not let Cancel pull the document out from under a render', async () => {
@@ -997,7 +992,9 @@ describe('PaperPrintModal', () => {
       );
       const { onError } = setup({ quiz: quiz() });
       fireEvent.click(
-        screen.getByRole('button', { name: /Add to the response sheet/ })
+        screen.getByRole('switch', {
+          name: 'Add resources to the response sheet',
+        })
       );
       fireEvent.change(fileInput(), { target: { files: [pdf()] } });
       await pickPage(1);
@@ -1012,7 +1009,9 @@ describe('PaperPrintModal', () => {
       driveConnected = false;
       const { onError } = setup({ quiz: quiz() });
       fireEvent.click(
-        screen.getByRole('button', { name: /Add to the response sheet/ })
+        screen.getByRole('switch', {
+          name: 'Add resources to the response sheet',
+        })
       );
       fireEvent.change(fileInput(), { target: { files: [pdf()] } });
       await waitFor(() =>
@@ -1027,7 +1026,9 @@ describe('PaperPrintModal', () => {
     it('lets the PDF go even if the modal is closed out from under it', async () => {
       const { unmount } = setup({ quiz: quiz() });
       fireEvent.click(
-        screen.getByRole('button', { name: /Add to the response sheet/ })
+        screen.getByRole('switch', {
+          name: 'Add resources to the response sheet',
+        })
       );
       fireEvent.change(fileInput(), { target: { files: [pdf()] } });
       await screen.findByLabelText('Page number');
@@ -1068,7 +1069,6 @@ describe('PaperPrintModal with handwritten answers', () => {
     const { onSaveBatch, print } = setup({
       quiz: quiz({ questions: [mc('q1'), fr('w1'), mc('q2')] }),
     });
-    expect(screen.getByText('3 from this quiz')).toBeInTheDocument();
     await printIt(print);
     const batch = onSaveBatch.mock.calls[0][0];
     expect(batch.layoutVersion).toBe(2);
@@ -1087,7 +1087,9 @@ describe('PaperPrintModal with handwritten answers', () => {
     const { onSaveBatch, print } = setup({
       quiz: quiz({ questions: [mc('q1'), fr('w1'), mc('q2')] }),
     });
-    fireEvent.click(screen.getByRole('radio', { name: 'Responses only' }));
+    fireEvent.click(
+      screen.getByRole('switch', { name: 'Include question text' })
+    );
     await printIt(print);
     expect(onSaveBatch.mock.calls[0][0].answersOnly).toBe(true);
     const job = print.mock.calls[0][0];
@@ -1095,17 +1097,6 @@ describe('PaperPrintModal with handwritten answers', () => {
     expect(job.prompts).toBeUndefined();
     expect(job.testPaper).toBeUndefined();
     expect(buildPaperSheetsHtml(job)).not.toContain('Explain w1');
-  });
-
-  it('hides the choice count when the quiz has only written questions', () => {
-    setup({ quiz: quiz({ questions: [fr('w1')] }) });
-    expect(screen.getByText('1 from this quiz')).toBeInTheDocument();
-    expect(screen.queryByText(/Choices per question/i)).not.toBeInTheDocument();
-  });
-
-  it('shows the choice count when the quiz has bubble questions', () => {
-    setup({ quiz: quiz({ questions: [mc('q1'), fr('w1')] }) });
-    expect(screen.getByText(/Choices per question/i)).toBeInTheDocument();
   });
 
   it('sizes written boxes here, starting from the saved size or the word limit', () => {

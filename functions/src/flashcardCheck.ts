@@ -372,7 +372,7 @@ async function loadOpenCheck(
       );
     staffFields = {
       staffEmail: caller.staff.staffEmail,
-      staffName: caller.staff.staffName,
+      staffName: await caller.staff.staffName(),
     };
   } else {
     if (!caller.studentRole)

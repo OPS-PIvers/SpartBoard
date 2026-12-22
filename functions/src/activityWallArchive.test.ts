@@ -1919,7 +1919,7 @@ describe('removeSharedDrivePermissions', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('deletes only the anyone and domain permissions', async () => {
-    const fetchMock = vi.fn((url: string, init?: { method?: string }) =>
+    const fetchMock = vi.fn((_url: string, init?: { method?: string }) =>
       Promise.resolve(
         init?.method === 'DELETE'
           ? { ok: true, status: 204, json: () => Promise.resolve({}) }

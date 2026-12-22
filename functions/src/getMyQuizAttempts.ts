@@ -31,7 +31,7 @@ import {
 import { legacyRowId, rowId } from './gradebook/gradeRowMath';
 import { resolveFinalScore, type GradebookColumnConfig } from './gradebookCore';
 import type { IndexRow } from './gradebook/types';
-import { quizGradeRef, snapWrittenAt } from './quizGradeDocs';
+import { quizGradeRef } from './quizGradeDocs';
 import { readQuizGrade } from './readQuizGrade';
 
 type Firestore = admin.firestore.Firestore;
@@ -273,11 +273,7 @@ export async function handleGetMyQuizAttempts(
     n === liveAttempt && gradeSnap.exists
       ? readQuizGrade(
           { ...copy, status: 'completed', completedAttempts: n },
-          gradeSnap.data(),
-          {
-            responseAt: snapWrittenAt(responseSnap),
-            gradeAt: snapWrittenAt(gradeSnap),
-          }
+          gradeSnap.data()
         )
       : copy;
   const copies = copiesSnap.docs

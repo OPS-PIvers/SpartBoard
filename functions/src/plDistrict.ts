@@ -1,6 +1,8 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
+import * as logger from 'firebase-functions/logger';
 import './functionsInit';
+import { safeErr } from './safeLog';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { OPERATOR_ORG_ID, isRevokedMemberStatus } from './authz';
@@ -114,10 +116,9 @@ export async function licensureTopicCounts(
   const seen = new Set<string>();
   const profiles = owned.flatMap(({ uid, p }) => {
     const email = authEmails.get(uid);
-    if (!email || email !== p.email || !staff.has(email) || seen.has(email))
-      return [];
+    if (!email || !staff.has(email) || seen.has(email)) return [];
     seen.add(email);
-    return [p];
+    return [{ ...p, email }];
   });
   const emails = [...new Set(profiles.map((p) => p.email))];
   const records = new Map<string, PlTopicRecord[]>();
@@ -227,7 +228,12 @@ export async function buildDistrictReport(
     : await licensureTopicCounts(
         db,
         new Set(staff.members.map((m) => m.email))
-      );
+      ).catch((err: unknown) => {
+        logger.error('plDistrictReport: topic counts failed', {
+          err: safeErr(err),
+        });
+        return null;
+      });
   const counts = districtCounts({
     schoolYear,
     members: staff.members,

@@ -191,8 +191,19 @@ export async function refusedClassTargets(
   uid: string,
   ids: readonly string[]
 ): Promise<string[]> {
-  const missing = await unverifiedClassIds(db, uid, ids);
-  const first = ids[0];
+  return refusedAddedClassTargets(db, uid, ids, []);
+}
+
+export async function refusedAddedClassTargets(
+  db: admin.firestore.Firestore,
+  uid: string,
+  next: readonly string[],
+  previous: readonly string[]
+): Promise<string[]> {
+  const before = new Set(previous);
+  const added = [...new Set(next.filter((id) => !before.has(id)))];
+  const missing = await unverifiedClassIds(db, uid, added);
+  const first = next[0];
   if (
     missing.length > 0 &&
     first !== undefined &&

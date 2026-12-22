@@ -32,6 +32,7 @@ import {
   holdsRevokedMember,
 } from './memberDeactivationClaim';
 import { safeErr } from './safeLog';
+import { googleProfileName } from './staffName';
 import { syncOrgIdClaim, tokenOrgId } from './orgIdClaim';
 import {
   enforceSignInLicense,
@@ -234,7 +235,11 @@ async function autoEnrollMember(
       roleId: 'teacher',
       buildingIds: [],
       status: 'active',
-      name: typeof token.name === 'string' ? token.name : '',
+      name: googleProfileName(
+        await Promise.resolve()
+          .then(() => admin.auth().getUser(uid))
+          .catch(() => null)
+      ),
       uid,
       addedBySource: AUTO_ENROLL_SOURCE,
     });

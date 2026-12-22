@@ -1,4 +1,11 @@
-import { deleteField, doc, FieldPath, writeBatch } from 'firebase/firestore';
+import {
+  deleteField,
+  doc,
+  FieldPath,
+  getDoc,
+  runTransaction,
+  writeBatch,
+} from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type {
   QuizResponse,
@@ -16,6 +23,7 @@ import {
   visibilityShowsResponses,
 } from '@/utils/quizResultsVisibility';
 import { wellFormedAnswers } from '@/utils/quizResponseShape';
+import { quizGradeApplies, quizGradeStamp } from '@/utils/readQuizGrade';
 import type { PublishGrade } from './publishGrading';
 
 export const QUIZ_GRADES_COLLECTION = 'grades';
@@ -31,12 +39,11 @@ export interface QuizGradeDoc {
 
 export type GradeWrite =
   | { ref: ReturnType<typeof doc>; data: QuizGradeDoc | null }
-  | { ref: ReturnType<typeof doc>; clearPublishedAt: number };
+  | { ref: ReturnType<typeof doc>; clearPublished: true };
 
-export const clearPublishedGrade = (updatedAt: number) => ({
+export const clearPublishedGrade = () => ({
   isCorrect: deleteField(),
   grading: deleteField(),
-  updatedAt,
 });
 
 export const quizGradeRef = (sessionId: string, responseKey: string) =>
@@ -82,7 +89,8 @@ export function quizGradeDoc(
     | 'answers'
     | 'grading'
     | 'completedAttempts'
-  >,
+  > &
+    Partial<Pick<QuizResponse, 'submittedAt' | 'turnIn'>>,
   graded: Pick<PublishGrade, 'score' | 'points'> | null,
   classVisibility: QuizScoreVisibility | null | undefined,
   now: number
@@ -101,7 +109,7 @@ export function quizGradeDoc(
     ...(isCorrect ? { isCorrect } : {}),
     ...(grading ? { grading } : {}),
     attempt: next.completedAttempts ?? 0,
-    updatedAt: now,
+    updatedAt: quizGradeStamp(next, now),
   };
 }
 
@@ -111,36 +119,63 @@ export async function writeQuizGrading(opts: {
   gradingKey: string;
   grade: WrittenAnswerGrade | null;
   response:
-    | Pick<QuizResponse, 'status' | 'resultsOverride' | 'completedAttempts'>
+    | (Pick<QuizResponse, 'status' | 'resultsOverride' | 'completedAttempts'> &
+        Partial<Pick<QuizResponse, 'submittedAt' | 'turnIn'>>)
     | undefined;
   classVisibility: QuizScoreVisibility | null | undefined;
 }): Promise<void> {
   const now = Date.now();
   const value = opts.grade ?? deleteField();
-  const batch = writeBatch(db);
-  batch.update(
-    doc(
-      db,
-      QUIZ_SESSIONS_COLLECTION,
-      opts.sessionId,
-      RESPONSES_COLLECTION,
-      opts.responseKey
-    ),
-    new FieldPath('grading', opts.gradingKey),
-    value
+  const responseRef = doc(
+    db,
+    QUIZ_SESSIONS_COLLECTION,
+    opts.sessionId,
+    RESPONSES_COLLECTION,
+    opts.responseKey
   );
-  if (
-    opts.response &&
-    gradeShowsResponses(opts.response, opts.classVisibility, now)
-  )
-    batch.set(
-      quizGradeRef(opts.sessionId, opts.responseKey),
-      {
-        grading: { [opts.gradingKey]: value },
-        attempt: opts.response.completedAttempts ?? 0,
-        updatedAt: now,
-      },
-      { merge: true }
-    );
-  await batch.commit();
+  const gradeRef = quizGradeRef(opts.sessionId, opts.responseKey);
+  const gradingPath = new FieldPath('grading', opts.gradingKey);
+  const response = opts.response;
+  if (!response || !gradeShowsResponses(response, opts.classVisibility, now)) {
+    const published = opts.grade
+      ? null
+      : await getDoc(gradeRef).catch(() => null);
+    const publishedGrading = published?.data()
+      ?.grading as QuizGradeDoc['grading'];
+    const batch = writeBatch(db);
+    batch.update(responseRef, gradingPath, value);
+    if (publishedGrading?.[opts.gradingKey])
+      batch.update(gradeRef, gradingPath, deleteField());
+    await batch.commit();
+    return;
+  }
+  const callerCopy = {
+    status: response.status,
+    completedAttempts: response.completedAttempts,
+    submittedAt: response.submittedAt,
+    turnIn: response.turnIn,
+  };
+  await runTransaction(db, async (tx) => {
+    const fresh = await tx.get(responseRef).catch(() => null);
+    const current = fresh?.exists() ? fresh.data() : callerCopy;
+    const attempt: unknown = current.completedAttempts;
+    const stamp = {
+      attempt: typeof attempt === 'number' ? attempt : 0,
+      updatedAt: quizGradeStamp(current, now),
+    };
+    const existing = await tx.get(gradeRef);
+    const prior = existing.exists() ? existing.data() : undefined;
+    tx.update(responseRef, gradingPath, value);
+    if (prior && !quizGradeApplies(current, prior))
+      tx.set(gradeRef, {
+        ...(opts.grade ? { grading: { [opts.gradingKey]: opts.grade } } : {}),
+        ...stamp,
+      });
+    else
+      tx.set(
+        gradeRef,
+        { grading: { [opts.gradingKey]: value }, ...stamp },
+        { merge: true }
+      );
+  });
 }

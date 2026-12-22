@@ -10,6 +10,7 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { isLiveCaller } from './authz';
 import { isDistrictStaffToken } from './districtStaff';
 import { isGlobalFeatureGranted } from './featureGrant';
+import { staffNameForUid } from './staffName';
 import { randomInt } from 'node:crypto';
 import {
   CHECKED_REQUIREMENTS,
@@ -372,7 +373,11 @@ export const plProgressV1 = onCall(
     }
     const outcome = await recordPart(
       db,
-      { email, uid: auth.uid, name: str(auth.token.name, 200) },
+      {
+        email,
+        uid: auth.uid,
+        name: await staffNameForUid(db, admin.auth(), auth.uid),
+      },
       moduleId,
       partId,
       str(data.text, 20000),

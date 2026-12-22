@@ -157,11 +157,9 @@ describe('handleGetMyQuizAttempts', () => {
         score: 75,
         grading,
         attempt: 2,
-        updatedAt: T,
+        updatedAt: T + 10,
       },
     });
-    newStub.updateTimes.set(RESPONSE, T);
-    newStub.updateTimes.set('quiz_sessions/qs1/grades/u1', T);
     const newShape = await call(newStub);
     expect(oldShape.attempts[1]).toMatchObject({ score: 75, grading });
     expect(newShape).toEqual(oldShape);

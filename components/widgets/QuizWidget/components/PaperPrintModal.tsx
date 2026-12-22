@@ -7,7 +7,6 @@ import {
 } from '@/utils/quizAnswerImages';
 import { plainPromptText } from '@/utils/promptMath';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import React, {
   useCallback,
@@ -196,7 +195,6 @@ const MAX_BLANK_COPIES = 40;
 const NO_PICKS: ReadonlySet<string> = new Set();
 const NO_SHEET_STIMULI: PaperSheetStimulus[] = [];
 const SWITCH_LABEL = 'text-sm font-semibold text-slate-700';
-const PAPER_COPIES_CHOICE_FEATURE = 'paper-copies-choice';
 const MAX_SHEET_IMAGE_BYTES = 10 * 1024 * 1024;
 
 async function imagePixelSize(
@@ -343,8 +341,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     )
   );
   const pickable = group?.pickable;
-  const switchesOn = canAccessFeature(PAPER_COPIES_CHOICE_FEATURE);
-  const copiesChoiceOn = !!pickable && switchesOn;
+  const copiesChoiceOn = !!pickable;
   const [blankOn, setBlankOn] = useState(false);
   const [studentsOn, setStudentsOn] = useState(false);
   const [studentPicks, setCopyPicks] = useState<ReadonlySet<string>>(new Set());
@@ -574,7 +571,6 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
 
   const writtenCount = analysis.written.length;
   const questionCount = analysis.rows.length + analysis.groups.length;
-  const showChoiceCount = questionCount > 0;
   const blankAnswersOf = (a: typeof analysis): Record<string, string[]> =>
     Object.fromEntries(
       a.written.flatMap((w) => {
@@ -590,8 +586,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     quiz.paperSheetStimuli ?? []
   );
   const [resourcesOn, setResourcesOn] = useState(sheetStimuliInput.length > 0);
-  const sheetStimuli =
-    switchesOn && !resourcesOn ? NO_SHEET_STIMULI : sheetStimuliInput;
+  const sheetStimuli = resourcesOn ? sheetStimuliInput : NO_SHEET_STIMULI;
   const [stimulusBusy, setStimulusBusy] = useState(false);
   const columnsPerPage = sheetStimuli.length > 0 ? 1 : 2;
   const sections = useMemo(() => sessionSectionsFor(quiz), [quiz]);
@@ -1807,103 +1802,55 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         </div>
       )}
 
-      {switchesOn ? (
-        <div className="divide-y divide-slate-100">
-          <ToggleRow
-            label="Include question text"
-            checked={!answersOnly}
-            disabled={lockedFormCount !== null}
-            onChange={(v) => {
-              if (lockedFormCount === null) setAnswersOnly(!v);
-            }}
-            anchor={tourTypeAttr('quiz-print.print-what', 'quiz')}
-            className="py-2"
-            labelClassName={SWITCH_LABEL}
-          />
-          {copiesChoiceOn && (
-            <>
-              <div className="py-2">
-                <ToggleRow
-                  label="Print blank copies"
-                  checked={blankOn}
-                  onChange={setBlankOn}
-                  anchor={tourTypeAttr('quiz-print.blank-copies', 'quiz')}
-                  labelClassName={SWITCH_LABEL}
-                />
-                {blankOn && (
-                  <div className="mt-2 flex items-center justify-between gap-3 pl-6">
-                    <label
-                      htmlFor="paper-spares"
-                      className="text-sm text-slate-700"
-                    >
-                      Number of copies
-                    </label>
-                    {spareInputField}
-                  </div>
-                )}
-              </div>
-              <div className="py-2">
-                <ToggleRow
-                  label="Print for specific students"
-                  checked={studentsOn}
-                  onChange={setStudentsOn}
-                  anchor={tourTypeAttr('quiz-print.specific-students', 'quiz')}
-                  labelClassName={SWITCH_LABEL}
-                />
-                {studentsOn && (pickable?.length ?? 0) > 0 && (
-                  <div className="mt-2 pl-6">{studentTree}</div>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-1">
-          <SectionLabel as="span" size="xs" tracking="wider" block={false}>
-            Print
-          </SectionLabel>
-          <SegmentedControl
-            role="radiogroup"
-            ariaLabel="Print"
-            fullWidth
-            value={answersOnly ? 'sheet' : 'test'}
-            onChange={(v) => {
-              if (lockedFormCount === null) setAnswersOnly(v === 'sheet');
-            }}
-            anchor={tourTypeAttr('quiz-print.print-what', 'quiz')}
-            options={[
-              { value: 'test', label: 'Questions & Responses' },
-              { value: 'sheet', label: 'Responses only' },
-            ]}
-          />
-        </div>
-      )}
-
-      {!switchesOn && (
-        <div
-          className={`grid gap-3 ${showChoiceCount ? 'grid-cols-2' : 'grid-cols-1'}`}
-        >
-          <label className="block">
-            <SectionLabel as="span" size="xs" tracking="wider" block={false}>
-              Questions
-            </SectionLabel>
-            <p className="mt-1 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
-              {questionCount + writtenCount} from this quiz
-            </p>
-          </label>
-
-          {showChoiceCount && (
-            <label className="block">
-              <SectionLabel as="span" size="xs" tracking="wider" block={false}>
-                Choices per question
-              </SectionLabel>
-              <p className="mt-1 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                {choiceCount} (A–{'ABCDE'[choiceCount - 1]})
-              </p>
-            </label>
-          )}
-        </div>
-      )}
+      <div className="divide-y divide-slate-100">
+        <ToggleRow
+          label="Include question text"
+          checked={!answersOnly}
+          disabled={lockedFormCount !== null}
+          onChange={(v) => {
+            if (lockedFormCount === null) setAnswersOnly(!v);
+          }}
+          anchor={tourTypeAttr('quiz-print.print-what', 'quiz')}
+          className="py-2"
+          labelClassName={SWITCH_LABEL}
+        />
+        {copiesChoiceOn && (
+          <>
+            <div className="py-2">
+              <ToggleRow
+                label="Print blank copies"
+                checked={blankOn}
+                onChange={setBlankOn}
+                anchor={tourTypeAttr('quiz-print.blank-copies', 'quiz')}
+                labelClassName={SWITCH_LABEL}
+              />
+              {blankOn && (
+                <div className="mt-2 flex items-center justify-between gap-3 pl-6">
+                  <label
+                    htmlFor="paper-spares"
+                    className="text-sm text-slate-700"
+                  >
+                    Number of copies
+                  </label>
+                  {spareInputField}
+                </div>
+              )}
+            </div>
+            <div className="py-2">
+              <ToggleRow
+                label="Print for specific students"
+                checked={studentsOn}
+                onChange={setStudentsOn}
+                anchor={tourTypeAttr('quiz-print.specific-students', 'quiz')}
+                labelClassName={SWITCH_LABEL}
+              />
+              {studentsOn && (pickable?.length ?? 0) > 0 && (
+                <div className="mt-2 pl-6">{studentTree}</div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
 
       {writtenOn && writtenRows.length > 0 && (
         <div>
@@ -1977,8 +1924,6 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         </p>
       )}
 
-      {pickable && pickable.length > 0 && !copiesChoiceOn && studentTree}
-
       {group && !group.blank && !pickable && (
         <div>
           <SectionLabel as="p" size="xs" tracking="wider" space="none">
@@ -2010,19 +1955,16 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         </div>
       )}
 
-      {switchesOn && (
-        <ToggleRow
-          label="Add resources to the response sheet"
-          checked={resourcesOn}
-          onChange={setResourcesOn}
-          anchor={tourTypeAttr('quiz-print.sheet-stimuli-toggle', 'quiz')}
-          className="border-t border-slate-100 py-2"
-          labelClassName={SWITCH_LABEL}
-        />
-      )}
-      {(!switchesOn || resourcesOn) && (
+      <ToggleRow
+        label="Add resources to the response sheet"
+        checked={resourcesOn}
+        onChange={setResourcesOn}
+        anchor={tourTypeAttr('quiz-print.sheet-stimuli-toggle', 'quiz')}
+        className="border-t border-slate-100 py-2"
+        labelClassName={SWITCH_LABEL}
+      />
+      {resourcesOn && (
         <PaperSheetStimuliSection
-          bare={switchesOn}
           stimuli={sheetStimuliInput}
           onChange={setSheetStimuli}
           quizImageStimuli={quizImageStimuli}

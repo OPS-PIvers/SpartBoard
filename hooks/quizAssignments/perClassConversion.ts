@@ -24,7 +24,8 @@ const RESPONSE_BATCH = 400;
 export async function convertQuizToPerClass(
   teacherUid: string,
   assignmentId: string,
-  rosters: readonly PeriodRoster[]
+  rosters: readonly PeriodRoster[],
+  orgId?: string | null
 ): Promise<Record<string, PeriodAccess> | null> {
   const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId);
   const assignmentRef = doc(
@@ -41,7 +42,7 @@ export async function convertQuizToPerClass(
     if (hasPeriodAccess(session))
       return { rows: session.periodAccess, resumed: false, plcId: null };
     const now = Date.now();
-    const conversion = perClassConversion(session, rosters, now);
+    const conversion = perClassConversion(session, rosters, now, orgId);
     if (!conversion) return null;
     const assignment = (await tx.get(assignmentRef)).data() as
       Pick<QuizAssignment, 'plc'> | undefined;

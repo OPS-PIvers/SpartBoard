@@ -353,6 +353,43 @@ describe('repeating assignments', () => {
       dueAt: null,
     });
   });
+
+  it('keeps the reopened due date once the new round is started', () => {
+    if (!yearly) throw new Error('no assignment');
+    const started = parseProgress('m', {
+      state: 'in-progress',
+      cycleFrom: at(2026, 9, 1),
+      startedAt: at(2027, 8, 20),
+      parts: {},
+    });
+    const cycle = assignmentCycle(yearly, started, at(2027, 8, 21));
+    expect(cycle.progress).toBe(started);
+    expect(cycle.dueAt).toBe(Date.UTC(2027, 7, 15, 6) + 31 * 86400_000);
+    const late = parseAssignment('late', {
+      moduleId: 'm',
+      dueAt: at(2028, 9, 15),
+      createdAt: at(2028, 9, 1),
+      repeat: { kind: 'yearly', month: 8, day: 15 },
+    });
+    if (!late) throw new Error('no assignment');
+    expect(assignmentCycle(late, done, at(2028, 9, 2)).dueAt).toBe(late.dueAt);
+    const once = parseAssignment('once', {
+      moduleId: 'm',
+      dueAt: at(2026, 8, 20),
+      createdAt: at(2026, 8, 1),
+    });
+    if (!once) throw new Error('no assignment');
+    expect(learnerCycle([once, yearly], 'm', done, at(2027, 8, 20)).dueAt).toBe(
+      Date.UTC(2027, 7, 15, 6) + 31 * 86400_000
+    );
+    expect(learnerCycle([once], 'm', done, at(2027, 8, 20)).dueAt).toBe(
+      once.dueAt
+    );
+    const firstRound = parseProgress('m', { state: 'in-progress', parts: {} });
+    expect(assignmentCycle(yearly, firstRound, at(2026, 9, 2)).dueAt).toBe(
+      yearly.dueAt
+    );
+  });
 });
 
 describe('Professional Learning links', () => {
@@ -379,6 +416,18 @@ describe('Professional Learning links', () => {
     expect(learningReturnHref({})).toBeNull();
     expect(learningReturnHref({ plModuleId: '' })).toBeNull();
     expect(learningReturnHref({ plModuleId: 42 })).toBeNull();
+  });
+
+  it('keeps an Assign-to-staff activity on its own back link', () => {
+    expect(
+      learningReturnHref({
+        plModuleId: server.foldModuleId('quiz', 'session1'),
+        plPartId: server.FOLD_PART_ID,
+      })
+    ).toBeNull();
+    expect(
+      learningReturnHref({ plModuleId: 'staff-quiz-session1', plPartId: 'p1' })
+    ).toBe('/learning?module=staff-quiz-session1&part=p1');
   });
 });
 

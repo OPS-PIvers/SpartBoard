@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
-import { bundleSubShareContent } from '@/utils/bundleSubShareContent';
+import {
+  bundleSubShareContent,
+  subShareNeedsDrive,
+} from '@/utils/bundleSubShareContent';
 import type {
   Dashboard,
   DrawableObject,
@@ -1015,28 +1018,34 @@ describe('bundleSubShareContent', () => {
         config: { selectedQuizId: quizId },
       }) as unknown as WidgetData;
 
-    it('bundles the open quiz as a key, field by field', async () => {
-      mockGetDoc.mockResolvedValue({
+    const metaDoc = (fields: Record<string, unknown> = {}) => ({
+      id: 'q-1',
+      exists: () => true,
+      data: () => ({ driveFileId: 'file-1', order: 3, ...fields }),
+    });
+
+    const quizBoards = [board('b1', 'Period 2', [quizWidget('w1', 'q-1')])];
+
+    it('bundles the open quiz from its Drive file, field by field', async () => {
+      mockGetDoc.mockResolvedValue(metaDoc());
+      const loadQuiz = vi.fn().mockResolvedValue({
         id: 'q-1',
-        exists: () => true,
-        data: () => ({
-          id: 'q-1',
-          title: 'Cells',
-          questions: [{ id: 'q1', text: 'Nucleus?', correctAnswer: 'yes' }],
-          createdAt: 1,
-          updatedAt: 2,
-          language: 'es-MX',
-          bankSlots: [{ bankId: 'bank-1', count: 3 }],
-          syncLinkage: { groupId: 'g-1', lastSyncedVersion: 4 },
-          plcSheetUrl: 'https://docs.google.com/spreadsheets/d/x',
-        }),
+        title: 'Cells',
+        questions: [{ id: 'q1', text: 'Nucleus?', correctAnswer: 'yes' }],
+        createdAt: 1,
+        updatedAt: 2,
+        language: 'es-MX',
+        bankSlots: [{ bankId: 'bank-1', count: 3 }],
+        syncLinkage: { groupId: 'g-1', lastSyncedVersion: 4 },
       });
 
       const bundle = await bundleSubShareContent({
         hostUid: 'teacher-1',
-        boards: [board('b1', 'Period 2', [quizWidget('w1', 'q-1')])],
+        boards: quizBoards,
+        services: { loadQuiz },
       });
 
+      expect(loadQuiz).toHaveBeenCalledWith('file-1');
       expect(bundle.items).toEqual([]);
       expect(bundle.keys).toHaveLength(1);
       expect(bundle.keys[0].id).toBe('quiz_q-1');
@@ -1050,6 +1059,74 @@ describe('bundleSubShareContent', () => {
           language: 'es-MX',
         },
       });
+    });
+
+    it('bundles the quiz’s sections as placed sections', async () => {
+      mockGetDoc.mockResolvedValue(metaDoc());
+      const loadQuiz = vi.fn().mockResolvedValue({
+        id: 'q-1',
+        title: 'Cells',
+        questions: [
+          { id: 'q1', text: 'A?' },
+          { id: 'q2', text: 'B?' },
+        ],
+        order: [
+          { kind: 'section', id: 's1' },
+          { kind: 'question', id: 'q1' },
+          { kind: 'question', id: 'q2' },
+        ],
+        sections: [{ id: 's1', title: 'Part A', chooseCount: 1 }],
+        createdAt: 1,
+        updatedAt: 2,
+      });
+
+      const bundle = await bundleSubShareContent({
+        hostUid: 'teacher-1',
+        boards: quizBoards,
+        services: { loadQuiz },
+      });
+
+      expect(bundle.keys[0].doc.payload).toMatchObject({
+        quiz: {
+          sessionSections: [
+            {
+              id: 's1',
+              title: 'Part A',
+              chooseCount: 1,
+              questionIds: ['q1', 'q2'],
+            },
+          ],
+        },
+      });
+    });
+
+    it('reports a quiz with no Drive file', async () => {
+      mockGetDoc.mockResolvedValue(metaDoc({ driveFileId: '' }));
+
+      const bundle = await bundleSubShareContent({
+        hostUid: 'teacher-1',
+        boards: quizBoards,
+        services: { loadQuiz: vi.fn() },
+      });
+
+      expect(bundle.keys).toEqual([]);
+      expect(bundle.failures).toHaveLength(1);
+    });
+
+    it('reports a quiz when there is no Drive reader', async () => {
+      mockGetDoc.mockResolvedValue(metaDoc());
+
+      const bundle = await bundleSubShareContent({
+        hostUid: 'teacher-1',
+        boards: quizBoards,
+      });
+
+      expect(bundle.keys).toEqual([]);
+      expect(bundle.failures).toHaveLength(1);
+    });
+
+    it('needs Drive when a quiz is open', () => {
+      expect(subShareNeedsDrive(quizBoards)).toBe(true);
     });
 
     it('reads nothing for a widget with no quiz open', async () => {
@@ -1066,12 +1143,13 @@ describe('bundleSubShareContent', () => {
       mockGetDoc.mockResolvedValue({
         id: 'q-1',
         exists: () => true,
-        data: () => ({ title: 'Cells', questions: [] }),
+        data: () => ({ driveFileId: 'file-1' }),
       });
 
       await bundleSubShareContent({
         hostUid: 'teacher-1',
         boards: [board('b1', 'Period 2', [quizWidget('w1', 'q-1')])],
+        services: { loadQuiz: vi.fn().mockResolvedValue({ questions: [] }) },
       });
 
       expect((doc as Mock).mock.results.at(-1)?.value).toEqual({

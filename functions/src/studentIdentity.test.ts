@@ -491,10 +491,15 @@ function seedTeacher(uid: string, displayName?: string, taught?: string[]) {
   const email = `${uid}@orono.k12.mn.us`;
   h.clTeachers.set(email, { uid, taught });
   seedDomain('orono', '@orono.k12.mn.us');
-  h.authUsers.set(uid, { displayName, email, emailVerified: true });
+  h.authUsers.set(uid, {
+    displayName: 'Self-Edited Name',
+    email,
+    emailVerified: true,
+  });
   h.docStore.set(`organizations/orono/members/${email}`, {
     roleId: 'teacher',
     status: 'active',
+    ...(displayName ? { name: displayName } : {}),
   });
 }
 

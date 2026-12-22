@@ -15,6 +15,7 @@ import {
   studentCanEnter,
 } from '@/utils/periodAccess';
 import { appendPauseSpan, hasOpenPause } from '@/utils/quizTimeLimit';
+import { sameClassId } from '@/utils/districtClassMatch';
 
 export interface WholeQuizSession extends PeriodAccessSessionFields {
   status?: string;
@@ -50,7 +51,8 @@ export function canConvertToPerClass(
 export function perClassConversion(
   session: WholeQuizSession,
   rosters: readonly PeriodRoster[],
-  nowMs: number
+  nowMs: number,
+  orgId?: string | null
 ): PerClassConversion | null {
   if (!canConvertToPerClass(session)) return null;
   const running = session.status === 'active';
@@ -63,8 +65,22 @@ export function perClassConversion(
       ? 'paused'
       : 'closed';
   const periodAccess: Record<string, PeriodAccess> = {};
-  const add = (key: string, roster: PeriodRoster | undefined) => {
-    if (key === '' || key in periodAccess) return;
+  const add = (
+    key: string,
+    roster: PeriodRoster | undefined,
+    sessionKey = false
+  ) => {
+    if (key === '') return;
+    const existing = Object.keys(periodAccess).find((k) =>
+      sameClassId(k, key, orgId)
+    );
+    if (existing !== undefined) {
+      if (sessionKey && existing !== key) {
+        periodAccess[key] = periodAccess[existing];
+        delete periodAccess[existing];
+      }
+      return;
+    }
     periodAccess[key] = {
       state,
       openAt,
@@ -86,7 +102,8 @@ export function perClassConversion(
     if (typeof classId !== 'string') continue;
     add(
       classId,
-      rosters.find((r) => periodKeyForRoster(r) === classId)
+      rosters.find((r) => sameClassId(periodKeyForRoster(r), classId, orgId)),
+      true
     );
   }
   if (Object.keys(periodAccess).length === 0) return null;

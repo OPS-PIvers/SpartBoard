@@ -310,6 +310,7 @@ export { groupReminderEmails } from './groupReminderEmails';
 export {
   markPlcAssessmentDirtyOnSession,
   markPlcAssessmentDirtyOnResponse,
+  markPlcAssessmentDirtyOnQuizGrade,
   markPlcAssessmentDirtyOnVideoSession,
   markPlcAssessmentDirtyOnVideoResponse,
   markPlcAssessmentDirtyOnFlashcardSession,
@@ -329,6 +330,7 @@ export { guidedLearningLateRevealKey } from './guidedLearningRevealKey';
 
 export {
   gradeIndexQuizResponse,
+  gradeIndexQuizGrade,
   gradeIndexVideoResponse,
   gradeIndexGuidedLearningResponse,
   gradeIndexFlashcardProgress,

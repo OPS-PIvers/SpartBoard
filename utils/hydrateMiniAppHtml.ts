@@ -42,6 +42,25 @@ const slimAppId = (widget: WidgetData): string | null => {
     : null;
 };
 
+const LIBRARY_FIELDS = ['collectsResults', 'manifest', 'submitCheck'] as const;
+
+const libraryFields = (lib: LibraryDoc): Record<string, unknown> =>
+  Object.fromEntries(
+    LIBRARY_FIELDS.filter((key) => lib[key] !== undefined).map((key) => [
+      key,
+      lib[key],
+    ])
+  );
+
+const withoutLibraryFields = (
+  app: Record<string, unknown>
+): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(app).filter(
+      ([key]) => !(LIBRARY_FIELDS as readonly string[]).includes(key)
+    )
+  );
+
 const fillWidgets = (
   widgets: WidgetData[],
   lookup: (id: string) => LibraryDoc | undefined
@@ -53,9 +72,10 @@ const fillWidgets = (
     if (!lib || typeof lib.html !== 'string') return widget;
     const config = widget.config as unknown as Record<string, unknown>;
     const activeApp = {
-      ...(config.activeApp as Record<string, unknown>),
+      ...withoutLibraryFields(config.activeApp as Record<string, unknown>),
       html: lib.html,
       ...(lib.htmlFile ? { htmlFile: lib.htmlFile } : {}),
+      ...libraryFields(lib),
     };
     changed = true;
     return { ...widget, config: { ...config, activeApp } };
@@ -88,6 +108,26 @@ export async function hydrateMiniAppHtml(
   });
 
   return fillWidgets(widgets, (id) => cached(ownerUid, id));
+}
+
+export async function hydrateMiniAppConfig<T>(
+  config: T,
+  ownerUid: string | undefined
+): Promise<T> {
+  const holder = config as { activeApp?: unknown } | null | undefined;
+  if (!holder || typeof holder !== 'object' || !holder.activeApp) return config;
+  try {
+    const widget = {
+      id: 'live-config',
+      type: 'miniApp',
+      config,
+    } as unknown as WidgetData;
+    const [filled] = await hydrateMiniAppHtml([widget], ownerUid);
+    return (filled?.config as unknown as T) ?? config;
+  } catch (err) {
+    logError('hydrateMiniAppConfig', err, { ownerUid });
+    return config;
+  }
 }
 
 const withinBudget = <T extends Dashboard>(
@@ -141,7 +181,12 @@ export function fillBoardMiniAppsFromWidgets<T extends Dashboard>(
       return;
     }
     if (!app.html) return;
-    const entry = { id: app.id, html: app.html, htmlFile: app.htmlFile };
+    const entry = {
+      id: app.id,
+      html: app.html,
+      htmlFile: app.htmlFile,
+      ...libraryFields(app),
+    };
     byWidgetId.set(widget.id, entry);
     if (!byAppId.has(app.id)) byAppId.set(app.id, entry);
   });

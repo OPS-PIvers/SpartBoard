@@ -77,7 +77,7 @@ function makeStubDb(seed: {
   type Filter = [string, string, unknown];
 
   function matches(
-    id: string,
+    _id: string,
     data: Record<string, unknown>,
     filters: Filter[]
   ): boolean {

@@ -19,14 +19,17 @@ import { recordPart } from './plProgress';
 import { sessionLinkedToPart } from './plSessions';
 import { staffNameForUser } from './staffName';
 
-type OwnerLookup = (uid: string) => Promise<{ email: string; name: string }>;
+type OwnerLookup = (
+  db: admin.firestore.Firestore,
+  uid: string
+) => Promise<{ email: string; name: string }>;
 
-const ownerFromAuth: OwnerLookup = async (uid) => {
+const ownerFromAuth: OwnerLookup = async (db, uid) => {
   try {
     const user = await admin.auth().getUser(uid);
     return {
       email: (user.email ?? '').toLowerCase(),
-      name: user.displayName ?? '',
+      name: await staffNameForUser(db, user),
     };
   } catch (err) {
     logger.warn('plStaffFold owner lookup failed', { uid, err: String(err) });
@@ -76,7 +79,7 @@ export async function foldNewSession(
     session && typeof session === 'object' ? { ...session } : {};
   if (s.audience !== 'staff' || typeof s.teacherUid !== 'string') return null;
   if (s.teacherUid.startsWith('pl:')) return null;
-  const owner = await lookupOwner(s.teacherUid);
+  const owner = await lookupOwner(db, s.teacherUid);
   const fold = foldSession(kind, sessionId, s, owner, Date.now());
   if (!fold) return null;
   const moduleRef = db.doc(`pl_modules/${fold.moduleId}`);

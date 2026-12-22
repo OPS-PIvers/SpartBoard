@@ -1,28 +1,52 @@
 type Doc = Record<string, unknown>;
 
-export interface QuizGradeWriteTimes {
-  responseAt?: number | null;
-  gradeAt?: number | null;
-}
-
 const isRecord = (v: unknown): v is Doc =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const finite = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) ? v : null;
 
+export const GRADE_STAMP_SLACK_MS = 15_000;
+
+export interface QuizSubmissionTimes {
+  submittedAt?: unknown;
+  turnIn?: unknown;
+}
+
+function submissionTime(response: QuizSubmissionTimes): unknown {
+  const stamp = isRecord(response.turnIn) ? response.turnIn.at : undefined;
+  return stamp ?? response.submittedAt;
+}
+
+export function quizGradeStamp(
+  response: QuizSubmissionTimes,
+  now: number
+): number {
+  const at = finite(submissionTime(response));
+  return at === null ? now : Math.max(now, at);
+}
+
+function writtenForThisSubmission(response: Doc, grade: Doc): boolean {
+  const at = submissionTime(response);
+  if (at === undefined || at === null) return true;
+  const submittedAt = finite(at);
+  const gradedAt = finite(grade.updatedAt);
+  return (
+    submittedAt !== null &&
+    gradedAt !== null &&
+    gradedAt + GRADE_STAMP_SLACK_MS >= submittedAt
+  );
+}
+
 export function quizGradeApplies(
   response: Doc,
-  grade: Doc | null | undefined,
-  times: QuizGradeWriteTimes = {}
+  grade: Doc | null | undefined
 ): grade is Doc {
   if (!isRecord(grade)) return false;
   if (response.status !== 'completed') return false;
   const attempt = finite(response.completedAttempts) ?? 0;
   if (grade.attempt !== attempt) return false;
-  const responseAt = finite(times.responseAt);
-  const gradeAt = finite(times.gradeAt);
-  return responseAt !== null && gradeAt !== null && gradeAt >= responseAt;
+  return writtenForThisSubmission(response, grade);
 }
 
 function representativeIndexes(answers: unknown[]): Map<string, number> {
@@ -65,10 +89,9 @@ function missingKeys(own: unknown, fromGrade: Doc): Doc | null {
 
 export function readQuizGrade(
   response: Doc,
-  grade: Doc | null | undefined,
-  times: QuizGradeWriteTimes = {}
+  grade: Doc | null | undefined
 ): Doc {
-  if (!quizGradeApplies(response, grade, times)) return response;
+  if (!quizGradeApplies(response, grade)) return response;
   const patch: Doc = {};
   if (!has(response, 'score') && finite(grade.score) !== null)
     patch.score = grade.score;

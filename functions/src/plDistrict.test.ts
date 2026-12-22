@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildingAdminScope, licensureTopicCounts } from './plDistrict';
+import {
+  buildDistrictReport,
+  buildingAdminScope,
+  licensureTopicCounts,
+} from './plDistrict';
+import { schoolYearRange } from './plDistrictLogic';
 import { PL_TOPICS } from './plAuthoring';
 import { makeStubFirestore, type StubData } from './testing/stubFirestore';
 
@@ -108,5 +113,53 @@ describe('licensure topic counts', () => {
     );
     expect(counts.profiles).toBe(5);
     expect(counts.needed.every((n) => n.count === 5)).toBe(true);
+  });
+
+  it('files a profile under its owner, whatever email it names', async () => {
+    const stub = seeded({
+      'users/e/userProfile/licensure': profile('victim@x.org'),
+      'pl_records/e1': {
+        email: 'e@x.org',
+        completedAt: Date.UTC(2026, 0, 1),
+        topics: ['pbis'],
+      },
+      'pl_records/v1': {
+        email: 'victim@x.org',
+        completedAt: Date.UTC(2026, 0, 1),
+        topics: ['pbis'],
+      },
+    });
+    const counts = await licensureTopicCounts(
+      stub.db as never,
+      new Set(STAFF),
+      verified
+    );
+    expect(counts.profiles).toBe(5);
+    expect(stub.reads).toContain('pl_records/e1');
+    expect(stub.reads).not.toContain('pl_records/v1');
+  });
+});
+
+describe('district report', () => {
+  it('still loads when the licensure query fails', async () => {
+    const stub = makeStubFirestore({
+      'organizations/orono/members/pat@x.org': {
+        roleId: 'teacher',
+        buildingIds: ['high'],
+      },
+      'pl_records/r1': {
+        email: 'pat@x.org',
+        hours: 2,
+        completedAt: schoolYearRange(2026).start + 1,
+      },
+    });
+    stub.hooks.beforeQuery = (label) => {
+      if (label === 'group:userProfile') {
+        throw new Error('9 FAILED_PRECONDITION: The query requires an index.');
+      }
+    };
+    const report = await buildDistrictReport(stub.db as never, 2026);
+    expect(report.topics).toBeNull();
+    expect(report.hours).toEqual({ total: 2, completions: 1, people: 1 });
   });
 });

@@ -299,8 +299,6 @@ describe('parseCompletedResponse manual grades', () => {
 describe('recomputeOnePlcAssessment with quiz grade docs', () => {
   const aggregateOf = async (overrides: Record<string, StubData>) => {
     const stub = seedPipeline(overrides);
-    stub.updateTimes.set('quiz_sessions/sess-a/responses/r1', NOW);
-    stub.updateTimes.set('quiz_sessions/sess-a/grades/r1', NOW);
     await recomputeOnePlcAssessment(stub.db as unknown as Db, 'plc-1', 'grp-1');
     return stub.get('plcs/plc-1/aggregates/grp-1');
   };

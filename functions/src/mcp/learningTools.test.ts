@@ -13,7 +13,11 @@ const grant = vi.hoisted(() => ({ on: vi.fn() }));
 vi.mock('../featureGrant', () => ({ isGlobalFeatureGranted: grant.on }));
 vi.mock('../firebaseAdmin', () => ({
   auth: () => ({
-    getUser: () => Promise.resolve({ displayName: 'Ada Author' }),
+    getUser: () =>
+      Promise.resolve({
+        displayName: 'Principal Smith',
+        providerData: [{ providerId: 'google.com', displayName: 'Ada Author' }],
+      }),
   }),
   firestore: { Timestamp: { fromMillis: (ms: number) => ms } },
 }));

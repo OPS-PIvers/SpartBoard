@@ -1,5 +1,6 @@
 import {
   currentCycle,
+  renewsAt,
   type PlAssignment,
   type PlProgress,
 } from './plProgressLogic';
@@ -22,7 +23,41 @@ export interface PlOpenItem {
   id: string;
   title: string;
   dueAt: number | null;
+  openedAt: number;
   assignmentId: string;
+}
+
+const roundDone = (
+  row: PlAssignmentRow,
+  progress: PlProgress | null
+): boolean =>
+  !row.a.repeat &&
+  !!(progress?.state === 'completed'
+    ? progress.completedAt
+    : progress?.cycleFrom);
+
+export function cycleDue(
+  row: PlAssignmentRow,
+  progress: PlProgress | null,
+  now: number
+): { dueAt: number | null; openedAt: number } {
+  const first = { dueAt: row.dueAt, openedAt: row.createdAt };
+  const from =
+    progress?.state === 'completed'
+      ? progress.completedAt
+      : progress?.cycleFrom;
+  if (!from) return first;
+  if (!row.a.repeat) return { dueAt: null, openedAt: row.createdAt };
+  const reopens = renewsAt(row.a.repeat, from);
+  if (reopens > now) return first;
+  const openedAt = Math.max(reopens, row.createdAt);
+  return {
+    dueAt:
+      row.dueAt === null
+        ? null
+        : openedAt + Math.max(0, row.dueAt - row.createdAt),
+    openedAt,
+  };
 }
 
 export interface PlMail {
@@ -41,6 +76,7 @@ export function openWork(input: {
   const { assignments, titles, staff, progress, now } = input;
   const byPerson = new Map<string, Map<string, PlOpenItem>>();
   const repeats = new Map<string, PlAssignment['repeat'][]>();
+  const owedKeys = new Set<string>();
   for (const row of assignments) {
     const id = row.a.moduleId;
     const title = titles.get(id);
@@ -51,11 +87,18 @@ export function openWork(input: {
       const key = `${email}|${id}`;
       repeats.set(key, [...(repeats.get(key) ?? []), row.a.repeat]);
       const prev = items.get(id);
+      const learner = progress.get(id)?.get(email) ?? null;
+      const cycle = cycleDue(row, learner, now);
+      const owed = !roundDone(row, learner);
       if (
         !prev ||
-        (row.dueAt !== null && (prev.dueAt === null || row.dueAt < prev.dueAt))
+        (owed && !owedKeys.has(key)) ||
+        (owed &&
+          cycle.dueAt !== null &&
+          (prev.dueAt === null || cycle.dueAt < prev.dueAt))
       ) {
-        items.set(id, { id, title, dueAt: row.dueAt, assignmentId: row.id });
+        items.set(id, { id, title, ...cycle, assignmentId: row.id });
+        if (owed) owedKeys.add(key);
       }
     }
   }

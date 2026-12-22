@@ -306,6 +306,7 @@ export const useQuizAssignments = (
   const authContext = useContext(AuthContext);
   const googleAccessToken = authContext?.googleAccessToken ?? null;
   const refreshGoogleToken = authContext?.refreshGoogleToken;
+  const orgId = authContext?.orgId ?? null;
   const translationLoader = useCallback((): TranslationLoader | null => {
     if (isAuthBypass) return userId ? new MockQuizDriveService(userId) : null;
     return googleAccessToken
@@ -1088,7 +1089,7 @@ export const useQuizAssignments = (
       const live = assignmentsRef.current.find((a) => a.id === assignmentId);
       const periodAccess =
         live?.periodAccess ??
-        (await convertQuizToPerClass(userId, assignmentId, rosters));
+        (await convertQuizToPerClass(userId, assignmentId, rosters, orgId));
       if (!periodAccess) throw new Error('Could not reopen for these students');
       await liftExpiredQuizClose(userId, assignmentId, setAssignmentTargets);
       const now = Date.now();
@@ -1126,7 +1127,7 @@ export const useQuizAssignments = (
       await batch.commit();
       await resumeAssignment(assignmentId);
     },
-    [userId, resumeAssignment, setAssignmentTargets]
+    [userId, resumeAssignment, setAssignmentTargets, orgId]
   );
 
   const deleteAssignment = useCallback<
@@ -2762,7 +2763,6 @@ export const useQuizAssignments = (
       context: string
     ) => {
       if (!userId) throw new Error('Not authenticated');
-      const now = Date.now();
       const patches: ResponsePatch[] = Array.from(new Set(responseKeys)).map(
         (key) => ({
           ref: doc(
@@ -2775,7 +2775,7 @@ export const useQuizAssignments = (
           patch: { resultsOverride: value },
           grade: {
             ref: quizGradeRef(assignmentId, key),
-            clearPublishedAt: now,
+            clearPublished: true,
           },
         })
       );
@@ -2829,7 +2829,7 @@ export const useQuizAssignments = (
           patch: hiddenResultsPatch(data, override),
           grade: {
             ref: quizGradeRef(assignmentId, responseKey),
-            clearPublishedAt: override.publishedAt,
+            clearPublished: true,
           },
         }),
         'useQuizAssignments.hideResultsForStudents'

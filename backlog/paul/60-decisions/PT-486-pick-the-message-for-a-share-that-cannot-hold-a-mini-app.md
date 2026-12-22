@@ -1,0 +1,3 @@
+- [ ] **PT-486 🤖 Pick the message for a share that cannot hold a Mini App.** With slim Mini App boards on, a share, template or substitute link whose Mini Apps would push the board past its size limit shows the recipient an empty app and tells the teacher nothing. AB-629 needs the words a teacher sees at that moment, and the same question for a slim app whose library original was deleted (today it shows a blank app). Pick wording for both.
+
+  > Draft two or three wordings for the share warning and the deleted-original empty state using the ui-copy rules, show each in the real app, and ask me to pick. Then tell the agent on AB-629 to build it.

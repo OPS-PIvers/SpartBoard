@@ -121,7 +121,11 @@ function seed(): Record<string, StubData> {
   };
   out['quiz_sessions/a2/responses/u3/attempts/1'] = { n: 1, sessionId: 'a2' };
   out['quiz_sessions/a2/attemptScores/u3'] = { sessionId: 'a2', attempts: [] };
-  out['quiz_sessions/a2/grades/u3'] = { score: 50, attempt: 1, updatedAt: 1 };
+  out['quiz_sessions/a2/grades/u3'] = {
+    score: 50,
+    attempt: 1,
+    updatedAt: T + 700,
+  };
   out['quiz_sessions/a1/grades/u2'] = { score: 100, attempt: 1, updatedAt: 1 };
   out['quiz_sessions/a2/seats/anon3'] = { responseKey: 'u3' };
   out['quiz_attempt_ledger/a2__u3'] = {
@@ -324,6 +328,23 @@ describe('applyMerge', () => {
         keep: {},
       })
     ).rejects.toMatchObject({ code: 'aborted' });
+  });
+
+  it('drops a stale grade doc instead of moving it as fresh', async () => {
+    const data = seed();
+    data['quiz_sessions/a2/grades/u3'] = {
+      score: 50,
+      attempt: 1,
+      updatedAt: 1,
+    };
+    const { deps, stub } = setup(data);
+    await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a2' },
+    });
+    expect(stub.has('quiz_sessions/a1/responses/u3')).toBe(true);
+    expect(stub.has('quiz_sessions/a1/grades/u3')).toBe(false);
   });
 
   it('refuses when the kept assignment changed since the preview', async () => {
@@ -654,7 +675,11 @@ describe('applyMerge', () => {
     data['quiz_sessions/a2/seats/anon8'] = { responseKey: 'pin-period_1-42' };
     data['quiz_sessions/a2/attemptScores/pin-period_1-42'] = { attempts: [] };
     data['quiz_sessions/a1/grades/pin-p1-42'] = { score: 10, attempt: 1 };
-    data['quiz_sessions/a2/grades/pin-period_1-42'] = { score: 90, attempt: 1 };
+    data['quiz_sessions/a2/grades/pin-period_1-42'] = {
+      score: 90,
+      attempt: 1,
+      updatedAt: T + 800,
+    };
     data['quiz_attempt_ledger/a2__anon8'] = {
       completedAttempts: 1,
       lastSessionId: 'a2',

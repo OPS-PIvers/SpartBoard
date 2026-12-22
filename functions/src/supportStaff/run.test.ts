@@ -327,8 +327,11 @@ describe('quiz run actions', () => {
       [`quiz_attempt_ledger/q1__${uid('s1')}`, { completedAttempts: 1 }],
     ]);
     s['quiz_sessions/q1'].periodAccess = { [C]: { state: 'closed' } };
+    const gradePath = path.replace('/responses/', '/grades/');
+    s[gradePath] = { score: 80, attempt: 1, updatedAt: NOW - 500 };
     const stub = makeStubFirestore(s);
     await run(stub, 'reopen', quiz('s1'));
+    expect(stub.has(gradePath)).toBe(false);
     expect(stub.get(path)).toMatchObject({
       status: 'in-progress',
       score: null,

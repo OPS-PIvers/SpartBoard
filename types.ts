@@ -7846,6 +7846,8 @@ export type GlobalFeature =
   | 'quiz-import-versions-plain'
   /** Live tours on other websites, played by the Chrome extension (docs/plans/CHROME_EXTENSION.md T12). */
   | 'web-tours'
+  /** Library Mini Apps are written to a board as id, title and date, without the html. */
+  | 'mini-app-slim-copies'
   | 'freshservice-sync'
   | 'live-tour-freshservice'
   /** Tab-away clock, auto-submit when away too long, and the teacher's exit log. */
@@ -8038,8 +8040,6 @@ export type GlobalFeature =
   | 'dice-modes'
   /** Scoreboard: click a team name on the widget to rename it. */
   | 'scoreboard-face-edit'
-  /** Quiz Print paper copies: pick Blank copies or Specific students first. */
-  | 'paper-copies-choice'
   /** Quiz passwords: one for the class and one for any student, checked on the server before the quiz opens. */
   | 'assignment-passwords'
   /** Quiz monitor: one Let in now that also reopens or unlocks, past any close. */
@@ -8936,7 +8936,7 @@ export type SubShareQuizView = Pick<
   | 'language'
   | 'createdAt'
   | 'updatedAt'
->;
+> & { sessionSections?: QuizSessionSection[] };
 
 export interface SubShareQuizPayload {
   quiz: SubShareQuizView;

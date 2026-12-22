@@ -1,5 +1,6 @@
 import { useContext, useState } from 'react';
 import { LibraryPageChromeContext } from '@/components/common/library/LibraryPageChromeContext';
+import { AuthContext } from '@/context/AuthContextValue';
 import type { ClassRoster } from '@/types';
 import {
   findOpenAssignmentClasses,
@@ -68,6 +69,7 @@ export function useAssignOpenCheck(
   edit?: AssignLiveEdit
 ): AssignOpenCheck {
   const libraryPage = useContext(LibraryPageChromeContext);
+  const orgId = useContext(AuthContext)?.orgId ?? null;
   const onEdit = edit?.onEdit ?? libraryPage?.openAssignment;
   const live =
     edit && onEdit
@@ -81,7 +83,7 @@ export function useAssignOpenCheck(
   const [newCopy, setNewCopy] = useState(false);
   const [openedAt] = useState(() => Date.now());
   const found = assignments
-    ? findOpenAssignmentClasses(assignments, rosters, openedAt, kind)
+    ? findOpenAssignmentClasses(assignments, rosters, openedAt, kind, orgId)
     : null;
   const open = live && newCopy ? null : found;
   const classIds = open

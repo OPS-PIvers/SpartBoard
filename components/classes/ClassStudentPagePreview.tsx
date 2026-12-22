@@ -58,13 +58,14 @@ interface SectionPicker {
 export const ClassStudentPagePreview: React.FC<
   ClassStudentPagePreviewProps
 > = ({ roster: initial, sections, onClose }) => {
-  const { user, canAccessFeature, canAccessWidget } = useAuth();
+  const { user, orgId, canAccessFeature, canAccessWidget } = useAuth();
   const [pickedId, setPickedId] = useState(initial.id);
   const roster = sections?.find((s) => s.id === pickedId) ?? initial;
   const { status, assignments } = useClassStudentPagePreview(
     user?.uid,
     studentPageClassId(roster) ?? '',
-    canAccessWidget('writing')
+    canAccessWidget('writing'),
+    orgId
   );
   const classPage = useClassPageAgendas(
     canAccessFeature('course-agenda') ? studentPageClassId(roster) : null,

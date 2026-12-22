@@ -86,10 +86,12 @@ export const useActivityWallLibrary = (
   const saveActivity = useCallback(
     async (entry: ActivityWallLibraryEntry) => {
       if (!userId) throw new Error('Not signed in');
-      const { classId, ...rest } = withoutClaudeReview(entry);
+      const { classId, memberClassIds, ...rest } = withoutClaudeReview(entry);
+      const targetsClasses = !!classId || (rest.classIds?.length ?? 0) > 0;
       const payload: ActivityWallLibraryEntry = {
         ...rest,
         ...(classId ? { classId } : {}),
+        ...(memberClassIds && targetsClasses ? { memberClassIds } : {}),
       };
       await setDoc(doc(db, 'users', userId, COLLECTION, entry.id), payload);
       if (isSandboxed(entry.id)) return;

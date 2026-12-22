@@ -517,7 +517,13 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       sessionCollection: 'quiz_sessions',
       assignmentCollection: 'quiz_assignments',
       toPerClass: ownsSession
-        ? () => convertQuizToPerClass(session.teacherUid, session.id, rosters)
+        ? () =>
+            convertQuizToPerClass(
+              session.teacherUid,
+              session.id,
+              rosters,
+              authContext?.orgId
+            )
         : undefined,
       beforePass: ownsSession
         ? () =>

@@ -120,6 +120,50 @@ describe('ShareCollectionLinkCreatorModal', () => {
     expect(writeText).toHaveBeenCalledWith(url.value);
   });
 
+  it('closes on Escape once the link shows, even while the clipboard is still pending', async () => {
+    writeText.mockReturnValue(new Promise<void>(() => undefined));
+    const onClose = vi.fn();
+    useDashboardMock.mockReturnValue({
+      ...baseMockReturn,
+      shareCollection: vi.fn().mockResolvedValue('coll-share-id'),
+    });
+    render(
+      <ShareCollectionLinkCreatorModal
+        isOpen
+        collection={collection()}
+        boards={[board('b1')]}
+        onClose={onClose}
+      />
+    );
+
+    await clickCreate();
+    expect(screen.getByLabelText('Share folder URL')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores Escape while the link is still being created', async () => {
+    const onClose = vi.fn();
+    useDashboardMock.mockReturnValue({
+      ...baseMockReturn,
+      shareCollection: vi.fn(() => new Promise<string>(() => undefined)),
+    });
+    render(
+      <ShareCollectionLinkCreatorModal
+        isOpen
+        collection={collection()}
+        boards={[board('b1')]}
+        onClose={onClose}
+      />
+    );
+
+    await clickCreate();
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('surfaces a failed share verbatim and stays on the form', async () => {
     const shareCollection = vi
       .fn()

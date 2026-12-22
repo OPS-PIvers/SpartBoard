@@ -5,7 +5,15 @@ import type { MiniAppItem } from '@/types';
 import { logError } from '@/utils/logError';
 
 type Fetched =
-  | { key: string; html: string; htmlFile?: MiniAppItem['htmlFile'] }
+  | {
+      key: string;
+      html: string;
+      htmlFile?: MiniAppItem['htmlFile'];
+      fields: Pick<
+        MiniAppItem,
+        'collectsResults' | 'manifest' | 'submitCheck'
+      > | null;
+    }
   | { key: string; failed: true };
 
 export interface ActiveAppHtml {
@@ -36,6 +44,17 @@ export function useActiveAppHtml(
             key,
             html: data.html ?? '',
             ...(data.htmlFile ? { htmlFile: data.htmlFile } : {}),
+            fields: !snap.exists()
+              ? null
+              : {
+                  ...(data.collectsResults !== undefined
+                    ? { collectsResults: data.collectsResults }
+                    : {}),
+                  ...(data.manifest ? { manifest: data.manifest } : {}),
+                  ...(data.submitCheck
+                    ? { submitCheck: data.submitCheck }
+                    : {}),
+                },
           });
       },
       (err) => {
@@ -60,10 +79,22 @@ export function useActiveAppHtml(
     return { ...base, app: activeApp, loading: true, error: false };
   if ('failed' in fetched)
     return { ...base, app: activeApp, loading: false, error: true };
-  const { html, htmlFile } = fetched;
+  const { html, htmlFile, fields } = fetched;
+  const {
+    collectsResults: _results,
+    manifest: _manifest,
+    submitCheck: _check,
+    ...rest
+  } = activeApp;
+  const kept = fields ? rest : activeApp;
   return {
     ...base,
-    app: { ...activeApp, html, ...(htmlFile ? { htmlFile } : {}) },
+    app: {
+      ...kept,
+      html,
+      ...(htmlFile ? { htmlFile } : {}),
+      ...(fields ?? {}),
+    },
     loading: false,
     error: false,
   };
