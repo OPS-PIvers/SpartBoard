@@ -287,6 +287,7 @@ const QuizImportScreen: React.FC<{ controller: QuizWidgetController }> = ({
     ...(canImportDocuments
       ? {
           plainVersions: canAccessFeature('quiz-import-versions-plain'),
+          importStructure: canAccessFeature('quiz-import-structure'),
           saveVersionImport,
           ...(canUseAiReader
             ? { aiExtractVersions: extractTestSetFromDocument }

@@ -7,7 +7,8 @@ import { ownEntry, verifiedRaster } from './rasterPicture';
 import { unzipCapped, unzipText, type UnzipBudget } from './zipBudget';
 import { DocxNumbering } from './docxNumbering';
 import { isScriptRun, ommlText, toScript } from './mathText';
-import type { DocLine, DocSegment, ExtractedImage } from './types';
+import type { DocLine, DocSegment, ExtractedImage, TextMark } from './types';
+import { paragraphMarks } from './structure/docxMarks';
 
 const MATH_OPEN = '\uE000';
 const MATH_CLOSE = '\uE001';
@@ -164,7 +165,10 @@ const joinSegments = (segments: readonly DocSegment[]): string =>
 const extensionOf = (path: string): string =>
   path.split('.').pop()?.toLowerCase() ?? '';
 
-export async function readDocx(file: Blob): Promise<DocxContent> {
+export async function readDocx(
+  file: Blob,
+  options: { marks?: boolean } = {}
+): Promise<DocxContent> {
   const zip = await new JSZip().loadAsync(file);
   const budget: UnzipBudget = { remaining: MAX_DOCUMENT_UNZIPPED_BYTES };
   const text = (entry: JSZip.JSZipObject) =>
@@ -248,11 +252,15 @@ export async function readDocx(file: Blob): Promise<DocxContent> {
   };
 
   const lines: DocLine[] = [];
+  const marksOf = (paragraph: Element): { marks?: TextMark[] } => {
+    const marks = options.marks ? paragraphMarks(paragraph) : [];
+    return marks.length > 0 ? { marks } : {};
+  };
 
   const pushLine = (
     segments: DocSegment[],
     imageIds: string[],
-    extra: Pick<DocLine, 'tableRow' | 'lostLabels'> = {}
+    extra: Pick<DocLine, 'tableRow' | 'lostLabels' | 'marks'> = {}
   ): void => {
     const text = joinSegments(segments);
     if (!text.trim() && imageIds.length === 0) return;
@@ -366,7 +374,7 @@ export async function readDocx(file: Blob): Promise<DocxContent> {
           );
           continue;
         }
-        pushLine(read.segments, read.imageIds);
+        pushLine(read.segments, read.imageIds, marksOf(c));
         for (const box of boxes) await walk(box);
       } else if (name === 'tr') {
         await readRow(c);
