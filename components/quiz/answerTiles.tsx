@@ -16,7 +16,7 @@ interface DraggableChipProps {
   image?: string;
   selected: boolean;
   disabled?: boolean;
-  onTap: () => void;
+  onTap: (byKeyboard: boolean) => void;
   ariaLabel?: string;
   light?: boolean;
   placed?: boolean;
@@ -51,9 +51,10 @@ export const DraggableChip: React.FC<DraggableChipProps> = ({
       {...anchor}
       type="button"
       ref={setNodeRef}
+      data-chip={id}
       onClick={(e) => {
         e.preventDefault();
-        if (!disabled) onTap();
+        if (!disabled) onTap(e.detail === 0);
       }}
       style={style}
       className={`min-h-[44px] rounded-xl text-sm font-bold border-2 select-none touch-none transition-colors ${tile ? `${ANSWER_TILE_WIDTH} flex flex-col p-2` : placed && image ? 'flex-1 p-2 text-left' : 'px-3 py-2'} ${

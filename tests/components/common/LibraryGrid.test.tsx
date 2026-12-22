@@ -61,7 +61,7 @@ describe('LibraryGrid', () => {
     );
 
     expect(
-      screen.queryByRole('button', { name: /drag to reorder/i })
+      screen.queryByRole('button', { description: /drag to reorder/i })
     ).not.toBeInTheDocument();
   });
 
@@ -78,7 +78,7 @@ describe('LibraryGrid', () => {
     );
 
     const handles = screen.getAllByRole('button', {
-      name: /clear search to reorder/i,
+      description: /clear search to reorder/i,
     });
     expect(handles.length).toBeGreaterThan(0);
     expect(handles[0]).toHaveAttribute('aria-disabled', 'true');
@@ -96,7 +96,9 @@ describe('LibraryGrid', () => {
       />
     );
 
-    const handles = screen.getAllByRole('button', { name: /drag to reorder/i });
+    const handles = screen.getAllByRole('button', {
+      description: /drag to reorder/i,
+    });
     expect(handles).toHaveLength(3);
 
     handles[0].focus();
