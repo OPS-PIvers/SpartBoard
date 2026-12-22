@@ -7846,6 +7846,8 @@ export type GlobalFeature =
   | 'quiz-import-versions-plain'
   /** Live tours on other websites, played by the Chrome extension (docs/plans/CHROME_EXTENSION.md T12). */
   | 'web-tours'
+  /** Library Mini Apps are written to a board as id, title and date, without the html. */
+  | 'mini-app-slim-copies'
   | 'freshservice-sync'
   | 'live-tour-freshservice'
   /** Tab-away clock, auto-submit when away too long, and the teacher's exit log. */

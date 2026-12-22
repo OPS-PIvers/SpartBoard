@@ -1,0 +1,81 @@
+import { renderHook } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { onSnapshot } from 'firebase/firestore';
+import { useAuth } from '@/context/useAuth';
+import { useMiniAppSlimCopies } from './useMiniAppSlimCopies';
+import { slimMiniAppCopy } from '@/utils/miniAppSlimCopy';
+
+vi.mock('firebase/firestore', () => ({
+  doc: vi.fn((_db: unknown, ...path: string[]) => ({ path: path.join('/') })),
+  onSnapshot: vi.fn(),
+}));
+vi.mock('@/config/firebase', () => ({ db: {} }));
+vi.mock('@/context/useAuth', () => ({ useAuth: vi.fn() }));
+
+const allow = (allowed: boolean) =>
+  vi.mocked(useAuth).mockReturnValue({
+    canAccessFeature: () => allowed,
+  } as unknown as ReturnType<typeof useAuth>);
+
+const serve = (data: unknown) =>
+  vi.mocked(onSnapshot).mockImplementation(((
+    _ref: unknown,
+    next: (snap: unknown) => void
+  ) => {
+    next({ exists: () => data !== undefined, data: () => data });
+    return () => undefined;
+  }) as unknown as typeof onSnapshot);
+
+describe('useMiniAppSlimCopies', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('stays off and reads nothing without the feature gate', () => {
+    allow(false);
+    const { result } = renderHook(() => useMiniAppSlimCopies());
+    expect(result.current).toBe(false);
+    expect(onSnapshot).not.toHaveBeenCalled();
+  });
+
+  it('is off when the switch is off or missing', () => {
+    allow(true);
+    serve({ enabled: false });
+    expect(renderHook(() => useMiniAppSlimCopies()).result.current).toBe(false);
+    serve(undefined);
+    expect(renderHook(() => useMiniAppSlimCopies()).result.current).toBe(false);
+  });
+
+  it('is off when the switch cannot be read', () => {
+    allow(true);
+    vi.mocked(onSnapshot).mockImplementation(((
+      _ref: unknown,
+      _next: unknown,
+      fail: () => void
+    ) => {
+      fail();
+      return () => undefined;
+    }) as unknown as typeof onSnapshot);
+    expect(renderHook(() => useMiniAppSlimCopies()).result.current).toBe(false);
+  });
+
+  it('is on when the gate and the switch are on', () => {
+    allow(true);
+    serve({ enabled: true });
+    expect(renderHook(() => useMiniAppSlimCopies()).result.current).toBe(true);
+  });
+});
+
+describe('slimMiniAppCopy', () => {
+  it('keeps only id, title and date', () => {
+    expect(
+      slimMiniAppCopy({
+        id: 'a',
+        title: 'T',
+        html: '<p>x</p>',
+        htmlFile: { driveFileId: 'd', bytes: 3 },
+        createdAt: 7,
+        order: 2,
+        collectsResults: true,
+      })
+    ).toEqual({ id: 'a', title: 'T', html: '', createdAt: 7 });
+  });
+});

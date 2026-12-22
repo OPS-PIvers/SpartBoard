@@ -28,6 +28,8 @@ import { logError } from '@/utils/logError';
 
 import { WidgetLayout } from '../WidgetLayout';
 import { useAuth } from '@/context/useAuth';
+import { useMiniAppSlimCopies } from '@/hooks/useMiniAppSlimCopies';
+import { slimMiniAppCopy } from '@/utils/miniAppSlimCopy';
 import { followConnection, followerIds } from '@/utils/connectionEngine';
 import { hasConnectionTab } from '@/components/connections/connectionSummary';
 import { useMiniAppSessionTeacher } from '@/hooks/useMiniAppSession';
@@ -351,9 +353,18 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     widget.id,
   ]);
 
+  const slimCopiesOn = useMiniAppSlimCopies();
   const handleRun = (app: MiniAppItem) => {
+    const keepSlim =
+      slimCopiesOn &&
+      !inShare &&
+      !activeDashboard?.linkedShareId &&
+      realLibrary.some((item) => item.id === app.id);
     updateWidget(widget.id, {
-      config: { ...config, activeApp: app },
+      config: {
+        ...config,
+        activeApp: keepSlim ? slimMiniAppCopy(app) : app,
+      },
     });
   };
 

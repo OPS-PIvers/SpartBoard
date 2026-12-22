@@ -815,6 +815,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'mini-app-slim-copies': {
+    label: 'Smaller Mini App boards',
+    icon: Layers,
+    previewWidgets: ['miniApp'],
+    description:
+      'Boards keep a library Mini App by name, so a board holds more before it fills up.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'freshservice-sync': {
     label: 'FreshService articles',
     icon: Globe,

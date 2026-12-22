@@ -54,9 +54,12 @@ export async function readBoard(
   return { ...data, id: boardId };
 }
 
+export const MAX_SHARED_BOARD_BYTES = 900_000;
+
 export async function fillSlimMiniApps(
   ctx: ToolContext,
-  widgets: Doc[]
+  widgets: Doc[],
+  budget?: { bytes: number; onOver: () => void }
 ): Promise<Doc[]> {
   const slimId = (w: Doc): string | null => {
     const app = isObject(w.config) ? w.config.activeApp : null;
@@ -83,7 +86,7 @@ export async function fillSlimMiniApps(
     });
     return widgets;
   }
-  return widgets.map((w) => {
+  const filled = widgets.map((w) => {
     const id = slimId(w);
     const lib = id ? found.get(id) : undefined;
     if (!id || !lib || !isObject(w.config) || !isObject(w.config.activeApp))
@@ -95,6 +98,15 @@ export async function fillSlimMiniApps(
     };
     return { ...w, config: { ...w.config, activeApp } };
   });
+  if (
+    budget &&
+    Buffer.byteLength(JSON.stringify(filled)) > budget.bytes &&
+    Buffer.byteLength(JSON.stringify(widgets)) <= budget.bytes
+  ) {
+    budget.onOver();
+    return widgets;
+  }
+  return filled;
 }
 
 export const boardWidgets = (board: Doc): Doc[] =>

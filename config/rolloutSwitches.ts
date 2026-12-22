@@ -57,6 +57,10 @@ import {
   CLASSLINK_SYNC_SETTINGS_DOC,
   normalizeClassLinkSyncSettings,
 } from '@/config/classlinkSync';
+import {
+  MINI_APP_SLIM_COPIES_SETTINGS_DOC,
+  normalizeMiniAppSlimCopiesSettings,
+} from '@/config/miniAppSlimCopies';
 
 export interface RolloutSwitch {
   docId: string;
@@ -193,5 +197,13 @@ export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
       'Each night at 2:30 AM, students who changed ClassLink classes move to their new class. On by default.',
     superAdminOnly: true,
     normalize: normalizeClassLinkSyncSettings,
+  },
+  {
+    docId: MINI_APP_SLIM_COPIES_SETTINGS_DOC,
+    feature: 'mini-app-slim-copies',
+    title: 'Smaller Mini App boards',
+    description:
+      'Boards keep a library Mini App by name and look its page up when the board opens.',
+    normalize: normalizeMiniAppSlimCopiesSettings,
   },
 ];

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import * as admin from '../firebaseAdmin';
+import { slimMiniAppCopiesOn } from './miniAppSlim';
 import {
   ToolError,
   logActivity,
@@ -41,6 +42,7 @@ import {
   boardWidgets,
   boardsPath,
   fillSlimMiniApps,
+  MAX_SHARED_BOARD_BYTES,
   hiddenKey,
   layoutWidget,
   libraryItemOf,
@@ -144,6 +146,8 @@ export const NOTE_CLASS =
   'Class-based widgets use the class picked in SpartBoard. If none is picked, the teacher picks one on the board.';
 export const NOTE_KEPT_CLASS =
   'Class and student fields inside lists (such as station sizes or vote counts) were left as they were; the teacher changes those in SpartBoard.';
+export const NOTE_SHARE_TOO_BIG =
+  'A Mini App on this board is too large to copy into the shared board, so the people it is shared with may see it empty. Tell the teacher.';
 export const NOTE_ASSIGN =
   'Quiz and video activity widgets open on the teacher’s library; the teacher assigns the item from there.';
 
@@ -216,6 +220,7 @@ interface WriteSession {
   access: WidgetAccessContext;
   screen: ScreenShape;
   library: Map<string, Promise<Doc | null>>;
+  slimCopies?: Promise<boolean>;
   notes: Set<string>;
   picks: Set<string>;
 }
@@ -545,6 +550,16 @@ async function libraryPatch(
           : null;
       if (!htmlFile && (typeof item.html !== 'string' || !item.html.trim()))
         throw new OpProblem(`mini-app ${id} has no app to show`);
+      session.slimCopies ??= slimMiniAppCopiesOn(session.ctx);
+      if (await session.slimCopies)
+        return {
+          activeApp: {
+            id,
+            title,
+            createdAt: num(item.createdAt) || Date.now(),
+          },
+          activeAppUnsaved: false,
+        };
       return {
         activeApp: {
           id,
@@ -1048,6 +1063,7 @@ async function commitBoardAttempts(
       data: revision.data,
     });
     const stamp = claudeStamp(stored, now);
+    const notes = [...(next.notes ?? [])];
     const name = str(board.name);
     const background = str(board.background);
     batch.update(
@@ -1084,7 +1100,10 @@ async function commitBoardAttempts(
         name,
         background,
         widgets: shared.share
-          ? await fillSlimMiniApps(ctx, boardWidgets(board))
+          ? await fillSlimMiniApps(ctx, boardWidgets(board), {
+              bytes: MAX_SHARED_BOARD_BYTES,
+              onOver: () => notes.push(NOTE_SHARE_TOO_BIG),
+            })
           : [],
       },
       now
@@ -1113,7 +1132,6 @@ async function commitBoardAttempts(
         );
       throw err;
     }
-    const notes = [...(next.notes ?? [])];
     if (shared.share)
       notes.push(
         'This board is shared live, so the teachers it is shared with see the change too.'

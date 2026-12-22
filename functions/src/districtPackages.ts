@@ -197,6 +197,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'results-fullscreen': 'full',
   'import-extension-send': 'full',
   'web-tours': 'full',
+  'mini-app-slim-copies': 'expanded',
   'live-tour-editing-v2': 'full',
   'claude-connector': 'full',
   'gemini-functions': 'ai',
