@@ -26,7 +26,11 @@ const versionAt = (revision: string) =>
   ).version;
 
 const run = (cwd: string, command: string, ...args: string[]) =>
-  execFileSync(command, args, { cwd, stdio: 'inherit' });
+  execFileSync(command, args, {
+    cwd,
+    stdio: 'inherit',
+    env: { ...process.env, HUSKY: '0' },
+  });
 
 function prepareDependencies(baseRoot: string) {
   const unchanged =
