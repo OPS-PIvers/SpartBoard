@@ -756,7 +756,16 @@ describe('useSharedCollection', () => {
       helpers.docs.set('users/host-uid/quizzes/q-1', {
         id: 'q-1',
         title: 'Cells',
-        questions: [{ id: 'q1', text: 'Nucleus?', correctAnswer: 'yes' }],
+        driveFileId: 'quiz-file-1',
+        questionCount: 1,
+        order: 0,
+      });
+      loadQuizMock.mockResolvedValueOnce({
+        id: 'q-1',
+        title: 'Cells',
+        questions: [
+          { id: 'q1', type: 'MC', text: 'Nucleus?', correctAnswer: 'yes' },
+        ],
         createdAt: 1,
         updatedAt: 2,
       });
@@ -777,6 +786,7 @@ describe('useSharedCollection', () => {
       const key = helpers.docs.get(
         `shared_collections/${shareId}/keys/quiz_q-1`
       ) as { kind: string; payload: { quiz: { title: string } } };
+      expect(loadQuizMock).toHaveBeenCalledWith('quiz-file-1');
       expect(key.kind).toBe('quiz');
       expect(key.payload.quiz.title).toBe('Cells');
       expect(

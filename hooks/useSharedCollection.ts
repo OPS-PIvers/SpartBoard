@@ -36,6 +36,7 @@ import { QuizDriveService } from '@/utils/quizDriveService';
 import { MockQuizDriveService } from '@/utils/mockQuizDriveService';
 import { GuidedLearningDriveService } from '@/utils/guidedLearningDriveService';
 import { MockGuidedLearningDriveService } from '@/utils/mockGuidedLearningDriveService';
+import { normalizeQuizQuestions } from '@/utils/quizQuestionNormalize';
 import { normalizeVideoActivityQuestions } from '@/utils/videoActivityNormalize';
 import { useAuth } from '@/context/useAuth';
 import { subShareContentId } from '@/utils/subShareContent';
@@ -43,6 +44,7 @@ import type {
   CalendarEvent,
   Dashboard,
   GuidedLearningSet,
+  QuizData,
   VideoActivityData,
   SharedCollection,
   SharedCollectionBoardDoc,
@@ -369,6 +371,14 @@ export const useSharedCollection = () => {
           : {}),
         ...(quizDrive
           ? {
+              loadQuiz: async (fileId: string): Promise<QuizData> => {
+                const raw = await quizDrive.loadQuiz(fileId);
+                if (!raw) throw new Error('quiz file was empty');
+                return {
+                  ...raw,
+                  questions: normalizeQuizQuestions(raw.questions),
+                };
+              },
               loadVideoActivity: async (
                 fileId: string
               ): Promise<VideoActivityData> => {

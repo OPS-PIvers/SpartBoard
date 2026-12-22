@@ -1362,7 +1362,6 @@ describe('sessionSectionsFromKey', () => {
             id: 's1',
             title: 'A',
             chooseCount: 1,
-            stopAfter: true,
             questionIds: ['q1', 'gone', 7],
           },
         ],
@@ -1373,9 +1372,32 @@ describe('sessionSectionsFromKey', () => {
         id: 's1',
         title: 'A',
         chooseCount: 1,
-        stopAfter: true,
         questionIds: ['q1'],
       },
+    ]);
+  });
+
+  it('drops stopAfter because a sub cannot open the next part', () => {
+    expect(
+      sessionSectionsFromKey(
+        [{ id: 's1', title: 'A', stopAfter: true, questionIds: ['q1'] }],
+        questions
+      )
+    ).toEqual([{ id: 's1', title: 'A', questionIds: ['q1'] }]);
+  });
+
+  it('claims each question once across sections', () => {
+    expect(
+      sessionSectionsFromKey(
+        [
+          { id: 's1', title: 'A', questionIds: ['q1', 'q1'] },
+          { id: 's2', title: 'B', questionIds: ['q1', 'q2'] },
+        ],
+        questions
+      )
+    ).toEqual([
+      { id: 's1', title: 'A', questionIds: ['q1'] },
+      { id: 's2', title: 'B', questionIds: ['q2'] },
     ]);
   });
 

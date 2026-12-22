@@ -590,6 +590,7 @@ export function sessionSectionsFromKey(
 ): Record<string, unknown>[] {
   if (!Array.isArray(raw)) return [];
   const known = new Set(publicQuestions.map((q) => q.id));
+  const claimed = new Set<unknown>();
   const out: Record<string, unknown>[] = [];
   for (const entry of raw) {
     if (!entry || typeof entry !== 'object') continue;
@@ -598,10 +599,13 @@ export function sessionSectionsFromKey(
       continue;
     const ids = Array.isArray(s.questionIds)
       ? s.questionIds.filter(
-          (id): id is string => typeof id === 'string' && known.has(id)
+          (id): id is string =>
+            typeof id === 'string' && known.has(id) && !claimed.has(id)
         )
       : [];
-    if (ids.length === 0) continue;
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) continue;
+    for (const id of unique) claimed.add(id);
     const count = s.chooseCount;
     out.push({
       id: s.id,
@@ -612,9 +616,8 @@ export function sessionSectionsFromKey(
       ...(typeof count === 'number' && Number.isInteger(count) && count > 0
         ? { chooseCount: count }
         : {}),
-      ...(s.stopAfter === true ? { stopAfter: true } : {}),
       ...(s.keepOrder === true ? { keepOrder: true } : {}),
-      questionIds: ids,
+      questionIds: unique,
     });
   }
   return out;

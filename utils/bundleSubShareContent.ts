@@ -27,6 +27,7 @@ import type {
   ProjectsConfig,
   QuizConfig,
   QuizData,
+  QuizMetadata,
   SmartNotebookConfig,
   SubShareActivityWallPayload,
   SubShareActivityWallView,
@@ -77,6 +78,7 @@ export interface SubShareBundleServices {
     timeMin: string,
     timeMax: string
   ) => Promise<CalendarEvent[]>;
+  loadQuiz?: (driveFileId: string) => Promise<QuizData>;
   loadVideoActivity?: (driveFileId: string) => Promise<VideoActivityData>;
   loadGuidedLearningSet?: (driveFileId: string) => Promise<GuidedLearningSet>;
 }
@@ -356,6 +358,7 @@ export function subShareNeedsCalendar(
 export function subShareNeedsDrive(boards: Dashboard[]): boolean {
   return boards.some(
     (board) =>
+      openQuizIds(board).length > 0 ||
       openVideoActivityIds(board).length > 0 ||
       openGuidedLearningSetIds(board).length > 0
   );
@@ -393,22 +396,26 @@ function openQuizIds(board: Dashboard): string[] {
 
 async function bundleQuiz(
   hostUid: string,
-  quizId: string
+  quizId: string,
+  loadQuiz: NonNullable<SubShareBundleServices['loadQuiz']>
 ): Promise<SubShareQuizPayload> {
   const snap = await getDoc(doc(db, 'users', hostUid, 'quizzes', quizId));
   if (!snap.exists()) throw new Error('quiz not found');
-  const data = snap.data() as Partial<QuizData>;
+  const meta = snap.data() as Partial<QuizMetadata>;
+  if (!meta.driveFileId) throw new Error('quiz has no Drive file');
+  const data = await loadQuiz(meta.driveFileId);
+  const questions = data.questions ?? [];
   const sessionSections = sessionSectionsFor({
-    questions: data.questions ?? [],
+    questions,
     order: data.order,
     sections: data.sections,
   });
   const quiz: SubShareQuizView = {
     id: snap.id,
-    title: data.title ?? 'Quiz',
-    questions: data.questions ?? [],
-    createdAt: data.createdAt ?? 0,
-    updatedAt: data.updatedAt ?? 0,
+    title: data.title ?? meta.title ?? 'Quiz',
+    questions,
+    createdAt: data.createdAt ?? meta.createdAt ?? 0,
+    updatedAt: data.updatedAt ?? meta.updatedAt ?? 0,
     ...(data.stimuli ? { stimuli: data.stimuli } : {}),
     ...(data.language ? { language: data.language } : {}),
     ...(sessionSections.length ? { sessionSections } : {}),
@@ -732,7 +739,8 @@ export async function bundleSubShareContent({
       if (done.has(contentId)) continue;
       done.add(contentId);
       try {
-        const payload = await bundleQuiz(hostUid, id);
+        if (!services?.loadQuiz) throw new Error('no Drive reader for quizzes');
+        const payload = await bundleQuiz(hostUid, id, services.loadQuiz);
         keys.push({
           id: contentId,
           doc: { kind: 'quiz', itemId: id, bundledAt, payload },
