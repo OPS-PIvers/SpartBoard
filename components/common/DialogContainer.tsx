@@ -21,7 +21,7 @@ import {
 import { useDialog } from '@/context/useDialog';
 import { useBackdropDismiss } from '@/hooks/useBackdropDismiss';
 import { DialogVariant } from '@/context/DialogContextValue';
-import { tourAttr } from '@/config/tourAnchors';
+import { tourAttr } from '@/config/tourAttrs';
 import { IconButton } from './IconButton';
 
 interface VariantConfig {
