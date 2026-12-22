@@ -91,13 +91,17 @@ export function learnerCycle(
     return at <= now ? at : null;
   };
   const reopened = rows.flatMap((a) => lapsedAt(a) ?? []);
-  const roundOpen = progress?.state !== 'completed' || reopened.length > 0;
-  const since = reopened.length > 0 ? Math.min(...reopened) : (from ?? 0);
+  const started =
+    from && progress?.state === 'in-progress'
+      ? [Math.max(from, progress.startedAt)]
+      : [];
+  const opened = [...reopened, ...started];
+  const openedSince = (createdAt: number) =>
+    opened.length > 0 && createdAt > Math.min(...opened);
   for (const a of rows) {
     const cycle = assignmentCycle(a, progress, now);
     if (!cycle.progress) current = undefined;
-    const rowOwed =
-      !from || lapsedAt(a) !== null || (roundOpen && a.createdAt > since);
+    const rowOwed = !from || lapsedAt(a) !== null || openedSince(a.createdAt);
     owed ||= rowOwed;
     if (cycle.dueAt === null) continue;
     dates.push(cycle.dueAt);

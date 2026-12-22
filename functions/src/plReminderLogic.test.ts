@@ -220,6 +220,7 @@ describe('repeat rounds', () => {
     state: 'in-progress',
     completedAt: null,
     cycleFrom: MAY_20,
+    startedAt: Date.UTC(2026, 11, 20, 13),
   };
   const itemFor = (
     assignments: PlAssignmentRow[],
@@ -278,6 +279,36 @@ describe('repeat rounds', () => {
       day: 1,
     });
     expect(itemFor([fresh], inProgress)).toMatchObject({ dueAt: due });
+  });
+
+  it('keeps an early one-time satisfied once the repeat is removed or lengthened', () => {
+    const early = assigned('early', Date.UTC(2026, 5, 1), Date.UTC(2026, 6, 1));
+    const removed = assigned('seven', Date.UTC(2026, 3, 1), OLD_DUE);
+    const lengthened = assigned('seven', Date.UTC(2026, 3, 1), OLD_DUE, {
+      kind: 'after',
+      months: 12,
+    });
+    for (const changed of [removed, lengthened]) {
+      expect(itemFor([changed, early], inProgress)).toMatchObject({
+        dueAt: null,
+      });
+    }
+  });
+
+  it('keeps a mid-round one-time when only a later repeat is left', () => {
+    const due = Date.UTC(2027, 5, 1);
+    const once = assigned('once', Date.UTC(2026, 11, 22), due);
+    const yearly = assigned('yearly', Date.UTC(2026, 3, 1), OLD_DUE, {
+      kind: 'yearly',
+      month: 5,
+      day: 1,
+    });
+    const items = itemFor(
+      [{ ...yearly, dueAt: null }, once],
+      inProgress,
+      Date.UTC(2027, 4, 2)
+    );
+    expect(items).toMatchObject({ assignmentId: 'once', dueAt: due });
   });
 
   it('gives no due date once a repeat is removed mid-round', () => {

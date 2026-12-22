@@ -425,6 +425,7 @@ describe('repeat rounds match the reminder emails', () => {
     moduleId: 'm',
     state: 'in-progress',
     cycleFrom: at(2026, 5, 20),
+    startedAt: at(2026, 12, 21),
     parts: {},
   };
   const both = (rows: ReturnType<typeof assigned>[], data: object) => {
@@ -476,6 +477,22 @@ describe('repeat rounds match the reminder emails', () => {
       expect(both([sevenMonths, once], data)).toEqual({
         page: due,
         mail: due,
+      });
+    }
+  });
+
+  it('keeps an early one-time satisfied once the repeat is removed or lengthened', () => {
+    const early = assigned('early', {
+      createdAt: at(2026, 6, 1),
+      dueAt: at(2026, 7, 1),
+    });
+    const lengthened = assigned('seven', {
+      repeat: { kind: 'after', months: 12 },
+    });
+    for (const changed of [assigned('seven'), lengthened]) {
+      expect(both([changed, early], started)).toEqual({
+        page: null,
+        mail: null,
       });
     }
   });

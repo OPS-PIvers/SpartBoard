@@ -54,9 +54,14 @@ export function cycleDue(
   const reopened = repeats
     .map((r) => renewsAt(r, from))
     .filter((at) => at <= now);
-  if (progress?.state === 'completed' && reopened.length === 0) return null;
-  const since = reopened.length > 0 ? Math.min(...reopened) : from;
-  return row.createdAt > since ? first : null;
+  const started =
+    progress?.state === 'in-progress'
+      ? [Math.max(from, progress.startedAt)]
+      : [];
+  const opened = [...reopened, ...started];
+  return opened.length > 0 && row.createdAt > Math.min(...opened)
+    ? first
+    : null;
 }
 
 function openItem(
