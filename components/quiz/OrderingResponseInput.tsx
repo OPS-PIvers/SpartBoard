@@ -2,7 +2,6 @@ import React from 'react';
 import {
   DndContext,
   PointerSensor,
-  KeyboardSensor,
   useSensor,
   useSensors,
   rectIntersection,
@@ -10,7 +9,6 @@ import {
   useDraggable,
   type DragEndEvent,
 } from '@dnd-kit/core';
-import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { QuizPublicQuestion } from '@/types';
@@ -23,6 +21,7 @@ import {
 } from './AnswerImage';
 import { seededBankOrder } from '@/utils/quizShuffle';
 import { pictureOnlyName } from './pictureOnlyName';
+import { QUIET_DND_ACCESSIBILITY, useKeyboardChipFocus } from './bankInputA11y';
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import {
   SIDE_BANK_PANEL,
@@ -53,7 +52,7 @@ const DraggableChip: React.FC<{
   image?: string;
   selected: boolean;
   disabled?: boolean;
-  onTap: () => void;
+  onTap: (byKeyboard: boolean) => void;
   ariaLabel?: string;
   light?: boolean;
   pictureOnly?: boolean;
@@ -77,9 +76,10 @@ const DraggableChip: React.FC<{
     <button
       type="button"
       ref={setNodeRef}
+      data-chip={id}
       onClick={(e) => {
         e.preventDefault();
-        if (!disabled) onTap();
+        if (!disabled) onTap(e.detail === 0);
       }}
       style={style}
       className={`min-h-[44px] rounded-xl text-sm font-bold border-2 select-none touch-none transition-colors ${image ? `${ANSWER_TILE_WIDTH} flex flex-col p-2` : 'px-3 py-2'} ${
@@ -129,8 +129,8 @@ const Slot: React.FC<{
   filledImage?: string;
   filledPictureOnly?: boolean;
   selectedHere: boolean;
-  onTapEmpty: () => void;
-  onChipTap: () => void;
+  onTapEmpty: (byKeyboard: boolean) => void;
+  onChipTap: (byKeyboard: boolean) => void;
   onMove: (dir: 'up' | 'down') => void;
   upDisabled: boolean;
   downDisabled: boolean;
@@ -185,9 +185,10 @@ const Slot: React.FC<{
         <button
           type="button"
           ref={setDragRef}
+          data-chip={`slot-${index}`}
           onClick={(e) => {
             e.preventDefault();
-            if (!disabled) onChipTap();
+            if (!disabled) onChipTap(e.detail === 0);
           }}
           style={dragStyle}
           title={filledLabel}
@@ -220,7 +221,7 @@ const Slot: React.FC<{
           type="button"
           onClick={(e) => {
             e.preventDefault();
-            if (!disabled) onTapEmpty();
+            if (!disabled) onTapEmpty(e.detail === 0);
           }}
           aria-label={t('quizStudent.ordering.emptySlot', {
             position: slotPosition,
@@ -346,19 +347,20 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     bank: number[];
   } | null>(null);
 
+  const [announcement, setAnnouncement] = React.useState('');
+
   useResetOnChange(question.id, () => {
     setSlots(initialSlots);
     setBankItems(initialBank);
     setSelectedSource(null);
     setUndo(null);
+    setAnnouncement('');
   });
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } })
   );
+  const [rootRef, focusChip] = useKeyboardChipFocus();
 
   const emit = React.useCallback(
     (next: (number | null)[]) => {
@@ -369,6 +371,18 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     },
     [items, onChange]
   );
+
+  const itemName = (itemIndex: number) =>
+    pictureName(itemIndex) ?? items[itemIndex];
+  const placedMessage = (itemIndex: number, slotIndex: number) =>
+    t('quizBlanks.placed', '{{word}} placed in {{blank}}.', {
+      word: itemName(itemIndex),
+      blank: t('quizStudent.ordering.position', { n: slotIndex + 1 }),
+    });
+  const returnedMessage = (itemIndex: number) =>
+    t('quizBlanks.returned', '{{word}} returned to the word bank.', {
+      word: itemName(itemIndex),
+    });
 
   const placeInSlot = (
     itemIndex: number,
@@ -392,6 +406,11 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     setBankItems(nextBank);
     setSelectedSource(null);
     setUndo(null);
+    setAnnouncement(
+      displaced !== null && displaced !== undefined
+        ? `${placedMessage(itemIndex, targetSlot)} ${returnedMessage(displaced)}`
+        : placedMessage(itemIndex, targetSlot)
+    );
     emit(next);
   };
 
@@ -404,6 +423,7 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     setBankItems([...bankItems, idx]);
     setSelectedSource(null);
     setUndo(null);
+    setAnnouncement(returnedMessage(idx));
     emit(next);
   };
 
@@ -415,6 +435,9 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     setSlots(next);
     setSelectedSource(null);
     setUndo(null);
+    const moved = next[target];
+    if (moved !== null && moved !== undefined)
+      setAnnouncement(placedMessage(moved, target));
     emit(next);
   };
 
@@ -426,6 +449,7 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
       seededBankOrder(items.length, `${shuffleSeed}:${question.id}`, true)
     );
     setSelectedSource(null);
+    setAnnouncement('');
     emit(blank);
   };
 
@@ -434,6 +458,7 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     setSlots(undo.slots);
     setBankItems(undo.bank);
     setSelectedSource(null);
+    setAnnouncement('');
     emit(undo.slots);
     setUndo(null);
   };
@@ -477,8 +502,9 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     setSelectedSource({ kind: 'bank', itemIndex });
   };
 
-  const handleEmptySlotTap = (slotIndex: number) => {
+  const handleEmptySlotTap = (slotIndex: number, byKeyboard: boolean) => {
     if (disabled || !selectedSource) return;
+    if (byKeyboard) focusChip(`slot-${slotIndex}`);
     if (selectedSource.kind === 'bank') {
       placeInSlot(selectedSource.itemIndex, slotIndex, 'bank');
     } else {
@@ -489,7 +515,7 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     }
   };
 
-  const handleSlotChipTap = (slotIndex: number) => {
+  const handleSlotChipTap = (slotIndex: number, byKeyboard: boolean) => {
     if (disabled) return;
     const itemIndex = slots[slotIndex];
     if (itemIndex === null || itemIndex === undefined) return;
@@ -497,6 +523,7 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
       selectedSource?.kind === 'slot' &&
       selectedSource.slotIndex === slotIndex
     ) {
+      if (byKeyboard) focusChip(`bank-${itemIndex}`);
       returnToBank(slotIndex);
       return;
     }
@@ -506,11 +533,15 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
   return (
     <AnswerImageReloadArea light={light === true}>
       <DndContext
+        accessibility={QUIET_DND_ACCESSIBILITY}
         sensors={sensors}
         collisionDetection={rectIntersection}
         onDragEnd={handleDragEnd}
       >
-        <div className={`space-y-4 ${side ? SIDE_BANK_WRAPPER : ''}`}>
+        <div
+          ref={rootRef}
+          className={`space-y-4 ${side ? SIDE_BANK_WRAPPER : ''}`}
+        >
           <div className="space-y-2">
             {slots.map((slot, i) => {
               const label =
@@ -537,8 +568,8 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
                       : undefined
                   }
                   selectedHere={selectedHere}
-                  onTapEmpty={() => handleEmptySlotTap(i)}
-                  onChipTap={() => handleSlotChipTap(i)}
+                  onTapEmpty={(byKeyboard) => handleEmptySlotTap(i, byKeyboard)}
+                  onChipTap={(byKeyboard) => handleSlotChipTap(i, byKeyboard)}
                   onMove={(dir) => swapSlots(i, dir)}
                   upDisabled={i === 0}
                   downDisabled={i === slots.length - 1}
@@ -611,6 +642,9 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
             </div>
           </BankDropZone>
         </div>
+        <p className="sr-only" aria-live="polite">
+          {announcement}
+        </p>
       </DndContext>
     </AnswerImageReloadArea>
   );
