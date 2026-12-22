@@ -5,6 +5,7 @@ import {
   type DryRunStep,
   type DryRunSetup,
 } from './tourDryRun';
+import { TOUR_ANCHOR_LIST } from './tourAnchorList';
 
 const step = (
   anchor: string,
@@ -56,6 +57,27 @@ describe('dryRunTour', () => {
     ]);
   });
 
+  it('lists a PLC route to the target picker that a tour can copy', () => {
+    const routes = TOUR_ANCHOR_LIST.flatMap((entry) =>
+      entry.id === 'target-picker.apply' ? (entry.routes ?? []) : []
+    );
+    const plc = routes.find(
+      (r) => r.path?.at(-1) === 'plc-settings.target-picker-open'
+    );
+    expect(plc?.needs).toEqual(['plc']);
+
+    const report = dryRunTour(
+      [
+        step('board.whole'),
+        ...(plc?.path ?? []).map((anchor) => step(anchor, 'click')),
+        step('target-picker.apply', 'click'),
+        step('board.whole'),
+      ],
+      board
+    );
+    expect(report.errors).toEqual([]);
+  });
+
   it('accepts a second way into a panel', () => {
     const open = [
       step('sidebar.open-menu', 'click'),
@@ -68,7 +90,9 @@ describe('dryRunTour', () => {
     expect(viaNew.errors).toEqual([]);
     const notOpened = dryRunTour([...open, step('roster-editor.save')], board);
     expect(messages(notOpened.errors)).toEqual([
-      expect.stringContaining('only shows once "classes.edit-roster:classes"'),
+      expect.stringContaining(
+        'only shows once "classes.edit-roster:classes#row-*"'
+      ),
     ]);
   });
 
@@ -617,9 +641,7 @@ describe('library card side menus', () => {
     const opener = `library-shell.card-side-menu:quiz#row-1-item-${parent}`;
     const row = `library-shell.card-side-menu-item:quiz#row-1-item-${parent}.${child}`;
     expect(tour(kebab, opener, row).errors).toEqual([]);
-    expect(messages(tour(kebab, row).errors)).toEqual(
-      onlyShows('library-shell.card-side-menu')
-    );
+    expect(messages(tour(kebab, row).errors)).toEqual(onlyShows(opener));
   });
 
   it('accepts the quiz Share row as the way in', () => {
@@ -635,5 +657,99 @@ describe('library card side menus', () => {
     expect(
       tour('library-shell.card-menu-item:quiz#row-1-item-edit').errors
     ).toEqual([]);
+  });
+});
+
+describe('listed route paths', () => {
+  const routes = TOUR_ANCHOR_LIST.flatMap((entry) =>
+    (entry.routes ?? []).map((route) => ({ entry, route }))
+  );
+  const teacherBoard: DryRunSetup = { widgets: [], useTeacherBoard: true };
+
+  it('lets a tour copy every step without a missing or invalid key', () => {
+    const copied = new Set(
+      routes.flatMap(({ route }) => [
+        ...(route.path ?? []),
+        ...(route.reveal ? [route.reveal] : []),
+        ...(route.opened_by ?? []),
+      ])
+    );
+    const rejected = [...copied].flatMap((anchor) =>
+      dryRunTour([step(anchor, 'click')], teacherBoard)
+        .errors.filter((p) => !p.message.includes('only shows once'))
+        .map((p) => p.message)
+    );
+    expect(rejected).toEqual([]);
+  });
+
+  it('opens the panel when a tour copies the whole path', () => {
+    const closed = routes.flatMap(({ entry, route }) => {
+      if (entry.scope !== 'board' || !route.path?.length) return [];
+      const tour = [...route.path, entry.id].map((anchor, i) => ({
+        ...step(anchor, 'click'),
+        id: `s${i}`,
+      }));
+      return dryRunTour(tour, teacherBoard)
+        .errors.filter((p) => p.step === route.path?.length)
+        .map((p) => `${route.surface}: ${p.message}`);
+    });
+    expect([...new Set(closed)]).toEqual([]);
+  });
+
+  it('accepts whichever row the teacher picked for a listed row wildcard', () => {
+    const report = dryRunTour(
+      [
+        step('plcs.open-plc:plcs#row-2', 'click'),
+        step('plc-settings.target-picker-open', 'click'),
+      ],
+      teacherBoard
+    );
+    expect(messages(report.errors).join(' ')).not.toContain(
+      'only shows once "plcs.open-plc'
+    );
+  });
+
+  const openers = (...anchors: string[]) =>
+    messages(
+      dryRunTour(
+        anchors.map((anchor) => step(anchor, 'click')),
+        teacherBoard
+      ).errors
+    );
+
+  it('lists the library shell opener of the target widget type', () => {
+    expect(
+      openers(
+        'library-shell.card-side-menu-item:video-activity#row-1-item-share.get-link'
+      )
+    ).toEqual([
+      expect.stringContaining(
+        'library-shell.card-menu:video-activity#row-* → library-shell.card-side-menu:video-activity#row-1-item-share.'
+      ),
+    ]);
+  });
+
+  it('refuses a library shell opener of another widget type', () => {
+    const target =
+      'library-shell.card-menu-item:video-activity#row-1-item-edit';
+    expect(openers('library-shell.card-menu:quiz#row-*', target)).toEqual([
+      expect.stringContaining(
+        'Click "library-shell.card-menu:video-activity#row-*"'
+      ),
+    ]);
+    expect(
+      openers('library-shell.card-menu:video-activity#row-*', target)
+    ).toEqual([]);
+    expect(openers(target)).toEqual([]);
+  });
+
+  it('still refuses a per-field opener written without a key', () => {
+    const report = dryRunTour(
+      [step('web-tours.edit:web-tours', 'click')],
+      teacherBoard
+    );
+    expect(messages(report.errors)).toEqual([
+      expect.stringContaining('is one control per field'),
+    ]);
   });
 });

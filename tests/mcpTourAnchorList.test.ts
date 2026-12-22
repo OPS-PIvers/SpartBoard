@@ -1,14 +1,26 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { TOUR_ANCHORS, type TourAnchorDef } from '@/config/tourAnchors';
-import { TOUR_ANCHOR_LIST } from '@/functions/src/mcp/tourAnchorList';
+import {
+  TOUR_ANCHORS,
+  ROW_WILDCARD,
+  isRowWildcardRef,
+  parseTourAnchorRef,
+  tourAnchorRef,
+  type TourAnchorDef,
+  type TourAnchorId,
+} from '@/config/tourAnchors';
+import {
+  TOUR_ANCHOR_LIST,
+  TOUR_PATH_STAND_INS,
+} from '@/functions/src/mcp/tourAnchorList';
 import { TOUR_SURFACES } from '@/config/tourSurfaces';
 import { TOUR_ANCHOR_SURFACES } from '@/config/tourAnchorSurfaces.generated';
 import {
   innerReveal,
   revealChain,
   surfacePath,
+  surfaceReaches,
 } from '@/config/tourAnchorRoutes';
 import { anchorKeys } from './helpers/tourAnchorSources';
 import { writeGenerated } from './helpers/writeGenerated';
@@ -81,24 +93,74 @@ function closesOf(def: TourAnchorDef) {
   return { closes: def.closes, ...(reach ? { closes_path: reach.path } : {}) };
 }
 
+const STAND_IN_TYPES: Readonly<Record<string, string>> = {
+  'dock.item': 'clock',
+};
+
+const STAND_IN_KEYS: Readonly<Record<string, string>> = {
+  'admin.announcements.delete': 'row-1',
+  'gradebook.grid.cell': 'row-1-item-1',
+  'help-center.guides.item': 'row-1',
+  'library-shell.assigned-bulk-action': 'merge',
+  'library-shell.card-side-menu': 'row-1-item-preview',
+  'library-shell.secondary-action': 'row-1',
+  'mini-app.session-end': 'row-1',
+  'mini-app.session-rename': 'row-1',
+  'mini-app.session-submissions': 'row-1',
+  'quiz-editor.question-select': '1',
+  'roster-groups.edit': 'group-1',
+  'student-supports.accommodations-cell': 'row-0',
+  'student-supports.accommodations-edit': 'row-0',
+  'student-supports.log-cell': 'row-0',
+  'student-supports.notes-cell': 'row-0',
+  'student-supports.staff-cell': 'row-0',
+  'writing-monitor.live-view': 'row-1',
+};
+
+const PATH_STAND_INS: Record<string, Record<string, string>> = {};
+const WRITTEN_REFS: Record<string, Set<string>> = {};
+
+function copyableRef(ref: string): string {
+  const { id, widgetType, fieldKey } = parseTourAnchorRef(ref);
+  const def = (TOUR_ANCHORS as Record<string, TourAnchorDef>)[id];
+  const needsKey = !!def.perField && fieldKey === undefined;
+  const needsType = !!(def.perField ?? def.perWidgetType) && !widgetType;
+  if (!needsKey && !needsType) return ref;
+  const type = widgetType ?? STAND_IN_TYPES[id] ?? 'quiz';
+  if (!needsKey) return tourAnchorRef(id as TourAnchorId, type, fieldKey);
+  const wildcard = `${id}:${type}#${ROW_WILDCARD}`;
+  if (isRowWildcardRef(wildcard)) return wildcard;
+  const key = STAND_IN_KEYS[id];
+  if (!key) throw new Error(`Add a STAND_IN_KEYS entry for ${id}`);
+  return `${id}:${type}#${key}`;
+}
+
+function copyable(surface: string, ref: string) {
+  const copy = copyableRef(ref);
+  (WRITTEN_REFS[surface] ??= new Set()).add(ref);
+  if (copy !== ref) (PATH_STAND_INS[surface] ??= {})[copy] = ref;
+  return copy;
+}
+
 function routesOf(id: string) {
-  const routes = (TOUR_ANCHOR_SURFACES[id] ?? []).map((surface) => {
+  const routes = (TOUR_ANCHOR_SURFACES[id] ?? []).flatMap((surface) => {
     const def = TOUR_SURFACES[surface];
-    const reach = surfacePath(surface);
+    const reaches = surfaceReaches(surface);
     const { reveal: inner, also } = innerReveal(def, id);
-    return {
+    const write = (ref: string) => copyable(surface, ref);
+    const openedBy = inner ? also : (def.alsoOpensWith ?? []);
+    return (reaches.length ? reaches : [null]).map((reach) => ({
       surface,
       kind: def.kind,
       ...(def.widgetType ? { widget_type: def.widgetType } : {}),
       ...(def.url ? { url: def.url } : {}),
-      ...(reach ? { path: [...reach.path, ...revealChain(def, id)] } : {}),
-      ...(inner ? { reveal: inner } : {}),
-      ...(inner && also.length ? { opened_by: also } : {}),
-      ...(!inner && def.alsoOpensWith?.length
-        ? { opened_by: def.alsoOpensWith }
+      ...(reach?.path
+        ? { path: [...reach.path, ...revealChain(def, id)].map(write) }
         : {}),
+      ...(inner ? { reveal: write(inner) } : {}),
+      ...(openedBy.length ? { opened_by: openedBy.map(write) } : {}),
       ...(reach?.needs.length ? { needs: reach.needs } : {}),
-    };
+    }));
   });
   return routes.length ? { routes } : {};
 }
@@ -109,11 +171,22 @@ describe('connector tour anchor list', () => {
     if (process.env.UPDATE_TOUR_ANCHOR_LIST) {
       await writeGenerated(
         FILE,
-        `// Generated from config/tourAnchors.ts by tests/mcpTourAnchorList.test.ts; rerun it with UPDATE_TOUR_ANCHOR_LIST=1.\nexport interface TourAnchorEntry {\n  id: string;\n  label: string;\n  scope: 'board' | 'widget' | 'widget type' | 'field';\n  panel?: true;\n  side_menu?: true;\n  destructive?: true;\n  persists?: true;\n  sandboxed?: true;\n  requires?: string;\n  keys?: readonly string[];\n  key_pattern?: string;\n  key_hint?: string;\n  row_wildcard?: true;\n  row_list?: string;\n  cycles?: string;\n  opens_empty?: string;\n  closes?: string;\n  closes_path?: readonly string[];\n  routes?: ReadonlyArray<{\n    surface: string;\n    kind: string;\n    widget_type?: string;\n    url?: string;\n    path?: readonly string[];\n    reveal?: string;\n    opened_by?: readonly string[];\n    needs?: readonly string[];\n  }>;\n}\n\nexport const TOUR_ANCHOR_LIST = JSON.parse(String.raw\`${JSON.stringify(list, null, 2)}\`) as readonly TourAnchorEntry[];\n`
+        `// Generated from config/tourAnchors.ts by tests/mcpTourAnchorList.test.ts; rerun it with UPDATE_TOUR_ANCHOR_LIST=1.\nexport interface TourAnchorEntry {\n  id: string;\n  label: string;\n  scope: 'board' | 'widget' | 'widget type' | 'field';\n  panel?: true;\n  side_menu?: true;\n  destructive?: true;\n  persists?: true;\n  sandboxed?: true;\n  requires?: string;\n  keys?: readonly string[];\n  key_pattern?: string;\n  key_hint?: string;\n  row_wildcard?: true;\n  row_list?: string;\n  cycles?: string;\n  opens_empty?: string;\n  closes?: string;\n  closes_path?: readonly string[];\n  routes?: ReadonlyArray<{\n    surface: string;\n    kind: string;\n    widget_type?: string;\n    url?: string;\n    path?: readonly string[];\n    reveal?: string;\n    opened_by?: readonly string[];\n    needs?: readonly string[];\n  }>;\n}\n\nexport const TOUR_ANCHOR_LIST = JSON.parse(String.raw\`${JSON.stringify(list, null, 2)}\`) as readonly TourAnchorEntry[];\n\nexport const TOUR_PATH_STAND_INS: Readonly<\n  Record<string, Readonly<Record<string, string>>>\n> = ${JSON.stringify(PATH_STAND_INS, null, 2)};\n`
       );
       return;
     }
     expect(TOUR_ANCHOR_LIST).toEqual(list);
+    expect(TOUR_PATH_STAND_INS).toEqual(PATH_STAND_INS);
+  });
+
+  it('never writes a stand-in that a surface also uses as a real step', () => {
+    expected();
+    const clashes = Object.entries(PATH_STAND_INS).flatMap(([surface, refs]) =>
+      Object.keys(refs)
+        .filter((copy) => WRITTEN_REFS[surface].has(copy))
+        .map((copy) => `${surface} ${copy}`)
+    );
+    expect(clashes).toEqual([]);
   });
 
   it('names a real surface in every closes', () => {

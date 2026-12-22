@@ -3000,9 +3000,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.link-classroom:classes"
+          "classes.link-classroom:classes#row-*"
         ],
-        "reveal": "classes.link-classroom:classes"
+        "reveal": "classes.link-classroom:classes#row-*"
       }
     ]
   },
@@ -3018,9 +3018,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.link-classroom:classes"
+          "classes.link-classroom:classes#row-*"
         ],
-        "reveal": "classes.link-classroom:classes"
+        "reveal": "classes.link-classroom:classes#row-*"
       }
     ]
   },
@@ -3037,9 +3037,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.link-classroom:classes"
+          "classes.link-classroom:classes#row-*"
         ],
-        "reveal": "classes.link-classroom:classes"
+        "reveal": "classes.link-classroom:classes#row-*"
       }
     ]
   },
@@ -3055,9 +3055,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.link-classroom:classes"
+          "classes.link-classroom:classes#row-*"
         ],
-        "reveal": "classes.link-classroom:classes"
+        "reveal": "classes.link-classroom:classes#row-*"
       }
     ]
   },
@@ -3232,7 +3232,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -3253,7 +3253,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -3274,7 +3274,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -3295,7 +3295,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -3316,7 +3316,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -3797,7 +3797,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -3820,7 +3820,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -3841,7 +3841,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -3862,7 +3862,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -3883,7 +3883,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -3904,7 +3904,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -3925,7 +3925,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -3946,7 +3946,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -3967,7 +3967,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -3988,7 +3988,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4009,7 +4009,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4030,7 +4030,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4051,7 +4051,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4074,7 +4074,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4097,7 +4097,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4120,7 +4120,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4143,7 +4143,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4166,7 +4166,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4187,7 +4187,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4208,7 +4208,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4229,7 +4229,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4250,7 +4250,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4271,7 +4271,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4292,7 +4292,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4313,7 +4313,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -4335,7 +4335,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "student.activity-wall.add-post"
         ],
         "opened_by": [
-          "student.activity-wall.post-edit:student-wall"
+          "student.activity-wall.post-edit:student-wall#row-*"
         ],
         "needs": [
           "live-session"
@@ -6149,7 +6149,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "routes": [
       {
-        "surface": "board.target-picker",
+        "surface": "board.targets-field",
         "kind": "shared",
         "path": [],
         "needs": [
@@ -6178,9 +6178,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz#1",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6194,9 +6282,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz#1",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6210,9 +6386,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz#1",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6226,9 +6490,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz#1",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6242,9 +6594,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz#1",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6260,9 +6700,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz#1",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6278,9 +6806,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz#1",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6296,9 +6912,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz#1",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6429,7 +7133,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-submissions:miniApp"
+          "mini-app.session-submissions:miniApp#row-1"
         ],
         "needs": [
           "student-data",
@@ -6502,7 +7206,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-submissions:miniApp"
+          "mini-app.session-submissions:miniApp#row-1"
         ],
         "needs": [
           "student-data",
@@ -6563,7 +7267,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-submissions:miniApp"
+          "mini-app.session-submissions:miniApp#row-1"
         ],
         "needs": [
           "student-data",
@@ -6612,7 +7316,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-submissions:miniApp"
+          "mini-app.session-submissions:miniApp#row-1"
         ],
         "needs": [
           "student-data",
@@ -7472,9 +8176,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
-          "assign-students.trigger:assign"
+          "assign-students.trigger:assign#row-*"
         ],
-        "reveal": "assign-students.trigger:assign"
+        "reveal": "assign-students.trigger:assign#row-*"
       }
     ]
   },
@@ -7490,9 +8194,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
-          "assign-students.trigger:assign"
+          "assign-students.trigger:assign#row-*"
         ],
-        "reveal": "assign-students.trigger:assign"
+        "reveal": "assign-students.trigger:assign#row-*"
       }
     ]
   },
@@ -7691,9 +8395,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
-          "assign-students.trigger:assign"
+          "assign-students.trigger:assign#row-*"
         ],
-        "reveal": "assign-students.trigger:assign"
+        "reveal": "assign-students.trigger:assign#row-*"
       }
     ]
   },
@@ -7707,9 +8411,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
-          "assign-students.trigger:assign"
+          "assign-students.trigger:assign#row-*"
         ],
-        "reveal": "assign-students.trigger:assign"
+        "reveal": "assign-students.trigger:assign#row-*"
       }
     ]
   },
@@ -7723,9 +8427,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
-          "assign-students.trigger:assign"
+          "assign-students.trigger:assign#row-*"
         ],
-        "reveal": "assign-students.trigger:assign"
+        "reveal": "assign-students.trigger:assign#row-*"
       }
     ]
   },
@@ -7739,9 +8443,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
-          "assign-students.trigger:assign"
+          "assign-students.trigger:assign#row-*"
         ],
-        "reveal": "assign-students.trigger:assign"
+        "reveal": "assign-students.trigger:assign#row-*"
       }
     ]
   },
@@ -9019,6 +9723,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Modify questions button on a student in the Assign dialog modifications view",
     "scope": "field",
     "panel": true,
+    "row_wildcard": true,
     "routes": [
       {
         "surface": "library.assign-stepper",
@@ -9037,7 +9742,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.student-version",
         "kind": "modal",
         "path": [
-          "assign-mods.student-version:assign"
+          "assign-mods.student-version:assign#row-*"
         ]
       }
     ]
@@ -9052,7 +9757,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.student-version",
         "kind": "modal",
         "path": [
-          "assign-mods.student-version:assign"
+          "assign-mods.student-version:assign#row-*"
         ]
       }
     ]
@@ -9067,7 +9772,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.student-version",
         "kind": "modal",
         "path": [
-          "assign-mods.student-version:assign"
+          "assign-mods.student-version:assign#row-*"
         ]
       }
     ]
@@ -9082,7 +9787,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.student-version",
         "kind": "modal",
         "path": [
-          "assign-mods.student-version:assign"
+          "assign-mods.student-version:assign#row-*"
         ]
       }
     ]
@@ -9097,7 +9802,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.student-version",
         "kind": "modal",
         "path": [
-          "assign-mods.student-version:assign"
+          "assign-mods.student-version:assign#row-*"
         ]
       }
     ]
@@ -9113,7 +9818,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.student-version",
         "kind": "modal",
         "path": [
-          "assign-mods.student-version:assign"
+          "assign-mods.student-version:assign#row-*"
         ]
       }
     ]
@@ -9128,7 +9833,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.student-version",
         "kind": "modal",
         "path": [
-          "assign-mods.student-version:assign"
+          "assign-mods.student-version:assign#row-*"
         ]
       }
     ]
@@ -9143,7 +9848,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.student-version",
         "kind": "modal",
         "path": [
-          "assign-mods.student-version:assign"
+          "assign-mods.student-version:assign#row-*"
         ]
       }
     ]
@@ -9960,7 +10665,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity",
           "plc-video.cta"
@@ -9983,7 +10688,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity",
           "plc-video.cta"
@@ -10919,9 +11624,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.new:quiz",
           "library-shell.new-menu-item:quiz#item-1",
-          "quiz-editor.question-select:quiz"
+          "quiz-editor.question-select:quiz#1"
         ],
-        "reveal": "quiz-editor.question-select:quiz",
+        "reveal": "quiz-editor.question-select:quiz#1",
         "needs": [
           "widget-on-stage"
         ]
@@ -10944,9 +11649,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.new:quiz",
           "library-shell.new-menu-item:quiz#item-1",
-          "quiz-editor.question-select:quiz"
+          "quiz-editor.question-select:quiz#1"
         ],
-        "reveal": "quiz-editor.question-select:quiz",
+        "reveal": "quiz-editor.question-select:quiz#1",
         "needs": [
           "widget-on-stage"
         ]
@@ -10969,9 +11674,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.new:quiz",
           "library-shell.new-menu-item:quiz#item-1",
-          "quiz-editor.question-select:quiz"
+          "quiz-editor.question-select:quiz#1"
         ],
-        "reveal": "quiz-editor.question-select:quiz",
+        "reveal": "quiz-editor.question-select:quiz#1",
         "needs": [
           "widget-on-stage"
         ]
@@ -10993,9 +11698,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.new:quiz",
           "library-shell.new-menu-item:quiz#item-1",
-          "quiz-editor.question-select:quiz"
+          "quiz-editor.question-select:quiz#1"
         ],
-        "reveal": "quiz-editor.question-select:quiz",
+        "reveal": "quiz-editor.question-select:quiz#1",
         "needs": [
           "widget-on-stage"
         ]
@@ -16410,7 +17115,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.new:quiz",
           "library-shell.new-menu-item:quiz#item-1",
-          "quiz-editor.question-select:quiz",
+          "quiz-editor.question-select:quiz#1",
           "quiz-editor.bulk-save-bank:quiz"
         ],
         "needs": [
@@ -16434,7 +17139,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.new:quiz",
           "library-shell.new-menu-item:quiz#item-1",
-          "quiz-editor.question-select:quiz",
+          "quiz-editor.question-select:quiz#1",
           "quiz-editor.bulk-save-bank:quiz"
         ],
         "needs": [
@@ -16458,7 +17163,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.new:quiz",
           "library-shell.new-menu-item:quiz#item-1",
-          "quiz-editor.question-select:quiz",
+          "quiz-editor.question-select:quiz#1",
           "quiz-editor.bulk-save-bank:quiz"
         ],
         "needs": [
@@ -16482,7 +17187,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.new:quiz",
           "library-shell.new-menu-item:quiz#item-1",
-          "quiz-editor.question-select:quiz",
+          "quiz-editor.question-select:quiz#1",
           "quiz-editor.bulk-save-bank:quiz"
         ],
         "needs": [
@@ -16507,7 +17212,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.new:quiz",
           "library-shell.new-menu-item:quiz#item-1",
-          "quiz-editor.question-select:quiz",
+          "quiz-editor.question-select:quiz#1",
           "quiz-editor.bulk-save-bank:quiz"
         ],
         "needs": [
@@ -20068,9 +20773,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.student-results-control",
         "kind": "shared",
         "path": [
-          "quiz-results.student-results-menu:quiz"
+          "quiz-results.student-results-menu:quiz#row-*"
         ],
-        "reveal": "quiz-results.student-results-menu:quiz"
+        "reveal": "quiz-results.student-results-menu:quiz#row-*"
       }
     ]
   },
@@ -20087,9 +20792,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.student-results-control",
         "kind": "shared",
         "path": [
-          "quiz-results.student-results-menu:quiz"
+          "quiz-results.student-results-menu:quiz#row-*"
         ],
-        "reveal": "quiz-results.student-results-menu:quiz"
+        "reveal": "quiz-results.student-results-menu:quiz#row-*"
       }
     ]
   },
@@ -20106,9 +20811,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.student-results-control",
         "kind": "shared",
         "path": [
-          "quiz-results.student-results-menu:quiz"
+          "quiz-results.student-results-menu:quiz#row-*"
         ],
-        "reveal": "quiz-results.student-results-menu:quiz"
+        "reveal": "quiz-results.student-results-menu:quiz#row-*"
       }
     ]
   },
@@ -24139,9 +24844,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.roster-row-actions:quiz"
+          "quiz-monitor.roster-row-actions:quiz#row-*"
         ],
-        "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "reveal": "quiz-monitor.roster-row-actions:quiz#row-*",
         "needs": [
           "widget-on-stage",
           "library-item",
@@ -24166,9 +24871,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.roster-row-actions:quiz"
+          "quiz-monitor.roster-row-actions:quiz#row-*"
         ],
-        "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "reveal": "quiz-monitor.roster-row-actions:quiz#row-*",
         "needs": [
           "widget-on-stage",
           "library-item",
@@ -24192,9 +24897,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.roster-row-actions:quiz"
+          "quiz-monitor.roster-row-actions:quiz#row-*"
         ],
-        "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "reveal": "quiz-monitor.roster-row-actions:quiz#row-*",
         "needs": [
           "widget-on-stage",
           "library-item",
@@ -24264,9 +24969,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.roster-row-actions:quiz"
+          "quiz-monitor.roster-row-actions:quiz#row-*"
         ],
-        "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "reveal": "quiz-monitor.roster-row-actions:quiz#row-*",
         "needs": [
           "widget-on-stage",
           "library-item",
@@ -24291,9 +24996,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.roster-row-actions:quiz"
+          "quiz-monitor.roster-row-actions:quiz#row-*"
         ],
-        "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "reveal": "quiz-monitor.roster-row-actions:quiz#row-*",
         "needs": [
           "widget-on-stage",
           "library-item",
@@ -24318,9 +25023,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.roster-row-actions:quiz"
+          "quiz-monitor.roster-row-actions:quiz#row-*"
         ],
-        "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "reveal": "quiz-monitor.roster-row-actions:quiz#row-*",
         "needs": [
           "widget-on-stage",
           "library-item",
@@ -24345,9 +25050,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.roster-row-actions:quiz"
+          "quiz-monitor.roster-row-actions:quiz#row-*"
         ],
-        "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "reveal": "quiz-monitor.roster-row-actions:quiz#row-*",
         "needs": [
           "widget-on-stage",
           "library-item",
@@ -24397,9 +25102,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.roster-row-actions:quiz"
+          "quiz-monitor.roster-row-actions:quiz#row-*"
         ],
-        "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "reveal": "quiz-monitor.roster-row-actions:quiz#row-*",
         "needs": [
           "widget-on-stage",
           "library-item",
@@ -24423,9 +25128,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.roster-row-actions:quiz"
+          "quiz-monitor.roster-row-actions:quiz#row-*"
         ],
-        "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "reveal": "quiz-monitor.roster-row-actions:quiz#row-*",
         "needs": [
           "widget-on-stage",
           "library-item",
@@ -24495,9 +25200,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.roster-row-actions:quiz"
+          "quiz-monitor.roster-row-actions:quiz#row-*"
         ],
-        "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "reveal": "quiz-monitor.roster-row-actions:quiz#row-*",
         "needs": [
           "widget-on-stage",
           "library-item",
@@ -24522,7 +25227,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.roster-row-actions:quiz",
+          "quiz-monitor.roster-row-actions:quiz#row-*",
           "quiz-monitor.student-delete-attempt:quiz"
         ],
         "reveal": "quiz-monitor.student-delete-attempt:quiz",
@@ -24550,9 +25255,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.roster-row-actions:quiz"
+          "quiz-monitor.roster-row-actions:quiz#row-*"
         ],
-        "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "reveal": "quiz-monitor.roster-row-actions:quiz#row-*",
         "needs": [
           "widget-on-stage",
           "library-item",
@@ -24646,7 +25351,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.live-view:quiz"
+          "quiz-monitor.live-view:quiz#row-*"
         ],
         "needs": [
           "widget-on-stage",
@@ -24672,7 +25377,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.live-view:quiz"
+          "quiz-monitor.live-view:quiz#row-*"
         ],
         "needs": [
           "widget-on-stage",
@@ -24697,7 +25402,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.live-view:quiz"
+          "quiz-monitor.live-view:quiz#row-*"
         ],
         "needs": [
           "widget-on-stage",
@@ -24723,7 +25428,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.live-view:quiz"
+          "quiz-monitor.live-view:quiz#row-*"
         ],
         "needs": [
           "widget-on-stage",
@@ -24748,7 +25453,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.live-view:quiz"
+          "quiz-monitor.live-view:quiz#row-*"
         ],
         "needs": [
           "widget-on-stage",
@@ -24774,7 +25479,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.live-view:quiz"
+          "quiz-monitor.live-view:quiz#row-*"
         ],
         "needs": [
           "widget-on-stage",
@@ -24800,7 +25505,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.live-view:quiz"
+          "quiz-monitor.live-view:quiz#row-*"
         ],
         "needs": [
           "widget-on-stage",
@@ -24847,7 +25552,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-submissions:miniApp"
+          "mini-app.session-submissions:miniApp#row-1"
         ],
         "needs": [
           "student-data",
@@ -24885,7 +25590,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-submissions:miniApp"
+          "mini-app.session-submissions:miniApp#row-1"
         ],
         "needs": [
           "student-data",
@@ -25006,7 +25711,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-submissions:miniApp"
+          "mini-app.session-submissions:miniApp#row-1"
         ],
         "needs": [
           "student-data",
@@ -25480,7 +26185,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-submissions:miniApp"
+          "mini-app.session-submissions:miniApp#row-1"
         ],
         "needs": [
           "student-data",
@@ -25519,7 +26224,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-submissions:miniApp"
+          "mini-app.session-submissions:miniApp#row-1"
         ],
         "needs": [
           "student-data",
@@ -25631,7 +26336,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-submissions:miniApp"
+          "mini-app.session-submissions:miniApp#row-1"
         ],
         "needs": [
           "student-data",
@@ -28388,7 +29093,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -28412,7 +29117,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -28437,7 +29142,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -28461,7 +29166,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -28486,7 +29191,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -28515,7 +29220,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -28539,7 +29244,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups"
         ],
         "needs": [
@@ -28560,7 +29265,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups"
         ],
         "needs": [
@@ -28581,7 +29286,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups"
         ],
         "needs": [
@@ -28603,7 +29308,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups"
         ],
         "needs": [
@@ -28624,7 +29329,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups"
         ],
         "needs": [
@@ -28645,7 +29350,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups"
         ],
         "needs": [
@@ -28666,7 +29371,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups"
         ],
         "needs": [
@@ -28687,7 +29392,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
           "roster-groups.split"
         ],
@@ -28710,7 +29415,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
           "roster-groups.split"
         ],
@@ -28733,7 +29438,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
           "roster-groups.split"
         ],
@@ -28756,7 +29461,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
           "roster-groups.split"
         ],
@@ -28779,11 +29484,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -28805,11 +29510,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -28832,11 +29537,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -28858,11 +29563,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -28886,11 +29591,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -28912,11 +29617,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -28938,11 +29643,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -28964,11 +29669,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -28990,11 +29695,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29016,7 +29721,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -29042,7 +29747,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -29066,10 +29771,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
-          "roster-accommodations.edit:roster-accommodations"
+          "classes.edit-roster:classes#row-*",
+          "roster-accommodations.edit:roster-accommodations#row-*"
         ],
-        "reveal": "roster-accommodations.edit:roster-accommodations",
+        "reveal": "roster-accommodations.edit:roster-accommodations#row-*",
         "needs": [
           "class"
         ]
@@ -29088,10 +29793,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
-          "roster-accommodations.edit:roster-accommodations"
+          "classes.edit-roster:classes#row-*",
+          "roster-accommodations.edit:roster-accommodations#row-*"
         ],
-        "reveal": "roster-accommodations.edit:roster-accommodations",
+        "reveal": "roster-accommodations.edit:roster-accommodations#row-*",
         "needs": [
           "class"
         ]
@@ -29110,11 +29815,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29136,11 +29841,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29162,11 +29867,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29188,11 +29893,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29214,11 +29919,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29240,11 +29945,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29266,11 +29971,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29292,11 +29997,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29318,11 +30023,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29344,11 +30049,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29370,11 +30075,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29396,11 +30101,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29422,11 +30127,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29448,11 +30153,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29474,11 +30179,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29500,11 +30205,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29526,11 +30231,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29552,11 +30257,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29578,11 +30283,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29604,11 +30309,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -29630,11 +30335,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "roster-editor.tab:roster-editor#groups",
-          "roster-groups.edit:roster-groups"
+          "roster-groups.edit:roster-groups#group-1"
         ],
-        "reveal": "roster-groups.edit:roster-groups",
+        "reveal": "roster-groups.edit:roster-groups#group-1",
         "opened_by": [
           "roster-groups.new"
         ],
@@ -31082,9 +31787,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.card-menu"
+          "library-shell.card-menu:quiz#row-*"
         ],
-        "reveal": "library-shell.card-menu"
+        "reveal": "library-shell.card-menu:quiz#row-*"
       }
     ]
   },
@@ -31100,9 +31805,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.card-menu"
+          "library-shell.card-menu:quiz#row-*"
         ],
-        "reveal": "library-shell.card-menu"
+        "reveal": "library-shell.card-menu:quiz#row-*"
       }
     ]
   },
@@ -31118,10 +31823,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.card-menu",
-          "library-shell.card-side-menu"
+          "library-shell.card-menu:quiz#row-*",
+          "library-shell.card-side-menu:quiz#row-1-item-preview"
         ],
-        "reveal": "library-shell.card-side-menu",
+        "reveal": "library-shell.card-side-menu:quiz#row-1-item-preview",
         "opened_by": [
           "quiz-library.card-share-menu:quiz"
         ]
@@ -31204,9 +31909,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.assigned-classes"
+          "library-shell.assigned-classes:quiz#row-*"
         ],
-        "reveal": "library-shell.assigned-classes"
+        "reveal": "library-shell.assigned-classes:quiz#row-*"
       }
     ]
   },
@@ -31261,9 +31966,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.assigned-status"
+          "library-shell.assigned-status:quiz#row-*"
         ],
-        "reveal": "library-shell.assigned-status"
+        "reveal": "library-shell.assigned-status:quiz#row-*"
       }
     ]
   },
@@ -31278,9 +31983,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.archive-menu"
+          "library-shell.archive-menu:quiz#row-*"
         ],
-        "reveal": "library-shell.archive-menu"
+        "reveal": "library-shell.archive-menu:quiz#row-*"
       }
     ]
   },
@@ -31295,9 +32000,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.archive-menu"
+          "library-shell.archive-menu:quiz#row-*"
         ],
-        "reveal": "library-shell.archive-menu"
+        "reveal": "library-shell.archive-menu:quiz#row-*"
       }
     ]
   },
@@ -31312,9 +32017,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.assigned-status"
+          "library-shell.assigned-status:quiz#row-*"
         ],
-        "reveal": "library-shell.assigned-status"
+        "reveal": "library-shell.assigned-status:quiz#row-*"
       }
     ]
   },
@@ -31344,9 +32049,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.assigned-status"
+          "library-shell.assigned-status:quiz#row-*"
         ],
-        "reveal": "library-shell.assigned-status"
+        "reveal": "library-shell.assigned-status:quiz#row-*"
       }
     ]
   },
@@ -31376,9 +32081,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.assigned-publish"
+          "library-shell.assigned-publish:quiz#row-*"
         ],
-        "reveal": "library-shell.assigned-publish"
+        "reveal": "library-shell.assigned-publish:quiz#row-*"
       }
     ]
   },
@@ -31392,7 +32097,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.assigned-status",
+          "library-shell.assigned-status:quiz#row-*",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -31409,7 +32114,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.assigned-status",
+          "library-shell.assigned-status:quiz#row-*",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -31426,7 +32131,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.assigned-status",
+          "library-shell.assigned-status:quiz#row-*",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -31444,7 +32149,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.assigned-status",
+          "library-shell.assigned-status:quiz#row-*",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -31481,9 +32186,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.assigned-bulk-action"
+          "library-shell.assigned-bulk-action:quiz#merge"
         ],
-        "reveal": "library-shell.assigned-bulk-action"
+        "reveal": "library-shell.assigned-bulk-action:quiz#merge"
       }
     ]
   },
@@ -31497,9 +32202,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.assigned-bulk-action"
+          "library-shell.assigned-bulk-action:quiz#merge"
         ],
-        "reveal": "library-shell.assigned-bulk-action"
+        "reveal": "library-shell.assigned-bulk-action:quiz#merge"
       }
     ]
   },
@@ -31514,9 +32219,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.assigned-bulk-action"
+          "library-shell.assigned-bulk-action:quiz#merge"
         ],
-        "reveal": "library-shell.assigned-bulk-action"
+        "reveal": "library-shell.assigned-bulk-action:quiz#merge"
       }
     ]
   },
@@ -31532,9 +32237,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.assigned-classes"
+          "library-shell.assigned-classes:quiz#row-*"
         ],
-        "reveal": "library-shell.assigned-classes"
+        "reveal": "library-shell.assigned-classes:quiz#row-*"
       }
     ]
   },
@@ -31810,7 +32515,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "destructive": true,
     "persists": true,
-    "key_pattern": "[a-z-]+#(close|move-to-done|publish|delete)",
+    "key_pattern": "[a-z-]+#(close|move-to-done|publish|merge|delete)",
     "key_hint": "quiz#delete is Delete for the picked quizzes",
     "routes": [
       {
@@ -33027,7 +33732,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "classes.support-staff:classes"
+          "classes.support-staff:classes#row-*"
         ],
         "needs": [
           "class"
@@ -33046,7 +33751,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "classes.support-staff:classes"
+          "classes.support-staff:classes#row-*"
         ],
         "needs": [
           "class"
@@ -33065,7 +33770,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "classes.support-staff:classes"
+          "classes.support-staff:classes#row-*"
         ],
         "needs": [
           "class"
@@ -33084,7 +33789,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "classes.support-staff:classes"
+          "classes.support-staff:classes#row-*"
         ],
         "needs": [
           "class"
@@ -33103,7 +33808,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "classes.support-staff:classes"
+          "classes.support-staff:classes#row-*"
         ],
         "needs": [
           "class"
@@ -33124,7 +33829,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "classes.support-staff:classes"
+          "classes.support-staff:classes#row-*"
         ],
         "needs": [
           "class"
@@ -33144,7 +33849,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "classes.support-staff:classes"
+          "classes.support-staff:classes#row-*"
         ],
         "needs": [
           "class"
@@ -33163,7 +33868,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "classes.support-staff:classes"
+          "classes.support-staff:classes#row-*"
         ],
         "needs": [
           "class"
@@ -33184,7 +33889,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "classes.support-staff:classes"
+          "classes.support-staff:classes#row-*"
         ],
         "needs": [
           "class"
@@ -33205,7 +33910,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "classes.support-staff:classes"
+          "classes.support-staff:classes#row-*"
         ],
         "needs": [
           "class"
@@ -33227,7 +33932,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "classes.support-staff:classes"
+          "classes.support-staff:classes#row-*"
         ],
         "needs": [
           "class"
@@ -33249,7 +33954,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "classes.support-staff:classes"
+          "classes.support-staff:classes#row-*"
         ],
         "needs": [
           "class"
@@ -33268,7 +33973,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "classes.support-staff:classes"
+          "classes.support-staff:classes#row-*"
         ],
         "needs": [
           "class"
@@ -33288,7 +33993,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "classes.support-staff:classes"
+          "classes.support-staff:classes#row-*"
         ],
         "needs": [
           "class"
@@ -33343,9 +34048,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.link-classroom:classes"
+          "classes.link-classroom:classes#row-*"
         ],
-        "reveal": "classes.link-classroom:classes"
+        "reveal": "classes.link-classroom:classes#row-*"
       }
     ]
   },
@@ -33399,9 +34104,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.actions-menu:plcs"
+          "plcs.actions-menu:plcs#row-*"
         ],
-        "reveal": "plcs.actions-menu:plcs"
+        "reveal": "plcs.actions-menu:plcs#row-*"
       }
     ]
   },
@@ -33418,9 +34123,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.actions-menu:plcs"
+          "plcs.actions-menu:plcs#row-*"
         ],
-        "reveal": "plcs.actions-menu:plcs"
+        "reveal": "plcs.actions-menu:plcs#row-*"
       }
     ]
   },
@@ -33437,9 +34142,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.actions-menu:plcs"
+          "plcs.actions-menu:plcs#row-*"
         ],
-        "reveal": "plcs.actions-menu:plcs"
+        "reveal": "plcs.actions-menu:plcs#row-*"
       }
     ]
   },
@@ -33527,7 +34232,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -33547,7 +34252,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#members"
         ],
         "needs": [
@@ -33568,7 +34273,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.goal.add"
         ],
@@ -33591,7 +34296,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -33611,7 +34316,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -33633,7 +34338,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -33986,6 +34691,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "admin-plc.recovery-reassign",
     "label": "Recovery reassign button in the PLC admin tools",
     "scope": "field",
+    "row_wildcard": true,
     "routes": [
       {
         "surface": "admin.plc-resources",
@@ -34031,9 +34737,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#plc-resources",
-          "admin-plc.recovery-reassign:plc"
+          "admin-plc.recovery-reassign:plc#row-*"
         ],
-        "reveal": "admin-plc.recovery-reassign:plc",
+        "reveal": "admin-plc.recovery-reassign:plc#row-*",
         "needs": [
           "admin"
         ]
@@ -34053,9 +34759,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#plc-resources",
-          "admin-plc.recovery-reassign:plc"
+          "admin-plc.recovery-reassign:plc#row-*"
         ],
-        "reveal": "admin-plc.recovery-reassign:plc",
+        "reveal": "admin-plc.recovery-reassign:plc#row-*",
         "needs": [
           "admin"
         ]
@@ -34074,9 +34780,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#plc-resources",
-          "admin-plc.recovery-reassign:plc"
+          "admin-plc.recovery-reassign:plc#row-*"
         ],
-        "reveal": "admin-plc.recovery-reassign:plc",
+        "reveal": "admin-plc.recovery-reassign:plc#row-*",
         "needs": [
           "admin"
         ]
@@ -34342,7 +35048,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity",
           "plc-video.tab:plc#inProgress",
@@ -34359,9 +35065,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.menu:plc",
+          "plc-assessments.menu:plc#row-*",
           "plc-assessments.menu-item:plc#import"
         ],
         "needs": [
@@ -34375,10 +35081,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity",
-          "plc-video.import:plc"
+          "plc-video.import:plc#row-*"
         ],
         "needs": [
           "plc",
@@ -34399,7 +35105,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs"
+          "plcs.open-plc:plcs#row-*"
         ],
         "needs": [
           "plc"
@@ -34606,9 +35312,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.menu:plc",
+          "plc-assessments.menu:plc#row-*",
           "plc-assessments.menu-item:plc#print-teammate"
         ],
         "needs": [
@@ -34632,9 +35338,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.menu:plc",
+          "plc-assessments.menu:plc#row-*",
           "plc-assessments.menu-item:plc#print-teammate"
         ],
         "needs": [
@@ -34658,9 +35364,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.menu:plc",
+          "plc-assessments.menu:plc#row-*",
           "plc-assessments.menu-item:plc#print-teammate"
         ],
         "needs": [
@@ -34683,9 +35389,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.menu:plc",
+          "plc-assessments.menu:plc#row-*",
           "plc-assessments.menu-item:plc#print-teammate"
         ],
         "needs": [
@@ -34707,9 +35413,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.menu:plc",
+          "plc-assessments.menu:plc#row-*",
           "plc-assessments.menu-item:plc#print-teammate"
         ],
         "needs": [
@@ -34731,9 +35437,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.menu:plc",
+          "plc-assessments.menu:plc#row-*",
           "plc-assessments.menu-item:plc#print-teammate"
         ],
         "needs": [
@@ -34756,9 +35462,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.menu:plc",
+          "plc-assessments.menu:plc#row-*",
           "plc-assessments.menu-item:plc#print-teammate"
         ],
         "needs": [
@@ -34780,9 +35486,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.menu:plc",
+          "plc-assessments.menu:plc#row-*",
           "plc-assessments.menu-item:plc#print-teammate"
         ],
         "needs": [
@@ -34804,9 +35510,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.menu:plc",
+          "plc-assessments.menu:plc#row-*",
           "plc-assessments.menu-item:plc#print-teammate"
         ],
         "needs": [
@@ -34829,9 +35535,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.menu:plc",
+          "plc-assessments.menu:plc#row-*",
           "plc-assessments.menu-item:plc#print-teammate"
         ],
         "needs": [
@@ -34856,9 +35562,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.open:plc"
+          "plc-assessments.open:plc#row-*"
         ],
         "needs": [
           "plc",
@@ -34878,9 +35584,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.open:plc"
+          "plc-assessments.open:plc#row-*"
         ],
         "needs": [
           "plc",
@@ -34900,9 +35606,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.open:plc"
+          "plc-assessments.open:plc#row-*"
         ],
         "needs": [
           "plc",
@@ -34922,9 +35628,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.open:plc"
+          "plc-assessments.open:plc#row-*"
         ],
         "needs": [
           "plc",
@@ -34946,7 +35652,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -34968,7 +35674,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -34990,7 +35696,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -35013,7 +35719,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -35036,7 +35742,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -35067,11 +35773,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.menu:plc"
+          "plc-assessments.menu:plc#row-*"
         ],
-        "reveal": "plc-assessments.menu:plc",
+        "reveal": "plc-assessments.menu:plc#row-*",
         "needs": [
           "plc"
         ]
@@ -35092,11 +35798,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.menu:plc"
+          "plc-assessments.menu:plc#row-*"
         ],
-        "reveal": "plc-assessments.menu:plc",
+        "reveal": "plc-assessments.menu:plc#row-*",
         "needs": [
           "plc"
         ]
@@ -35117,11 +35823,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.menu:plc"
+          "plc-assessments.menu:plc#row-*"
         ],
-        "reveal": "plc-assessments.menu:plc",
+        "reveal": "plc-assessments.menu:plc#row-*",
         "needs": [
           "plc"
         ]
@@ -35140,7 +35846,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -35161,7 +35867,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -35181,7 +35887,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -35201,7 +35907,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -35221,7 +35927,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -35241,7 +35947,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -35264,7 +35970,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#members"
         ],
         "needs": [
@@ -35286,7 +35992,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#members"
         ],
         "needs": [
@@ -35308,7 +36014,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#members"
         ],
         "needs": [
@@ -35329,7 +36035,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#members"
         ],
         "needs": [
@@ -35351,7 +36057,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#members"
         ],
         "needs": [
@@ -35372,7 +36078,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#members"
         ],
         "needs": [
@@ -35397,7 +36103,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -35417,7 +36123,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -35438,7 +36144,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs",
           "plc-notes.new-menu"
         ],
@@ -35462,7 +36168,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -35484,7 +36190,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -35505,7 +36211,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -35525,7 +36231,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -35546,7 +36252,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -35566,7 +36272,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -35587,7 +36293,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -35607,7 +36313,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -35627,7 +36333,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -35647,7 +36353,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -35667,7 +36373,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#flashcards"
         ],
@@ -35689,7 +36395,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#flashcards"
         ],
@@ -35712,7 +36418,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#flashcards"
         ],
@@ -35734,7 +36440,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#flashcards"
         ],
@@ -35755,7 +36461,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -35775,7 +36481,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -35795,7 +36501,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -35816,7 +36522,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#bank"
         ],
@@ -35840,7 +36546,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#bank"
         ],
@@ -35864,7 +36570,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#bank"
         ],
@@ -35886,7 +36592,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#rubric"
         ],
@@ -35910,7 +36616,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#rubric"
         ],
@@ -35934,7 +36640,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#rubric"
         ],
@@ -35957,7 +36663,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#sharedBoards"
         ],
         "needs": [
@@ -35978,7 +36684,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity"
         ],
@@ -36002,7 +36708,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity"
         ],
@@ -36025,7 +36731,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity"
         ],
@@ -36048,7 +36754,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity"
         ],
@@ -36072,7 +36778,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity"
         ],
@@ -36093,7 +36799,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity"
         ],
@@ -36115,7 +36821,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity"
         ],
@@ -36190,7 +36896,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs",
           "plc-notes.new-menu",
           "plc-notes.new-menu-item:plc#doc"
@@ -36213,7 +36919,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs",
           "plc-notes.new-menu",
           "plc-notes.new-menu-item:plc#doc"
@@ -36236,7 +36942,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs",
           "plc-notes.new-menu",
           "plc-notes.new-menu-item:plc#doc"
@@ -36259,7 +36965,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs",
           "plc-notes.new-menu",
           "plc-notes.new-menu-item:plc#doc"
@@ -36283,7 +36989,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs",
           "plc-notes.new-menu",
           "plc-notes.new-menu-item:plc#doc"
@@ -36307,7 +37013,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.goal.add"
         ],
@@ -36329,7 +37035,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.goal.add"
         ],
@@ -36352,7 +37058,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.goal.add"
         ],
@@ -36374,7 +37080,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.goal.add"
         ],
@@ -36396,7 +37102,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.goal.add"
         ],
@@ -36418,7 +37124,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.goal.add"
         ],
@@ -36442,7 +37148,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.goal.add"
         ],
@@ -36466,7 +37172,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.goal.add"
         ],
@@ -36489,7 +37195,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.goal.add"
         ],
@@ -36511,7 +37217,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.goal.add"
         ],
@@ -36533,7 +37239,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.goal.add"
         ],
@@ -36555,7 +37261,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs"
+          "plcs.open-plc:plcs#row-*"
         ],
         "needs": [
           "plc"
@@ -36620,7 +37326,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -36641,7 +37347,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -36662,7 +37368,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -36683,9 +37389,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.open:plc"
+          "plc-assessments.open:plc#row-*"
         ],
         "needs": [
           "plc",
@@ -36706,9 +37412,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.open:plc"
+          "plc-assessments.open:plc#row-*"
         ],
         "needs": [
           "plc",
@@ -36729,7 +37435,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -36753,7 +37459,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -36776,7 +37482,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -36799,7 +37505,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -36822,7 +37528,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -36845,7 +37551,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -36865,7 +37571,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -36886,7 +37592,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -36908,7 +37614,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -36934,7 +37640,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -36954,7 +37660,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -36974,7 +37680,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -36994,7 +37700,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -37016,7 +37722,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs",
           "plc-notes.review-open"
         ],
@@ -37039,7 +37745,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs",
           "plc-notes.review-open"
         ],
@@ -37062,7 +37768,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs",
           "plc-notes.review-open"
         ],
@@ -37085,7 +37791,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs",
           "plc-notes.review-open"
         ],
@@ -37109,7 +37815,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs",
           "plc-notes.review-open"
         ],
@@ -37131,7 +37837,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -37152,7 +37858,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -37172,7 +37878,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -37192,7 +37898,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -37213,7 +37919,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -37234,7 +37940,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -37255,7 +37961,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -37275,7 +37981,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -37298,7 +38004,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -37318,7 +38024,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -37338,7 +38044,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -37359,7 +38065,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -37380,7 +38086,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -37400,7 +38106,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#resources"
         ],
         "needs": [
@@ -37426,7 +38132,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#resources",
           "plc-resources.add-link"
         ],
@@ -37449,7 +38155,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#resources",
           "plc-resources.add-link"
         ],
@@ -37473,7 +38179,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#resources",
           "plc-resources.add-link"
         ],
@@ -37497,7 +38203,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#resources"
         ],
         "needs": [
@@ -37519,7 +38225,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#resources"
         ],
         "needs": [
@@ -37542,7 +38248,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#resources"
         ],
         "needs": [
@@ -37563,7 +38269,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs"
+          "plcs.open-plc:plcs#row-*"
         ],
         "needs": [
           "plc"
@@ -37584,7 +38290,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs"
+          "plcs.open-plc:plcs#row-*"
         ],
         "needs": [
           "plc"
@@ -37606,7 +38312,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs"
+          "plcs.open-plc:plcs#row-*"
         ],
         "needs": [
           "plc"
@@ -37627,7 +38333,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37647,7 +38353,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37670,7 +38376,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37690,7 +38396,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37712,7 +38418,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37732,7 +38438,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37753,7 +38459,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37774,7 +38480,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37795,7 +38501,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37816,7 +38522,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37837,7 +38543,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37858,7 +38564,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37880,7 +38586,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37901,7 +38607,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37922,7 +38628,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37943,7 +38649,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37964,7 +38670,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -37985,7 +38691,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -38010,7 +38716,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -38032,7 +38738,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets"
         ],
         "needs": [
@@ -38053,7 +38759,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -38074,7 +38780,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -38094,7 +38800,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -38115,7 +38821,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -38135,7 +38841,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -38155,7 +38861,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -38175,7 +38881,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -38195,7 +38901,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -38215,7 +38921,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -38235,7 +38941,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -38256,7 +38962,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -38277,7 +38983,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -38300,7 +39006,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings",
           "plc-settings.trash-toggle"
         ],
@@ -38350,7 +39056,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity",
           "plc-video.tab:plc#inProgress"
@@ -38372,7 +39078,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity",
           "plc-video.tab:plc#inProgress"
@@ -38395,7 +39101,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity",
           "plc-video.tab:plc#inProgress"
@@ -38417,7 +39123,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity",
           "plc-video.tab:plc#inProgress"
@@ -38440,7 +39146,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -38461,7 +39167,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -38481,7 +39187,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -38502,10 +39208,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity",
-          "plc-video.version-history:plc"
+          "plc-video.version-history:plc#row-*"
         ],
         "needs": [
           "plc",
@@ -38527,10 +39233,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity",
-          "plc-video.version-history:plc"
+          "plc-video.version-history:plc#row-*"
         ],
         "needs": [
           "plc",
@@ -38552,10 +39258,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity",
-          "plc-video.version-history:plc"
+          "plc-video.version-history:plc#row-*"
         ],
         "needs": [
           "plc",
@@ -38576,9 +39282,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring",
+          "teams.tracker.open-workspace:teams-mentoring#row-*",
           "teams.workspace.add-doc"
         ],
         "reveal": "teams.workspace.add-doc",
@@ -38672,9 +39378,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring",
+          "teams.tracker.open-workspace:teams-mentoring#row-*",
           "teams.workspace.new-check-in"
         ],
         "reveal": "teams.workspace.new-check-in",
@@ -38695,7 +39401,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -38722,7 +39428,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -38747,7 +39453,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.shell.whats-new"
         ],
@@ -38770,7 +39476,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.menu.edit-layout"
         ],
@@ -38792,7 +39498,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.menu.edit-layout"
         ],
@@ -38814,7 +39520,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.menu.edit-layout"
         ],
@@ -38836,7 +39542,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.menu.edit-layout"
         ],
@@ -38859,7 +39565,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#programHub"
         ],
         "needs": [
@@ -38880,7 +39586,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
           "teams.mentoring.post-task"
         ],
@@ -38901,7 +39607,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#resources"
         ],
         "needs": [
@@ -38922,7 +39628,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.data.tag-questions"
         ],
@@ -38944,7 +39650,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.data.tag-questions"
         ],
@@ -38977,7 +39683,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace"
         ],
         "needs": [
@@ -38997,7 +39703,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -39107,9 +39813,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring",
+          "teams.tracker.open-workspace:teams-mentoring#row-*",
           "teams.workspace.add-doc"
         ],
         "reveal": "teams.workspace.add-doc",
@@ -39131,9 +39837,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring",
+          "teams.tracker.open-workspace:teams-mentoring#row-*",
           "teams.workspace.add-doc"
         ],
         "reveal": "teams.workspace.add-doc",
@@ -39156,9 +39862,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring",
+          "teams.tracker.open-workspace:teams-mentoring#row-*",
           "teams.workspace.add-doc"
         ],
         "reveal": "teams.workspace.add-doc",
@@ -39180,9 +39886,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring",
+          "teams.tracker.open-workspace:teams-mentoring#row-*",
           "teams.workspace.add-doc"
         ],
         "reveal": "teams.workspace.add-doc",
@@ -39461,7 +40167,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -39483,7 +40189,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -39568,7 +40274,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -39589,7 +40295,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -39609,7 +40315,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -39630,9 +40336,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring",
+          "teams.tracker.open-workspace:teams-mentoring#row-*",
           "teams.workspace.new-check-in"
         ],
         "reveal": "teams.workspace.new-check-in",
@@ -39654,9 +40360,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring",
+          "teams.tracker.open-workspace:teams-mentoring#row-*",
           "teams.workspace.new-check-in"
         ],
         "reveal": "teams.workspace.new-check-in",
@@ -39679,9 +40385,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring",
+          "teams.tracker.open-workspace:teams-mentoring#row-*",
           "teams.workspace.new-check-in"
         ],
         "reveal": "teams.workspace.new-check-in",
@@ -39703,9 +40409,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring",
+          "teams.tracker.open-workspace:teams-mentoring#row-*",
           "teams.workspace.new-check-in"
         ],
         "reveal": "teams.workspace.new-check-in",
@@ -39726,7 +40432,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -39746,7 +40452,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -39766,7 +40472,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -39786,7 +40492,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -39808,7 +40514,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -39828,7 +40534,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -39848,7 +40554,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -39868,7 +40574,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -39888,7 +40594,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#home"
         ],
         "needs": [
@@ -39908,7 +40614,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#home"
         ],
         "needs": [
@@ -39928,7 +40634,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#home"
         ],
         "needs": [
@@ -39949,7 +40655,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -39969,7 +40675,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -39989,7 +40695,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -40009,7 +40715,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -40031,7 +40737,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -40053,7 +40759,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -40076,7 +40782,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -40098,7 +40804,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -40121,7 +40827,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -40143,7 +40849,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -40163,7 +40869,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -40183,7 +40889,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -40203,7 +40909,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -40224,9 +40930,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring"
+          "teams.tracker.open-workspace:teams-mentoring#row-*"
         ],
         "needs": [
           "plc"
@@ -40246,9 +40952,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring"
+          "teams.tracker.open-workspace:teams-mentoring#row-*"
         ],
         "needs": [
           "plc"
@@ -40268,7 +40974,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.shell.whats-new"
         ],
@@ -40292,7 +40998,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.shell.whats-new"
         ],
@@ -40315,7 +41021,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -40335,7 +41041,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -40356,7 +41062,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -40376,7 +41082,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -40402,7 +41108,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -40422,7 +41128,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -40447,7 +41153,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#hub"
         ],
         "needs": [
@@ -40473,7 +41179,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview"
         ],
         "needs": [
@@ -40499,7 +41205,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.menu.edit-layout"
         ],
@@ -40521,7 +41227,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.menu.edit-layout"
         ],
@@ -40556,7 +41262,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.menu.edit-layout"
         ],
@@ -40578,7 +41284,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.menu.edit-layout"
         ],
@@ -40600,7 +41306,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.menu.edit-layout",
           "teams.layout.reset-to-default"
@@ -40625,7 +41331,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.menu.edit-layout",
           "teams.layout.reset-to-default"
@@ -40649,7 +41355,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.menu.edit-layout"
         ],
@@ -40672,7 +41378,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.menu.edit-layout"
         ],
@@ -40693,7 +41399,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu"
         ],
         "needs": [
@@ -40714,7 +41420,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "plc-home.members-avatars"
         ],
@@ -40736,7 +41442,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#programHub"
         ],
         "needs": [
@@ -40756,7 +41462,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#programHub"
         ],
         "needs": [
@@ -40776,7 +41482,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#programHub"
         ],
         "needs": [
@@ -40789,7 +41495,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace"
         ],
         "needs": [
@@ -40810,7 +41516,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu"
         ],
         "needs": [
@@ -40831,7 +41537,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu"
         ],
         "needs": [
@@ -40852,7 +41558,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu"
         ],
         "needs": [
@@ -40876,7 +41582,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "teams.shell.team-menu",
           "teams.shell.my-items"
         ],
@@ -40915,7 +41621,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -40937,7 +41643,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -40959,7 +41665,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -40996,7 +41702,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -41018,7 +41724,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -41040,7 +41746,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -41062,7 +41768,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -41084,7 +41790,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -41106,7 +41812,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#docs"
         ],
         "needs": [
@@ -41307,7 +42013,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -41330,7 +42036,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -41350,7 +42056,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -41370,7 +42076,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -41392,7 +42098,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#settings"
         ],
         "needs": [
@@ -41413,7 +42119,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
           "teams.mentoring.post-task"
         ],
@@ -41435,7 +42141,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
           "teams.mentoring.post-task"
         ],
@@ -41457,7 +42163,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
           "teams.mentoring.post-task"
         ],
@@ -41479,7 +42185,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
           "teams.mentoring.post-task"
         ],
@@ -41502,7 +42208,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
           "teams.mentoring.post-task"
         ],
@@ -41525,7 +42231,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
           "teams.mentoring.post-task"
         ],
@@ -41547,7 +42253,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
           "teams.mentoring.post-task"
         ],
@@ -41569,7 +42275,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
           "teams.mentoring.post-task"
         ],
@@ -41591,7 +42297,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs"
+          "plcs.open-plc:plcs#row-*"
         ],
         "needs": [
           "plc"
@@ -41611,7 +42317,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs"
+          "plcs.open-plc:plcs#row-*"
         ],
         "needs": [
           "plc"
@@ -41631,7 +42337,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs"
+          "plcs.open-plc:plcs#row-*"
         ],
         "needs": [
           "plc"
@@ -41651,7 +42357,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs"
+          "plcs.open-plc:plcs#row-*"
         ],
         "needs": [
           "plc"
@@ -41671,7 +42377,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs"
+          "plcs.open-plc:plcs#row-*"
         ],
         "needs": [
           "plc"
@@ -41691,7 +42397,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.data.tag-questions"
         ],
@@ -41713,7 +42419,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.data.tag-questions"
         ],
@@ -41737,7 +42443,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.data.tag-questions"
         ],
@@ -41759,7 +42465,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.data.tag-questions"
         ],
@@ -41781,7 +42487,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.data.tag-questions"
         ],
@@ -41803,7 +42509,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.data.tag-questions"
         ],
@@ -41825,7 +42531,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.data.tag-questions"
         ],
@@ -41848,7 +42554,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.data.tag-questions"
         ],
@@ -41870,7 +42576,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#dataOverview",
           "teams.data.tag-questions"
         ],
@@ -41980,7 +42686,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace"
         ],
         "needs": [
@@ -42002,7 +42708,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace"
         ],
         "needs": [
@@ -42022,7 +42728,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace"
         ],
         "needs": [
@@ -42042,7 +42748,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42062,7 +42768,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42082,7 +42788,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42102,7 +42808,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42123,7 +42829,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42143,7 +42849,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42164,7 +42870,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42184,7 +42890,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42204,7 +42910,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42227,7 +42933,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42250,7 +42956,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42273,7 +42979,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42295,7 +43001,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42317,7 +43023,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42339,7 +43045,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42363,7 +43069,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42386,7 +43092,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42408,7 +43114,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42430,7 +43136,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#updates"
         ],
         "needs": [
@@ -42479,9 +43185,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring"
+          "teams.tracker.open-workspace:teams-mentoring#row-*"
         ],
         "needs": [
           "plc"
@@ -42500,9 +43206,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring",
+          "teams.tracker.open-workspace:teams-mentoring#row-*",
           "teams.workspace.add-action-item"
         ],
         "reveal": "teams.workspace.add-action-item",
@@ -42523,9 +43229,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring",
+          "teams.tracker.open-workspace:teams-mentoring#row-*",
           "teams.workspace.add-action-item"
         ],
         "reveal": "teams.workspace.add-action-item",
@@ -42547,9 +43253,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring",
+          "teams.tracker.open-workspace:teams-mentoring#row-*",
           "teams.workspace.add-action-item"
         ],
         "reveal": "teams.workspace.add-action-item",
@@ -42570,9 +43276,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring",
+          "teams.tracker.open-workspace:teams-mentoring#row-*",
           "teams.workspace.add-action-item"
         ],
         "reveal": "teams.workspace.add-action-item",
@@ -42593,9 +43299,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring"
+          "teams.tracker.open-workspace:teams-mentoring#row-*"
         ],
         "needs": [
           "plc"
@@ -42614,9 +43320,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring"
+          "teams.tracker.open-workspace:teams-mentoring#row-*"
         ],
         "needs": [
           "plc"
@@ -42635,9 +43341,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring"
+          "teams.tracker.open-workspace:teams-mentoring#row-*"
         ],
         "needs": [
           "plc"
@@ -42656,9 +43362,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring"
+          "teams.tracker.open-workspace:teams-mentoring#row-*"
         ],
         "needs": [
           "plc"
@@ -42679,9 +43385,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring"
+          "teams.tracker.open-workspace:teams-mentoring#row-*"
         ],
         "needs": [
           "plc"
@@ -42702,9 +43408,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring"
+          "teams.tracker.open-workspace:teams-mentoring#row-*"
         ],
         "needs": [
           "plc"
@@ -42725,9 +43431,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring"
+          "teams.tracker.open-workspace:teams-mentoring#row-*"
         ],
         "needs": [
           "plc"
@@ -42749,9 +43455,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring"
+          "teams.tracker.open-workspace:teams-mentoring#row-*"
         ],
         "needs": [
           "plc"
@@ -42772,9 +43478,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#workspace",
-          "teams.tracker.open-workspace:teams-mentoring"
+          "teams.tracker.open-workspace:teams-mentoring#row-*"
         ],
         "needs": [
           "plc"
@@ -43464,7 +44170,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -43582,9 +44288,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.secondary-action"
+          "library-shell.secondary-action:quiz#row-1"
         ],
-        "reveal": "library-shell.secondary-action"
+        "reveal": "library-shell.secondary-action:quiz#row-1"
       }
     ]
   },
@@ -43598,9 +44304,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.new"
+          "library-shell.new:quiz"
         ],
-        "reveal": "library-shell.new"
+        "reveal": "library-shell.new:quiz"
       }
     ]
   },
@@ -43827,7 +44533,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "board-actions.help",
           "help-center.tab:help#guides",
-          "help-center.guides.item:help"
+          "help-center.guides.item:help#row-1"
         ]
       }
     ]
@@ -43844,7 +44550,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "board-actions.help",
           "help-center.tab:help#guides",
-          "help-center.guides.item:help"
+          "help-center.guides.item:help#row-1"
         ]
       }
     ]
@@ -43861,7 +44567,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "board-actions.help",
           "help-center.tab:help#guides",
-          "help-center.guides.item:help"
+          "help-center.guides.item:help#row-1"
         ]
       }
     ]
@@ -43988,7 +44694,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "board-actions.help",
           "help-center.tab:help#guides",
-          "help-center.guides.item:help"
+          "help-center.guides.item:help#row-1"
         ]
       }
     ]
@@ -46665,6 +47371,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "panel": true,
     "destructive": true,
+    "row_list": "admin-announcements",
     "routes": [
       {
         "surface": "admin.announcements",
@@ -46691,9 +47398,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#announcements",
-          "admin.announcements.delete:admin"
+          "admin.announcements.delete:admin#row-1"
         ],
-        "reveal": "admin.announcements.delete:admin",
+        "reveal": "admin.announcements.delete:admin#row-1",
         "needs": [
           "admin"
         ]
@@ -46714,9 +47421,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#announcements",
-          "admin.announcements.delete:admin"
+          "admin.announcements.delete:admin#row-1"
         ],
-        "reveal": "admin.announcements.delete:admin",
+        "reveal": "admin.announcements.delete:admin#row-1",
         "needs": [
           "admin"
         ]
@@ -47365,9 +48072,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#announcements",
-          "admin.announcements.poll-results:admin"
+          "admin.announcements.poll-results:admin#row-*"
         ],
-        "reveal": "admin.announcements.poll-results:admin",
+        "reveal": "admin.announcements.poll-results:admin#row-*",
         "needs": [
           "admin"
         ]
@@ -47379,6 +48086,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "View poll results button on an announcement row",
     "scope": "field",
     "panel": true,
+    "row_wildcard": true,
     "routes": [
       {
         "surface": "admin.announcements",
@@ -47405,9 +48113,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#announcements",
-          "admin.announcements.poll-results:admin"
+          "admin.announcements.poll-results:admin#row-*"
         ],
-        "reveal": "admin.announcements.poll-results:admin",
+        "reveal": "admin.announcements.poll-results:admin#row-*",
         "needs": [
           "admin"
         ]
@@ -49747,6 +50455,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Edit button in a short link row",
     "scope": "field",
     "panel": true,
+    "row_wildcard": true,
     "routes": [
       {
         "surface": "admin.links",
@@ -49773,9 +50482,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#links",
-          "admin.links.edit:admin"
+          "admin.links.edit:admin#row-*"
         ],
-        "reveal": "admin.links.edit:admin",
+        "reveal": "admin.links.edit:admin#row-*",
         "needs": [
           "admin"
         ]
@@ -49794,9 +50503,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#links",
-          "admin.links.edit:admin"
+          "admin.links.edit:admin#row-*"
         ],
-        "reveal": "admin.links.edit:admin",
+        "reveal": "admin.links.edit:admin#row-*",
         "needs": [
           "admin"
         ]
@@ -49815,9 +50524,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#links",
-          "admin.links.edit:admin"
+          "admin.links.edit:admin#row-*"
         ],
-        "reveal": "admin.links.edit:admin",
+        "reveal": "admin.links.edit:admin#row-*",
         "needs": [
           "admin"
         ]
@@ -49837,9 +50546,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#links",
-          "admin.links.edit:admin"
+          "admin.links.edit:admin#row-*"
         ],
-        "reveal": "admin.links.edit:admin",
+        "reveal": "admin.links.edit:admin#row-*",
         "needs": [
           "admin"
         ]
@@ -49877,9 +50586,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#links",
-          "admin.links.edit:admin"
+          "admin.links.edit:admin#row-*"
         ],
-        "reveal": "admin.links.edit:admin",
+        "reveal": "admin.links.edit:admin#row-*",
         "needs": [
           "admin"
         ]
@@ -63812,9 +64521,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-rename:miniApp"
+          "mini-app.session-rename:miniApp#row-1"
         ],
-        "reveal": "mini-app.session-rename:miniApp",
+        "reveal": "mini-app.session-rename:miniApp#row-1",
         "needs": [
           "library-item",
           "widget-on-stage"
@@ -63835,9 +64544,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-rename:miniApp"
+          "mini-app.session-rename:miniApp#row-1"
         ],
-        "reveal": "mini-app.session-rename:miniApp",
+        "reveal": "mini-app.session-rename:miniApp#row-1",
         "needs": [
           "library-item",
           "widget-on-stage"
@@ -63959,9 +64668,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-end:miniApp"
+          "mini-app.session-end:miniApp#row-1"
         ],
-        "reveal": "mini-app.session-end:miniApp",
+        "reveal": "mini-app.session-end:miniApp#row-1",
         "needs": [
           "library-item",
           "widget-on-stage"
@@ -64175,7 +64884,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-submissions:miniApp"
+          "mini-app.session-submissions:miniApp#row-1"
         ],
         "needs": [
           "student-data",
@@ -64197,7 +64906,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-submissions:miniApp"
+          "mini-app.session-submissions:miniApp#row-1"
         ],
         "needs": [
           "student-data",
@@ -64390,7 +65099,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-submissions:miniApp"
+          "mini-app.session-submissions:miniApp#row-1"
         ],
         "needs": [
           "student-data",
@@ -64412,7 +65121,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "mini-app.card-run:miniApp",
           "mini-app.toolbar-sessions:miniApp",
-          "mini-app.session-submissions:miniApp"
+          "mini-app.session-submissions:miniApp#row-1"
         ],
         "needs": [
           "student-data",
@@ -66112,7 +66821,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity",
           "plc-video.cta"
@@ -66136,7 +66845,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity",
           "plc-video.cta"
@@ -67509,7 +68218,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -67569,7 +68278,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -67589,7 +68298,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -67708,6 +68417,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "web-tours.edit",
     "label": "Edit button for a web tour on the Web tours page",
     "scope": "field",
+    "row_wildcard": true,
     "routes": [
       {
         "surface": "board.web-tours-page",
@@ -67774,6 +68484,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "web-tours.copy-link",
     "label": "Share button for a web tour on the Web tours page",
     "scope": "field",
+    "row_wildcard": true,
     "routes": [
       {
         "surface": "board.web-tours-page",
@@ -67797,9 +68508,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "page",
         "url": "/web-tours",
         "path": [
-          "web-tours.copy-link:web-tours"
+          "web-tours.copy-link:web-tours#row-*"
         ],
-        "reveal": "web-tours.copy-link:web-tours",
+        "reveal": "web-tours.copy-link:web-tours#row-*",
         "needs": [
           "admin"
         ]
@@ -67817,9 +68528,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "page",
         "url": "/web-tours",
         "path": [
-          "web-tours.copy-link:web-tours"
+          "web-tours.copy-link:web-tours#row-*"
         ],
-        "reveal": "web-tours.copy-link:web-tours",
+        "reveal": "web-tours.copy-link:web-tours#row-*",
         "needs": [
           "admin"
         ]
@@ -67837,9 +68548,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "page",
         "url": "/web-tours",
         "path": [
-          "web-tours.copy-link:web-tours"
+          "web-tours.copy-link:web-tours#row-*"
         ],
-        "reveal": "web-tours.copy-link:web-tours",
+        "reveal": "web-tours.copy-link:web-tours#row-*",
         "needs": [
           "admin"
         ]
@@ -67889,9 +68600,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "page",
         "url": "/web-tours",
         "path": [
-          "web-tours.copy-link:web-tours"
+          "web-tours.copy-link:web-tours#row-*"
         ],
-        "reveal": "web-tours.copy-link:web-tours",
+        "reveal": "web-tours.copy-link:web-tours#row-*",
         "needs": [
           "admin"
         ]
@@ -68076,7 +68787,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -68116,7 +68827,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -68136,7 +68847,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -68156,7 +68867,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -68177,7 +68888,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -68219,7 +68930,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -68260,7 +68971,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -68280,7 +68991,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -68300,7 +69011,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -68320,7 +69031,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -68340,7 +69051,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -68360,7 +69071,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "web-tours.new"
         ],
         "opened_by": [
-          "web-tours.edit:web-tours"
+          "web-tours.edit:web-tours#row-*"
         ],
         "needs": [
           "admin"
@@ -71991,9 +72702,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "dock",
         "path": [
           "dock.open-tools",
-          "dock.folder-open:folders"
+          "dock.folder-open:folders#row-*"
         ],
-        "reveal": "dock.folder-open:folders"
+        "reveal": "dock.folder-open:folders#row-*"
       }
     ]
   },
@@ -72008,7 +72719,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "menu",
         "path": [
           "dock.open-tools",
-          "dock.folder-open:folders"
+          "dock.folder-open:folders#row-*"
         ]
       }
     ]
@@ -72024,7 +72735,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "menu",
         "path": [
           "dock.open-tools",
-          "dock.folder-open:folders"
+          "dock.folder-open:folders#row-*"
         ]
       }
     ]
@@ -72040,9 +72751,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "dock",
         "path": [
           "dock.open-tools",
-          "dock.item"
+          "dock.item:clock"
         ],
-        "reveal": "dock.item"
+        "reveal": "dock.item:clock"
       }
     ]
   },
@@ -72058,9 +72769,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "dock",
         "path": [
           "dock.open-tools",
-          "dock.item"
+          "dock.item:clock"
         ],
-        "reveal": "dock.item"
+        "reveal": "dock.item:clock"
       }
     ]
   },
@@ -72075,9 +72786,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "dock",
         "path": [
           "dock.open-tools",
-          "dock.item"
+          "dock.item:clock"
         ],
-        "reveal": "dock.item"
+        "reveal": "dock.item:clock"
       }
     ]
   },
@@ -72093,9 +72804,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "dock",
         "path": [
           "dock.open-tools",
-          "dock.item"
+          "dock.item:clock"
         ],
-        "reveal": "dock.item"
+        "reveal": "dock.item:clock"
       }
     ]
   },
@@ -72190,8 +72901,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "dock.open-tools",
-          "dock.folder-open:folders",
-          "dock.folder-rename:folders"
+          "dock.folder-open:folders#row-*",
+          "dock.folder-rename:folders#row-*"
         ]
       }
     ]
@@ -72207,8 +72918,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "dock.open-tools",
-          "dock.folder-open:folders",
-          "dock.folder-rename:folders"
+          "dock.folder-open:folders#row-*",
+          "dock.folder-rename:folders#row-*"
         ]
       }
     ]
@@ -72225,8 +72936,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "dock.open-tools",
-          "dock.folder-open:folders",
-          "dock.folder-rename:folders"
+          "dock.folder-open:folders#row-*",
+          "dock.folder-rename:folders#row-*"
         ]
       }
     ]
@@ -72972,7 +73683,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "menu",
         "path": [
           "board-nav.select-board",
-          "board-nav.move-board:boards"
+          "board-nav.move-board:boards#row-*"
         ]
       }
     ]
@@ -73052,7 +73763,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "menu",
         "path": [
           "board-nav.select-board",
-          "board-nav.move-board:boards"
+          "board-nav.move-board:boards#row-*"
         ]
       }
     ]
@@ -73069,7 +73780,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "menu",
         "path": [
           "board-nav.select-board",
-          "board-nav.move-board:boards"
+          "board-nav.move-board:boards#row-*"
         ]
       }
     ]
@@ -73088,7 +73799,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "menu",
         "path": [
           "board-nav.select-board",
-          "board-nav.move-board:boards"
+          "board-nav.move-board:boards#row-*"
         ]
       }
     ]
@@ -73104,7 +73815,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "menu",
         "path": [
           "board-nav.select-board",
-          "board-nav.move-board:boards"
+          "board-nav.move-board:boards#row-*"
         ]
       }
     ]
@@ -75635,7 +76346,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.folder-menu",
+          "library-shell.folder-menu:quiz#row-*",
           "library-shell.folder-menu-rename"
         ],
         "reveal": "library-shell.folder-menu-rename"
@@ -75667,9 +76378,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.folder-menu"
+          "library-shell.folder-menu:quiz#row-*"
         ],
-        "reveal": "library-shell.folder-menu"
+        "reveal": "library-shell.folder-menu:quiz#row-*"
       }
     ]
   },
@@ -75683,9 +76394,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.folder-menu"
+          "library-shell.folder-menu:quiz#row-*"
         ],
-        "reveal": "library-shell.folder-menu"
+        "reveal": "library-shell.folder-menu:quiz#row-*"
       }
     ]
   },
@@ -75699,9 +76410,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.folder-menu"
+          "library-shell.folder-menu:quiz#row-*"
         ],
-        "reveal": "library-shell.folder-menu"
+        "reveal": "library-shell.folder-menu:quiz#row-*"
       }
     ]
   },
@@ -75742,9 +76453,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.folder-menu"
+          "library-shell.folder-menu:quiz#row-*"
         ],
-        "reveal": "library-shell.folder-menu"
+        "reveal": "library-shell.folder-menu:quiz#row-*"
       }
     ]
   },
@@ -75759,9 +76470,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.folder-menu"
+          "library-shell.folder-menu:quiz#row-*"
         ],
-        "reveal": "library-shell.folder-menu"
+        "reveal": "library-shell.folder-menu:quiz#row-*"
       }
     ]
   },
@@ -75776,9 +76487,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.folder-menu"
+          "library-shell.folder-menu:quiz#row-*"
         ],
-        "reveal": "library-shell.folder-menu"
+        "reveal": "library-shell.folder-menu:quiz#row-*"
       }
     ]
   },
@@ -75792,7 +76503,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.folder-menu",
+          "library-shell.folder-menu:quiz#row-*",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -75809,7 +76520,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.folder-menu",
+          "library-shell.folder-menu:quiz#row-*",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -75827,7 +76538,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.folder-menu",
+          "library-shell.folder-menu:quiz#row-*",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -75844,7 +76555,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.folder-menu",
+          "library-shell.folder-menu:quiz#row-*",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -75863,7 +76574,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
-          "library-shell.folder-menu",
+          "library-shell.folder-menu:quiz#row-*",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -76248,7 +76959,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -76277,7 +76988,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -76306,7 +77017,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -76348,7 +77059,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -76390,7 +77101,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -76419,7 +77130,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -76448,7 +77159,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -76477,7 +77188,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -76506,7 +77217,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -82564,7 +83275,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -83012,7 +83723,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments",
           "plc-assessments.tab:plc#video-activity",
           "plc-video.cta"
@@ -84644,7 +85355,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.cell:gradebook"
+          "gradebook.grid.cell:gradebook#row-1-item-1"
         ],
         "needs": [
           "class",
@@ -84668,7 +85379,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.cell:gradebook",
+          "gradebook.grid.cell:gradebook#row-1-item-1",
           "gradebook.cell.flag"
         ],
         "reveal": "gradebook.cell.flag",
@@ -84692,7 +85403,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook"
+          "gradebook.grid.column-header:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -85672,9 +86383,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.accommodations-cell:student-supports"
+          "student-supports.accommodations-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.accommodations-cell:student-supports",
+        "reveal": "student-supports.accommodations-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -85692,10 +86403,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.accommodations-cell:student-supports",
-          "student-supports.accommodations-edit:student-supports"
+          "student-supports.accommodations-cell:student-supports#row-0",
+          "student-supports.accommodations-edit:student-supports#row-0"
         ],
-        "reveal": "student-supports.accommodations-edit:student-supports",
+        "reveal": "student-supports.accommodations-edit:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -85713,10 +86424,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.accommodations-cell:student-supports",
-          "student-supports.accommodations-edit:student-supports"
+          "student-supports.accommodations-cell:student-supports#row-0",
+          "student-supports.accommodations-edit:student-supports#row-0"
         ],
-        "reveal": "student-supports.accommodations-edit:student-supports",
+        "reveal": "student-supports.accommodations-edit:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -85734,10 +86445,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.accommodations-cell:student-supports",
-          "student-supports.accommodations-edit:student-supports"
+          "student-supports.accommodations-cell:student-supports#row-0",
+          "student-supports.accommodations-edit:student-supports#row-0"
         ],
-        "reveal": "student-supports.accommodations-edit:student-supports",
+        "reveal": "student-supports.accommodations-edit:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -85773,9 +86484,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -85811,9 +86522,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.log-cell:student-supports"
+          "student-supports.log-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.log-cell:student-supports",
+        "reveal": "student-supports.log-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -85831,9 +86542,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.staff-cell:student-supports"
+          "student-supports.staff-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.staff-cell:student-supports",
+        "reveal": "student-supports.staff-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -85853,9 +86564,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.staff-cell:student-supports"
+          "student-supports.staff-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.staff-cell:student-supports",
+        "reveal": "student-supports.staff-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -86193,9 +86904,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -86213,9 +86924,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -86233,9 +86944,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -86253,9 +86964,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -86274,9 +86985,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -86294,9 +87005,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -86314,9 +87025,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -86335,9 +87046,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -86355,9 +87066,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -86375,9 +87086,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -86395,9 +87106,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -86417,9 +87128,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -86437,9 +87148,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -86458,9 +87169,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -86478,9 +87189,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.student-supports",
-          "student-supports.notes-cell:student-supports"
+          "student-supports.notes-cell:student-supports#row-0"
         ],
-        "reveal": "student-supports.notes-cell:student-supports",
+        "reveal": "student-supports.notes-cell:student-supports#row-0",
         "needs": [
           "student-data"
         ]
@@ -87422,7 +88133,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.cell:gradebook"
+          "gradebook.grid.cell:gradebook#row-1-item-1"
         ],
         "needs": [
           "class",
@@ -87443,7 +88154,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.cell:gradebook"
+          "gradebook.grid.cell:gradebook#row-1-item-1"
         ],
         "needs": [
           "class",
@@ -87464,7 +88175,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.cell:gradebook"
+          "gradebook.grid.cell:gradebook#row-1-item-1"
         ],
         "needs": [
           "class",
@@ -87486,7 +88197,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.cell:gradebook"
+          "gradebook.grid.cell:gradebook#row-1-item-1"
         ],
         "needs": [
           "class",
@@ -87508,7 +88219,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.cell:gradebook"
+          "gradebook.grid.cell:gradebook#row-1-item-1"
         ],
         "needs": [
           "class",
@@ -87530,7 +88241,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.cell:gradebook"
+          "gradebook.grid.cell:gradebook#row-1-item-1"
         ],
         "needs": [
           "class",
@@ -87551,7 +88262,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.cell:gradebook"
+          "gradebook.grid.cell:gradebook#row-1-item-1"
         ],
         "needs": [
           "class",
@@ -87573,7 +88284,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.cell:gradebook"
+          "gradebook.grid.cell:gradebook#row-1-item-1"
         ],
         "needs": [
           "class",
@@ -87594,7 +88305,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook"
+          "gradebook.grid.column-header:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -87615,7 +88326,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook"
+          "gradebook.grid.column-header:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -87636,7 +88347,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook"
+          "gradebook.grid.column-header:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -87658,7 +88369,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook"
+          "gradebook.grid.column-header:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -87680,7 +88391,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook",
+          "gradebook.grid.column-header:gradebook#row-*",
           "gradebook.column.delete"
         ],
         "reveal": "gradebook.column.delete",
@@ -87703,7 +88414,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook",
+          "gradebook.grid.column-header:gradebook#row-*",
           "gradebook.column.delete"
         ],
         "reveal": "gradebook.column.delete",
@@ -87726,7 +88437,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook"
+          "gradebook.grid.column-header:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -87747,7 +88458,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook"
+          "gradebook.grid.column-header:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -87769,7 +88480,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook"
+          "gradebook.grid.column-header:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -87791,7 +88502,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook"
+          "gradebook.grid.column-header:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -87813,7 +88524,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook"
+          "gradebook.grid.column-header:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -87835,7 +88546,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook"
+          "gradebook.grid.column-header:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -87857,7 +88568,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook"
+          "gradebook.grid.column-header:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -87878,7 +88589,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook"
+          "gradebook.grid.column-header:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -87900,7 +88611,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook"
+          "gradebook.grid.column-header:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -87922,7 +88633,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook"
+          "gradebook.grid.column-header:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -87943,7 +88654,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook",
+          "gradebook.grid.column-header:gradebook#row-*",
           "gradebook.column.standards"
         ],
         "reveal": "gradebook.column.standards",
@@ -87969,7 +88680,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook",
+          "gradebook.grid.column-header:gradebook#row-*",
           "gradebook.column.standards"
         ],
         "reveal": "gradebook.column.standards",
@@ -89603,9 +90314,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.analysis",
-          "analysis.level-segment:analysis"
+          "analysis.level-segment:analysis#row-*"
         ],
-        "reveal": "analysis.level-segment:analysis",
+        "reveal": "analysis.level-segment:analysis#row-*",
         "needs": [
           "class",
           "student-data"
@@ -89667,7 +90378,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook",
+          "gradebook.grid.column-header:gradebook#row-*",
           "gradebook.column.analyze"
         ],
         "needs": [
@@ -89691,7 +90402,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.column-header:gradebook",
+          "gradebook.grid.column-header:gradebook#row-*",
           "gradebook.column.analyze"
         ],
         "needs": [
@@ -89712,7 +90423,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.student-name:gradebook"
+          "gradebook.grid.student-name:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -89732,7 +90443,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.student-name:gradebook"
+          "gradebook.grid.student-name:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -89752,7 +90463,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.student-name:gradebook"
+          "gradebook.grid.student-name:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -89772,7 +90483,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.student-name:gradebook"
+          "gradebook.grid.student-name:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -89793,7 +90504,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.student-name:gradebook",
+          "gradebook.grid.student-name:gradebook#row-*",
           "gradebook.student.customize"
         ],
         "reveal": "gradebook.student.customize",
@@ -89816,7 +90527,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.student-name:gradebook",
+          "gradebook.grid.student-name:gradebook#row-*",
           "gradebook.student.customize"
         ],
         "reveal": "gradebook.student.customize",
@@ -89838,7 +90549,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.student-name:gradebook"
+          "gradebook.grid.student-name:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -89860,7 +90571,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.student-name:gradebook"
+          "gradebook.grid.student-name:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -89882,7 +90593,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.student-name:gradebook"
+          "gradebook.grid.student-name:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -89902,7 +90613,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.student-name:gradebook"
+          "gradebook.grid.student-name:gradebook#row-*"
         ],
         "needs": [
           "class",
@@ -89922,7 +90633,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.gradebook",
-          "gradebook.grid.student-name:gradebook",
+          "gradebook.grid.student-name:gradebook#row-*",
           "gradebook.student.preview"
         ],
         "reveal": "gradebook.student.preview",
@@ -91913,7 +92624,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "writing",
         "path": [
           "library-shell.archive-primary-action:writing#row-1",
-          "writing-monitor.live-view:writing"
+          "writing-monitor.live-view:writing#row-1"
         ],
         "needs": [
           "widget-on-stage",
@@ -91939,7 +92650,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "writing",
         "path": [
           "library-shell.archive-primary-action:writing#row-1",
-          "writing-monitor.live-view:writing"
+          "writing-monitor.live-view:writing#row-1"
         ],
         "needs": [
           "widget-on-stage",
@@ -91964,7 +92675,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "writing",
         "path": [
           "library-shell.archive-primary-action:writing#row-1",
-          "writing-monitor.live-view:writing"
+          "writing-monitor.live-view:writing#row-1"
         ],
         "needs": [
           "widget-on-stage",
@@ -91990,7 +92701,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "writing",
         "path": [
           "library-shell.archive-primary-action:writing#row-1",
-          "writing-monitor.live-view:writing"
+          "writing-monitor.live-view:writing#row-1"
         ],
         "needs": [
           "widget-on-stage",
@@ -92015,7 +92726,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "writing",
         "path": [
           "library-shell.archive-primary-action:writing#row-1",
-          "writing-monitor.live-view:writing"
+          "writing-monitor.live-view:writing#row-1"
         ],
         "needs": [
           "widget-on-stage",
@@ -92041,7 +92752,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "widget_type": "writing",
         "path": [
           "library-shell.archive-primary-action:writing#row-1",
-          "writing-monitor.live-view:writing"
+          "writing-monitor.live-view:writing#row-1"
         ],
         "needs": [
           "widget-on-stage",
@@ -93018,7 +93729,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -93039,7 +93750,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -93060,7 +93771,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#assessments"
         ],
         "needs": [
@@ -94820,7 +95531,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -94844,7 +95555,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -94868,7 +95579,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -94892,7 +95603,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -94916,7 +95627,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -94940,7 +95651,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -94964,7 +95675,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -94988,7 +95699,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -95012,7 +95723,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -95036,7 +95747,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -95060,7 +95771,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -95084,7 +95795,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -95108,7 +95819,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -95132,7 +95843,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -95156,7 +95867,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -95180,7 +95891,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -99847,7 +100558,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes"
+          "classes.edit-roster:classes#row-*"
         ],
         "opened_by": [
           "classes.new-class",
@@ -99871,7 +100582,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes",
-          "classes.edit-roster:classes",
+          "classes.edit-roster:classes#row-*",
           "classes.restrictions-trigger"
         ],
         "reveal": "classes.restrictions-trigger",
@@ -100702,3 +101413,270 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   }
 ]`) as readonly TourAnchorEntry[];
+
+export const TOUR_PATH_STAND_INS: Readonly<
+  Record<string, Readonly<Record<string, string>>>
+> = {
+  'board.sidebar-classes': {
+    'classes.link-classroom:classes#row-*': 'classes.link-classroom:classes',
+  },
+  'plc.notes': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'student-wall.composer': {
+    'student.activity-wall.post-edit:student-wall#row-*':
+      'student.activity-wall.post-edit:student-wall',
+  },
+  'board.target-picker': {
+    'quiz-editor.question-select:quiz#1': 'quiz-editor.question-select:quiz',
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'library.mini-app.submissions': {
+    'mini-app.session-submissions:miniApp#row-1':
+      'mini-app.session-submissions:miniApp',
+  },
+  'library.assign-stepper': {
+    'assign-students.trigger:assign#row-*': 'assign-students.trigger:assign',
+  },
+  'library.student-version': {
+    'assign-mods.student-version:assign#row-*':
+      'assign-mods.student-version:assign',
+  },
+  'plc.assessments.video.new-assignment': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'quiz.editor': {
+    'quiz-editor.question-select:quiz#1': 'quiz-editor.question-select:quiz',
+  },
+  'quiz.editor.save-to-bank': {
+    'quiz-editor.question-select:quiz#1': 'quiz-editor.question-select:quiz',
+  },
+  'quiz.student-results-control': {
+    'quiz-results.student-results-menu:quiz#row-*':
+      'quiz-results.student-results-menu:quiz',
+  },
+  'quiz.monitor': {
+    'quiz-monitor.roster-row-actions:quiz#row-*':
+      'quiz-monitor.roster-row-actions:quiz',
+  },
+  'quiz.monitor.live-view': {
+    'quiz-monitor.live-view:quiz#row-*': 'quiz-monitor.live-view:quiz',
+  },
+  'board.roster-editor': {
+    'classes.edit-roster:classes#row-*': 'classes.edit-roster:classes',
+    'roster-accommodations.edit:roster-accommodations#row-*':
+      'roster-accommodations.edit:roster-accommodations',
+  },
+  'board.roster-groups': {
+    'classes.edit-roster:classes#row-*': 'classes.edit-roster:classes',
+    'roster-groups.edit:roster-groups#group-1':
+      'roster-groups.edit:roster-groups',
+  },
+  'library.shell': {
+    'library-shell.card-menu:quiz#row-*': 'library-shell.card-menu',
+    'library-shell.card-side-menu:quiz#row-1-item-preview':
+      'library-shell.card-side-menu',
+    'library-shell.assigned-classes:quiz#row-*':
+      'library-shell.assigned-classes',
+    'library-shell.assigned-status:quiz#row-*': 'library-shell.assigned-status',
+    'library-shell.archive-menu:quiz#row-*': 'library-shell.archive-menu',
+    'library-shell.assigned-publish:quiz#row-*':
+      'library-shell.assigned-publish',
+    'library-shell.assigned-bulk-action:quiz#merge':
+      'library-shell.assigned-bulk-action',
+    'library-shell.secondary-action:quiz#row-1':
+      'library-shell.secondary-action',
+    'library-shell.new:quiz': 'library-shell.new',
+    'library-shell.folder-menu:quiz#row-*': 'library-shell.folder-menu',
+  },
+  'board.support-staff': {
+    'classes.support-staff:classes#row-*': 'classes.support-staff:classes',
+  },
+  'board.sidebar-plcs': {
+    'plcs.actions-menu:plcs#row-*': 'plcs.actions-menu:plcs',
+  },
+  'plc.settings': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.members': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.goal-editor': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.assessments': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+    'plc-assessments.menu:plc#row-*': 'plc-assessments.menu:plc',
+  },
+  'admin.plc-resources': {
+    'admin-plc.recovery-reassign:plc#row-*': 'admin-plc.recovery-reassign:plc',
+  },
+  'plc.assessments.assignment-import': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.assessments.quiz-import': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+    'plc-assessments.menu:plc#row-*': 'plc-assessments.menu:plc',
+  },
+  'plc.assessments.video.import': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+    'plc-video.import:plc#row-*': 'plc-video.import:plc',
+  },
+  'plc.dashboard': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.assessments.teammate-print': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+    'plc-assessments.menu:plc#row-*': 'plc-assessments.menu:plc',
+  },
+  'plc.assessments.detail': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+    'plc-assessments.open:plc#row-*': 'plc-assessments.open:plc',
+  },
+  'plc.assessments.flashcards': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.assessments.banks': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.assessments.rubrics': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.shared-boards': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.assessments.video': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.add-doc': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.teams.shell': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.notes.review': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.resources': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.targets': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.assessments.video.assignments': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.assessments.video.versions': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+    'plc-video.version-history:plc#row-*': 'plc-video.version-history:plc',
+  },
+  'plc.teams.workspace.pair': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+    'teams.tracker.open-workspace:teams-mentoring#row-*':
+      'teams.tracker.open-workspace:teams-mentoring',
+  },
+  'plc.teams.data': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.teams.header-panels': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.teams.layout-editor': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.teams.program-hub': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.teams.post-task': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.teams.resources': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.teams.data.tag-questions': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.teams.workspace': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.updates': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.teams.hub': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'plc.teams.home': {
+    'plcs.open-plc:plcs#row-*': 'plcs.open-plc:plcs',
+  },
+  'board.web-tour-editor': {
+    'web-tours.edit:web-tours#row-*': 'web-tours.edit:web-tours',
+  },
+  'board.help-viewer': {
+    'help-center.guides.item:help#row-1': 'help-center.guides.item:help',
+  },
+  'admin.announcements': {
+    'admin.announcements.delete:admin#row-1':
+      'admin.announcements.delete:admin',
+    'admin.announcements.poll-results:admin#row-*':
+      'admin.announcements.poll-results:admin',
+  },
+  'admin.links': {
+    'admin.links.edit:admin#row-*': 'admin.links.edit:admin',
+  },
+  'library.mini-app.assignments': {
+    'mini-app.session-rename:miniApp#row-1': 'mini-app.session-rename:miniApp',
+    'mini-app.session-end:miniApp#row-1': 'mini-app.session-end:miniApp',
+  },
+  'board.web-tours-page': {
+    'web-tours.copy-link:web-tours#row-*': 'web-tours.copy-link:web-tours',
+  },
+  'board.dock': {
+    'dock.folder-open:folders#row-*': 'dock.folder-open:folders',
+    'dock.item:clock': 'dock.item',
+  },
+  'board.dock-folder': {
+    'dock.folder-open:folders#row-*': 'dock.folder-open:folders',
+  },
+  'board.rename-folder': {
+    'dock.folder-open:folders#row-*': 'dock.folder-open:folders',
+    'dock.folder-rename:folders#row-*': 'dock.folder-rename:folders',
+  },
+  'board.move-board-menu': {
+    'board-nav.move-board:boards#row-*': 'board-nav.move-board:boards',
+  },
+  'guidedLearning.gradebook.cell': {
+    'gradebook.grid.cell:gradebook#row-1-item-1':
+      'gradebook.grid.cell:gradebook',
+  },
+  'guidedLearning.gradebook.column': {
+    'gradebook.grid.column-header:gradebook#row-*':
+      'gradebook.grid.column-header:gradebook',
+  },
+  'board.student-supports': {
+    'student-supports.accommodations-cell:student-supports#row-0':
+      'student-supports.accommodations-cell:student-supports',
+    'student-supports.accommodations-edit:student-supports#row-0':
+      'student-supports.accommodations-edit:student-supports',
+    'student-supports.notes-cell:student-supports#row-0':
+      'student-supports.notes-cell:student-supports',
+    'student-supports.log-cell:student-supports#row-0':
+      'student-supports.log-cell:student-supports',
+    'student-supports.staff-cell:student-supports#row-0':
+      'student-supports.staff-cell:student-supports',
+  },
+  'board.analysis': {
+    'analysis.level-segment:analysis#row-*': 'analysis.level-segment:analysis',
+  },
+  'guidedLearning.gradebook.analyze': {
+    'gradebook.grid.column-header:gradebook#row-*':
+      'gradebook.grid.column-header:gradebook',
+  },
+  'guidedLearning.gradebook.student': {
+    'gradebook.grid.student-name:gradebook#row-*':
+      'gradebook.grid.student-name:gradebook',
+  },
+  'widgets.writing.live-view': {
+    'writing-monitor.live-view:writing#row-1':
+      'writing-monitor.live-view:writing',
+  },
+};

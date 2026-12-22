@@ -1,0 +1,1 @@
+- **AB-648 Live sessions have no heartbeat** A student who drops stays Active until the teacher removes them; a heartbeat needs a rules change and new wording. Build only if teachers ask. (Paul, 2026-12-22.)

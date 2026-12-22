@@ -1,5 +1,11 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import {
+  render,
+  screen,
+  fireEvent,
+  within,
+  cleanup,
+} from '@testing-library/react';
 import type { QuizConfig, QuizData, QuizResponse } from '@/types';
 
 vi.mock('@/context/useDashboard', () => ({
@@ -105,6 +111,8 @@ const questionToggle = (text: string) =>
   screen.getByRole('button', { name: new RegExp(text) });
 
 describe('QuizResults — question drill-down', () => {
+  beforeEach(() => localStorage.clear());
+
   it('expands and collapses a question row with its distribution and columns', () => {
     openQuestions();
     const toggle = questionToggle('Capital of France');
@@ -159,6 +167,18 @@ describe('QuizResults — question drill-down', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Most missed' }));
     expect(order()[0]).toContain('France');
     expect(order()[1]).toContain('Italy');
+  });
+
+  it('remembers the question sort on the next visit', () => {
+    openQuestions();
+    fireEvent.click(screen.getByRole('button', { name: 'Most missed' }));
+    cleanup();
+    openQuestions();
+    expect(
+      screen
+        .getByRole('button', { name: 'Most missed' })
+        .getAttribute('aria-pressed')
+    ).toBe('true');
   });
 
   it('PLC view shows counts only, with no student names', () => {

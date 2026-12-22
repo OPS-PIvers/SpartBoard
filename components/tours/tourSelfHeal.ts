@@ -29,6 +29,30 @@ export function remainingClicks(
   return i < 0 ? null : path.slice(i);
 }
 
+type HealRoute = { path: readonly string[]; opener?: string };
+
+function matchCount(anchor: string, scope: TourAnchorScope): number {
+  let count = 0;
+  findTourAnchor(
+    { anchor },
+    {
+      ...scope,
+      accept: (el) => {
+        const reachable = isAnchorReachable(el);
+        if (reachable) count += 1;
+        return reachable;
+      },
+    }
+  );
+  return count;
+}
+
+const unambiguous = (
+  routes: readonly HealRoute[],
+  scope: TourAnchorScope
+): HealRoute[] =>
+  routes.filter((r) => !r.opener || matchCount(r.opener, scope) === 1);
+
 const safeClicks = (clicks: readonly string[] | null): boolean =>
   !!clicks?.length &&
   !clicks.some(
@@ -37,26 +61,26 @@ const safeClicks = (clicks: readonly string[] | null): boolean =>
 
 export function canHeal(
   ref: string,
-  routesOf: (ref: string) => readonly { path: readonly string[] }[],
+  routesOf: (ref: string) => readonly HealRoute[],
   scope: TourAnchorScope
 ): boolean {
   const visible = (anchor: string) =>
     !!findTourAnchor({ anchor }, { ...scope, accept: isAnchorReachable });
-  return routesOf(ref).some(({ path }) =>
+  return unambiguous(routesOf(ref), scope).some(({ path }) =>
     safeClicks(remainingClicks(path, visible))
   );
 }
 
 export async function healAnchor(
   ref: string,
-  routesOf: (ref: string) => readonly { path: readonly string[] }[],
+  routesOf: (ref: string) => readonly HealRoute[],
   scope: TourAnchorScope,
   signal: AbortSignal
 ): Promise<boolean> {
   const find = (anchor: string) =>
     findTourAnchor({ anchor }, { ...scope, accept: isAnchorReachable });
   const visible = (anchor: string) => !!find(anchor);
-  const routes = routesOf(ref);
+  const routes = unambiguous(routesOf(ref), scope);
   const ordered = routes
     .map((route, i) => ({ route, i, depth: openDepth(route.path, visible) }))
     .sort(

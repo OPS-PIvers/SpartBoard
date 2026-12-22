@@ -218,6 +218,49 @@ describe('firebase-dev-deploy.yml check modes', () => {
     }
   });
 
+  it('ends plan by cancelling a superseded run', () => {
+    const plan = job('plan');
+    const steps = plan.split('\n      - ');
+    const guard = steps[steps.length - 1];
+    expect(guard).toContain('name: Stop if a newer push superseded this one');
+    expect(guard).toContain('[[ "$status" == ahead ]]');
+    expect(guard).toContain(
+      'gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"'
+    );
+    expect(guard).toContain('exit 1');
+    expect(plan).toContain('actions: write');
+  });
+
+  it('lets a superseded backend job cancel only after hosting has finished', () => {
+    const deploy = job('deploy');
+    const wait = deploy.indexOf('select(.name == "deploy-hosting")');
+    expect(wait).toBeGreaterThan(-1);
+    expect(deploy).toContain(
+      '[[ "$hosting_status" == in_progress || "$hosting_status" == unknown ]] || break'
+    );
+    expect(deploy.indexOf('gh run cancel')).toBeGreaterThan(wait);
+  });
+
+  it('never pairs queue: max with cancel-in-progress, which GitHub rejects', () => {
+    const groups = yaml.match(/^ +concurrency:\n(?: {6,}\S.*\n)+/gm) ?? [];
+    expect(groups.length).toBeGreaterThan(0);
+    expect(
+      groups.filter(
+        (group) =>
+          group.includes('queue: max') &&
+          group.includes('cancel-in-progress: true')
+      )
+    ).toEqual([]);
+  });
+
+  it('never lets a late older run evict a pending deploy', () => {
+    for (const name of ['deploy', 'deploy-hosting']) {
+      expect(job(name)).toContain(
+        '      cancel-in-progress: false\n      queue: max\n'
+      );
+    }
+  });
+
   it('treats an unexpected mode as full', () => {
     expect(yaml).toContain('[[ "$mode" =~ ^(full|reuse|docs)$ ]] || mode=full');
   });
