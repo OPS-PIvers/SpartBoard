@@ -1,1 +1,0 @@
-- **AB-212 Flashcards: only gendered slash pairs split** (S, bug fix). Paul picked (2026-12-22): `yes/no`, `true/false`, `and/or` and `input/output` need both halves; `el/la` and ending pairs still accept either. Limit expansion in `utils/flashcardMatch.ts` and its `functions/` mirror, with cases in `flashcardMatch.cases.json`.
