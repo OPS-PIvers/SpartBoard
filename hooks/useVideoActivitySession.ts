@@ -1,4 +1,8 @@
 import { warningTakeBack, type UnlockOpts } from '@/utils/unlockWarning';
+import {
+  PLC_VIDEO_RESULTS_FEATURE,
+  type VideoActivityPlcLink,
+} from '@/utils/plcVideoResults';
 import { districtOf, sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import {
@@ -136,7 +140,8 @@ export interface UseVideoActivitySessionTeacherResult {
     periodGate?: Pick<VideoActivitySession, 'accessMode' | 'periodAccess'>,
     sessionMode?: VideoActivitySessionMode,
     audience?: AssignmentAudience,
-    window?: VideoActivitySessionWindow
+    window?: VideoActivitySessionWindow,
+    plcLink?: VideoActivityPlcLink
   ) => Promise<string>;
   sessions: VideoActivitySession[];
   sessionsLoading: boolean;
@@ -177,6 +182,8 @@ export const useVideoActivitySessionTeacher =
       authContext?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
     const schoolProfileOn =
       authContext?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
+    const plcVideoResultsOn =
+      authContext?.canAccessFeature?.(PLC_VIDEO_RESULTS_FEATURE) === true;
     const authRef = useRef(authContext);
     useEffect(() => {
       authRef.current = authContext;
@@ -198,7 +205,8 @@ export const useVideoActivitySessionTeacher =
         periodGate?: Pick<VideoActivitySession, 'accessMode' | 'periodAccess'>,
         sessionMode: VideoActivitySessionMode = 'student',
         audience?: AssignmentAudience,
-        window?: VideoActivitySessionWindow
+        window?: VideoActivitySessionWindow,
+        plcLink?: VideoActivityPlcLink
       ): Promise<string> => {
         const sessionId = crypto.randomUUID();
         const allowAnonymousJoin = await resolveAllowAnonymousJoin(
@@ -239,6 +247,7 @@ export const useVideoActivitySessionTeacher =
           periodGate,
           audience,
           window,
+          plcLink: plcVideoResultsOn ? plcLink : undefined,
         });
 
         const district = await sessionDistrictStamp();
@@ -250,7 +259,7 @@ export const useVideoActivitySessionTeacher =
 
         return sessionId;
       },
-      [tabAwayTimerOn, pageProtectionsOn, schoolProfileOn]
+      [tabAwayTimerOn, pageProtectionsOn, schoolProfileOn, plcVideoResultsOn]
     );
 
     const subscribeToActivitySessions = useCallback(

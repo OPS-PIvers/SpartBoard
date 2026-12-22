@@ -155,6 +155,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'quiz-document-import': 'expanded',
   'quiz-import-versions-plain': 'expanded',
   'video-activity-live': 'expanded',
+  'plc-video-results': 'expanded',
   'mini-app-ai-graded': 'ai',
   'import-flashcards': 'expanded',
   'import-activity-wall': 'expanded',

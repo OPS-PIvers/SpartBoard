@@ -13,6 +13,8 @@ import {
   type PlcSearchResult,
 } from '@/components/plc/search/plcSearchIndex';
 import { useAuth } from '@/context/useAuth';
+import { usePlcShownKinds } from '@/hooks/usePlcShownKinds';
+import { withShownPlcKinds } from '@/utils/plcVideoResults';
 import { usePlcSharedBoards } from '@/hooks/usePlcSharedBoards';
 import type {
   Plc,
@@ -249,26 +251,21 @@ export function usePlcDocsData(): PlcSlice<PlcDoc[]> {
   return usePlcSelector((s) => s.docs) ?? EMPTY_DOCS_SLICE;
 }
 
-function useWithoutFlashcardChecks<T extends { kind?: string }>(
+function useShownKindsSlice<T extends { kind?: string }>(
   slice: PlcSlice<T[]>,
   flashcards: boolean
 ): PlcSlice<T[]> {
-  return useMemo(
-    () =>
-      flashcards || !slice.data.some((x) => x.kind === 'flashcard-check')
-        ? slice
-        : {
-            ...slice,
-            data: slice.data.filter((x) => x.kind !== 'flashcard-check'),
-          },
-    [slice, flashcards]
-  );
+  const shownKinds = usePlcShownKinds(flashcards);
+  return useMemo(() => {
+    const data = withShownPlcKinds(slice.data, shownKinds);
+    return data === slice.data ? slice : { ...slice, data };
+  }, [slice, shownKinds]);
 }
 
 export function usePlcAssessmentsData({
   flashcards = false,
 }: { flashcards?: boolean } = {}): PlcSlice<PlcCommonAssessment[]> {
-  return useWithoutFlashcardChecks(
+  return useShownKindsSlice(
     usePlcSelector((s) => s.assessments) ?? EMPTY_ASSESSMENTS_SLICE,
     flashcards
   );
@@ -277,7 +274,7 @@ export function usePlcAssessmentsData({
 export function usePlcAggregatesData({
   flashcards = false,
 }: { flashcards?: boolean } = {}): PlcSlice<PlcAssessmentAggregate[]> {
-  return useWithoutFlashcardChecks(
+  return useShownKindsSlice(
     usePlcSelector((s) => s.aggregates) ?? EMPTY_AGGREGATES_SLICE,
     flashcards
   );

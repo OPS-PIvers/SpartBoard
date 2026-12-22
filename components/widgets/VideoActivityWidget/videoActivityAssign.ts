@@ -30,6 +30,7 @@ import {
   expandMixedTargeting,
 } from '@/utils/assignTargets';
 import { buildPlcLinkage } from '@/utils/plcLinkage';
+import { videoActivityPlcLink } from '@/utils/plcVideoResults';
 import { writePlcAssignmentIndexEntry } from '@/hooks/usePlcAssignmentIndex';
 import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
 import { isSandboxId } from '@/utils/tourSandbox';
@@ -126,6 +127,12 @@ export async function assignVideoActivity(
     manualStart: extras?.manualStart,
   });
   const plcLinkage = buildPlcLinkage(extras?.plc ?? undefined);
+  const plcLink = videoActivityPlcLink({
+    plcId: plcLinkage?.id,
+    syncGroupId: meta.sync?.groupId,
+    activityId: data.id,
+    now: Date.now(),
+  });
   const sessionDueAt = dueAt ?? targeting.dueAt ?? null;
   const sessionId = await createSession(
     data,
@@ -155,7 +162,8 @@ export async function assignVideoActivity(
           }
         : {}),
       workKind: targeting.workKind,
-    }
+    },
+    plcLink
   );
   const sandboxed = isSandboxId(sessionId);
   const nowTs = Date.now();
