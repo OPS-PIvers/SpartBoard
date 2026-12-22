@@ -98,6 +98,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'managed-profile-check',
   'mini-app-ai',
   'mini-app-ai-graded',
+  'mini-app-slim-copies',
   'music-my-songs',
   'need-do-put-then-redesign',
   'noise-meter-pro',

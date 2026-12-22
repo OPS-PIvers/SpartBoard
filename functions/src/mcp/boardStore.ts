@@ -59,8 +59,19 @@ export const MAX_SHARED_BOARD_BYTES = 900_000;
 export async function fillSlimMiniApps(
   ctx: ToolContext,
   widgets: Doc[],
-  budget?: { bytes: number; onOver: () => void }
+  budget?: { bytes: number; onOver: () => void },
+  existing?: unknown
 ): Promise<Doc[]> {
+  const inlineByWidget = new Map<string, Doc>();
+  const inlineByApp = new Map<string, Doc>();
+  if (Array.isArray(existing))
+    existing.filter(isObject).forEach((w) => {
+      const app = isObject(w.config) ? w.config.activeApp : null;
+      if (!isObject(app) || typeof app.id !== 'string') return;
+      if (!app.html && !isObject(app.htmlFile)) return;
+      inlineByWidget.set(str(w.id), app);
+      if (!inlineByApp.has(app.id)) inlineByApp.set(app.id, app);
+    });
   const slimId = (w: Doc): string | null => {
     const app = isObject(w.config) ? w.config.activeApp : null;
     if (!isObject(app) || app.html || app.htmlFile) return null;
@@ -71,6 +82,7 @@ export async function fillSlimMiniApps(
   ].slice(0, MAX_WIDGETS_LISTED);
   if (!ids.length) return widgets;
   const found = new Map<string, Doc>();
+  let readFailed = false;
   try {
     const snaps = await ctx.db.getAll(
       ...ids.map((id) => ctx.db.doc(`users/${ctx.uid}/miniapps/${id}`))
@@ -84,13 +96,24 @@ export async function fillSlimMiniApps(
       uid: ctx.uid,
       err: safeErr(err),
     });
-    return widgets;
+    readFailed = true;
   }
   const filled = widgets.map((w) => {
     const id = slimId(w);
-    const lib = id ? found.get(id) : undefined;
-    if (!id || !lib || !isObject(w.config) || !isObject(w.config.activeApp))
+    const libDoc = id
+      ? (found.get(id) ?? (readFailed ? {} : undefined))
+      : undefined;
+    if (!id || !libDoc || !isObject(w.config) || !isObject(w.config.activeApp))
       return w;
+    const libHasHtml =
+      (typeof libDoc.html === 'string' && libDoc.html !== '') ||
+      isObject(libDoc.htmlFile);
+    const lib = libHasHtml
+      ? libDoc
+      : (inlineByWidget.get(str(w.id)) ??
+        inlineByApp.get(id) ??
+        (readFailed ? undefined : libDoc));
+    if (!lib) return w;
     const activeApp: Doc = {
       ...w.config.activeApp,
       html: typeof lib.html === 'string' ? lib.html : '',
@@ -98,11 +121,7 @@ export async function fillSlimMiniApps(
     };
     return { ...w, config: { ...w.config, activeApp } };
   });
-  if (
-    budget &&
-    Buffer.byteLength(JSON.stringify(filled)) > budget.bytes &&
-    Buffer.byteLength(JSON.stringify(widgets)) <= budget.bytes
-  ) {
+  if (budget && Buffer.byteLength(JSON.stringify(filled)) > budget.bytes) {
     budget.onOver();
     return widgets;
   }

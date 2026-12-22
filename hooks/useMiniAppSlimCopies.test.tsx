@@ -3,7 +3,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { onSnapshot } from 'firebase/firestore';
 import { useAuth } from '@/context/useAuth';
 import { useMiniAppSlimCopies } from './useMiniAppSlimCopies';
-import { slimMiniAppCopy } from '@/utils/miniAppSlimCopy';
+import type { MiniAppItem } from '@/types';
+import { appToRun, slimMiniAppCopy } from '@/utils/miniAppSlimCopy';
 
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn((_db: unknown, ...path: string[]) => ({ path: path.join('/') })),
@@ -76,6 +77,71 @@ describe('slimMiniAppCopy', () => {
         order: 2,
         collectsResults: true,
       })
-    ).toEqual({ id: 'a', title: 'T', html: '', createdAt: 7 });
+    ).toEqual({
+      id: 'a',
+      title: 'T',
+      html: '',
+      createdAt: 7,
+      collectsResults: true,
+    });
+  });
+
+  it('keeps the results fields an assignment needs', () => {
+    const submitCheck = { len: 9, submits: true };
+    const manifest = { questions: [] } as unknown as MiniAppItem['manifest'];
+    expect(
+      slimMiniAppCopy({
+        id: 'a',
+        title: 'T',
+        html: '<p>x</p>',
+        createdAt: 7,
+        collectsResults: true,
+        manifest,
+        submitCheck,
+      })
+    ).toEqual({
+      id: 'a',
+      title: 'T',
+      html: '',
+      createdAt: 7,
+      collectsResults: true,
+      manifest,
+      submitCheck,
+    });
+  });
+});
+
+describe('appToRun', () => {
+  const app: MiniAppItem = {
+    id: 'a',
+    title: 'T',
+    html: '<p>x</p>',
+    createdAt: 7,
+    collectsResults: true,
+  };
+  const base = {
+    app,
+    slimCopiesOn: true,
+    inShare: false,
+    linkedShareId: undefined,
+    ownLibrary: [app],
+  };
+
+  it('writes a slim copy for an app in the teacher library', () => {
+    expect(appToRun(base)).toEqual(slimMiniAppCopy(app));
+    expect(appToRun(base).html).toBe('');
+  });
+
+  it('keeps the results fields so assigning still collects results', () => {
+    expect(appToRun(base).collectsResults).toBe(true);
+  });
+
+  it.each([
+    ['the switch is off', { slimCopiesOn: false }],
+    ['a substitute share', { inShare: true }],
+    ['a linked share board', { linkedShareId: 'sh' }],
+    ['a global-library app', { ownLibrary: [] }],
+  ])('keeps inline html for %s', (_label, change) => {
+    expect(appToRun({ ...base, ...change })).toBe(app);
   });
 });

@@ -5,6 +5,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { ToolContext } from './activity';
 import { registerBoardTools } from './boardTools';
+import { isGlobalFeatureGranted } from '../featureGrant';
 import { BOARD_BACKGROUNDS, restoreBoard, revisionData } from './boardWrite';
 import { DEFAULT_BOARD_BACKGROUND } from './boardBackgrounds.gen';
 import {
@@ -948,6 +949,72 @@ describe('edit_board', () => {
       id: 'm1',
       title: 'Sorter',
       createdAt: 5,
+    });
+  });
+
+  it('keeps inline html and the results fields when the flag is denied', async () => {
+    const s = seed();
+    s['admin_settings/mini_app_slim_copies'] = { enabled: true };
+    vi.mocked(isGlobalFeatureGranted).mockResolvedValueOnce(false);
+    const { db, docs } = fakeDb(s);
+    const call = await connect(db);
+    const ok = await call('create_board', {
+      boards: [
+        {
+          name: 'Denied day',
+          widgets: [
+            {
+              type: 'miniApp',
+              zone_id: 'right-half',
+              layout_id: 'split-half',
+              library_item_id: 'm1',
+            },
+          ],
+        },
+      ],
+    });
+    const id = String((ok.boards as Data[])[0].board_id);
+    const [app] = widgetsOf(docs, `users/u1/dashboards/${id}`);
+    expect((app.config as Data).activeApp).toMatchObject({ html: '<p>hi</p>' });
+  });
+
+  it('keeps collectsResults, manifest and submitCheck on a slim results app', async () => {
+    const s = seed();
+    s['admin_settings/mini_app_slim_copies'] = { enabled: true };
+    s['users/u1/miniapps/m1'] = {
+      title: 'Sorter',
+      html: '<p>hi</p>',
+      createdAt: 5,
+      collectsResults: true,
+      manifest: { questions: [] },
+      submitCheck: { len: 9, submits: true },
+    };
+    const { db, docs } = fakeDb(s);
+    const call = await connect(db);
+    const ok = await call('create_board', {
+      boards: [
+        {
+          name: 'Results day',
+          widgets: [
+            {
+              type: 'miniApp',
+              zone_id: 'right-half',
+              layout_id: 'split-half',
+              library_item_id: 'm1',
+            },
+          ],
+        },
+      ],
+    });
+    const id = String((ok.boards as Data[])[0].board_id);
+    const [app] = widgetsOf(docs, `users/u1/dashboards/${id}`);
+    expect((app.config as Data).activeApp).toEqual({
+      id: 'm1',
+      title: 'Sorter',
+      createdAt: 5,
+      collectsResults: true,
+      manifest: { questions: [] },
+      submitCheck: { len: 9, submits: true },
     });
   });
 

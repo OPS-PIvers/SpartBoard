@@ -90,6 +90,26 @@ export async function hydrateMiniAppHtml(
   return fillWidgets(widgets, (id) => cached(ownerUid, id));
 }
 
+export async function hydrateMiniAppConfig<T>(
+  config: T,
+  ownerUid: string | undefined
+): Promise<T> {
+  const holder = config as { activeApp?: unknown } | null | undefined;
+  if (!holder || typeof holder !== 'object' || !holder.activeApp) return config;
+  try {
+    const widget = {
+      id: 'live-config',
+      type: 'miniApp',
+      config,
+    } as unknown as WidgetData;
+    const [filled] = await hydrateMiniAppHtml([widget], ownerUid);
+    return (filled?.config as unknown as T) ?? config;
+  } catch (err) {
+    logError('hydrateMiniAppConfig', err, { ownerUid });
+    return config;
+  }
+}
+
 const withinBudget = <T extends Dashboard>(
   board: T,
   next: T,

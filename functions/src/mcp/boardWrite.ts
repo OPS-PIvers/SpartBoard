@@ -557,6 +557,11 @@ async function libraryPatch(
             id,
             title,
             createdAt: num(item.createdAt) || Date.now(),
+            ...(item.collectsResults === true ? { collectsResults: true } : {}),
+            ...(isObject(item.manifest) ? { manifest: item.manifest } : {}),
+            ...(isObject(item.submitCheck)
+              ? { submitCheck: item.submitCheck }
+              : {}),
           },
           activeAppUnsaved: false,
         };
@@ -1100,10 +1105,15 @@ async function commitBoardAttempts(
         name,
         background,
         widgets: shared.share
-          ? await fillSlimMiniApps(ctx, boardWidgets(board), {
-              bytes: MAX_SHARED_BOARD_BYTES,
-              onOver: () => notes.push(NOTE_SHARE_TOO_BIG),
-            })
+          ? await fillSlimMiniApps(
+              ctx,
+              boardWidgets(board),
+              {
+                bytes: MAX_SHARED_BOARD_BYTES,
+                onOver: () => notes.push(NOTE_SHARE_TOO_BIG),
+              },
+              shared.share.data.widgets
+            )
           : [],
       },
       now
