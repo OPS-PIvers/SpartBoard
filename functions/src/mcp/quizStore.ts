@@ -158,9 +158,16 @@ const TYPE_BOUND_EXTRAS = [
   'paperBoxStyle',
   'paperBoxImage',
   'paperOwnTest',
+  'teacherScored',
 ] as const;
 
 const FIB_BLANK_SEP = '\u001F';
+
+const wasKeyless = (
+  existing: StoredQuestion | undefined,
+  type: StoredQuestionType
+): boolean =>
+  existing?.type === type && !existing.needsKey && isMissingKey(existing);
 
 const stripSep = (value: string): string => value.split(FIB_BLANK_SEP).join('');
 
@@ -386,11 +393,11 @@ export function toStoredQuestion(
     case 'MC': {
       const correct = input.correct_answer?.trim() ?? '';
       const wrong = clean(input.incorrect_answers);
-      if (!correct)
+      if (!correct && !wasKeyless(existing, type))
         throw new ToolError(
           `Question ${n}: multiple_choice needs correct_answer.`
         );
-      if (wrong.length < 1 || wrong.length > MC_MAX_WRONG) {
+      if (wrong.length < 1 || wrong.length > MC_MAX_WRONG + (correct ? 0 : 1)) {
         throw new ToolError(
           `Question ${n}: multiple_choice needs 1 to ${MC_MAX_WRONG} incorrect_answers.`
         );
@@ -404,7 +411,7 @@ export function toStoredQuestion(
       const right = clean(input.correct_answers);
       const wrong = clean(input.incorrect_answers);
       if (
-        right.length < 1 ||
+        (right.length < 1 && !wasKeyless(existing, type)) ||
         right.length > MA_MAX_OPTIONS ||
         wrong.length > MA_MAX_OPTIONS
       ) {
@@ -437,7 +444,7 @@ export function toStoredQuestion(
         break;
       }
       const correct = stripSep(input.correct_answer ?? '').trim();
-      if (!correct)
+      if (!correct && !wasKeyless(existing, type))
         throw new ToolError(
           `Question ${n}: fill_in_blank needs correct_answer.`
         );
@@ -704,6 +711,38 @@ function isMissingKey(q: StoredQuestion): boolean {
 export const questionNeedsKey = (q: StoredQuestion): boolean =>
   !!q.needsKey && isMissingKey(q);
 
+export function notScoredQuestionIds(
+  content: Pick<QuizContent, 'questions'> & Record<string, unknown>
+): Set<string> {
+  const records = (value: unknown): Record<string, unknown>[] =>
+    Array.isArray(value)
+      ? value.filter(
+          (v): v is Record<string, unknown> =>
+            typeof v === 'object' && v !== null
+        )
+      : [];
+  const notScored = new Set(
+    records(content.sections)
+      .filter((s) => s.notScored === true)
+      .map((s) => s.id)
+  );
+  const out = new Set<string>();
+  let inside = false;
+  for (const entry of records(content.order)) {
+    if (entry.kind === 'section') inside = notScored.has(entry.id);
+    else if (entry.kind === 'question' && inside && typeof entry.id === 'string')
+      out.add(entry.id);
+  }
+  return out;
+}
+
+export function quizNeedsKeyTotal(content: QuizContent): number {
+  const unscored = notScoredQuestionIds(content);
+  return content.questions.filter(
+    (q) => questionNeedsKey(q) && !unscored.has(q.id)
+  ).length;
+}
+
 export function clearSatisfiedNeedsKey(
   questions: StoredQuestion[]
 ): StoredQuestion[] {
@@ -832,7 +871,7 @@ export function buildMetadata(
     driveFileId,
     questionCount: content.questions.length,
     searchText: buildSearchText(content.questions),
-    needsKeyCount: content.questions.filter(questionNeedsKey).length,
+    needsKeyCount: quizNeedsKeyTotal(content),
     createdAt: content.createdAt,
     updatedAt: content.updatedAt,
     behavior: existing?.behavior,

@@ -305,6 +305,7 @@ export interface QuestionScoreInput {
   responseKey?: string;
   modificationLevel?: ServedModificationLevel;
   extraPickScoring?: boolean;
+  submitted?: boolean;
 }
 
 export interface QuestionScore {
@@ -329,6 +330,7 @@ export function scoreQuestions(input: QuestionScoreInput): QuestionScore {
     paperWrittenQuestionIds: input.paperWrittenQuestionIds,
     calcKey: input.responseKey,
     modificationLevel: input.modificationLevel ?? 0,
+    submitted: input.submitted,
   });
   const evidence = new Map<string, TargetEvidence>();
   for (const t of total.questions) {
@@ -451,6 +453,7 @@ export function scoreQuizResponse(
     fibAnswersByQuestion: ctx.fibAnswersByStudent(studentUid),
     modificationLevel: ctx.modificationLevel?.(studentUid, response) ?? 0,
     sectionsRaw: session.sections,
+    submitted: completed,
     countedChoices: parsed.countedChoices,
     extraPickScoring: session.extraPickScoring === true,
     paperWrittenQuestionIds: parsePaperWrittenQuestionIds(

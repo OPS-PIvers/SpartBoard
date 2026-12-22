@@ -73,6 +73,7 @@ export const MARK_LABEL: Record<StudentOutcome, string> = {
   noAnswer: 'No answer',
   excused: 'Excused',
   notChosen: 'Not chosen',
+  notScored: 'Not scored',
 };
 
 export const markLabel = (line: {
@@ -264,6 +265,7 @@ const RESULT_GLYPH: Record<StudentOutcome, string> = {
   noAnswer: '— No answer',
   excused: 'Excused',
   notChosen: 'Not chosen',
+  notScored: 'Not scored',
 };
 
 const STIMULUS_KIND: Record<QuizStimulus['type'], string> = {

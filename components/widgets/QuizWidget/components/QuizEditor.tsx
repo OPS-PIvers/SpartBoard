@@ -120,6 +120,7 @@ import {
   countQuestionsNeedingKey,
   questionNeedsKey,
 } from '@/utils/quizNeedsKey';
+import { notScoredQuestionIds } from '@/utils/quizSectionScoring';
 import type { QuizEditorController } from './useQuizEditorState';
 import type { QuizGenType } from '@/utils/ai';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -253,9 +254,13 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
     [questions, checkedIds]
   );
   const banksAvailable = !!bankApi && bankApi.sources.length > 0;
+  const unscoredIds = useMemo(
+    () => notScoredQuestionIds({ order, sections }),
+    [order, sections]
+  );
   const needsKeyCount = useMemo(
-    () => countQuestionsNeedingKey(questions),
-    [questions]
+    () => countQuestionsNeedingKey(questions, unscoredIds),
+    [questions, unscoredIds]
   );
 
   return (

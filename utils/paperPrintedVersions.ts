@@ -10,7 +10,7 @@ import type {
 } from '@/types';
 import { toOverrideEditorQuestions } from '@/components/common/library/toOverrideEditorQuestions';
 import { multiAnswerOptions } from '@/utils/quizMultiAnswer';
-import { withoutIncorrect } from '@/utils/quizChoiceRows';
+import { singleChoiceOptions, withoutIncorrect } from '@/utils/quizChoiceRows';
 import { matchingPairs } from '@/utils/paperSheetPlan';
 import type { ResolvedQuizAssignment } from '@/utils/questionBanks';
 import { QUIZ_TRANSLATION_LANGUAGES } from '@/config/quizTranslation';
@@ -434,7 +434,7 @@ const groupWords = (
 
 const englishChoices = (q: QuizQuestion): string[] | null => {
   if (q.type === 'MC')
-    return [q.correctAnswer, ...q.incorrectAnswers.filter(Boolean)];
+    return singleChoiceOptions(q);
   if (q.type === 'MA') return multiAnswerOptions(q);
   return null;
 };

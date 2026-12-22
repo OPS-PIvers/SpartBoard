@@ -15,6 +15,13 @@ type ChoiceFields = Pick<
 
 const stripPipes = (s: string) => s.replace(/\|/g, '');
 
+export const singleChoiceOptions = (
+  q: Pick<QuizQuestion, 'correctAnswer' | 'incorrectAnswers'>
+): string[] => [
+  ...(q.correctAnswer?.trim() ? [q.correctAnswer] : []),
+  ...(q.incorrectAnswers ?? []).filter(Boolean),
+];
+
 function storedRows(q: ChoiceFields): ChoiceRow[] {
   const right =
     q.type === 'MA'

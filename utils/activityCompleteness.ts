@@ -6,6 +6,8 @@ import {
 import {
   isFreeResponseType,
   type QuizBankSlot,
+  type QuizOrderEntry,
+  type QuizSection,
   type QuizQuestion,
   type VideoActivityClip,
   type VideoActivityNote,
@@ -15,16 +17,19 @@ import {
   multiAnswerCorrectOptions,
   multiAnswerOptions,
 } from './quizMultiAnswer';
+import { notScoredQuestionIds } from './quizSectionScoring';
 import { blankTypeProblem } from './quizBlankTypes';
 
 interface QuizCompletenessInput {
   title: string;
   questions: QuizQuestion[];
   bankSlots?: QuizBankSlot[];
+  order?: QuizOrderEntry[];
+  sections?: QuizSection[];
 }
 
 export const quizIncompleteReason = (
-  { title, questions, bankSlots = [] }: QuizCompletenessInput,
+  { title, questions, bankSlots = [], order, sections }: QuizCompletenessInput,
   isBank = false
 ): string | null => {
   if (!title.trim())
@@ -36,8 +41,9 @@ export const quizIncompleteReason = (
   );
   if (emptySlot)
     return `"${emptySlot.bankTitle}" draws 0 questions. Set how many to draw or remove the slot.`;
+  const unscored = notScoredQuestionIds({ order, sections });
   for (let i = 0; i < questions.length; i += 1) {
-    const q = questions[i];
+    const q = keyOptional(questions[i], unscored);
     if (!q.text.trim() && !q.promptAudio)
       return `Question ${i + 1}: text is required`;
     if (!isFreeResponseType(q.type) && !q.needsKey && !q.correctAnswer.trim())
@@ -57,9 +63,18 @@ export const quizIncompleteReason = (
   return null;
 };
 
-const questionKeyProblem = (questions: QuizQuestion[]): string | null => {
+const keyOptional = (
+  q: QuizQuestion,
+  unscored: ReadonlySet<string>
+): QuizQuestion =>
+  unscored.has(q.id) && !q.correctAnswer.trim() ? { ...q, needsKey: true } : q;
+
+const questionKeyProblem = (
+  questions: QuizQuestion[],
+  unscored: ReadonlySet<string>
+): string | null => {
   for (let i = 0; i < questions.length; i += 1) {
-    const q = questions[i];
+    const q = keyOptional(questions[i], unscored);
     if (!q.text.trim() && !q.promptAudio)
       return `question ${i + 1} has no text`;
     if (!isFreeResponseType(q.type) && !q.needsKey && !q.correctAnswer.trim())
@@ -157,10 +172,12 @@ export const videoActivityIncompleteReason = ({
 export const quizAssignBlocker = ({
   questions,
   bankSlots = [],
-}: Pick<QuizCompletenessInput, 'questions' | 'bankSlots'>): string | null => {
+  order,
+  sections,
+}: Omit<QuizCompletenessInput, 'title'>): string | null => {
   if (questions.length === 0 && bankSlots.length === 0)
     return 'it has no questions';
-  return questionKeyProblem(questions);
+  return questionKeyProblem(questions, notScoredQuestionIds({ order, sections }));
 };
 
 export const videoActivityAssignBlocker = ({

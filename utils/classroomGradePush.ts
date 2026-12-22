@@ -8,6 +8,7 @@ import {
 } from '@/components/widgets/QuizWidget/utils/quizScoreboard';
 import { questionPointsFor } from '@/utils/mediaGrading';
 import { awaitingSkippedNote } from '@/utils/ltiGradePush';
+import { awardFor } from '@/utils/quizSectionScoring';
 import { dedupeQuestionsById } from '@/utils/quizMaxPoints';
 import type { QuizQuestion, QuizResponse } from '@/types';
 
@@ -25,7 +26,10 @@ export function buildQuizClassroomGradeEntries(
 ): ClassroomGradeEntry[] {
   const dedupedQuestions = dedupeQuestionsById(questions);
   const denominatorFor = (r: QuizResponse): number =>
-    dedupedQuestions.reduce((s, q) => s + questionPointsFor(q, r), 0);
+    dedupedQuestions.reduce(
+      (s, q) => s + questionPointsFor(q, r),
+      awardFor(r)
+    );
   return responses
     .filter(
       (r) =>

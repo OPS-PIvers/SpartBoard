@@ -387,8 +387,12 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
   );
 
   const incompleteNotice = useMemo(
-    () => quizIncompleteReason({ title, questions, bankSlots }, isBank),
-    [title, questions, bankSlots, isBank]
+    () =>
+      quizIncompleteReason(
+        { title, questions, bankSlots, order, sections },
+        isBank
+      ),
+    [title, questions, bankSlots, order, sections, isBank]
   );
 
   const draftToken = useMemo(

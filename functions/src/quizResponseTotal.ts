@@ -10,7 +10,11 @@ import {
   type RawAnswer,
 } from './plcAssessmentMath';
 import type { FibExtras } from './quizFibMatch';
-import { notChosenIds, type ChooseSection } from './quizSectionsChosen';
+import {
+  notChosenIds,
+  sectionsAward,
+  type ChooseSection,
+} from './quizSectionsChosen';
 import { withLevelCalcValues } from './quizCalculated';
 import type { ServedModificationLevel } from './quizModificationLevels.gen';
 
@@ -62,6 +66,7 @@ export interface ResponseTotalInput {
   modificationLevel?: ServedModificationLevel;
   prepare?: (question: GroupQuestion) => GroupQuestion;
   extraPickScoring?: boolean;
+  submitted?: boolean;
 }
 
 export interface QuestionTotal {
@@ -76,6 +81,7 @@ export interface ResponseTotal {
   earned: number;
   max: number;
   gradedMax: number;
+  award: number;
   awaiting: boolean;
   noKey: boolean;
   unknownServed: string[];
@@ -109,10 +115,13 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
     ((q: GroupQuestion) =>
       withLevelCalcValues(q, input.calcKey, input.modificationLevel ?? 0));
 
+  const submitted = input.submitted !== false;
+  const award = submitted ? sectionsAward(input.sections) : 0;
   const out: ResponseTotal = {
-    earned: 0,
-    max: 0,
-    gradedMax: 0,
+    earned: award,
+    max: award,
+    gradedMax: award,
+    award,
     awaiting: false,
     noKey: false,
     unknownServed: [],
@@ -145,6 +154,8 @@ export function scoreResponseTotal(input: ResponseTotalInput): ResponseTotal {
         (writtenOnPaper && answer?.paperTranscript !== 'blank'))
     )
       state = 'awaiting-grade';
+    if (state === 'awaiting-grade' && question.teacherScored && !submitted)
+      state = 'not-attempted';
     const counted = !notChosen.has(id);
     out.questions.push({ question, answer, grade, state, counted });
     if (!counted) continue;

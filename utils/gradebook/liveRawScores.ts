@@ -13,6 +13,7 @@ import {
   isResponseAwaitingGrade,
 } from '@/components/widgets/QuizWidget/utils/quizScoreboard';
 import { questionPointsFor } from '@/utils/mediaGrading';
+import { awardFor } from '@/utils/quizSectionScoring';
 import { dedupeQuestionsById } from '@/utils/quizMaxPoints';
 import {
   canScoreVideoActivityResponse,
@@ -51,7 +52,10 @@ export function quizLiveRaw(
   const deduped = dedupeQuestionsById(questions);
   const submittedAt = trustedTurnInMs(r.submittedAt, r.turnIn);
   if (!canScoreResponse(r, deduped)) return { ...NOT_SCORED, submittedAt };
-  const max = deduped.reduce((s, q) => s + questionPointsFor(q, r), 0);
+  const max = deduped.reduce(
+    (s, q) => s + questionPointsFor(q, r),
+    awardFor(r)
+  );
   if (isResponseAwaitingGrade(r, deduped, paperWrittenQuestionIds)) {
     return { points: null, max, state: 'awaiting-grade', submittedAt };
   }

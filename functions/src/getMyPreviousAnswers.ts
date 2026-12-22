@@ -12,6 +12,7 @@ import { answerVerdict, type AnswerVerdictFields } from './quizAnswerVerdict';
 import { passesClassGate, type MyAttemptsClaims } from './getMyQuizAttempts';
 import {
   notChosenIds,
+  notScoredIds,
   parseChooseSections,
   parseCountedChoices,
 } from './quizSectionsChosen';
@@ -140,9 +141,10 @@ export async function handleGetMyPreviousAnswers(
     ),
     manualGrades: parsed.manualGrades,
   });
+  const unscored = notScoredIds(parseChooseSections(session.sections));
   const answers = picked.map((a): PreviousAnswer => {
     const q = byId.get(a.questionId);
-    if (!q) return plain(a);
+    if (!q || unscored.has(q.id)) return plain(a);
     const g = gradeGroupAnswer(
       {
         ...withLevelCalcValues(q, attemptKey, level),

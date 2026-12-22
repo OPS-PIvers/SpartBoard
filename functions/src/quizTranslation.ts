@@ -377,7 +377,10 @@ export const filteredChoices = (q: TranslatableQuestion): string[] =>
         ...(q.correctAnswer ?? '').split('|').filter(nonBlank),
         ...(q.incorrectAnswers ?? []).filter(nonBlank),
       ]
-    : [q.correctAnswer ?? '', ...(q.incorrectAnswers ?? []).filter(Boolean)];
+    : [
+        ...[q.correctAnswer].filter(nonBlank),
+        ...(q.incorrectAnswers ?? []).filter(Boolean),
+      ];
 
 export const filteredDistractors = (q: TranslatableQuestion): string[] =>
   (q.matchingDistractors ?? []).filter(Boolean);

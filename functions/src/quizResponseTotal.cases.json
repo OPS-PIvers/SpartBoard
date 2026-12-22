@@ -7,7 +7,9 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
       {
         "id": "q2",
@@ -21,13 +23,24 @@
         "type": "MC",
         "text": "c",
         "correctAnswer": "C",
-        "incorrectAnswers": ["D"]
+        "incorrectAnswers": [
+          "D"
+        ]
       }
     ],
     "answers": [
-      { "questionId": "q1", "answer": "A" },
-      { "questionId": "q2", "answer": "5" },
-      { "questionId": "q3", "answer": "C" }
+      {
+        "questionId": "q1",
+        "answer": "A"
+      },
+      {
+        "questionId": "q2",
+        "answer": "5"
+      },
+      {
+        "questionId": "q3",
+        "answer": "C"
+      }
     ],
     "expect": {
       "earned": 2,
@@ -49,7 +62,9 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
       {
         "id": "q2",
@@ -63,17 +78,36 @@
         "type": "MC",
         "text": "c",
         "correctAnswer": "C",
-        "incorrectAnswers": ["D"]
+        "incorrectAnswers": [
+          "D"
+        ]
       }
     ],
     "answers": [
-      { "questionId": "q1", "answer": "A" },
-      { "questionId": "q2", "answer": "5" },
-      { "questionId": "q3", "answer": "C" }
+      {
+        "questionId": "q1",
+        "answer": "A"
+      },
+      {
+        "questionId": "q2",
+        "answer": "5"
+      },
+      {
+        "questionId": "q3",
+        "answer": "C"
+      }
     ],
     "manualGrades": {
-      "q2": { "pointsAwarded": 1, "scoredCriterionIds": [], "override": true },
-      "q3": { "pointsAwarded": 0, "scoredCriterionIds": [], "override": true }
+      "q2": {
+        "pointsAwarded": 1,
+        "scoredCriterionIds": [],
+        "override": true
+      },
+      "q3": {
+        "pointsAwarded": 0,
+        "scoredCriterionIds": [],
+        "override": true
+      }
     },
     "expect": {
       "earned": 2,
@@ -94,7 +128,9 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
       {
         "id": "q2",
@@ -108,16 +144,30 @@
         "type": "MC",
         "text": "c",
         "correctAnswer": "C",
-        "incorrectAnswers": ["D"]
+        "incorrectAnswers": [
+          "D"
+        ]
       }
     ],
     "answers": [
-      { "questionId": "q1", "answer": "A" },
-      { "questionId": "q2", "answer": "5" },
-      { "questionId": "q3", "answer": "C" }
+      {
+        "questionId": "q1",
+        "answer": "A"
+      },
+      {
+        "questionId": "q2",
+        "answer": "5"
+      },
+      {
+        "questionId": "q3",
+        "answer": "C"
+      }
     ],
     "manualGrades": {
-      "q2": { "pointsAwarded": 2, "scoredCriterionIds": [] }
+      "q2": {
+        "pointsAwarded": 2,
+        "scoredCriterionIds": []
+      }
     },
     "expect": {
       "earned": 2,
@@ -138,7 +188,9 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
       {
         "id": "q2",
@@ -148,7 +200,12 @@
         "points": 2
       }
     ],
-    "answers": [{ "questionId": "q1", "answer": "A" }],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A"
+      }
+    ],
     "expect": {
       "earned": 1,
       "max": 3,
@@ -169,13 +226,26 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
-      { "id": "q3", "type": "free-response", "text": "Explain.", "points": 5 }
+      {
+        "id": "q3",
+        "type": "free-response",
+        "text": "Explain.",
+        "points": 5
+      }
     ],
     "answers": [
-      { "questionId": "q1", "answer": "A" },
-      { "questionId": "q3", "answer": "Because." }
+      {
+        "questionId": "q1",
+        "answer": "A"
+      },
+      {
+        "questionId": "q3",
+        "answer": "Because."
+      }
     ],
     "expect": {
       "earned": 1,
@@ -197,15 +267,33 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
-      { "id": "q3", "type": "free-response", "text": "Explain.", "points": 5 }
+      {
+        "id": "q3",
+        "type": "free-response",
+        "text": "Explain.",
+        "points": 5
+      }
     ],
     "answers": [
-      { "questionId": "q1", "answer": "A" },
-      { "questionId": "q3", "answer": "Because." }
+      {
+        "questionId": "q1",
+        "answer": "A"
+      },
+      {
+        "questionId": "q3",
+        "answer": "Because."
+      }
     ],
-    "manualGrades": { "q3": { "pointsAwarded": 3, "scoredCriterionIds": [] } },
+    "manualGrades": {
+      "q3": {
+        "pointsAwarded": 3,
+        "scoredCriterionIds": []
+      }
+    },
     "expect": {
       "earned": 4,
       "max": 6,
@@ -225,27 +313,48 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
       {
         "id": "q2",
         "type": "MC",
         "text": "b",
         "correctAnswer": "B",
-        "incorrectAnswers": ["A"]
+        "incorrectAnswers": [
+          "A"
+        ]
       },
       {
         "id": "q3",
         "type": "MC",
         "text": "c",
         "correctAnswer": "C",
-        "incorrectAnswers": ["D"]
+        "incorrectAnswers": [
+          "D"
+        ]
       }
     ],
-    "sections": [{ "id": "s", "chooseCount": 1, "questionIds": ["q2", "q3"] }],
+    "sections": [
+      {
+        "id": "s",
+        "chooseCount": 1,
+        "questionIds": [
+          "q2",
+          "q3"
+        ]
+      }
+    ],
     "answers": [
-      { "questionId": "q1", "answer": "A" },
-      { "questionId": "q3", "answer": "C" }
+      {
+        "questionId": "q1",
+        "answer": "A"
+      },
+      {
+        "questionId": "q3",
+        "answer": "C"
+      }
     ],
     "expect": {
       "earned": 2,
@@ -254,7 +363,9 @@
       "awaiting": false,
       "noKey": false,
       "unknownServed": [],
-      "notCounted": ["q2"]
+      "notCounted": [
+        "q2"
+      ]
     },
     "onSubmit": 100,
     "plc": 100
@@ -267,29 +378,57 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
       {
         "id": "q2",
         "type": "MC",
         "text": "b",
         "correctAnswer": "B",
-        "incorrectAnswers": ["A"]
+        "incorrectAnswers": [
+          "A"
+        ]
       },
       {
         "id": "q3",
         "type": "MC",
         "text": "c",
         "correctAnswer": "C",
-        "incorrectAnswers": ["D"]
+        "incorrectAnswers": [
+          "D"
+        ]
       }
     ],
-    "sections": [{ "id": "s", "chooseCount": 1, "questionIds": ["q2", "q3"] }],
-    "countedChoices": { "s": ["q3"] },
+    "sections": [
+      {
+        "id": "s",
+        "chooseCount": 1,
+        "questionIds": [
+          "q2",
+          "q3"
+        ]
+      }
+    ],
+    "countedChoices": {
+      "s": [
+        "q3"
+      ]
+    },
     "answers": [
-      { "questionId": "q1", "answer": "A" },
-      { "questionId": "q2", "answer": "B" },
-      { "questionId": "q3", "answer": "D" }
+      {
+        "questionId": "q1",
+        "answer": "A"
+      },
+      {
+        "questionId": "q2",
+        "answer": "B"
+      },
+      {
+        "questionId": "q3",
+        "answer": "D"
+      }
     ],
     "expect": {
       "earned": 1,
@@ -298,7 +437,9 @@
       "awaiting": false,
       "noKey": false,
       "unknownServed": [],
-      "notCounted": ["q2"]
+      "notCounted": [
+        "q2"
+      ]
     },
     "onSubmit": 50,
     "plc": 50
@@ -311,19 +452,30 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
       {
         "id": "q2",
         "type": "MC",
         "text": "b",
         "correctAnswer": "B",
-        "incorrectAnswers": ["A"]
+        "incorrectAnswers": [
+          "A"
+        ]
       }
     ],
     "answers": [
-      { "questionId": "q1", "answer": "A", "status": "draft" },
-      { "questionId": "q2", "answer": "B" }
+      {
+        "questionId": "q1",
+        "answer": "A",
+        "status": "draft"
+      },
+      {
+        "questionId": "q2",
+        "answer": "B"
+      }
     ],
     "expect": {
       "earned": 1,
@@ -345,12 +497,22 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       }
     ],
     "answers": [
-      { "questionId": "q1", "answer": "B", "takeIndex": 0 },
-      { "questionId": "q1", "answer": "A", "takeIndex": 1 }
+      {
+        "questionId": "q1",
+        "answer": "B",
+        "takeIndex": 0
+      },
+      {
+        "questionId": "q1",
+        "answer": "A",
+        "takeIndex": 1
+      }
     ],
     "expect": {
       "earned": 1,
@@ -372,19 +534,29 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
       {
         "id": "q2",
         "type": "MC",
         "text": "b",
         "correctAnswer": "",
-        "incorrectAnswers": ["A"]
+        "incorrectAnswers": [
+          "A"
+        ]
       }
     ],
     "answers": [
-      { "questionId": "q1", "answer": "A" },
-      { "questionId": "q2", "answer": "A" }
+      {
+        "questionId": "q1",
+        "answer": "A"
+      },
+      {
+        "questionId": "q2",
+        "answer": "A"
+      }
     ],
     "expect": {
       "earned": 1,
@@ -406,25 +578,39 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
       {
         "id": "q2",
         "type": "MC",
         "text": "b",
         "correctAnswer": "B",
-        "incorrectAnswers": ["A"]
+        "incorrectAnswers": [
+          "A"
+        ]
       },
       {
         "id": "q3",
         "type": "MC",
         "text": "c",
         "correctAnswer": "C",
-        "incorrectAnswers": ["D"]
+        "incorrectAnswers": [
+          "D"
+        ]
       }
     ],
-    "servedQuestionIds": ["q1", "q3"],
-    "answers": [{ "questionId": "q1", "answer": "A" }],
+    "servedQuestionIds": [
+      "q1",
+      "q3"
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A"
+      }
+    ],
     "expect": {
       "earned": 1,
       "max": 2,
@@ -445,18 +631,30 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       }
     ],
-    "servedQuestionIds": ["q1", "qx"],
-    "answers": [{ "questionId": "q1", "answer": "A" }],
+    "servedQuestionIds": [
+      "q1",
+      "qx"
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A"
+      }
+    ],
     "expect": {
       "earned": 1,
       "max": 1,
       "gradedMax": 1,
       "awaiting": false,
       "noKey": false,
-      "unknownServed": ["qx"],
+      "unknownServed": [
+        "qx"
+      ],
       "notCounted": []
     },
     "onSubmit": null,
@@ -470,24 +668,35 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
       {
         "id": "q1",
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
       {
         "id": "q2",
         "type": "MC",
         "text": "b",
         "correctAnswer": "B",
-        "incorrectAnswers": ["A"]
+        "incorrectAnswers": [
+          "A"
+        ]
       }
     ],
-    "answers": [{ "questionId": "q1", "answer": "A" }],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A"
+      }
+    ],
     "expect": {
       "earned": 1,
       "max": 2,
@@ -507,7 +716,9 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
       {
         "id": "q2",
@@ -517,8 +728,15 @@
         "points": 2
       }
     ],
-    "paperWrittenQuestionIds": ["q2"],
-    "answers": [{ "questionId": "q1", "answer": "A" }],
+    "paperWrittenQuestionIds": [
+      "q2"
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A"
+      }
+    ],
     "expect": {
       "earned": 1,
       "max": 3,
@@ -539,7 +757,9 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
       {
         "id": "q2",
@@ -549,10 +769,19 @@
         "points": 2
       }
     ],
-    "paperWrittenQuestionIds": ["q2"],
+    "paperWrittenQuestionIds": [
+      "q2"
+    ],
     "answers": [
-      { "questionId": "q1", "answer": "A" },
-      { "questionId": "q2", "answer": "", "paperTranscript": "blank" }
+      {
+        "questionId": "q1",
+        "answer": "A"
+      },
+      {
+        "questionId": "q2",
+        "answer": "",
+        "paperTranscript": "blank"
+      }
     ],
     "expect": {
       "earned": 1,
@@ -574,14 +803,28 @@
         "type": "MC",
         "text": "a",
         "correctAnswer": "A",
-        "incorrectAnswers": ["B"]
+        "incorrectAnswers": [
+          "B"
+        ]
       },
-      { "id": "q3", "type": "free-response", "text": "Explain.", "points": 5 }
+      {
+        "id": "q3",
+        "type": "free-response",
+        "text": "Explain.",
+        "points": 5
+      }
     ],
     "paperAttested": true,
     "answers": [
-      { "questionId": "q1", "answer": "A" },
-      { "questionId": "q3", "answer": "", "paperTranscript": "pending" }
+      {
+        "questionId": "q1",
+        "answer": "A"
+      },
+      {
+        "questionId": "q3",
+        "answer": "",
+        "paperTranscript": "pending"
+      }
     ],
     "expect": {
       "earned": 1,
@@ -601,7 +844,9 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": ["no"],
+        "incorrectAnswers": [
+          "no"
+        ],
         "points": 2,
         "partGroup": "g"
       },
@@ -609,15 +854,25 @@
         "id": "b",
         "type": "MA",
         "correctAnswer": "x|y",
-        "incorrectAnswers": ["z"],
+        "incorrectAnswers": [
+          "z"
+        ],
         "points": 2,
         "partGroup": "g",
         "needsPartA": true
       }
     ],
     "answers": [
-      { "questionId": "a", "answer": "no", "answeredAt": 1 },
-      { "questionId": "b", "answer": "x|y", "answeredAt": 1 }
+      {
+        "questionId": "a",
+        "answer": "no",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "b",
+        "answer": "x|y",
+        "answeredAt": 1
+      }
     ],
     "expect": {
       "earned": 0,
@@ -638,7 +893,9 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": ["no"],
+        "incorrectAnswers": [
+          "no"
+        ],
         "points": 2,
         "partGroup": "g"
       },
@@ -646,15 +903,25 @@
         "id": "b",
         "type": "MA",
         "correctAnswer": "x|y",
-        "incorrectAnswers": ["z"],
+        "incorrectAnswers": [
+          "z"
+        ],
         "points": 2,
         "partGroup": "g",
         "needsPartA": true
       }
     ],
     "answers": [
-      { "questionId": "a", "answer": "yes", "answeredAt": 1 },
-      { "questionId": "b", "answer": "x|y", "answeredAt": 1 }
+      {
+        "questionId": "a",
+        "answer": "yes",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "b",
+        "answer": "x|y",
+        "answeredAt": 1
+      }
     ],
     "expect": {
       "earned": 4,
@@ -675,7 +942,9 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": ["no"],
+        "incorrectAnswers": [
+          "no"
+        ],
         "points": 2,
         "partGroup": "g"
       },
@@ -683,13 +952,21 @@
         "id": "b",
         "type": "MA",
         "correctAnswer": "x|y",
-        "incorrectAnswers": ["z"],
+        "incorrectAnswers": [
+          "z"
+        ],
         "points": 2,
         "partGroup": "g",
         "needsPartA": true
       }
     ],
-    "answers": [{ "questionId": "b", "answer": "x|y", "answeredAt": 1 }],
+    "answers": [
+      {
+        "questionId": "b",
+        "answer": "x|y",
+        "answeredAt": 1
+      }
+    ],
     "expect": {
       "earned": 0,
       "max": 4,
@@ -709,7 +986,9 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": ["no"],
+        "incorrectAnswers": [
+          "no"
+        ],
         "points": 2,
         "partGroup": "g"
       },
@@ -717,14 +996,24 @@
         "id": "b",
         "type": "MA",
         "correctAnswer": "x|y",
-        "incorrectAnswers": ["z"],
+        "incorrectAnswers": [
+          "z"
+        ],
         "points": 2,
         "partGroup": "g",
         "needsPartA": true
       }
     ],
-    "answers": [{ "questionId": "b", "answer": "x|y", "answeredAt": 1 }],
-    "servedQuestionIds": ["b"],
+    "answers": [
+      {
+        "questionId": "b",
+        "answer": "x|y",
+        "answeredAt": 1
+      }
+    ],
+    "servedQuestionIds": [
+      "b"
+    ],
     "expect": {
       "earned": 2,
       "max": 2,
@@ -744,7 +1033,9 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": ["no"],
+        "incorrectAnswers": [
+          "no"
+        ],
         "points": 2,
         "partGroup": "g"
       },
@@ -752,15 +1043,25 @@
         "id": "b",
         "type": "MA",
         "correctAnswer": "x|y",
-        "incorrectAnswers": ["z"],
+        "incorrectAnswers": [
+          "z"
+        ],
         "points": 2,
         "partGroup": "g",
         "needsPartA": false
       }
     ],
     "answers": [
-      { "questionId": "a", "answer": "no", "answeredAt": 1 },
-      { "questionId": "b", "answer": "x|y", "answeredAt": 1 }
+      {
+        "questionId": "a",
+        "answer": "no",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "b",
+        "answer": "x|y",
+        "answeredAt": 1
+      }
     ],
     "expect": {
       "earned": 2,
@@ -781,7 +1082,9 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": ["no"],
+        "incorrectAnswers": [
+          "no"
+        ],
         "points": 2,
         "partGroup": "g"
       },
@@ -789,18 +1092,32 @@
         "id": "b",
         "type": "MA",
         "correctAnswer": "x|y",
-        "incorrectAnswers": ["z"],
+        "incorrectAnswers": [
+          "z"
+        ],
         "points": 2,
         "partGroup": "g",
         "needsPartA": true
       }
     ],
     "answers": [
-      { "questionId": "a", "answer": "no", "answeredAt": 1 },
-      { "questionId": "b", "answer": "x|y", "answeredAt": 1 }
+      {
+        "questionId": "a",
+        "answer": "no",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "b",
+        "answer": "x|y",
+        "answeredAt": 1
+      }
     ],
     "manualGrades": {
-      "a": { "pointsAwarded": 2, "scoredCriterionIds": [], "override": true }
+      "a": {
+        "pointsAwarded": 2,
+        "scoredCriterionIds": [],
+        "override": true
+      }
     },
     "expect": {
       "earned": 4,
@@ -820,7 +1137,9 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": ["no"],
+        "incorrectAnswers": [
+          "no"
+        ],
         "points": 2,
         "partGroup": "g"
       },
@@ -828,18 +1147,32 @@
         "id": "b",
         "type": "MA",
         "correctAnswer": "x|y",
-        "incorrectAnswers": ["z"],
+        "incorrectAnswers": [
+          "z"
+        ],
         "points": 2,
         "partGroup": "g",
         "needsPartA": true
       }
     ],
     "answers": [
-      { "questionId": "a", "answer": "no", "answeredAt": 1 },
-      { "questionId": "b", "answer": "x|y", "answeredAt": 1 }
+      {
+        "questionId": "a",
+        "answer": "no",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "b",
+        "answer": "x|y",
+        "answeredAt": 1
+      }
     ],
     "manualGrades": {
-      "b": { "pointsAwarded": 1, "scoredCriterionIds": [], "override": true }
+      "b": {
+        "pointsAwarded": 1,
+        "scoredCriterionIds": [],
+        "override": true
+      }
     },
     "expect": {
       "earned": 1,
@@ -859,7 +1192,9 @@
         "id": "a",
         "type": "MC",
         "correctAnswer": "yes",
-        "incorrectAnswers": ["no"],
+        "incorrectAnswers": [
+          "no"
+        ],
         "points": 2,
         "partGroup": "g"
       },
@@ -867,17 +1202,32 @@
         "id": "b",
         "type": "free-response",
         "correctAnswer": "",
-        "incorrectAnswers": ["z"],
+        "incorrectAnswers": [
+          "z"
+        ],
         "points": 2,
         "partGroup": "g",
         "needsPartA": true
       }
     ],
     "answers": [
-      { "questionId": "a", "answer": "no", "answeredAt": 1 },
-      { "questionId": "b", "answer": "essay", "answeredAt": 1 }
+      {
+        "questionId": "a",
+        "answer": "no",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "b",
+        "answer": "essay",
+        "answeredAt": 1
+      }
     ],
-    "manualGrades": { "b": { "pointsAwarded": 2, "scoredCriterionIds": [] } },
+    "manualGrades": {
+      "b": {
+        "pointsAwarded": 2,
+        "scoredCriterionIds": []
+      }
+    },
     "expect": {
       "earned": 2,
       "max": 4,
@@ -901,7 +1251,13 @@
         "allowPartialCredit": true
       }
     ],
-    "answers": [{ "questionId": "o", "answer": "4|1|2|3", "answeredAt": 1 }],
+    "answers": [
+      {
+        "questionId": "o",
+        "answer": "4|1|2|3",
+        "answeredAt": 1
+      }
+    ],
     "expect": {
       "earned": 3,
       "max": 4,
@@ -927,7 +1283,13 @@
         "orderingCredit": "position"
       }
     ],
-    "answers": [{ "questionId": "o", "answer": "4|2|3|1", "answeredAt": 1 }],
+    "answers": [
+      {
+        "questionId": "o",
+        "answer": "4|2|3|1",
+        "answeredAt": 1
+      }
+    ],
     "expect": {
       "earned": 2,
       "max": 4,
@@ -947,7 +1309,10 @@
         "id": "c",
         "type": "Categorize",
         "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
-        "categories": ["Literal", "Figurative"],
+        "categories": [
+          "Literal",
+          "Figurative"
+        ],
         "incorrectAnswers": [],
         "points": 4,
         "allowPartialCredit": false
@@ -979,7 +1344,10 @@
         "id": "c",
         "type": "Categorize",
         "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
-        "categories": ["Literal", "Figurative"],
+        "categories": [
+          "Literal",
+          "Figurative"
+        ],
         "incorrectAnswers": [],
         "points": 4,
         "allowPartialCredit": false
@@ -1011,7 +1379,10 @@
         "id": "c",
         "type": "Categorize",
         "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
-        "categories": ["Literal", "Figurative"],
+        "categories": [
+          "Literal",
+          "Figurative"
+        ],
         "incorrectAnswers": [],
         "points": 4,
         "allowPartialCredit": true
@@ -1043,7 +1414,10 @@
         "id": "c",
         "type": "Categorize",
         "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
-        "categories": ["Literal", "Figurative"],
+        "categories": [
+          "Literal",
+          "Figurative"
+        ],
         "incorrectAnswers": [],
         "points": 4,
         "allowPartialCredit": true
@@ -1075,7 +1449,10 @@
         "id": "c",
         "type": "Categorize",
         "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
-        "categories": ["Literal", "Figurative"],
+        "categories": [
+          "Literal",
+          "Figurative"
+        ],
         "incorrectAnswers": [],
         "points": 4,
         "allowPartialCredit": false
@@ -1107,7 +1484,10 @@
         "id": "c",
         "type": "Categorize",
         "correctAnswer": "hot sun:Literal|cold ice:Literal|heart of gold:Figurative|busy bee:Figurative|odd one:",
-        "categories": ["Literal", "Figurative"],
+        "categories": [
+          "Literal",
+          "Figurative"
+        ],
         "incorrectAnswers": [],
         "points": 4,
         "allowPartialCredit": false
@@ -1131,5 +1511,935 @@
     },
     "plc": 100,
     "onSubmit": 100
+  },
+  {
+    "name": "a not-scored section adds nothing",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 2
+      },
+      {
+        "id": "q2",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 3
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "q2",
+        "answer": "B",
+        "answeredAt": 1
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "title": "s1",
+        "questionIds": [
+          "q1"
+        ]
+      },
+      {
+        "id": "s2",
+        "title": "s2",
+        "questionIds": [
+          "q2"
+        ],
+        "notScored": true
+      }
+    ],
+    "expect": {
+      "earned": 2,
+      "max": 2,
+      "gradedMax": 2,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": [
+        "q2"
+      ]
+    },
+    "plc": 100,
+    "onSubmit": 100
+  },
+  {
+    "name": "a not-scored question needs no key",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 2
+      },
+      {
+        "id": "q2",
+        "type": "MC",
+        "correctAnswer": "",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 3
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "B",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "q2",
+        "answer": "C",
+        "answeredAt": 1
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "title": "s1",
+        "questionIds": [
+          "q1"
+        ]
+      },
+      {
+        "id": "s2",
+        "title": "s2",
+        "questionIds": [
+          "q2"
+        ],
+        "notScored": true
+      }
+    ],
+    "expect": {
+      "earned": 0,
+      "max": 2,
+      "gradedMax": 2,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": [
+        "q2"
+      ]
+    },
+    "plc": 0,
+    "onSubmit": 0
+  },
+  {
+    "name": "points for everyone who submits add to both sides",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 6
+      },
+      {
+        "id": "q2",
+        "type": "MC",
+        "correctAnswer": "",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 3
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "B",
+        "answeredAt": 1
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "title": "s1",
+        "questionIds": [
+          "q1"
+        ]
+      },
+      {
+        "id": "s2",
+        "title": "s2",
+        "questionIds": [
+          "q2"
+        ],
+        "notScored": true,
+        "awardPoints": 2
+      }
+    ],
+    "expect": {
+      "earned": 2,
+      "max": 8,
+      "gradedMax": 8,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": [
+        "q2"
+      ]
+    },
+    "plc": 25,
+    "onSubmit": 25
+  },
+  {
+    "name": "points for everyone need a not-scored section",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 6
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "B",
+        "answeredAt": 1
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "title": "s1",
+        "questionIds": [
+          "q1"
+        ],
+        "awardPoints": 2
+      }
+    ],
+    "expect": {
+      "earned": 0,
+      "max": 6,
+      "gradedMax": 6,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 0,
+    "onSubmit": 0
+  },
+  {
+    "name": "a fraction is not an award",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 2
+      },
+      {
+        "id": "q2",
+        "type": "MC",
+        "correctAnswer": "",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 3
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A",
+        "answeredAt": 1
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "title": "s1",
+        "questionIds": [
+          "q1"
+        ]
+      },
+      {
+        "id": "s2",
+        "title": "s2",
+        "questionIds": [
+          "q2"
+        ],
+        "notScored": true,
+        "awardPoints": 1.5
+      }
+    ],
+    "expect": {
+      "earned": 2,
+      "max": 2,
+      "gradedMax": 2,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": [
+        "q2"
+      ]
+    },
+    "plc": 100,
+    "onSubmit": 100
+  },
+  {
+    "name": "an unscored written answer never waits for a grade",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 2
+      },
+      {
+        "id": "q2",
+        "type": "free-response",
+        "correctAnswer": "",
+        "incorrectAnswers": [],
+        "points": 4
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "q2",
+        "answer": "I will study more",
+        "answeredAt": 1
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "title": "s1",
+        "questionIds": [
+          "q1"
+        ]
+      },
+      {
+        "id": "s2",
+        "title": "s2",
+        "questionIds": [
+          "q2"
+        ],
+        "notScored": true
+      }
+    ],
+    "expect": {
+      "earned": 2,
+      "max": 2,
+      "gradedMax": 2,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": [
+        "q2"
+      ]
+    },
+    "plc": 100,
+    "onSubmit": 100
+  },
+  {
+    "name": "a grade left on an unscored answer adds nothing",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 2
+      },
+      {
+        "id": "q2",
+        "type": "free-response",
+        "correctAnswer": "",
+        "incorrectAnswers": [],
+        "points": 4
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "q2",
+        "answer": "I will study more",
+        "answeredAt": 1
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "title": "s1",
+        "questionIds": [
+          "q1"
+        ]
+      },
+      {
+        "id": "s2",
+        "title": "s2",
+        "questionIds": [
+          "q2"
+        ],
+        "notScored": true,
+        "awardPoints": 1
+      }
+    ],
+    "manualGrades": {
+      "q2": {
+        "pointsAwarded": 0,
+        "override": true
+      }
+    },
+    "expect": {
+      "earned": 3,
+      "max": 3,
+      "gradedMax": 3,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": [
+        "q2"
+      ]
+    },
+    "plc": 100
+  },
+  {
+    "name": "a not-scored section ignores its choose count",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 2
+      },
+      {
+        "id": "q2",
+        "type": "MC",
+        "correctAnswer": "",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 1
+      },
+      {
+        "id": "q3",
+        "type": "MC",
+        "correctAnswer": "",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 1
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "q2",
+        "answer": "B",
+        "answeredAt": 1
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "title": "s1",
+        "questionIds": [
+          "q1"
+        ]
+      },
+      {
+        "id": "s2",
+        "title": "s2",
+        "questionIds": [
+          "q2",
+          "q3"
+        ],
+        "notScored": true,
+        "chooseCount": 1
+      }
+    ],
+    "expect": {
+      "earned": 2,
+      "max": 2,
+      "gradedMax": 2,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": [
+        "q2",
+        "q3"
+      ]
+    },
+    "plc": 100,
+    "onSubmit": 100
+  },
+  {
+    "name": "a teacher-scored question waits with no answer",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 2
+      },
+      {
+        "id": "q2",
+        "type": "free-response",
+        "correctAnswer": "",
+        "incorrectAnswers": [],
+        "points": 6,
+        "teacherScored": true
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A",
+        "answeredAt": 1
+      }
+    ],
+    "expect": {
+      "earned": 2,
+      "max": 8,
+      "gradedMax": 2,
+      "awaiting": true,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 100,
+    "onSubmit": null
+  },
+  {
+    "name": "a teacher-scored grade counts with no answer",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 2
+      },
+      {
+        "id": "q2",
+        "type": "free-response",
+        "correctAnswer": "",
+        "incorrectAnswers": [],
+        "points": 6,
+        "teacherScored": true
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A",
+        "answeredAt": 1
+      }
+    ],
+    "manualGrades": {
+      "q2": {
+        "pointsAwarded": 5
+      }
+    },
+    "expect": {
+      "earned": 7,
+      "max": 8,
+      "gradedMax": 8,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 88
+  },
+  {
+    "name": "a teacher-scored 0 counts",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 2
+      },
+      {
+        "id": "q2",
+        "type": "free-response",
+        "correctAnswer": "",
+        "incorrectAnswers": [],
+        "points": 6,
+        "teacherScored": true
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A",
+        "answeredAt": 1
+      }
+    ],
+    "manualGrades": {
+      "q2": {
+        "pointsAwarded": 0
+      }
+    },
+    "expect": {
+      "earned": 2,
+      "max": 8,
+      "gradedMax": 8,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 25
+  },
+  {
+    "name": "a teacher-scored question outside the served set is ignored",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 2
+      },
+      {
+        "id": "q2",
+        "type": "free-response",
+        "correctAnswer": "",
+        "incorrectAnswers": [],
+        "points": 6,
+        "teacherScored": true
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A",
+        "answeredAt": 1
+      }
+    ],
+    "servedQuestionIds": [
+      "q1"
+    ],
+    "expect": {
+      "earned": 2,
+      "max": 2,
+      "gradedMax": 2,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 100,
+    "onSubmit": 100
+  },
+  {
+    "name": "a teacher-scored question in a not-scored section never waits",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 2
+      },
+      {
+        "id": "q2",
+        "type": "free-response",
+        "correctAnswer": "",
+        "incorrectAnswers": [],
+        "points": 6,
+        "teacherScored": true
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A",
+        "answeredAt": 1
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "title": "s1",
+        "questionIds": [
+          "q1"
+        ]
+      },
+      {
+        "id": "s2",
+        "title": "s2",
+        "questionIds": [
+          "q2"
+        ],
+        "notScored": true
+      }
+    ],
+    "expect": {
+      "earned": 2,
+      "max": 2,
+      "gradedMax": 2,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": [
+        "q2"
+      ]
+    },
+    "plc": 100,
+    "onSubmit": 100
+  },
+  {
+    "name": "fluency, scored questions and a reflection together",
+    "questions": [
+      {
+        "id": "f",
+        "type": "free-response",
+        "correctAnswer": "",
+        "incorrectAnswers": [],
+        "points": 6,
+        "teacherScored": true
+      },
+      {
+        "id": "q1",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 2
+      },
+      {
+        "id": "q2",
+        "type": "MC",
+        "correctAnswer": "A",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 2
+      },
+      {
+        "id": "r1",
+        "type": "MC",
+        "correctAnswer": "",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 1
+      },
+      {
+        "id": "r2",
+        "type": "free-response",
+        "correctAnswer": "",
+        "incorrectAnswers": [],
+        "points": 1
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "q1",
+        "answer": "A",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "q2",
+        "answer": "B",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "r1",
+        "answer": "C",
+        "answeredAt": 1
+      },
+      {
+        "questionId": "r2",
+        "answer": "It went well",
+        "answeredAt": 1
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "title": "s1",
+        "questionIds": [
+          "f"
+        ]
+      },
+      {
+        "id": "s2",
+        "title": "s2",
+        "questionIds": [
+          "q1",
+          "q2"
+        ]
+      },
+      {
+        "id": "s3",
+        "title": "s3",
+        "questionIds": [
+          "r1",
+          "r2"
+        ],
+        "notScored": true,
+        "awardPoints": 2
+      }
+    ],
+    "manualGrades": {
+      "f": {
+        "pointsAwarded": 5
+      }
+    },
+    "expect": {
+      "earned": 9,
+      "max": 12,
+      "gradedMax": 12,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": [
+        "r1",
+        "r2"
+      ]
+    },
+    "plc": 75
+  },
+  {
+    "name": "an award alone is not a grade",
+    "questions": [
+      {
+        "id": "f",
+        "type": "free-response",
+        "correctAnswer": "",
+        "incorrectAnswers": [],
+        "points": 6,
+        "teacherScored": true
+      },
+      {
+        "id": "r1",
+        "type": "MC",
+        "correctAnswer": "",
+        "incorrectAnswers": [
+          "B",
+          "C"
+        ],
+        "points": 1
+      }
+    ],
+    "answers": [
+      {
+        "questionId": "r1",
+        "answer": "C",
+        "answeredAt": 1
+      }
+    ],
+    "sections": [
+      {
+        "id": "s1",
+        "title": "s1",
+        "questionIds": [
+          "f"
+        ]
+      },
+      {
+        "id": "s2",
+        "title": "s2",
+        "questionIds": [
+          "r1"
+        ],
+        "notScored": true,
+        "awardPoints": 2
+      }
+    ],
+    "expect": {
+      "earned": 2,
+      "max": 8,
+      "gradedMax": 2,
+      "awaiting": true,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": [
+        "r1"
+      ]
+    },
+    "plc": null,
+    "onSubmit": null
   }
 ]

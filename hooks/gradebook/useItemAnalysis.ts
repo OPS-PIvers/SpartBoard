@@ -17,12 +17,15 @@ import {
   currentShortAnswerGrading,
   gradeVideoActivityAnswer,
 } from '@/utils/videoActivityGrading';
+import { notScoredSectionsOf, withNotChosen } from '@/utils/quizSections';
+import { isNotScoredFor } from '@/utils/quizSectionScoring';
 import { logError } from '@/utils/logError';
 import type {
   QuestionTargetTag,
   QuizAssignment,
   QuizQuestion,
   QuizResponse,
+  QuizSession,
   VideoActivityQuestion,
   VideoActivityResponse,
   VideoActivitySession,
@@ -57,15 +60,18 @@ export function quizItemRows(
     responses,
     makeQuestionGradeFn(fibGrading)
   );
-  return questions.map((q, i) => {
+  return questions.flatMap((q, i) => {
+    if (responses.some((r) => isNotScoredFor(r, q.id))) return [];
     const s = stats.get(q.id);
     const auto = s && s.autoTotal > 0 ? (s.correct / s.autoTotal) * 100 : null;
-    return {
-      id: q.id,
-      label: rowLabel(i + 1, q.targets),
-      title: q.text,
-      pct: s?.averagePct ?? auto,
-    };
+    return [
+      {
+        id: q.id,
+        label: rowLabel(i + 1, q.targets),
+        title: q.text,
+        pct: s?.averagePct ?? auto,
+      },
+    ];
   });
 }
 
@@ -153,7 +159,7 @@ export function useItemAnalysis(
           googleAccessToken,
           refreshGoogleToken
         );
-        const [quiz, snap] = await Promise.all([
+        const [quiz, snap, session] = await Promise.all([
           loadAssignmentAnswerKeyQuiz(
             assignment?.quizDriveFileId ?? fileId,
             frozenId,
@@ -165,10 +171,16 @@ export function useItemAnalysis(
             keyFixOptionsFor(assignment)
           ),
           getDocs(collection(db, 'quiz_sessions', sessionId, 'responses')),
+          getDoc(doc(db, 'quiz_sessions', sessionId)),
         ]);
-        const responses = snap.docs
-          .map((d) => wellFormedQuizResponse(d.data() as QuizResponse))
-          .filter((r) => inClass.has(r.studentUid));
+        const sections = (session.data() as Partial<QuizSession> | undefined)
+          ?.sections;
+        const responses = withNotChosen(
+          snap.docs
+            .map((d) => wellFormedQuizResponse(d.data() as QuizResponse))
+            .filter((r) => inClass.has(r.studentUid)),
+          notScoredSectionsOf(sections)
+        );
         done(
           quizItemRows(
             quiz.questions,

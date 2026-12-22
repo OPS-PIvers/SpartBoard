@@ -8,7 +8,8 @@ import type {
   QuizSessionBankSlot,
   QuizSessionSection,
 } from '@/types';
-import { NOT_CHOSEN } from '@/types';
+import { NOT_CHOSEN, SECTION_SCORING, type SectionScoring } from '@/types';
+import { sectionAward } from '@/utils/quizSectionScoring';
 
 type SectionAnswer = Pick<
   QuizResponseAnswer,
@@ -63,6 +64,10 @@ function cleanSection(section: QuizSection): QuizSection {
       : {}),
     ...(section.stopAfter === true ? { stopAfter: true } : {}),
     ...(section.keepOrder === true ? { keepOrder: true } : {}),
+    ...(section.notScored === true ? { notScored: true } : {}),
+    ...(sectionAward(section) > 0
+      ? { awardPoints: sectionAward(section) }
+      : {}),
   };
 }
 
@@ -177,6 +182,7 @@ export function overAnsweredResponseSections(
   if (response.status !== 'completed') return [];
   const answers = response.answers ?? [];
   return (sections ?? []).flatMap((section) => {
+    if (section.notScored) return [];
     const count = effectiveChooseCount(section, response.servedQuestionIds);
     if (count === undefined) return [];
     const answeredIds = servedSectionQuestionIds(
@@ -204,9 +210,11 @@ export function notChosenQuestionIds(
   },
   sections: readonly QuizSessionSection[] | undefined
 ): string[] {
-  if (!sections?.some((s) => s.chooseCount)) return [];
+  if (!sections?.some((s) => s.chooseCount || s.notScored)) return [];
   const answers = response.answers ?? [];
   return sections.flatMap((section) => {
+    if (section.notScored)
+      return servedSectionQuestionIds(section, response.servedQuestionIds);
     const count = effectiveChooseCount(section, response.servedQuestionIds);
     if (
       response.status !== 'completed' &&
@@ -241,16 +249,48 @@ export function withNotChosen<
     countedChoices?: QuizCountedChoices;
     completedAttempts?: number;
     [NOT_CHOSEN]?: string[];
+    [SECTION_SCORING]?: SectionScoring;
   },
 >(
   responses: readonly R[],
   sections: readonly QuizSessionSection[] | undefined
 ): R[] {
-  if (!sections?.some((s) => s.chooseCount)) return responses as R[];
+  if (!sections?.some((s) => s.chooseCount || s.notScored))
+    return responses as R[];
   return responses.map((r) => {
     const ids = notChosenQuestionIds(r, sections);
-    return ids.length > 0 ? { ...r, [NOT_CHOSEN]: ids } : r;
+    const scoring = sectionScoringFor(r, sections);
+    return ids.length > 0 || scoring
+      ? {
+          ...r,
+          ...(ids.length > 0 ? { [NOT_CHOSEN]: ids } : {}),
+          ...(scoring ? { [SECTION_SCORING]: scoring } : {}),
+        }
+      : r;
   });
+}
+
+export function notScoredSectionsOf(
+  sections: readonly QuizSessionSection[] | undefined
+): QuizSessionSection[] {
+  return (sections ?? []).filter((s) => s.notScored === true);
+}
+
+export function sectionScoringFor(
+  response: { servedQuestionIds?: readonly string[]; status?: string },
+  sections: readonly QuizSessionSection[] | undefined
+): SectionScoring | undefined {
+  const notScored = notScoredSectionsOf(sections);
+  if (notScored.length === 0) return undefined;
+  return {
+    notScored: notScored.flatMap((s) =>
+      servedSectionQuestionIds(s, response.servedQuestionIds)
+    ),
+    award:
+      response.status === 'completed'
+        ? notScored.reduce((sum, s) => sum + sectionAward(s), 0)
+        : 0,
+  };
 }
 
 export function isCountedFor(
@@ -276,9 +316,13 @@ export function sectionAwareMaxPoints(
       for (const id of s.questionIds) inCounted.set(id, s);
     }
   }
-  let total = 0;
+  let total = (sections ?? []).reduce((sum, s) => sum + sectionAward(s), 0);
+  const unscored = new Set(
+    (sections ?? []).flatMap((s) => (s.notScored ? s.questionIds : []))
+  );
   const bySection = new Map<string, number[]>();
   for (const q of questions) {
+    if (unscored.has(q.id)) continue;
     const section = inCounted.get(q.id);
     if (!section) {
       total += pts(q);

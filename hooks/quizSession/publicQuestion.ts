@@ -22,7 +22,9 @@ import {
   keepsOptionOrder,
   permutationLike,
   rowsFromQuestion,
+  singleChoiceOptions,
 } from '@/utils/quizChoiceRows';
+import { isTeacherScored } from '@/utils/quizTeacherScored';
 import { isInvalidWordRange } from '@/utils/wordLimit';
 import { publicBlankFields } from '@/utils/quizBlankTypes';
 import { fibBlankCount, isMultiBlank } from '@/utils/quizFibBlanks';
@@ -95,6 +97,20 @@ function choicePermutation(q: QuizQuestion, english: string[]): number[] {
   );
 }
 
+function addWritingFields(base: QuizPublicQuestion, q: QuizQuestion): void {
+  if (q.placeholder) base.placeholder = q.placeholder;
+  if (q.minWords && q.minWords > 0) base.minWords = q.minWords;
+  if (q.maxWords && q.maxWords > 0) base.maxWords = q.maxWords;
+  if (
+    q.enforceWordLimit &&
+    (base.minWords || base.maxWords) &&
+    !isInvalidWordRange(base.minWords, base.maxWords)
+  ) {
+    base.enforceWordLimit = true;
+  }
+  if (q.noSpellCheck === true) base.noSpellCheck = true;
+}
+
 export function toPublicQuestion(
   q: QuizQuestion,
   translations?: Record<string, QuestionTranslation>
@@ -115,6 +131,7 @@ export function toPublicQuestion(
   if (q.promptAudio?.driveFileId) base.promptAudio = { ...q.promptAudio };
   if (
     (q.type === 'FIB' || isFreeResponseType(q.type)) &&
+    !isTeacherScored(q) &&
     isAnswerKeyboard(q.answerKeyboard)
   )
     base.answerKeyboard = q.answerKeyboard;
@@ -126,7 +143,7 @@ export function toPublicQuestion(
   if (q.partGroup && q.needsPartA) base.needsPartA = true;
   if (keepsOptionOrder(q)) base.keepOptionOrder = true;
   if (q.type === 'MC') {
-    const english = [q.correctAnswer, ...q.incorrectAnswers.filter(Boolean)];
+    const english = singleChoiceOptions(q);
     const permutation = choicePermutation(q, english);
     base.choices = permutation.map((i) => english[i]);
     const images = imagesForLabels(base.choices, q.answerImages);
@@ -237,17 +254,8 @@ export function toPublicQuestion(
         localized[loc].orderingItems = items;
     }
   } else if (isFreeResponseType(q.type)) {
-    if (q.placeholder) base.placeholder = q.placeholder;
-    if (q.minWords && q.minWords > 0) base.minWords = q.minWords;
-    if (q.maxWords && q.maxWords > 0) base.maxWords = q.maxWords;
-    if (
-      q.enforceWordLimit &&
-      (base.minWords || base.maxWords) &&
-      !isInvalidWordRange(base.minWords, base.maxWords)
-    ) {
-      base.enforceWordLimit = true;
-    }
-    if (q.noSpellCheck === true) base.noSpellCheck = true;
+    if (isTeacherScored(q)) base.teacherScored = true;
+    else addWritingFields(base, q);
     if (q.points && q.points > 0) base.points = q.points;
     const hideRubric = q.rubricVisibleToStudents !== true;
     if (q.rubricSnapshot) {
@@ -291,7 +299,8 @@ export function toPublicQuestion(
     base.modifiedPromptAudio = { ...q.modifiedPromptAudio };
   const level2 = publicLevel2(q, projectRubricForStudents);
   if (level2) base.modifiedLevel2 = level2;
-  const recording = isFreeResponseType(q.type)
+  const recording =
+    isFreeResponseType(q.type) && !isTeacherScored(q)
     ? normalizeRecordingConfig(q.recording)
     : undefined;
   if (recording) base.recording = recording;

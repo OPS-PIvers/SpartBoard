@@ -20,7 +20,8 @@ import {
   type FibGradingContext,
 } from '@/utils/quizFibAnswers';
 import { SCOREBOARD_COLORS } from '@/config/scoreboard';
-import { selectRepresentativeAnswers } from '@/utils/answerTakeOrdering';
+import { gradableAnswers, isTeacherScored } from '@/utils/quizTeacherScored';
+import { awardFor, isNotScoredFor } from '@/utils/quizSectionScoring';
 import {
   applyMediaSlots,
   collectMediaSlots,
@@ -62,12 +63,12 @@ export function getEarnedPoints(
 
   const qMap = new Map(questions.map((q) => [q.id, q]));
 
-  const representative = selectRepresentativeAnswers(r.answers);
+  const representative = gradableAnswers(r, questions);
   const sortedAnswers = [...representative.values()].sort(
     (a, b) => (a.answeredAt ?? 0) - (b.answeredAt ?? 0)
   );
 
-  let totalPoints = 0;
+  let totalPoints = awardFor(r);
   let streak = 0;
 
   for (const ans of sortedAnswers) {
@@ -89,6 +90,10 @@ export function getEarnedPoints(
 
     if (grade.excused || grade.pointsMax === 0) continue;
     if (grade.state === 'awaiting-grade') continue;
+    if (isTeacherScored(q)) {
+      totalPoints += grade.pointsEarned;
+      continue;
+    }
     if (grade.pointsEarned <= 0) {
       streak = 0;
       continue;
@@ -122,9 +127,9 @@ export function getMaxAnsweredPoints(
   questions: QuizQuestion[]
 ): number {
   const qMap = new Map(questions.map((q) => [q.id, q]));
-  const representative = selectRepresentativeAnswers(r.answers);
+  const representative = gradableAnswers(r, questions);
   const awaiting = awaitingGradeQuestionIds(r, questions);
-  let total = 0;
+  let total = awardFor(r);
   for (const a of representative.values()) {
     const q = qMap.get(a.questionId);
     if (q && !awaiting.has(q.id)) total += questionPointsFor(q, r);
@@ -159,7 +164,8 @@ export function getResponseScoreBreakdown(
     fibGrading
   );
   const seenIds = new Set<string>();
-  let possible = 0;
+  const award = awardFor(r);
+  let possible = award;
   let awaitingPossible = 0;
   for (const q of questions) {
     if (seenIds.has(q.id)) continue;
@@ -170,10 +176,10 @@ export function getResponseScoreBreakdown(
   }
   const earned = getEarnedPoints(r, questions, session, fibGrading);
   const percent =
-    possible > awaitingPossible
-      ? Math.round((earned / possible) * 100)
-      : awaitingPossible > 0
-        ? null
+    awaitingPossible > 0 && possible - award <= awaitingPossible
+      ? null
+      : possible > 0
+        ? Math.round((earned / possible) * 100)
         : 0;
   return { earned, possible, awaitingPossible, percent };
 }
@@ -238,7 +244,7 @@ export function awaitingGradeQuestionIds(
     }
   }
   const qMap = new Map(questions.map((q) => [q.id, q]));
-  const representative = selectRepresentativeAnswers(r.answers ?? []);
+  const representative = gradableAnswers(r, questions);
   for (const ans of representative.values()) {
     const q = qMap.get(ans.questionId);
     if (!q || out.has(q.id) || r[NOT_CHOSEN]?.includes(q.id)) continue;
@@ -260,6 +266,7 @@ export function awaitingGradeQuestionIds(
     if (
       q.recording &&
       !out.has(q.id) &&
+      !isNotScoredFor(r, q.id) &&
       collectMediaSlots(q, r).some(
         (slot) => resolveSlotState(slot) === 'awaiting-grade'
       )

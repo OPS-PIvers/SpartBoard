@@ -55,6 +55,7 @@ const MARK_STYLE: Record<
   excused: { icon: CircleSlash, className: 'text-brand-gray-primary' },
   noAnswer: { icon: Circle, className: 'text-brand-gray-primary' },
   notChosen: { icon: CircleSlash, className: 'text-brand-gray-primary' },
+  notScored: { icon: Circle, className: 'text-brand-gray-primary' },
 };
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({
@@ -326,7 +327,7 @@ export const StudentAnswerLine: React.FC<{
             Overridden
           </span>
         )}
-        {line.mark !== 'excused' && (
+        {line.mark !== 'excused' && line.mark !== 'notScored' && (
           <span
             className="font-sans text-brand-gray-dark tabular-nums shrink-0 text-right"
             style={{ ...SMALL_TEXT, minWidth: 'min(32px, 9cqmin)' }}

@@ -78,6 +78,7 @@ export interface GroupQuestion {
   needsPartA?: boolean;
   orderingByPosition?: boolean;
   partGateClosed?: boolean;
+  teacherScored?: boolean;
   video?: boolean;
 }
 
@@ -365,6 +366,14 @@ function parseRubricCriterionIds(raw: unknown): string[] {
     .filter((id) => id.length > 0);
 }
 
+function teacherScoredField(
+  r: Record<string, unknown>
+): Pick<GroupQuestion, 'teacherScored'> {
+  return r.type === 'free-response' && r.teacherScored === true
+    ? { teacherScored: true }
+    : {};
+}
+
 function partFieldsOf(
   r: Record<string, unknown>
 ): Pick<GroupQuestion, 'partGroup' | 'needsPartA' | 'orderingByPosition'> {
@@ -422,6 +431,7 @@ export function parseSyncedQuestion(raw: unknown): GroupQuestion | null {
       : {}),
     allowPartialCredit: r.allowPartialCredit === true,
     ...partFieldsOf(r),
+    ...teacherScoredField(r),
     rubricCriterionIds: parseRubricCriterionIds(r.rubricSnapshot),
     ...(r.modifiedRubricSnapshot
       ? {
@@ -486,6 +496,7 @@ export function parsePublicQuestion(raw: unknown): GroupQuestion | null {
     correctAnswer: null,
     allowPartialCredit: false,
     rubricCriterionIds: [],
+    ...teacherScoredField(r),
     targets: parseTargets(r.targets),
   };
 }
@@ -875,7 +886,10 @@ function gradeOwnAnswer(
         isCorrect: false,
         pointsEarned: 0,
         pointsMax: max,
-        state: attempted ? 'awaiting-grade' : 'not-attempted',
+        state:
+          attempted || question.teacherScored === true
+            ? 'awaiting-grade'
+            : 'not-attempted',
       };
     }
     const awarded = Math.min(max, Math.max(0, manual.pointsAwarded));
@@ -1372,13 +1386,17 @@ export function computeAssessmentAggregate(
       const gradable =
         !unmapped &&
         !total.noKey &&
-        !(total.awaiting && total.gradedMax === 0) &&
+        !(total.awaiting && total.gradedMax === total.award) &&
         !(input.kind === 'video-activity' && servedSet.size === 0);
       const earned = total.earned;
       const max = total.gradedMax;
       const scoredGrades = new Map<string, LocalGrade>();
       for (const t of total.questions) {
-        if (t.counted && t.grade.state === 'scored' && t.answer)
+        if (
+          t.counted &&
+          t.grade.state === 'scored' &&
+          (t.answer || t.question.teacherScored)
+        )
           scoredGrades.set(t.question.id, t.grade);
       }
       const published = asFiniteNumber(r.score);
@@ -1393,7 +1411,12 @@ export function computeAssessmentAggregate(
         teacher.scoreCount++;
       }
 
-      for (const [sessionQid, a] of representative) {
+      const seen = new Map(representative);
+      for (const t of total.questions) {
+        if (t.question.teacherScored && scoredGrades.has(t.question.id))
+          seen.set(t.question.id, { questionId: t.question.id, answer: '' });
+      }
+      for (const [sessionQid, a] of seen) {
         if (notChosen.has(sessionQid)) continue;
         const groupQid = alignment.map.get(sessionQid);
         const q = groupQid ? acc.get(groupQid) : undefined;

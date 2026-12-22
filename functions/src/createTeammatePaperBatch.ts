@@ -344,6 +344,7 @@ function toPaperQuestion(raw: unknown): PaperQuestion | null {
         }
       : {}),
     ...(raw.recording ? { recording: true } : {}),
+    ...(raw.teacherScored === true ? { teacherScored: true } : {}),
     ...(Array.isArray(raw.answerImages)
       ? {
           answerImages: raw.answerImages.flatMap((a) =>

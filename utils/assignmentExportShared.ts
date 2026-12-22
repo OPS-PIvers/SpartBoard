@@ -10,7 +10,10 @@ import type {
   UnrespondedReason,
   WrittenAnswerRubricScore,
 } from '@/types';
-import { NOT_CHOSEN, isFreeResponseType } from '@/types';
+import { NOT_CHOSEN, SECTION_SCORING, isFreeResponseType } from '@/types';
+import type { SectionScoring } from '@/types';
+import { hasTeacherScoredEntry } from '@/utils/quizTeacherScored';
+import { awardFor, isNotScoredFor } from '@/utils/quizSectionScoring';
 import { richTextToPlainText } from '@/utils/richTextPlainText';
 import { resolvePinName } from '@/components/widgets/QuizWidget/utils/quizScoreboard';
 import { logError } from '@/utils/logError';
@@ -68,11 +71,14 @@ export interface ExportableResponse extends StaffResponseFields {
   };
   servedQuestionIds?: string[];
   [NOT_CHOSEN]?: string[];
+  [SECTION_SCORING]?: SectionScoring;
 }
 
 export interface ExportableQuestion {
   id: string;
   text: string;
+  type?: string;
+  teacherScored?: boolean;
   points?: number;
   rubricSnapshot?: Rubric;
   modifiedRubricSnapshot?: Rubric;
@@ -214,7 +220,7 @@ export function buildResultsSheetData<
       if (served && !served.has(q.id)) return sum;
       if (r[NOT_CHOSEN]?.includes(q.id) || notAsked.has(q.id)) return sum;
       return r.grading?.[q.id]?.excused ? sum : sum + (q.points ?? 1);
-    }, 0);
+    }, awardFor(r));
   };
 
   const rubricQuestionIds = new Set(
@@ -273,13 +279,15 @@ export function buildResultsSheetData<
     const grades = new Map<string, ReturnType<typeof gradeFn>>();
     for (const q of questions) {
       const ans = answerMap.get(q.id);
-      if (!ans || ans.unresponded) continue;
+      if ((!ans || ans.unresponded) && !hasTeacherScoredEntry(q, r)) continue;
       if (r[NOT_CHOSEN]?.includes(q.id) || notAsked.has(q.id)) continue;
-      grades.set(q.id, gradeFn(q, ans.answer, r));
+      grades.set(q.id, gradeFn(q, ans?.answer ?? '', r));
     }
     const answerCols = questions.flatMap((q) => {
       const grade = grades.get(q.id);
-      const baseCell = r[NOT_CHOSEN]?.includes(q.id)
+      const baseCell = isNotScoredFor(r, q.id)
+        ? 'Not scored'
+        : r[NOT_CHOSEN]?.includes(q.id)
         ? 'Not chosen'
         : notAsked.has(q.id)
           ? 'Not asked'
@@ -338,7 +346,7 @@ export function buildResultsSheetData<
     const earnedPoints = questions.reduce((sum, q) => {
       const grade = grades.get(q.id);
       return grade && !isAwaiting(q) ? sum + grade.pointsEarned : sum;
-    }, 0);
+    }, awardFor(r));
     const rowMax = rowMaxPoints(r);
     const gradedMax =
       rowMax -
@@ -352,7 +360,7 @@ export function buildResultsSheetData<
     const scoreDisplay =
       r.status !== 'completed'
         ? ''
-        : gradedMax > 0
+        : gradedMax > (awaitingGrade ? awardFor(r) : 0)
           ? `${Math.round((earnedPoints / rowMax) * 100)}%${awaitingGrade ? ' (provisional)' : ''}`
           : awaitingGrade
             ? 'Ungraded'
