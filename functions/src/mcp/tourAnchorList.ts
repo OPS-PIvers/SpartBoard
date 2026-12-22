@@ -74995,9 +74995,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "sub-share.calendar",
-    "label": "Calendar checkbox in the sub share dialog",
-    "scope": "board",
+    "label": "A calendar checkbox in the sub share dialog, keyed row-N",
+    "scope": "field",
     "panel": true,
+    "key_pattern": "sub-share-calendar#row-[1-9]\\d*",
+    "key_hint": "sub-share-calendar#row-1 for the first calendar",
+    "row_wildcard": true,
     "routes": [
       {
         "surface": "board.share-with-sub",

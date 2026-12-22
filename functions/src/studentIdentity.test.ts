@@ -1318,13 +1318,90 @@ describe('getStudentClassDirectoryV1', () => {
       expect(await names()).toEqual([]);
     });
 
-    it('drops unconfirmed owners, staff included, without throwing when ClassLink cannot answer', async () => {
+    it('keeps a token class from an active staff roster, and drops a non-staff one, while ClassLink cannot answer', async () => {
       seedOwner('forger', null);
       seedOwner('real', { roleId: 'teacher', status: 'active' });
       h.axiosGet = async () => {
         throw new Error('classlink down');
       };
+      expect(await names()).toEqual(['Class of real']);
+    });
+
+    it('never names a class from an inactive, student or missing member doc while ClassLink cannot answer', async () => {
+      seedOwner('nodoc', null);
+      seedOwner('inactive', { roleId: 'teacher', status: 'inactive' });
+      seedOwner('kid', { roleId: 'student', status: 'active' });
+      seedOwner('norole', { status: 'active' });
+      h.axiosGet = async () => {
+        throw new Error('classlink down');
+      };
       expect(await names()).toEqual([]);
+    });
+
+    it('lists only the confirmed roster when another staff roster for the class is unconfirmed', async () => {
+      seedOwner('flaky', { roleId: 'teacher', status: 'active' });
+      h.docStore.set('users/flaky/rosters/r1', {
+        classlinkClassId: 'CL4',
+        name: 'Forged Name',
+        updatedAt: 9e15,
+      });
+      h.docStore.set('users/real/rosters/r1', {
+        classlinkClassId: 'CL4',
+        name: 'Real Class',
+        updatedAt: 1,
+      });
+      seedTeacher('real', 'Ms. Real');
+      h.axiosGet = async () => {
+        throw new Error('classlink down');
+      };
+      const res = await callDirectory({ auth: studentAuth(['CL4']) });
+      expect(res.classes).toEqual([
+        expect.objectContaining({
+          name: 'Real Class',
+          teacherDisplayNames: ['Ms. Real'],
+        }),
+      ]);
+    });
+
+    it('never lists an unconfirmed staff class that is only a stored section, not on the token', async () => {
+      seedOwner('real', { roleId: 'teacher', status: 'active' });
+      h.docStore.set('student_sections/stu', {
+        orgId: 'orono',
+        sectionIds: ['CL4'],
+      });
+      h.axiosGet = async () => {
+        throw new Error('classlink down');
+      };
+      const res = await callDirectory({
+        auth: {
+          uid: 'stu',
+          token: {
+            studentRole: true,
+            classIds: [],
+            orgId: 'orono',
+            sso: true,
+          },
+        },
+      });
+      expect(res.classes).toEqual([]);
+      expect(res.customToken).toBeUndefined();
+    });
+
+    it("never names an unconfirmed staff class from outside the student's district", async () => {
+      const other = { id: 'org-other', domain: 'other.example' };
+      seedOwner('real', { roleId: 'teacher', status: 'active' }, {}, other);
+      h.docStore.set('organizations/lakeview/classlink_integration/config', {});
+      h.axiosGet = async () => {
+        throw new Error('classlink down');
+      };
+      const res = await callDirectory({
+        auth: studentAuth(['CL4'], 'lakeview'),
+      });
+      expect(res.classes).toEqual([]);
+      const home = await callDirectory({
+        auth: studentAuth(['CL4'], 'org-other'),
+      });
+      expect(home.classes.map((c) => c.name)).toEqual(['Class of real']);
     });
 
     it('does not re-mint (or narrow) the claim while ClassLink cannot answer', async () => {
