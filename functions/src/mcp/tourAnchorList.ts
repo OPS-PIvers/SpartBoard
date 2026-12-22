@@ -6149,7 +6149,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "routes": [
       {
-        "surface": "board.target-picker",
+        "surface": "board.targets-field",
         "kind": "shared",
         "path": [],
         "needs": [
@@ -6178,9 +6178,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6194,9 +6282,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6210,9 +6386,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6226,9 +6490,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6242,9 +6594,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6260,9 +6700,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6278,9 +6806,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]
@@ -6296,9 +6912,97 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "targets.field"
+        ],
         "needs": [
           "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.targets-edit:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.question-select:quiz",
+          "quiz-editor.bulk-tag:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-editor.bank-targets-add:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz",
+          "quiz-import.paper-tag-all:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-targets-edit"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "library-shell.new:video-activity",
+          "video-activity.editor-bulk-tag"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "board.target-picker",
+        "kind": "shared",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs#row-*",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "needs": [
+          "plc"
         ]
       }
     ]

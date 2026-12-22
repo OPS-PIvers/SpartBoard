@@ -5,6 +5,7 @@ import {
   type DryRunStep,
   type DryRunSetup,
 } from './tourDryRun';
+import { TOUR_ANCHOR_LIST } from './tourAnchorList';
 
 const step = (
   anchor: string,
@@ -54,6 +55,27 @@ describe('dryRunTour', () => {
     expect(messages(report.errors)).toEqual([
       expect.stringContaining('only shows once "sidebar.open-menu" is clicked'),
     ]);
+  });
+
+  it('lists a PLC route to the target picker that a tour can copy', () => {
+    const routes = TOUR_ANCHOR_LIST.flatMap((entry) =>
+      entry.id === 'target-picker.apply' ? (entry.routes ?? []) : []
+    );
+    const plc = routes.find(
+      (r) => r.path?.at(-1) === 'plc-settings.target-picker-open'
+    );
+    expect(plc?.needs).toEqual(['plc']);
+
+    const report = dryRunTour(
+      [
+        step('board.whole'),
+        ...(plc?.path ?? []).map((anchor) => step(anchor, 'click')),
+        step('target-picker.apply', 'click'),
+        step('board.whole'),
+      ],
+      board
+    );
+    expect(report.errors).toEqual([]);
   });
 
   it('accepts a second way into a panel', () => {
