@@ -196,6 +196,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'results-fullscreen': 'full',
   'import-extension-send': 'full',
   'web-tours': 'full',
+  'mini-app-slim-copies': 'expanded',
   'live-tour-editing-v2': 'full',
   'claude-connector': 'full',
   'gemini-functions': 'ai',

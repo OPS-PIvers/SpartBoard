@@ -27,6 +27,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'rubric-ai-import',
   'claude-connector',
   'web-tours',
+  'mini-app-slim-copies',
   'freshservice-sync',
   'live-tour-freshservice',
   'video-activity-live',

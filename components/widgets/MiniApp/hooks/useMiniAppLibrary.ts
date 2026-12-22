@@ -1,3 +1,4 @@
+import { clearMiniAppLibraryCache } from '@/utils/hydrateMiniAppHtml';
 import { useCallback, useMemo, useState } from 'react';
 import {
   collection,
@@ -102,6 +103,7 @@ export function useMiniAppLibrary({
     );
     if (!sandboxMiniAppWrite(appData, realLibrary))
       await setDoc(doc(db, 'users', uid, 'miniapps', appData.id), appData);
+    clearMiniAppLibraryCache();
     if (!existing) addToast('App created!', 'success');
   };
 

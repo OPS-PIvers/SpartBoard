@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { db, auth } from '@/config/firebase';
 import { LiveSession, LiveStudent, WidgetType, WidgetConfig } from '@/types';
+import { hydrateMiniAppConfig } from '@/utils/hydrateMiniAppHtml';
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import {
   deriveLiveSessionState,
@@ -319,12 +320,13 @@ export const useLiveSession = (
     async (
       widgetId: string,
       widgetType: WidgetType,
-      config?: WidgetConfig,
+      rawConfig?: WidgetConfig,
       background?: string
     ) => {
       if (!userId) {
         throw new Error('Not authenticated');
       }
+      const config = await hydrateMiniAppConfig(rawConfig, userId);
 
       const sessionRef = doc(db, SESSIONS_COLLECTION, userId);
       const current = await getDoc(sessionRef).catch((err) => {
@@ -418,8 +420,9 @@ export const useLiveSession = (
   );
 
   const updateSessionConfig = useCallback(
-    async (config: WidgetConfig) => {
+    async (rawConfig: WidgetConfig) => {
       if (!userId) return;
+      const config = await hydrateMiniAppConfig(rawConfig, userId);
       const sessionRef = doc(db, SESSIONS_COLLECTION, userId);
       await updateDoc(sessionRef, { activeWidgetConfig: config }).catch(
         (err) => {
