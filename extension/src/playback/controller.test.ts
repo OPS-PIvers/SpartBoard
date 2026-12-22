@@ -771,6 +771,26 @@ describe('playback controller, check mode (C12)', () => {
     expect(h.lastRender()).toMatchObject({ current: 1, checkWait: 'press' });
   });
 
+  it('names a typed or chosen step the frame could not do as stuck', async () => {
+    for (const action of ['type', 'select'] as const) {
+      const h = fakeHost();
+      const c = createPlaybackController(h.host);
+      const start = autoStart();
+      start.tour.steps[0] = { ...start.tour.steps[0], action };
+      await c.start(start);
+      await c.committed(7, 0, 'https://a.example/home');
+      const token = h.lastSeek().msg.token as string;
+      await c.frameReport(7, 0, {
+        type: 'wt:found',
+        token,
+        weak: false,
+        url: '',
+      });
+      await c.frameReport(7, 0, { type: 'wt:stuck', token });
+      expect(h.lastRender()).toMatchObject({ checkWait: 'stuck' });
+    }
+  });
+
   it('never moves a learner tour, or a check the author drives, on wt:auto', async () => {
     for (const start of [parsed(), checkStart()]) {
       const h = fakeHost();
@@ -856,7 +876,7 @@ describe('playback controller, check mode (C12)', () => {
     expect(h.lastRender()).toMatchObject({ check: 'none', canPick: true });
     await c.overlayAction(7, 0, 'pick');
     await flush();
-    expect(picks).toEqual([[7, 'set1', 'a', 1]]);
+    expect(picks).toEqual([[7, 'set1', 'a', 1, false]]);
     expect(await c.isPlaying(7)).toBe(false);
     expect(h.focused).not.toContain(4);
   });
@@ -872,6 +892,66 @@ describe('playback controller, check mode (C12)', () => {
     await timeOut(h, c);
     await c.overlayAction(7, 0, 'pick');
     expect(await c.isPlaying(7)).toBe(true);
+  });
+
+  const pickOnTheWay = async () => {
+    const h = fakeHost();
+    const picks: unknown[][] = [];
+    const arrived: unknown[][] = [];
+    const c = createPlaybackController({
+      ...h.host,
+      pickHere: (...args) => {
+        picks.push(args);
+        return Promise.resolve(true);
+      },
+      arrived: (...args) => {
+        arrived.push(args);
+        return Promise.resolve();
+      },
+    });
+    await c.start({ ...autoStart(), stopAt: 1 });
+    await c.committed(7, 0, 'https://a.example/home');
+    await timeOut(h, c);
+    await c.overlayAction(7, 0, 'pick');
+    await flush();
+    return { h, c, picks, arrived };
+  };
+
+  it('pauses a play-up-to for a pick and goes on to the wanted step after it', async () => {
+    const { h, c, picks, arrived } = await pickOnTheWay();
+    expect(picks).toEqual([[7, 'set1', 'a', 1, true]]);
+    expect(await c.isPlaying(7)).toBe(true);
+    expect(h.sent.at(-1)?.msg.type).toBe('overlay/unmount');
+    const sent = h.sent.length;
+    await c.committed(7, 0, 'https://a.example/course/1');
+    await c.sweep();
+    expect(h.sent).toHaveLength(sent);
+    expect(arrived).toEqual([]);
+    await c.carryOn(7, true);
+    expect(arrived).toEqual([[7, 'set1']]);
+    expect(await c.isPlaying(7)).toBe(false);
+  });
+
+  it('carries on from the page the pick navigated to', async () => {
+    const { h, c, arrived } = await pickOnTheWay();
+    await c.historyChanged(7, 0, 'https://a.example/course/1');
+    await c.carryOn(7, true);
+    expect(arrived).toEqual([[7, 'set1']]);
+    expect(h.posts.some((p) => p.type === 'web-tour/check-end')).toBe(false);
+  });
+
+  it('goes back to the same step when the pick on the way is cancelled', async () => {
+    const { h, c, arrived } = await pickOnTheWay();
+    await c.carryOn(7, false);
+    expect(h.lastSeek().msg).toMatchObject({ stepId: 'a' });
+    expect(await c.isPlaying(7)).toBe(true);
+    expect(arrived).toEqual([]);
+  });
+
+  it('drops a paused run once its pick is abandoned', async () => {
+    const { c } = await pickOnTheWay();
+    await c.release(7);
+    expect(await c.isPlaying(7)).toBe(false);
   });
 
   it('never offers Pick in a check the author drives, or on a learner tour', async () => {

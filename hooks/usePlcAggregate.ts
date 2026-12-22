@@ -11,6 +11,8 @@ import type {
 import { logError } from '@/utils/logError';
 import { tsToMillis } from '@/utils/plc';
 import { usePlcSubcollection } from '@/context/usePlcContext';
+import { usePlcShownKinds } from '@/hooks/usePlcShownKinds';
+import { withShownPlcKinds } from '@/utils/plcVideoResults';
 
 const PLCS_COLLECTION = 'plcs';
 const AGGREGATES_SUBCOLLECTION = 'aggregates';
@@ -297,10 +299,11 @@ export function usePlcAggregate(
     return () => unsub();
   }, [plcId, user, fromProvider]);
 
+  const shownKinds = usePlcShownKinds(flashcards);
   const raw = fromProvider ? fromProvider.data : aggregates;
   const list = useMemo(
-    () => (flashcards ? raw : raw.filter((a) => a.kind !== 'flashcard-check')),
-    [raw, flashcards]
+    () => withShownPlcKinds(raw, shownKinds),
+    [raw, shownKinds]
   );
   const aggregatesById = useMemo(() => indexAggregates(list), [list]);
 

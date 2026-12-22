@@ -161,6 +161,52 @@ describe('useVideoActivitySessionTeacher — createSession', () => {
     }
   );
 
+  it.each([
+    [true, { plcId: 'plc-1', syncGroupId: 'grp-1', plcLinkedAt: 7 }],
+    [false, null],
+  ])(
+    'stamps the PLC link only with the group video results preview (%s)',
+    async (granted, expected) => {
+      const value = {
+        canAccessFeature: (id: string) =>
+          id === 'plc-video-results' ? granted : false,
+      } as unknown as AuthContextType;
+      const wrapper = ({ children }: { children: ReactNode }) =>
+        createElement(AuthContext.Provider, { value }, children);
+      const { result } = renderHook(() => useVideoActivitySessionTeacher(), {
+        wrapper,
+      });
+      await act(async () => {
+        await result.current.createSession(
+          baseActivity(),
+          TEACHER_UID,
+          [],
+          undefined,
+          undefined,
+          [],
+          [],
+          [],
+          'submissions',
+          undefined,
+          undefined,
+          undefined,
+          'student',
+          undefined,
+          undefined,
+          { plcId: 'plc-1', syncGroupId: 'grp-1', linkedAt: 7 }
+        );
+      });
+      const payload = sessionWrite() as Record<string, unknown>;
+      if (expected) {
+        expect(payload).toMatchObject(expected);
+      } else {
+        expect(payload).not.toHaveProperty('plcId');
+        expect(payload).not.toHaveProperty('syncGroupId');
+        expect(payload).not.toHaveProperty('plcLinkedAt');
+      }
+    }
+  );
+
   it('opens a teacher-paced session in the lobby with self-paced behaviors off', async () => {
     const { result } = renderHook(() => useVideoActivitySessionTeacher());
     const sessionOptions = {

@@ -50,6 +50,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'plc-meeting-ai-notes',
   'google-tasks-sync',
   'plc-goal-coach',
+  'plc-video-results',
   'embed-reload',
   'scoreboard-face-edit',
   'mini-app-ai-graded',
@@ -112,6 +113,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'assignment-passwords',
   'student-let-in',
   'widget-links',
+  'prompt-live-italic',
 ];
 
 export const PUBLIC_MISSING_DOC_FEATURES: Readonly<
