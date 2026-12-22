@@ -62,7 +62,7 @@ describe('dryRunTour', () => {
         step('board.whole'),
         step('sidebar.open-menu', 'click'),
         step('sidebar.plcs', 'click'),
-        step('plcs.open-plc:plcs', 'click'),
+        step('plcs.open-plc:plcs#row-*', 'click'),
         step('plc-dashboard.section-tab:plc#targets', 'click'),
         step('plc-settings.target-picker-open', 'click'),
         step('target-picker.apply', 'click'),
