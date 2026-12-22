@@ -218,7 +218,7 @@ describe('firebase-dev-deploy.yml check modes', () => {
     }
   });
 
-  it('stops a superseded run before its check jobs can cancel a newer run', () => {
+  it('ends plan by cancelling a superseded run', () => {
     const plan = job('plan');
     const steps = plan.split('\n      - ');
     const guard = steps[steps.length - 1];
@@ -229,19 +229,28 @@ describe('firebase-dev-deploy.yml check modes', () => {
     );
     expect(guard).toContain('exit 1');
     expect(plan).toContain('actions: write');
+  });
 
-    const names = [
-      ...yaml.slice(yaml.indexOf('\njobs:\n')).matchAll(/^ {2}([a-z-]+):$/gm),
-    ].map((match) => match[1]);
-    const needs = (name: string) =>
-      /^ {4}needs: \[?([^\]\n]+)/m.exec(job(name))?.[1].split(', ') ?? [];
-    const waitsForPlan = (name: string): boolean =>
-      needs(name).some((dep) => dep === 'plan' || waitsForPlan(dep));
-    const cancellable = names.filter((name) =>
-      job(name).includes('cancel-in-progress: true')
+  it('lets a superseded backend job cancel only after hosting has finished', () => {
+    const deploy = job('deploy');
+    const wait = deploy.indexOf('select(.name == "deploy-hosting")');
+    expect(wait).toBeGreaterThan(-1);
+    expect(deploy).toContain(
+      '[[ "$hosting_status" == in_progress || "$hosting_status" == unknown ]] || break'
     );
-    expect(cancellable.length).toBeGreaterThan(0);
-    expect(cancellable.filter((name) => !waitsForPlan(name))).toEqual([]);
+    expect(deploy.indexOf('gh run cancel')).toBeGreaterThan(wait);
+  });
+
+  it('never pairs queue: max with cancel-in-progress, which GitHub rejects', () => {
+    const groups = yaml.match(/^ +concurrency:\n(?: {6,}\S.*\n)+/gm) ?? [];
+    expect(groups.length).toBeGreaterThan(0);
+    expect(
+      groups.filter(
+        (group) =>
+          group.includes('queue: max') &&
+          group.includes('cancel-in-progress: true')
+      )
+    ).toEqual([]);
   });
 
   it('never lets a late older run evict a pending deploy', () => {

@@ -445,6 +445,12 @@ jobs:
           status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$GITHUB_REF_NAME" --jq .status) || status=unknown
           if [[ "$status" == ahead ]]; then
             echo "::notice::$GITHUB_REF_NAME has moved past this commit; the newer run deploys it."
+            # Cancelling stops every job in the run, so let its hosting deploy finish first.
+            for _ in {1..60}; do
+              hosting_status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '[.jobs[] | select(.name == "deploy-hosting")][0].status // ""') || hosting_status=unknown
+              [[ "$hosting_status" == in_progress || "$hosting_status" == unknown ]] || break
+              sleep 10
+            done
             gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
             sleep 120
             exit 1
