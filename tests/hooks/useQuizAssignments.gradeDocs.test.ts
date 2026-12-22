@@ -542,6 +542,29 @@ describe('writeQuizGrading', () => {
     expect(writes).toHaveLength(1);
     expect((writes[0].data as unknown[])[1]).toBe(DELETE_FIELD_SENTINEL);
   });
+
+  it('clears a grade left on the grade doc after responses stop being shown', async () => {
+    docs[`${GRADES}/k1`] = {
+      attempt: 2,
+      updatedAt: 10,
+      grading: { q1: grade, q0: grade },
+    };
+    await writeQuizGrading({
+      sessionId: ASSIGNMENT_ID,
+      responseKey: 'k1',
+      gradingKey: 'q1',
+      grade: null,
+      response: completed() as QuizResponse,
+      classVisibility: 'none',
+    });
+    expect(writes.map((w) => w.ref)).toEqual([
+      `${RESPONSES}/k1`,
+      `${GRADES}/k1`,
+    ]);
+    const [path, value] = writes[1].data as [{ segments: string[] }, unknown];
+    expect(path.segments).toEqual(['grading', 'q1']);
+    expect(value).toBe(DELETE_FIELD_SENTINEL);
+  });
 });
 
 describe('commitResponsePatches', () => {
