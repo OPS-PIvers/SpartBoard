@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { WidgetData, QuizConfig, QuizWidgetKind } from '@/types';
 import {
   PAPER_HANDWRITING_AI_FEATURE,
@@ -30,13 +30,12 @@ import { ViewAsDriveEmptyState } from '@/components/viewAs/ViewAsDriveEmptyState
 import { AssignToClassroomModal } from '@/components/classroomAddon/AssignToClassroomModal';
 import { loadAssignedStudentView } from '@/utils/quizAssignedStudentViewLoad';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
-import { QUIZ_TIME_LIMIT_FEATURE } from '@/utils/quizTimeLimit';
 import {
   versionsFromOverrides,
   versionsWithOptionText,
 } from '@/utils/quizStudentViewVersions';
-import { functions, storage } from '@/config/firebase';
-import { ref as storageRef, uploadBytes } from 'firebase/storage';
+import { functions } from '@/config/firebase';
+import { uploadPaperCrop } from './utils/uploadPaperCrop';
 import { PaperPrintModal } from './components/PaperPrintModal';
 import {
   PaperImportModal,
@@ -77,33 +76,15 @@ import {
   QuizPublishDialogs,
   QuizSharePlcResultsDialog,
 } from './screens/QuizSharedDialogs';
+import { LibraryPageFrame } from './screens/LibraryPageFrame';
+import { QuizStudentPreview } from './screens/QuizStudentPreview';
+import { QuizLibraryScreen } from './screens/QuizLibraryScreen';
+import { usePreviousQuizLibrary } from '@/hooks/usePreviousQuizLibrary';
 import { openImportScreen } from './screens/openImportScreen';
 import { QuizImportScreens } from './screens/QuizImportScreens';
 import { QuizPreviewScreen } from './screens/QuizPreviewScreen';
 import { QuizResultsScreen } from './screens/QuizResultsScreen';
 import { QuizMonitorScreen } from './screens/QuizMonitorScreen';
-
-const QuizStudentView = lazy(() =>
-  import('@/components/quiz/QuizStudentView').then((m) => ({
-    default: m.QuizStudentView,
-  }))
-);
-
-const LibraryPageFrame: React.FC<{
-  on: boolean;
-  children: React.ReactNode;
-}> = ({ on, children }) =>
-  on ? (
-    <div
-      className="fixed inset-0 z-modal flex flex-col bg-white"
-      role="dialog"
-      aria-modal="true"
-    >
-      {children}
-    </div>
-  ) : (
-    <>{children}</>
-  );
 
 const TeacherQuizWidget: React.FC<{
   widget: WidgetData;
@@ -112,6 +93,7 @@ const TeacherQuizWidget: React.FC<{
   page?: { backLabel: string };
 }> = ({ widget, variant = 'quiz', local, page }) => {
   const controller = useQuizWidgetController({ widget, variant, local, page });
+  const previousLibrary = usePreviousQuizLibrary();
   const {
     view,
     config,
@@ -268,7 +250,7 @@ const TeacherQuizWidget: React.FC<{
   } = paperAssign;
   const { assigningToClassroom, setAssigningToClassroom } =
     controller.classroom;
-  const { studentView, setStudentView } = controller.studentPreview;
+  const { setStudentView } = controller.studentPreview;
   const {
     linkShare,
     quizAssign,
@@ -341,6 +323,8 @@ const TeacherQuizWidget: React.FC<{
       <QuizMonitorScreen controller={controller} liveSession={liveSession} />
     );
 
+  if (!previousLibrary) return <QuizLibraryScreen controller={controller} />;
+
   const assignmentSettingsModal = editingAssignment ? (
     <QuizAssignmentSettings
       controller={controller}
@@ -350,27 +334,7 @@ const TeacherQuizWidget: React.FC<{
 
   return (
     <>
-      {studentView && (
-        <Suspense fallback={null}>
-          <QuizStudentView
-            {...('assigned' in studentView
-              ? { assigned: studentView.assigned }
-              : {
-                  quiz: studentView.quiz,
-                  behavior: studentView.behavior,
-                  timeLimitOn: canAccessFeature(QUIZ_TIME_LIMIT_FEATURE),
-                  readAloudOn: canAccessFeature('quiz-read-aloud'),
-                  stimulusQuotesOn: canAccessFeature('quiz-stimulus-quotes'),
-                  passageToolsOn: canAccessFeature('quiz-passage-tools'),
-                })}
-            tabAwayTimerOn={canAccessFeature('tab-away-timer')}
-            versions={studentView.versions}
-            initialVersionId={studentView.initialVersionId}
-            levelsOn
-            onExit={() => setStudentView(null)}
-          />
-        </Suspense>
-      )}
+      <QuizStudentPreview controller={controller} />
       {reviewLaunch.modal}
       <QuizManager
         host={{
@@ -958,11 +922,7 @@ const TeacherQuizWidget: React.FC<{
               'archivePaperKeptPagesV1'
             )({ scanId });
           }}
-          onUploadCrop={async (path, blob) => {
-            await uploadBytes(storageRef(storage, path), blob, {
-              contentType: blob.type || 'image/webp',
-            });
-          }}
+          onUploadCrop={uploadPaperCrop}
           loadRemoteCrop={async (storagePath) => {
             const call = httpsCallable<
               { storagePath: string },
