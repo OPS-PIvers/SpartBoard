@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React from 'react';
 import {
   ChevronDown,
   Dices,
@@ -20,10 +20,10 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useDashboard } from '@/context/useDashboard';
 import type { CanvasMode } from './RoomCanvas';
 import type { SeatingEditor } from './useSeatingEditor';
+import { FULL_BAR_MIN_WIDTH, useElementWidth } from './useElementWidth';
 
 const SC = 'seating-chart';
 
-const FULL_BAR_MIN_WIDTH = 500;
 const MODE_TABS_MIN_WIDTH = 220;
 
 const MODE_OPTIONS: { value: CanvasMode; label: string }[] = [
@@ -35,22 +35,6 @@ const MODE_OPTIONS: { value: CanvasMode; label: string }[] = [
 type BarProps = {
   editor: SeatingEditor;
   onPrint: (everyClass: boolean) => void;
-};
-
-const useElementWidth = () => {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    const measure = () => setWidth(el.clientWidth || null);
-    measure();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return { ref, width };
 };
 
 const useClassChoice = (editor: SeatingEditor) => {
@@ -236,6 +220,7 @@ const NarrowMenu: React.FC<BarProps & { includeModes: boolean }> = ({
   const currentMode = MODE_OPTIONS.find((o) => o.value === editor.mode)?.label;
   return (
     <OverflowMenu
+      ariaLabel={includeModes ? 'Seating chart mode' : undefined}
       items={[...modeItems, ...classItems, ...modeActions, ...printItems]}
       placement={includeModes ? 'bottom-start' : 'bottom-end'}
       triggerClassName={

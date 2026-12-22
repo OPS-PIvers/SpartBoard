@@ -15,6 +15,7 @@ import {
 import type { SeatingEditor } from './useSeatingEditor';
 import { usePhotoPaste, useRoomKeys } from './editorKeys';
 import { EditorTopBar } from './EditorTopBar';
+import { FULL_BAR_MIN_WIDTH, useElementWidth } from './useElementWidth';
 
 export type ShellProps = {
   editor: SeatingEditor;
@@ -28,13 +29,21 @@ const Canvas: React.FC<{
   overlay?: React.ComponentProps<typeof RoomCanvas>['overlay'];
   padding?: number;
   mode?: CanvasMode;
-}> = ({ editor, className = '', overlay, padding, mode }) => {
+  keepsMinHeight?: boolean;
+}> = ({
+  editor,
+  className = '',
+  overlay,
+  padding,
+  mode,
+  keepsMinHeight = false,
+}) => {
   const onKeyDown = useRoomKeys(editor);
   const onPaste = usePhotoPaste(editor);
   const m = mode ?? editor.mode;
   return (
     <div
-      className="relative flex-1 min-w-0 min-h-0 flex"
+      className={`relative flex-1 min-w-0 flex ${keepsMinHeight ? 'min-h-12' : 'min-h-0'}`}
       onKeyDown={onKeyDown}
       onPaste={onPaste}
     >
@@ -81,23 +90,41 @@ export const ShellDocked: React.FC<ShellProps> = ({
   onOpenRules,
 }) => {
   const accent = useWidgetAccent();
+  const { ref, width } = useElementWidth();
+  const stacked = width !== null && width < FULL_BAR_MIN_WIDTH;
+  const sidePanelOpen = editor.mode !== 'view';
   return (
     <div
+      ref={ref}
       className="h-full flex flex-col bg-white"
       style={accent ? widgetAccentVars(accent) : undefined}
     >
       <EditorTopBar editor={editor} onPrint={onPrint} />
-      <div className="flex-1 min-h-0 flex">
-        <Canvas editor={editor} className="bg-slate-100/60" />
-        {editor.mode !== 'view' && (
-          <aside className="w-64 max-w-full shrink-0 border-l border-brand-blue-primary/20 bg-brand-blue-lighter/40 flex flex-col min-h-0">
+      <div className={`flex-1 min-h-0 flex ${stacked ? 'flex-col' : ''}`}>
+        <Canvas
+          editor={editor}
+          className="bg-slate-100/60"
+          keepsMinHeight={stacked && sidePanelOpen}
+        />
+        {sidePanelOpen && (
+          <aside
+            className={`border-brand-blue-primary/20 bg-brand-blue-lighter/40 flex flex-col min-h-0 ${stacked ? 'w-full basis-1/2 border-t' : 'w-64 shrink-0 border-l'}`}
+          >
             {editor.mode === 'room' ? (
               <div className="flex-1 overflow-y-auto pb-4">
                 <SelectionPanel editor={editor} />
                 <RoomToolsPanel editor={editor} />
               </div>
             ) : (
-              <SeatsPanel editor={editor} onOpenRules={onOpenRules} />
+              <div
+                className={
+                  stacked
+                    ? 'flex-1 min-h-0 overflow-y-auto'
+                    : 'flex-1 min-h-0 flex flex-col'
+                }
+              >
+                <SeatsPanel editor={editor} onOpenRules={onOpenRules} />
+              </div>
             )}
           </aside>
         )}

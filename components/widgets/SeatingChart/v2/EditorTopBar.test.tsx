@@ -12,10 +12,12 @@ vi.mock('@/context/useDashboard', () => ({
   }),
 }));
 
-const makeEditor = () => {
+const makeEditor = (overrides: Record<string, unknown> = {}) => {
   const selectRoster = vi.fn();
   const pickRandom = vi.fn();
   const setMode = vi.fn();
+  const undo = vi.fn();
+  const redo = vi.fn();
   const editor = {
     widget: { id: 'w1' },
     config: {},
@@ -26,22 +28,23 @@ const makeEditor = () => {
     pickRandom,
     canUndo: false,
     canRedo: false,
-    undo: vi.fn(),
-    redo: vi.fn(),
+    undo,
+    redo,
+    ...overrides,
   } as unknown as SeatingEditor;
-  return { editor, selectRoster, pickRandom, setMode };
+  return { editor, selectRoster, pickRandom, setMode, undo, redo };
 };
 
-const renderAt = (width: number) => {
+const renderAt = (width: number, overrides?: Record<string, unknown>) => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
-  const made = makeEditor();
+  const made = makeEditor(overrides);
   const onPrint = vi.fn();
   render(<EditorTopBar editor={made.editor} onPrint={onPrint} />);
   return { ...made, onPrint };
 };
 
-const openMenu = () =>
-  fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+const openMenu = (name = 'More actions') =>
+  fireEvent.click(screen.getByRole('button', { name }));
 
 describe('EditorTopBar', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -70,8 +73,39 @@ describe('EditorTopBar', () => {
   it('moves the modes into the menu too at the smallest width', () => {
     const { setMode } = renderAt(150);
     expect(screen.queryByRole('tablist')).toBeNull();
-    openMenu();
+    openMenu('Seating chart mode');
     fireEvent.click(screen.getByRole('menuitem', { name: 'Seats' }));
     expect(setMode).toHaveBeenCalledWith('seats');
+  });
+
+  it('keeps the menu open for Undo and blocks a disabled Redo', () => {
+    const { undo, redo } = renderAt(360, { mode: 'room', canUndo: true });
+    openMenu();
+    const redoItem = screen.getByRole('menuitem', { name: 'Redo' });
+    expect(redoItem.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(redoItem);
+    expect(redo).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Undo' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Undo' }));
+    expect(undo).toHaveBeenCalledTimes(2);
+  });
+
+  it('prints every class from the menu', () => {
+    const { onPrint } = renderAt(360, {
+      otherSeatedClasses: [{ id: 'r2', name: 'Period 2' }],
+    });
+    openMenu();
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'Print every class' })
+    );
+    expect(onPrint).toHaveBeenCalledWith(true);
+  });
+
+  it('picks a class from the submenu', () => {
+    const { selectRoster } = renderAt(360);
+    openMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: /Class/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Period 2' }));
+    expect(selectRoster).toHaveBeenCalledWith('r2', {});
   });
 });
