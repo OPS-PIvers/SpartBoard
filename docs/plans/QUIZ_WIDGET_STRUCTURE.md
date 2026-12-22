@@ -233,5 +233,14 @@ Two of the lint overrides in D10 went away by themselves: once a setter arrives 
 - `openImportScreen.ts` picks which import screen is open, in the old order: Schoology review, bank cartridge, quiz cartridge, bank import, quiz import. `QuizImportScreens.tsx` draws it.
 - `QuizPreviewScreen.tsx`, `QuizResultsScreen.tsx` and `QuizMonitorScreen.tsx` draw the other three. The monitor screen includes the view-only and "Resuming session" states.
 - The controller now returns `view`. The ref holding an imported document's images stays inside `useQuizPickers.ts`, which returns a function to save them and one to read them.
-- No new `lazy()` boundaries. `Widget.tsx` is 1,131 lines, nearly all of it the library.
+- No new `lazy()` boundaries.
 - Tests: `tests/components/quizScreens/QuizImportScreens.test.tsx` pins the import order and the fields removed before a Schoology bank is saved.
+
+The library screen landed in its own PR, after the other four:
+
+- `QuizLibraryScreen.tsx` draws the library. `QuizLibraryEditors.tsx` and `QuizLibraryPaperDialogs.tsx` hold the dialogs it opens.
+- `QuizManager` takes nine objects instead of 103 separate props (`components/quizManagerProps.ts`): host, tabs, library, assign, paper, assigned, sharing, bankLibrary and district.
+- `Widget.tsx` keeps the earlier inline copy for one release. The off-by-default switch `admin_settings/previous_quiz_library` opens it, from Admin Settings > Access > Previews > District switches. Both copies use the same controller and the same `QuizManager`, so the switch covers a fault in the new screen files only. An open library never swaps: the browser remembers the switch and uses it the next time the library opens. After a crash (`LibraryCrashCheck.tsx`) the next open waits for the switch first.
+- `utils/uploadPaperCrop.ts` holds the one Storage upload that was in `Widget.tsx`.
+- `tests/components/quizScreens/previousQuizLibrary.test.tsx` checks that both copies give `QuizManager` the same props. Until the earlier copy is deleted, change both.
+- Deleting the earlier copy and its switch is AB-634.

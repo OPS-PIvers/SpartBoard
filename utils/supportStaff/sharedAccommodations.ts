@@ -262,12 +262,12 @@ export async function pushTeacherEdits(
   sets: TeacherSharedSets | null,
   before: Record<string, StudentOverride>,
   after: Record<string, StudentOverride>
-): Promise<{ sent: number; failed: number }> {
+): Promise<{ sent: number; failedStudentIds: string[] }> {
   const classId = rosterSupportClassId(roster);
   const byStudent = classId ? sets?.[classId] : undefined;
-  if (!classId || !byStudent) return { sent: 0, failed: 0 };
+  if (!classId || !byStudent) return { sent: 0, failedStudentIds: [] };
   let sent = 0;
-  let failed = 0;
+  const failedStudentIds: string[] = [];
   for (const student of roster.students) {
     const key = studentSupportKey(student, roster);
     if (!key || !byStudent[key]) continue;
@@ -281,8 +281,8 @@ export async function pushTeacherEdits(
       });
       sent += 1;
     } catch {
-      failed += 1;
+      failedStudentIds.push(student.id);
     }
   }
-  return { sent, failed };
+  return { sent, failedStudentIds };
 }

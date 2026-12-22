@@ -16,7 +16,7 @@ const CLIENT_SDK_WRITES: Record<string, number> = {
   'components/activityWall/submission/submitPost.ts': 1,
   'components/admin/MusicManager.tsx': 1,
   'components/tours/webTours.ts': 1,
-  'components/widgets/QuizWidget/Widget.tsx': 1,
+  'components/widgets/QuizWidget/utils/uploadPaperCrop.ts': 1,
   'hooks/useDistrictLibraryAdmin.ts': 1,
   'hooks/useProjectUploads.ts': 1,
   'hooks/useStorage.ts': 3,

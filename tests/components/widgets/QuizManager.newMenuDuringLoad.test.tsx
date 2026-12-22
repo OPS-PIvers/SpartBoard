@@ -4,6 +4,7 @@ import '@/i18n';
 
 import { QuizManager } from '@/components/widgets/QuizWidget/components/QuizManager';
 import type { QuizConfig, QuizMetadata } from '@/types';
+import { groupQuizManagerProps } from '@/components/widgets/QuizWidget/components/groupQuizManagerProps';
 
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({
@@ -58,22 +59,24 @@ const QUIZ: QuizMetadata = {
 
 const manager = (loading: boolean, variant?: 'review') => (
   <QuizManager
-    variant={variant}
-    userId="teacher-1"
-    quizzes={loading ? [] : [QUIZ]}
-    loading={loading}
-    error={null}
-    onNew={vi.fn()}
-    onImport={vi.fn()}
-    onEdit={vi.fn()}
-    onPreview={vi.fn()}
-    onAssign={vi.fn()}
-    onResults={vi.fn()}
-    onDelete={vi.fn()}
-    onShare={vi.fn()}
-    rosters={[]}
-    config={CONFIG}
-    managerTab="library"
+    {...groupQuizManagerProps({
+      variant,
+      userId: 'teacher-1',
+      quizzes: loading ? [] : [QUIZ],
+      loading,
+      error: null,
+      onNew: vi.fn(),
+      onImport: vi.fn(),
+      onEdit: vi.fn(),
+      onPreview: vi.fn(),
+      onAssign: vi.fn(),
+      onResults: vi.fn(),
+      onDelete: vi.fn(),
+      onShare: vi.fn(),
+      rosters: [],
+      config: CONFIG,
+      managerTab: 'library',
+    })}
   />
 );
 

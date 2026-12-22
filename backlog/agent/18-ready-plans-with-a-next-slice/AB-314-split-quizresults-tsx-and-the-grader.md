@@ -1,0 +1,1 @@
+- **AB-314 Split `QuizResults.tsx` and the grader** (L). The next slice is the plan only: write it in `docs/plans/` and open the PR. No code moves until Paul approves it. `QuizResults.tsx` is 5,380 lines and `FreeResponseGrader.tsx` about 3,000; both are shared shells every assignment widget renders, so the blast radius is wider than the widget's.

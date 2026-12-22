@@ -4,6 +4,7 @@ import { act, render, screen } from '@testing-library/react';
 
 import { QuizManager } from '@/components/widgets/QuizWidget/components/QuizManager';
 import type { QuizConfig, QuizMetadata } from '@/types';
+import { groupQuizManagerProps } from '@/components/widgets/QuizWidget/components/groupQuizManagerProps';
 
 const dnd = vi.hoisted(() => ({
   onReorder: undefined as ((ids: string[]) => Promise<void> | void) | undefined,
@@ -104,22 +105,24 @@ function renderManager(
 ) {
   return render(
     <QuizManager
-      quizzes={quizzes}
-      loading={false}
-      error={null}
-      onNew={vi.fn()}
-      onImport={vi.fn()}
-      onEdit={vi.fn()}
-      onPreview={vi.fn()}
-      onAssign={vi.fn()}
-      onResults={vi.fn()}
-      onDelete={vi.fn()}
-      onShare={vi.fn()}
-      rosters={[]}
-      config={BASE_CONFIG}
-      managerTab="library"
-      userId="teacher-1"
-      onReorderQuizzes={onReorderQuizzes}
+      {...groupQuizManagerProps({
+        quizzes,
+        loading: false,
+        error: null,
+        onNew: vi.fn(),
+        onImport: vi.fn(),
+        onEdit: vi.fn(),
+        onPreview: vi.fn(),
+        onAssign: vi.fn(),
+        onResults: vi.fn(),
+        onDelete: vi.fn(),
+        onShare: vi.fn(),
+        rosters: [],
+        config: BASE_CONFIG,
+        managerTab: 'library',
+        userId: 'teacher-1',
+        onReorderQuizzes,
+      })}
     />
   );
 }
@@ -162,26 +165,28 @@ describe('QuizManager drag reorder', () => {
 
     rerender(
       <QuizManager
-        quizzes={[
-          { ...quizzes[0], order: 1 },
-          { ...quizzes[1], order: 2 },
-          { ...quizzes[2], order: 0 },
-        ]}
-        loading={false}
-        error={null}
-        onNew={vi.fn()}
-        onImport={vi.fn()}
-        onEdit={vi.fn()}
-        onPreview={vi.fn()}
-        onAssign={vi.fn()}
-        onResults={vi.fn()}
-        onDelete={vi.fn()}
-        onShare={vi.fn()}
-        rosters={[]}
-        config={BASE_CONFIG}
-        managerTab="library"
-        userId="teacher-1"
-        onReorderQuizzes={onReorderQuizzes}
+        {...groupQuizManagerProps({
+          quizzes: [
+            { ...quizzes[0], order: 1 },
+            { ...quizzes[1], order: 2 },
+            { ...quizzes[2], order: 0 },
+          ],
+          loading: false,
+          error: null,
+          onNew: vi.fn(),
+          onImport: vi.fn(),
+          onEdit: vi.fn(),
+          onPreview: vi.fn(),
+          onAssign: vi.fn(),
+          onResults: vi.fn(),
+          onDelete: vi.fn(),
+          onShare: vi.fn(),
+          rosters: [],
+          config: BASE_CONFIG,
+          managerTab: 'library',
+          userId: 'teacher-1',
+          onReorderQuizzes,
+        })}
       />
     );
     expect(titleOrder(titles)).toEqual(['Quiz Three', 'Quiz One', 'Quiz Two']);
