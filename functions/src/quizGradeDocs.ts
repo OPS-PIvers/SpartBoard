@@ -1,5 +1,5 @@
 import type * as admin from './firebaseAdmin';
-import { readQuizGrade } from './readQuizGrade';
+import { quizGradeStamp, readQuizGrade } from './readQuizGrade';
 
 type Doc = Record<string, unknown>;
 type DocRef = admin.firestore.DocumentReference;
@@ -78,7 +78,7 @@ export function quizGradeDoc(
     ...(isCorrect ? { isCorrect } : {}),
     ...(grading ? { grading } : {}),
     attempt: typeof attempt === 'number' ? attempt : 0,
-    updatedAt: now,
+    updatedAt: quizGradeStamp(response, now),
   };
 }
 
@@ -94,32 +94,25 @@ export function movedQuizGrade(
     ...rest,
     ...(shows && isCorrect !== undefined ? { isCorrect } : {}),
     ...(shows && grading !== undefined ? { grading } : {}),
-    updatedAt: now,
+    updatedAt: quizGradeStamp(response, now),
   };
 }
 
-export interface TimedDocSnap {
+export interface QuizDocSnap {
   id: string;
   data: () => Doc | undefined;
-  updateTime?: { toMillis: () => number };
 }
 
-export const snapWrittenAt = (snap: TimedDocSnap | undefined): number | null =>
-  snap?.updateTime?.toMillis() ?? null;
-
 export function readQuizGradeSnaps(
-  response: TimedDocSnap,
-  grade: TimedDocSnap | undefined
+  response: QuizDocSnap,
+  grade: QuizDocSnap | undefined
 ): Doc {
-  return readQuizGrade(response.data() ?? {}, grade?.data(), {
-    responseAt: snapWrittenAt(response),
-    gradeAt: snapWrittenAt(grade),
-  });
+  return readQuizGrade(response.data() ?? {}, grade?.data());
 }
 
 export async function quizGradesOf(
   sessionRef: DocRef
-): Promise<Map<string, TimedDocSnap>> {
+): Promise<Map<string, QuizDocSnap>> {
   const snap = await sessionRef.collection(QUIZ_GRADES_COLLECTION).get();
-  return new Map(snap.docs.map((d): [string, TimedDocSnap] => [d.id, d]));
+  return new Map(snap.docs.map((d): [string, QuizDocSnap] => [d.id, d]));
 }

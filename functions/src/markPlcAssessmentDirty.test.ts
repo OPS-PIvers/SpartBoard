@@ -33,6 +33,7 @@ import {
   markPlcAssessmentDirtyOnFlashcardProgress,
   markPlcAssessmentDirtyOnFlashcardSession,
   markPlcAssessmentDirtyOnFlashcardSet,
+  markPlcAssessmentDirtyOnQuizGrade,
   markPlcAssessmentDirtyOnResponse,
   markPlcAssessmentDirtyOnSession,
   markPlcAssessmentDirtyOnVideoResponse,
@@ -55,6 +56,7 @@ type Handler = (event: {
 
 const onSession = markPlcAssessmentDirtyOnSession as unknown as Handler;
 const onResponse = markPlcAssessmentDirtyOnResponse as unknown as Handler;
+const onGrade = markPlcAssessmentDirtyOnQuizGrade as unknown as Handler;
 const recompute = vi.mocked(recomputeOnePlcAssessment);
 
 const NOW = 1_700_000_000_000;
@@ -371,6 +373,28 @@ describe('markPlcAssessmentDirtyOnResponse', () => {
     await expect(
       onResponse(responseEvent(null, { status: 'completed' }))
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('markPlcAssessmentDirtyOnQuizGrade', () => {
+  it('marks dirty when only the grade doc changes', async () => {
+    const reset = () =>
+      stub.store.set('plcs/plc-1/assessments/grp-1', {
+        syncGroupId: 'grp-1',
+        dirtyAt: null,
+      });
+    const grade = { score: 50, attempt: 1, updatedAt: NOW - 5 };
+
+    reset();
+    await onGrade(responseEvent(grade, { ...grade }));
+    expect(stub.get('plcs/plc-1/assessments/grp-1')?.dirtyAt).toBeNull();
+
+    await onGrade(responseEvent(grade, { ...grade, score: 25 }));
+    expect(stub.get('plcs/plc-1/assessments/grp-1')?.dirtyAt).toBe(NOW);
+
+    reset();
+    await onGrade(responseEvent(grade, null));
+    expect(stub.get('plcs/plc-1/assessments/grp-1')?.dirtyAt).toBe(NOW);
   });
 });
 

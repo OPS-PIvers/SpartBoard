@@ -2763,7 +2763,6 @@ export const useQuizAssignments = (
       context: string
     ) => {
       if (!userId) throw new Error('Not authenticated');
-      const now = Date.now();
       const patches: ResponsePatch[] = Array.from(new Set(responseKeys)).map(
         (key) => ({
           ref: doc(
@@ -2776,7 +2775,7 @@ export const useQuizAssignments = (
           patch: { resultsOverride: value },
           grade: {
             ref: quizGradeRef(assignmentId, key),
-            clearPublishedAt: now,
+            clearPublished: true,
           },
         })
       );
@@ -2830,7 +2829,7 @@ export const useQuizAssignments = (
           patch: hiddenResultsPatch(data, override),
           grade: {
             ref: quizGradeRef(assignmentId, responseKey),
-            clearPublishedAt: override.publishedAt,
+            clearPublished: true,
           },
         }),
         'useQuizAssignments.hideResultsForStudents'

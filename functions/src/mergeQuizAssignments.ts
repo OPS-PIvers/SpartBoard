@@ -15,6 +15,7 @@ import {
 } from './studentAssignmentTargets';
 import { STUDENT_VERSIONS_COLLECTION } from './supportStaff/shared.gen';
 import { movedQuizGrade, quizGradeRef } from './quizGradeDocs';
+import { quizGradeApplies } from './readQuizGrade';
 
 type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
@@ -743,7 +744,7 @@ async function moveResponse(
 
   const grade = await quizGradeRef(source.sessionRef, key).get();
   const gradeTo = quizGradeRef(target.sessionRef, destKey);
-  if (grade.exists)
+  if (grade.exists && quizGradeApplies(live, grade.data()))
     await gradeTo.set(
       movedQuizGrade(
         map(grade.data() ?? {}),

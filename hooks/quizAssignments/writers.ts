@@ -136,10 +136,8 @@ interface WriteTarget {
 const opsOf = (p: ResponsePatch) => (p.patch ? 1 : 0) + (p.grade ? 1 : 0);
 
 export function applyGradeWrite(target: WriteTarget, grade: GradeWrite): void {
-  if ('clearPublishedAt' in grade)
-    target.set(grade.ref, clearPublishedGrade(grade.clearPublishedAt), {
-      merge: true,
-    });
+  if ('clearPublished' in grade)
+    target.set(grade.ref, clearPublishedGrade(), { merge: true });
   else if (grade.data) target.set(grade.ref, { ...grade.data });
   else target.delete(grade.ref);
 }

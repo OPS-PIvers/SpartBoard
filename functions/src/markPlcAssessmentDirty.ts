@@ -256,6 +256,26 @@ export async function handleResponseWrite(
   video = false
 ): Promise<void> {
   if (!change || !responseNeedsRecheck(change, video)) return;
+  await markLinkedSessionDirty(db, sessionId, video);
+}
+
+export async function handleQuizGradeDocWrite(
+  db: Firestore,
+  sessionId: string,
+  change: Change | undefined
+): Promise<void> {
+  if (!change) return;
+  const b = change.before.exists ? change.before.data() : undefined;
+  const a = change.after.exists ? change.after.data() : undefined;
+  if (JSON.stringify(b) === JSON.stringify(a)) return;
+  await markLinkedSessionDirty(db, sessionId, false);
+}
+
+async function markLinkedSessionDirty(
+  db: Firestore,
+  sessionId: string,
+  video: boolean
+): Promise<void> {
   try {
     const sessionSnap = await db
       .collection(video ? 'video_activity_sessions' : 'quiz_sessions')
@@ -447,6 +467,21 @@ export const markPlcAssessmentDirtyOnResponse = onDocumentWritten(
   },
   async (event) => {
     await handleResponseWrite(
+      admin.firestore(),
+      event.params.sessionId,
+      event.data
+    );
+  }
+);
+
+export const markPlcAssessmentDirtyOnQuizGrade = onDocumentWritten(
+  {
+    document: 'quiz_sessions/{sessionId}/grades/{responseKey}',
+    memory: '256MiB',
+    maxInstances: 10,
+  },
+  async (event) => {
+    await handleQuizGradeDocWrite(
       admin.firestore(),
       event.params.sessionId,
       event.data

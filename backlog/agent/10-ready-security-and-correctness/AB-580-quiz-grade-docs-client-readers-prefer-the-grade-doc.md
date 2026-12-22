@@ -4,5 +4,6 @@ Note from AB-538 (#7976): sessions published before #7976 can hold partial grade
 
 Notes from AB-540 (#8018):
 
-- **The client can't see update times.** The browser Firestore SDK doesn't expose a document's `updateTime`. `readQuizGrade` reads the response whenever `responseAt` or `gradeAt` is missing, so on the client it always reads the response until there is a freshness source both sides can see (see AB-617).
 - **Pushes from the browser.** The Classroom grade push (`utils/classroomGradePush.ts`, `utils/runClassroomGradePush.ts`) and the LTI grades the client sends to `ltiPushGrades` come from the teacher's client results, not the server's gradebook recompute. They follow the grade doc only once this item switches the monitor and results views.
+
+Note from AB-617 (#8039): the client can apply the rule directly. `readQuizGrade(response, grade)` takes no write times now. A grade doc applies when its `updatedAt` (plus 15 s slack) is no earlier than the response's server turn-in stamp `turnIn.at`, or `submittedAt` when there is no stamp. Both are plain document fields, so the browser reads the same result as the functions.
