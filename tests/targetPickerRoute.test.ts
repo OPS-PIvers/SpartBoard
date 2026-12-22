@@ -50,6 +50,13 @@ describe('learning target picker route', () => {
     expect(canHeal('target-picker.apply', tourAnchorHealRoutes, {})).toBe(true);
   });
 
+  it('leaves a repeated opener alone, since either could be the one meant', () => {
+    showing('quiz-editor.targets-edit:quiz', 'quiz-editor.targets-edit:quiz');
+    expect(canHeal('target-picker.apply', tourAnchorHealRoutes, {})).toBe(
+      false
+    );
+  });
+
   it('never walks an editor picker step into a PLC', () => {
     showing('sidebar.open-menu', 'sidebar.plcs');
     expect(canHeal('target-picker.apply', tourAnchorHealRoutes, {})).toBe(

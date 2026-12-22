@@ -167,7 +167,7 @@ export function tourAnchorHealRoutes(ref: string): TourAnchorRoute[] {
       .map((opener) => ({
         ...route,
         path: [
-          ...reach,
+          ...(route.opener ? [route.opener] : reach),
           ...revealChain(def, parseTourAnchorRef(opener).id),
           opener,
         ],

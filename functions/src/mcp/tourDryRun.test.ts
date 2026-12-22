@@ -5,6 +5,7 @@ import {
   type DryRunStep,
   type DryRunSetup,
 } from './tourDryRun';
+import { TOUR_ANCHOR_LIST } from './tourAnchorList';
 
 const step = (
   anchor: string,
@@ -56,15 +57,19 @@ describe('dryRunTour', () => {
     ]);
   });
 
-  it('passes a picker step reached through the PLC Learning Targets tab', () => {
+  it('lists a PLC route to the target picker that a tour can copy', () => {
+    const routes = TOUR_ANCHOR_LIST.flatMap((entry) =>
+      entry.id === 'target-picker.apply' ? (entry.routes ?? []) : []
+    );
+    const plc = routes.find(
+      (r) => r.path?.at(-1) === 'plc-settings.target-picker-open'
+    );
+    expect(plc?.needs).toEqual(['plc']);
+
     const report = dryRunTour(
       [
         step('board.whole'),
-        step('sidebar.open-menu', 'click'),
-        step('sidebar.plcs', 'click'),
-        step('plcs.open-plc:plcs#row-*', 'click'),
-        step('plc-dashboard.section-tab:plc#targets', 'click'),
-        step('plc-settings.target-picker-open', 'click'),
+        ...(plc?.path ?? []).map((anchor) => step(anchor, 'click')),
         step('target-picker.apply', 'click'),
         step('board.whole'),
       ],

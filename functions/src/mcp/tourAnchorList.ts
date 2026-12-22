@@ -6262,7 +6262,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets",
           "plc-settings.target-picker-open"
         ],
@@ -6366,7 +6366,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets",
           "plc-settings.target-picker-open"
         ],
@@ -6470,7 +6470,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets",
           "plc-settings.target-picker-open"
         ],
@@ -6574,7 +6574,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets",
           "plc-settings.target-picker-open"
         ],
@@ -6678,7 +6678,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets",
           "plc-settings.target-picker-open"
         ],
@@ -6784,7 +6784,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets",
           "plc-settings.target-picker-open"
         ],
@@ -6890,7 +6890,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets",
           "plc-settings.target-picker-open"
         ],
@@ -6996,7 +6996,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.plcs",
-          "plcs.open-plc:plcs",
+          "plcs.open-plc:plcs#row-*",
           "plc-dashboard.section-tab:plc#targets",
           "plc-settings.target-picker-open"
         ],

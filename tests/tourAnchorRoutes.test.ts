@@ -241,7 +241,9 @@ describe('tour surfaces', () => {
             if (!host || !(host in TOUR_SURFACES) || host === id)
               fail(`mount ${mount.opensWith} has no other host surface`);
           }
-          if (def.mounts && def.opensWith) fail('both mounts and opensWith');
+          if (def.mounts)
+            for (const key of ['opensWith', 'needs', 'openerMissing'] as const)
+              if (def[key]) fail(`mounts and ${key} on one surface`);
           if (def.opensWith) {
             if (!isRegisteredRef(def.opensWith))
               fail(`opensWith ${def.opensWith} is not a registered anchor`);
