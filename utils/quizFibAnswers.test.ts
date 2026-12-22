@@ -117,6 +117,7 @@ describe('servedLocaleForResponse / fibAnswersForResponse', () => {
       fibAnswersForResponse(
         {
           answers,
+          questions: undefined,
           overridesByStudentUid: { 'uid-1': { language: 'es' } },
         },
         response,
@@ -128,7 +129,11 @@ describe('servedLocaleForResponse / fibAnswersForResponse', () => {
   it('ignores the client-asserted response locale', () => {
     expect(
       fibAnswersForResponse(
-        { answers, overridesByStudentUid: { 'uid-1': { language: 'es' } } },
+        {
+          answers,
+          questions: undefined,
+          overridesByStudentUid: { 'uid-1': { language: 'es' } },
+        },
         response,
         'q1'
       )
@@ -136,13 +141,19 @@ describe('servedLocaleForResponse / fibAnswersForResponse', () => {
   });
 
   it('accepts English only when no override names a locale', () => {
-    expect(fibAnswersForResponse({ answers }, response, 'q1')).toEqual([]);
+    expect(
+      fibAnswersForResponse({ answers, questions: undefined }, response, 'q1')
+    ).toEqual([]);
   });
 
   it('falls back to the sourcedId override', () => {
     expect(
       fibAnswersForResponse(
-        { answers, overridesBySourcedId: { 's-1': { language: 'so' } } },
+        {
+          answers,
+          questions: undefined,
+          overridesBySourcedId: { 's-1': { language: 'so' } },
+        },
         { studentUid: '', sourcedId: 's-1' },
         'q1'
       )

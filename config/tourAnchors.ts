@@ -2632,6 +2632,26 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.passage-quote-add': {
+    label: 'Quote paragraphs in the Quiz editor',
+    panel: true,
+  },
+  'quiz-editor.passage-quote-from': {
+    label: 'First quoted paragraph box in the Quiz editor',
+    panel: true,
+  },
+  'quiz-editor.passage-quote-passage': {
+    label: 'Quoted passage switch in the Quiz editor',
+    panel: true,
+  },
+  'quiz-editor.passage-quote-remove': {
+    label: 'Remove quoted paragraphs in the Quiz editor',
+    panel: true,
+  },
+  'quiz-editor.passage-quote-to': {
+    label: 'Last quoted paragraph box in the Quiz editor',
+    panel: true,
+  },
   'quiz-editor.prompt': {
     label: 'Question prompt box in the Quiz editor',
     perWidgetType: true,
@@ -2795,6 +2815,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.add-teacher-scored': {
+    label: 'Add-menu item: Teacher scored question in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-editor.add-section': {
     label: 'Add-menu item: Section in the Quiz editor',
     perWidgetType: true,
@@ -2857,7 +2882,28 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'quiz-editor.partial-credit': {
-    label: 'Partial credit checkbox (matching, ordering) in the Quiz editor',
+    label:
+      'Partial credit checkbox (matching, ordering, categorize) in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.ordering-credit': {
+    label: 'How partial credit counts (ordering) select in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.part-add': {
+    label: 'Add Part B button in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.part-needs-a': {
+    label: 'Part A must be correct checkbox in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.part-unlink': {
+    label: 'Unlink part button in the Quiz editor',
     perWidgetType: true,
     panel: true,
   },
@@ -2965,6 +3011,16 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.select-count': {
+    label: 'Limit number of selections checkbox in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.select-count-number': {
+    label: 'Number of selections input in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-editor.choice-shuffle': {
     label: 'Allow shuffled answer options checkbox in the Quiz editor',
     perWidgetType: true,
@@ -3048,6 +3104,49 @@ export const TOUR_ANCHORS = {
   'quiz-editor.multi-answer-add': {
     label: 'Add answer item in the Quiz editor',
     perField: true,
+    panel: true,
+  },
+  'quiz-editor.category-name': {
+    label: 'Category name input in the Quiz editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-editor.category-remove': {
+    label: 'Remove category in the Quiz editor',
+    perField: true,
+    destructive: true,
+    panel: true,
+  },
+  'quiz-editor.category-add': {
+    label: 'Add category in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.category-card': {
+    label: 'Card input in a Categorize question in the Quiz editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-editor.category-card-remove': {
+    label: 'Remove card in a Categorize question in the Quiz editor',
+    perField: true,
+    destructive: true,
+    panel: true,
+  },
+  'quiz-editor.category-card-add': {
+    label: 'Add card in a Categorize question in the Quiz editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-editor.category-card-image': {
+    label: 'Add image to a card in the Quiz editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-editor.category-card-image-remove': {
+    label: 'Remove card image in the Quiz editor',
+    perField: true,
+    destructive: true,
     panel: true,
   },
   'quiz-editor.match-drag': {
@@ -3514,6 +3613,17 @@ export const TOUR_ANCHORS = {
   },
   'quiz-editor.section-order': {
     label: '"Question order" menu, section in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.section-scoring': {
+    label: '"Scoring" menu, section in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-editor.section-award': {
+    label:
+      '"Points for everyone who submits" field, not-scored section in the Quiz editor',
     perWidgetType: true,
     panel: true,
   },
@@ -4635,6 +4745,77 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'quiz-stimuli.passage-add-heading': {
+    label: 'Add subheading in the passage editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-add-image': {
+    label: 'Add image in the passage editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-add-paragraph': {
+    label: 'Add paragraph in the passage editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-block': {
+    label: 'Passage paragraph or subheading box in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-byline': {
+    label: 'Passage Byline box in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-delete-block': {
+    label: 'Delete passage block in the Quiz widget',
+    perField: true,
+    destructive: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-image-alt': {
+    label: 'Passage image description box in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-move-down': {
+    label: 'Move passage block down in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-move-up': {
+    label: 'Move passage block up in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-numbered': {
+    label: 'Number paragraphs checkbox in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-plain': {
+    label: 'Switch to plain text in the passage editor',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-read-aloud': {
+    label: 'Include passage in read aloud checkbox in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-structure': {
+    label: 'Make a numbered passage in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.passage-title': {
+    label: 'Passage Title box in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
   'quiz-stimuli.picker-add': {
     label: 'Add a stimulus row in the Quiz widget stimulus picker',
     perWidgetType: true,
@@ -5078,6 +5259,25 @@ export const TOUR_ANCHORS = {
       'Upload audio button beside a recording question in a student report in Quiz results or in the grader, by question',
     perField: true,
     persists: true,
+  },
+  'quiz-results.teacher-score': {
+    label:
+      'Score field beside a student on a teacher-scored question in Quiz results, by student',
+    perField: true,
+    rows: true,
+    rowList: 'quiz-results-teacher-score',
+  },
+  'quiz-results.teacher-score-rubric': {
+    label:
+      'Rubric button beside a student on a teacher-scored question in Quiz results, by student',
+    perField: true,
+    rows: true,
+    rowList: 'quiz-results-teacher-score',
+  },
+  'quiz-results.teacher-score-retry': {
+    label:
+      'Try again button for unsaved teacher-scored questions in Quiz results',
+    perWidgetType: true,
   },
   'quiz-results.count-instead': {
     label:
@@ -22673,6 +22873,15 @@ export const TOUR_ANCHORS = {
   'student.quiz.matching-reset': {
     label: 'Reset or Undo in a matching word bank',
   },
+  'student.quiz.categorize-card': {
+    label: 'A card in a categorize answer',
+  },
+  'student.quiz.categorize-slot': {
+    label: 'A category in a categorize answer',
+  },
+  'student.quiz.categorize-reset': {
+    label: 'Reset or Undo in a categorize card bank',
+  },
   'student.quiz.question-audio': {
     label: 'Play the question audio',
   },
@@ -22730,6 +22939,9 @@ export const TOUR_ANCHORS = {
   },
   'student.quiz.forward': {
     label: 'Next question arrow at the top of a quiz',
+  },
+  'student.quiz.back-to-part-a': {
+    label: 'Back to Part A button above a later part of a question',
   },
   'student.quiz.question-list': {
     label: 'Question list at the top of a quiz, to go to any question',

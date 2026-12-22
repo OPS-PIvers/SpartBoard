@@ -8,7 +8,9 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
-import { gradeGroupAnswer } from './plcAssessmentMath';
+import { gradeGroupAnswer, type RawAnswer } from './plcAssessmentMath';
+import { closedPartGates } from './quizResponseTotal';
+import { notChosenIds, parseChooseSections } from './quizSectionsChosen';
 import { parseKeyQuestions, servedFibAnswers } from './quizScoreOnSubmit';
 import { withQuizSessionContent } from './quizSessionContent';
 import { assertViewAsAllowed } from './viewAsGuard';
@@ -188,6 +190,20 @@ export function speedBonusPct(
   return Math.round(((limitMs - elapsed) / limitMs) * MAX_SPEED_BONUS_PCT);
 }
 
+function storedRawAnswers(answers: unknown[]): RawAnswer[] {
+  return answers.map(asRecord).flatMap((a) =>
+    typeof a.questionId === 'string'
+      ? [
+          {
+            ...a,
+            questionId: a.questionId,
+            answer: typeof a.answer === 'string' ? a.answer : '',
+          },
+        ]
+      : []
+  );
+}
+
 export async function handleCheckQuizGameAnswer(
   db: admin.firestore.Firestore,
   callerUid: string | null,
@@ -235,9 +251,11 @@ export async function handleCheckQuizGameAnswer(
   ]);
   if (!keySnap.exists)
     throw new HttpsError('failed-precondition', 'This game has no answer key.');
-  const keyQuestion = parseKeyQuestions(keySnap.data()?.questions).find(
-    (q) => q.id === input.questionId
-  );
+  const keyQuestions = parseKeyQuestions(keySnap.data()?.questions);
+  const keyQuestion = keyQuestions.find((q) => q.id === input.questionId);
+  const partA = keyQuestion?.partGroup
+    ? keyQuestions.find((q) => q.partGroup === keyQuestion.partGroup)
+    : undefined;
   const responseKey = responseSnap.empty
     ? undefined
     : calcAttemptKey(responseSnap.docs[0].id, responseSnap.docs[0].data());
@@ -313,8 +331,25 @@ export async function handleCheckQuizGameAnswer(
         { reason: GAME_REFUSAL.repeat }
       );
     }
+    const answers: unknown[] = Array.isArray(data.answers)
+      ? (data.answers as unknown[])
+      : [];
+    const storedAnswers = storedRawAnswers(answers);
+    const servedIds = served?.filter((id): id is string => isId(id));
+    const partGateClosed =
+      (!partA || state.lastCorrect[partA.id] !== true) &&
+      closedPartGates({
+        questions: keyQuestions,
+        answers: storedAnswers,
+        servedQuestionIds: servedIds,
+        notChosen: notChosenIds(
+          parseChooseSections(session.sections),
+          storedAnswers,
+          servedIds
+        ),
+      }).has(question.id);
     const grade = gradeGroupAnswer(
-      question,
+      partGateClosed ? { ...question, partGateClosed: true } : question,
       input.answer,
       undefined,
       fibAnswers
@@ -332,9 +367,6 @@ export async function handleCheckQuizGameAnswer(
     if (streakOn && grade.pointsEarned > 0) raw *= streakMultiplier(streak);
     const points = round2(raw);
     const isFirstTry = !(question.id in state.firstTry);
-    const answers: unknown[] = Array.isArray(data.answers)
-      ? (data.answers as unknown[])
-      : [];
     const last: QuizGameLastAnswer = {
       questionId: question.id,
       answer: input.answer,

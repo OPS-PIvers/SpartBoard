@@ -119,7 +119,8 @@ const stimuliEqual = (a: QuizStimulus[], b: QuizStimulus[]): boolean => {
       (sa.tabLabel ?? '') !== (sb.tabLabel ?? '') ||
       (sa.placement ?? '') !== (sb.placement ?? '') ||
       (sa.paperPlacement ?? '') !== (sb.paperPlacement ?? '') ||
-      (sa.wordBankColumns ?? 1) !== (sb.wordBankColumns ?? 1)
+      (sa.wordBankColumns ?? 1) !== (sb.wordBankColumns ?? 1) ||
+      JSON.stringify(sa.passage ?? null) !== JSON.stringify(sb.passage ?? null)
     ) {
       return false;
     }
@@ -168,6 +169,10 @@ const questionsEqual = (a: QuizQuestion[], b: QuizQuestion[]): boolean => {
       (qa.points ?? 1) !== (qb.points ?? 1) ||
       (qa.allowPartialCredit === true) !== (qb.allowPartialCredit === true) ||
       (qa.keepOptionOrder === true) !== (qb.keepOptionOrder === true) ||
+      (qa.partGroup ?? '') !== (qb.partGroup ?? '') ||
+      (qa.needsPartA === true) !== (qb.needsPartA === true) ||
+      qa.orderingCredit !== qb.orderingCredit ||
+      qa.selectCount !== qb.selectCount ||
       (qa.optionOrder ?? []).join() !== (qb.optionOrder ?? []).join() ||
       qa.incorrectAnswers.length !== qb.incorrectAnswers.length ||
       (qa.placeholder ?? '') !== (qb.placeholder ?? '') ||
@@ -176,12 +181,17 @@ const questionsEqual = (a: QuizQuestion[], b: QuizQuestion[]): boolean => {
       (qa.maxWords ?? 0) !== (qb.maxWords ?? 0) ||
       (qa.enforceWordLimit === true) !== (qb.enforceWordLimit === true) ||
       (qa.noSpellCheck === true) !== (qb.noSpellCheck === true) ||
+      (qa.teacherScored === true) !== (qb.teacherScored === true) ||
       qa.answerKeyboard !== qb.answerKeyboard ||
       (qa.paperBoxSize ?? '') !== (qb.paperBoxSize ?? '') ||
       (qa.paperBoxStyle ?? '') !== (qb.paperBoxStyle ?? '') ||
       (qa.stimulusIds ?? []).join('|') !== (qb.stimulusIds ?? []).join('|') ||
+      JSON.stringify(qa.passageRef ?? null) !==
+        JSON.stringify(qb.passageRef ?? null) ||
       (qa.modifiedStimulusIds ?? []).join('|') !==
         (qb.modifiedStimulusIds ?? []).join('|') ||
+      JSON.stringify(qa.categories ?? []) !==
+        JSON.stringify(qb.categories ?? []) ||
       (qa.orderingImages ?? []).join('|') !==
         (qb.orderingImages ?? []).join('|') ||
       JSON.stringify(qa.answerImages ?? []) !==
@@ -384,8 +394,12 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
   );
 
   const incompleteNotice = useMemo(
-    () => quizIncompleteReason({ title, questions, bankSlots }, isBank),
-    [title, questions, bankSlots, isBank]
+    () =>
+      quizIncompleteReason(
+        { title, questions, bankSlots, order, sections },
+        isBank
+      ),
+    [title, questions, bankSlots, order, sections, isBank]
   );
 
   const draftToken = useMemo(
@@ -667,6 +681,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
             state={editorState}
             aiEnabled={aiEnabled}
             bankApi={isBank ? undefined : bankApi}
+            allowSections={!isBank}
           />
         ) : activeTab === 'languages' ? (
           translationAvailable && !translationBlockedByBank ? (

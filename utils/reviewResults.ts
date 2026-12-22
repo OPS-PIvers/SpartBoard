@@ -4,6 +4,7 @@ import {
   canScoreResponse,
   getDisplayScore,
   hasNoGradedScore,
+  hasNothingScored,
   isGamificationActive,
   isResponseAwaitingGrade,
 } from '@/components/widgets/QuizWidget/utils/quizScoreboard';
@@ -85,7 +86,9 @@ export function classAverage(
   const awaiting = (r: QuizResponse) =>
     isResponseAwaitingGrade(r, questions, session?.paperWrittenQuestionIds);
   const counted = classStatResponses(scoreable, questions, session);
-  const skipped = scoreable.length - counted.length;
+  const skipped =
+    scoreable.filter((r) => !hasNothingScored(r, questions)).length -
+    counted.length;
   if (counted.length === 0)
     return { average: null, provisional: false, skipped };
   const sum = counted.reduce(

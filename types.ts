@@ -3244,7 +3244,13 @@ export interface QuizImageOnlyAnswer {
 }
 
 export type QuizQuestionType =
-  'MC' | 'FIB' | 'Matching' | 'Ordering' | 'MA' | 'free-response';
+  | 'MC'
+  | 'FIB'
+  | 'Matching'
+  | 'Ordering'
+  | 'MA'
+  | 'Categorize'
+  | 'free-response';
 
 export function isFreeResponseType(type: QuizQuestionType): boolean {
   return type === 'free-response';
@@ -3279,6 +3285,32 @@ export interface QuizStimulus {
   wordBankColumns?: 1 | 2 | 3;
   placement?: QuizStimulusPlacement;
   paperPlacement?: QuizStimulusPaperPlacement;
+  passage?: QuizPassage;
+}
+
+export type QuizPassageBlock =
+  | { id: string; kind: 'heading'; text: string }
+  | { id: string; kind: 'paragraph'; text: string }
+  | {
+      id: string;
+      kind: 'image';
+      url: string;
+      driveFileId?: string;
+      alt?: string;
+    };
+
+export interface QuizPassage {
+  title?: string;
+  byline?: string;
+  numbered?: boolean;
+  readAloud?: boolean;
+  blocks: QuizPassageBlock[];
+}
+
+export interface QuizPassageRef {
+  stimulusId: string;
+  from: number;
+  to: number;
 }
 
 export type QuizStimulusPaperPlacement = 'question' | 'resource';
@@ -3352,12 +3384,19 @@ export interface QuizQuestion {
   points?: number;
   sourceLabel?: string;
   matchingDistractors?: string[];
+  categories?: string[];
   orderingImages?: string[];
   answerImages?: QuizAnswerImage[];
   matchingTermImages?: QuizAnswerImage[];
   imageOnlyAnswers?: QuizImageOnlyAnswer[];
   allowPartialCredit?: boolean;
   extraPickScoring?: boolean;
+  partGroup?: string;
+  needsPartA?: boolean;
+  orderingCredit?: 'position';
+  selectCount?: number;
+  passageRef?: QuizPassageRef;
+  teacherScored?: boolean;
   placeholder?: string;
   minWords?: number;
   maxWords?: number;
@@ -3366,6 +3405,7 @@ export interface QuizQuestion {
   answerKeyboard?: AnswerKeyboard;
   calc?: CalcSpec;
   calcValues?: Record<string, number>;
+  partGateClosed?: boolean;
   paperBoxSize?: PaperBoxSize;
   paperBoxStyle?: PaperBoxStyle;
   paperBoxImage?: PaperSheetStimulus;
@@ -3544,6 +3584,8 @@ export interface QuizSection {
   chooseCount?: number;
   stopAfter?: boolean;
   keepOrder?: boolean;
+  notScored?: boolean;
+  awardPoints?: number;
 }
 
 export interface QuizPartsOpen {
@@ -3825,7 +3867,15 @@ export interface QuizPublicQuestion {
   matchingLeft?: string[];
   matchingRight?: string[];
   orderingItems?: string[];
+  categories?: string[];
+  categoryCards?: string[];
+  categoryCardImages?: string[];
   orderingImages?: string[];
+  partGroup?: string;
+  needsPartA?: boolean;
+  selectCount?: number;
+  passageRef?: QuizPassageRef;
+  teacherScored?: boolean;
   choiceImages?: string[];
   matchingLeftImages?: string[];
   matchingRightImages?: string[];
@@ -3857,6 +3907,8 @@ export interface QuestionTranslation {
   matchingRight?: string[];
   matchingDistractors?: string[];
   orderingItems?: string[];
+  categories?: string[];
+  categoryCards?: string[];
   placeholder?: string;
   rubricSnapshot?: Rubric;
 }
@@ -3878,6 +3930,8 @@ export interface LocalizedQuestionStrings {
   matchingLeft?: string[];
   matchingRight?: string[];
   orderingItems?: string[];
+  categories?: string[];
+  categoryCards?: string[];
   placeholder?: string;
   rubricSnapshot?: Rubric;
 }
@@ -4343,9 +4397,17 @@ export interface QuizScorePoints {
 
 export const NOT_CHOSEN: unique symbol = Symbol('notChosen');
 
+export const SECTION_SCORING: unique symbol = Symbol('sectionScoring');
+
+export interface SectionScoring {
+  notScored: string[];
+  award: number;
+}
+
 export interface QuizResponse extends StaffResponseFields {
   _responseKey?: string;
   [NOT_CHOSEN]?: string[];
+  [SECTION_SCORING]?: SectionScoring;
   studentUid: string;
   pin?: string;
   joinedAt: number;
@@ -8023,6 +8085,12 @@ export type GlobalFeature =
   | 'quiz-question-audio'
   | 'quiz-random-numbers'
   | 'quiz-keep-option-order'
+  | 'quiz-multi-part-items'
+  | 'quiz-categorize'
+  | 'quiz-structured-passages'
+  | 'quiz-section-scoring'
+  | 'quiz-teacher-scored-items'
+  | 'quiz-import-structure'
   | 'student-live-tours'
   /** Student Overview shows published results, and Up next rows say View results. */
   | 'student-results-overview'
@@ -8072,7 +8140,15 @@ export interface QuizTranslationSettings {
 export type QuizReadAloudPart =
   | { kind: 'question' }
   | { kind: 'choice'; index: number }
-  | { kind: 'matchingLeft' | 'matchingRight' | 'orderingItem'; index: number }
+  | {
+      kind:
+        | 'matchingLeft'
+        | 'matchingRight'
+        | 'orderingItem'
+        | 'categoryName'
+        | 'categoryCard';
+      index: number;
+    }
   | { kind: 'stimulus'; stimulusId: string }
   | { kind: 'whole' };
 

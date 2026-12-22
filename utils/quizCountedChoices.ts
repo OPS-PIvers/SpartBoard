@@ -3,8 +3,10 @@ import type {
   QuizData,
   QuizResponse,
   QuizResponseAnswer,
+  QuizSection,
   QuizSessionSection,
 } from '@/types';
+import { sectionAward } from '@/utils/quizSectionScoring';
 import {
   notChosenQuestionIds,
   overAnsweredResponseSections,
@@ -144,37 +146,67 @@ export function countedChoiceSections(
   }));
 }
 
-export function chooseCountChanges(
+export type SectionRuleChange = Partial<
+  Pick<QuizSection, 'chooseCount' | 'notScored' | 'awardPoints'>
+>;
+
+export type SectionRuleChanges = ReadonlyMap<string, SectionRuleChange>;
+
+export function sectionRuleChanges(
   before: Pick<QuizData, 'sections'> | null | undefined,
   after: Pick<QuizData, 'sections'> | null | undefined
-): Map<string, number | undefined> {
-  const out = new Map<string, number | undefined>();
+): Map<string, SectionRuleChange> {
+  const out = new Map<string, SectionRuleChange>();
   const old = new Map((before?.sections ?? []).map((s) => [s.id, s]));
   for (const s of after?.sections ?? []) {
     const prev = old.get(s.id);
-    if (prev && prev.chooseCount !== s.chooseCount)
-      out.set(s.id, s.chooseCount);
+    if (!prev) continue;
+    const change: SectionRuleChange = {};
+    if (prev.chooseCount !== s.chooseCount) change.chooseCount = s.chooseCount;
+    const scoringChanged = (prev.notScored === true) !== (s.notScored === true);
+    if (scoringChanged) change.notScored = s.notScored === true;
+    if (scoringChanged || sectionAward(prev) !== sectionAward(s))
+      change.awardPoints = sectionAward(s);
+    if (Object.keys(change).length > 0) out.set(s.id, change);
   }
   return out;
 }
 
-export function sectionsWithCounts(
+export function changesSectionScoring(changes: SectionRuleChanges): boolean {
+  return [...changes.values()].some(
+    (c) => 'notScored' in c || 'awardPoints' in c
+  );
+}
+
+export function sectionsWithRules(
   sections: readonly QuizSessionSection[] | undefined,
-  changes: ReadonlyMap<string, number | undefined>
+  changes: SectionRuleChanges
 ): QuizSessionSection[] | null {
   let changed = false;
   const next = (sections ?? []).map((s) => {
-    if (!changes.has(s.id)) return s;
-    const want = changes.get(s.id);
+    const change = changes.get(s.id);
+    if (!change) return s;
+    const { chooseCount, notScored, awardPoints, ...rest } = s;
+    const wanted = { chooseCount, notScored, awardPoints, ...change };
+    const want = wanted.chooseCount;
     const count =
       want !== undefined && Number.isInteger(want) && want > 0
         ? want
         : undefined;
-    if (count === s.chooseCount) return s;
+    const award = sectionAward(wanted);
+    if (
+      count === chooseCount &&
+      (wanted.notScored === true) === (notScored === true) &&
+      award === sectionAward(s)
+    )
+      return s;
     changed = true;
-    const { chooseCount: _old, ...rest } = s;
-    void _old;
-    return count === undefined ? rest : { ...rest, chooseCount: count };
+    return {
+      ...rest,
+      ...(count === undefined ? {} : { chooseCount: count }),
+      ...(wanted.notScored === true ? { notScored: true } : {}),
+      ...(award > 0 ? { awardPoints: award } : {}),
+    };
   });
   return changed ? next : null;
 }

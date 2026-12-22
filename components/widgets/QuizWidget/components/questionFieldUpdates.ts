@@ -4,6 +4,7 @@ import {
   type QuizQuestionType,
   isFreeResponseType,
 } from '@/types';
+import { canNeedPartA } from '@/utils/quizPartGroups';
 import {
   countTextBlanks,
   fibBlankCount,
@@ -35,6 +36,10 @@ export const QUESTION_TYPES: {
   {
     value: 'Ordering',
     label: 'Ordering',
+  },
+  {
+    value: 'Categorize',
+    label: 'Categorize',
   },
   {
     value: 'free-response',
@@ -86,6 +91,7 @@ export function questionTypeChangeUpdates(
   const droppingRecording = mediaResponseAllowed && !isWritten && !!q.recording;
   return {
     type: nextType,
+    teacherScored: undefined,
     incorrectAnswers: nextType === 'MC' || nextType === 'MA' ? ['', ''] : [],
     alternateAnswers: undefined,
     blankAlternates: undefined,
@@ -99,6 +105,11 @@ export function questionTypeChangeUpdates(
         ? joinBlanks(Array(countTextBlanks(q.text)).fill(''))
         : '',
     matchingDistractors: undefined,
+    ...(canNeedPartA({ type: nextType }) ? {} : { needsPartA: undefined }),
+    orderingCredit: undefined,
+    selectCount: undefined,
+    categories:
+      nextType === 'Categorize' ? ['Category 1', 'Category 2'] : undefined,
     orderingImages: undefined,
     answerImages: undefined,
     matchingTermImages: undefined,
@@ -127,5 +138,39 @@ export function questionTypeChangeUpdates(
           timeLimit: q.recording?.priorTimeLimit ?? q.timeLimit,
         }
       : {}),
+  };
+}
+
+export function teacherScoredUpdates(
+  q: QuizQuestion,
+  stashedPoints?: number
+): Partial<QuizQuestion> {
+  return {
+    ...questionTypeChangeUpdates(q, 'free-response', {
+      mediaResponseAllowed: true,
+      stashedPoints,
+    }),
+    teacherScored: true,
+    timeLimit: 0,
+    recording: undefined,
+    placeholder: undefined,
+    minWords: undefined,
+    maxWords: undefined,
+    enforceWordLimit: undefined,
+    noSpellCheck: undefined,
+    answerKeyboard: undefined,
+  };
+}
+
+export function teacherScoredQuestion(): QuizQuestion {
+  return {
+    id: crypto.randomUUID(),
+    timeLimit: 0,
+    text: '',
+    type: 'free-response',
+    teacherScored: true,
+    correctAnswer: '',
+    incorrectAnswers: [],
+    points: 1,
   };
 }

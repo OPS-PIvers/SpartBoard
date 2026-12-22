@@ -1,9 +1,12 @@
+import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
 import { imageOnlyPictures, type AnswerPicture } from './quizAnswerImages';
 import { promptLabel } from '@/utils/quizPromptText';
 import {
   isFreeResponseType,
+  type QuizPassageRef,
   type QuizQuestion,
   type QuizResponse,
+  type QuizSessionSection,
   type Rubric,
   type WrittenAnswerGrade,
 } from '@/types';
@@ -11,7 +14,12 @@ import { NOT_CHOSEN } from '@/types';
 import { normalizeAnswer } from '@/hooks/useQuizSession';
 import { explanationsForQuestion } from '@/utils/quizExplanations';
 import type { RevealedExplanations } from '@/types';
-import { selectRepresentativeAnswers } from '@/utils/answerTakeOrdering';
+import { gradableAnswers, isTeacherScored } from '@/utils/quizTeacherScored';
+import {
+  sectionSubtotals,
+  type SectionSubtotal,
+} from '@/utils/quizSectionSubtotals';
+import { awardFor, isNotScoredFor } from '@/utils/quizSectionScoring';
 import { formatQuizAnswerText } from '@/utils/assignmentExportShared';
 import { isQuestionExcused, readSlotGrade } from '@/utils/mediaGrading';
 import { paperChoiceOrder } from '@/utils/paperSheetPlan';
@@ -34,6 +42,7 @@ import {
   revealValueFor,
 } from '@/utils/quizFibAlternates';
 import {
+  isPartGateClosed,
   modificationLevelForResponse,
   questionForResponse,
   type ModifiedSource,
@@ -42,6 +51,7 @@ import {
   modifiedPartsFor,
   modifiedTextFor,
 } from '@/utils/quizModificationLevels';
+import { questionPartLabels } from '@/utils/quizPartGroups';
 import { fillCalcPrompt, formatCalcAnswer } from '@/utils/quizCalculated';
 
 export interface StudentQuestionLine {
@@ -59,12 +69,17 @@ export interface StudentQuestionLine {
   explanation?: RevealedExplanations[string];
   options?: StudentOptionLine[];
   pairs?: StudentMatchPair[];
+  categories?: string[];
   order?: { given: string[]; expected: string[] };
   answerHtml?: string;
   writtenGrade?: WrittenAnswerGrade;
   rubric?: Rubric;
   recorded?: 'audio' | 'video';
   stimulusIds?: string[];
+  passageRef?: QuizPassageRef;
+  partLabel?: string;
+  partGateClosed?: boolean;
+  teacherScored?: true;
   pictures?: ReadonlyMap<string, AnswerPicture>;
 }
 
@@ -95,6 +110,7 @@ export interface StudentDrilldownOptions {
   rubricFor?: (question: QuizQuestion) => Rubric | undefined;
   showExtraAnswers?: boolean;
   drawOrder?: boolean;
+  sections?: readonly QuizSessionSection[];
   modified?: ModifiedSource | null;
 }
 
@@ -102,6 +118,8 @@ export interface StudentDrilldown {
   lines: StudentQuestionLine[];
   pointsEarned: number;
   pointsMax: number;
+  award?: number;
+  sections?: SectionSubtotal[];
   percent: number | null;
   provisional: boolean;
   submittedAt: number | null;
@@ -190,6 +208,23 @@ function matchPairs(q: QuizQuestion, answer: string): StudentMatchPair[] {
     });
 }
 
+function categorizePairs(q: QuizQuestion, answer: string): StudentMatchPair[] {
+  const given = new Map<string, string>();
+  for (const { card, category } of parseCategorizeAnswer(answer)) {
+    const key = normalizeAnswer(card);
+    if (category && !given.has(key)) given.set(key, category);
+  }
+  return parseCategorizeAnswer(q.correctAnswer).map((pair) => {
+    const answered = given.get(normalizeAnswer(pair.card)) ?? '';
+    return {
+      term: pair.card,
+      given: answered,
+      expected: pair.category,
+      correct: same(answered, pair.category),
+    };
+  });
+}
+
 function recordedKind(
   entry: Parameters<typeof formatQuizAnswerText>[1]
 ): 'audio' | 'video' | undefined {
@@ -205,7 +240,7 @@ export function computeStudentDrilldown(
   gradeFn: QuestionGradeFn = gradeQuestionForResponse,
   options: StudentDrilldownOptions = {}
 ): StudentDrilldown {
-  const answers = selectRepresentativeAnswers(response.answers ?? []);
+  const answers = gradableAnswers(response, questions);
   const seen = new Set<string>();
   const lines: StudentQuestionLine[] = [];
 
@@ -214,6 +249,9 @@ export function computeStudentDrilldown(
     options.drawOrder && drawn?.length
       ? orderServedQuestions(questions, drawn)
       : questions;
+  const partLabels = questionPartLabels(
+    ordered.filter((q) => isServed(response, q.id))
+  );
 
   ordered.forEach((q) => {
     if (seen.has(q.id)) return;
@@ -244,13 +282,17 @@ export function computeStudentDrilldown(
       | 'explanation'
       | 'options'
       | 'pairs'
+      | 'categories'
       | 'order'
       | 'answerHtml'
       | 'writtenGrade'
       | 'rubric'
       | 'recorded'
       | 'stimulusIds'
+      | 'passageRef'
+      | 'partLabel'
       | 'pictures'
+      | 'teacherScored'
     > = {
       questionId: q.id,
       number,
@@ -280,6 +322,10 @@ export function computeStudentDrilldown(
       ? levelStimuli
       : q.stimulusIds;
     if (shownStimulusIds?.length) base.stimulusIds = [...shownStimulusIds];
+    if (q.passageRef) base.passageRef = q.passageRef;
+    const partLabel = partLabels.get(q.id);
+    if (partLabel) base.partLabel = partLabel;
+    if (isTeacherScored(q)) base.teacherScored = true;
     if (options.includeExplanations) {
       const explained = explanationsForQuestion(q);
       if (explained) base.explanation = explained;
@@ -297,6 +343,9 @@ export function computeStudentDrilldown(
       base.options = multiAnswerOptionLines(q, answer);
     } else if (q.type === 'Matching') {
       base.pairs = matchPairs(q, answer);
+    } else if (q.type === 'Categorize') {
+      base.categories = categoriesOf(q).map((c) => c.trim());
+      base.pairs = categorizePairs(q, answer);
     } else if (q.type === 'Ordering') {
       base.order = {
         given: answer ? answer.split('|') : [],
@@ -318,6 +367,23 @@ export function computeStudentDrilldown(
       if (html) base.answerHtml = html;
     }
 
+    if (isNotScoredFor(response, q.id)) {
+      lines.push({
+        ...base,
+        correctAnswerText: null,
+        explanation: undefined,
+        options: base.options?.map((o) => ({ ...o, correct: false })),
+        pairs: undefined,
+        order: undefined,
+        rubric: undefined,
+        mark: 'notScored',
+        pointsEarned: 0,
+        pointsMax: 0,
+        answerText:
+          entry && !entry.unresponded ? formatQuizAnswerText(q, entry) : '',
+      });
+      return;
+    }
     if (response[NOT_CHOSEN]?.includes(q.id)) {
       const written =
         options.showExtraAnswers &&
@@ -372,12 +438,33 @@ export function computeStudentDrilldown(
       ...(grade.autoPointsEarned !== undefined
         ? { autoPointsEarned: grade.autoPointsEarned }
         : {}),
+      ...(mark === 'incorrect' &&
+      isPartGateClosed(
+        q,
+        response,
+        questions,
+        options.modified?.overridesByStudentUid?.[response.studentUid]
+          ?.questionIds
+      )
+        ? { partGateClosed: true }
+        : {}),
       answerText: formatQuizAnswerText(q, entry),
     });
   });
 
-  let pointsEarned = 0;
-  let pointsMax = 0;
+  const sections = sectionSubtotals(
+    options.sections,
+    lines.map((l) => ({
+      questionId: l.questionId,
+      earned: l.pointsEarned,
+      max: l.pointsMax,
+      ungraded: l.mark === 'ungraded',
+    })),
+    response.status === 'completed'
+  );
+  const award = awardFor(response);
+  let pointsEarned = award;
+  let pointsMax = award;
   for (const line of lines) {
     pointsEarned += line.pointsEarned;
     pointsMax += line.pointsMax;
@@ -386,6 +473,8 @@ export function computeStudentDrilldown(
     lines,
     pointsEarned,
     pointsMax,
+    ...(award > 0 ? { award } : {}),
+    ...(sections.length > 0 ? { sections } : {}),
     percent:
       pointsMax > 0 ? Math.round((pointsEarned / pointsMax) * 100) : null,
     provisional: lines.some((l) => l.mark === 'ungraded'),

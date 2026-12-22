@@ -16,12 +16,16 @@ import {
 } from '@/types';
 import { normalizeRecordingConfig } from '@/config/quizRecordingDefaults';
 import { isTranslatableQuestionType } from '@/config/quizTranslation';
+import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
 import { multiAnswerOptions } from '@/utils/quizMultiAnswer';
+import { selectLimit } from '@/utils/quizSelectCount';
 import {
   keepsOptionOrder,
   permutationLike,
   rowsFromQuestion,
+  singleChoiceOptions,
 } from '@/utils/quizChoiceRows';
+import { isTeacherScored } from '@/utils/quizTeacherScored';
 import { isInvalidWordRange } from '@/utils/wordLimit';
 import { publicBlankFields } from '@/utils/quizBlankTypes';
 import { fibBlankCount, isMultiBlank } from '@/utils/quizFibBlanks';
@@ -94,6 +98,20 @@ function choicePermutation(q: QuizQuestion, english: string[]): number[] {
   );
 }
 
+function addWritingFields(base: QuizPublicQuestion, q: QuizQuestion): void {
+  if (q.placeholder) base.placeholder = q.placeholder;
+  if (q.minWords && q.minWords > 0) base.minWords = q.minWords;
+  if (q.maxWords && q.maxWords > 0) base.maxWords = q.maxWords;
+  if (
+    q.enforceWordLimit &&
+    (base.minWords || base.maxWords) &&
+    !isInvalidWordRange(base.minWords, base.maxWords)
+  ) {
+    base.enforceWordLimit = true;
+  }
+  if (q.noSpellCheck === true) base.noSpellCheck = true;
+}
+
 export function toPublicQuestion(
   q: QuizQuestion,
   translations?: Record<string, QuestionTranslation>
@@ -114,6 +132,7 @@ export function toPublicQuestion(
   if (q.promptAudio?.driveFileId) base.promptAudio = { ...q.promptAudio };
   if (
     (q.type === 'FIB' || isFreeResponseType(q.type)) &&
+    !isTeacherScored(q) &&
     isAnswerKeyboard(q.answerKeyboard)
   )
     base.answerKeyboard = q.answerKeyboard;
@@ -121,9 +140,11 @@ export function toPublicQuestion(
     base.calcVariables = q.calc.variables.map((v) => ({ ...v }));
     base.calcSeed = q.calc.seed;
   }
+  if (q.partGroup) base.partGroup = q.partGroup;
+  if (q.partGroup && q.needsPartA) base.needsPartA = true;
   if (keepsOptionOrder(q)) base.keepOptionOrder = true;
   if (q.type === 'MC') {
-    const english = [q.correctAnswer, ...q.incorrectAnswers.filter(Boolean)];
+    const english = singleChoiceOptions(q);
     const permutation = choicePermutation(q, english);
     base.choices = permutation.map((i) => english[i]);
     const images = imagesForLabels(base.choices, q.answerImages);
@@ -139,6 +160,8 @@ export function toPublicQuestion(
     base.choices = permutation.map((i) => english[i]);
     const images = imagesForLabels(base.choices, q.answerImages);
     if (images) base.choiceImages = images;
+    const limit = selectLimit(q, english.length);
+    if (limit) base.selectCount = limit;
     for (const [loc, tr] of entries) {
       const choices = permuteAligned(tr.choices, english.length, permutation);
       if (
@@ -188,6 +211,32 @@ export function toPublicQuestion(
         if (right) localized[loc].matchingRight = right;
       }
     }
+  } else if (q.type === 'Categorize') {
+    const english = parseCategorizeAnswer(q.correctAnswer).map((p) => p.card);
+    const categories = categoriesOf(q).map((c) => c.trim());
+    const permutation = randomPermutation(english.length);
+    base.categories = categories;
+    base.categoryCards = permutation.map((i) => english[i]);
+    const images = imagesForLabels(base.categoryCards, q.answerImages);
+    if (images) base.categoryCardImages = images;
+    for (const [loc, tr] of entries) {
+      const cards = permuteAligned(
+        tr.categoryCards,
+        english.length,
+        permutation
+      );
+      const names =
+        tr.categories?.length === categories.length ? tr.categories : undefined;
+      if (
+        carriesDelimiter(cards, ':|') ||
+        carriesDelimiter(names, '|') ||
+        introducesAmbiguity(cards, english) ||
+        introducesAmbiguity(names, categories)
+      )
+        continue;
+      if (cards) localized[loc].categoryCards = cards;
+      if (names) localized[loc].categories = names;
+    }
   } else if (q.type === 'Ordering') {
     const english = q.correctAnswer.split('|');
     const permutation = randomPermutation(english.length);
@@ -208,17 +257,8 @@ export function toPublicQuestion(
         localized[loc].orderingItems = items;
     }
   } else if (isFreeResponseType(q.type)) {
-    if (q.placeholder) base.placeholder = q.placeholder;
-    if (q.minWords && q.minWords > 0) base.minWords = q.minWords;
-    if (q.maxWords && q.maxWords > 0) base.maxWords = q.maxWords;
-    if (
-      q.enforceWordLimit &&
-      (base.minWords || base.maxWords) &&
-      !isInvalidWordRange(base.minWords, base.maxWords)
-    ) {
-      base.enforceWordLimit = true;
-    }
-    if (q.noSpellCheck === true) base.noSpellCheck = true;
+    if (isTeacherScored(q)) base.teacherScored = true;
+    else addWritingFields(base, q);
     if (q.points && q.points > 0) base.points = q.points;
     const hideRubric = q.rubricVisibleToStudents !== true;
     if (q.rubricSnapshot) {
@@ -255,15 +295,17 @@ export function toPublicQuestion(
   if (q.stimulusIds && q.stimulusIds.length > 0) {
     base.stimulusIds = [...q.stimulusIds];
   }
+  if (q.passageRef) base.passageRef = { ...q.passageRef };
   if (q.modifiedStimulusIds?.length)
     base.modifiedStimulusIds = [...q.modifiedStimulusIds];
   if (q.modifiedPromptAudio?.driveFileId)
     base.modifiedPromptAudio = { ...q.modifiedPromptAudio };
   const level2 = publicLevel2(q, projectRubricForStudents);
   if (level2) base.modifiedLevel2 = level2;
-  const recording = isFreeResponseType(q.type)
-    ? normalizeRecordingConfig(q.recording)
-    : undefined;
+  const recording =
+    isFreeResponseType(q.type) && !isTeacherScored(q)
+      ? normalizeRecordingConfig(q.recording)
+      : undefined;
   if (recording) base.recording = recording;
   if (entries.length > 0) base.localized = localized;
   return base;

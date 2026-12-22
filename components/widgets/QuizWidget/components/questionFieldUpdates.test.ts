@@ -3,6 +3,7 @@ import type { QuizQuestion } from '@/types';
 import {
   fibPromptUpdate,
   questionTypeChangeUpdates,
+  teacherScoredUpdates,
 } from './questionFieldUpdates';
 
 const base: QuizQuestion = {
@@ -63,5 +64,36 @@ describe('fibPromptUpdate', () => {
     expect(fibPromptUpdate(base, 'New ___ ___')).toEqual({
       text: 'New ___ ___',
     });
+  });
+});
+
+describe('teacherScoredUpdates', () => {
+  it('drops the key, the clock and the text settings and keeps the points', () => {
+    const next = {
+      ...base,
+      timeLimit: 30,
+      ...teacherScoredUpdates({ ...base, timeLimit: 30, maxWords: 50 }),
+    };
+    expect(next).toMatchObject({
+      type: 'free-response',
+      teacherScored: true,
+      correctAnswer: '',
+      incorrectAnswers: [],
+      timeLimit: 0,
+      points: 3,
+    });
+    expect(next.maxWords).toBeUndefined();
+  });
+
+  it('is cleared by picking another type, Free Response included', () => {
+    const q: QuizQuestion = {
+      ...base,
+      type: 'free-response',
+      teacherScored: true,
+    };
+    for (const type of ['MC', 'free-response'] as const)
+      expect(
+        questionTypeChangeUpdates(q, type, { mediaResponseAllowed: false })
+      ).toMatchObject({ type, teacherScored: undefined });
   });
 });

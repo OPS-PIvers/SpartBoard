@@ -1,4 +1,4 @@
-import type { QuizQuestion, QuizResponse } from '@/types';
+import type { QuizQuestion, QuizResponse, QuizSessionSection } from '@/types';
 import {
   buildResultsSheetData,
   formatQuizAnswerExport,
@@ -13,6 +13,7 @@ export interface QuizResultsCsvOptions {
   teacherName?: string;
   fibGrading?: FibGradingContext | null;
   timeAway?: boolean;
+  sections?: readonly QuizSessionSection[];
   finalScore?: (response: QuizResponse) => string;
 }
 

@@ -1,5 +1,7 @@
 import { isFreeResponseType, type QuizData, type QuizQuestion } from '@/types';
 import { multiAnswerCorrectOptions } from './quizMultiAnswer';
+import { notScoredQuestionIds } from './quizSectionScoring';
+import { parseCategorizeAnswer } from './quizCategorize';
 import { isMultiBlank, splitBlanks } from './quizFibBlanks';
 
 export function questionNeedsKey(q: QuizQuestion): boolean {
@@ -10,6 +12,8 @@ function isMissingKey(q: QuizQuestion): boolean {
   if (isFreeResponseType(q.type)) return false;
   if (q.type === 'MA')
     return multiAnswerCorrectOptions(q.correctAnswer).length === 0;
+  if (q.type === 'Categorize')
+    return parseCategorizeAnswer(q.correctAnswer).every((p) => !p.category);
   if (isMultiBlank(q))
     return splitBlanks(q.correctAnswer).some((a) => !a.trim());
   return !q.correctAnswer?.trim();
@@ -17,8 +21,9 @@ function isMissingKey(q: QuizQuestion): boolean {
 
 export function flagMissingKeys(quiz: QuizData): QuizData {
   let changed = false;
+  const unscored = notScoredQuestionIds(quiz);
   const questions = quiz.questions.map((q) => {
-    if (q.needsKey || !isMissingKey(q)) return q;
+    if (q.needsKey || unscored.has(q.id) || !isMissingKey(q)) return q;
     changed = true;
     return { ...q, needsKey: true };
   });
@@ -26,16 +31,29 @@ export function flagMissingKeys(quiz: QuizData): QuizData {
 }
 
 export function missingKeyNumbers(
-  questions: readonly QuizQuestion[]
+  questions: readonly QuizQuestion[],
+  unscored: ReadonlySet<string> = new Set()
 ): number[] {
-  return questions.flatMap((q, i) => (isMissingKey(q) ? [i + 1] : []));
+  return questions.flatMap((q, i) =>
+    isMissingKey(q) && !unscored.has(q.id) ? [i + 1] : []
+  );
 }
 
 export function countQuestionsNeedingKey(
-  questions: readonly QuizQuestion[]
+  questions: readonly QuizQuestion[],
+  unscored: ReadonlySet<string> = new Set()
 ): number {
-  return questions.reduce((n, q) => (questionNeedsKey(q) ? n + 1 : n), 0);
+  return questions.reduce(
+    (n, q) => (questionNeedsKey(q) && !unscored.has(q.id) ? n + 1 : n),
+    0
+  );
 }
+
+export const quizNeedsKeyTotal = (
+  quiz: Pick<QuizData, 'questions'> &
+    Partial<Pick<QuizData, 'order' | 'sections'>>
+): number =>
+  countQuestionsNeedingKey(quiz.questions, notScoredQuestionIds(quiz));
 
 export function clearSatisfiedNeedsKey(quiz: QuizData): QuizData {
   let changed = false;

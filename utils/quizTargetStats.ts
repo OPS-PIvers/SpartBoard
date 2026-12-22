@@ -9,6 +9,7 @@ import {
   parentTagFromBenchmarkTag,
   type MasteryCutoffs,
 } from '@/utils/learningTargets';
+import { questionPartLabels } from '@/utils/quizPartGroups';
 import type { FibGradingContext } from '@/utils/quizFibAnswers';
 import {
   computeQuestionStats,
@@ -21,6 +22,7 @@ export type MasteryBand = 'proficient' | 'approaching' | 'beginning';
 export interface TargetQuestionStat {
   id: string;
   index: number;
+  partLabel?: string;
   text: string;
   servedCount: number;
   attempted: number;
@@ -182,6 +184,7 @@ function buildGroupStats(
   const questionById = new Map(
     questions.map((question, index) => [question.id, { question, index }])
   );
+  const partLabels = questionPartLabels(questions);
 
   return Array.from(groups.values())
     .map((group): TargetStat => {
@@ -194,6 +197,7 @@ function buildGroupStats(
           return {
             id,
             index: entry.index,
+            ...(partLabels.has(id) ? { partLabel: partLabels.get(id) } : {}),
             text: entry.question.text,
             servedCount,
             attempted: stats.scoredCount,

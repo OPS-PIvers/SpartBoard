@@ -1,5 +1,7 @@
+import { isNotScoredFor } from '@/utils/quizSectionScoring';
 import { choicePictureFields } from '@/utils/quizAnswerImages';
 import { promptLabelOf } from '@/utils/quizPromptText';
+import { printedSelectCount } from '@/utils/quizSelectCount';
 import type {
   PaperBatch,
   PaperPageMap,
@@ -188,6 +190,7 @@ export function planSheetReprint(
             ? letteredBlanks(promptLabelOf(question))
             : promptLabelOf(question),
         options,
+        ...printedSelectCount(question),
         ...(row.group === 'match'
           ? {
               terms: matchingPairs(question.correctAnswer).map(([l]) => l),
@@ -215,6 +218,11 @@ export function planSheetReprint(
     correct.push(
       key.trim() ? bubbleFor(choiceOrder, row.questionId, key) : null
     );
+  });
+  rows.forEach((row, i) => {
+    if (!isNotScoredFor(response, row.questionId)) return;
+    correct[i] = null;
+    delete correctSets[i];
   });
   return {
     batchId: batch.id,

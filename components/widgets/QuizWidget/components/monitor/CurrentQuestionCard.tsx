@@ -1,5 +1,8 @@
+import { withoutNotScoredReveals } from '@/utils/quizSectionScoring';
+import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
+import { questionPartLabels } from '@/utils/quizPartGroups';
 import { promptLabel } from '@/utils/quizPromptText';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
 import { MathText } from '@/components/common/MathText';
@@ -46,8 +49,12 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
   };
 
   const isSelfPaced = session.sessionMode === 'student';
+  const { revealedAnswers } = withoutNotScoredReveals(session);
   const isLast = session.currentQuestionIndex >= session.totalQuestions - 1;
   const pct = total > 0 ? Math.round((answered / total) * 100) : 0;
+  const partLabel =
+    currentQ &&
+    questionPartLabels(session.publicQuestions ?? []).get(currentQ.id);
   const section =
     session.widgetKind === 'review' && currentQ
       ? sectionStartingAt(session, currentQ.id)
@@ -175,6 +182,7 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
         >
           Question {session.currentQuestionIndex + 1} of{' '}
           {session.totalQuestions}
+          {partLabel && ` · ${partLabel}`}
         </SectionLabel>
         <span
           className="text-brand-gray-primary tabular-nums"
@@ -208,6 +216,11 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
           )}
         </div>
       )}
+      <PassageExcerpt
+        passageRef={currentQ.passageRef}
+        stimuli={resolveStimuli(currentQ.stimulusIds, session.stimuli)}
+        cqScaled
+      />
       <p
         className="font-sans font-semibold text-brand-blue-dark"
         style={{
@@ -233,7 +246,7 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
           cqScaled
         />
       )}
-      {session.revealedAnswers?.[currentQ.id] && (
+      {revealedAnswers?.[currentQ.id] && (
         <p
           className="text-brand-gray-dark"
           style={{
@@ -245,8 +258,8 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
             <MathText
               text={
                 currentQ.type === 'MA'
-                  ? session.revealedAnswers[currentQ.id].split('|').join(', ')
-                  : formatRevealedAnswer(session.revealedAnswers[currentQ.id])
+                  ? revealedAnswers[currentQ.id].split('|').join(', ')
+                  : formatRevealedAnswer(revealedAnswers[currentQ.id])
               }
             />
           </span>

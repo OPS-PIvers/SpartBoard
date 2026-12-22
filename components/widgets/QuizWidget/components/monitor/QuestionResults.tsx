@@ -1,3 +1,7 @@
+import { isTeacherScored } from '@/utils/quizTeacherScored';
+import { sectionOfQuestion } from '@/utils/quizSections';
+import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
+import { resolveStimuli } from '@/utils/quizStimuli';
 import { questionForResponse } from '@/utils/quizCalcResponse';
 import { isCalcQuestion } from '@/utils/quizCalculated';
 import React from 'react';
@@ -7,6 +11,7 @@ import { ChevronRight, Lock } from 'lucide-react';
 import { tourFieldAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { QuizSession, QuizData, QuizResponse, QuizQuestion } from '@/types';
 import { gradeAnswer } from '@/hooks/useQuizSession';
+import { questionPartLabels, questionRef } from '@/utils/quizPartGroups';
 import {
   fibAcceptedAnswers,
   servedLocaleForResponse,
@@ -115,19 +120,23 @@ export const QuestionResults: React.FC<QuestionResultsProps> = ({
   quizData,
   responses,
   onOpenQuestion,
-}) => (
-  <ItemResultsList
-    items={quizData.questions.map((q, i) => ({
-      id: q.id,
-      label: `Q${i + 1}`,
-      text: promptLabel(q),
-      answered: responses.filter((r) =>
-        r.answers.some((a) => a.questionId === q.id)
-      ).length,
-    }))}
-    onOpen={onOpenQuestion}
-  />
-);
+}) => {
+  const parts = questionPartLabels(quizData.questions);
+  return (
+    <ItemResultsList
+      items={quizData.questions.map((q, i) => ({
+        id: q.id,
+        label: questionRef(i + 1, parts.get(q.id)),
+        text: promptLabel(q),
+        answered: responses.filter((r) =>
+          r.answers.some((a) => a.questionId === q.id)
+        ).length,
+        ...(isTeacherScored(q) ? { detail: 'You score this one' } : {}),
+      }))}
+      onOpen={onOpenQuestion}
+    />
+  );
+};
 
 export const ItemDetailView: React.FC<{
   heading: string;
@@ -135,6 +144,8 @@ export const ItemDetailView: React.FC<{
   totalAnswered: number;
   rows: readonly DistributionBarRow[];
   live: boolean;
+  notScored?: boolean;
+  noCount?: boolean;
   noDistribution?: React.ReactNode;
   renderLabel?: (label: string) => React.ReactNode;
   correctLabel?: string;
@@ -144,6 +155,8 @@ export const ItemDetailView: React.FC<{
   totalAnswered,
   rows,
   live,
+  notScored = false,
+  noCount = false,
   noDistribution,
   renderLabel,
   correctLabel,
@@ -162,7 +175,8 @@ export const ItemDetailView: React.FC<{
           fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
-        {heading} · {totalAnswered} answered
+        {heading}
+        {!noCount && ` · ${totalAnswered} answered`}
       </SectionLabel>
       <p
         className="font-sans font-semibold text-brand-blue-dark"
@@ -180,7 +194,7 @@ export const ItemDetailView: React.FC<{
         <AnswerDistributionBars
           rows={rows}
           total={totalAnswered}
-          showCorrect={!live}
+          showCorrect={!live && !notScored}
           renderLabel={renderLabel}
           correctLabel={correctLabel}
         />
@@ -195,7 +209,7 @@ export const ItemDetailView: React.FC<{
         </p>
       ))}
 
-    {live && (
+    {live && !notScored && (
       <p
         className="inline-flex items-center text-brand-gray-primary"
         style={{
@@ -217,6 +231,7 @@ interface QuestionDetailProps {
   session: QuizSession;
   question: QuizQuestion;
   index: number;
+  partLabel?: string;
   responses: QuizResponse[];
   fibGrading?: FibGradingContext | null;
 }
@@ -225,10 +240,14 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
   session,
   question,
   index,
+  partLabel,
   responses,
   fibGrading,
 }) => {
   const live = session.status !== 'ended';
+  const teacherScored = isTeacherScored(question);
+  const notScored =
+    sectionOfQuestion(session.sections, question.id)?.notScored === true;
   const localesByAnswer = new Map<string, Set<string>>();
   for (const r of responses) {
     const ans = r.answers.find((a) => a.questionId === question.id);
@@ -271,37 +290,52 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
     rows.length > 0;
 
   return (
-    <ItemDetailView
-      heading={`Question ${index + 1}`}
-      text={promptLabel(question)}
-      totalAnswered={totalAnswered}
-      rows={rows}
-      live={live}
-      renderLabel={
-        pictures.size > 0
-          ? (label) => (
-              <AnswerPictureText
-                text={label}
-                pictures={pictures}
-                showLabel
-                size="min(32px, 8cqmin)"
-              />
-            )
-          : undefined
-      }
-      noDistribution={
-        hasDistribution ? undefined : (
-          <p
-            className="text-brand-gray-primary"
-            style={{
-              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            {totalAnswered} response{totalAnswered === 1 ? '' : 's'}. Grade them
-            in results.
-          </p>
-        )
-      }
-    />
+    <>
+      <PassageExcerpt
+        passageRef={question.passageRef}
+        stimuli={resolveStimuli(question.stimulusIds, session.stimuli)}
+        cqScaled
+      />
+      <ItemDetailView
+        heading={
+          partLabel
+            ? `Question ${index + 1} ${partLabel}`
+            : `Question ${index + 1}`
+        }
+        text={promptLabel(question)}
+        totalAnswered={totalAnswered}
+        rows={rows}
+        live={live && !teacherScored}
+        notScored={notScored}
+        noCount={teacherScored}
+        renderLabel={
+          pictures.size > 0
+            ? (label) => (
+                <AnswerPictureText
+                  text={label}
+                  pictures={pictures}
+                  showLabel
+                  size="min(32px, 8cqmin)"
+                />
+              )
+            : undefined
+        }
+        noDistribution={
+          hasDistribution ? undefined : (
+            <p
+              className="text-brand-gray-primary"
+              style={{
+                fontSize:
+                  'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+              }}
+            >
+              {teacherScored
+                ? 'You score this one in results.'
+                : `${totalAnswered} response${totalAnswered === 1 ? '' : 's'}. ${notScored ? 'Read' : 'Grade'} them in results.`}
+            </p>
+          )
+        }
+      />
+    </>
   );
 };

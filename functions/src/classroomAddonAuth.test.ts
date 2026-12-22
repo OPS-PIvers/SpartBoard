@@ -635,6 +635,17 @@ describe('createClassroomAttachment (spike)', () => {
     expect(body.maxPoints).toBe(50);
   });
 
+  it('leaves the points off when the quiz has nothing scored', async () => {
+    vi.spyOn(classroomAddonNet, 'fetchAddOnContext').mockResolvedValue(
+      TEACHER_CTX
+    );
+    const createSpy = vi
+      .spyOn(classroomAddonNet, 'createAttachment')
+      .mockResolvedValue({ ok: true, status: 200, id: 'ATT0' });
+    await callAttach({ data: { ...attachData, maxPoints: 0 } });
+    expect(createSpy.mock.calls[0][5]).not.toHaveProperty('maxPoints');
+  });
+
   it('throws when the required identifier for the chosen kind is missing', async () => {
     const ctxSpy = vi.spyOn(classroomAddonNet, 'fetchAddOnContext');
     const createSpy = vi.spyOn(classroomAddonNet, 'createAttachment');
@@ -1874,6 +1885,35 @@ describe('assignToClassroomV1 (partner-first assign)', () => {
       (w) => w.path === 'classroom_course_links/C1'
     );
     expect(linkWrite?.data).toMatchObject({ teacherUid: 'teacher-1' });
+  });
+
+  it('leaves the points off when every section is not scored', async () => {
+    const { createCourseWork, createAttachment } = stubAssignHappyPath();
+    const assign = async (session: object) => {
+      gradeSyncDocs.set('quiz_sessions/S1', {
+        teacherUid: 'teacher-1',
+        publicQuestions: [{ id: 'q1' }],
+        ...session,
+      });
+      const data = { ...assignQuizData, maxPoints: undefined };
+      await callAssign({ data, auth: { uid: 'teacher-1' } });
+      return [
+        createCourseWork.mock.lastCall?.[2].maxPoints,
+        createAttachment.mock.lastCall?.[5].maxPoints,
+      ];
+    };
+    const section = { id: 's', questionIds: ['q1'], notScored: true };
+    expect(await assign({ sections: [section] })).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(
+      await assign({ sections: [{ ...section, awardPoints: 2 }] })
+    ).toEqual([100, 100]);
+    expect(
+      await assign({ sections: [{ ...section, notScored: false }] })
+    ).toEqual([100, 100]);
+    expect(await assign({})).toEqual([100, 100]);
   });
 
   it('passes the chosen due TIME through to courseWork when dueHasTime is set', async () => {

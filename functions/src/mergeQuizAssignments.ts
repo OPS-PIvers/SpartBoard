@@ -150,6 +150,10 @@ export function questionFingerprint(
       q.allowPartialCredit,
       sort(q.rubricCriterionIds),
       q.calc ?? null,
+      ...(q.partGroup || q.orderingByPosition
+        ? [q.partGroup ?? null, !!q.needsPartA, !!q.orderingByPosition]
+        : []),
+      ...(q.teacherScored ? ['teacherScored'] : []),
     ]);
   const slots = (Array.isArray(session.bankSlots) ? session.bankSlots : [])
     .map((s) => rec(s))

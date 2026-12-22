@@ -34,8 +34,14 @@ export const useQuizAutoReveal = ({
       liveSession,
       sessionQuestionCount(liveSession, questions)
     );
+    const notScored = new Set(
+      (liveSession.sections ?? []).flatMap((s) =>
+        s.notScored ? s.questionIds : []
+      )
+    );
     for (let i = 0; i < upTo; i++) {
       const q = sessionQuestionAt(liveSession, questions, i);
+      if (q && notScored.has(q.id)) continue;
       if (q && !liveSession.revealedAnswers?.[q.id] && !q.calc) {
         void revealAnswer(q.id, revealValueFor(q));
       }

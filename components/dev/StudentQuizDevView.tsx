@@ -1,3 +1,7 @@
+import {
+  sectionScoringResponses,
+  sectionScoringSession,
+} from './sectionScoringMocks';
 import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
 import React, { useMemo } from 'react';
 import {
@@ -19,10 +23,12 @@ import {
   makeCalculatorQuizSession,
   makeOptionImagesQuizSession,
   makePictureOnlyQuizSession,
+  makeCategorizeQuizSession,
   makePictureStimulusQuizSession,
   makeStopQuizSession,
   makeStimulusQuizSession,
   makePassageToolsQuizSession,
+  makeStructuredPassageQuizSession,
   makeTimedQuizSession,
   makeTimedStudentResponse,
   makeVocabQuizSession,
@@ -30,6 +36,7 @@ import {
   makeSpokenQuizFixture,
 } from './sessionViewsMocks';
 import { type StudentQuizStateKey } from './devViewStates';
+import { partsResults, partsSession } from './partsFixture';
 import { PreviousAnswersDevView } from './PreviousAnswersDevView';
 
 let devStrikes = 0;
@@ -464,68 +471,85 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
 }) => {
   const fixture = useMemo(
     () =>
-      state === 'sq-vocab'
-        ? makeVocabQuizSession()
-        : state === 'sq-vocab-drag'
-          ? makeVocabQuizSession('drag')
-          : state === 'sq-picture-only-mc'
-            ? makePictureOnlyQuizSession('MC')
-            : state === 'sq-picture-only-matching'
-              ? makePictureOnlyQuizSession('Matching')
-              : state === 'sq-picture-only-ordering'
-                ? makePictureOnlyQuizSession('Ordering')
-                : state === 'sq-ordering-list'
-                  ? {
-                      ...makeOptionImagesQuizSession('Ordering'),
-                      orderingList: true,
-                    }
-                  : state === 'sq-images-ordering'
-                    ? makeOptionImagesQuizSession('Ordering')
-                    : state === 'sq-images-matching'
-                      ? makeOptionImagesQuizSession('Matching')
-                      : state === 'sq-images-mc'
-                        ? makeOptionImagesQuizSession('MC')
-                        : state === 'sq-stimuli' ||
-                            state === 'sq-supports-stimuli'
-                          ? makeStimulusQuizSession()
-                          : state === 'sq-picture' || state === 'sq-pictures'
-                            ? makePictureStimulusQuizSession(
-                                state === 'sq-pictures'
-                              )
-                            : state === 'sq-calculator' ||
-                                state === 'sq-calculator-switch'
-                              ? makeCalculatorQuizSession(
-                                  state === 'sq-calculator-switch'
-                                )
-                              : state === 'sq-whiteboard'
-                                ? makeWhiteboardQuizSession()
-                                : state === 'sq-stop-part'
-                                  ? makeStopQuizSession('active')
-                                  : state === 'sq-passage-tools'
-                                    ? makePassageToolsQuizSession()
-                                    : state === 'sq-choose-n'
-                                      ? chooseNSession()
-                                      : state === 'sq-cross-out'
-                                        ? {
-                                            ...makeTimedQuizSession('active'),
-                                            allowCrossOut: true,
-                                          }
-                                        : state === 'sq-fullscreen'
-                                          ? {
-                                              ...makeTimedQuizSession('active'),
-                                              tabAwayLimitSeconds: 30,
-                                              tabAwayAutoSubmit: true,
-                                            }
-                                          : state === 'sq-modified'
-                                            ? modifiedSession()
-                                            : state === 'sq-review-blank'
-                                              ? {
-                                                  ...makeTimedQuizSession(
-                                                    'active'
-                                                  ),
-                                                  reviewStep: true,
-                                                }
-                                              : makeTimedQuizSession('active'),
+      state === 'sq-categorize'
+        ? makeCategorizeQuizSession()
+        : state === 'sq-parts'
+          ? partsSession()
+          : state === 'sq-vocab'
+            ? makeVocabQuizSession()
+            : state === 'sq-vocab-drag'
+              ? makeVocabQuizSession('drag')
+              : state === 'sq-picture-only-mc'
+                ? makePictureOnlyQuizSession('MC')
+                : state === 'sq-picture-only-matching'
+                  ? makePictureOnlyQuizSession('Matching')
+                  : state === 'sq-picture-only-ordering'
+                    ? makePictureOnlyQuizSession('Ordering')
+                    : state === 'sq-ordering-list'
+                      ? {
+                          ...makeOptionImagesQuizSession('Ordering'),
+                          orderingList: true,
+                        }
+                      : state === 'sq-images-ordering'
+                        ? makeOptionImagesQuizSession('Ordering')
+                        : state === 'sq-images-matching'
+                          ? makeOptionImagesQuizSession('Matching')
+                          : state === 'sq-images-mc'
+                            ? makeOptionImagesQuizSession('MC')
+                            : state === 'sq-stimuli' ||
+                                state === 'sq-supports-stimuli'
+                              ? makeStimulusQuizSession()
+                              : state === 'sq-picture' ||
+                                  state === 'sq-pictures'
+                                ? makePictureStimulusQuizSession(
+                                    state === 'sq-pictures'
+                                  )
+                                : state === 'sq-calculator' ||
+                                    state === 'sq-calculator-switch'
+                                  ? makeCalculatorQuizSession(
+                                      state === 'sq-calculator-switch'
+                                    )
+                                  : state === 'sq-whiteboard'
+                                    ? makeWhiteboardQuizSession()
+                                    : state === 'sq-stop-part'
+                                      ? makeStopQuizSession('active')
+                                      : state === 'sq-passage'
+                                        ? makeStructuredPassageQuizSession()
+                                        : state === 'sq-passage-tools'
+                                          ? makePassageToolsQuizSession()
+                                          : state === 'sq-section-scoring' ||
+                                              state === 'sq-not-scored'
+                                            ? sectionScoringSession('active')
+                                            : state === 'sq-choose-n'
+                                              ? chooseNSession()
+                                              : state === 'sq-cross-out'
+                                                ? {
+                                                    ...makeTimedQuizSession(
+                                                      'active'
+                                                    ),
+                                                    allowCrossOut: true,
+                                                  }
+                                                : state === 'sq-fullscreen'
+                                                  ? {
+                                                      ...makeTimedQuizSession(
+                                                        'active'
+                                                      ),
+                                                      tabAwayLimitSeconds: 30,
+                                                      tabAwayAutoSubmit: true,
+                                                    }
+                                                  : state === 'sq-modified'
+                                                    ? modifiedSession()
+                                                    : state ===
+                                                        'sq-review-blank'
+                                                      ? {
+                                                          ...makeTimedQuizSession(
+                                                            'active'
+                                                          ),
+                                                          reviewStep: true,
+                                                        }
+                                                      : makeTimedQuizSession(
+                                                          'active'
+                                                        ),
     [state]
   );
   const session = useMemo(
@@ -662,6 +686,20 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
       />
     );
   }
+  if (state === 'sq-parts-results') {
+    const { session: s, response: r } = partsResults();
+    return (
+      <div className="h-full overflow-y-auto">
+        <PublishedScoreReview
+          session={s}
+          myResponse={r}
+          visibility="score-responses-and-answers"
+          revealedAnswers={s.revealedAnswers}
+          pin=""
+        />
+      </div>
+    );
+  }
   if (state === 'sq-results') {
     const { session: s, response: r } = attemptsFixture(false);
     return (
@@ -670,6 +708,34 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
         myResponse={r}
         answeredCount={5}
         totalQuestions={5}
+        pin=""
+      />
+    );
+  }
+  if (state === 'sq-section-results') {
+    const [first] = sectionScoringResponses();
+    return (
+      <PublishedScoreReview
+        key={state}
+        session={{
+          ...sectionScoringSession('ended'),
+          scoreVisibility: 'score-responses-and-answers',
+        }}
+        myResponse={{
+          ...first,
+          score: 90,
+          scorePoints: { earned: 9, possible: 10, attempt: 1 },
+          answers: first.answers.map((a) =>
+            a.questionId === 'ss-main' || a.questionId === 'ss-word'
+              ? { ...a, isCorrect: true, earnedPoints: 1, possiblePoints: 1 }
+              : a
+          ),
+        }}
+        visibility="score-responses-and-answers"
+        revealedAnswers={{
+          'ss-main': 'To light the lamp',
+          'ss-word': 'Not moving',
+        }}
         pin=""
       />
     );
@@ -725,12 +791,17 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
       ? { ...timedResponse, unlocked: true, unlockKind: 'reopen' as const }
       : state === 'sq-unlocked'
         ? { ...timedResponse, unlocked: true }
-        : state === 'sq-review-blank'
+        : state === 'sq-not-scored'
           ? {
               ...timedResponse,
-              answers: [{ questionId: 'q2', answer: '1/2', answeredAt: 0 }],
+              answers: sectionScoringResponses()[0].answers.slice(0, 2),
             }
-          : timedResponse;
+          : state === 'sq-review-blank'
+            ? {
+                ...timedResponse,
+                answers: [{ questionId: 'q2', answer: '1/2', answeredAt: 0 }],
+              }
+            : timedResponse;
   return (
     <div className="h-full overflow-y-auto">
       {state === 'sq-fullscreen' && (

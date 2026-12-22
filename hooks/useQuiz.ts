@@ -47,7 +47,7 @@ import { buildQuizSearchText } from '@/utils/quizSearchText';
 import { quizServedQuestionCount } from '@/utils/questionBanks';
 import {
   clearSatisfiedNeedsKey,
-  countQuestionsNeedingKey,
+  quizNeedsKeyTotal,
 } from '@/utils/quizNeedsKey';
 import {
   normalizeQuizQuestions,
@@ -272,7 +272,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
         driveFileId,
         questionCount: quizServedQuestionCount(quiz),
         searchText: buildQuizSearchText(quiz.questions),
-        needsKeyCount: countQuestionsNeedingKey(updatedQuiz.questions),
+        needsKeyCount: quizNeedsKeyTotal(updatedQuiz),
         createdAt: quiz.createdAt,
         updatedAt: updatedQuiz.updatedAt,
         ...(existingMeta?.folderId !== undefined
@@ -369,7 +369,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
         driveFileId,
         questionCount: quizServedQuestionCount(refreshed),
         searchText: buildQuizSearchText(canonical.questions),
-        needsKeyCount: countQuestionsNeedingKey(canonical.questions),
+        needsKeyCount: quizNeedsKeyTotal(canonical),
         createdAt: quizMeta.createdAt,
         updatedAt: now,
         ...(quizMeta.folderId !== undefined
@@ -664,7 +664,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
           driveFileId: createdDriveFileId,
           questionCount: quizServedQuestionCount(fresh),
           searchText: buildQuizSearchText(fresh.questions),
-          needsKeyCount: countQuestionsNeedingKey(fresh.questions),
+          needsKeyCount: quizNeedsKeyTotal(fresh),
           createdAt: fresh.createdAt,
           updatedAt: fresh.updatedAt,
           ...(sourceMeta.folderId !== undefined
@@ -740,7 +740,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
         driveFileId,
         questionCount: quizServedQuestionCount(data),
         searchText: buildQuizSearchText(data.questions),
-        needsKeyCount: countQuestionsNeedingKey(data.questions),
+        needsKeyCount: quizNeedsKeyTotal(data),
         createdAt: now,
         updatedAt: now,
         sync: {

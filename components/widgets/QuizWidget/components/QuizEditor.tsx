@@ -20,6 +20,7 @@ import {
   AlertCircle,
   Copy,
   GripVertical,
+  ClipboardPen,
   Heading,
   KeyRound,
   Library,
@@ -80,6 +81,12 @@ import { canAccessQuizWhiteboardResponse } from '@/utils/quizMediaAccess';
 
 import { QuizAuthoringAdvisory } from './QuizAuthoringAdvisory';
 import { RubricBuilderPanel } from './RubricBuilderPanel';
+import { PassageRefField } from './PassageRefField';
+import {
+  AddPartButton,
+  OrderingCreditSelect,
+  QuestionPartHeader,
+} from './QuestionPartsField';
 import { WordLimitFields } from './WordLimitFields';
 import { FibBlanksEditor } from './FibBlanksEditor';
 import {
@@ -93,6 +100,7 @@ import { isMultiBlank } from '@/utils/quizFibBlanks';
 import { CalcAnswerField, CalcNumbersSection } from './CalcQuestionFields';
 import { addCalcVariableUpdate, nextCalcName } from '@/utils/quizCalcEditor';
 import { ChoiceOptionsEditor } from './ChoiceOptionsEditor';
+import { questionPartLabels } from '@/utils/quizPartGroups';
 import { TargetChips } from '@/components/quiz/targets/TargetChips';
 import { TargetPicker } from '@/components/quiz/targets/TargetPicker';
 import { useStandardsFromPrompt } from '@/components/quiz/targets/useStandardsFromPrompt';
@@ -105,7 +113,14 @@ import {
   QuestionExplanationField,
   QuestionTypeSelect,
 } from './QuestionFields';
-import { questionTypeChangeUpdates } from './questionFieldUpdates';
+import {
+  QUESTION_TYPES,
+  questionTypeChangeUpdates,
+  teacherScoredQuestion,
+  teacherScoredUpdates,
+} from './questionFieldUpdates';
+import { isTeacherScored } from '@/utils/quizTeacherScored';
+import { CategorizeEditor } from './CategorizeEditor';
 import { MetaInlineContext } from '@/components/common/metaInlineContext';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { withOwnCriterionIds } from '@/utils/rubricOverrideResolution';
@@ -119,6 +134,7 @@ import {
   countQuestionsNeedingKey,
   questionNeedsKey,
 } from '@/utils/quizNeedsKey';
+import { notScoredQuestionIds } from '@/utils/quizSectionScoring';
 import type { QuizEditorController } from './useQuizEditorState';
 import type { QuizGenType } from '@/utils/ai';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -141,12 +157,18 @@ const EMPTY_DISTRACTORS: readonly string[] = Object.freeze([]);
 
 const getEntryId = (e: QuizOrderEntry) => e.id;
 
+const ALL_QUESTION_TYPES = QUESTION_TYPES.map((t) => t.value);
+const BASE_QUESTION_TYPES = ALL_QUESTION_TYPES.filter(
+  (t) => t !== 'Categorize'
+);
+
 const TYPE_BADGE: Record<QuizQuestionType, string> = {
   MC: 'bg-blue-100 text-blue-700',
   FIB: 'bg-amber-100 text-amber-800',
   Matching: 'bg-orange-100 text-orange-700',
   Ordering: 'bg-teal-100 text-teal-700',
   MA: 'bg-emerald-100 text-emerald-700',
+  Categorize: 'bg-indigo-100 text-indigo-700',
   'free-response': 'bg-rose-100 text-rose-700',
 };
 
@@ -177,8 +199,9 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
   allowSections = true,
   rescoredAssignmentCount = 0,
 }: PaneProps) {
-  const { canAccessQuizMediaResponse } = useAuth();
+  const { canAccessQuizMediaResponse, canAccessFeature } = useAuth();
   const mediaResponseAllowed = canAccessQuizMediaResponse();
+  const sectionScoringOn = canAccessFeature('quiz-section-scoring');
   const {
     questions,
     stimuli,
@@ -239,6 +262,7 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
     for (const e of order) if (e.kind === 'question') map.set(e.id, n++);
     return map;
   }, [order]);
+  const partLabels = useMemo(() => questionPartLabels(questions), [questions]);
   const bankSources = bankApi?.sources;
   const eligibleBySlotId = useMemo(() => {
     const map = new Map<string, number | null>();
@@ -251,9 +275,13 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
     [questions, checkedIds]
   );
   const banksAvailable = !!bankApi && bankApi.sources.length > 0;
+  const unscoredIds = useMemo(
+    () => notScoredQuestionIds({ order, sections }),
+    [order, sections]
+  );
   const needsKeyCount = useMemo(
-    () => countQuestionsNeedingKey(questions),
-    [questions]
+    () => countQuestionsNeedingKey(questions, unscoredIds),
+    [questions, unscoredIds]
   );
 
   return (
@@ -414,6 +442,21 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
                         onClick: addQuestion,
                         anchor: tourTypeAttr('quiz-editor.add-blank', 'quiz'),
                       },
+                      ...(canAccessFeature('quiz-teacher-scored-items')
+                        ? [
+                            {
+                              key: 'teacher-scored',
+                              label: 'Teacher scored question',
+                              icon: ClipboardPen,
+                              onClick: () =>
+                                insertQuestions([teacherScoredQuestion()], []),
+                              anchor: tourTypeAttr(
+                                'quiz-editor.add-teacher-scored',
+                                'quiz'
+                              ),
+                            },
+                          ]
+                        : []),
                       ...(allowSections
                         ? [
                             {
@@ -471,6 +514,7 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
                     section={section}
                     questionCount={sectionCounts.get(section.id) ?? 0}
                     canStop={section.id !== lastSectionId}
+                    scoringOn={sectionScoringOn}
                     onUpdate={updateSection}
                     onRemove={removeSection}
                     dragHandleAttributes={handle.attributes}
@@ -498,6 +542,7 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
               return (
                 <QuestionRow
                   question={q}
+                  partLabel={partLabels.get(q.id)}
                   index={questionNumberById.get(q.id) ?? 0}
                   isSelected={q.id === selectedId}
                   isChecked={checkedIds.has(q.id)}
@@ -508,6 +553,7 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
                   dragHandleAttributes={handle.attributes}
                   dragHandleListeners={handle.listeners}
                   inheritedTargets={inheritedTargets}
+                  keyOptional={unscoredIds.has(q.id)}
                 />
               );
             }}
@@ -556,6 +602,7 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
 
 interface QuestionRowProps {
   question: QuizQuestion;
+  partLabel?: string;
   index: number;
   isSelected: boolean;
   isChecked: boolean;
@@ -566,6 +613,7 @@ interface QuestionRowProps {
   dragHandleAttributes: React.HTMLAttributes<HTMLElement>;
   dragHandleListeners: Record<string, (event: Event) => void> | undefined;
   inheritedTargets?: QuestionTargetTag[];
+  keyOptional: boolean;
 }
 
 const questionRowPropsEqual = (
@@ -573,6 +621,7 @@ const questionRowPropsEqual = (
   next: QuestionRowProps
 ): boolean =>
   prev.question === next.question &&
+  prev.partLabel === next.partLabel &&
   prev.index === next.index &&
   prev.isSelected === next.isSelected &&
   prev.isChecked === next.isChecked &&
@@ -580,10 +629,12 @@ const questionRowPropsEqual = (
   prev.onToggleChecked === next.onToggleChecked &&
   prev.onDelete === next.onDelete &&
   prev.onDuplicate === next.onDuplicate &&
+  prev.keyOptional === next.keyOptional &&
   prev.inheritedTargets === next.inheritedTargets;
 
 const QuestionRow = React.memo(function QuestionRow({
   question,
+  partLabel,
   index,
   isSelected,
   isChecked,
@@ -594,6 +645,7 @@ const QuestionRow = React.memo(function QuestionRow({
   dragHandleAttributes,
   dragHandleListeners,
   inheritedTargets,
+  keyOptional,
 }: QuestionRowProps) {
   const ownIds = new Set((question.targets ?? []).map((t) => t.id));
   const mutedTargets = (inheritedTargets ?? []).filter(
@@ -653,10 +705,19 @@ const QuestionRow = React.memo(function QuestionRow({
       <span className="text-slate-400 font-mono font-bold text-xs min-w-5 shrink-0 text-center whitespace-nowrap">
         {shownNumber}
       </span>
+      {partLabel && (
+        <span className="shrink-0 text-xs font-bold text-slate-600 whitespace-nowrap">
+          {partLabel}
+        </span>
+      )}
       <span
         className={`shrink-0 flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm text-xxs font-bold uppercase tracking-wider ${TYPE_BADGE[question.type]}`}
       >
-        {question.type === 'free-response' ? 'FRQ' : question.type}
+        {isTeacherScored(question)
+          ? 'Teacher'
+          : question.type === 'free-response'
+            ? 'FRQ'
+            : question.type}
         {isFreeResponseType(question.type) && question.recording && (
           <>
             <Mic className="w-2.5 h-2.5" aria-hidden />
@@ -664,7 +725,7 @@ const QuestionRow = React.memo(function QuestionRow({
           </>
         )}
       </span>
-      {questionNeedsKey(question) && (
+      {!keyOptional && questionNeedsKey(question) && (
         <StatusBadge tone="warn" shape="tag" className="shrink-0">
           <AlertCircle className="w-2.5 h-2.5" aria-hidden />
           Needs answer
@@ -746,11 +807,14 @@ const quizDetailPanePropsEqual = (prev: PaneProps, next: PaneProps): boolean =>
   prev.state.questions === next.state.questions &&
   prev.state.selectedQuestion === next.state.selectedQuestion &&
   prev.state.selectedSlot === next.state.selectedSlot &&
+  prev.state.order === next.state.order &&
+  prev.state.sections === next.state.sections &&
   prev.state.stimuli === next.state.stimuli;
 
 export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   state,
   bankApi,
+  allowSections = true,
 }: PaneProps) {
   const {
     selectedQuestion,
@@ -1010,16 +1074,26 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   const q = selectedQuestion;
   const timeLimitLockedByRecording = mediaResponseAllowed && !!q.recording;
   const compactRow = mediaResponseAllowed;
+  const teacherScored = isTeacherScored(q);
+  const keyOptional = notScoredQuestionIds(state).has(q.id);
   const stimulusField = (
-    <QuestionStimulusSection
-      state={state}
-      questionId={q.id}
-      calculatorAvailable={canAccessFeature('quiz-calculator-stimulus')}
-      wordBankAvailable={canAccessFeature('quiz-word-bank')}
-      pasteScopeRef={paneRef}
-      metaList
-      paperPlacement={paperSheetsOn}
-    />
+    <>
+      <QuestionStimulusSection
+        state={state}
+        questionId={q.id}
+        calculatorAvailable={canAccessFeature('quiz-calculator-stimulus')}
+        wordBankAvailable={canAccessFeature('quiz-word-bank')}
+        pasteScopeRef={paneRef}
+        metaList
+        paperPlacement={paperSheetsOn}
+      />
+      <PassageRefField
+        question={q}
+        stimuli={state.stimuli}
+        onChange={(passageRef) => updateQuestion(q.id, { passageRef })}
+        onAttach={(sid) => state.toggleStimulusOnQuestion(sid, q.id)}
+      />
+    </>
   );
   const targetsField = (
     <QuestionTargetsField
@@ -1166,6 +1240,12 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       className="flex flex-col h-full outline-hidden"
     >
       <div className="flex-1 overflow-y-auto custom-scrollbar px-5 py-4 space-y-4">
+        <QuestionPartHeader
+          question={q}
+          questions={questions}
+          onChange={(updates) => updateQuestion(q.id, updates)}
+          onUnlink={state.unlinkQuestionPart}
+        />
         {/* Question prompt */}
         <QuestionPromptField
           key={`${q.id}:prompt`}
@@ -1228,6 +1308,11 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
             <label className={labelClass}>Type</label>
             <QuestionTypeSelect
               question={q}
+              types={
+                canAccessFeature('quiz-categorize') || q.type === 'Categorize'
+                  ? ALL_QUESTION_TYPES
+                  : BASE_QUESTION_TYPES
+              }
               onSelect={(nextType) => {
                 const updates = questionTypeChangeUpdates(q, nextType, {
                   mediaResponseAllowed,
@@ -1238,9 +1323,21 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                   manualPointsByQuestion.current.delete(q.id);
                 updateQuestion(q.id, updates);
               }}
+              onTeacherScored={
+                teacherScored || canAccessFeature('quiz-teacher-scored-items')
+                  ? () =>
+                      updateQuestion(
+                        q.id,
+                        teacherScoredUpdates(
+                          q,
+                          manualPointsByQuestion.current.get(q.id)
+                        )
+                      )
+                  : undefined
+              }
             />
           </div>
-          {compactRow && isFreeResponseType(q.type) && (
+          {compactRow && isFreeResponseType(q.type) && !teacherScored && (
             <div className="min-w-32 flex-1">
               <ResponseFormatControl
                 question={q}
@@ -1250,7 +1347,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
             </div>
           )}
           {/* A recording question's own thinking time and recording limit own the clock. */}
-          {!timeLimitLockedByRecording && (
+          {!timeLimitLockedByRecording && !teacherScored && (
             <div className={compactRow ? 'w-28 shrink-0' : undefined}>
               <label className={labelClass} htmlFor="question-time-limit">
                 Time Limit
@@ -1319,27 +1416,34 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           </div>
         )}
 
-        {isFreeResponseType(q.type) && mediaResponseAllowed && (
-          <SpokenResponseSettings
-            question={q}
-            onChange={handleRecordingChange}
-            whiteboardAllowed={whiteboardAllowed}
-            onUploadWhiteboardImage={uploadWhiteboardImage}
-          />
-        )}
+        {isFreeResponseType(q.type) &&
+          !teacherScored &&
+          mediaResponseAllowed && (
+            <SpokenResponseSettings
+              question={q}
+              onChange={handleRecordingChange}
+              whiteboardAllowed={whiteboardAllowed}
+              onUploadWhiteboardImage={uploadWhiteboardImage}
+            />
+          )}
 
         {(q.type === 'Matching' ||
           q.type === 'Ordering' ||
+          q.type === 'Categorize' ||
           isMultiBlank(q)) && (
           <div className="flex items-start gap-2">
             <label
               className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-300 rounded-lg cursor-pointer select-none shrink-0"
               title={
-                q.type === 'Matching'
-                  ? 'Award partial points based on the number of correct pairs.'
-                  : q.type === 'FIB'
-                    ? 'Award points for each blank filled in correctly.'
-                    : 'Award partial points based on the longest correctly-ordered sequence.'
+                q.type === 'Categorize'
+                  ? 'Award partial points for each card in the right category.'
+                  : q.type === 'Matching'
+                    ? 'Award partial points based on the number of correct pairs.'
+                    : q.type === 'FIB'
+                      ? 'Award points for each blank filled in correctly.'
+                      : q.orderingCredit === 'position'
+                        ? 'Award points for each item in its correct position.'
+                        : 'Award partial points based on the longest correctly-ordered sequence.'
               }
             >
               <Checkbox
@@ -1355,6 +1459,10 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                 Partial credit
               </span>
             </label>
+            <OrderingCreditSelect
+              question={q}
+              onChange={(updates) => updateQuestion(q.id, updates)}
+            />
           </div>
         )}
 
@@ -1377,14 +1485,17 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
               onChange={(updates) => updateQuestion(q.id, updates)}
               onUploadImage={uploadAnswerImage}
               showShuffleToggle={canAccessFeature('quiz-keep-option-order')}
+              allowSelectCount={canAccessFeature('quiz-multi-part-items')}
               onExplanationsChange={(optionExplanations) =>
                 updateQuestion(q.id, { optionExplanations })
               }
             />
-            <NeedsAnswerNotice
-              question={q}
-              className="flex items-center gap-1 text-xxs font-bold text-amber-700"
-            />
+            {!keyOptional && (
+              <NeedsAnswerNotice
+                question={q}
+                className="flex items-center gap-1 text-xxs font-bold text-amber-700"
+              />
+            )}
           </div>
         ) : q.type === 'Matching' ? (
           <MatchingAnswerEditor
@@ -1399,6 +1510,13 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
             }
             onChange={handleMatchingChange}
           />
+        ) : q.type === 'Categorize' ? (
+          <CategorizeEditor
+            key={`${q.id}:categorize`}
+            question={q}
+            onChange={(updates) => updateQuestion(q.id, updates)}
+            onUploadImage={uploadAnswerImage}
+          />
         ) : q.type === 'Ordering' ? (
           <OrderingAnswerEditor
             key={`${q.id}:ordering`}
@@ -1410,7 +1528,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           />
         ) : isFreeResponseType(q.type) ? (
           <div className="space-y-3">
-            {!timeLimitLockedByRecording && (
+            {!timeLimitLockedByRecording && !teacherScored && (
               <>
                 <div>
                   <label className={labelClass}>Placeholder (optional)</label>
@@ -1565,13 +1683,16 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
                 />
               )}
             </AnswerKeyKeyboard>
-            <NeedsAnswerNotice
-              question={q}
-              className="mt-1 flex items-center gap-1 text-xxs font-bold text-amber-700"
-            />
+            {!keyOptional && (
+              <NeedsAnswerNotice
+                question={q}
+                className="mt-1 flex items-center gap-1 text-xxs font-bold text-amber-700"
+              />
+            )}
           </div>
         ) : (
           <FibAnswerField
+            keyOptional={keyOptional}
             question={q}
             onChange={(updates) => updateQuestion(q.id, updates)}
             keyboard={{ defaultAccents }}
@@ -1588,6 +1709,13 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           question={q}
           onChange={(updates) => updateQuestion(q.id, updates)}
         />
+        {allowSections && (
+          <AddPartButton
+            question={q}
+            questions={questions}
+            onAdd={state.addPart}
+          />
+        )}
       </div>
 
       {rubricBuilder && isFreeResponseType(q.type) && (

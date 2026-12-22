@@ -1,4 +1,13 @@
+import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { Button } from '@/components/common/Button';
+import {
+  PartAReference,
+  PartLabel,
+  SelectHint,
+} from '@/components/quiz/QuizItemParts';
+import { isSelectFull, selectLimit } from '@/utils/quizSelectCount';
+import { answerForReference, partAOf } from '@/utils/quizPartReference';
+import { partLetters } from '@/utils/quizPartGroups';
 import React, {
   useCallback,
   useEffect,
@@ -78,6 +87,8 @@ import { pictureOnlyName } from '../pictureOnlyName';
 import { AnswerPictureText } from '../AnswerPictureText';
 import { publicImageOnlyPictures } from '@/utils/quizAnswerImages';
 import { MatchingResponseInput } from '../MatchingResponseInput';
+import { CategorizeResponseInput } from '../CategorizeResponseInput';
+import { formatCategorizeAnswer } from '@/utils/quizAnswerDisplay';
 import { OrderingResponseInput } from '../OrderingResponseInput';
 import { loadGamePicks, saveGamePicks } from './gamePicks';
 import { effectivePageProtections } from '@/utils/pageProtections';
@@ -171,10 +182,12 @@ function formatCorrectAnswer(
       .join(', ');
   if (type === 'Ordering' || type === 'MA') return raw.split('|').join(', ');
   if (type === 'FIB') return formatRevealedAnswer(raw);
+  if (type === 'Categorize') return formatCategorizeAnswer(raw);
   return raw;
 }
 
 const structuredComplete = (q: QuizPublicQuestion, answer: string): boolean => {
+  if (q.type === 'Categorize') return answer !== '';
   const items =
     q.type === 'Matching' ? (q.matchingLeft ?? []) : (q.orderingItems ?? []);
   const segments = answer.split('|');
@@ -220,6 +233,15 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
       : shufflePublicQuestions(servedQuestions, seed);
   }, [servedQuestions, session.shuffleQuestions, session.sections, seed]);
   const byId = useMemo(() => new Map(passOne.map((q) => [q.id, q])), [passOne]);
+  const partGroupOf = useMemo(
+    () =>
+      new Map(
+        passOne.flatMap((q) =>
+          q.partGroup ? [[q.id, q.partGroup] as const] : []
+        )
+      ),
+    [passOne]
+  );
   const servedIds = useMemo(
     () => servedQuestions.map((q) => q.id),
     [servedQuestions]
@@ -301,7 +323,8 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
           game,
           queue,
           cycles,
-          seed
+          seed,
+          partGroupOf
         )
       : null;
   const upcomingSection =
@@ -330,6 +353,7 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
     [question, session.shuffleAnswerOptions, seed]
   );
 
+  const partA = partAOf(question, passOne);
   const locale = override?.language;
   const shownQuestion = useMemo(
     () =>
@@ -575,6 +599,16 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
           return at >= 0 ? at + 1 : i + 1;
         })}
         stimuli={resolveStimuli(shownQuestion.stimulusIds, session.stimuli)}
+        partLetter={partLetters(passOne).get(shownQuestion.id)}
+        partReference={
+          <PartAReference
+            question={partA}
+            answer={
+              partA ? answerForReference(partA, {}, myResponse.answers) : ''
+            }
+            locale={locale}
+          />
+        }
         draft={draft}
         onDraft={setDraft}
         onSubmit={(answer) => void submit(canonical(answer))}
@@ -694,6 +728,8 @@ const GameQuestion: React.FC<{
   question: QuizPublicQuestion;
   pictureNumbers?: number[];
   stimuli: ReturnType<typeof resolveStimuli>;
+  partLetter?: string;
+  partReference?: React.ReactNode;
   draft: string;
   onDraft: (next: string) => void;
   onSubmit: (answer: string) => void;
@@ -704,6 +740,8 @@ const GameQuestion: React.FC<{
   question,
   pictureNumbers,
   stimuli,
+  partLetter,
+  partReference,
   draft,
   onDraft,
   onSubmit,
@@ -716,7 +754,9 @@ const GameQuestion: React.FC<{
   const answer =
     question.type === 'FIB' ? cleanBlankAnswer(draft) : draft.trim();
   const ready =
-    question.type === 'Matching' || question.type === 'Ordering'
+    question.type === 'Matching' ||
+    question.type === 'Ordering' ||
+    question.type === 'Categorize'
       ? structuredComplete(question, draft)
       : answer.length > 0;
   const choices = question.choices ?? [];
@@ -725,6 +765,7 @@ const GameQuestion: React.FC<{
       ? question.choiceImages
       : undefined;
   const picked = new Set(parseMultiAnswer(draft));
+  const [selectFull, setSelectFull] = useState(false);
   const choiceName = (i: number) =>
     pictureOnlyName(
       t,
@@ -750,6 +791,9 @@ const GameQuestion: React.FC<{
         </div>
       )}
       {stimuli.length > 0 && <CollapsibleStimuli stimuli={stimuli} light />}
+      <PassageExcerpt passageRef={question.passageRef} stimuli={stimuli} />
+      {partReference}
+      <PartLabel letter={partLetter} className="text-base" />
       {question.promptAudio && (
         <QuestionAudioButton
           key={question.id}
@@ -810,6 +854,13 @@ const GameQuestion: React.FC<{
 
       {question.type === 'MA' && (
         <AnswerImageReloadArea light>
+          {selectLimit(question, choices.length) !== null && (
+            <SelectHint
+              limit={selectLimit(question, choices.length)}
+              full={selectFull}
+              className="mb-3 text-sm font-semibold text-slate-600"
+            />
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             {choices.map((choice, i) => {
               const on = picked.has(choice);
@@ -828,7 +879,11 @@ const GameQuestion: React.FC<{
                     onClick={() => {
                       const next = new Set(picked);
                       if (on) next.delete(choice);
-                      else next.add(choice);
+                      else if (isSelectFull(question, next.size)) {
+                        setSelectFull(true);
+                        return;
+                      } else next.add(choice);
+                      setSelectFull(false);
                       onDraft(encodeMultiAnswer(next, choices));
                     }}
                     className={`flex min-h-14 flex-1 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left font-bold transition-colors disabled:opacity-60 ${
@@ -908,6 +963,16 @@ const GameQuestion: React.FC<{
 
       {question.type === 'Matching' && (
         <MatchingResponseInput
+          question={question}
+          savedAnswer={null}
+          onChange={onDraft}
+          disabled={submitting}
+          light
+          sideBank={false}
+        />
+      )}
+      {question.type === 'Categorize' && (
+        <CategorizeResponseInput
           question={question}
           savedAnswer={null}
           onChange={onDraft}

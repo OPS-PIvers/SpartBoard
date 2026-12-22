@@ -3552,6 +3552,7 @@
   },
   "quizSections": {
     "chooseLine": "Answer any {{required}} of these {{total}} questions.",
+    "notScored": "This section is not scored.",
     "start": "Start",
     "answeredCount": "· {{answered}} of {{required}} answered",
     "capReachedClear": "You’ve answered {{required}} of {{required}}. Clear one to answer this instead.",
@@ -3706,7 +3707,8 @@
       "matching": "Matching",
       "ordering": "Ordering",
       "chooseAll": "Choose All That Apply",
-      "freeResponse": "Free Response"
+      "freeResponse": "Free Response",
+      "categorize": "Categorize"
     },
     "answer": {
       "label": "Your answer",
@@ -3732,6 +3734,7 @@
       "greatJob": "Great job!",
       "answeredOf": "of {{total}} questions answered",
       "submitted": "Your answers have been submitted. Ask your teacher to see your results.",
+      "notScored": "Not scored",
       "noResponse": "No response",
       "lockedTitle": "Results locked",
       "lockedBody": "You left the results page too many times, so it’s locked. Ask your teacher to unlock your results.",
@@ -3785,6 +3788,21 @@
     "dropZoneFor": "Drop zone for {{term}}",
     "thisTerm": "this term",
     "allOptionsPlaced": "All options placed.",
+    "cardBank": "Cards",
+    "inCardBank": "{{name}}, in card bank",
+    "inCategory": "{{name}}, in {{category}}",
+    "putInCategory": "Put card in {{category}}",
+    "returnToCards": "Move card back to Cards",
+    "cardDrag": {
+      "pickedUp": "Picked up {{name}}",
+      "over": "{{name}} is over {{category}}",
+      "overBank": "{{name}} is over Cards.",
+      "dropped": "{{name}} is now in {{category}}",
+      "droppedBank": "{{name}} is now in Cards.",
+      "cancelled": "{{name}} was not moved.",
+      "instructions": "Press Space to pick up a card. Use the arrow keys to move it. Press Space to drop it. Press Escape to cancel."
+    },
+    "allCardsPlaced": "All cards placed.",
     "ordering": {
       "position": "position {{n}}",
       "emptySlot": "Empty drop zone, {{position}}",
@@ -3848,6 +3866,15 @@
     "noteOwnWork": "Eyes on your own work",
     "noteKeepGoing": "Keep going"
   },
+  "quizItemParts": {
+    "label": "Part {{letter}}",
+    "backToA": "Back to Part A",
+    "yourAnswer": "Your answer:",
+    "selectN": "Select {{n}}",
+    "selectFull": "You already selected {{n}}. Unselect one to change your answer.",
+    "gateNote": "Part A must be correct in order to earn credit for Part {{letter}}.",
+    "questionN": "Question {{n}}, Part {{letter}}"
+  },
   "quizReview": {
     "reviewButton": "REVIEW",
     "reviewLink": "Review",
@@ -3857,6 +3884,7 @@
     "title": "Review before you submit",
     "answered": "Answered",
     "unanswered": "Not answered",
+    "teacherScored": "Your teacher scores this one.",
     "locked": "Locked",
     "countAnswered_one": "{{count}} answered",
     "countAnswered_other": "{{count}} answered",
@@ -3867,6 +3895,10 @@
     "questionN": "Question {{n}}",
     "backToLast": "Back to the last question",
     "submit": "SUBMIT QUIZ"
+  },
+  "quizPassage": {
+    "paragraph": "Paragraph {{n}}",
+    "paragraphs": "Paragraphs {{from}} to {{to}}"
   },
   "quizStimulusTabs": {
     "calculatorGraphing": "Graphing",
@@ -4325,6 +4357,7 @@
       "copied": "Copied",
       "responseLabel": "Student response",
       "timedOutUnderMinimum": "Timed out under minimum",
+      "teacherScored": "You score this question.",
       "noTextAnswer": "The student didn't answer this question.",
       "highlights": "Highlights & comments ({{count}})",
       "highlightsEmpty": "Select text to highlight it.",

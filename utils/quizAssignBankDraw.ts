@@ -1,3 +1,4 @@
+import { categoriesOf, parseCategorizeAnswer } from '@/utils/quizCategorize';
 import type {
   QuizAssignment,
   QuizAssignmentSettings,
@@ -92,6 +93,10 @@ const ANSWER_KEY_FIELDS = [
   'alternateAnswers',
   'blankAlternates',
   'allowPartialCredit',
+  'partGroup',
+  'needsPartA',
+  'orderingCredit',
+  'teacherScored',
   'orderingImages',
   'answerImages',
   'matchingTermImages',
@@ -129,6 +134,13 @@ function presentedChoices(q: QuizQuestion): string | null {
         ]),
       ]);
     }
+    case 'Categorize':
+      return JSON.stringify([
+        categoriesOf(q).map(norm),
+        sortedNorm(
+          parseCategorizeAnswer(q.correctAnswer ?? '').map((p) => p.card)
+        ),
+      ]);
     case 'FIB':
       return String(fibBlankCount(q));
     default:

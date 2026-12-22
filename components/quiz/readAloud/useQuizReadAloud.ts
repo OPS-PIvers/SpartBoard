@@ -25,7 +25,11 @@ export const RATE_STORAGE_KEY = 'quiz_read_aloud_rate';
 export const AUTO_STORAGE_KEY = 'quiz_read_aloud_auto';
 
 export type ReadAloudItemKind =
-  'matchingLeft' | 'matchingRight' | 'orderingItem';
+  | 'matchingLeft'
+  | 'matchingRight'
+  | 'orderingItem'
+  | 'categoryName'
+  | 'categoryCard';
 export type ReadAloudStatus = 'idle' | 'loading' | 'playing';
 export type ReadAloudError = 'load' | 'unavailable' | null;
 
@@ -109,17 +113,27 @@ export function questionPartKeys(q: QuizPublicQuestion): string[] {
     listed('matchingRight', q.matchingRight);
   }
   if (q.type === 'Ordering') listed('orderingItem', q.orderingItems);
+  if (q.type === 'Categorize') {
+    listed('categoryName', q.categories);
+    listed('categoryCard', q.categoryCards);
+  }
   keys.push(readAloudPartKey(q.id, { kind: 'whole' }));
   return keys;
 }
 
 const ITEM_FIELD: Record<
   ReadAloudItemKind,
-  'matchingLeft' | 'matchingRight' | 'orderingItems'
+  | 'matchingLeft'
+  | 'matchingRight'
+  | 'orderingItems'
+  | 'categories'
+  | 'categoryCards'
 > = {
   matchingLeft: 'matchingLeft',
   matchingRight: 'matchingRight',
   orderingItem: 'orderingItems',
+  categoryName: 'categories',
+  categoryCard: 'categoryCards',
 };
 
 export function useQuizReadAloud({
@@ -387,6 +401,10 @@ export function useQuizReadAloud({
       }
       if (question.type === 'Ordering')
         shown('orderingItem', question.orderingItems, canonical?.orderingItems);
+      if (question.type === 'Categorize') {
+        shown('categoryName', question.categories, canonical?.categories);
+        shown('categoryCard', question.categoryCards, canonical?.categoryCards);
+      }
       if (parts.length === 0) return;
     } else parts.push({ kind: 'whole' });
     stop();

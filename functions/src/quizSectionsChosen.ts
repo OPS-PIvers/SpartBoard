@@ -3,7 +3,52 @@ import { stripTagsOnce } from './writingResponseState';
 export interface ChooseSection {
   id?: string;
   chooseCount?: number;
+  notScored?: boolean;
+  awardPoints?: number;
   questionIds: string[];
+}
+
+export function sectionAward(
+  section: Pick<ChooseSection, 'notScored' | 'awardPoints'>
+): number {
+  const award = section.awardPoints;
+  return section.notScored === true &&
+    typeof award === 'number' &&
+    Number.isInteger(award) &&
+    award > 0 &&
+    award <= 100
+    ? award
+    : 0;
+}
+
+export function sectionsAward(
+  sections: readonly ChooseSection[] | undefined
+): number {
+  return (sections ?? []).reduce((sum, s) => sum + sectionAward(s), 0);
+}
+
+export function notScoredIds(
+  sections: readonly ChooseSection[] | undefined
+): Set<string> {
+  return new Set(
+    (sections ?? []).flatMap((s) => (s.notScored ? s.questionIds : []))
+  );
+}
+
+export function hasNothingScored(session: {
+  sections?: unknown;
+  publicQuestions?: unknown;
+}): boolean {
+  const sections = parseChooseSections(session.sections);
+  const unscored = notScoredIds(sections);
+  if (unscored.size === 0 || sectionsAward(sections) > 0) return false;
+  const questions = Array.isArray(session.publicQuestions)
+    ? (session.publicQuestions as { id?: unknown }[])
+    : [];
+  return (
+    questions.length > 0 &&
+    questions.every((q) => typeof q?.id === 'string' && unscored.has(q.id))
+  );
 }
 
 export interface SectionAnswer {
@@ -34,6 +79,10 @@ export function parseChooseSections(raw: unknown): ChooseSection[] {
             ...(typeof r.id === 'string' ? { id: r.id } : {}),
             questionIds: ids,
             ...(count ? { chooseCount: count } : {}),
+            ...(r.notScored === true ? { notScored: true } : {}),
+            ...(r.notScored === true && typeof r.awardPoints === 'number'
+              ? { awardPoints: r.awardPoints }
+              : {}),
           },
         ]
       : [];
@@ -113,6 +162,10 @@ export function notChosenIds(
     const ids = served
       ? section.questionIds.filter((id) => served.has(id))
       : section.questionIds;
+    if (section.notScored) {
+      for (const id of ids) out.add(id);
+      continue;
+    }
     const count = section.chooseCount;
     if (!count || count >= ids.length) continue;
     const answered = ids.filter((id) =>

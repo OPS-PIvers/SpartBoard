@@ -1,3 +1,4 @@
+import { partGateNote } from '@/utils/quizPartGroups';
 import { splitPictureLabels } from './quizAnswerImages';
 import { plainMathText, promptPrintHtml } from './promptMath';
 import {
@@ -21,6 +22,7 @@ import {
   type StudentDrilldown,
   type StudentQuestionLine,
 } from './quizStudentDrilldown';
+import { sectionSubtotalScore } from './quizSectionSubtotals';
 import { formatExportPoints } from './assignmentExportShared';
 import {
   buildFilledSheetHtml,
@@ -43,6 +45,7 @@ import {
   renderPaperMarkup,
 } from './paperMarkupRender';
 import { stimulusMediaUrl } from './quizStimuli';
+import { passageExcerptHtml, passageHtml } from './quizPassagePrint';
 import { annotatedSnapshotToHtml } from './writtenAnnotations';
 import {
   DEFAULT_WRITTEN_RETURN_MODE,
@@ -72,6 +75,7 @@ export const MARK_LABEL: Record<StudentOutcome, string> = {
   noAnswer: 'No answer',
   excused: 'Excused',
   notChosen: 'Not chosen',
+  notScored: 'Not scored',
 };
 
 export const markLabel = (line: {
@@ -110,17 +114,42 @@ const STYLES = `
   td.pct { text-align: right; white-space: nowrap; }
 `;
 
+const linePartHtml = (line: StudentQuestionLine): string =>
+  line.partLabel
+    ? `<div style="font-weight:bold">${escapeHtml(line.partLabel)}</div>`
+    : '';
+
+const gateLineHtml = (line: StudentQuestionLine): string =>
+  line.partGateClosed
+    ? `<div class="key">${escapeHtml(partGateNote(line.partLabel))}</div>`
+    : '';
+
+const sectionScoresHtml = (drilldown: StudentDrilldown): string =>
+  drilldown.sections?.length
+    ? `<p class="sub">${escapeHtml(
+        drilldown.sections
+          .map((s) => `${s.title} ${sectionSubtotalScore(s)}`)
+          .join(' · ')
+      )}</p>`
+    : '';
+
+const unscoredLabel = (drilldown: StudentReportJob['drilldown']): string =>
+  drilldown.pointsMax === 0 &&
+  drilldown.lines.some((l) => l.mark === 'notScored')
+    ? 'Score: not scored'
+    : 'Score: not scored yet';
+
 export function buildStudentReportHtml(job: StudentReportJob): string {
   const { drilldown } = job;
   const scoreLine =
     drilldown.percent === null
-      ? 'Score: not scored yet'
+      ? unscoredLabel(drilldown)
       : `Score: ${drilldown.percent}% (${formatExportPoints(drilldown.pointsEarned)} of ${formatExportPoints(drilldown.pointsMax)} points)${drilldown.provisional ? ', provisional until every written answer is graded' : ''}`;
 
   const questions = drilldown.lines
     .map((line) => {
       const pts =
-        line.mark === 'excused'
+        line.mark === 'excused' || line.mark === 'notScored'
           ? ''
           : `<div class="pts">${formatExportPoints(line.pointsEarned)}/${formatExportPoints(line.pointsMax)}</div>`;
       const answer = line.answerText
@@ -130,7 +159,7 @@ export function buildStudentReportHtml(job: StudentReportJob): string {
         job.includeCorrectAnswers && showsMissedKey(line)
           ? `<div class="key">Correct answer: ${answerTextHtml(line.correctAnswerText ?? '', line)}</div>`
           : '';
-      return `<li><span class="num">Q${line.number}</span><div><div class="text">${promptPrintHtml(line.text)}</div>${answer}${key}</div><div class="mark">${markLabel(line)}${pts}</div></li>`;
+      return `<li><span class="num">Q${line.number}</span><div>${linePartHtml(line)}<div class="text">${promptPrintHtml(line.text)}</div>${answer}${key}${gateLineHtml(line)}</div><div class="mark">${markLabel(line)}${pts}</div></li>`;
     })
     .join('');
 
@@ -148,7 +177,7 @@ export function buildStudentReportHtml(job: StudentReportJob): string {
 
   return `<h1>${escapeHtml(job.quizTitle)}</h1>
 <p class="student">${escapeHtml(job.studentName)}</p>
-<p class="score">${escapeHtml(scoreLine)}</p>${targets}
+<p class="score">${escapeHtml(scoreLine)}</p>${sectionScoresHtml(drilldown)}${targets}
 <h2>Questions</h2><ol class="q">${questions}</ol>`;
 }
 
@@ -263,6 +292,7 @@ const RESULT_GLYPH: Record<StudentOutcome, string> = {
   noAnswer: '— No answer',
   excused: 'Excused',
   notChosen: 'Not chosen',
+  notScored: 'Not scored',
 };
 
 const STIMULUS_KIND: Record<QuizStimulus['type'], string> = {
@@ -290,7 +320,7 @@ const formatDate = (ms: number): string =>
 
 const formatScore = (student: ResultsPrintStudent): string => {
   const d = student.drilldown;
-  if (d.percent === null) return 'Score: not scored yet';
+  if (d.percent === null) return unscoredLabel(d);
   const soFar = d.provisional || student.status !== 'completed';
   return `Score: ${formatExportPoints(d.pointsEarned)} / ${formatExportPoints(d.pointsMax)} (${d.percent}%)${soFar ? ' so far' : ''}`;
 };
@@ -305,7 +335,9 @@ const markCell = (
       : '<div class="mark"></div>';
   }
   const pts =
-    line.mark === 'excused' || line.mark === 'ungraded'
+    line.mark === 'excused' ||
+    line.mark === 'ungraded' ||
+    line.mark === 'notScored'
       ? ''
       : `<div class="pts">${formatExportPoints(line.pointsEarned)}/${formatExportPoints(line.pointsMax)}</div>`;
   const label =
@@ -344,7 +376,10 @@ function mcAnswer(
           ? `<span class="letter">${CHOICE_LETTERS[i]}.</span> `
           : '';
       const mark =
-        opt.picked && options.markAnswers && (multi || !verdict)
+        opt.picked &&
+        options.markAnswers &&
+        line.mark !== 'notScored' &&
+        (multi || !verdict)
           ? ` ${tick(opt.correct)}`
           : '';
       const key =
@@ -380,6 +415,32 @@ function matchingAnswer(
     })
     .join('');
   return `<ul class="pairs">${rows}</ul>`;
+}
+
+function categorizeAnswer(
+  line: StudentQuestionLine,
+  options: QuizResultsPrintOptions,
+  showKey: boolean
+): string {
+  const pairs = line.pairs ?? [];
+  const groups = [...(line.categories ?? []), ''].flatMap((category) => {
+    const cards = pairs.filter((p) => p.given === category);
+    if (category === '' && !cards.some((p) => p.given || p.expected)) return [];
+    const list = cards
+      .filter((p) => p.given || p.expected)
+      .map((p) => {
+        const mark = options.markAnswers ? ` ${tick(p.correct)}` : '';
+        const key =
+          showKey && !p.correct
+            ? ` <span class="key">(correct: ${p.expected ? answerTextHtml(p.expected, line) : 'uncategorized'})</span>`
+            : '';
+        return `${answerTextHtml(p.term, line)}${mark}${key}`;
+      })
+      .join(', ');
+    const label = category ? answerTextHtml(category, line) : 'Not placed';
+    return [`<li>${label}: ${list || '<em>no cards</em>'}</li>`];
+  });
+  return `<ul class="pairs">${groups.join('')}</ul>`;
 }
 
 const numbered = (items: readonly string[], line: StudentQuestionLine) =>
@@ -492,6 +553,7 @@ function writtenBody(
       notes: notesHtml(rendered.notes),
     };
   };
+  if (line.teacherScored) return { body: '', notes: '' };
   if (line.recorded) {
     return {
       body: `<div class="answer">[${line.recorded} response]</div>`,
@@ -548,7 +610,9 @@ function writtenAnswer(
   const { body, notes } = writtenBody(line, annotations, paper, mode, markup);
   if (!feedback) return body;
   if (!grade) {
-    return line.mark === 'noAnswer'
+    return line.mark === 'noAnswer' ||
+      line.mark === 'notScored' ||
+      line.teacherScored
       ? body
       : `${body}<div class="feedback"><em>Not yet graded</em></div>`;
   }
@@ -621,6 +685,8 @@ function answerBlock(
   if (line.type === 'MC' || line.type === 'MA')
     return mcAnswer(line, student, options, showKey, compactMarks);
   if (line.type === 'Matching') return matchingAnswer(line, options, showKey);
+  if (line.type === 'Categorize')
+    return categorizeAnswer(line, options, showKey);
   if (line.type === 'Ordering' && line.order) {
     const given =
       line.order.given.length > 0
@@ -637,6 +703,9 @@ function stimulusRow(stimulus: QuizStimulus): string {
     return src
       ? `<li class="q-stim" data-unit><img src="${escapeHtml(src)}" alt="${escapeHtml(stimulus.label || 'Question picture')}"></li>`
       : '';
+  }
+  if (stimulus.type === 'text' && stimulus.passage) {
+    return `<li class="q-stim" data-unit><div class="passage" style="white-space:normal">${passageHtml(stimulus.passage)}</div></li>`;
   }
   if (stimulus.type === 'text') {
     return `<li class="q-stim" data-unit><div class="passage">${escapeHtml(stimulus.text ?? '')}</div></li>`;
@@ -668,7 +737,7 @@ function studentHeader(
   }
   return `<div class="head" data-unit>${name}<h1>${escapeHtml(job.quizTitle)}</h1>${
     options.showScore
-      ? `<p class="score">${escapeHtml(formatScore(student))}</p>`
+      ? `<p class="score">${escapeHtml(formatScore(student))}</p>${sectionScoresHtml(student.drilldown)}`
       : ''
   }${meta.length ? `<p class="sub">${meta.join(' · ')}</p>` : ''}</div>`;
 }
@@ -696,9 +765,12 @@ function studentReport(
         }
       }
       const text = options.includeQuestions
-        ? `<div class="text">${promptPrintHtml(line.text)}</div>`
+        ? `${passageExcerptHtml(
+            line.passageRef,
+            job.stimuli.filter((s) => line.stimulusIds?.includes(s.id))
+          )}<div class="text">${promptPrintHtml(line.text)}</div>`
         : '';
-      return `${stim}<li data-unit><span class="qn">${line.number}.</span><div>${text}${answerBlock(line, student, options, job.writtenMode, job.imageMarkup, job.compactMarks)}${explanationHtml(line, options)}</div>${markCell(line, options)}</li>`;
+      return `${stim}<li data-unit><span class="qn">${line.number}.</span><div>${linePartHtml(line)}${text}${answerBlock(line, student, options, job.writtenMode, job.imageMarkup, job.compactMarks)}${gateLineHtml(line)}${explanationHtml(line, options)}</div>${markCell(line, options)}</li>`;
     })
     .join('');
   const questions =
@@ -758,7 +830,12 @@ export function writtenSheetFill(
     const line = lines.get(questionId);
     const fill: SheetWrittenFill =
       paper.cropSrc === undefined ? {} : { crop: paper.cropSrc };
-    if (options.markAnswers && line && line.mark !== 'excused') {
+    if (
+      options.markAnswers &&
+      line &&
+      line.mark !== 'excused' &&
+      line.mark !== 'notScored'
+    ) {
       fill.points =
         line.mark === 'ungraded'
           ? 'Not graded'

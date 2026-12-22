@@ -118,6 +118,7 @@ const harnessAdapter = (onSaved: (build: VersionImportBuild) => void) =>
     ensureDriveScope: () => Promise.resolve(null),
     pickSheet: () => Promise.resolve(null),
     canImportDocuments: true,
+    importStructure: true,
     aiExtract: () => Promise.reject(new Error('Not in the harness.')),
     aiExtractVersions: (input) =>
       Promise.resolve(

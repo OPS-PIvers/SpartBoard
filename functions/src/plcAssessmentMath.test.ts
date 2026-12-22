@@ -648,6 +648,64 @@ describe('computeAssessmentAggregate', () => {
     expect(agg.teamAveragePercent).toBe(40);
   });
 
+  describe('parts', () => {
+    const mc = (id: string, extra: object = {}) => ({
+      id,
+      type: 'MC',
+      text: id,
+      choices: ['Yes', 'No'],
+      partGroup: 'g',
+      ...extra,
+    });
+    const publicParts = [mc('a'), mc('b'), mc('c', { needsPartA: true })];
+    const parts = resolveGroupQuestions(
+      {
+        questions: publicParts.map((q) => ({
+          ...q,
+          correctAnswer: 'Yes',
+          incorrectAnswers: ['No'],
+        })),
+      },
+      publicParts
+    );
+    const average = (r: CompletedResponse, questions = publicParts) =>
+      compute([session('s-a', 'teacherA', [r], questions)], parts)
+        .teamAveragePercent;
+
+    it('gates on the real part A, never on the first part served', () => {
+      const answers = [answer('b', 'No'), answer('c', 'Yes')];
+      expect(
+        average(response(answers, { servedQuestionIds: ['b', 'c'] }))
+      ).toBe(50);
+      expect(average(response([answer('a', 'No'), ...answers]))).toBe(0);
+    });
+
+    it('opens a later part when the session has no part A', () => {
+      expect(
+        average(
+          response([answer('b', 'No'), answer('c', 'Yes')]),
+          publicParts.slice(1)
+        )
+      ).toBe(50);
+    });
+  });
+
+  it('leaves students with nothing scored out of the average', () => {
+    const scored = session('s-a', 'teacherA', [
+      response([answer('q1', 'St. Paul')], { servedQuestionIds: ['q1'] }),
+    ]);
+    const unscored = {
+      ...session('s-b', 'teacherB', [
+        response([answer('q1', 'Duluth')], { score: 0 }),
+      ]),
+      sections: [{ id: 's', questionIds: ['q1', 'q2', 'q3'], notScored: true }],
+    };
+    const agg = compute([scored, unscored]);
+    expect(agg.studentCount).toBe(2);
+    expect(agg.scoredStudentCount).toBe(1);
+    expect(agg.teamAveragePercent).toBe(100);
+  });
+
   it('counts only the questions served by each randomized attempt', () => {
     const agg = compute([
       session('s-a', 'teacherA', [

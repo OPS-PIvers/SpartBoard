@@ -1197,6 +1197,28 @@ describe('findAnswerField', () => {
 });
 
 describe('publicQuestionFromKey', () => {
+  it('serves linked parts and the selection limit without the key', () => {
+    const q = {
+      id: 'b',
+      type: 'MA',
+      text: 'Which details?',
+      correctAnswer: 'x|y',
+      incorrectAnswers: ['z'],
+      partGroup: 'g',
+      needsPartA: true,
+      selectCount: 2,
+    };
+    expect(publicQuestionFromKey(q)).toMatchObject({
+      partGroup: 'g',
+      needsPartA: true,
+      selectCount: 2,
+    });
+    expect(publicQuestionFromKey(q)).not.toHaveProperty('correctAnswer');
+    expect(publicQuestionFromKey({ ...q, selectCount: 9 })).not.toHaveProperty(
+      'selectCount'
+    );
+  });
+
   it('carries a recorded prompt and drops a malformed one', () => {
     const audio = {
       driveFileId: 'f1',
@@ -1464,6 +1486,24 @@ describe('sessionSectionsFromKey', () => {
         questionIds: ['q1'],
       },
     ]);
+  });
+
+  it('carries not-scored and a valid award, and drops a bad one', () => {
+    const run = (extra: Record<string, unknown>) =>
+      sessionSectionsFromKey(
+        [{ id: 's1', title: 'A', questionIds: ['q1'], ...extra }],
+        questions
+      )[0];
+    expect(run({ notScored: true, awardPoints: 2 })).toMatchObject({
+      notScored: true,
+      awardPoints: 2,
+    });
+    for (const bad of [
+      { notScored: true, awardPoints: '2' },
+      { notScored: true, awardPoints: 2.5 },
+      { awardPoints: 2 },
+    ])
+      expect(run(bad)).not.toHaveProperty('awardPoints');
   });
 
   it('drops stopAfter because a sub cannot open the next part', () => {

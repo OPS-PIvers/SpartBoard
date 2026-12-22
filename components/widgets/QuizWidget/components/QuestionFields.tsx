@@ -1,3 +1,4 @@
+import { isTeacherScored } from '@/utils/quizTeacherScored';
 import { TextAreaField } from '@/components/common/TextField';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -771,12 +772,15 @@ export const QuestionExplanationField: React.FC<
   );
 };
 
+const TEACHER_SCORED = 'teacher-scored';
+
 interface QuestionTypeSelectProps {
   question: QuizQuestion;
   types?: readonly QuizQuestionType[];
   onSelect: (nextType: QuizQuestionType) => void;
   anchor?: TourAnchorAttrs;
   labels?: Partial<Record<QuizQuestionType, string>>;
+  onTeacherScored?: () => void;
 }
 
 export const QuestionTypeSelect: React.FC<QuestionTypeSelectProps> = ({
@@ -785,20 +789,30 @@ export const QuestionTypeSelect: React.FC<QuestionTypeSelectProps> = ({
   onSelect,
   anchor = tourTypeAttr('quiz-editor.type', 'quiz'),
   labels,
+  onTeacherScored,
 }) => (
-  <Select
-    value={q.type === 'MA' ? 'MC' : q.type}
+  <Select<QuizQuestionType | typeof TEACHER_SCORED>
+    value={
+      isTeacherScored(q) ? TEACHER_SCORED : q.type === 'MA' ? 'MC' : q.type
+    }
     aria-label="Type"
     anchor={anchor}
-    onChange={(value) => onSelect(value)}
+    onChange={(value) =>
+      value === TEACHER_SCORED ? onTeacherScored?.() : onSelect(value)
+    }
   >
     {QUESTION_TYPES.filter(
-      (t) => t.value !== 'MA' && (!types || types.includes(t.value))
+      (t) =>
+        t.value !== 'MA' &&
+        (types ? types.includes(t.value) : t.value !== 'Categorize')
     ).map((t) => (
       <option key={t.value} value={t.value}>
         {labels?.[t.value] ?? t.label}
       </option>
     ))}
+    {(!!onTeacherScored || isTeacherScored(q)) && (
+      <option value={TEACHER_SCORED}>Teacher Scored</option>
+    )}
   </Select>
 );
 
@@ -814,6 +828,7 @@ export const NeedsAnswerNotice: React.FC<{
   ) : null;
 
 interface FibAnswerFieldProps {
+  keyOptional?: boolean;
   question: QuizQuestion;
   onChange: (updates: Partial<QuizQuestion>) => void;
   answerAnchor?: TourAnchorAttrs;
@@ -821,6 +836,7 @@ interface FibAnswerFieldProps {
 }
 
 export const FibAnswerField: React.FC<FibAnswerFieldProps> = ({
+  keyOptional = false,
   question: q,
   onChange,
   answerAnchor = tourTypeAttr('quiz-editor.fib-answer', 'quiz'),
@@ -857,10 +873,12 @@ export const FibAnswerField: React.FC<FibAnswerFieldProps> = ({
             {...answerAnchor}
           />
         )}
-        <NeedsAnswerNotice
-          question={q}
-          className="mt-1 flex items-center gap-1 text-xxs font-bold text-amber-700"
-        />
+        {!keyOptional && (
+          <NeedsAnswerNotice
+            question={q}
+            className="mt-1 flex items-center gap-1 text-xxs font-bold text-amber-700"
+          />
+        )}
         {q.type === 'FIB' && (
           <AlternateAnswersEditor
             key={renderInput ? 'math' : 'text'}

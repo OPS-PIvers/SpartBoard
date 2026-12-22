@@ -14,7 +14,11 @@ import {
   type RawAnswer,
 } from './plcAssessmentMath';
 import { fibExtrasParts, type FibExtras } from './quizFibMatch';
-import { parseChooseSections, parseCountedChoices } from './quizSectionsChosen';
+import {
+  notScoredIds,
+  parseChooseSections,
+  parseCountedChoices,
+} from './quizSectionsChosen';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { scoreResponseTotal } from './quizResponseTotal';
 import { parsePaperWrittenQuestionIds } from './recomputePlcAssessments';
@@ -146,7 +150,12 @@ export function scoreAttempt(
     calcKey: responseKey ? calcAttemptKey(responseKey, response) : undefined,
     modificationLevel: ctx.modificationLevel ?? 0,
   });
-  if (total.unknownServed.length > 0 || total.noKey || total.awaiting)
+  if (
+    total.unknownServed.length > 0 ||
+    total.noKey ||
+    total.awaiting ||
+    total.notScored
+  )
     return null;
   const manual = new Set(
     ctx.questions.filter((q) => q.manual).map((q) => q.id)
@@ -154,10 +163,11 @@ export function scoreAttempt(
   if (total.questions.some((t) => t.counted && manual.has(t.question.id)))
     return null;
 
+  const unscored = notScoredIds(ctx.sections);
   const verdicts = new Map<number, AnswerVerdictFields>();
   for (const t of total.questions) {
     const i = t.answer ? entryOf.get(t.answer) : undefined;
-    if (i !== undefined)
+    if (i !== undefined && !unscored.has(t.question.id))
       verdicts.set(
         i,
         answerVerdict(

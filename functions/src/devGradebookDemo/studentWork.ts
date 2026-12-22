@@ -111,6 +111,11 @@ export function wrongAnswer(q: FillKeyQuestion, r: Rand): string {
         q.incorrectAnswers.length > 0 ? [pick(q.incorrectAnswers)] : [];
       return [...keep, ...extra].join('|');
     }
+    case 'Categorize': {
+      const parts = q.correctAnswer.split('|');
+      const moved = parts.findIndex((part) => !part.endsWith(':'));
+      return parts.filter((_, i) => i !== moved).join('|');
+    }
     case 'Ordering':
     case 'Matching': {
       const parts = q.correctAnswer.split('|');

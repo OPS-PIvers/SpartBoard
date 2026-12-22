@@ -19,7 +19,13 @@ import {
   resolveServerResultsVisibility,
   visibilityIncludesResponses,
 } from './quizResultsVisibilityServer';
-import { parseCountedChoices } from './quizSectionsChosen';
+import {
+  notChosenIds,
+  notScoredIds,
+  parseChooseSections,
+  parseCountedChoices,
+} from './quizSectionsChosen';
+import { closedPartGates } from './quizResponseTotal';
 import { assertViewAsAllowed } from './viewAsGuard';
 import {
   GRADEBOOK_COLUMNS,
@@ -338,16 +344,31 @@ export async function handleGetMyQuizAttempts(
     const served = parsed.servedQuestionIds?.length
       ? new Set(parsed.servedQuestionIds)
       : null;
+    const gates = closedPartGates({
+      questions: byId.values(),
+      answers: parsed.answers,
+      servedQuestionIds: parsed.servedQuestionIds,
+      notChosen: notChosenIds(
+        parseChooseSections(session.sections),
+        parsed.answers,
+        parsed.servedQuestionIds,
+        copyCountedChoices(c, n)?.bySection
+      ),
+      manualGrades: parsed.manualGrades,
+    });
+    const unscored = notScoredIds(parseChooseSections(session.sections));
     const answers = parsed.answers.map((a): MyAttemptAnswer => {
       const q = byId.get(a.questionId);
       const judged =
         representative.get(a.questionId) === a &&
+        !unscored.has(a.questionId) &&
         (!served || served.has(a.questionId));
       const g =
         q && judged
           ? gradeGroupAnswer(
               {
                 ...withLevelCalcValues(q, attemptKey, level),
+                ...(gates.has(q.id) ? { partGateClosed: true } : {}),
                 ...(extraPicks && q.type === 'MA'
                   ? { extraPickScoring: true }
                   : {}),

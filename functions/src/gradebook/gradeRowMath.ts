@@ -305,6 +305,7 @@ export interface QuestionScoreInput {
   responseKey?: string;
   modificationLevel?: ServedModificationLevel;
   extraPickScoring?: boolean;
+  submitted?: boolean;
 }
 
 export interface QuestionScore {
@@ -312,6 +313,7 @@ export interface QuestionScore {
   max: number;
   awaiting: boolean;
   noKey: boolean;
+  notScored: boolean;
   evidence: TargetEvidence[];
 }
 
@@ -329,6 +331,7 @@ export function scoreQuestions(input: QuestionScoreInput): QuestionScore {
     paperWrittenQuestionIds: input.paperWrittenQuestionIds,
     calcKey: input.responseKey,
     modificationLevel: input.modificationLevel ?? 0,
+    submitted: input.submitted,
   });
   const evidence = new Map<string, TargetEvidence>();
   for (const t of total.questions) {
@@ -346,6 +349,7 @@ export function scoreQuestions(input: QuestionScoreInput): QuestionScore {
     max: round2(total.max),
     awaiting: total.awaiting,
     noKey: total.noKey,
+    notScored: total.notScored,
     evidence: [...evidence.values()].sort((a, b) =>
       a.targetId < b.targetId ? -1 : a.targetId > b.targetId ? 1 : 0
     ),
@@ -451,6 +455,7 @@ export function scoreQuizResponse(
     fibAnswersByQuestion: ctx.fibAnswersByStudent(studentUid),
     modificationLevel: ctx.modificationLevel?.(studentUid, response) ?? 0,
     sectionsRaw: session.sections,
+    submitted: completed,
     countedChoices: parsed.countedChoices,
     extraPickScoring: session.extraPickScoring === true,
     paperWrittenQuestionIds: parsePaperWrittenQuestionIds(
@@ -484,6 +489,17 @@ export function scoreQuizResponse(
     };
   }
   const submittedAt = trustedTurnInMs(response, 'submittedAt');
+  if (q.notScored) {
+    return {
+      ...base,
+      rawPct: null,
+      points: null,
+      max: null,
+      state: 'scored',
+      submittedAt,
+      attemptNumber: Math.max(attemptsDone, 1),
+    };
+  }
   const stored = parsed.score;
   const exact = stored !== null ? exactStored(stored, q) : null;
   let state: BuildState = 'scored';

@@ -27,8 +27,10 @@ import {
 } from '@/utils/rubricPoints';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { placeOrderingAnswer } from '@/utils/quizOrderingPlacement';
+import { CategorizeAnswer } from './CategorizeAnswer';
 import { AnswerPictureText } from '@/components/quiz/AnswerPictureText';
 import type { AnswerPicture } from '@/utils/quizAnswerImages';
+import { partGateNote, questionRef } from '@/utils/quizPartGroups';
 
 const NO_PICTURES: ReadonlyMap<string, AnswerPicture> = new Map();
 const PICTURE_SIZE = 'min(40px, 10cqmin)';
@@ -55,6 +57,7 @@ const MARK_STYLE: Record<
   excused: { icon: CircleSlash, className: 'text-brand-gray-primary' },
   noAnswer: { icon: Circle, className: 'text-brand-gray-primary' },
   notChosen: { icon: CircleSlash, className: 'text-brand-gray-primary' },
+  notScored: { icon: Circle, className: 'text-brand-gray-primary' },
 };
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({
@@ -188,6 +191,7 @@ export const StudentAnswerLine: React.FC<{
   onAccept?: () => void;
   accepting?: boolean;
   uploadAction?: React.ReactNode;
+  passage?: React.ReactNode;
 }> = ({
   line,
   onOpenGrader,
@@ -197,6 +201,7 @@ export const StudentAnswerLine: React.FC<{
   onAccept,
   accepting = false,
   uploadAction,
+  passage,
 }) => {
   const { icon: MarkIcon, className } = MARK_STYLE[line.mark];
   const answer = answerLabel(line);
@@ -209,6 +214,12 @@ export const StudentAnswerLine: React.FC<{
       line.mark === 'incorrect')
       ? line.order
       : null;
+  const sortedCards =
+    line.type === 'Categorize' &&
+    !!line.answerText &&
+    (line.mark === 'correct' ||
+      line.mark === 'partial' ||
+      line.mark === 'incorrect');
   const grade = line.writtenGrade;
   const comment = grade?.overallComment?.trim();
   const rubricRows =
@@ -239,12 +250,13 @@ export const StudentAnswerLine: React.FC<{
       className="border-t border-brand-gray-lightest"
       style={{ paddingTop: 'min(8px, 2cqmin)' }}
     >
+      {passage}
       <div className="flex items-start" style={{ gap: 'min(8px, 2cqmin)' }}>
         <span
           className="font-sans font-semibold text-brand-blue-primary tabular-nums shrink-0"
           style={BODY_TEXT}
         >
-          Q{line.number}
+          {questionRef(line.number, line.partLabel)}
         </span>
         <p
           className="font-sans font-medium text-brand-gray-darkest flex-1 min-w-0 wrap-break-word"
@@ -256,7 +268,7 @@ export const StudentAnswerLine: React.FC<{
           <button
             type="button"
             onClick={onOpenGrader}
-            aria-label={`Grade Q${line.number}: ${plainPromptText(line.text)}`}
+            aria-label={`Grade ${questionRef(line.number, line.partLabel)}: ${plainPromptText(line.text)}`}
             {...tourFieldAttr(
               'quiz-grading.answer-grade',
               'quiz',
@@ -281,7 +293,7 @@ export const StudentAnswerLine: React.FC<{
           <button
             type="button"
             onClick={onCountInstead}
-            aria-label={`Count Q${line.number} instead`}
+            aria-label={`Count ${questionRef(line.number, line.partLabel)} instead`}
             {...tourFieldAttr(
               'quiz-results.count-instead',
               'quiz',
@@ -298,7 +310,7 @@ export const StudentAnswerLine: React.FC<{
             type="button"
             onClick={onAccept}
             disabled={accepting}
-            aria-label={`Accept this answer for Q${line.number}`}
+            aria-label={`Accept this answer for ${questionRef(line.number, line.partLabel)}`}
             title="Counts this answer as correct for every student."
             {...tourFieldAttr(
               'quiz-results.accept-answer',
@@ -323,7 +335,7 @@ export const StudentAnswerLine: React.FC<{
             Overridden
           </span>
         )}
-        {line.mark !== 'excused' && (
+        {line.mark !== 'excused' && line.mark !== 'notScored' && (
           <span
             className="font-sans text-brand-gray-dark tabular-nums shrink-0 text-right"
             style={{ ...SMALL_TEXT, minWidth: 'min(32px, 9cqmin)' }}
@@ -341,40 +353,50 @@ export const StudentAnswerLine: React.FC<{
           paddingLeft: 'min(24px, 6cqmin)',
         }}
       >
-        <Field label="Answer">
-          {orderSpots ? (
-            <OrderingAnswer
-              given={orderSpots.given}
-              expected={orderSpots.expected}
-              pictures={line.pictures ?? NO_PICTURES}
-            />
-          ) : answer ? (
-            <AnswerPictureText
-              text={answer}
-              pictures={line.pictures ?? NO_PICTURES}
-              showLabel
-              size={PICTURE_SIZE}
-            />
-          ) : (
-            <span className="italic text-brand-gray-primary">
-              {line.mark === 'notChosen' ? 'Not chosen' : 'No answer'}
-            </span>
-          )}
-          {dictated && !!answer && (
-            <span
-              className="inline-flex items-center align-middle rounded-sm bg-brand-gray-lightest font-sans font-semibold text-brand-gray-dark"
-              style={{
-                ...SMALL_TEXT,
-                gap: 'min(3px, 0.8cqmin)',
-                padding: '0 min(4px, 1cqmin)',
-                marginLeft: 'min(6px, 1.5cqmin)',
-              }}
-            >
-              <Mic aria-hidden style={SMALL_ICON} />
-              Dictated
-            </span>
-          )}
-        </Field>
+        {!line.teacherScored && (
+          <Field label="Answer">
+            {orderSpots ? (
+              <OrderingAnswer
+                given={orderSpots.given}
+                expected={orderSpots.expected}
+                pictures={line.pictures ?? NO_PICTURES}
+              />
+            ) : sortedCards ? (
+              <CategorizeAnswer
+                categories={line.categories ?? []}
+                pairs={line.pairs ?? []}
+                pictures={line.pictures ?? NO_PICTURES}
+                iconStyle={SMALL_ICON}
+                pictureSize={PICTURE_SIZE}
+              />
+            ) : answer ? (
+              <AnswerPictureText
+                text={answer}
+                pictures={line.pictures ?? NO_PICTURES}
+                showLabel
+                size={PICTURE_SIZE}
+              />
+            ) : (
+              <span className="italic text-brand-gray-primary">
+                {line.mark === 'notChosen' ? 'Not chosen' : 'No answer'}
+              </span>
+            )}
+            {dictated && !!answer && (
+              <span
+                className="inline-flex items-center align-middle rounded-sm bg-brand-gray-lightest font-sans font-semibold text-brand-gray-dark"
+                style={{
+                  ...SMALL_TEXT,
+                  gap: 'min(3px, 0.8cqmin)',
+                  padding: '0 min(4px, 1cqmin)',
+                  marginLeft: 'min(6px, 1.5cqmin)',
+                }}
+              >
+                <Mic aria-hidden style={SMALL_ICON} />
+                Dictated
+              </span>
+            )}
+          </Field>
+        )}
         {!orderSpots && showsMissedKey(line) && (
           <Field label="Correct answer">
             <AnswerPictureText
@@ -387,6 +409,9 @@ export const StudentAnswerLine: React.FC<{
         )}
         {!orderSpots && showsMissedKey(line) && translatedKey && (
           <Field label={translatedKey.label}>{translatedKey.text}</Field>
+        )}
+        {line.partGateClosed && (
+          <Field label="Points">{partGateNote(line.partLabel)}</Field>
         )}
         {comment && <Field label="Comment">{comment}</Field>}
         {rubricRows.map((row) => (

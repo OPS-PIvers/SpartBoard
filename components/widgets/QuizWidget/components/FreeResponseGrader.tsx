@@ -1,8 +1,11 @@
+import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { Modal } from '@/components/common/Modal';
 import { useAllWindows } from '@/components/common/portalRoot';
+import { partGateNote, questionPartLabels } from '@/utils/quizPartGroups';
+import { isPartGateClosed } from '@/utils/quizCalcResponse';
 import { isTextEntryTarget } from '@/utils/domHelpers';
 import { promptLabel } from '@/utils/quizPromptText';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
@@ -66,6 +69,8 @@ import {
 } from '@/types';
 import { NOT_CHOSEN } from '@/types';
 import type { QuizSessionSection } from '@/types';
+import { isNotScoredFor } from '@/utils/quizSectionScoring';
+import { isTeacherScored } from '@/utils/quizTeacherScored';
 import { overAnsweredResponseSections } from '@/utils/quizSections';
 import {
   countedChoiceSections,
@@ -707,7 +712,9 @@ function buildQueue(
                     answeredAt: 0,
                   },
                   grade,
-                  ...(answered ? {} : { blank: true }),
+                  ...(answered || isTeacherScored(question)
+                    ? {}
+                    : { blank: true }),
                 },
               ]
             : [];
@@ -956,6 +963,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     () =>
       quiz.questions.filter(
         (q) =>
+          !liveResponses.some((r) => isNotScoredFor(r, q.id)) &&
           (isFreeResponseType(q.type) ||
             (q.type === 'FIB' &&
               liveResponses.some((r) =>
@@ -1263,6 +1271,15 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
           fibGrading
         ).pointsEarned
       : null;
+  const partQuestions = fibGrading?.questions ?? questions;
+  const gateClosed =
+    autoPoints === 0 &&
+    !savedGrade?.override &&
+    !!question &&
+    !!response &&
+    isPartGateClosed(question, response, partQuestions);
+  const partLabel =
+    question && questionPartLabels(partQuestions).get(question.id);
   const position = findPosition(
     traversal,
     questionIdx,
@@ -2319,6 +2336,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     <span className="flex flex-wrap items-center gap-2">
       <span>
         {tg('questionOf', { index: questionIdx + 1, total: questions.length })}
+        {partLabel && ` · ${partLabel}`}
       </span>
       {student && (
         <>
@@ -2345,8 +2363,10 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     !slotExcused &&
     !!target &&
     showPoints;
+  const noAnswerExpected = isTeacherScored(question) && !studentAnswer;
   const responseRowShown =
-    target?.kind === 'text' && (!!studentAnswer || !isPaperAnswer);
+    target?.kind === 'text' &&
+    (!!studentAnswer || (!isPaperAnswer && !noAnswerExpected));
   const gradedChip = headerScored && (
     <StatusBadge
       tone="success"
@@ -2894,7 +2914,8 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
             >
               {labels?.questionLabel ?? tg('questionLabel')}
               {!question.recording &&
-              !isFreeResponseType(question.type) ? null : (
+              (!isFreeResponseType(question.type) ||
+                isTeacherScored(question)) ? null : (
                 <>
                   <span className="text-slate-300">·</span>
                   {question.recording?.mode === 'whiteboard' ? (
@@ -2957,6 +2978,10 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
             {question.promptAudio && (
               <QuestionAudioButton audio={question.promptAudio} size="small" />
             )}
+            <PassageExcerpt
+              passageRef={question.passageRef}
+              stimuli={quiz.stimuli}
+            />
             <p className="text-sm font-semibold leading-snug text-slate-900">
               <PromptText text={promptLabel(question)} />
             </p>
@@ -3088,7 +3113,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                     view={mode === 'student' ? 'page' : 'question'}
                   />
                 )}
-                {!paperBubbleFix && (studentAnswer || !isPaperAnswer) && (
+                {!paperBubbleFix && responseRowShown && (
                   <div className="-mt-2 flex flex-wrap items-baseline gap-2">
                     <SectionLabel
                       as="h4"
@@ -3148,7 +3173,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   </ResponseQuotesFrame>
                 ) : isPaperAnswer ? null : (
                   <div className="rounded-lg border border-slate-200 bg-white p-5 text-sm italic text-slate-500">
-                    {tg('noTextAnswer')}
+                    {tg(noAnswerExpected ? 'teacherScored' : 'noTextAnswer')}
                   </div>
                 )}
                 {!paperBubbleFix && (studentAnswer || hasReplay) && (
@@ -3503,6 +3528,11 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                 </div>
                 <div className="ml-auto">{scoreCollapseButton}</div>
               </div>
+              {gateClosed && (
+                <p className="mt-1.5 text-sm text-slate-600">
+                  {partGateNote(partLabel)}
+                </p>
+              )}
               {pointsOutOfRange && (
                 <p className="mt-1.5 text-xs font-bold text-brand-red-dark">
                   {tg('errors.range', { max: maxPoints })}
@@ -3638,7 +3668,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
             </div>
           )}
 
-          {target && !isMedia && !autoTarget && (
+          {target && !isMedia && !autoTarget && !noAnswerExpected && (
             <div className="border-t border-slate-200 pt-3">
               <SectionLabel as="h4" size="sm" tracking="wider" space="md">
                 {tg('highlights', { count: draftAnnotations.length })}

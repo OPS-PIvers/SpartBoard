@@ -4,7 +4,14 @@ import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
 import { MathText } from '@/components/common/MathText';
 import { PromptText } from '@/components/common/PromptText';
 import { Check } from 'lucide-react';
-import { QuizLeaderboardEntry, QuizQuestion, QuizResponse } from '@/types';
+import {
+  QuizLeaderboardEntry,
+  QuizQuestion,
+  QuizResponse,
+  QuizStimulus,
+} from '@/types';
+import { resolveStimuli } from '@/utils/quizStimuli';
+import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { gradeAnswer } from '@/hooks/useQuizSession';
 import { buildDistribution } from '@/utils/answerDistribution';
 import { isCalcQuestion } from '@/utils/quizCalculated';
@@ -15,6 +22,7 @@ import { usePresentTheme } from './presentTheme';
 
 interface PresentPacedReviewProps {
   question: QuizQuestion;
+  stimuli?: QuizStimulus[];
   responses: QuizResponse[];
   revealed: boolean;
   standings: QuizLeaderboardEntry[];
@@ -27,6 +35,7 @@ interface PresentPacedReviewProps {
 
 export const PresentPacedReview: React.FC<PresentPacedReviewProps> = ({
   question,
+  stimuli,
   responses,
   revealed,
   standings,
@@ -48,6 +57,11 @@ export const PresentPacedReview: React.FC<PresentPacedReviewProps> = ({
 
   const questionAndBars = (
     <>
+      <PassageExcerpt
+        passageRef={question.passageRef}
+        stimuli={resolveStimuli(question.stimulusIds, stimuli)}
+        className="max-w-[70vw] max-h-[25vh] overflow-y-auto"
+      />
       <p
         className={`font-sans font-semibold max-w-[80vw] leading-snug ${t.strong}`}
         style={{ fontSize: 'clamp(1.2rem, 3.2vw, 3rem)', textWrap: 'balance' }}

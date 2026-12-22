@@ -1,3 +1,4 @@
+import { MIN_CATEGORIES, parseCategorizeAnswer } from './quizCategorize';
 import {
   calcFormulaProblem,
   calcModifiedProblem,
@@ -6,6 +7,8 @@ import {
 import {
   isFreeResponseType,
   type QuizBankSlot,
+  type QuizOrderEntry,
+  type QuizSection,
   type QuizQuestion,
   type VideoActivityClip,
   type VideoActivityNote,
@@ -15,16 +18,19 @@ import {
   multiAnswerCorrectOptions,
   multiAnswerOptions,
 } from './quizMultiAnswer';
+import { notScoredQuestionIds } from './quizSectionScoring';
 import { blankTypeProblem } from './quizBlankTypes';
 
 interface QuizCompletenessInput {
   title: string;
   questions: QuizQuestion[];
   bankSlots?: QuizBankSlot[];
+  order?: QuizOrderEntry[];
+  sections?: QuizSection[];
 }
 
 export const quizIncompleteReason = (
-  { title, questions, bankSlots = [] }: QuizCompletenessInput,
+  { title, questions, bankSlots = [], order, sections }: QuizCompletenessInput,
   isBank = false
 ): string | null => {
   if (!title.trim())
@@ -36,14 +42,17 @@ export const quizIncompleteReason = (
   );
   if (emptySlot)
     return `"${emptySlot.bankTitle}" draws 0 questions. Set how many to draw or remove the slot.`;
+  const unscored = notScoredQuestionIds({ order, sections });
   for (let i = 0; i < questions.length; i += 1) {
-    const q = questions[i];
+    const q = keyOptional(questions[i], unscored);
     if (!q.text.trim() && !q.promptAudio)
       return `Question ${i + 1}: text is required`;
     if (!isFreeResponseType(q.type) && !q.needsKey && !q.correctAnswer.trim())
       return `Question ${i + 1}: correct answer is required`;
     const maProblem = multiAnswerProblem(q);
     if (maProblem) return `Question ${i + 1}: ${maProblem}`;
+    const sortProblem = categorizeProblem(q);
+    if (sortProblem) return `Question ${i + 1}: ${sortProblem}`;
     const blankProblem = blankTypeProblem(q);
     if (blankProblem) return `Question ${i + 1}: ${blankProblem}`;
     const calcProblem =
@@ -57,15 +66,26 @@ export const quizIncompleteReason = (
   return null;
 };
 
-const questionKeyProblem = (questions: QuizQuestion[]): string | null => {
+const keyOptional = (
+  q: QuizQuestion,
+  unscored: ReadonlySet<string>
+): QuizQuestion =>
+  unscored.has(q.id) && !q.correctAnswer.trim() ? { ...q, needsKey: true } : q;
+
+const questionKeyProblem = (
+  questions: QuizQuestion[],
+  unscored: ReadonlySet<string>
+): string | null => {
   for (let i = 0; i < questions.length; i += 1) {
-    const q = questions[i];
+    const q = keyOptional(questions[i], unscored);
     if (!q.text.trim() && !q.promptAudio)
       return `question ${i + 1} has no text`;
     if (!isFreeResponseType(q.type) && !q.needsKey && !q.correctAnswer.trim())
       return `question ${i + 1} has no correct answer`;
     const maProblem = multiAnswerProblem(q);
     if (maProblem) return `question ${i + 1}: ${maProblem}`;
+    const sortProblem = categorizeProblem(q);
+    if (sortProblem) return `question ${i + 1}: ${sortProblem}`;
     const blankProblem = blankTypeProblem(q);
     if (blankProblem) return `question ${i + 1}: ${blankProblem}`;
     const calcProblem =
@@ -76,6 +96,35 @@ const questionKeyProblem = (questions: QuizQuestion[]): string | null => {
         : null;
     if (calcProblem) return `question ${i + 1}: ${calcProblem}`;
   }
+  return null;
+};
+
+const looseKey = (text: string): string =>
+  text.toLowerCase().replace(/\s+/g, '');
+
+export const categorizeAssignBlocker = (
+  questions: QuizQuestion[]
+): string | null => {
+  for (let i = 0; i < questions.length; i += 1) {
+    const problem = categorizeProblem(questions[i]);
+    if (problem) return `question ${i + 1}: ${problem}`;
+  }
+  return null;
+};
+
+const categorizeProblem = (q: QuizQuestion): string | null => {
+  if (q.type !== 'Categorize') return null;
+  const names = (q.categories ?? []).map((c) => c.trim());
+  if (names.length < MIN_CATEGORIES) return 'add at least two categories';
+  if (names.some((c) => !c)) return 'name every category';
+  if (new Set(names.map(looseKey)).size !== names.length)
+    return 'give each category a different name';
+  const pairs = parseCategorizeAnswer(q.correctAnswer);
+  if (!q.needsKey && pairs.every((p) => !p.category))
+    return 'put at least one card in a category';
+  const cards = pairs.map((p) => looseKey(p.card));
+  if (new Set(cards).size !== cards.length)
+    return 'give each card different text';
   return null;
 };
 
@@ -157,10 +206,15 @@ export const videoActivityIncompleteReason = ({
 export const quizAssignBlocker = ({
   questions,
   bankSlots = [],
-}: Pick<QuizCompletenessInput, 'questions' | 'bankSlots'>): string | null => {
+  order,
+  sections,
+}: Omit<QuizCompletenessInput, 'title'>): string | null => {
   if (questions.length === 0 && bankSlots.length === 0)
     return 'it has no questions';
-  return questionKeyProblem(questions);
+  return questionKeyProblem(
+    questions,
+    notScoredQuestionIds({ order, sections })
+  );
 };
 
 export const videoActivityAssignBlocker = ({

@@ -7,6 +7,7 @@ import {
   getDocs,
   onSnapshot,
   runTransaction,
+  updateDoc,
   writeBatch,
 } from 'firebase/firestore';
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
@@ -24,6 +25,7 @@ import type { QuizData, QuizResponse, WrittenAnswerGrade } from '@/types';
 
 const DELETE_FIELD_SENTINEL = Symbol('test:deleteField()');
 vi.mock('firebase/firestore', () => ({
+  FieldValue: class {},
   arrayUnion: vi.fn((...v: unknown[]) => ({ __arrayUnion: v })),
   collection: vi.fn(),
   deleteField: vi.fn(() => DELETE_FIELD_SENTINEL),
@@ -411,7 +413,7 @@ describe('rescoring writers write the grade doc beside the response', () => {
     };
     await applySectionCounts({
       sessionId: ASSIGNMENT_ID,
-      changes: new Map([['sec', 1]]),
+      changes: new Map([['sec', { chooseCount: 1 }]]),
       quiz: quizData,
     });
     const response = last('update', `${RESPONSES}/k1`);
@@ -420,6 +422,70 @@ describe('rescoring writers write the grade doc beside the response', () => {
       score: response?.score,
       attempt: 2,
     });
+  });
+
+  it('marking a section not scored drops its points and verdicts', async () => {
+    docs[`${RESPONSES}/k1`] = completed({
+      score: 50,
+      answers: [
+        { questionId: 'q0', answer: 'a', answeredAt: 1, isCorrect: true },
+        { questionId: 'q1', answer: 'a', answeredAt: 2, isCorrect: false },
+      ],
+    });
+    docs[SESSION] = {
+      ...docs[SESSION],
+      sections: [{ id: 'sec', title: 'Part B', questionIds: ['q1'] }],
+    };
+    await applySectionCounts({
+      sessionId: ASSIGNMENT_ID,
+      changes: new Map([['sec', { notScored: true, awardPoints: 2 }]]),
+      quiz: quizData,
+    });
+    const response = last('update', `${RESPONSES}/k1`);
+    expect(response).toMatchObject({
+      score: 100,
+      scorePoints: { earned: 3, possible: 3, attempt: 2 },
+    });
+    expect(
+      (response?.answers as QuizResponse['answers']).map((a) => a.isCorrect)
+    ).toEqual([true, undefined]);
+    expect(last('set', `${GRADES}/k1`)).toMatchObject({
+      score: 100,
+      isCorrect: { q0: true },
+    });
+    expect(updateDoc).toHaveBeenCalledWith(SESSION, {
+      sections: [
+        {
+          id: 'sec',
+          title: 'Part B',
+          questionIds: ['q1'],
+          notScored: true,
+          awardPoints: 2,
+        },
+      ],
+    });
+  });
+
+  it('scoring a section again restores a published score that had none', async () => {
+    const sections = [
+      { id: 'sec', title: 'All', questionIds: ['q0', 'q1'], notScored: true },
+    ];
+    docs[`${RESPONSES}/k1`] = completed();
+    docs[SESSION] = { ...docs[SESSION], sections };
+    docs[`users/${TEACHER_UID}/quiz_assignments/${ASSIGNMENT_ID}`] = {
+      scoreVisibility: 'score-and-responses',
+    };
+    (updateDoc as Mock).mockImplementation((ref: string, data: object) => {
+      docs[ref] = { ...docs[ref], ...data };
+      return Promise.resolve();
+    });
+    await applySectionCounts({
+      sessionId: ASSIGNMENT_ID,
+      changes: new Map([['sec', { notScored: false, awardPoints: 0 }]]),
+      quiz: quizData,
+    });
+    expect(last('update', `${RESPONSES}/k1`)?.score).toBe(50);
+    expect(last('set', `${GRADES}/k1`)?.score).toBe(50);
   });
 
   it('saving counted choices rescores both docs and keeps verdicts off both when the response had none', async () => {

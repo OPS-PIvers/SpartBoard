@@ -28,6 +28,7 @@ import type {
 } from '@/types';
 import { Z_INDEX } from '@/config/zIndex';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import { questionPartLabels } from '@/utils/quizPartGroups';
 import { NUDGE_NOTE_IDS, NUDGE_NOTE_TEXT } from '@/utils/quizNudgeNotes';
 import { useDashboard } from '@/context/useDashboard';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -583,6 +584,9 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
   const prev = index > 0 ? students[index - 1] : undefined;
   const next =
     index >= 0 && index < students.length - 1 ? students[index + 1] : undefined;
+  const placedPart = questionId
+    ? questionPartLabels(session.publicQuestions ?? []).get(questionId)
+    : undefined;
   const gone = !student || !mirrorResponse || !placed;
 
   return (
@@ -616,7 +620,10 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
                       {student.name}
                     </span>
                     {placed.questionNumber != null && (
-                      <span>Question {placed.questionNumber}</span>
+                      <span>
+                        Question {placed.questionNumber}
+                        {placedPart && ` ${placedPart}`}
+                      </span>
                     )}
                     {shotAt != null && (
                       <span>{new Date(shotAt).toLocaleString()}</span>

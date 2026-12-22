@@ -1,4 +1,6 @@
 import type {
+  QuizPassage,
+  QuizPassageRef,
   QuizQuestion,
   PaperSheetStimulus,
   QuizStimulus,
@@ -8,10 +10,12 @@ import { parseWordBank, wordBankColumns } from './quizWordBank';
 import { withPaperBlankStimuli } from './paperBlankChoices';
 import { paperPrintWords, type PaperPrintWords } from './paperPrintWords';
 import { stimulusDocFileId } from './quizStimuli';
+import { passageExcerptHtml } from './quizPassagePrint';
 
 export { stimulusDocFileId };
 
 export type PaperTestStimulus =
+  | { kind: 'passage'; title?: string; passage: QuizPassage }
   | { kind: 'text'; title?: string; text: string }
   | {
       kind: 'word-bank';
@@ -87,6 +91,8 @@ export function paperTestStimulus(
   const withTitle = title ? { title } : {};
   switch (s.type) {
     case 'text': {
+      if (s.passage)
+        return { kind: 'passage', ...withTitle, passage: s.passage };
       const text = s.text?.trim();
       return text ? { kind: 'text', ...withTitle, text } : null;
     }
@@ -131,6 +137,7 @@ export interface PrintedQuestionRef {
 }
 
 export interface PrintedQuestionStimuli {
+  excerpt?: string;
   stimuli?: PaperTestStimulus[];
   resources?: string[];
 }
@@ -167,7 +174,10 @@ export function resourceLetter(index: number): string {
 
 export function attachPaperTestStimuli(
   printed: readonly PrintedQuestionRef[],
-  questionsById: ReadonlyMap<string, Pick<QuizQuestion, 'id' | 'stimulusIds'>>,
+  questionsById: ReadonlyMap<
+    string,
+    Pick<QuizQuestion, 'id' | 'stimulusIds' | 'passageRef'>
+  >,
   stimuli: readonly QuizStimulus[],
   files: PaperTestStimulusFiles,
   forceResource?: ReadonlySet<string>,
@@ -217,8 +227,14 @@ export function attachPaperTestStimuli(
       }
       refs.push(letter);
     }
-    if (inQuestion.length || refs.length)
+    const q = questionsById.get(p.questionId);
+    const excerpt = passageExcerptHtml(
+      q?.passageRef,
+      stimuli.filter((s) => q?.stimulusIds?.includes(s.id))
+    );
+    if (inQuestion.length || refs.length || excerpt)
       questions.set(p.questionId, {
+        ...(excerpt ? { excerpt } : {}),
         ...(inQuestion.length ? { stimuli: inQuestion } : {}),
         ...(refs.length ? { resources: refs } : {}),
       });
@@ -229,9 +245,20 @@ export function attachPaperTestStimuli(
 export const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null;
 
+const readPassageRef = (v: unknown): QuizPassageRef | undefined =>
+  isRecord(v) &&
+  typeof v.stimulusId === 'string' &&
+  typeof v.from === 'number' &&
+  typeof v.to === 'number'
+    ? { stimulusId: v.stimulusId, from: v.from, to: v.to }
+    : undefined;
+
 export interface TeammateQuizStimuli {
   stimuli: QuizStimulus[];
-  questionsById: Map<string, Pick<QuizQuestion, 'id' | 'stimulusIds'>>;
+  questionsById: Map<
+    string,
+    Pick<QuizQuestion, 'id' | 'stimulusIds' | 'passageRef'>
+  >;
 }
 
 export function teammateBoxImages(
@@ -310,7 +337,7 @@ export function teammateQuizStimuli(
   );
   const questionsById = new Map<
     string,
-    Pick<QuizQuestion, 'id' | 'stimulusIds'>
+    Pick<QuizQuestion, 'id' | 'stimulusIds' | 'passageRef'>
   >();
   const banks: QuizStimulus[] = [];
   for (const q of quiz?.questions ?? []) {
@@ -322,7 +349,13 @@ export function teammateQuizStimuli(
       banks.push(bank);
       ids.push(bank.id);
     }
-    if (ids.length) questionsById.set(q.id, { id: q.id, stimulusIds: ids });
+    const passageRef = readPassageRef(q.passageRef);
+    if (ids.length)
+      questionsById.set(q.id, {
+        id: q.id,
+        stimulusIds: ids,
+        ...(passageRef ? { passageRef } : {}),
+      });
   }
   const used = new Set(
     [...questionsById.values()].flatMap((q) => q.stimulusIds ?? [])

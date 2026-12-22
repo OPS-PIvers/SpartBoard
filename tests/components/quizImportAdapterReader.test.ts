@@ -118,6 +118,21 @@ describe('quiz import reader selection', () => {
     expect(result.data.title).toBe('ai');
   });
 
+  it('asks for structure only when the feature is on', async () => {
+    vi.mocked(readQuizDocument).mockResolvedValue(extracted('plain'));
+    const structureOf = async (over: Record<string, unknown>) => {
+      await adapter(over).parse(source);
+      return vi.mocked(readQuizDocument).mock.lastCall?.[1];
+    };
+    expect(await structureOf({})).not.toHaveProperty('structure');
+    expect(await structureOf({ importStructure: false })).not.toHaveProperty(
+      'structure'
+    );
+    expect(await structureOf({ importStructure: true })).toMatchObject({
+      structure: true,
+    });
+  });
+
   it('falls back to the browser reader when the AI call fails', async () => {
     vi.mocked(readQuizDocumentWithAi).mockRejectedValue(
       new Error('unavailable')

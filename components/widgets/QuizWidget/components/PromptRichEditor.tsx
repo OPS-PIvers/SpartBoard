@@ -20,6 +20,7 @@ import {
   readPromptEditor,
   restoreMarkBefore,
 } from '@/utils/promptEditorDom';
+import { splitPastedParagraphs } from '@/utils/quizPassage';
 import { type TourAnchorAttrs, tourTypeAttr } from '@/config/tourAnchors';
 import type { SharedEditorTourType } from './stimulusTourType';
 
@@ -41,6 +42,41 @@ interface PromptRichEditorProps {
   ariaLabel?: string;
   toolbarEnd?: React.ReactElement[];
   footer?: React.ReactNode;
+  inlineOnly?: boolean;
+  onPasteParagraphs?: (paragraphs: string[]) => void;
+}
+
+function splitAround(
+  editor: HTMLElement,
+  range: Range | null,
+  paragraphs: readonly string[]
+): string[] {
+  const half = (side: 'before' | 'after') => {
+    const part = editor.ownerDocument.createRange();
+    part.selectNodeContents(editor);
+    if (range && side === 'before') {
+      part.setEnd(range.startContainer, range.startOffset);
+    } else if (range) {
+      part.setStart(range.endContainer, range.endOffset);
+    } else if (side === 'after') {
+      part.collapse(false);
+    }
+    const box = editor.ownerDocument.createElement('div');
+    box.appendChild(part.cloneContents());
+    return box;
+  };
+  const join = (side: 'before' | 'after', text: string) => {
+    const box = half(side);
+    const blocks = box.querySelectorAll('p, div, li');
+    const host = blocks[side === 'before' ? blocks.length - 1 : 0] ?? box;
+    if (side === 'before') host.append(text);
+    else host.prepend(text);
+    return readPromptEditor(box);
+  };
+  const last = paragraphs.length - 1;
+  return paragraphs.map((text, i) =>
+    i === 0 ? join('before', text) : i === last ? join('after', text) : text
+  );
 }
 
 function selectionIn(editor: HTMLElement): Range | null {
@@ -132,6 +168,8 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
   ariaLabel = 'Question prompt',
   toolbarEnd,
   footer,
+  inlineOnly = false,
+  onPasteParagraphs,
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
   const renderedRef = useRef<string | null>(null);
@@ -266,7 +304,20 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
     e.preventDefault();
     if (readOnly) return;
     const text = e.clipboardData.getData('text/plain');
-    if (text) document.execCommand('insertText', false, text);
+    if (!text) return;
+    const paragraphs = onPasteParagraphs ? splitPastedParagraphs(text) : [];
+    const editor = editorRef.current;
+    if (onPasteParagraphs && editor && paragraphs.length > 1) {
+      const split = splitAround(editor, selectionIn(editor), paragraphs);
+      renderedRef.current = null;
+      onPasteParagraphs(split);
+      return;
+    }
+    document.execCommand(
+      'insertText',
+      false,
+      onPasteParagraphs ? (paragraphs[0] ?? text) : text
+    );
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -286,13 +337,13 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
   };
 
   return (
-    <div className="rounded-lg border border-slate-300 bg-white focus-within:border-brand-blue-primary focus-within:ring-2 focus-within:ring-brand-blue-primary/40">
+    <div className="group/prompt rounded-lg border border-slate-300 bg-white focus-within:border-brand-blue-primary focus-within:ring-2 focus-within:ring-brand-blue-primary/40">
       <div
         role="toolbar"
         aria-label="Prompt formatting"
-        className="flex flex-wrap items-center gap-0.5 border-b border-slate-200 px-1.5 py-0.5"
+        className={`${inlineOnly ? 'hidden group-focus-within/prompt:flex' : 'flex'} flex-wrap items-center gap-0.5 border-b border-slate-200 px-1.5 py-0.5`}
       >
-        {TOOLS.map((tool, i) => {
+        {(inlineOnly ? TOOLS.slice(0, 3) : TOOLS).map((tool, i) => {
           const Icon = tool.icon;
           const on = active.has(tool.id);
           return (
@@ -344,7 +395,7 @@ export const PromptRichEditor: React.FC<PromptRichEditorProps> = ({
           onFocus={() =>
             document.execCommand('defaultParagraphSeparator', false, 'p')
           }
-          className="rich-text-content min-h-[4.75rem] max-h-[60vh] resize-y overflow-y-auto whitespace-pre-wrap wrap-break-word px-3 py-2 text-sm text-slate-900 focus:outline-hidden"
+          className={`rich-text-content ${inlineOnly ? 'min-h-[2.5rem]' : 'min-h-[4.75rem]'} max-h-[60vh] resize-y overflow-y-auto whitespace-pre-wrap wrap-break-word px-3 py-2 text-sm text-slate-900 focus:outline-hidden`}
           {...anchor}
         />
         {value === '' && placeholder && (
