@@ -345,40 +345,42 @@ export const StudentAnswerLine: React.FC<{
           paddingLeft: 'min(24px, 6cqmin)',
         }}
       >
-        <Field label="Answer">
-          {orderSpots ? (
-            <OrderingAnswer
-              given={orderSpots.given}
-              expected={orderSpots.expected}
-              pictures={line.pictures ?? NO_PICTURES}
-            />
-          ) : answer ? (
-            <AnswerPictureText
-              text={answer}
-              pictures={line.pictures ?? NO_PICTURES}
-              showLabel
-              size={PICTURE_SIZE}
-            />
-          ) : (
-            <span className="italic text-brand-gray-primary">
-              {line.mark === 'notChosen' ? 'Not chosen' : 'No answer'}
-            </span>
-          )}
-          {dictated && !!answer && (
-            <span
-              className="inline-flex items-center align-middle rounded-sm bg-brand-gray-lightest font-sans font-semibold text-brand-gray-dark"
-              style={{
-                ...SMALL_TEXT,
-                gap: 'min(3px, 0.8cqmin)',
-                padding: '0 min(4px, 1cqmin)',
-                marginLeft: 'min(6px, 1.5cqmin)',
-              }}
-            >
-              <Mic aria-hidden style={SMALL_ICON} />
-              Dictated
-            </span>
-          )}
-        </Field>
+        {!line.teacherScored && (
+          <Field label="Answer">
+            {orderSpots ? (
+              <OrderingAnswer
+                given={orderSpots.given}
+                expected={orderSpots.expected}
+                pictures={line.pictures ?? NO_PICTURES}
+              />
+            ) : answer ? (
+              <AnswerPictureText
+                text={answer}
+                pictures={line.pictures ?? NO_PICTURES}
+                showLabel
+                size={PICTURE_SIZE}
+              />
+            ) : (
+              <span className="italic text-brand-gray-primary">
+                {line.mark === 'notChosen' ? 'Not chosen' : 'No answer'}
+              </span>
+            )}
+            {dictated && !!answer && (
+              <span
+                className="inline-flex items-center align-middle rounded-sm bg-brand-gray-lightest font-sans font-semibold text-brand-gray-dark"
+                style={{
+                  ...SMALL_TEXT,
+                  gap: 'min(3px, 0.8cqmin)',
+                  padding: '0 min(4px, 1cqmin)',
+                  marginLeft: 'min(6px, 1.5cqmin)',
+                }}
+              >
+                <Mic aria-hidden style={SMALL_ICON} />
+                Dictated
+              </span>
+            )}
+          </Field>
+        )}
         {!orderSpots && showsMissedKey(line) && (
           <Field label="Correct answer">
             <AnswerPictureText

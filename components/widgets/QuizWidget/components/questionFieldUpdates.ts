@@ -86,6 +86,7 @@ export function questionTypeChangeUpdates(
   const droppingRecording = mediaResponseAllowed && !isWritten && !!q.recording;
   return {
     type: nextType,
+    teacherScored: undefined,
     incorrectAnswers: nextType === 'MC' || nextType === 'MA' ? ['', ''] : [],
     alternateAnswers: undefined,
     blankAlternates: undefined,
@@ -127,5 +128,39 @@ export function questionTypeChangeUpdates(
           timeLimit: q.recording?.priorTimeLimit ?? q.timeLimit,
         }
       : {}),
+  };
+}
+
+export function teacherScoredUpdates(
+  q: QuizQuestion,
+  stashedPoints?: number
+): Partial<QuizQuestion> {
+  return {
+    ...questionTypeChangeUpdates(q, 'free-response', {
+      mediaResponseAllowed: true,
+      stashedPoints,
+    }),
+    teacherScored: true,
+    timeLimit: 0,
+    recording: undefined,
+    placeholder: undefined,
+    minWords: undefined,
+    maxWords: undefined,
+    enforceWordLimit: undefined,
+    noSpellCheck: undefined,
+    answerKeyboard: undefined,
+  };
+}
+
+export function teacherScoredQuestion(): QuizQuestion {
+  return {
+    id: crypto.randomUUID(),
+    timeLimit: 0,
+    text: '',
+    type: 'free-response',
+    teacherScored: true,
+    correctAnswer: '',
+    incorrectAnswers: [],
+    points: 1,
   };
 }

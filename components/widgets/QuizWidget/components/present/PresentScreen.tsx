@@ -1,3 +1,4 @@
+import { withoutNotScoredReveals } from '@/utils/quizSectionScoring';
 import React, { useState } from 'react';
 import {
   QuizLeaderboardEntry,
@@ -80,7 +81,7 @@ export const PresentScreen: React.FC<PresentScreenProps> = ({
   const revealed =
     (session.showCorrectOnBoard ?? false) &&
     !!currentQ &&
-    !!session.revealedAnswers?.[currentQ.id];
+    !!withoutNotScoredReveals(session).revealedAnswers?.[currentQ.id];
 
   const onBoard = !!gameBoard && session.status === 'active';
   let body: React.ReactNode;

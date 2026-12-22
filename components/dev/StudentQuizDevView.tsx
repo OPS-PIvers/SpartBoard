@@ -1,3 +1,7 @@
+import {
+  sectionScoringResponses,
+  sectionScoringSession,
+} from './sectionScoringMocks';
 import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
 import React, { useMemo } from 'react';
 import {
@@ -506,33 +510,38 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
                                     ? makeStructuredPassageQuizSession()
                                     : state === 'sq-passage-tools'
                                       ? makePassageToolsQuizSession()
-                                      : state === 'sq-choose-n'
-                                        ? chooseNSession()
-                                        : state === 'sq-cross-out'
-                                          ? {
-                                              ...makeTimedQuizSession('active'),
-                                              allowCrossOut: true,
-                                            }
-                                          : state === 'sq-fullscreen'
+                                      : state === 'sq-section-scoring' ||
+                                          state === 'sq-not-scored'
+                                        ? sectionScoringSession('active')
+                                        : state === 'sq-choose-n'
+                                          ? chooseNSession()
+                                          : state === 'sq-cross-out'
                                             ? {
                                                 ...makeTimedQuizSession(
                                                   'active'
                                                 ),
-                                                tabAwayLimitSeconds: 30,
-                                                tabAwayAutoSubmit: true,
+                                                allowCrossOut: true,
                                               }
-                                            : state === 'sq-modified'
-                                              ? modifiedSession()
-                                              : state === 'sq-review-blank'
-                                                ? {
-                                                    ...makeTimedQuizSession(
-                                                      'active'
-                                                    ),
-                                                    reviewStep: true,
-                                                  }
-                                                : makeTimedQuizSession(
+                                            : state === 'sq-fullscreen'
+                                              ? {
+                                                  ...makeTimedQuizSession(
                                                     'active'
                                                   ),
+                                                  tabAwayLimitSeconds: 30,
+                                                  tabAwayAutoSubmit: true,
+                                                }
+                                              : state === 'sq-modified'
+                                                ? modifiedSession()
+                                                : state === 'sq-review-blank'
+                                                  ? {
+                                                      ...makeTimedQuizSession(
+                                                        'active'
+                                                      ),
+                                                      reviewStep: true,
+                                                    }
+                                                  : makeTimedQuizSession(
+                                                      'active'
+                                                    ),
     [state]
   );
   const session = useMemo(
@@ -681,6 +690,34 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
       />
     );
   }
+  if (state === 'sq-section-results') {
+    const [first] = sectionScoringResponses();
+    return (
+      <PublishedScoreReview
+        key={state}
+        session={{
+          ...sectionScoringSession('ended'),
+          scoreVisibility: 'score-responses-and-answers',
+        }}
+        myResponse={{
+          ...first,
+          score: 90,
+          scorePoints: { earned: 9, possible: 10, attempt: 1 },
+          answers: first.answers.map((a) =>
+            a.questionId === 'ss-main' || a.questionId === 'ss-word'
+              ? { ...a, isCorrect: true, earnedPoints: 1, possiblePoints: 1 }
+              : a
+          ),
+        }}
+        visibility="score-responses-and-answers"
+        revealedAnswers={{
+          'ss-main': 'To light the lamp',
+          'ss-word': 'Not moving',
+        }}
+        pin=""
+      />
+    );
+  }
   if (state === 'sq-stop-wait' || state === 'sq-stop-open') {
     return (
       <QuizStopScreen
@@ -732,12 +769,17 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
       ? { ...timedResponse, unlocked: true, unlockKind: 'reopen' as const }
       : state === 'sq-unlocked'
         ? { ...timedResponse, unlocked: true }
-        : state === 'sq-review-blank'
+        : state === 'sq-not-scored'
           ? {
               ...timedResponse,
-              answers: [{ questionId: 'q2', answer: '1/2', answeredAt: 0 }],
+              answers: sectionScoringResponses()[0].answers.slice(0, 2),
             }
-          : timedResponse;
+          : state === 'sq-review-blank'
+            ? {
+                ...timedResponse,
+                answers: [{ questionId: 'q2', answer: '1/2', answeredAt: 0 }],
+              }
+            : timedResponse;
   return (
     <div className="h-full overflow-y-auto">
       {state === 'sq-fullscreen' && (

@@ -146,6 +146,7 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-editor.ai-count-inc': 'quiz-editor.draft-ai:quiz',
       'quiz-editor.ai-attach-file': 'quiz-editor.draft-ai:quiz',
       'quiz-editor.add-blank': 'quiz-editor.add-menu:quiz',
+      'quiz-editor.add-teacher-scored': 'quiz-editor.add-menu:quiz',
       'quiz-editor.add-section': 'quiz-editor.add-menu:quiz',
       'quiz-editor.add-from-bank': 'quiz-editor.add-menu:quiz',
       'quiz-editor.bulk-tag': 'quiz-editor.question-select:quiz',
@@ -492,6 +493,7 @@ export const SURFACES: TourSurfaceMap = {
       `${C}results/StudentAnswerLine.tsx`,
       `${C}results/CountedChoicesPicker.tsx`,
       `${C}results/UploadStudentAudioButton.tsx`,
+      `${C}results/TeacherScoreGrid.tsx`,
     ],
   },
   'quiz.monitor': {

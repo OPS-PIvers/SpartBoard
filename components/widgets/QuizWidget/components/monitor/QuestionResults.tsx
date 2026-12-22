@@ -1,3 +1,5 @@
+import { isTeacherScored } from '@/utils/quizTeacherScored';
+import { sectionOfQuestion } from '@/utils/quizSections';
 import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { resolveStimuli } from '@/utils/quizStimuli';
 import { questionForResponse } from '@/utils/quizCalcResponse';
@@ -126,6 +128,7 @@ export const QuestionResults: React.FC<QuestionResultsProps> = ({
       answered: responses.filter((r) =>
         r.answers.some((a) => a.questionId === q.id)
       ).length,
+      ...(isTeacherScored(q) ? { detail: 'You score this one' } : {}),
     }))}
     onOpen={onOpenQuestion}
   />
@@ -137,6 +140,8 @@ export const ItemDetailView: React.FC<{
   totalAnswered: number;
   rows: readonly DistributionBarRow[];
   live: boolean;
+  notScored?: boolean;
+  noCount?: boolean;
   noDistribution?: React.ReactNode;
   renderLabel?: (label: string) => React.ReactNode;
   correctLabel?: string;
@@ -146,6 +151,8 @@ export const ItemDetailView: React.FC<{
   totalAnswered,
   rows,
   live,
+  notScored = false,
+  noCount = false,
   noDistribution,
   renderLabel,
   correctLabel,
@@ -164,7 +171,8 @@ export const ItemDetailView: React.FC<{
           fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
-        {heading} · {totalAnswered} answered
+        {heading}
+        {!noCount && ` · ${totalAnswered} answered`}
       </SectionLabel>
       <p
         className="font-sans font-semibold text-brand-blue-dark"
@@ -182,7 +190,7 @@ export const ItemDetailView: React.FC<{
         <AnswerDistributionBars
           rows={rows}
           total={totalAnswered}
-          showCorrect={!live}
+          showCorrect={!live && !notScored}
           renderLabel={renderLabel}
           correctLabel={correctLabel}
         />
@@ -197,7 +205,7 @@ export const ItemDetailView: React.FC<{
         </p>
       ))}
 
-    {live && (
+    {live && !notScored && (
       <p
         className="inline-flex items-center text-brand-gray-primary"
         style={{
@@ -231,6 +239,9 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
   fibGrading,
 }) => {
   const live = session.status !== 'ended';
+  const teacherScored = isTeacherScored(question);
+  const notScored =
+    sectionOfQuestion(session.sections, question.id)?.notScored === true;
   const localesByAnswer = new Map<string, Set<string>>();
   for (const r of responses) {
     const ans = r.answers.find((a) => a.questionId === question.id);
@@ -284,7 +295,9 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
         text={promptLabel(question)}
         totalAnswered={totalAnswered}
         rows={rows}
-        live={live}
+        live={live && !teacherScored}
+        notScored={notScored}
+        noCount={teacherScored}
         renderLabel={
           pictures.size > 0
             ? (label) => (
@@ -306,8 +319,9 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
                   'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
               }}
             >
-              {totalAnswered} response{totalAnswered === 1 ? '' : 's'}. Grade
-              them in results.
+              {teacherScored
+                ? 'You score this one in results.'
+                : `${totalAnswered} response${totalAnswered === 1 ? '' : 's'}. ${notScored ? 'Read' : 'Grade'} them in results.`}
             </p>
           )
         }

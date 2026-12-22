@@ -106,4 +106,77 @@ describe('Quiz editor sections', () => {
     fireEvent.change(first, { target: { value: 'Reading' } });
     expect(pane.getByDisplayValue('Reading')).toBeTruthy();
   });
+
+  it('offers section scoring only with the flag', () => {
+    render(
+      <QuizEditorModal isOpen quiz={quiz} onClose={vi.fn()} onSave={vi.fn()} />
+    );
+    expect(
+      within(screen.getByTestId('context-pane')).queryByLabelText('Scoring')
+    ).toBeNull();
+  });
+
+  it('marks a section not scored and gives points for submitting', () => {
+    features.add('quiz-section-scoring');
+    render(
+      <QuizEditorModal isOpen quiz={quiz} onClose={vi.fn()} onSave={vi.fn()} />
+    );
+    const pane = within(screen.getByTestId('context-pane'));
+    fireEvent.change(pane.getAllByLabelText('Scoring')[0], {
+      target: { value: 'off' },
+    });
+    const award = pane.getByLabelText<HTMLInputElement>(
+      'Points for everyone who submits'
+    );
+    fireEvent.change(award, { target: { value: '2' } });
+    fireEvent.blur(award);
+    expect(award.value).toBe('2');
+    fireEvent.change(pane.getAllByLabelText('Scoring')[0], {
+      target: { value: 'on' },
+    });
+    fireEvent.change(pane.getAllByLabelText('Scoring')[0], {
+      target: { value: 'off' },
+    });
+    expect(
+      pane.getByLabelText<HTMLInputElement>('Points for everyone who submits')
+        .value
+    ).toBe('0');
+  });
+
+  it('keeps a not-scored section editable and quiet about keys without the flag', () => {
+    render(
+      <QuizEditorModal
+        isOpen
+        quiz={{
+          ...quiz,
+          questions: quiz.questions.map((q) => ({
+            ...q,
+            type: 'MC' as const,
+            needsKey: true,
+            incorrectAnswers: ['a', 'b'],
+          })),
+          sections: [
+            { id: 's1', title: 'Part 1' },
+            { id: 's2', title: 'Part 2', notScored: true, awardPoints: 2 },
+          ],
+        }}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+    const pane = within(screen.getByTestId('context-pane'));
+    expect(pane.getAllByLabelText('Scoring')).toHaveLength(1);
+    expect(pane.getAllByText('Needs answer')).toHaveLength(1);
+  });
+
+  it('adds a teacher scored question from the Add menu', () => {
+    features.add('quiz-teacher-scored-items');
+    render(
+      <QuizEditorModal isOpen quiz={quiz} onClose={vi.fn()} onSave={vi.fn()} />
+    );
+    const pane = within(screen.getByTestId('context-pane'));
+    fireEvent.click(pane.getByRole('button', { name: 'More ways to add' }));
+    fireEvent.click(screen.getByText('Teacher scored question'));
+    expect(pane.getByText('Teacher')).toBeTruthy();
+  });
 });

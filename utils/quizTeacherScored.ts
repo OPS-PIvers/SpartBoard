@@ -14,6 +14,23 @@ export function isTeacherScored(question: ScorableQuestion): boolean {
   return question.type === 'free-response' && question.teacherScored === true;
 }
 
+export function answeredElsewhereIds(
+  session:
+    | {
+        paperWrittenQuestionIds?: readonly string[];
+        publicQuestions?: readonly (ScorableQuestion & { id: string })[];
+      }
+    | null
+    | undefined
+): string[] {
+  return [
+    ...(session?.paperWrittenQuestionIds ?? []),
+    ...(session?.publicQuestions ?? [])
+      .filter(isTeacherScored)
+      .map((q) => q.id),
+  ];
+}
+
 interface ScoredResponse {
   grading?: Record<string, unknown>;
   status?: string;

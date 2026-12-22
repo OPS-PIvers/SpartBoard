@@ -48,6 +48,11 @@ import { StudentQuizDevView } from './StudentQuizDevView';
 import { FinalScoreOverlaySourceContext } from '@/hooks/gradebook/useFinalScoreOverlay';
 import { makeRetakeOverlay } from './finalScoreMocks';
 import {
+  sectionScoringQuiz,
+  sectionScoringResponses,
+  sectionScoringSession,
+} from './sectionScoringMocks';
+import {
   VIEWS,
   STATES,
   type ViewKey,
@@ -250,6 +255,25 @@ const ChooseNResultsDev: React.FC = () => {
   );
 };
 
+const SectionScoringResultsDev: React.FC = () => {
+  const [session] = useState(() => sectionScoringSession('ended'));
+  const [responses] = useState(() =>
+    withNotChosen(sectionScoringResponses(), session.sections)
+  );
+  return (
+    <QuizResults
+      quiz={sectionScoringQuiz()}
+      responses={responses}
+      config={makeQuizConfig()}
+      session={session}
+      onBack={() => undefined}
+      onSubmitStudent={noop}
+      studentResultsActions={HARNESS_RESULTS_ACTIONS}
+      onPublishScores={() => undefined}
+    />
+  );
+};
+
 const QuizMonitorDev: React.FC<
   Omit<
     React.ComponentProps<typeof QuizLiveMonitor>,
@@ -443,6 +467,25 @@ export const SessionView: React.FC<{
       ? (state as VaStudentStateKey)
       : 'vs-today';
     return <VaStudentAnswerDevView state={vaState} />;
+  }
+
+  if (view === 'quiz-monitor' && state === 'section-scoring') {
+    const session = sectionScoringSession('ended');
+    return (
+      <QuizMonitorDev
+        session={session}
+        quizData={sectionScoringQuiz()}
+        responses={withNotChosen(sectionScoringResponses(), session.sections)}
+        responsesLoaded
+        assessmentOnly
+        hideLiveScoreboard
+        onSubmitForStudent={noop}
+        rosters={[makeQuizMonitorRoster()]}
+        onAdvance={noop}
+        onEnd={noop}
+        onBack={() => undefined}
+      />
+    );
   }
 
   if (view === 'quiz-monitor') {
@@ -717,6 +760,10 @@ export const SessionView: React.FC<{
 
   if (view === 'quiz-results' && state === 'translated-fib') {
     return <TranslatedFibResultsDev />;
+  }
+
+  if (view === 'quiz-results' && state === 'section-scoring') {
+    return <SectionScoringResultsDev />;
   }
 
   if (view === 'quiz-results' && state === 'choose-n') {

@@ -1,3 +1,4 @@
+import { isNotScoredFor } from '@/utils/quizSectionScoring';
 import { choicePictureFields } from '@/utils/quizAnswerImages';
 import { promptLabelOf } from '@/utils/quizPromptText';
 import type {
@@ -215,6 +216,11 @@ export function planSheetReprint(
     correct.push(
       key.trim() ? bubbleFor(choiceOrder, row.questionId, key) : null
     );
+  });
+  rows.forEach((row, i) => {
+    if (!isNotScoredFor(response, row.questionId)) return;
+    correct[i] = null;
+    delete correctSets[i];
   });
   return {
     batchId: batch.id,

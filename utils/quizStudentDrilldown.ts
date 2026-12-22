@@ -5,6 +5,7 @@ import {
   type QuizPassageRef,
   type QuizQuestion,
   type QuizResponse,
+  type QuizSessionSection,
   type Rubric,
   type WrittenAnswerGrade,
 } from '@/types';
@@ -12,7 +13,11 @@ import { NOT_CHOSEN } from '@/types';
 import { normalizeAnswer } from '@/hooks/useQuizSession';
 import { explanationsForQuestion } from '@/utils/quizExplanations';
 import type { RevealedExplanations } from '@/types';
-import { gradableAnswers } from '@/utils/quizTeacherScored';
+import { gradableAnswers, isTeacherScored } from '@/utils/quizTeacherScored';
+import {
+  sectionSubtotals,
+  type SectionSubtotal,
+} from '@/utils/quizSectionSubtotals';
 import { awardFor, isNotScoredFor } from '@/utils/quizSectionScoring';
 import { formatQuizAnswerText } from '@/utils/assignmentExportShared';
 import { isQuestionExcused, readSlotGrade } from '@/utils/mediaGrading';
@@ -68,6 +73,7 @@ export interface StudentQuestionLine {
   recorded?: 'audio' | 'video';
   stimulusIds?: string[];
   passageRef?: QuizPassageRef;
+  teacherScored?: true;
   pictures?: ReadonlyMap<string, AnswerPicture>;
 }
 
@@ -98,6 +104,7 @@ export interface StudentDrilldownOptions {
   rubricFor?: (question: QuizQuestion) => Rubric | undefined;
   showExtraAnswers?: boolean;
   drawOrder?: boolean;
+  sections?: readonly QuizSessionSection[];
   modified?: ModifiedSource | null;
 }
 
@@ -106,6 +113,7 @@ export interface StudentDrilldown {
   pointsEarned: number;
   pointsMax: number;
   award?: number;
+  sections?: SectionSubtotal[];
   percent: number | null;
   provisional: boolean;
   submittedAt: number | null;
@@ -256,6 +264,7 @@ export function computeStudentDrilldown(
       | 'stimulusIds'
       | 'passageRef'
       | 'pictures'
+      | 'teacherScored'
     > = {
       questionId: q.id,
       number,
@@ -286,6 +295,7 @@ export function computeStudentDrilldown(
       : q.stimulusIds;
     if (shownStimulusIds?.length) base.stimulusIds = [...shownStimulusIds];
     if (q.passageRef) base.passageRef = q.passageRef;
+    if (isTeacherScored(q)) base.teacherScored = true;
     if (options.includeExplanations) {
       const explained = explanationsForQuestion(q);
       if (explained) base.explanation = explained;
@@ -399,6 +409,16 @@ export function computeStudentDrilldown(
     });
   });
 
+  const sections = sectionSubtotals(
+    options.sections,
+    lines.map((l) => ({
+      questionId: l.questionId,
+      earned: l.pointsEarned,
+      max: l.pointsMax,
+      ungraded: l.mark === 'ungraded',
+    })),
+    response.status === 'completed'
+  );
   const award = awardFor(response);
   let pointsEarned = award;
   let pointsMax = award;
@@ -411,6 +431,7 @@ export function computeStudentDrilldown(
     pointsEarned,
     pointsMax,
     ...(award > 0 ? { award } : {}),
+    ...(sections.length > 0 ? { sections } : {}),
     percent:
       pointsMax > 0 ? Math.round((pointsEarned / pointsMax) * 100) : null,
     provisional: lines.some((l) => l.mark === 'ungraded'),

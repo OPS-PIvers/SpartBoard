@@ -47,6 +47,11 @@ export const SectionIntroDialog: React.FC<{
             {section.directions}
           </p>
         )}
+        {section.notScored && (
+          <p className="mt-3 font-bold">
+            {t('quizSections.notScored', 'This section is not scored.')}
+          </p>
+        )}
         {choose && <p className="mt-3 font-bold">{choose}</p>}
         <Button
           {...tourAttr('student.quiz.part-intro-close')}

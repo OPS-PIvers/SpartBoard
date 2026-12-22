@@ -1,3 +1,6 @@
+import { TeacherScoredCard } from '@/components/quiz/TeacherScoredCard';
+import { notScoredQuestionIds } from '@/utils/quizSectionScoring';
+import { isTeacherScored } from '@/utils/quizTeacherScored';
 import { PassageExcerpt } from '@/components/quiz/passage/PassageExcerpt';
 import { Button } from '@/components/common/Button';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
@@ -85,7 +88,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
-  const [showAnswer, setShowAnswer] = useState(false);
+  const [answerShown, setShowAnswer] = useState(false);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [prevIndex, setPrevIndex] = useState(currentIndex);
   const passageTools = useQuizPassageTools(
@@ -107,6 +110,9 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
     [rawQuestion]
   );
 
+  const notScored = notScoredQuestionIds(quiz).has(question?.id ?? '');
+  const showAnswer = answerShown && !notScored;
+
   const reset = useCallback(() => {
     setSelectedAnswer(null);
     setShowAnswer(false);
@@ -123,19 +129,19 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
     currentIndex === prevIndex &&
     timeLeft !== null &&
     timeLeft <= 0 &&
-    !showAnswer
+    !answerShown
   ) {
     setShowAnswer(true);
   }
 
   useEffect(() => {
-    if (timeLeft === null || showAnswer || timeLeft <= 0) return;
+    if (timeLeft === null || answerShown || timeLeft <= 0) return;
     const id = setInterval(
       () => setTimeLeft((t) => (t !== null ? t - 1 : null)),
       1000
     );
     return () => clearInterval(id);
-  }, [timeLeft, showAnswer]);
+  }, [timeLeft, answerShown]);
 
   const shuffledOptions = useMemo(() => {
     if (question?.type !== 'MA' && question?.type !== 'MC') return [];
@@ -185,7 +191,8 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
   const writtenBox =
     stimulusQuotesOn &&
     isFreeResponseType(question.type) &&
-    !question.recording;
+    !question.recording &&
+    !isTeacherScored(question);
 
   return (
     <div className="flex flex-col h-full font-sans bg-brand-blue-lighter/10">
@@ -322,7 +329,11 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
                   'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
               }}
             >
-              {question.type === 'free-response' ? 'FRQ' : question.type}
+              {isTeacherScored(question)
+                ? 'Teacher'
+                : question.type === 'free-response'
+                  ? 'FRQ'
+                  : question.type}
             </span>
             <p
               className="text-brand-blue-dark font-black leading-tight mt-3"
@@ -382,7 +393,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
                 question={question}
                 showAnswer={showAnswer}
                 onChange={setSelectedAnswer}
-                onReveal={() => setShowAnswer(true)}
+                onReveal={notScored ? undefined : () => setShowAnswer(true)}
               />
             )}
 
@@ -390,7 +401,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
               <FIBAnswerArea
                 count={fibBlankCount(question)}
                 showAnswer={showAnswer}
-                onReveal={() => setShowAnswer(true)}
+                onReveal={notScored ? undefined : () => setShowAnswer(true)}
               />
             )}
 
@@ -398,7 +409,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
               <StructuredAnswerArea
                 question={question}
                 showAnswer={showAnswer}
-                onReveal={() => setShowAnswer(true)}
+                onReveal={notScored ? undefined : () => setShowAnswer(true)}
               />
             )}
 
@@ -422,17 +433,23 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
               </React.Suspense>
             )}
 
-            {question.type === 'free-response' && !writtenBox && (
-              <p
-                className="text-slate-600 italic"
-                style={{
-                  fontSize:
-                    'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
-                }}
-              >
-                Open-ended answer, graded manually.
-              </p>
-            )}
+            {isTeacherScored(question) && <TeacherScoredCard />}
+
+            {question.type === 'free-response' &&
+              !writtenBox &&
+              !isTeacherScored(question) && (
+                <p
+                  className="text-slate-600 italic"
+                  style={{
+                    fontSize:
+                      'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+                  }}
+                >
+                  {notScored
+                    ? 'Not scored.'
+                    : 'Open-ended answer, graded manually.'}
+                </p>
+              )}
           </div>
 
           {/* Teacher reveal footer */}
@@ -591,6 +608,9 @@ const MCAnswerArea: React.FC<{
 
       let variantClasses =
         'bg-brand-gray-lightest/50 border-brand-blue-primary/10 text-brand-blue-dark hover:bg-brand-blue-lighter/50 hover:border-brand-blue-primary/30';
+      if (!showAnswer && isSelected)
+        variantClasses =
+          'bg-brand-blue-lighter border-brand-blue-primary text-brand-blue-dark';
       if (showAnswer) {
         if (isCorrect)
           variantClasses =
@@ -659,7 +679,7 @@ const MultiAnswerArea: React.FC<{
   question: QuizQuestion;
   showAnswer: boolean;
   onChange: (encoded: string) => void;
-  onReveal: () => void;
+  onReveal?: () => void;
 }> = ({
   options,
   selectedAnswer,
@@ -776,7 +796,7 @@ const MultiAnswerArea: React.FC<{
           </button>
         );
       })}
-      {!showAnswer ? (
+      {!onReveal ? null : !showAnswer ? (
         <button
           onClick={onReveal}
           {...tourTypeAttr('quiz-library.preview-check-answer', 'quiz')}
@@ -815,7 +835,7 @@ const MultiAnswerArea: React.FC<{
 const FIBAnswerArea: React.FC<{
   count: number;
   showAnswer: boolean;
-  onReveal: () => void;
+  onReveal?: () => void;
 }> = ({ count, showAnswer, onReveal }) => (
   <div className="flex flex-col" style={{ gap: 'min(12px, 3cqmin)' }}>
     {Array.from({ length: count }, (_, i) => (
@@ -855,7 +875,7 @@ const FIBAnswerArea: React.FC<{
         />
       </div>
     ))}
-    {!showAnswer && (
+    {!showAnswer && onReveal && (
       <button
         onClick={onReveal}
         {...tourTypeAttr('quiz-library.preview-reveal-fib', 'quiz')}
@@ -879,7 +899,7 @@ const FIBAnswerArea: React.FC<{
 const StructuredAnswerArea: React.FC<{
   question: QuizQuestion;
   showAnswer: boolean;
-  onReveal: () => void;
+  onReveal?: () => void;
 }> = ({ question, showAnswer, onReveal }) => {
   const pairs =
     question.type === 'Matching'
@@ -985,7 +1005,7 @@ const StructuredAnswerArea: React.FC<{
             </div>
           </div>
         )}
-      {!showAnswer && (
+      {!showAnswer && onReveal && (
         <button
           onClick={onReveal}
           {...tourTypeAttr('quiz-library.preview-reveal-sequence', 'quiz')}
